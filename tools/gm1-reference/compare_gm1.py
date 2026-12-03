@@ -1,77 +1,83 @@
 #!/usr/bin/env python3
-import csv, hashlib, json, os, struct, sys
+import csv, hashlib, json, struct, sys
 from pathlib import Path
 from PIL import Image, ImageChops
 
 if len(sys.argv) != 4:
-    raise SystemExit('usage: compare_gm1.py input.gm1 oracle-dir c-tiles.rgba')
-gm1 = Path(sys.argv[1]).read_bytes()
-root = Path(sys.argv[2])
-cdata = Path(sys.argv[3]).read_bytes()
-sha = hashlib.sha256(gm1).hexdigest()
-manifest = list(csv.DictReader((root / 'manifest.csv').open(newline='')))
-if len(manifest) != 512 or len(cdata) != 512 * 30 * 16 * 4:
-    raise SystemExit('input count/size mismatch')
-rows = [2,6,10,14,18,22,26,30,30,26,22,18,14,10,6,2]
+    raise SystemExit("usage: compare_gm1.py input.gm1 oracle-dir c-output-dir")
+gm1_path, oracle_dir, c_dir = map(Path, sys.argv[1:])
+gm1 = gm1_path.read_bytes()
+source_sha = hashlib.sha256(gm1).hexdigest()
+oracle_dir = Path(oracle_dir)
+c_dir = Path(c_dir)
+oracle_manifest = list(csv.DictReader((oracle_dir / "manifest.csv").open(newline="")))
+c_manifest = list(csv.DictReader((c_dir / "c-manifest.csv").open(newline="")))
+if len(oracle_manifest) != 512 or len(c_manifest) != 512:
+    raise SystemExit("expected 512 oracle groups and 512 C-rendered records")
+
 matched = 0
-pixel_compared = 0
+pixels_compared = 0
 mismatches = []
-for i, rec in enumerate(manifest):
-    if int(rec['first_image']) != i or int(rec['part_count']) != 1:
-        raise SystemExit(f'non-1:1 record/group mapping at {i}')
-    w, h = int(rec['width']), int(rec['height'])
-    offy = int(rec['tile_offset_y'])
-    raw = (root / f'group_{i:04d}.argb1555').read_bytes()
-    if len(raw) != w*h*2 or w < 30 or h < offy+16:
-        raise SystemExit(f'oracle image layout invalid at {i}: {w}x{h} offset={offy}')
-    oracle = [struct.unpack_from('<H', raw, (y*w+x)*2)[0] for y in range(h) for x in range(w)]
-    cbase = i*30*16*4
-    tile_ok = True
+for i, (oracle_rec, c_rec) in enumerate(zip(oracle_manifest, c_manifest)):
+    if int(oracle_rec["first_image"]) != i or int(oracle_rec["part_count"]) != 1:
+        raise SystemExit(f"oracle groups are not a 1:1 partition at record {i}")
+    if int(c_rec["record"]) != i:
+        raise SystemExit(f"C record order mismatch at {i}")
+    ow, oh = int(oracle_rec["width"]), int(oracle_rec["height"])
+    cw, ch = int(c_rec["width"]), int(c_rec["height"])
+    if (ow, oh) != (cw, ch):
+        mismatches.append({"record": i, "dimension_mismatch": True,
+                           "oracle": [ow, oh], "c": [cw, ch], "pixel_mismatches": None})
+        continue
+    oracle_raw = (oracle_dir / f"group_{i:04d}.argb1555").read_bytes()
+    c_raw = (c_dir / f"c_group_{i:04d}.rgba").read_bytes()
+    if len(oracle_raw) != ow * oh * 2 or len(c_raw) != cw * ch * 4:
+        raise SystemExit(f"render byte-size mismatch at record {i}")
     local_diff = 0
-    for y, roww in enumerate(rows):
-        left = (30-roww)//2
-        for x in range(roww):
-            ox, oy = left+x, offy+y
-            p = oracle[oy*w+ox]
-            expected = bytes((((p>>10)&31)<<3, ((p>>5)&31)<<3, (p&31)<<3, 255 if p&0x8000 else 0))
-            ci = cbase + (y*30 + ox)*4
-            actual = cdata[ci:ci+4]
-            pixel_compared += 1
-            if actual != expected:
-                tile_ok = False
-                local_diff += 1
-    if tile_ok:
+    diff = Image.new("RGBA", (ow, oh))
+    diff_pixels = []
+    for pindex in range(ow * oh):
+        p = struct.unpack_from("<H", oracle_raw, pindex * 2)[0]
+        expected = (((p >> 10) & 31) << 3, ((p >> 5) & 31) << 3,
+                    (p & 31) << 3, 255 if p & 0x8000 else 0)
+        actual = tuple(c_raw[pindex * 4:pindex * 4 + 4])
+        pixels_compared += 1
+        if actual != expected:
+            local_diff += 1
+            diff_pixels.append((pindex % ow, pindex // ow))
+    if local_diff == 0:
         matched += 1
     else:
-        mismatches.append({'record':i,'pixel_mismatches':local_diff,'oracle_width':w,'oracle_height':h,'tile_offset_y':offy})
+        mismatches.append({"record": i, "pixel_mismatches": local_diff,
+                           "oracle_width": ow, "oracle_height": oh})
+        # Side-by-side deterministic visual diagnostic, only for the top ten records.
+        if len([m for m in mismatches if "pixel_mismatches" in m]) <= 10:
+            for pindex in range(ow * oh):
+                p = struct.unpack_from("<H", oracle_raw, pindex * 2)[0]
+                expected = (((p >> 10) & 31) << 3, ((p >> 5) & 31) << 3,
+                            (p & 31) << 3, 255 if p & 0x8000 else 0)
+                actual = tuple(c_raw[pindex * 4:pindex * 4 + 4])
+                diff.putpixel((pindex % ow, pindex // ow),
+                              (255, 0, 0, 255) if actual != expected else expected)
+            diff.save(oracle_dir / f"diff_{i:04d}.png")
 
 report = {
- 'status':'BASE_DIAMOND_PIXEL_COMPARISON_ONLY',
- 'gm1_sha256':sha,
- 'gm1_bytes':len(gm1),
- 'oracle_reference_revision':'8402c8ddd232739052ef1de059a031a7b59fdc90',
- 'oracle_records':len(manifest),
- 'one_to_one_groups':len(manifest),
- 'matched_records':matched,
- 'records_total':512,
- 'diamond_pixels_compared':pixel_compared,
- 'expected_diamond_pixels':512*256,
- 'mismatch_records':mismatches,
- 'overlay_comparison':'NOT_IMPLEMENTED: C runtime decoder currently exports base diamond only',
- 'g3_closed':False
+    "status": "FULL_SINGLE_PART_TILE_OBJECT_PIXEL_COMPARISON",
+    "gm1_sha256": source_sha,
+    "gm1_bytes": len(gm1),
+    "oracle_reference_revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+    "oracle_records": len(oracle_manifest),
+    "oracle_groups": len(oracle_manifest),
+    "c_records": len(c_manifest),
+    "one_to_one_single_part_groups": True,
+    "matched_records": matched,
+    "records_total": 512,
+    "pixels_compared": pixels_compared,
+    "pixel_mismatch_records": mismatches,
+    "overlays": "decoded and composited by C RLE path before ground diamond",
+    "g3_closed": matched == 512 and not mismatches
 }
-Path('g3-reference-output/pixel-diff-report.json').write_text(json.dumps(report,indent=2)+'\n')
-# Deterministic PNGs for up to ten mismatching tiles: oracle diamond vs C tile.
-for item in mismatches[:10]:
-    i=item['record']; rec=manifest[i]; w=int(rec['width']); offy=int(rec['tile_offset_y'])
-    raw=(root/f'group_{i:04d}.argb1555').read_bytes(); im=Image.new('RGBA',(30,16)); pix=[]
-    for y,roww in enumerate(rows):
-        left=(30-roww)//2
-        for x in range(30):
-            if left <= x < left+roww:
-                p=struct.unpack_from('<H',raw,((offy+y)*w+x)*2)[0]
-                pix.append((((p>>10)&31)<<3,((p>>5)&31)<<3,(p&31)<<3,255 if p&0x8000 else 0))
-            else: pix.append((0,0,0,0))
-    im.putdata(pix); im.save(f'g3-reference-output/diff_{i:04d}_oracle.png')
-print(json.dumps(report,indent=2))
-if matched != 512: raise SystemExit(1)
+(oracle_dir / "pixel-diff-report.json").write_text(json.dumps(report, indent=2) + "\n")
+print(json.dumps(report, indent=2))
+if matched != 512 or mismatches:
+    raise SystemExit(1)
