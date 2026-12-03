@@ -374,7 +374,9 @@ bool stronghold_map_container_parse(
                           &container->u_block_sizes[1]) ||
         !skip_sized_block(file_data, file_size, &cursor, 12u,
                           &container->u_block_sizes[2]) ||
-        !skip_sized_block(file_data, file_size, &cursor, 16u,
+        /* Original retail maps contain a 12-byte U4 block; do not assume
+         * the 80-byte shape described by newer Sourcehold structures. */
+        !skip_sized_block(file_data, file_size, &cursor, 12u,
                           &container->u_block_sizes[3]) ||
         !range_fits(file_size, cursor, 4u))
         return false;
