@@ -145,25 +145,31 @@ bool stronghold_map_mesh_build(
         const size_t vertex_base = written_tiles * 4u;
         const uint32_t index_base = (uint32_t)vertex_base;
 
+        /*
+         * Stronghold's world cells are isometric diamonds. Keep one shared
+         * four-vertex quad per serialized tile, but place its corners at the
+         * diamond extrema instead of drawing an axis-aligned rectangle.
+         * UVs retain a consistent top/right/bottom/left winding.
+         */
         vertices[vertex_base + 0u] = (StrongholdMapMeshVertex){
-            (float)left, (float)top, uv->u0, uv->v0
+            (float)center.x, (float)top, uv->u0, uv->v0
         };
         vertices[vertex_base + 1u] = (StrongholdMapMeshVertex){
-            (float)right, (float)top, uv->u1, uv->v0
+            (float)right, (float)center.y, uv->u1, uv->v0
         };
         vertices[vertex_base + 2u] = (StrongholdMapMeshVertex){
-            (float)left, (float)bottom, uv->u0, uv->v1
+            (float)center.x, (float)bottom, uv->u1, uv->v1
         };
         vertices[vertex_base + 3u] = (StrongholdMapMeshVertex){
-            (float)right, (float)bottom, uv->u1, uv->v1
+            (float)left, (float)center.y, uv->u0, uv->v1
         };
 
         const size_t index_base_offset = written_tiles * 6u;
         indices[index_base_offset + 0u] = index_base + 0u;
         indices[index_base_offset + 1u] = index_base + 1u;
         indices[index_base_offset + 2u] = index_base + 2u;
-        indices[index_base_offset + 3u] = index_base + 2u;
-        indices[index_base_offset + 4u] = index_base + 1u;
+        indices[index_base_offset + 3u] = index_base + 0u;
+        indices[index_base_offset + 4u] = index_base + 2u;
         indices[index_base_offset + 5u] = index_base + 3u;
         ++written_tiles;
     }

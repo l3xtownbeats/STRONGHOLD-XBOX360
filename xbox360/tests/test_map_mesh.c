@@ -43,13 +43,17 @@ int main(void)
     assert(result.vertex_count == 321600u);
     assert(result.index_count == 482400u);
 
-    /* Serialized tile zero projects to (-3184, 1592), preserving top-down UVs. */
-    assert(vertices[0].x == -3200.0f && vertices[0].y == 1584.0f);
+    /* Tile zero projects to (-3184, 1592) and is emitted as a diamond. */
+    assert(vertices[0].x == -3184.0f && vertices[0].y == 1584.0f);
     assert(vertices[0].u == 0.0f && vertices[0].v == 0.0f);
-    assert(vertices[1].x == -3168.0f && vertices[1].u == 0.25f);
-    assert(vertices[2].y == 1600.0f && vertices[2].v == 0.5f);
+    assert(vertices[1].x == -3168.0f && vertices[1].y == 1592.0f);
+    assert(vertices[1].u == 0.25f && vertices[1].v == 0.0f);
+    assert(vertices[2].x == -3184.0f && vertices[2].y == 1600.0f);
+    assert(vertices[2].u == 0.25f && vertices[2].v == 0.5f);
+    assert(vertices[3].x == -3200.0f && vertices[3].y == 1592.0f);
+    assert(vertices[3].u == 0.0f && vertices[3].v == 0.5f);
     assert(indices[0] == 0u && indices[1] == 1u && indices[2] == 2u);
-    assert(indices[3] == 2u && indices[4] == 1u && indices[5] == 3u);
+    assert(indices[3] == 0u && indices[4] == 2u && indices[5] == 3u);
     assert(indices[result.index_count - 1u] == result.vertex_count - 1u);
 
     const StrongholdMapViewport empty = {
