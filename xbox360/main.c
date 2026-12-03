@@ -17,6 +17,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "camera.h"
 #include "frame_profile.h"
 #include "gm1_decode.h"
 #include "map_decode.h"
@@ -138,7 +139,7 @@ static void build_overlay(
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 DEMO — TEST ARRANGEMENT, NOT A MAP\n"
-        "L STICK / D-PAD: PAN  LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+        "L STICK / D-PAD: PAN  LT: SPEED  LB+R STICK: ZOOM  A: CENTER  BACK: EXIT",
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
         "BACK: EXIT",
@@ -473,6 +474,18 @@ static bool load_first_map_preview(StrongholdImage *image)
 static uint64_t gpu_time_us(void)
 {
     return stronghold_frame_ticks_to_us(xsdk_gpu_clock());
+}
+
+static uint32_t camera_view_extent(
+    uint32_t screen_extent, uint32_t image_extent, int32_t zoom_q16)
+{
+    if (screen_extent == 0u || image_extent == 0u || zoom_q16 <= 0)
+        return 1u;
+    const uint64_t extent =
+        ((uint64_t)screen_extent << 16) / (uint32_t)zoom_q16;
+    if (extent == 0u)
+        return 1u;
+    return extent > image_extent ? image_extent : (uint32_t)extent;
 }
 
 static bool load_first_map_preview_profiled(StrongholdImage *image)
@@ -834,15 +847,16 @@ int main(void)
     bool show_tile_demo =
         !image.loaded && !map_preview_image.loaded && tile_demo_image.loaded;
 #endif
-    int32_t camera_x = 0;
-    int32_t camera_y = 0;
-    int32_t camera_remainder_x = 0;
-    int32_t camera_remainder_y = 0;
+    StrongholdCamera camera_state = { 0 };
+    stronghold_camera_zoom_reset(&camera_state);
     if (tile_demo_image.loaded) {
-        const int32_t max_camera_x = (int32_t)tile_demo_image.width - (int32_t)width;
-        const int32_t max_camera_y = (int32_t)tile_demo_image.height - (int32_t)height;
-        camera_x = max_camera_x > 0 ? max_camera_x / 2 : 0;
-        camera_y = max_camera_y > 0 ? max_camera_y / 2 : 0;
+        const int32_t max_camera_x =
+            (int32_t)tile_demo_image.width -
+            (int32_t)camera_view_extent(width, tile_demo_image.width, camera_state.zoom_q16);
+        const int32_t max_camera_y =
+            (int32_t)tile_demo_image.height -
+            (int32_t)camera_view_extent(height, tile_demo_image.height, camera_state.zoom_q16);
+        stronghold_camera_center(&camera_state, max_camera_x, max_camera_y);
     }
 
     const StrongholdImage *active_image = show_tile_demo ? &tile_demo_image :
@@ -976,58 +990,40 @@ int main(void)
 #endif
             a_was_down = a_down;
 
-            int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
-            int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
-            if (max_x < 0)
-                max_x = 0;
-            if (max_y < 0)
-                max_y = 0;
-            if (recenter_camera) {
-                camera_x = max_x > 0 ? max_x / 2 : 0;
-                camera_y = max_y > 0 ? max_y / 2 : 0;
-            }
-
             if (show_tile_demo) {
-                // LT/RT continuously scale camera speed from 4 to 30 px/frame.
-                const int32_t speed = 10 +
-                    ((int32_t)input.gamepad.right_trigger * 20) / 255 -
-                    ((int32_t)input.gamepad.left_trigger * 6) / 255;
+                const uint16_t buttons = input.gamepad.buttons;
+                const int32_t zoom_axis = (buttons & 0x0100u) != 0u
+                    ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
+                stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
+
+                const uint32_t view_width = camera_view_extent(
+                    width, tile_demo_image.width, camera_state.zoom_q16);
+                const uint32_t view_height = camera_view_extent(
+                    height, tile_demo_image.height, camera_state.zoom_q16);
+                const int32_t max_x = (int32_t)(tile_demo_image.width - view_width);
+                const int32_t max_y = (int32_t)(tile_demo_image.height - view_height);
+                if (recenter_camera)
+                    stronghold_camera_center(&camera_state, max_x, max_y);
+
+                // LT continuously accelerates camera pan from 4 to 30 pixels/frame.
+                const int32_t speed = 4 +
+                    ((int32_t)input.gamepad.left_trigger * 26) / 255;
                 const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
                 const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
                 // XInput D-pad masks: up=1, down=2, left=4, right=8.
-                const uint16_t buttons = input.gamepad.buttons;
                 const int32_t dpad_x =
                     ((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0);
                 const int32_t dpad_y =
                     ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
                 const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;
-
-                // Accumulate fractional movement for precise stick input.
-                camera_remainder_x += stick_x * speed +
-                    dpad_x * 600 * dpad_scale / 1000;
-                camera_remainder_y -= stick_y * speed +
-                    dpad_y * 600 * dpad_scale / 1000;
-                camera_x += camera_remainder_x / 1000;
-                camera_y += camera_remainder_y / 1000;
-                camera_remainder_x %= 1000;
-                camera_remainder_y %= 1000;
-
-                if (camera_x < 0) {
-                    camera_x = 0;
-                    camera_remainder_x = 0;
-                }
-                if (camera_y < 0) {
-                    camera_y = 0;
-                    camera_remainder_y = 0;
-                }
-                if (camera_x > max_x) {
-                    camera_x = max_x;
-                    camera_remainder_x = 0;
-                }
-                if (camera_y > max_y) {
-                    camera_y = max_y;
-                    camera_remainder_y = 0;
-                }
+                int32_t axis_x = stick_x + dpad_x * 600 * dpad_scale / 1000;
+                int32_t axis_y = -stick_y + dpad_y * 600 * dpad_scale / 1000;
+                if (axis_x < -1000) axis_x = -1000;
+                if (axis_x > 1000) axis_x = 1000;
+                if (axis_y < -1000) axis_y = -1000;
+                if (axis_y > 1000) axis_y = 1000;
+                stronghold_camera_step(
+                    &camera_state, axis_x, axis_y, speed, max_x, max_y);
             }
         }
 
@@ -1043,10 +1039,20 @@ int main(void)
 
         float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
         if (show_tile_demo && tile_demo_image.loaded) {
-            uv_rect[0] = (float)camera_x / (float)tile_demo_image.width;
-            uv_rect[1] = (float)camera_y / (float)tile_demo_image.height;
-            uv_rect[2] = (float)(camera_x + (int32_t)width) / (float)tile_demo_image.width;
-            uv_rect[3] = (float)(camera_y + (int32_t)height) / (float)tile_demo_image.height;
+            const uint32_t view_width = camera_view_extent(
+                width, tile_demo_image.width, camera_state.zoom_q16);
+            const uint32_t view_height = camera_view_extent(
+                height, tile_demo_image.height, camera_state.zoom_q16);
+            uint32_t source_x = (uint32_t)camera_state.x;
+            uint32_t source_y = (uint32_t)camera_state.y;
+            const uint32_t max_x = tile_demo_image.width - view_width;
+            const uint32_t max_y = tile_demo_image.height - view_height;
+            if (source_x > max_x) source_x = max_x;
+            if (source_y > max_y) source_y = max_y;
+            uv_rect[0] = (float)source_x / (float)tile_demo_image.width;
+            uv_rect[1] = (float)source_y / (float)tile_demo_image.height;
+            uv_rect[2] = (float)(source_x + view_width) / (float)tile_demo_image.width;
+            uv_rect[3] = (float)(source_y + view_height) / (float)tile_demo_image.height;
         }
         draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
