@@ -13,7 +13,7 @@ enum {
     TEX_SECTION_COUNT = 249,
     TEX_HEADER_BYTES = 1000,
     MAX_PREVIEW_CODEPOINTS = 42,
-    MAX_MLB_ENTRIES = 6000
+    MAX_MLB_ENTRIES = 65535
 };
 
 static bool directory_exists(const char *path)
@@ -22,6 +22,15 @@ static bool directory_exists(const char *path)
     if (dir == NULL)
         return false;
     (void)closedir(dir);
+    return true;
+}
+
+static bool file_exists(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return false;
+    (void)fclose(file);
     return true;
 }
 
@@ -290,22 +299,8 @@ StrongholdAssetProbe stronghold_asset_probe(void)
 
     result.data_dir_found = directory_exists("game:/data");
     if (result.data_dir_found) {
-        result.mlb_found = directory_exists("game:/data") &&
-                           (fopen("game:/data/stronghold.mlb", "rb") != NULL);
-        // Re-open is done by the parser; close the existence-test handle here.
-        if (result.mlb_found) {
-            FILE *file = fopen("game:/data/stronghold.mlb", "rb");
-            if (file != NULL)
-                (void)fclose(file);
-        }
-
-        result.tex_found = directory_exists("game:/data") &&
-                           (fopen("game:/data/sh.tex", "rb") != NULL);
-        if (result.tex_found) {
-            FILE *file = fopen("game:/data/sh.tex", "rb");
-            if (file != NULL)
-                (void)fclose(file);
-        }
+        result.mlb_found = file_exists("game:/data/stronghold.mlb");
+        result.tex_found = file_exists("game:/data/sh.tex");
 
         for (size_t i = 0; i < sizeof(required_dirs) / sizeof(required_dirs[0]); ++i) {
             const int written = snprintf(path, sizeof(path), "game:/data/%s", required_dirs[i]);
