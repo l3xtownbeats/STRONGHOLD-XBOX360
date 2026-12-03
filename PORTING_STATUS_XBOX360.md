@@ -65,3 +65,24 @@ The 30×16 rectangular canvas has 480 positions; the diamond mask has 256 visibl
 - Fuzzing, console soak, watchdog/UART exception evidence and hardware budgets: NOT VERIFIED.
 - Physical Freeboot console, DashLaunch, Aurora, XBDM, UART and Xenia runtime: NOT TESTED.
 - 100% working release: NOT ACHIEVED.
+
+
+## REV.12 Fast Track — two-gate CI (2026-12-03)
+
+Commit: `c4a5d8a6cd9fd9d3884aac206521e4ced3de81a2`.
+
+Every push to `main` now runs exactly two parallel required jobs:
+
+1. **GATE-A BUILD** — strict C17 host tests first (`-Wall -Wextra -Werror`), then pinned-XSDK XEX2 build. Host-test failure stops the job before the XSDK work. The pinned compiler cache is restored by exact XSDK revision.
+2. **GATE-B SPOT-CHECK** — one original MAP plus the full 512-entry `tile_land8.gm1` table. It checks the MAP's seven typed layers, 1001/1036/1037 element sizes, serialized geometry, GM1 header/table/data-start, contiguous payload sizing, file-size predicate and 512/512 current RLE-overlay decoder acceptance. Extracted legal-format inputs are cached, so subsequent commits skip the 30-volume installer download and extraction.
+
+The former `build-xbox360.yml`, `test-asset-probe.yml` and `inspect-cab.yml` workflows are now manual-dispatch only. Full 63-map analysis, model statistics, fuzzing and soak are milestone/manual jobs, not part of the per-commit loop.
+
+### First verified Fast Track run
+
+- Run `47084759797`: overall SUCCESS.
+- GATE-A: host tests PASS; XEX2 PASS; 503,808 bytes; SHA-256 `0804b4d2336ca100f72671a2bbbbef84061cc92fcf9217e29354ab6b0c4630e7`.
+- GATE-B: PASS; one original MAP passed all 7 typed layers and the 80,400-entry grid checks; sections 1001/1036 = 160,800 unpacked bytes (u16), section 1037 = 80,400 bytes (u8); GM1 512/512 TYPE_TILE records passed layout and size checks; 512/512 extension streams were accepted by the current RLE decoder.
+- Initial run `47084547576` had BUILD PASS but SPOT-CHECK FAIL because the assertion mistakenly compared the GM1 tileset count (512 images) to the MAP's serialized tile count (80,400). The report showed the MAP's section 1001 contains 80,400 entries; the assertion was corrected to check section 1001's unpacked byte count. The corrected run above passed.
+
+The spot-check deliberately does not rerun the 63-map global audit or T1/T2/T6/T7/T8 statistics on every commit. It also does not establish semantic mapping from MAP sections to GM1 images or pixel-perfect overlay equivalence. Those remain milestone gates G2–G4. XEX2 remains a diagnostic probe; no physical-console runtime claim is made.
