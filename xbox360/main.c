@@ -336,10 +336,7 @@ static void load_startup_image(StrongholdImage *image)
             return;
     }
 
-    if (load_first_map_preview(image))
-        return;
-
-    xsdk_log_write("assets: no TGX, GM1 or MAP preview found; using diagnostic background");
+    xsdk_log_write("assets: no TGX or GM1 startup artwork found");
 }
 
 
@@ -689,14 +686,18 @@ int main(void)
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
     StrongholdImage image = { 0 };
+    StrongholdImage map_preview_image = { 0 };
     StrongholdImage tile_demo_image = { 0 };
     TgxRenderer renderer = { 0 };
 
     load_startup_image(&image);
+    (void)load_first_map_preview(&map_preview_image);
     (void)load_tile_demo_canvas(&tile_demo_image);
-    if ((image.loaded || tile_demo_image.loaded) && !init_tgx_renderer(&renderer)) {
+    if ((image.loaded || map_preview_image.loaded || tile_demo_image.loaded) &&
+        !init_tgx_renderer(&renderer)) {
         release_renderer(&renderer);
         release_image(&image);
+        release_image(&map_preview_image);
         release_image(&tile_demo_image);
     }
 
@@ -707,13 +708,16 @@ int main(void)
         xsdk_log_write("probe: xsdk_present_open failed: 0x%08X", (unsigned)status);
         release_renderer(&renderer);
         release_image(&image);
+        release_image(&map_preview_image);
         release_image(&tile_demo_image);
         xsdk_text_close();
         (void)xsdk_gpu_close();
         return 1;
     }
 
-    bool show_tile_demo = !image.loaded && tile_demo_image.loaded;
+    bool show_map_preview = !image.loaded && map_preview_image.loaded;
+    bool show_tile_demo =
+        !image.loaded && !map_preview_image.loaded && tile_demo_image.loaded;
     int32_t camera_x = 0;
     int32_t camera_y = 0;
     if (tile_demo_image.loaded) {
@@ -723,8 +727,8 @@ int main(void)
         camera_y = max_camera_y > 0 ? max_camera_y / 2 : 0;
     }
 
-    const StrongholdImage *active_image =
-        show_tile_demo ? &tile_demo_image : &image;
+    const StrongholdImage *active_image = show_tile_demo ? &tile_demo_image :
+        (show_map_preview ? &map_preview_image : &image);
     if (active_image->loaded && renderer.ready) {
         if (show_tile_demo)
             write_quad_vertices_full(renderer.vertices);
@@ -752,13 +756,14 @@ int main(void)
         assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
 
     xsdk_log_write(
-        "probe: display=%ux%u; active image=%s; Y=terrain demo; Back=exit",
+        "probe: display=%ux%u; active image=%s; Y=terrain X=map; Back=exit",
         (unsigned)width,
         (unsigned)height,
         active_image->loaded ? active_image->path : "(not found)");
 
     bool input_seen = false;
     bool y_was_down = false;
+    bool x_was_down = false;
     bool running = true;
     while (running) {
         uint32_t clear = CLEAR_ARGB;
@@ -770,12 +775,30 @@ int main(void)
                 running = false;
 
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
-            if (y_down && !y_was_down && tile_demo_image.loaded) {
+            const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
+            const bool toggle_terrain = y_down && !y_was_down && tile_demo_image.loaded;
+            const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
+
+            if (toggle_terrain || toggle_map) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
                 if (NT_SUCCESS(fence_status)) {
-                    show_tile_demo = !show_tile_demo;
-                    active_image = show_tile_demo ? &tile_demo_image : &image;
+                    if (toggle_terrain) {
+                        show_tile_demo = !show_tile_demo;
+                        if (show_tile_demo)
+                            show_map_preview = false;
+                        else if (!image.loaded && map_preview_image.loaded)
+                            show_map_preview = true;
+                    } else {
+                        show_map_preview = !show_map_preview;
+                        if (show_map_preview)
+                            show_tile_demo = false;
+                        else if (!image.loaded && tile_demo_image.loaded)
+                            show_tile_demo = true;
+                    }
+
+                    active_image = show_tile_demo ? &tile_demo_image :
+                        (show_map_preview ? &map_preview_image : &image);
                     if (active_image->loaded && renderer.ready) {
                         if (show_tile_demo)
                             write_quad_vertices_full(renderer.vertices);
@@ -789,15 +812,17 @@ int main(void)
                     }
                     build_overlay(overlay, sizeof(overlay), &assets, active_image);
                     xsdk_log_write(
-                        "tile demo: %s",
-                        show_tile_demo ? "ON" : "OFF");
+                        "asset view: %s",
+                        show_tile_demo ? "GM1 TERRAIN" :
+                        (show_map_preview ? "MAP PREVIEW" : "STARTUP ART"));
                 } else {
                     xsdk_log_write(
-                        "tile demo: GPU fence wait failed: 0x%08X",
+                        "asset view: GPU fence wait failed: 0x%08X",
                         (unsigned)fence_status);
                 }
             }
             y_was_down = y_down;
+            x_was_down = x_down;
 
             if (show_tile_demo) {
                 const int32_t speed = input.gamepad.right_trigger > 0 ? 2 : 1;
@@ -849,6 +874,7 @@ int main(void)
 
     release_renderer(&renderer);
     release_image(&image);
+    release_image(&map_preview_image);
     release_image(&tile_demo_image);
     xsdk_text_close();
 
