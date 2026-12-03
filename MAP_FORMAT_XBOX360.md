@@ -36,7 +36,7 @@ The reverse-engineered section catalogue identifies, among others:
 
 | Section | Known interpretation | Data representation |
 |---|---|---|
-| 1001 | Render/cache-related tile objects | tile data; element width not assumed in the native loader |
+| 1001 | Render/cache-related tile objects | compressed 16-bit tile data |
 | 1002 | Terrain-related data (including keep/stockpile/boulder/iron values) | compressed 16-bit tile data |
 | 1003 | Building and non-buildable terrain information | compressed 32-bit tile data |
 | 1004 | Tree/rock identifiers | compressed 16-bit tile data |
@@ -99,6 +99,6 @@ Current XEX diagnostics attempt sections 1002 (2-byte values), 1003 (4-byte valu
 
 ## Additional typed-layer probes — 2026-12-03
 
-The native MAP diagnostic now probes sections 1004 (16-bit tree/rock IDs) and 1006 (8-bit movement-direction flags), in addition to 1002, 1003, 1005 and 1008. It also reports the presence and stored/unpacked sizes of section 1001, but deliberately does **not** assign an element width to 1001 until its Stronghold 1 layout is verified. This avoids treating an uncertain section as a fixed-width 80,400-entry stream.
+The native MAP diagnostic now probes sections 1001 (16-bit render/cache tile data), 1004 (16-bit tree/rock IDs) and 1006 (8-bit movement-direction flags), in addition to 1002, 1003, 1005 and 1008. Sourcehold declares section 1001 as an unsigned 16-bit tile section, so the loader validates it as an 80,400-entry stream.
 
-The additional section interpretations and element widths are based on the Sourcehold reverse-engineering catalogue. They remain provisional for Stronghold 1 until exercised against the original game's MAP files. The loader only accepts a typed tile layer if the decoded size exactly matches 80,400 values at the specified width.
+The section interpretations and element widths are based on the Sourcehold reverse-engineering catalogue. They remain provisional for Stronghold 1 until exercised against the original game's MAP files. The loader only accepts a typed tile layer if the decoded size exactly matches 80,400 values at the specified width.
