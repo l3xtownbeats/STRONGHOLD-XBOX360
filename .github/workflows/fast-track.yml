@@ -259,6 +259,7 @@ jobs:
           test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
           cmake -S "$HOME/SDL-xenon" -B "$HOME/SDL-xenon/build-xsdk" -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build "$HOME/SDL-xenon/build-xsdk" --parallel "$(nproc)"
           test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
