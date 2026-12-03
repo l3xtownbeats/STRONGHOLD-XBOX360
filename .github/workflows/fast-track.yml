@@ -285,7 +285,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "hello-xenos.xex"):
+          for name in ("StrongholdXbox360.xex", "default.xex", "hello-xenos.xex", "StrongholdK1.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -302,6 +302,7 @@ jobs:
             build-xbox360/StrongholdXbox360.xex
             build-xbox360/default.xex
             build-xbox360/hello-xenos.xex
+            build-xbox360/StrongholdK1.xex
             build-xbox360/xex-inspection/
             build/logs/
           if-no-files-found: warn
