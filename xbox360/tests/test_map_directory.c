@@ -298,8 +298,22 @@ static void test_container_walk(void)
     assert(container.description_uncompressed_size == 1u);
     assert(container.reserved == 0x12345678u);
 
+    /*
+     * Some campaign MAPs use an empty U4 block and place the directory
+     * immediately after its zero-length prefix (without a reserved DWORD).
+     */
+    const size_t u4_prefix = directory_offset - 20u; /* U4 prefix + 12-byte payload + reserved DWORD */
+    const size_t direct_directory = u4_prefix + 4u;
+    memmove(file + direct_directory, file + directory_offset, end - directory_offset);
+    write_u32_le(file + u4_prefix, 0u);
+    const size_t direct_end = end - 16u;
+    assert(stronghold_map_container_parse(file, direct_end, &container));
+    assert(container.directory_offset == direct_directory);
+    assert(container.u_block_sizes[3] == 0u);
+    assert(container.reserved == 0u);
+
     /* A one-byte truncation invalidates the directory's declared data range. */
-    assert(!stronghold_map_container_parse(file, end - 1u, &container));
+    assert(!stronghold_map_container_parse(file, direct_end - 1u, &container));
     free(file);
 }
 
