@@ -69,7 +69,7 @@ static int write_part(
             free(rgba);
             return 0;
         }
-        const uint32_t overlay_height = info.height;
+        const uint32_t overlay_height = (uint32_t)info.height - 9u;
         const uint32_t shift_x = info.direction == 3u ? 14u : 0u;
         if (info.direction > 3u || shift_x + info.part_width > out_width ||
             (size_t)info.part_width > SIZE_MAX / overlay_height ||
