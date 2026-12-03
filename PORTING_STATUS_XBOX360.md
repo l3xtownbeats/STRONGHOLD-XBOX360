@@ -254,3 +254,21 @@ Added `MAP_FORMAT_XBOX360.md` (commit `ce806bcc9bec1173c5034abd936816c9234a62a0`
 - Recorded the 80,400-value serialized tile-grid layout and the need to validate Stronghold 1 section sizes/order against the actual bundled maps before rendering.
 
 This is format research/documentation only. It does not yet load real campaign terrain, buildings, units, or scenario state. The next implementation step is a bounded directory/section reader with synthetic host fixtures, followed by validation against actual Stronghold 1 maps.
+
+
+
+## MAP container and section extraction — 2026-12-03
+
+Implemented in `xbox360/map_directory.c/.h` and wired into the native title:
+
+- `stronghold_map_container_parse()` walks the MAP magic, preview block, compressed description, length-prefixed U1–U4 blocks, reserved DWORD, and section directory.
+- The parser accepts the documented 100- and 150-slot directory sizes and bounds-checks the directory and section-data region.
+- Directory entries are checked for valid IDs, nonzero lengths, supported compression flags, valid raw sizes, duplicate IDs, out-of-range data and overlapping stored ranges.
+- `stronghold_map_directory_get_section()` returns a checked view of stored bytes.
+- `stronghold_map_directory_decode_section()` copies raw sections or inflates PKWARE-DCL sections, checks the inner size fields and rejects CRC mismatches.
+- The XEX MAP-preview path now attempts full container validation and bounded extraction of section 1005 (height/stairs candidate) before displaying the existing preview. The extraction is diagnostic only; the bytes are not yet mapped to world coordinates or drawn as terrain.
+- Section output is capped at 8 MiB in the XEX path.
+
+Added `xbox360/tests/test_map_directory.c` and extended the host-test workflow. The tests cover both directory slot variants, raw section access/extraction, truncation, duplicate IDs, full container walking and declared-data bounds. CI reported PASS for these synthetic fixtures on commit `b844d3000a71e43c6d93548d2cb84df25cc4ca7a`.
+
+**Important limitation:** these fixtures prove parser behavior against constructed valid/invalid structures; they do not prove compatibility with every original Stronghold 1 map. Real bundled MAP files must still be exercised on host and console before the tile-section interpretation is treated as confirmed. No real terrain rendering, object placement, units, economy or campaign gameplay has been added by this milestone.
