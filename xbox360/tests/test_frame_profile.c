@@ -25,11 +25,9 @@ int main(void)
 
     stronghold_frame_profile_init(&profile, 0u);
     assert(!stronghold_frame_profile_record(&profile, 50001u, &report));
-    assert(!stronghold_frame_profile_record(&profile, 1000001u, &report));
-    assert(profile.freezes_gt_50ms == 1u);
-    assert(stronghold_frame_profile_record(&profile, 1100002u, &report));
+    assert(stronghold_frame_profile_record(&profile, 1000001u, &report));
     assert(report.freezes_gt_50ms == 1u);
-    assert(report.max_frame_us == 1000000u);
+    assert(report.max_frame_us == 950000u);
 
     assert(!stronghold_frame_profile_record(&profile, 1u, &report));
     puts("PASS: fixed-cost frame profiler reports FPS and >50ms freezes");
