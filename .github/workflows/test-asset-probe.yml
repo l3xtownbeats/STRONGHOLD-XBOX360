@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "xbox360/asset-text-probe"
+      - "xbox360/map-decoder"
     paths:
       - "xbox360/**"
       - ".github/workflows/test-asset-probe.yml"
