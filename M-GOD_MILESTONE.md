@@ -4,6 +4,7 @@ Status: **PENDING / NOT IMPLEMENTED**.
 
 ## Required evidence
 
+- Proposed GOD/STFS container content type: 0x00040000, as specified for this project patch. This value is a target to verify against the real sample, not a validated container field; the builder must not emit a GOD package until the sample confirms the structure and metadata.
 1. Confirm the project's single TitleID from `xbox360/title-id.cmake`; no duplicate TitleID constants may be introduced.
 2. Obtain a real, lawfully available reference GOD package from a comparable scene/project. Preserve the reference file hash and document its provenance.
 3. Inspect and document the actual STFS/GOD container structure and metadata from that reference. Do not invent header fields, content IDs, file-table layout, padding or naming conventions.
