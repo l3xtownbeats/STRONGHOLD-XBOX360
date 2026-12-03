@@ -24,6 +24,7 @@ jobs:
           sparse-checkout: |
             xbox360
             tools/research
+            tools/tests
           sparse-checkout-cone-mode: false
 
       - name: Download verified RAR volumes
