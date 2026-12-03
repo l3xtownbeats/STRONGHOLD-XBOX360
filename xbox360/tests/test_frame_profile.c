@@ -6,6 +6,9 @@
 
 int main(void)
 {
+    assert(stronghold_frame_ticks_to_us(1995u) == 4u);
+    assert(stronghold_frame_ticks_to_us(498750000u) == 1000000u);
+
     StrongholdFrameProfile profile;
     StrongholdFrameReport report = {0};
     stronghold_frame_profile_init(&profile, 100u);
