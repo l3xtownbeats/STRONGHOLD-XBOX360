@@ -23,7 +23,8 @@ mkdir -p "$tmp/package-smoke/data/maps"
 printf 'SMOKE-XEX' > "$tmp/package-smoke/StrongholdXbox360.xex"
 cp "$tmp/package-smoke/StrongholdXbox360.xex" "$tmp/package-smoke/default.xex"
 cp "$map" "$tmp/package-smoke/data/maps/smoke.map"
-PACKAGE_INPUT="$tmp/package-smoke" PACKAGE_OUTPUT="$tmp/package-smoke.zip" \
-  bash tools/release/package_aurora.sh "$tmp/package-smoke" "$tmp/package-smoke.zip"
+PACKAGE_INPUT="$tmp/package-smoke"
+PACKAGE_OUTPUT="$tmp/package-smoke.zip"
+bash tools/release/package_aurora.sh "$PACKAGE_INPUT" "$PACKAGE_OUTPUT"
 unzip -l "$tmp/package-smoke.zip" | grep -q 'data/maps/smoke.map'
 echo "SMOKE_FIRST_PASS gm1_records=1 maps=1"
