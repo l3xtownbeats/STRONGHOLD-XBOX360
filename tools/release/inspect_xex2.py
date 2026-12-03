@@ -81,6 +81,22 @@ def parse_xex_imports(
     if block_size < 12 or block_end != header_size or strings_end > block_end:
         raise ValueError("invalid XEX2 import-libraries block size")
     strings = data[strings_start:strings_end]
+    # The pinned elf2xex.py stores aligned library names and records their
+    # ordinal index, not a byte offset into this string array.
+    library_names: list[str] = []
+    string_cursor = 0
+    for _ in range(library_count):
+        name_end = strings.find(bytes([0]), string_cursor)
+        if name_end < 0:
+            raise ValueError("unterminated XEX2 import-library name table")
+        try:
+            library_names.append(strings[string_cursor:name_end].decode("ascii"))
+        except UnicodeDecodeError as exc:
+            raise ValueError("non-ASCII XEX2 import-library name") from exc
+        string_cursor = (name_end + 1 + 3) & ~3
+    if string_cursor != len(strings):
+        raise ValueError("unexpected bytes in XEX2 import-library name table")
+
     cursor = strings_end
     libraries: list[dict[str, object]] = []
 
@@ -97,15 +113,9 @@ def parse_xex_imports(
         function_end = function_table + function_count * 4
         if function_end > cursor + record_size:
             raise ValueError("XEX2 import-function table exceeds its record")
-        if name_index >= len(strings):
+        if name_index >= len(library_names):
             raise ValueError("XEX2 import-library name index is out of range")
-        name_end = strings.find(b"\0", name_index)
-        if name_end < 0:
-            raise ValueError("unterminated XEX2 import-library name")
-        try:
-            library_name = strings[name_index:name_end].decode("ascii")
-        except UnicodeDecodeError as exc:
-            raise ValueError("non-ASCII XEX2 import-library name") from exc
+        library_name = library_names[name_index]
 
         ordinals: set[int] = set()
         for index in range(function_count):
