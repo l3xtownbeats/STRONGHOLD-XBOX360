@@ -78,6 +78,7 @@ jobs:
             tools/gm1-reference/dump_c_tiles.c \
             xbox360/gm1_decode.c xbox360/tgx_decode.c \
             -o /tmp/dump_c_tiles
+          mkdir -p /tmp/c-tiles.rgba
           /tmp/dump_c_tiles format-inputs/tile_land8.gm1 /tmp/c-tiles.rgba
           python3 tools/gm1-reference/compare_gm1.py \
             format-inputs/tile_land8.gm1 g3-reference-output /tmp/c-tiles.rgba
