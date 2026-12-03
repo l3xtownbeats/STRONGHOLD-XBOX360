@@ -50,7 +50,8 @@ class G2EvidenceTests(unittest.TestCase):
             "schema_version": 1, "source_game": "Stronghold 1 (2001)",
             "experiments": self.experiments,
             "mapping_rule": "section tuple -> independently labelled outcome",
-            "held_out_predictions": [{"experiment_id": "pair-4", "predicted_outcome": "grass"}]
+            "held_out_predictions": [{"experiment_id": "pair-4", "predicted_outcome": "grass"}],
+            "holdout_history": []
         }
         self.manifest = self.root / "g2-evidence.json"
         self.write()
@@ -72,6 +73,23 @@ class G2EvidenceTests(unittest.TestCase):
         self.data["held_out_predictions"][0]["predicted_outcome"] = "sand"
         self.write()
         self.assertTrue(any("prediction mismatch" in e for e in MODULE.validate(self.root, self.manifest)))
+
+    def test_consumed_holdout_cannot_be_reused(self):
+        self.data["holdout_history"] = [{
+            "experiment_id": "pair-4", "first_use_revision": "rev-a",
+            "predicted_outcome": "grass", "revealed_outcome": "grass",
+            "promoted_to_training_revision": "rev-b"
+        }]
+        self.write()
+        errors = MODULE.validate(self.root, self.manifest)
+        self.assertTrue(any("reused as held_out" in e for e in errors))
+        self.assertTrue(any("must be promoted to role=training" in e for e in errors))
+
+    def test_consumed_holdout_requires_audit_history(self):
+        self.data.pop("holdout_history")
+        self.write()
+        errors = MODULE.validate(self.root, self.manifest)
+        self.assertTrue(any("holdout_history must be an array" in e for e in errors))
 
     def test_missing_repetition_blocks(self):
         self.data["experiments"] = self.data["experiments"][:3]

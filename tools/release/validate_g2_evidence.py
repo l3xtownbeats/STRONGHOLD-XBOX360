@@ -141,6 +141,46 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
                 errors.append(f"held-out prediction mismatch for {row['experiment_id']}")
         if predicted_ids != expected_ids:
             errors.append("held-out predictions do not cover the exact held-out pair set")
+    # R16: consumed holdouts are append-only audit records and can never be
+    # presented as held-out again. Once revealed, the pair must be promoted
+    # into the training set; every later holdout must have a new experiment ID.
+    history = data.get("holdout_history")
+    if not isinstance(history, list):
+        errors.append("holdout_history must be an array (use [] before the first holdout is consumed)")
+    else:
+        training_ids = {x.get("id") for x in experiments
+                        if isinstance(x, dict) and x.get("role") == "training"}
+        held_out_ids = {x.get("id") for x in experiments
+                        if isinstance(x, dict) and x.get("role") == "held_out"}
+        history_ids: set[str] = set()
+        required_history_fields = (
+            "first_use_revision", "predicted_outcome", "revealed_outcome",
+            "promoted_to_training_revision",
+        )
+        for index, row in enumerate(history):
+            prefix = f"holdout_history[{index}]"
+            if not isinstance(row, dict):
+                errors.append(f"{prefix}: expected object")
+                continue
+            pair_id = row.get("experiment_id")
+            if not isinstance(pair_id, str) or not pair_id:
+                errors.append(f"{prefix}.experiment_id: missing")
+                continue
+            if pair_id in history_ids:
+                errors.append(f"{prefix}: consumed holdout ID is duplicated")
+            history_ids.add(pair_id)
+            if pair_id in held_out_ids:
+                errors.append(f"{prefix}: consumed holdout {pair_id} is being reused as held_out")
+            if pair_id not in training_ids:
+                errors.append(f"{prefix}: consumed holdout {pair_id} must be promoted to role=training")
+            for field in required_history_fields:
+                value = row.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(f"{prefix}.{field}: required audit value missing")
+            first = row.get("first_use_revision")
+            promoted = row.get("promoted_to_training_revision")
+            if isinstance(first, str) and isinstance(promoted, str) and first == promoted:
+                errors.append(f"{prefix}: first-use and promotion revisions must be distinct")
     return errors
 
 
