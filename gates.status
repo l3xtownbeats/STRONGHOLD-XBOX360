@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.49",
+  "updated_by": "REV.51",
   "gates": {
     "G1": {
       "status": "closed",
@@ -12,7 +12,7 @@
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "WAITING-EVIDENCE: authentic 63-map corpus is now source-locked and machine-scanned; C1 preview scan PASS (run 47185103623, 63/63, failures=0) and C2 pinned GM1 reference build/tests PASS (run 47185103623, 778/778). G2 remains pending until the required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified; synthetic tests alone do not close G2."
+      "note": "WAITING-EVIDENCE: C1/C2/C3 machine scans pass on the source-locked 63-map corpus (run 47185681146: previews 63/63, C2 778/778; C3 histograms 1005/1037/1045 each 63×80,400 with exact per-map sums). G2 remains pending until required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified."
     },
     "G3": {
       "status": "closed",
@@ -98,10 +98,13 @@
       "evidence": "Pinned .NET 8 GM1 reference build succeeded; 778 tests passed, 0 failed; NuGet audit advisories recorded separately for pinned legacy dependency."
     },
     "B12-C3-INVARIANTS": {
-      "status": "WAITING-EVIDENCE",
-      "deliverable": "HEIGHT_HISTOGRAM_V1 records for sections 1005, 1037 and 1045",
-      "requires": "63-map histogram review; derive thresholds only from distributions",
-      "note": "C3 histogram/invariant artifact not yet generated or reviewed; continue independently of C1/C2."
+      "status": "CI_PASS",
+      "source_revision": "c45ff47e48f686179bd5c16019211440ccb61797",
+      "deliverable": "HEIGHT_HISTOGRAM_V1 records for sections 1005, 1037 and 1045; global distributions",
+      "requires": "63-map histogram review; thresholds derived only from observed distributions",
+      "run_id": 47185681146,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47185681146",
+      "evidence": "C3_HEIGHT_HISTOGRAM_PASS for sections 1005/1037/1045; each 63 maps × 80,400 entries; per-map bins sum exactly 80,400; aggregate totals 5,065,200 per section. C1 preview scan 63/63 failures=0; C2 pinned GM1 tests 778/778."
     }
   },
   "error_ledger": [
