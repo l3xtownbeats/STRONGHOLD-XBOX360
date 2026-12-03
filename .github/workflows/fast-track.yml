@@ -485,9 +485,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/release/build_asset_manifest.py \\
-            --source-root format-inputs --source-lock SOURCE_LOCK.json \\
-            --asset spot-check.map --asset tile_land8.gm1 \\
+          python3 tools/release/build_asset_manifest.py \
+            --source-root format-inputs --source-lock SOURCE_LOCK.json \
+            --asset spot-check.map --asset tile_land8.gm1 \
             --output report/asset-manifest.json
 
       - name: Compile and run single format spot-check
