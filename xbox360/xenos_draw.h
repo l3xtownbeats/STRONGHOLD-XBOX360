@@ -8,6 +8,12 @@ enum {
     STRONGHOLD_XENOS_MAX_DRAW_INDICES = 65535u
 };
 
+/* Runtime submission; index_address is an xsdk_gpu_address() result. */
+bool stronghold_xenos_draw_indexed(
+    uint32_t index_address,
+    uint32_t total_indices,
+    bool indices_32_bit);
+
 /*
  * Return one triangle-list packet from a 32-bit-index mesh. The batch limit
  * is rounded down to a whole primitive; callers advance first_index by the
