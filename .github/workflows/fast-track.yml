@@ -505,6 +505,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout release packager
+        uses: actions/checkout@v4
       - name: Download normalized XEX pair
         uses: actions/download-artifact@v4
         with:
@@ -572,6 +574,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout release packager
+        uses: actions/checkout@v4
       - name: Download normalized XEX pair
         uses: actions/download-artifact@v4
         with:
