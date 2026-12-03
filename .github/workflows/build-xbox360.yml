@@ -2,7 +2,7 @@ name: Build Stronghold Xbox 360 probe
 
 on:
   push:
-    branches: [main, "xbox360/asset-text-probe"]
+    branches: [main, "xbox360/asset-text-probe", "xbox360/map-test-fix"]
     paths:
       - "xbox360/**"
       - ".github/workflows/build-xbox360.yml"
