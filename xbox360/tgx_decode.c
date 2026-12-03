@@ -60,16 +60,20 @@ static bool put_run(
     uint8_t *rgba,
     uint32_t width,
     uint32_t height,
+    uint32_t x_offset,
+    uint32_t y_offset,
     uint32_t *x,
     uint32_t y,
     uint32_t count,
     const uint8_t pixel[STRONGHOLD_TGX_BYTES_PER_PIXEL])
 {
-    if (y >= height || *x > width || count > width - *x)
+    const uint64_t total_pixels = (uint64_t)width * height;
+    const uint64_t start = ((uint64_t)y_offset + y) * width +
+                           (uint64_t)x_offset + *x;
+    if (start > total_pixels || (uint64_t)count > total_pixels - start)
         return false;
 
-    size_t offset = ((size_t)y * (size_t)width + (size_t)*x) *
-                    STRONGHOLD_TGX_BYTES_PER_PIXEL;
+    size_t offset = (size_t)start * STRONGHOLD_TGX_BYTES_PER_PIXEL;
     for (uint32_t i = 0; i < count; ++i) {
         memcpy(rgba + offset, pixel, STRONGHOLD_TGX_BYTES_PER_PIXEL);
         offset += STRONGHOLD_TGX_BYTES_PER_PIXEL;
@@ -78,11 +82,13 @@ static bool put_run(
     return true;
 }
 
-bool stronghold_tgx_decode_rle(
+bool stronghold_tgx_decode_rle_offset(
     const uint8_t *input,
     size_t input_size,
     uint32_t width,
     uint32_t height,
+    uint32_t x_offset,
+    uint32_t y_offset,
     const uint16_t *palette,
     uint8_t color,
     uint8_t *rgba,
@@ -91,6 +97,8 @@ bool stronghold_tgx_decode_rle(
     if (input == NULL || rgba == NULL)
         return false;
     if (!output_fits(width, height, rgba_capacity))
+        return false;
+    if (x_offset >= width || y_offset >= height)
         return false;
     if (palette != NULL && color >= STRONGHOLD_TGX_PALETTE_BANKS)
         return false;
@@ -110,35 +118,37 @@ bool stronghold_tgx_decode_rle(
         uint8_t pixel[STRONGHOLD_TGX_BYTES_PER_PIXEL];
 
         switch (flag) {
-        case 0: // Literal pixels.
+        case 0: // Literal pixels; source renderer allows linear row spill.
             for (uint32_t i = 0; i < count; ++i) {
                 if (!next_pixel(input, input_size, &cursor, palette, color, pixel))
                     return false;
-                if (!put_run(rgba, width, height, &x, y, 1, pixel))
+                if (!put_run(rgba, width, height, x_offset, y_offset,
+                             &x, y, 1, pixel))
                     return false;
             }
             break;
 
         case 1: // Transparent pixels.
             memset(pixel, 0, sizeof(pixel));
-            if (!put_run(rgba, width, height, &x, y, count, pixel))
+            if (!put_run(rgba, width, height, x_offset, y_offset,
+                         &x, y, count, pixel))
                 return false;
             break;
 
         case 2: // One pixel repeated count times.
             if (!next_pixel(input, input_size, &cursor, palette, color, pixel))
                 return false;
-            if (!put_run(rgba, width, height, &x, y, count, pixel))
+            if (!put_run(rgba, width, height, x_offset, y_offset,
+                         &x, y, count, pixel))
                 return false;
             break;
 
-        case 4: // End this scanline. The low token bits are unused by the format.
-            if (y + 1u > height)
+        case 4: // End this scanline.
+            if ((uint64_t)y_offset + y + 1u > height)
                 return false;
             ++y;
             x = 0;
-            // Source files may end with a final line-break marker.
-            if (y == height && cursor != input_size)
+            if ((uint64_t)y_offset + y == height && cursor != input_size)
                 return false;
             break;
 
@@ -148,6 +158,21 @@ bool stronghold_tgx_decode_rle(
     }
 
     return true;
+}
+
+bool stronghold_tgx_decode_rle(
+    const uint8_t *input,
+    size_t input_size,
+    uint32_t width,
+    uint32_t height,
+    const uint16_t *palette,
+    uint8_t color,
+    uint8_t *rgba,
+    size_t rgba_capacity)
+{
+    return stronghold_tgx_decode_rle_offset(
+        input, input_size, width, height, 0, 0,
+        palette, color, rgba, rgba_capacity);
 }
 
 bool stronghold_tgx_decode_file(

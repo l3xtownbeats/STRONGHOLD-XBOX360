@@ -64,45 +64,18 @@ static int write_part(
 
     const size_t overlay_bytes = (size_t)info.entry_size - GM1_TILE_BYTES;
     if (overlay_bytes != 0u) {
-        if (info.height < 9u || info.part_width == 0u)
-        {
-            free(rgba);
-            return 0;
-        }
-        const uint32_t overlay_height = (uint32_t)info.height - 9u;
         const uint32_t shift_x = info.direction == 3u ? 14u : 0u;
-        if (info.direction > 3u || shift_x + info.part_width > out_width ||
-            (size_t)info.part_width > SIZE_MAX / overlay_height ||
-            (size_t)info.part_width * overlay_height > SIZE_MAX / GM1_RGBA_BYTES)
-        {
-            free(rgba);
-            return 0;
-        }
-        const size_t overlay_capacity =
-            (size_t)info.part_width * overlay_height * GM1_RGBA_BYTES;
-        uint8_t *overlay = (uint8_t *)calloc(1, overlay_capacity);
-        if (overlay == NULL)
-        {
-            free(rgba);
-            return 0;
-        }
-        if (!stronghold_tgx_decode_rle(
+        if (info.height < 9u || info.part_width == 0u ||
+            info.direction > 3u || shift_x + info.part_width > out_width ||
+            !stronghold_tgx_decode_rle_offset(
                 payload + GM1_TILE_BYTES, overlay_bytes,
-                info.part_width, overlay_height, NULL, 0,
-                overlay, overlay_capacity))
+                out_width, out_height, shift_x, 0,
+                NULL, 0, rgba, out_bytes))
         {
             fprintf(stderr, "GM1_TILE_OVERLAY_RLE_FAIL record=%u entry_size=%u overlay_bytes=%zu width=%u height=%u part_width=%u direction=%u\\n", index, info.entry_size, overlay_bytes, info.width, info.height, info.part_width, info.direction);
-            free(overlay);
             free(rgba);
             return 0;
         }
-        for (uint32_t y = 0; y < overlay_height && y < out_height; ++y) {
-            const size_t src = (size_t)y * info.part_width * GM1_RGBA_BYTES;
-            const size_t dst = ((size_t)y * out_width + shift_x) * GM1_RGBA_BYTES;
-            const size_t copy = (size_t)info.part_width * GM1_RGBA_BYTES;
-            memcpy(rgba + dst, overlay + src, copy);
-        }
-        free(overlay);
     }
 
     size_t cursor = 0;

@@ -115,6 +115,20 @@ static bool test_tgx_decoder(void)
     if (memcmp(palette_rgba, palette_expected, sizeof(palette_expected)) != 0)
         return false;
 
+    // Sourcehold uses linear canvas addressing: a run can cross a row boundary.
+    static const uint8_t spilling_run[] = { 0x01, 0x00, 0x7C, 0xE0, 0x03 };
+    static const uint8_t spilling_expected[] = {
+        0, 0, 0, 0, 248, 0, 0, 255,
+        0, 248, 0, 255, 0, 0, 0, 0
+    };
+    uint8_t spilling_rgba[sizeof(spilling_expected)];
+    if (!stronghold_tgx_decode_rle_offset(
+            spilling_run, sizeof(spilling_run), 2, 2, 1, 0,
+            NULL, 0, spilling_rgba, sizeof(spilling_rgba)))
+        return false;
+    if (memcmp(spilling_rgba, spilling_expected, sizeof(spilling_expected)) != 0)
+        return false;
+
     // Malformed tokens, truncated colour words and overlong runs must fail closed.
     static const uint8_t bad_flag[] = { 0x60 };
     static const uint8_t truncated_pixel[] = { 0x00, 0x7C };
