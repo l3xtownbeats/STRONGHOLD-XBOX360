@@ -84,3 +84,14 @@ Each U-block must be skipped using its own length prefix, not a hard-coded offse
 The directory's five metadata DWORDs are `directory_u1[5]`; the first value selects 100 slots when below 161 and 150 slots when at least 161 in the Sourcehold implementation. The directory byte sizes are therefore 2036 and 3036 respectively. Its five parallel arrays are ordered: uncompressed lengths, stored lengths, section IDs, compression flags, and offsets. A final DWORD follows those arrays.
 
 **Porting caveat:** the Sourcehold implementation and much of its section catalogue are based on Stronghold Crusader research. These field layouts are a parser reference, not proof that every original Stronghold 1 map uses identical values. The native implementation must validate the directory against several real Stronghold 1 maps and reject inconsistent sizes/counts/overlapping ranges instead of attempting recovery by guessing.
+
+
+## Serialized tile-grid addressing
+
+The Sourcehold tile-system decoder reads the typed section stream as 400 serialized rows: row lengths are `2, 4, 6, …, 400`, then mirrored as `400, 398, …, 2`. The total is 80,400 values. Every row includes its two edge/header values in the serialized stream; do not strip them before calculating indexes.
+
+The Xbox port now has `map_tiles.c/.h` with a bounded 80,400-value layer view for 1-, 2- and 4-byte little-endian elements. Index-to-row lookup uses binary search; row/column and screen-tile coordinates are returned without floating-point operations. The screen-tile lattice spans coordinates 0–400.
+
+Current XEX diagnostics attempt sections 1002 (2-byte values), 1003 (4-byte values), 1005 (1-byte values) and 1008 (2-byte values). A layer is accepted by the tile-grid view only when its decoded byte count is exactly `80400 * element_width`.
+
+**Caveat:** the row and coordinate interpretation follows the reverse-engineered Sourcehold implementation. It must still be checked against original Stronghold 1 MAP files before the mapping is used to paint the final game world. The present code validates and samples layers; it does not yet draw actual MAP terrain.
