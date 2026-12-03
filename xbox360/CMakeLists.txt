@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 project(StrongholdXbox360 C)
 
+include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
+
 add_executable(StrongholdXbox360 main.c asset_probe.c tgx_decode.c gm1_decode.c map_decode.c map_directory.c map_tiles.c third_party/zlib_blast/blast.c)
 set_target_properties(StrongholdXbox360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
@@ -9,7 +11,7 @@ target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
 xsdk_add_shaders(StrongholdXbox360 tgx.vert tgx.frag)
 xsdk_add_xex(
   StrongholdXbox360
-  TITLE_ID 0x53545250
+  TITLE_ID ${STRONGHOLD_TITLE_ID}
   NAME "Stronghold X360 Port"
   VERSION 0.2.0.0
 )
