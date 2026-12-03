@@ -15,3 +15,6 @@ print("PASS: streaming reader uses bounded NtReadFile with explicit offsets")
 
 assert "STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024" in source
 assert "max_bytes > STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES" in source
+assert "STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES = 8 * 1024 * 1024" in source
+assert "request > STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES" in source
+assert "request = STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES" in source
