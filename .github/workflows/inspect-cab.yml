@@ -160,6 +160,7 @@ jobs:
           python3 -m pip install --break-system-packages -r /tmp/sourcehold-maps/requirements.txt
           python3 -m pip install --break-system-packages /tmp/sourcehold-maps
           mkdir -p report
+          python3 tools/tests/test_scan_map_previews.py | tee report/map-preview-unit-tests.txt
           python3 tools/research/scan_map_previews.py outer/Stronghold cab-extracted report/map-preview-statistics.csv | tee report/map-preview-scan.txt
           test "$(grep -o 'PREVIEW_SCAN_V1 maps=[0-9]*' report/map-preview-scan.txt | sed 's/.*=//')" -eq 63
 
