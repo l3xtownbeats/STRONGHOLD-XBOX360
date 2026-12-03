@@ -63,13 +63,13 @@ def main() -> int:
             "assets": records,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n",
+        args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
                                encoding="utf-8")
         print(f"ASSET_SHA256_MANIFEST_PASS files={len(records)} source_lock_commit={source_commit}")
         for item in records:
             print(f"ASSET_SHA256 path={item['path']} bytes={item['size_bytes']} sha256={item['sha256']}")
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
-        parser.exit(1, f"ASSET_SHA256_MANIFEST_FAIL: {error}\\n")
+        parser.exit(1, f"ASSET_SHA256_MANIFEST_FAIL: {error}\n")
     return 0
 
 
