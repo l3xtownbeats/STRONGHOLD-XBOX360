@@ -36,7 +36,7 @@ The reverse-engineered section catalogue identifies, among others:
 
 | Section | Known interpretation | Data representation |
 |---|---|---|
-| 1001 | Render/cache-related tile objects | tile data |
+| 1001 | Render/cache-related tile objects | tile data; element width not assumed in the native loader |
 | 1002 | Terrain-related data (including keep/stockpile/boulder/iron values) | compressed 16-bit tile data |
 | 1003 | Building and non-buildable terrain information | compressed 32-bit tile data |
 | 1004 | Tree/rock identifiers | compressed 16-bit tile data |
@@ -95,3 +95,10 @@ The Xbox port now has `map_tiles.c/.h` with a bounded 80,400-value layer view fo
 Current XEX diagnostics attempt sections 1002 (2-byte values), 1003 (4-byte values), 1005 (1-byte values) and 1008 (2-byte values). A layer is accepted by the tile-grid view only when its decoded byte count is exactly `80400 * element_width`.
 
 **Caveat:** the row and coordinate interpretation follows the reverse-engineered Sourcehold implementation. It must still be checked against original Stronghold 1 MAP files before the mapping is used to paint the final game world. The present code validates and samples layers; it does not yet draw actual MAP terrain.
+
+
+## Additional typed-layer probes — 2026-12-03
+
+The native MAP diagnostic now probes sections 1004 (16-bit tree/rock IDs) and 1006 (8-bit movement-direction flags), in addition to 1002, 1003, 1005 and 1008. It also reports the presence and stored/unpacked sizes of section 1001, but deliberately does **not** assign an element width to 1001 until its Stronghold 1 layout is verified. This avoids treating an uncertain section as a fixed-width 80,400-entry stream.
+
+The additional section interpretations and element widths are based on the Sourcehold reverse-engineering catalogue. They remain provisional for Stronghold 1 until exercised against the original game's MAP files. The loader only accepts a typed tile layer if the decoded size exactly matches 80,400 values at the specified width.
