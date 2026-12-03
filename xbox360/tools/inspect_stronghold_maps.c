@@ -993,7 +993,7 @@ static void print_global_terrain_summaries(void)
            (unsigned)distinct_1037,
            (unsigned long long)total_1037_tiles);
 
-    printf("T4_COMPOSITE_GLOBAL,equal=%llu,pairs=%llu,ratio=%.6f%%\\n",
+    printf("T4_COMPOSITE_GLOBAL,equal=%llu,pairs=%llu,ratio=%.6f%%\n",
            (unsigned long long)global_t7_composite_equal,
            (unsigned long long)global_t7_pairs,
            global_t7_pairs == 0u ? 0.0 :
