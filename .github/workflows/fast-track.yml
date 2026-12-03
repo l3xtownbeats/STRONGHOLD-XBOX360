@@ -425,6 +425,11 @@ jobs:
     needs: [build, spot-check, prep-release]
     if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.prep-release.result == 'success' && github.ref == 'refs/heads/main' }}
     steps:
+      - name: Checkout packaging documentation
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: README.md
+          sparse-checkout-cone-mode: false
       - name: Download XEX2 build
         uses: actions/download-artifact@v4
         with:
