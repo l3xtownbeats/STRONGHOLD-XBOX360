@@ -277,8 +277,8 @@ jobs:
             echo
             echo "- Commit: ${GITHUB_SHA}"
             echo "- Flavor: [DIAG] diagnostic XEX2 probe; not a playable game."
-            echo "- Host tests and XEX2 build: pending GATE-A."
-            echo "- MAP/GM1 spot-check: pending GATE-B."
+            echo "- Host tests and XEX2 build: successful GATE-A job required for publication."
+            echo "- MAP/GM1 spot-check: successful GATE-B job required for publication."
             echo "- Physical Xbox 360 / Freeboot runtime: NOT TESTED."
             echo "- G2 terrain section semantics: OPEN."
             echo "- G3 overlay pixel equivalence: OPEN; base-diamond comparison is separate."
