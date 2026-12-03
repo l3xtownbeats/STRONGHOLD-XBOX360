@@ -125,3 +125,12 @@ G3 remains OPEN until a headless, reproducible comparison runs against the same 
 
 The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest verified Fast Track run remains `47084930411` (2/2 jobs SUCCESS). This is pre-REV.16 evidence only. No REV.16 commit or CI run is recorded by this note.
 
+## REV.21 — AUTO-RELEASE LOCK (2026-12-03)
+
+- Added repository-root `gates.status` as the machine-readable status ledger for G1–G10. A `closed` gate must carry a numeric successful GitHub Actions run ID; non-closed gates must not carry a closure run ID.
+- Current ledger: G1 closed with historical successful evidence run 47077452215; G2–G10 pending. This does not claim G2/G3 or console acceptance.
+- Added the fourth parallel `release-lock` job to Fast Track. It validates every closed gate against GitHub Actions run metadata and counts closed gates. The existing pre-N publisher now runs only when G1–G9 are not all closed.
+- Added a v1.0 publisher path, gated on G1–G9 closed plus a successful full milestone contour. It is structurally fail-closed: if all G1–G9 are marked closed but `scripts/release-lock-milestones.sh` is absent or fails, v1.0 is blocked.
+- **Important implementation boundary:** the full milestone runner is not yet present. Therefore REV.21 installs the ledger, validation lock, and final-publisher guard, but does not yet enable automatic v1.0. No final release can be published until the complete audit/pixel-diff/fuzz/soak runner is implemented and passes. Pre-N remains the only eligible release while gates are pending.
+- Pre-N metadata now points to successful GATE-A/GATE-B jobs rather than incorrectly labelling those checks as pending. The diagnostic flavor remains `[DIAG]`; no playable-game claim is made.
+- The lock checks successful run completion, but gate-specific scope still depends on the evidence/run ID entered when a gate is closed. Updating `gates.status` to close a gate without an appropriate successful evidence run is prohibited.
