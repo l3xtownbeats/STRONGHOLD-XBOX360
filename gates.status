@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.51",
+  "updated_by": "REV.69",
   "gates": {
     "G1": {
       "status": "closed",
@@ -15,10 +15,10 @@
       "note": "WAITING-EVIDENCE: C1/C2/C3 machine scans pass on the source-locked 63-map corpus (run 47185681146: previews 63/63, C2 778/778; C3 histograms 1005/1037/1045 each 63×80,400 with exact per-map sums). G2 remains pending until required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified."
     },
     "G3": {
-      "status": "closed",
-      "run_id": 47121778578,
-      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47121778578",
-      "note": "512/512 single-part groups pixel-identical; 258240 pixels compared; zero mismatch records; GM1 SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; oracle 8402c8ddd232739052ef1de059a031a7b59fdc90."
+      "status": "pending",
+      "run_id": null,
+      "run_url": null,
+      "note": "Historical pixel comparison is retained as archival evidence only. Current G3 remains pending until a private, commit-pinned GM1 source and SHA-256 manifest are verified under R93."
     },
     "G4": {
       "status": "pending",
@@ -113,12 +113,12 @@
     "blocker_declared_before_exhausting_applicable_arsenal"
   ],
   "source_lock": {
-    "schema_version": 1,
+    "schema_version": 2,
     "file": "SOURCE_LOCK.json",
-    "repository_commit": "33fbe3a27e5227a6fff751b30d6a38a0a775baab",
-    "validator": "tools/release/verify_source_lock.py",
-    "validation_status": "awaiting_ci",
-    "validation_run_id": null,
-    "note": "Repository-held Stronghold archive parts are pinned by path, size and Git blob SHA-1; the CI spot-check fetches the locked commit and verifies the tree and downloaded files before extraction. External source repositories are pinned by immutable commit."
+    "validation_status": "awaiting_private_source",
+    "private_asset_status": "awaiting_private_source",
+    "manifest_path": "SHA256SUMS.txt",
+    "manifest_sha256": null,
+    "note": "No original game assets or installer archives are stored in the public main tree. Real-asset CI lanes remain skipped until R93 private provenance is verified."
   }
 }
