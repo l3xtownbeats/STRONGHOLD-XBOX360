@@ -180,6 +180,9 @@ jobs:
               -o build/test_map_render_terrain
             ./build/test_map_render_terrain
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/tests/test_xenos_draw.c -o build/test_xenos_draw
+            ./build/test_xenos_draw
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
               xbox360/tests/test_map_mesh.c -o build/test_map_mesh
             ./build/test_map_mesh
@@ -247,7 +250,10 @@ jobs:
             xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c \
             -o build/test_shbe_decode_analyzer
           ./build/test_shbe_decode_analyzer
-          echo "HOST_FANALYZER_MAP_TERRAIN_SHBE_PASS"
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/tests/test_xenos_draw.c -o build/test_xenos_draw_analyzer
+          ./build/test_xenos_draw_analyzer
+          echo "HOST_FANALYZER_MAP_TERRAIN_SHBE_XENOS_PASS"
 
       - name: R101 — source-level NAND/flash gate
         shell: bash
