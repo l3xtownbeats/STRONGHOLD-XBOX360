@@ -410,8 +410,8 @@ static bool load_first_map_preview(StrongholdImage *image)
 
 
 enum {
-    TILE_DEMO_CANVAS_WIDTH = 1280,
-    TILE_DEMO_CANVAS_HEIGHT = 720,
+    TILE_DEMO_CANVAS_WIDTH = 2560,
+    TILE_DEMO_CANVAS_HEIGHT = 1024,
     TILE_DEMO_COLUMNS = 40,
     TILE_DEMO_ROWS = 40,
     TILE_DEMO_SCALE = 2
@@ -598,6 +598,26 @@ static void write_quad_vertices(
     xsdk_gpu_invalidate(xsdk_gpu_address(gpu_vertices), QUAD_VERTEX_BYTES);
 }
 
+
+static void write_quad_vertices_full(volatile uint32_t *gpu_vertices)
+{
+    const float vertices[QUAD_VERTICES][QUAD_FLOATS] = {
+        { -1.0f,  1.0f, 0.0f, 0.0f },
+        {  1.0f,  1.0f, 1.0f, 0.0f },
+        { -1.0f, -1.0f, 0.0f, 1.0f },
+        { -1.0f, -1.0f, 0.0f, 1.0f },
+        {  1.0f,  1.0f, 1.0f, 0.0f },
+        {  1.0f, -1.0f, 1.0f, 1.0f }
+    };
+    uint32_t words[QUAD_VERTEX_BYTES / 4u];
+    memcpy(words, vertices, sizeof(vertices));
+
+    for (uint32_t i = 0; i < QUAD_VERTEX_BYTES / 4u; ++i)
+        gpu_vertices[i] = words[i];
+
+    xsdk_gpu_invalidate(xsdk_gpu_address(gpu_vertices), QUAD_VERTEX_BYTES);
+}
+
 static void draw_frame(
     const TgxRenderer *renderer,
     const StrongholdImage *image,
@@ -605,6 +625,7 @@ static void draw_frame(
     uint32_t width,
     uint32_t height,
     const char *overlay,
+    const float uv_rect[4],
     uint32_t clear_argb)
 {
     xsdk_gpu_set_target(width, height);
@@ -613,6 +634,7 @@ static void draw_frame(
         xsdk_gpu_set_shaders(&renderer->vertex, &renderer->pixel);
         xsdk_built_shader_set_literals(&tgx_vert);
         xsdk_built_shader_set_literals(&tgx_frag);
+        xsdk_gpu_set_vertex_constants(TGX_VERT_PUSH, uv_rect, TGX_VERT_PUSH_REGISTERS);
         xsdk_gpu_set_texture(TGX_FRAG_SAMPLER_0_0, &image->texture, &image->sampler);
         xsdk_gpu_set_vertices(0, xsdk_gpu_address(renderer->vertices), QUAD_VERTEX_BYTES);
         xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, QUAD_VERTICES);
@@ -692,10 +714,23 @@ int main(void)
     }
 
     bool show_tile_demo = !image.loaded && tile_demo_image.loaded;
+    int32_t camera_x = 0;
+    int32_t camera_y = 0;
+    if (tile_demo_image.loaded) {
+        const int32_t max_camera_x = (int32_t)tile_demo_image.width - (int32_t)width;
+        const int32_t max_camera_y = (int32_t)tile_demo_image.height - (int32_t)height;
+        camera_x = max_camera_x > 0 ? max_camera_x / 2 : 0;
+        camera_y = max_camera_y > 0 ? max_camera_y / 2 : 0;
+    }
+
     const StrongholdImage *active_image =
         show_tile_demo ? &tile_demo_image : &image;
-    if (active_image->loaded && renderer.ready)
-        write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
+    if (active_image->loaded && renderer.ready) {
+        if (show_tile_demo)
+            write_quad_vertices_full(renderer.vertices);
+        else
+            write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
+    }
 
     char overlay[512];
     build_overlay(overlay, sizeof(overlay), &assets, active_image);
@@ -741,13 +776,17 @@ int main(void)
                 if (NT_SUCCESS(fence_status)) {
                     show_tile_demo = !show_tile_demo;
                     active_image = show_tile_demo ? &tile_demo_image : &image;
-                    if (active_image->loaded && renderer.ready)
-                        write_quad_vertices(
-                            renderer.vertices,
-                            active_image->width,
-                            active_image->height,
-                            width,
-                            height);
+                    if (active_image->loaded && renderer.ready) {
+                        if (show_tile_demo)
+                            write_quad_vertices_full(renderer.vertices);
+                        else
+                            write_quad_vertices(
+                                renderer.vertices,
+                                active_image->width,
+                                active_image->height,
+                                width,
+                                height);
+                    }
                     build_overlay(overlay, sizeof(overlay), &assets, active_image);
                     xsdk_log_write(
                         "tile demo: %s",
@@ -759,6 +798,26 @@ int main(void)
                 }
             }
             y_was_down = y_down;
+
+            if (show_tile_demo) {
+                const int32_t speed = input.gamepad.right_trigger > 0 ? 2 : 1;
+                if (input.gamepad.thumb_lx > 8000 || input.gamepad.thumb_lx < -8000)
+                    camera_x += ((int32_t)input.gamepad.thumb_lx / 4096) * speed;
+                if (input.gamepad.thumb_ly > 8000 || input.gamepad.thumb_ly < -8000)
+                    camera_y -= ((int32_t)input.gamepad.thumb_ly / 4096) * speed;
+
+                const int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
+                const int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
+                if (camera_x < 0)
+                    camera_x = 0;
+                if (camera_y < 0)
+                    camera_y = 0;
+                if (camera_x > max_x)
+                    camera_x = max_x;
+                if (camera_y > max_y)
+                    camera_y = max_y;
+            }
+
             clear = controller_colour(&input.gamepad);
         }
 
@@ -772,7 +831,14 @@ int main(void)
             break;
         }
 
-        draw_frame(&renderer, active_image, address, width, height, overlay, clear);
+        float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+        if (show_tile_demo && tile_demo_image.loaded) {
+            uv_rect[0] = (float)camera_x / (float)tile_demo_image.width;
+            uv_rect[1] = (float)camera_y / (float)tile_demo_image.height;
+            uv_rect[2] = (float)(camera_x + (int32_t)width) / (float)tile_demo_image.width;
+            uv_rect[3] = (float)(camera_y + (int32_t)height) / (float)tile_demo_image.height;
+        }
+        draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
     }
 
