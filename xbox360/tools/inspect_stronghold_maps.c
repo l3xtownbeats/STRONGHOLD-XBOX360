@@ -203,7 +203,7 @@ static int print_terrain_relationship_stats(
     };
 
     uint32_t class_counts[CLASS_COUNT] = { 0 };
-    uint8_t class_seen[CLASS_COUNT][U16_BITSET_BYTES] = { { 0 } };
+    uint8_t *class_seen = NULL;
     uint16_t class_unique_1036[CLASS_COUNT] = { 0 };
     uint32_t low_byte_counts[256] = { 0 };
     uint32_t high_byte_counts[256] = { 0 };
@@ -213,6 +213,7 @@ static int print_terrain_relationship_stats(
     uint32_t adjacency_total = 0u;
     uint32_t adjacency_equal = 0u;
     uint32_t class_total = 0u;
+    uint32_t class_value_count = 0u;
     uint32_t low_unique = 0u;
     uint32_t high_unique = 0u;
 
@@ -226,8 +227,13 @@ static int print_terrain_relationship_stats(
         (size_t)MAP_COORDINATE_SIDE * MAP_COORDINATE_SIDE;
     index_by_position = (uint32_t *)malloc(
         position_count * sizeof(*index_by_position));
-    if (index_by_position == NULL)
+    class_seen = (uint8_t *)calloc(
+        (size_t)CLASS_COUNT, (size_t)U16_BITSET_BYTES);
+    if (index_by_position == NULL || class_seen == NULL) {
+        free(index_by_position);
+        free(class_seen);
         return 1;
+    }
     for (size_t i = 0; i < position_count; ++i)
         index_by_position[i] = UINT32_MAX;
 
@@ -240,6 +246,7 @@ static int print_terrain_relationship_stats(
             value1036 > UINT16_MAX || value1037 > UINT8_MAX ||
             !stronghold_map_tile_position(tile, &position)) {
             free(index_by_position);
+            free(class_seen);
             return 1;
         }
 
@@ -253,6 +260,8 @@ static int print_terrain_relationship_stats(
         }
         index_by_position[coordinate] = tile;
 
+        if (class_counts[value1037] == 0u)
+            ++class_value_count;
         ++class_counts[value1037];
         ++class_total;
 
@@ -273,7 +282,8 @@ static int print_terrain_relationship_stats(
 
         const uint8_t value_mask =
             (uint8_t)(1u << (value1036 & 7u));
-        uint8_t *class_bits = class_seen[value1037];
+        uint8_t *class_bits =
+            class_seen + (size_t)value1037 * U16_BITSET_BYTES;
         const size_t value_byte = (size_t)value1036 >> 3;
         if ((class_bits[value_byte] & value_mask) == 0u) {
             class_bits[value_byte] |= value_mask;
@@ -313,6 +323,7 @@ static int print_terrain_relationship_stats(
             if (!stronghold_map_tile_layer_get(
                     layer1037, neighbor, &neighbor_class)) {
                 free(index_by_position);
+                free(class_seen);
                 return 1;
             }
             ++adjacency_total;
@@ -323,11 +334,13 @@ static int print_terrain_relationship_stats(
     free(index_by_position);
 
     printf(
-        "  1037 spatial adjacency: equal=%u total=%u ratio=%.2f%% classes=%u\n",
+        "  1037 lattice-diagonal adjacency: equal=%u total=%u ratio=%.2f%% "
+        "distinct_classes=%u values=%u\n",
         (unsigned)adjacency_equal,
         (unsigned)adjacency_total,
         adjacency_total == 0u ? 0.0 :
             (100.0 * (double)adjacency_equal / (double)adjacency_total),
+        (unsigned)class_value_count,
         (unsigned)class_total);
     printf(
         "  1036 bytes: low_unique=%u high_unique=%u "
