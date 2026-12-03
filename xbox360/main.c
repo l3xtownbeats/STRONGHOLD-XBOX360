@@ -442,9 +442,12 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             uint32_t section_id;
             uint8_t element_width;
         } tile_layers[] = {
+            { 1001u, 2u }, /* render/cache tile objects; width is provisional */
             { 1002u, 2u }, /* terrain metadata / keep, stockpile and resource IDs */
             { 1003u, 4u }, /* building and non-buildable terrain flags */
+            { 1004u, 2u }, /* tree and rock identifiers */
             { 1005u, 1u }, /* elevation and stair data */
+            { 1006u, 1u }, /* tile movement-direction flags */
             { 1008u, 2u }  /* texture-variation values */
         };
 
