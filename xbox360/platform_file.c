@@ -9,7 +9,8 @@
 enum {
     STRONGHOLD_PLATFORM_PATH_BYTES = 512,
     STRONGHOLD_DIRECTORY_BUFFER_BYTES = 4096,
-    STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024
+    STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024,
+    STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES = 8 * 1024 * 1024
 };
 
 static bool make_nt_path(const char *source, char destination[STRONGHOLD_PLATFORM_PATH_BYTES])
@@ -160,10 +161,10 @@ bool stronghold_platform_stream_read_at(
 
     const uint64_t remaining = stream->size - offset;
     size_t request = capacity;
+    if (request > STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES)
+        request = STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES;
     if ((uint64_t)request > remaining)
         request = (size_t)remaining;
-    if (request > UINT32_MAX)
-        request = UINT32_MAX;
 
     const uint64_t byte_offset = offset;
     IO_STATUS_BLOCK io_status = {0};
