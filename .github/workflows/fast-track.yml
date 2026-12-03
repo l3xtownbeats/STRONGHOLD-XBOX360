@@ -17,7 +17,43 @@ env:
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 jobs:
+  smoke:
+    name: "SMOKE FIRST — one GM1 record + one MAP + Aurora packager"
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout smoke harness
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/gm1-reference
+            tools/release
+            tools/smoke-first.sh
+            tools/tests
+            xbox360
+          sparse-checkout-cone-mode: true
+      - name: Restore cached one-MAP and GM1 inputs
+        uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+      - name: Require cached smoke inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s format-inputs/tile_land8.gm1
+          test -s format-inputs/spot-check.map
+      - name: Host-test the exact smoke CLI contract
+        shell: bash
+        run: python3 tools/tests/test_smoke_contract.py
+      - name: SMOKE FIRST — exact workflow invocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/smoke-first.sh format-inputs/tile_land8.gm1 format-inputs/spot-check.map
+
   build:
+    needs: [smoke]
     name: "GATE-A BUILD — host tests then XEX2"
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -121,6 +157,8 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release
           cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
+          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
+          echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
@@ -145,6 +183,7 @@ jobs:
           retention-days: 7
 
   spot-check:
+    needs: [smoke]
     name: "GATE-B SPOT-CHECK — one real MAP + full GM1 table"
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -257,6 +296,7 @@ jobs:
           retention-days: 7
 
   release-prep:
+    needs: [smoke, build]
     name: "PREP-RELEASE — metadata and honest changelog"
     runs-on: ubuntu-latest
     timeout-minutes: 5
