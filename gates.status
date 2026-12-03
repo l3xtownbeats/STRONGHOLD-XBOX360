@@ -4,7 +4,7 @@
   "gates": {
     "G1": { "status": "closed", "run_id": 47077452215, "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215", "note": "Historical successful inspection run; G1 closure baseline recorded in project history." },
     "G2": { "status": "pending", "run_id": null, "run_url": null },
-    "G3": { "status": "pending", "run_id": null, "run_url": null },
+    "G3": { "status": "closed", "run_id": 47121778578, "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47121778578", "note": "512/512 single-part groups pixel-identical; 258240 pixels compared; zero mismatch records; GM1 SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; oracle 8402c8ddd232739052ef1de059a031a7b59fdc90." },
     "G4": { "status": "pending", "run_id": null, "run_url": null },
     "G5": { "status": "pending", "run_id": null, "run_url": null },
     "G5b": { "status": "pending", "run_id": null, "run_url": null },

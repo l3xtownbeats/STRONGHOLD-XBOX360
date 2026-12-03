@@ -141,7 +141,7 @@ The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest v
 ### R11/R12 implementation
 
 - Fast Track now starts with a dedicated `smoke` job. It restores the cached legal GM1/MAP inputs and runs a one-record TYPE_TILE fixture plus a one-MAP Aurora packaging fixture before BUILD, SPOT-CHECK, PREP-RELEASE, or the full G3 comparison can start.
-- The one-record fixture is derived from source record 0 without changing its payload bytes; it rewrites only the GM1 entry count, first offset/size tables, and one 16-byte image header.
+- The one-record fixture preserves source record 0's 512-byte ground-diamond payload verbatim. It rewrites the GM1 entry count and first offset/size tables, retains one 16-byte image header, and intentionally omits the RLE overlay so this fast smoke isolates CLI/path/packager contracts; the full G3 run checks overlays.
 - `dump_c_tiles` CLI contract is documented in its source header: `dump_c_tiles INPUT_GM1 OUTPUT_DIRECTORY`. The output argument is a directory. The tool accepts either the one-record smoke fixture or the full 512-record corpus.
 - The smoke host test executes the exact workflow command string and checks that the same invocation is present in Fast Track. The smoke harness compiles and launches the real C exporter and the real Aurora packager; no mocked return code is used.
 - `package_aurora.sh` documents its CLI as `package_aurora.sh INPUT_DIRECTORY OUTPUT_ZIP`; it checks that both XEX names exist and are byte-identical before ZIP creation. The same script is used by smoke and release packaging.
@@ -159,7 +159,9 @@ The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest v
 - `24382da24d9610124eacbaab814523568a6e0e84`: Fast Track run `47107806413` ultimately SUCCESS; G3 run `47107806477` ultimately FAILURE. At the earlier report snapshot both were queued. The 512/512 pixel-diff was not obtained.
 - `5edf03ab484ad8499554a368b609962b7909af12`: Fast Track run `47108008418` SUCCESS; G3 run `47108008421` FAILURE. The diagnostic log identifies the first C export failure as record 0 (entry_size=688, width=30, height=17, parts=1, tile_y=1, direction=1, part_width=30). The pixel comparator did not run; pixel-equal count remains NOT MEASURED.
 - REV.23 commits add the one-record fixture, CLI/packager scripts and smoke-first workflow dependency chain. Their CI results must be read from their own run IDs; no PASS is inferred from this note.
-- Gate ledger remains 1/11: G1 closed; G2-G10 pending. G3 is OPEN. RLE acceptance is not pixel equivalence. No console runtime is claimed.
+- Initial REV.23 infrastructure runs were cancelled while subsequent corrective commits landed; the final integrated run `47121778578` completed SUCCESS. Its SMOKE, GATE-A, GATE-B, G3, PREP-RELEASE and pre-N publisher jobs all completed SUCCESS. The v1.0 job remained correctly SKIPPED because G1-G9 and the milestone runner are not closed/passing.
+- Final G3 evidence: 512/512 oracle records matched 512/512 C records; 258,240 pixels compared; `pixel_mismatch_records=[]`; `g3_closed=true`. Input GM1: 366,384 bytes, SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`. Oracle: `PodeCaradox/Gm1KonverterCrossPlatform` revision `8402c8ddd232739052ef1de059a031a7b59fdc90`. G3 gate is now CLOSED on successful run `47121778578`.
+- Current ledger: 2/11 closed (G1 historical, G3 run `47121778578`); G2 and G4-G10 pending. G2 Sourcehold semantic mapping remains OPEN. No physical Xbox 360 console runtime is claimed.
 
 ### ERROR LEDGER
 
@@ -168,4 +170,4 @@ The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest v
 
 ### REV.23 limitations
 
-The smoke gate is intentionally fail-closed. A one-record decode failure blocks full G3 and pre-release work until the specific decoder failure is corrected. No G3 pixel count, Sourcehold G2 semantic closure, console acceptance, or v1.0 status is implied by installing the smoke infrastructure.
+The smoke gate is intentionally fail-closed. The one-record smoke validates real CLI execution, output-directory handling and packaging; it is not itself a pixel-equivalence test. Full G3 pixel equivalence is separately closed by run `47121778578`. Sourcehold G2 semantic closure, console acceptance and v1.0 authorization remain unproven.
