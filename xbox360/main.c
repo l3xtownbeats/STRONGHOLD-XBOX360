@@ -470,11 +470,17 @@ static bool load_first_map_preview(StrongholdImage *image)
     return stronghold_platform_visit_maps(try_map_preview_path, image);
 }
 
+static uint64_t gpu_time_us(void)
+{
+    const uint64_t ticks = xsdk_gpu_clock();
+    return (ticks / 1995u) * 4u + ((ticks % 1995u) * 4u) / 1995u;
+}
+
 static bool load_first_map_preview_profiled(StrongholdImage *image)
 {
-    const uint64_t start_us = xsdk_gpu_clock();
+    const uint64_t start_us = gpu_time_us();
     const bool loaded = load_first_map_preview(image);
-    const uint64_t elapsed_us = xsdk_gpu_clock() - start_us;
+    const uint64_t elapsed_us = gpu_time_us() - start_us;
     xsdk_log_write("PERF_MAP_LOAD elapsed_us=%llu loaded=%u",
                    (unsigned long long)elapsed_us, (unsigned)loaded);
     return loaded;
@@ -752,7 +758,7 @@ int main(void)
         return 1;
     }
 
-    const uint64_t startup_start_us = xsdk_gpu_clock();
+    const uint64_t startup_start_us = gpu_time_us();
 
     status = xsdk_text_open();
     if (!NT_SUCCESS(status)) {
@@ -816,7 +822,7 @@ int main(void)
     }
 
     xsdk_log_write("PERF_STARTUP elapsed_us=%llu",
-                   (unsigned long long)(xsdk_gpu_clock() - startup_start_us));
+                   (unsigned long long)(gpu_time_us() - startup_start_us));
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
     bool show_map_preview = false;
@@ -881,8 +887,8 @@ int main(void)
         active_image->loaded ? active_image->path : "(not found)");
 
     StrongholdFrameProfile frame_profile;
-    stronghold_frame_profile_init(&frame_profile, xsdk_gpu_clock());
-    uint64_t last_memory_sample_us = xsdk_gpu_clock();
+    stronghold_frame_profile_init(&frame_profile, gpu_time_us());
+    uint64_t last_memory_sample_us = gpu_time_us();
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
@@ -1046,7 +1052,7 @@ int main(void)
         draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
 
-        const uint64_t frame_now_us = xsdk_gpu_clock();
+        const uint64_t frame_now_us = gpu_time_us();
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
             xsdk_log_write(
