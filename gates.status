@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.27.1",
+  "updated_by": "REV.29",
   "gates": {
     "G1": {
       "status": "closed",
@@ -11,7 +11,8 @@
     "G2": {
       "status": "pending",
       "run_id": null,
-      "run_url": null
+      "run_url": null,
+      "note": "AWAITING_USER_DATA: machine validator is implemented and its 4 synthetic unit tests pass in CI, but no authentic original Stronghold 1 editor MAP pairs/screenshots/three CSV reports/held-out evidence have been submitted. Synthetic tests are not G2 evidence; keep status pending and run_id null."
     },
     "G3": {
       "status": "closed",

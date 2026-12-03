@@ -276,3 +276,54 @@ No console check is marked complete solely because CI built or inspected an XEX.
 - On a complete manifest, the runner reruns strict C parser tests, the paired-MAP diff contract, the evidence-validator unit tests, and the legal XEX2 distribution-package test. It emits build/milestone-runner-report.json only after all checks pass.
 - Fast Track now tests the runner itself. The release-lock job checks out its complete source/test dependencies and invokes it only after G1–G9 close. The final publisher additionally requires the explicit release_lock.final_release_allowed=true authorization bit, all G1–G9 closed, a successful milestone run, and the current build/package jobs.
 - The manifest is intentionally absent today. No PASS is fabricated. Current truth remains G1/G3 closed and G2/G4–G9 pending; G10 pending; M-GOD pending. No physical-console launch, 1080p acceptance or soak has been recorded. v1.0 remains blocked.
+
+
+## REV.29 — EVIDENCE GATE (2026-12-03)
+
+### R15 — machine-validated evidence is mandatory
+
+Every gate closure requires a machine-validated evidence bundle; a narrative declaration or visual inspection alone is not closure evidence. For G2, the required bundle is defined by `tools/release/validate_g2_evidence.py` and includes original Stronghold 1 (2001) editor MAP pairs (baseline/edited), independently captured screenshots, all three comparator CSV reports (`sections.csv`, `changed.csv`, `focus.csv`), SHA-256 verification of both MAP files in every pair, repeated independent examples for each visible outcome, and a held-out pair not used to devise the mapping rule.
+
+The four validator unit tests are part of the Fast Track host-test suite. Synthetic fixtures test validator behavior only; they are never G2 evidence and cannot close G2.
+
+### R16 — one-time holdout discipline
+
+A held-out pair is inspected once, after the candidate rule has been frozen. Once its outcome is revealed, that pair is consumed and must be reclassified as training evidence; it must not be repeatedly reused to tune the rule. Every subsequent independent validation requires a newly created held-out pair from the original Stronghold 1 editor. Record the consumed pair ID and first-use revision in the evidence history so the same holdout is not silently recycled.
+
+### G2 VALIDATOR job and current result
+
+- Validator: `python3 tools/release/validate_g2_evidence.py <evidence-root>`.
+- CI unit tests: 4/4 PASS in Fast Track run `47133168753`; overall workflow SUCCESS.
+- Run `47133168753`: SMOKE, G3 reference, GATE-A host tests/XEX2, GATE-B spot-check, PREP-RELEASE and RELEASE-LOCK all SUCCESS. Both publishers were correctly SKIPPED.
+- The CI run proves validator tests and the existing build checks pass. It does **not** contain the user's original-editor paired-MAP evidence and does not close G2.
+- G2 status: **AWAITING USER DATA** (machine ledger remains `pending`; no closure run ID).
+
+### Exact G2 input required from the user
+
+Create in the original Stronghold 1 (2001) map editor:
+1. At least three independent training MAP pairs, each made from a baseline copy and a separately saved edited copy after one controlled landscape/terrain operation.
+2. At least two independently identified visible terrain/texture outcomes, with at least two independent training repetitions per outcome.
+3. At least one fresh held-out MAP pair, not used to formulate the mapping rule, plus one frozen prediction before its screenshot/outcome is inspected.
+4. For every pair: original MAP files before/after, editor/game version, map name, exact operation, visible outcome, screen-tile bounds, and a screenshot showing the edited region.
+5. The three CSV outputs from `diff_stronghold_maps`: `*.sections.csv`, `*.changed.csv`, and `*.focus.csv`; include baseline and edited SHA-256 values in `g2-evidence.json`.
+
+Run the validator on the complete evidence directory. A green validator is necessary but not sufficient: G2 closure additionally requires semantic review and agreement with the Sourcehold/OpenSHC cross-check. Any disagreement goes through T7/T8 as one stage; T6 is not revived.
+
+### Pipeline — STEP 2 (P0, G2 evidence boundary)
+
+(a) User creates the original-editor training pairs and a fresh held-out pair listed above. (b) The machine validator checks hashes, screenshots, three CSVs, independent repetitions and held-out prediction under R15/R16. (c) In parallel, compare the proposed interpretation with `sourcehold-maps`/OpenSHC as corroborating evidence. G2 closes only when the evidence validator passes **and** the Stronghold 1 semantic interpretation agrees with the Sourcehold cross-check. A discrepancy triggers T7/T8 in one stage; do not revive T6.
+
+### Required status-report format
+
+1. Overall gate ledger and release-lock status.
+2. STEP 2 G2 validator status: `PASS`, `FAIL`, or `AWAITING USER DATA`. If awaiting, enumerate the missing original-editor MAP pairs, screenshots, CSV reports, hashes and held-out prediction.
+3. STEP 3–4 status and actual CI evidence.
+4. Console acceptance status, clearly separating CI build from physical hardware results.
+
+### ERROR LEDGER — declarative gate closure
+
+**Declarative gate closure / visual-only confirmation:** before R15, a visual comparison or narrative statement could be mistaken for sufficient evidence. Prevention: only the gate-specific machine validator plus required independent semantic review can close a gate. For G2, the held-out prediction and one-time holdout policy are mandatory; synthetic fixtures are validator tests, never evidence.
+
+### REV.29 CI truth and release lock
+
+Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada7858e68e1c38120166`. The G2 validator's four synthetic unit tests ran in GATE-A host tests. This is validator-infrastructure PASS only. G2 remains pending/awaiting user evidence; G1 and G3 remain the only closed gates (2/11). G4–G10 remain pending. M-GOD remains pending. No physical Xbox 360 test is claimed. The v1.0 publisher was SKIPPED and `release_lock.final_release_allowed=false`; v1.0 remains unavailable.

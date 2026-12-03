@@ -92,3 +92,8 @@ python3 tools/release/validate_g2_evidence.py g2-evidence/
 ```
 
 The validator intentionally fails closed. Synthetic fixtures in host CI test its integrity checks but are not G2 evidence and do not count toward gate closure.
+
+
+## REV.29 — holdout lifecycle (R16)
+
+A held-out pair is used exactly once, only after the mapping rule has been frozen and the prediction recorded. Immediately after its outcome is revealed, mark its pair ID as consumed, move that pair into the training set for subsequent analysis, and never reuse it as a future held-out sample. Every later validation cycle must use a newly created independent pair from the original Stronghold 1 editor. Preserve a small holdout history (pair ID, first-use revision, predicted outcome, revealed outcome, and promotion-to-training revision) with the evidence bundle. Do not tune a rule against a consumed holdout and then report that same pair as independent validation.
