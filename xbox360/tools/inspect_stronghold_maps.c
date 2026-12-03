@@ -123,6 +123,148 @@ static bool print_u16_layer_stats(
     return true;
 }
 
+static bool print_u8_layer_stats(
+    uint32_t section_id,
+    const StrongholdMapTileLayer *layer)
+{
+    uint8_t seen[32] = { 0 };
+    uint32_t low_counts[16] = { 0 };
+    uint32_t bit_counts[8] = { 0 };
+    uint32_t minimum = UINT8_MAX;
+    uint32_t maximum = 0u;
+    uint32_t unique = 0u;
+    uint32_t zeros = 0u;
+    uint32_t bit_or = 0u;
+    uint32_t bit_and = UINT8_MAX;
+
+    if (layer == NULL || layer->element_width != 1u)
+        return false;
+
+    for (uint32_t tile = 0; tile < layer->element_count; ++tile) {
+        uint32_t value = 0u;
+        if (!stronghold_map_tile_layer_get(layer, tile, &value) ||
+            value > UINT8_MAX)
+            return false;
+
+        if (value < minimum)
+            minimum = value;
+        if (value > maximum)
+            maximum = value;
+        if (value == 0u)
+            ++zeros;
+        if (value < 16u)
+            ++low_counts[value];
+
+        bit_or |= value;
+        bit_and &= value;
+        for (uint32_t bit = 0; bit < 8u; ++bit) {
+            if ((value & (1u << bit)) != 0u)
+                ++bit_counts[bit];
+        }
+
+        const uint32_t bucket = value >> 3;
+        const uint8_t mask = (uint8_t)(1u << (value & 7u));
+        if ((seen[bucket] & mask) == 0u) {
+            seen[bucket] |= mask;
+            ++unique;
+        }
+    }
+
+    printf(
+        "  section %u u8 distribution: min=%u max=%u unique=%u zero=%u "
+        "bit_or=%02x bit_and=%02x bits=",
+        (unsigned)section_id,
+        (unsigned)minimum,
+        (unsigned)maximum,
+        (unsigned)unique,
+        (unsigned)zeros,
+        (unsigned)bit_or,
+        (unsigned)bit_and);
+    for (uint32_t bit = 0; bit < 8u; ++bit)
+        printf("%s%u:%u", bit == 0u ? "" : ",",
+               (unsigned)bit, (unsigned)bit_counts[bit]);
+    printf(" low=");
+    for (uint32_t value = 0; value < 16u; ++value)
+        printf("%s%u:%u", value == 0u ? "" : ",",
+               (unsigned)value, (unsigned)low_counts[value]);
+    putchar('\n');
+    return true;
+}
+
+static int inspect_candidate_terrain_layers(
+    const char *path,
+    const uint8_t *file_data,
+    size_t file_size,
+    const StrongholdMapContainer *container)
+{
+    static const struct {
+        uint32_t id;
+        uint8_t width;
+    } candidates[] = {
+        { 1036u, 2u },
+        { 1037u, 1u }
+    };
+
+    for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
+        const StrongholdMapSectionInfo *entry = NULL;
+        for (uint32_t j = 0; j < container->directory.section_count; ++j) {
+            if (container->directory.sections[j].id == candidates[i].id) {
+                entry = &container->directory.sections[j];
+                break;
+            }
+        }
+        if (entry == NULL) {
+            printf("  candidate section %u: NOT PRESENT\n",
+                   (unsigned)candidates[i].id);
+            continue;
+        }
+        if (entry->uncompressed_size > MAX_SECTION_BYTES) {
+            printf("  candidate section %u: SKIP output cap (%u bytes)\n",
+                   (unsigned)entry->id, (unsigned)entry->uncompressed_size);
+            return 1;
+        }
+
+        uint8_t *decoded = (uint8_t *)malloc((size_t)entry->uncompressed_size);
+        if (decoded == NULL)
+            return 1;
+
+        size_t decoded_size = 0u;
+        bool crc_matches = false;
+        const bool ok = stronghold_map_directory_decode_section(
+            file_data, file_size, container->directory_offset,
+            &container->directory, entry->id,
+            decoded, (size_t)entry->uncompressed_size,
+            &decoded_size, &crc_matches);
+        StrongholdMapTileLayer layer = { 0 };
+        const bool typed = ok && stronghold_map_tile_layer_init(
+            decoded, decoded_size, candidates[i].width, &layer);
+
+        printf(
+            "  candidate section %u: %s, stored=%u unpacked=%u width=%u crc=%s\n",
+            (unsigned)entry->id,
+            typed ? "PASS 80400 entries" :
+                (ok ? "SIZE/TYPE MISMATCH" : "DECODE FAIL"),
+            (unsigned)entry->stored_size,
+            (unsigned)decoded_size,
+            (unsigned)candidates[i].width,
+            entry->compression == 0u ? "raw" : (crc_matches ? "valid" : "bad"));
+
+        bool stats_ok = true;
+        if (typed && candidates[i].width == 2u)
+            stats_ok = print_u16_layer_stats(entry->id, &layer);
+        else if (typed && candidates[i].width == 1u)
+            stats_ok = print_u8_layer_stats(entry->id, &layer);
+
+        free(decoded);
+        if (!stats_ok) {
+            fprintf(stderr, "FAIL candidate layer values: %s section %u\n",
+                    path, (unsigned)entry->id);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
 {
     size_t file_size = 0u;
@@ -281,6 +423,12 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
             putchar('\n');
         }
         free(decoded);
+    }
+
+    if (inspect_candidate_terrain_layers(
+            path, file_data, file_size, &container) != 0) {
+        free(file_data);
+        return 1;
     }
 
     printf("  typed layers: %u/%u present\n", valid_layers, present_layers);
