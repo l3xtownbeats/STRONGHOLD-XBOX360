@@ -272,3 +272,20 @@ Implemented in `xbox360/map_directory.c/.h` and wired into the native title:
 Added `xbox360/tests/test_map_directory.c` and extended the host-test workflow. The tests cover both directory slot variants, raw section access/extraction, truncation, duplicate IDs, full container walking and declared-data bounds. CI reported PASS for these synthetic fixtures on commit `b844d3000a71e43c6d93548d2cb84df25cc4ca7a`.
 
 **Important limitation:** these fixtures prove parser behavior against constructed valid/invalid structures; they do not prove compatibility with every original Stronghold 1 map. Real bundled MAP files must still be exercised on host and console before the tile-section interpretation is treated as confirmed. No real terrain rendering, object placement, units, economy or campaign gameplay has been added by this milestone.
+
+
+## MAP tile-layer indexing milestone — 2026-12-03
+
+Added `xbox360/map_tiles.c/.h`:
+
+- bounded layer views for exactly 80,400 serialized tile entries at 1-, 2- or 4-byte little-endian widths;
+- checked value reads with no host-endian assumptions;
+- integer-only serialized-index to row/column/screen-tile conversion;
+- mirrored row lengths from 2 through 400 and back to 2;
+- binary-search row lookup and screen coordinates in the 0–400 lattice.
+
+The XEX MAP diagnostic now probes typed layers 1002, 1003, 1005 and 1008 after container validation, decodes them within the 8 MiB section cap, and verifies the 80,400-entry layout before accepting a layer view. It logs a center sample and its translated screen-tile position. This is data validation, not terrain rendering.
+
+Host tests cover typed little-endian reads, invalid widths/sizes, key row boundaries and uniqueness of all 80,400 screen-tile coordinates. The complete strict host-test workflow passed on commit `d6dc0a05efc777fbcb2020036ef8f0cff1b415f6`. The subsequent XEX integration commit is `8ff6f80d70abff87456b60638034b789e518e942`; its build result is being checked separately.
+
+The tile-grid interpretation is still based on reverse-engineered Sourcehold structures and needs validation against original Stronghold 1 map files. Real MAP tile IDs have not yet been mapped to GM1 atlas entries, and the renderer still shows the preview/diagnostic terrain rather than a real campaign map.
