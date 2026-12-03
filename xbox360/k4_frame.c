@@ -26,10 +26,7 @@ static HANDLE fault_log_handle;
 static NTSTATUS k4_open_fault_log(void)
 {
     static const char *const paths[] = {
-        "game:\\StrongholdXbox360.log",
-        "\\Device\\Harddisk0\\Partition1\\StrongholdXbox360.log",
-        "\\Device\\Mass0\\StrongholdXbox360.log",
-        "cache:\\StrongholdXbox360.log"
+        "device:\\storage\\StrongholdXbox360.log"
     };
     static const uint64_t reserve_bytes = 64u * 1024u;
     NTSTATUS last_status = STATUS_NOT_IMPLEMENTED;
@@ -41,7 +38,7 @@ static NTSTATUS k4_open_fault_log(void)
             .maximum_length = (uint16_t)(path_bytes + 1u),
             .pointer = paths[i]
         };
-        const HANDLE root = (i == 0u || i == 3u) ? OB_DOS_DEVICES : 0u;
+        const HANDLE root = OB_DOS_DEVICES;
         const OBJECT_ATTRIBUTES attributes = {
             .root_directory = root,
             .name = &name,
