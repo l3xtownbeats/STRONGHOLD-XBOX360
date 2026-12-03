@@ -242,6 +242,7 @@ static bool load_tgx_file(const char *path, StrongholdImage *image)
 
     bool ok = fseek(file, 0, SEEK_END) == 0;
     const long end = ok ? ftell(file) : -1;
+    // Keep the bound in the console's native long type (32-bit on Xenon).
     if (end < 8 || end > (long)MAX_TGX_FILE_BYTES || fseek(file, 0, SEEK_SET) != 0)
         ok = false;
 
