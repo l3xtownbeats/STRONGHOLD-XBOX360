@@ -1,12 +1,11 @@
-// Xbox 360 bring-up and asset-presence probe for the Stronghold port.
-// This is still a diagnostic title, not the playable game. It checks XEX/Xenos/XAM,
-// XSDK's text renderer (including Cyrillic), and the expected Stronghold data layout.
+// Xbox 360 bring-up and Stronghold asset-validation probe.
+// This remains a diagnostic title, not a playable port of the original game.
 
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <dirent.h>
 
+#include "asset_probe.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
@@ -23,15 +22,6 @@ enum {
     CLEAR_ARGB = 0xFF182030,
     TEXT_ARGB = 0xFFFFFFFF
 };
-
-typedef struct {
-    bool root_found;
-    bool mlb_found;
-    bool tex_found;
-    bool binks_found;
-    uint32_t core_dirs_found;
-    bool ready;
-} AssetStatus;
 
 static uint32_t channel_from_stick(int16_t value)
 {
@@ -51,84 +41,42 @@ static uint32_t controller_colour(const INPUT_GAMEPAD *pad)
            (blue * dim / 255u);
 }
 
-static bool file_exists(const char *path)
+static const char *asset_status(bool found, bool valid)
 {
-    FILE *file = fopen(path, "rb");
-    if (file == NULL)
-        return false;
-    (void)fclose(file);
-    return true;
+    if (!found)
+        return "MISSING";
+    return valid ? "VALID" : "INVALID";
 }
 
-static bool directory_exists(const char *path)
-{
-    DIR *dir = opendir(path);
-    if (dir == NULL)
-        return false;
-    (void)closedir(dir);
-    return true;
-}
-
-static AssetStatus inspect_game_data(void)
-{
-    static const char *const required_dirs[] = {
-        "gm", "gfx", "gfx8", "fx", "maps", "help"
-    };
-    AssetStatus result = { 0 };
-    char path[96];
-
-    result.root_found = directory_exists("game:/data");
-    if (result.root_found) {
-        result.mlb_found = file_exists("game:/data/stronghold.mlb");
-        result.tex_found = file_exists("game:/data/sh.tex");
-
-        for (size_t i = 0; i < sizeof(required_dirs) / sizeof(required_dirs[0]); ++i) {
-            const int written = snprintf(path, sizeof(path), "game:/data/%s", required_dirs[i]);
-            if (written > 0 && (size_t)written < sizeof(path) && directory_exists(path))
-                ++result.core_dirs_found;
-        }
-
-        result.binks_found = directory_exists("game:/data/binks");
-    }
-
-    result.ready = result.root_found &&
-                   result.mlb_found &&
-                   result.tex_found &&
-                   result.core_dirs_found == (uint32_t)(sizeof(required_dirs) / sizeof(required_dirs[0]));
-
-    xsdk_log_write(
-        "assets: data=%s, stronghold.mlb=%s, sh.tex=%s, core-folders=%u/6, binks=%s",
-        result.root_found ? "found" : "missing",
-        result.mlb_found ? "found" : "missing",
-        result.tex_found ? "found" : "missing",
-        (unsigned)result.core_dirs_found,
-        result.binks_found ? "found (optional)" : "missing (optional)");
-
-    return result;
-}
-
-static void build_overlay(char *buffer, size_t buffer_size, const AssetStatus *assets)
+static void build_overlay(char *buffer, size_t buffer_size, const StrongholdAssetProbe *assets)
 {
     (void)snprintf(
         buffer,
         buffer_size,
         "STRONGHOLD / XBOX 360\n"
         "NATIVE XEX2 - XENOS - XAM\n"
-        "DATA: %s\n"
-        "CORE FOLDERS: %u/6\n"
-        "MLB: %s  SH.TEX: %s\n"
+        "DATA: %s  FOLDERS: %u/6\n"
+        "MLB: %s  ENTRIES: %u\n"
+        "MLB SAMPLE: %s\n"
+        "TEX: %s  STRINGS: %u\n"
+        "TEX SAMPLE: %s\n"
+        "BINK FMV: %s (OPTIONAL)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
-        "LEFT STICK + RT: BACKGROUND\n"
         "BACK: EXIT TO AURORA",
         assets->ready ? "READY" : "NOT READY",
         (unsigned)assets->core_dirs_found,
-        assets->mlb_found ? "OK" : "MISSING",
-        assets->tex_found ? "OK" : "MISSING");
+        asset_status(assets->mlb_found, assets->mlb_valid),
+        (unsigned)assets->mlb_entries,
+        assets->mlb_preview[0] != '\0' ? assets->mlb_preview : "(no text)",
+        asset_status(assets->tex_found, assets->tex_valid),
+        (unsigned)assets->tex_strings,
+        assets->tex_preview[0] != '\0' ? assets->tex_preview : "(no text)",
+        assets->binks_found ? "FOUND" : "MISSING");
 }
 
 int main(void)
 {
-    xsdk_log_write("Stronghold Xbox 360 probe: this is a diagnostic title, not the game.");
+    xsdk_log_write("Stronghold Xbox 360 probe: asset parsers are endian-safe; this is not the game.");
 
     NTSTATUS status = xsdk_splash_show(SPLASH_MS);
     if (!NT_SUCCESS(status))
@@ -157,9 +105,26 @@ int main(void)
         return 1;
     }
 
-    const AssetStatus assets = inspect_game_data();
-    char overlay[320];
+    const StrongholdAssetProbe assets = stronghold_asset_probe();
+    char overlay[768];
     build_overlay(overlay, sizeof(overlay), &assets);
+
+    xsdk_log_write(
+        "assets: data=%s core-folders=%u/6 binks=%s",
+        assets.data_dir_found ? "found" : "missing",
+        (unsigned)assets.core_dirs_found,
+        assets.binks_found ? "found (optional)" : "missing (optional)");
+    xsdk_log_write(
+        "assets: stronghold.mlb=%s entries=%u sample=%s",
+        asset_status(assets.mlb_found, assets.mlb_valid),
+        (unsigned)assets.mlb_entries,
+        assets.mlb_preview[0] != '\0' ? assets.mlb_preview : "(none)");
+    xsdk_log_write(
+        "assets: sh.tex=%s sections=%u strings=%u sample=%s",
+        asset_status(assets.tex_found, assets.tex_valid),
+        (unsigned)assets.tex_sections,
+        (unsigned)assets.tex_strings,
+        assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
 
     xsdk_log_write(
         "probe: display=%ux%u; left stick=red/green, right trigger=blue, Back=exit",
@@ -188,8 +153,7 @@ int main(void)
             break;
         }
 
-        // Draw the overlay into the Xenos target before resolving the frame.
-        // Keep all text in one colour per frame: the current SDK notes a multi-colour glyph issue.
+        // Draw one colour of text per frame; the SDK currently documents a multi-colour glyph issue.
         xsdk_gpu_set_target(width, height);
         xsdk_text_draw(32, 32, 2, TEXT_ARGB, overlay);
         xsdk_gpu_resolve(address, width, height, clear);
@@ -197,9 +161,9 @@ int main(void)
     }
 
     xsdk_present_close();
-    status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
-    if (!NT_SUCCESS(status))
-        xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)status);
+    const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    if (!NT_SUCCESS(fence_status))
+        xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
     xsdk_text_close();
 
     status = xsdk_gpu_close();
@@ -207,5 +171,5 @@ int main(void)
         xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
 
     xsdk_log_write("probe: controller state %s; finished", input_seen ? "received" : "not received");
-    return NT_SUCCESS(status) ? 0 : 1;
+    return NT_SUCCESS(fence_status) && NT_SUCCESS(status) ? 0 : 1;
 }
