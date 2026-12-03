@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - "tools/gm1-reference/**"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/tgx_decode.h"
       - ".github/workflows/g3-reference.yml"
   workflow_dispatch:
 
@@ -22,6 +26,10 @@ jobs:
         with:
           sparse-checkout: |
             tools/gm1-reference
+            xbox360/gm1_decode.c
+            xbox360/gm1_decode.h
+            xbox360/tgx_decode.c
+            xbox360/tgx_decode.h
           sparse-checkout-cone-mode: true
 
       - name: Restore cached legal GM1 input
@@ -62,6 +70,21 @@ jobs:
             --project tools/gm1-reference/Gm1ReferenceExport.csproj \
             -p:ReferenceCorePath=/tmp/gm1-reference/Gm1KonverterCrossPlatform.Core \
             -- format-inputs/tile_land8.gm1 g3-reference-output
+
+      - name: Compile C decoder and compare base-diamond pixels
+        if: steps.reference-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            tools/gm1-reference/dump_c_tiles.c \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            -o /tmp/dump_c_tiles
+          /tmp/dump_c_tiles format-inputs/tile_land8.gm1 /tmp/c-tiles.rgba
+          python3 tools/gm1-reference/compare_gm1.py \
+            format-inputs/tile_land8.gm1 g3-reference-output /tmp/c-tiles.rgba
 
       - name: Save reference render cache
         if: steps.reference-cache.outputs.cache-hit != 'true'
