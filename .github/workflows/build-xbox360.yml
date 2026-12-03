@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
 
       # The GCC/binutils/newlib cross-toolchain dominates clean build time.
       # Cache is tied to the exact xsdk revision whose patches define its ABI.
@@ -76,8 +76,9 @@ jobs:
         run: |
           set -euo pipefail
           # Avoid the default 'all' target, which also builds the SDK's full probe suite.
-          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a build/host/libxsc.so
           test -s "$HOME/xsdk/build/libxsdk.a"
+          test -s "$HOME/xsdk/build/host/libxsc.so"
 
       - name: Build Stronghold native XEX2
         shell: bash
