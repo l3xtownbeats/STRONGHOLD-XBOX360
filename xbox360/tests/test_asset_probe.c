@@ -1,4 +1,5 @@
 #include "asset_probe.h"
+#include "gm1_decode.h"
 #include "tgx_decode.h"
 
 #include <stdio.h>
@@ -127,6 +128,113 @@ static bool test_tgx_decoder(void)
     return true;
 }
 
+
+enum {
+    GM1_TEST_HEADER_BYTES = 88,
+    GM1_TEST_PALETTE_BYTES = 5120,
+    GM1_TEST_ARRAY_BYTES = 24,
+    GM1_TEST_IMAGE_HEADER_BYTES = 16,
+    GM1_TEST_DATA_OFFSET = GM1_TEST_HEADER_BYTES + GM1_TEST_PALETTE_BYTES +
+                          GM1_TEST_ARRAY_BYTES + GM1_TEST_IMAGE_HEADER_BYTES,
+    GM1_TEST_FILE_BYTES = GM1_TEST_DATA_OFFSET + 8
+};
+
+static void set_u16_le(uint8_t *bytes, uint16_t value)
+{
+    bytes[0] = (uint8_t)(value & 0xFFu);
+    bytes[1] = (uint8_t)(value >> 8);
+}
+
+static void set_u32_le(uint8_t *bytes, uint32_t value)
+{
+    set_u16_le(bytes, (uint16_t)(value & 0xFFFFu));
+    set_u16_le(bytes + 2, (uint16_t)(value >> 16));
+}
+
+static void init_gm1_fixture(uint8_t *file_data, uint32_t type, uint32_t data_size)
+{
+    memset(file_data, 0, GM1_TEST_FILE_BYTES);
+    set_u32_le(file_data + 12, 1);          // one image
+    set_u32_le(file_data + 20, type);       // GM1 type
+    set_u32_le(file_data + 80, data_size);  // declared data size
+    set_u32_le(file_data + 88 + GM1_TEST_PALETTE_BYTES, 0); // entry offset
+    set_u32_le(file_data + 92 + GM1_TEST_PALETTE_BYTES, data_size);
+
+    uint8_t *header = file_data + 96 + GM1_TEST_PALETTE_BYTES;
+    set_u16_le(header + 0, 2);  // width
+    set_u16_le(header + 2, 1);  // height
+    header[9] = 1;              // parts
+    header[15] = 12;            // palette bank 2 for animation
+}
+
+static bool test_gm1_decoder(void)
+{
+    uint8_t fixture[GM1_TEST_FILE_BYTES];
+    StrongholdGm1Image image = { 0 };
+    static const uint8_t tgx_entry[] = { 0x01, 0x00, 0x7C, 0xE0, 0x03 };
+    static const uint8_t expected[] = {
+        248, 0, 0, 255,
+        0, 248, 0, 255
+    };
+
+    // TYPE_INTERFACE: TGX-compressed, non-paletted image.
+    init_gm1_fixture(fixture, 1, (uint32_t)sizeof(tgx_entry));
+    memcpy(fixture + GM1_TEST_DATA_OFFSET, tgx_entry, sizeof(tgx_entry));
+    if (!stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
+        return false;
+    const bool interface_ok =
+        image.width == 2 && image.height == 1 &&
+        image.rgba_bytes == sizeof(expected) &&
+        memcmp(image.rgba, expected, sizeof(expected)) == 0;
+    stronghold_gm1_image_free(&image);
+    if (!interface_ok)
+        return false;
+
+    // TYPE_ANIMATION: the image header selects palette bank color % 10.
+    static const uint8_t paletted_entry[] = { 0x01, 7, 8 };
+    init_gm1_fixture(fixture, 2, (uint32_t)sizeof(paletted_entry));
+    set_u16_le(fixture + 88 + 2u * (2u * 256u + 7u), 0x7C00);
+    set_u16_le(fixture + 88 + 2u * (2u * 256u + 8u), 0x03E0);
+    memcpy(fixture + GM1_TEST_DATA_OFFSET, paletted_entry, sizeof(paletted_entry));
+    if (!stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
+        return false;
+    const bool animation_ok =
+        image.width == 2 && image.height == 1 &&
+        image.rgba_bytes == sizeof(expected) &&
+        memcmp(image.rgba, expected, sizeof(expected)) == 0;
+    stronghold_gm1_image_free(&image);
+    if (!animation_ok)
+        return false;
+
+    // TYPE_MISC1: uncompressed RGB555 pixels.
+    static const uint8_t raw_entry[] = { 0x00, 0x7C, 0xE0, 0x03 };
+    init_gm1_fixture(fixture, 5, (uint32_t)sizeof(raw_entry));
+    memcpy(fixture + GM1_TEST_DATA_OFFSET, raw_entry, sizeof(raw_entry));
+    if (!stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
+        return false;
+    const bool raw_ok =
+        image.width == 2 && image.height == 1 &&
+        image.rgba_bytes == sizeof(expected) &&
+        memcmp(image.rgba, expected, sizeof(expected)) == 0;
+    stronghold_gm1_image_free(&image);
+    if (!raw_ok)
+        return false;
+
+    // Tile sets need collection-aware atlas metadata; malformed offsets and indexes fail closed.
+    init_gm1_fixture(fixture, 3, 5);
+    if (stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
+        return false;
+
+    init_gm1_fixture(fixture, 1, 5);
+    set_u32_le(fixture + 88 + GM1_TEST_PALETTE_BYTES, 0xFFFFFFFFu);
+    if (stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
+        return false;
+    if (stronghold_gm1_decode_image(fixture, sizeof(fixture), 1, &image))
+        return false;
+
+    return true;
+}
+
 int main(void)
 {
     static const char *const dirs[] = {
@@ -182,6 +290,11 @@ int main(void)
         return 1;
     }
 
-    puts("PASS: MLB/TEX UTF-16LE parsing and TGX RLE decoding, palette mode, and bounds checks");
+    if (!test_gm1_decoder()) {
+        fputs("FAIL: GM1 interface, animation palette, RGB555, or bounds validation\n", stderr);
+        return 1;
+    }
+
+    puts("PASS: MLB/TEX UTF-16LE, TGX RLE, and GM1 interface/animation/RGB555 decoding with bounds checks");
     return 0;
 }
