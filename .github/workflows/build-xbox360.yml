@@ -11,50 +11,104 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: stronghold-xbox360-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
+  XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout port scaffold
+      - name: Checkout port sources
         uses: actions/checkout@v4
-      - name: Install xsdk build dependencies
+        with:
+          fetch-depth: 1
+
+      - name: Install toolchain build dependencies
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git
-      - name: Fetch xsdk
-        run: git clone --depth 1 https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
-      - name: Build the Xbox 360 cross-toolchain
+
+      # The GCC/binutils/newlib cross-toolchain dominates clean build time.
+      # Cache is tied to the exact xsdk revision whose patches define its ABI.
+      - name: Restore cached Xenon cross-toolchain
+        id: xsdk-cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Fetch pinned xsdk sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/xsdk"
+          git -C "$HOME/xsdk" remote add origin https://github.com/xenosworks/xsdk.git
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
+          git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+
+      - name: Build Xenon cross-toolchain (cache miss only)
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
           cd "$HOME/xsdk"
-          PREFIX="$HOME/xsdk-gcc" WORK="$HOME/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build.sh
-      - name: Build xsdk runtime
-        run: make -C "$HOME/xsdk" -j"$(nproc)"
-      - name: Build Stronghold XEX probe
+          PREFIX="$XSDK_PREFIX" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build.sh
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      - name: Verify cached or newly built compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      - name: Build only the SDK library needed by this title
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Avoid the default 'all' target, which also builds the SDK's full probe suite.
+          make -C "$HOME/xsdk" -j"$(nproc)" build/libxsdk.a
+          test -s "$HOME/xsdk/build/libxsdk.a"
+
+      - name: Build Stronghold native XEX2
         shell: bash
         run: |
           set -euo pipefail
           cmake -S xbox360 -B build-xbox360 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
-            -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          cmake --build build-xbox360 --verbose
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-xbox360 --parallel "$(nproc)" --verbose
+
           python3 - <<'PY'
           from pathlib import Path
+          import hashlib
+
           p = Path("build-xbox360/StrongholdXbox360.xex")
           if not p.is_file():
               raise SystemExit(f"XEX not found: {p}")
-          head = p.read_bytes()[:4]
-          if head != b"XEX2":
-              raise SystemExit(f"Unexpected XEX header: {head!r}")
-          print(f"PASS: {p} ({p.stat().st_size:,} bytes), XEX2 header verified")
+          data = p.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit(f"Unexpected XEX header: {data[:4]!r}")
+          print(f"PASS: {p} ({len(data):,} bytes)")
+          print(f"SHA256: {hashlib.sha256(data).hexdigest()}")
           PY
-      - name: Upload XEX build artifact
+
+      - name: Upload XEX2 and symbols
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdXbox360-probe
-          path: build-xbox360/StrongholdXbox360.xex
+          name: StrongholdXbox360-XEX2-${{ github.sha }}
+          path: |
+            build-xbox360/StrongholdXbox360.xex
+            build-xbox360/StrongholdXbox360.elf
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
