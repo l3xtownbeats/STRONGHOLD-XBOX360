@@ -10,23 +10,23 @@ Requirements:
 - A legally owned copy of Stronghold (2001) and its original installed game data.
 - Enough HDD space for the XEX package and the user's own game data directory.
 
-The project TitleID SSOT is \`0x53545250\`. The built XEX's execution-info TitleID is checked against that one source during CI.
+The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID is checked against that one source during CI.
 
 ## 2. Installation
 
 ### 2.1 FreeBoot / RGH / JTAG — XEX2 folder (available format)
 
 1. Download the ZIP from this repository's GitHub Release page only. Do not use third-party mirrors.
-2. Extract \`Stronghold360\` into \`Hdd1:\\Games\\Stronghold360\\\`.
-3. From your own legal Stronghold installation, copy the contents of its \`App_Executables\` directory into \`Hdd1:\\Games\\Stronghold360\\data\\\`.
+2. Extract `Stronghold360` into `Hdd1:\\Games\\Stronghold360\\`.
+3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\Stronghold360\\data\\`.
 4. The resulting directory must contain:
-   - \`default.xex\`
-   - \`StrongholdXbox360.xex\`
-   - \`data\\stronghold.mlb\`
-   - \`data\\sh.tex\`
-   - \`data\\gm\\\`, \`data\\gfx\\\`, \`data\\gfx8\\\`, \`data\\fx\\\`, \`data\\maps\\\`, \`data\\help\\\`, and, for the complete original file set, \`data\\binks\\\`.
-5. In Aurora, add the folder as a manual scan path or use the file manager to launch \`default.xex\`. In XeXMenu, browse to the same folder and launch \`default.xex\`. For DashLaunch Default, select \`Hdd1:\\Games\\Stronghold360\\default.xex\`.
-6. The release includes both XEX names; CI requires \`cmp StrongholdXbox360.xex default.xex = 0\`.
+   - `default.xex`
+   - `StrongholdXbox360.xex`
+   - `data\\stronghold.mlb`
+   - `data\\sh.tex`
+   - `data\\gm\\`, `data\\gfx\\`, `data\\gfx8\\`, `data\\fx\\`, `data\\maps\\`, `data\\help\\`, and, for the complete original file set, `data\\binks\\`.
+5. In Aurora, add the folder as a manual scan path or use the file manager to launch `default.xex`. In XeXMenu, browse to the same folder and launch `default.xex`. For DashLaunch Default, select `Hdd1:\\Games\\Stronghold360\\default.xex`.
+6. The release includes both XEX names; CI requires `cmp StrongholdXbox360.xex default.xex = 0`.
 
 ### 2.2 GOD package — not available until M-GOD closes
 
@@ -42,7 +42,7 @@ The current renderer/build is not a finished playable Stronghold game. Do not ex
 
 ## 4. Legal asset handling
 
-The release archive contains project XEX binaries and documentation only. It does **not** contain the original game's \`data\\\` directory or any original \`gm\\\`, \`gfx\\\`, \`gfx8\\\`, \`fx\\\`, \`maps\\\`, \`help\\\`, \`binks\\\`, \`stronghold.mlb\`, or \`sh.tex\` assets. Do not redistribute extracted/ripped game assets through this project. Copy these files only from your own legally obtained installation.
+The release archive contains project XEX binaries and documentation only. It does **not** contain the original game's `data\\` directory or any original `gm\\`, `gfx\\`, `gfx8\\`, `fx\\`, `maps\\`, `help\\`, `binks\\`, `stronghold.mlb`, or `sh.tex` assets. Do not redistribute extracted/ripped game assets through this project. Copy these files only from your own legally obtained installation.
 
 No Aurora plugin is included; the project does not own or distribute an Aurora plugin. Use Aurora's normal scan/manual-path functionality.
 
@@ -50,8 +50,8 @@ No Aurora plugin is included; the project does not own or distribute an Aurora p
 
 - Verify the SHA-256 manifest attached to the same GitHub Release.
 - The release description lists the SHA-256 hash of every downloadable Release asset.
-- \`default.xex\` must be byte-identical to \`StrongholdXbox360.xex\`.
-- The archive's internal \`CHANGELOG.md\` lists hashes of the payload binaries and README. Because an archive cannot contain its own final hash without a self-referential archive rebuild, the GitHub Release description is the external hash anchor for the ZIP and every separately attached asset.
+- `default.xex` must be byte-identical to `StrongholdXbox360.xex`.
+- The archive's internal `CHANGELOG.md` lists hashes of the payload binaries and README. Because an archive cannot contain its own final hash without a self-referential archive rebuild, the GitHub Release description is the external hash anchor for the ZIP and every separately attached asset.
 
 ## 6. Single download source
 
