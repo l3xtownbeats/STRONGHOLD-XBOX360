@@ -478,6 +478,11 @@ int main(void)
         return 1;
     }
 
+    // The vertex stream must be populated before the first draw; it is GPU-visible memory.
+    if (image.loaded && renderer.ready) {
+        write_quad_vertices(renderer.vertices, image.width, image.height, width, height);
+    }
+
     char overlay[512];
     build_overlay(overlay, sizeof(overlay), &assets, &image);
 
