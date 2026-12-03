@@ -3,6 +3,7 @@ name: Test Stronghold asset parsers
 on:
   push:
     branches:
+      - main
       - "xbox360/asset-text-probe"
       - "xbox360/map-decoder-v2"
       - "xbox360/map-test-fix"
