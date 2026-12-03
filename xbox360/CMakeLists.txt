@@ -14,6 +14,7 @@ set(STRONGHOLD_SOURCES
   map_render.c
   map_mesh.c
   terrain_mesh.c
+  terrain_xenos.c
   frame_profile.c
   camera.c
   gamepad_state.c
