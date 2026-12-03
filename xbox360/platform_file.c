@@ -176,7 +176,8 @@ bool stronghold_platform_stream_read_at(
         return false;
 
     *bytes_read = (size_t)io_status.information;
-    return *bytes_read != 0u || offset + (uint64_t)request == stream->size;
+    /* A zero-byte read before EOF is an I/O failure, not successful completion. */
+    return *bytes_read != 0u;
 }
 
 bool stronghold_platform_stream_read(
