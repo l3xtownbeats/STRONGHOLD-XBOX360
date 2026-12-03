@@ -29,6 +29,7 @@
         "paths.yaml",
         "xbox360",
         "tools/tests",
+        "tools/gm1-reference",
         "tools/bake",
         "tools/release"
       ]
