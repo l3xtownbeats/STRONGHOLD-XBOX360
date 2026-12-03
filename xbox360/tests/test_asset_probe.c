@@ -168,6 +168,40 @@ static void init_gm1_fixture(uint8_t *file_data, uint32_t type, uint32_t data_si
     header[15] = 12;            // palette bank 2 for animation
 }
 
+static bool test_gm1_entry_metadata(void)
+{
+    uint8_t fixture[GM1_TEST_FILE_BYTES];
+    init_gm1_fixture(fixture, 3u, 5u);
+    uint8_t *header = fixture + 96u + GM1_TEST_PALETTE_BYTES;
+    set_u16_le(header + 0u, 30u);
+    set_u16_le(header + 2u, 16u);
+    set_u16_le(header + 4u, 0xFFFEu);
+    set_u16_le(header + 6u, 7u);
+    header[8] = 2u;
+    header[9] = 4u;
+    set_u16_le(header + 10u, 11u);
+    header[12] = 3u;
+    header[13] = 5u;
+    header[14] = 6u;
+    header[15] = 7u;
+
+    StrongholdGm1EntryInfo info = { 0 };
+    if (!stronghold_gm1_get_entry_info(
+            fixture, sizeof(fixture), 0u, &info))
+        return false;
+    if (info.data_type != 3u || info.entry_count != 1u ||
+        info.entry_offset != 0u || info.entry_size != 5u ||
+        info.width != 30u || info.height != 16u ||
+        info.offset_x != 0xFFFEu || info.offset_y != 7u ||
+        info.part != 2u || info.parts != 4u ||
+        info.tile_offset_y != 11u || info.direction != 3u ||
+        info.horizontal_offset != 5u || info.part_width != 6u ||
+        info.color != 7u)
+        return false;
+    return !stronghold_gm1_get_entry_info(
+        fixture, sizeof(fixture), 1u, &info);
+}
+
 static bool test_gm1_decoder(void)
 {
     uint8_t fixture[GM1_TEST_FILE_BYTES];
@@ -458,6 +492,10 @@ int main(void)
         return 1;
     }
 
+    if (!test_gm1_entry_metadata()) {
+        fprintf(stderr, "GM1 entry metadata test failed\\n");
+        return 1;
+    }
     if (!test_gm1_decoder()) {
         fputs("FAIL: GM1 interface, animation palette, RGB555, or bounds validation\n", stderr);
         return 1;
