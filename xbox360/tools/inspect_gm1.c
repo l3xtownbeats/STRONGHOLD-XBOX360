@@ -48,23 +48,26 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    const uint64_t table_bytes = (uint64_t)first.entry_count * 24u;
+    /* Two 32-bit arrays (offsets and sizes), followed by 16-byte headers. */
+    const uint64_t arrays_bytes = (uint64_t)first.entry_count * 8u;
     const uint64_t headers_bytes = (uint64_t)first.entry_count * 16u;
-    const uint64_t data_start = 88u + 5120u + table_bytes + headers_bytes;
+    const uint64_t data_start = 88u + 5120u + arrays_bytes + headers_bytes;
     uint64_t max_end = 0;
     uint64_t sum_sizes = 0;
     uint32_t zero_size = 0, invalid = 0, parts_nonzero = 0;
     uint32_t part_hist[256] = { 0 }, parts_hist[256] = { 0 };
     uint32_t width_hist[1025] = { 0 }, height_hist[1025] = { 0 };
-    uint32_t tail_ge_1 = 0, tail_ge_16 = 0, tail_ge_64 = 0;
+    uint32_t extension_ge_1 = 0, extension_ge_64 = 0;
     uint32_t exact_512 = 0, less_512 = 0;
+    uint32_t extension_min = UINT32_MAX, extension_max = 0;
+    uint64_t extension_sum = 0;
     uint32_t monotonic_offsets = 0, previous_offset = 0;
     uint64_t max_gap = 0;
 
     printf("GM1_REPORT_V1,file=%s,file_bytes=%zu,entries=%u,type=%u,data_start=%llu\n",
            argv[1], file_size, first.entry_count, first.data_type,
            (unsigned long long)data_start);
-    puts("index,offset,size,width,height,x,y,part,parts,tile_y,direction,horizontal_offset,part_width,color,tail_bytes,tail_prefix_hex");
+    puts("index,offset,size,width,height,x,y,part,parts,tile_y,direction,horizontal_offset,part_width,color,bytes_after_512,bytes_after_512_prefix_hex");
 
     for (uint32_t i = 0; i < first.entry_count; ++i) {
         StrongholdGm1EntryInfo e = { 0 };
@@ -79,10 +82,12 @@ int main(int argc, char **argv)
         if (e.entry_size == 0) ++zero_size;
         if (e.entry_size == 512) ++exact_512;
         if (e.entry_size < 512) ++less_512;
-        const uint32_t tail = e.entry_size > 512 ? e.entry_size - 512 : 0;
-        if (tail >= 1) ++tail_ge_1;
-        if (tail >= 16) ++tail_ge_16;
-        if (tail >= 64) ++tail_ge_64;
+        const uint32_t extension = e.entry_size > 512 ? e.entry_size - 512 : 0;
+        if (extension >= 1) ++extension_ge_1;
+        if (extension >= 64) ++extension_ge_64;
+        if (extension < extension_min) extension_min = extension;
+        if (extension > extension_max) extension_max = extension;
+        extension_sum += extension;
         if (e.parts != 0) ++parts_nonzero;
         ++part_hist[e.part];
         ++parts_hist[e.parts];
@@ -98,23 +103,32 @@ int main(int argc, char **argv)
         printf("%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,",
                i, e.entry_offset, e.entry_size, e.width, e.height,
                e.offset_x, e.offset_y, e.part, e.parts, e.tile_offset_y,
-               e.direction, e.horizontal_offset, e.part_width, e.color, tail);
+               e.direction, e.horizontal_offset, e.part_width, e.color, extension);
         for (uint32_t b = 0; b < (e.entry_size < 32u ? e.entry_size : 32u); ++b)
             printf("%02x", payload[b]);
         putchar('\n');
     }
 
     const uint64_t expected_size = data_start + max_end;
+    /* A 30x16 RGB555 rectangle is 960 B; the 256-pixel diamond is 512 B.
+       The 448 B difference is transparent geometric padding, not stored data. */
+    const uint32_t diamond_bytes = 256u * 2u;
+    const uint32_t rectangle_bytes = 30u * 16u * 2u;
+    const uint32_t transparent_padding_bytes = rectangle_bytes - diamond_bytes;
     printf("SUMMARY,invalid=%u,zero_size=%u,exact_512=%u,less_512=%u,"
-           "tail_ge_1=%u,tail_ge_16=%u,tail_ge_64=%u,parts_nonzero=%u,"
-           "offsets_nondecreasing=%u,max_gap=%llu,sum_entry_sizes=%llu,"
+           "bytes_after_512_ge_1=%u,bytes_after_512_ge_64=%u,"
+           "bytes_after_512_min=%u,bytes_after_512_max=%u,bytes_after_512_sum=%llu,"
+           "parts_nonzero=%u,offsets_nondecreasing=%u,max_gap=%llu,sum_entry_sizes=%llu,"
            "max_entry_end=%llu,computed_file_size=%llu,actual_file_size=%zu,"
-           "size_predicate=%s\n",
-           invalid, zero_size, exact_512, less_512, tail_ge_1, tail_ge_16,
-           tail_ge_64, parts_nonzero, monotonic_offsets,
+           "size_predicate=%s,diamond_rgb555_bytes=%u,rectangle_rgb555_bytes=%u,"
+           "transparent_padding_bytes=%u\n",
+           invalid, zero_size, exact_512, less_512, extension_ge_1, extension_ge_64,
+           extension_min == UINT32_MAX ? 0u : extension_min, extension_max,
+           (unsigned long long)extension_sum, parts_nonzero, monotonic_offsets,
            (unsigned long long)max_gap, (unsigned long long)sum_sizes,
            (unsigned long long)max_end, (unsigned long long)expected_size,
-           file_size, expected_size == file_size ? "MATCH" : "MISMATCH");
+           file_size, expected_size == file_size ? "MATCH" : "MISMATCH",
+           diamond_bytes, rectangle_bytes, transparent_padding_bytes);
 
     puts("PART_HISTOGRAM");
     for (unsigned i = 0; i < 256; ++i)
@@ -130,5 +144,6 @@ int main(int argc, char **argv)
         if (height_hist[i] != 0) printf("height,%u,%u\n", i, height_hist[i]);
 
     free(data);
-    return invalid == 0 && expected_size <= file_size ? 0 : 1;
+    return invalid == 0 && first.entry_count == 512u && first.data_type == 3u &&
+           expected_size == file_size ? 0 : 1;
 }
