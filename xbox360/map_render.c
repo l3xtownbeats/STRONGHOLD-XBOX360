@@ -10,8 +10,12 @@ static bool tile_visible(
     int32_t origin_y,
     const StrongholdMapViewport *viewport,
     StrongholdMapPixel *center,
-    uint32_t *tile_id)
+    uint32_t *tile_id,
+    bool *visible)
 {
+    if (visible == NULL)
+        return false;
+    *visible = false;
     StrongholdMapTilePosition position;
     if (!stronghold_map_tile_position(index, &position) ||
         !stronghold_map_tile_layer_get(layer, index, tile_id) ||
@@ -25,8 +29,9 @@ static bool tile_visible(
     const int64_t right = (int64_t)center->x + half_tile_width;
     const int64_t top = (int64_t)center->y - half_tile_height;
     const int64_t bottom = (int64_t)center->y + half_tile_height;
-    return !(right < viewport->left || left > viewport->right ||
-             bottom < viewport->top || top > viewport->bottom);
+    *visible = !(right < viewport->left || left > viewport->right ||
+                 bottom < viewport->top || top > viewport->bottom);
+    return true;
 }
 
 bool stronghold_map_build_draw_list(
@@ -61,8 +66,12 @@ bool stronghold_map_build_draw_list(
          index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
         StrongholdMapPixel center;
         uint32_t tile_id = 0u;
+        bool visible = false;
         if (!tile_visible(layer, index, half_tile_width, half_tile_height,
-                          origin_x, origin_y, viewport, &center, &tile_id))
+                          origin_x, origin_y, viewport, &center, &tile_id,
+                          &visible))
+            return false;
+        if (!visible)
             continue;
         ++visible_count;
     }
@@ -74,8 +83,12 @@ bool stronghold_map_build_draw_list(
          index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
         StrongholdMapPixel center;
         uint32_t tile_id = 0u;
+        bool visible = false;
         if (!tile_visible(layer, index, half_tile_width, half_tile_height,
-                          origin_x, origin_y, viewport, &center, &tile_id))
+                          origin_x, origin_y, viewport, &center, &tile_id,
+                          &visible))
+            return false;
+        if (!visible)
             continue;
 
         commands[written].center_x = center.x;
