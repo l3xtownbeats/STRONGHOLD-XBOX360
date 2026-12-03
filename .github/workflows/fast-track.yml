@@ -160,6 +160,8 @@ jobs:
             (cd build/asset-probe-fixture && ../test_asset_probe)
             ./build/test_map_directory
             ./build/test_map_tiles
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
+            ./build/test_map_projection_camera
             ./build/test_gm1_collections
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
             python3 tools/tests/test_g2_evidence.py
