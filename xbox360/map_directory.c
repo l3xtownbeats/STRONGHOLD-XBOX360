@@ -373,22 +373,44 @@ bool stronghold_map_container_parse(
         !skip_sized_block(file_data, file_size, &cursor, 28u,
                           &container->u_block_sizes[1]) ||
         !skip_sized_block(file_data, file_size, &cursor, 12u,
-                          &container->u_block_sizes[2]) ||
-        /* Original retail maps contain a 12-byte U4 block; do not assume
-         * the 80-byte shape described by newer Sourcehold structures. */
-        !skip_sized_block(file_data, file_size, &cursor, 12u,
-                          &container->u_block_sizes[3]) ||
-        !range_fits(file_size, cursor, 4u))
+                          &container->u_block_sizes[2]))
         return false;
 
-    container->reserved = read_u32_le(file_data + cursor);
-    cursor += 4u;
+    /*
+     * Retail MAP variants exist with either a 12-byte U4 payload followed
+     * by a reserved DWORD, or an empty U4 block followed immediately by the
+     * directory. Detect the directory by its validated size signature rather
+     * than consuming the first DWORD unconditionally as reserved metadata.
+     */
+    if (!range_fits(file_size, cursor, 4u))
+        return false;
+    const uint32_t u4_size = read_u32_le(file_data + cursor);
+    if (u4_size == 0u) {
+        container->u_block_sizes[3] = 0u;
+        cursor += 4u;
+    } else {
+        if (!skip_sized_block(file_data, file_size, &cursor, 12u,
+                              &container->u_block_sizes[3]) ||
+            !range_fits(file_size, cursor, 4u))
+            return false;
+    }
+
+    size_t directory_offset = cursor;
+    uint32_t directory_signature = read_u32_le(file_data + directory_offset);
+    if (directory_signature != 2036u && directory_signature != 3036u) {
+        if (!range_fits(file_size, cursor, 8u))
+            return false;
+        container->reserved = read_u32_le(file_data + cursor);
+        cursor += 4u;
+        directory_offset = cursor;
+    }
 
     if (!stronghold_map_directory_parse(
-            file_data, file_size, cursor, &container->directory)) {
+            file_data, file_size, directory_offset, &container->directory)) {
         memset(container, 0, sizeof(*container));
         return false;
     }
+    cursor = directory_offset;
 
     container->preview_uncompressed_size = preview_uncompressed;
     container->preview_compressed_size = preview_compressed;
