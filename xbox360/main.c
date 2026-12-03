@@ -442,6 +442,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             uint32_t section_id;
             uint8_t element_width;
         } tile_layers[] = {
+            { 1001u, 2u }, /* render/cache tile data */
             { 1002u, 2u }, /* terrain metadata / keep, stockpile and resource IDs */
             { 1003u, 4u }, /* building and non-buildable terrain flags */
             { 1004u, 2u }, /* tree and rock identifiers */
@@ -455,16 +456,6 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             (unsigned)container.directory.section_count,
             (unsigned)container.directory.slot_count,
             (unsigned)container.directory_offset);
-        for (uint32_t i = 0; i < container.directory.section_count; ++i) {
-            const StrongholdMapSectionInfo *section = &container.directory.sections[i];
-            if (section->id == 1001u) {
-                xsdk_log_write(
-                    "map: section 1001 present (stored=%u, unpacked=%u, compression=%u); element width not assumed",
-                    (unsigned)section->stored_size,
-                    (unsigned)section->uncompressed_size,
-                    (unsigned)section->compression);
-            }
-        }
         for (size_t i = 0; i < sizeof(tile_layers) / sizeof(tile_layers[0]); ++i) {
             inspect_map_tile_layer(
                 file_data,
