@@ -39,7 +39,7 @@ jobs:
       # Cache is tied to the exact xsdk revision whose patches define its ABI.
       - name: Restore cached Xenon cross-toolchain
         id: xsdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache/xsdk-gcc
           key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
@@ -70,6 +70,15 @@ jobs:
           set -euo pipefail
           test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
           "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      # Save the expensive compiler as soon as it is verified. A later SDK or
+      # title compile failure must not throw away the first clean toolchain build.
+      - name: Save Xenon cross-toolchain cache
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
 
       - name: Build only the SDK library needed by this title
         shell: bash
