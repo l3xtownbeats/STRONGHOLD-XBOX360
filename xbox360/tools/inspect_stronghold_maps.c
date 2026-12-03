@@ -1,5 +1,6 @@
 #include "map_directory.h"
 #include "map_tiles.h"
+#include "gm1_decode.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,7 +73,7 @@ static void dump_container_header(const uint8_t *p, size_t n)
                at,rd32(p+at),at+4u,rd32(p+at+4u),rd32(p+at+8u),rd32(p+at+12u));
 }
 
-static int inspect_map(const char *path)
+static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
 {
     size_t file_size = 0u;
     uint8_t *file_data = read_file(path, &file_size);
@@ -145,6 +146,65 @@ static int inspect_map(const char *path)
                entry->compression == 0u ? "raw" : (crc_matches ? "valid" : "bad"));
         if (typed)
             ++valid_layers;
+
+        /*
+         * Compare real section-1001 values with the original GM1 tile count.
+         * This is a range/distribution probe only: an in-range value is not
+         * proof that the game uses it as a direct atlas index.
+         */
+        if (typed && entry->id == 1001u && tileset != NULL) {
+            uint8_t seen[8192] = { 0 };
+            uint32_t low_counts[16] = { 0 };
+            uint32_t minimum = UINT32_MAX;
+            uint32_t maximum = 0u;
+            uint32_t in_range = 0u;
+            uint32_t out_of_range = 0u;
+            uint32_t unique = 0u;
+            uint32_t zeros = 0u;
+
+            for (uint32_t tile = 0; tile < layer.element_count; ++tile) {
+                uint32_t value = 0u;
+                if (!stronghold_map_tile_layer_get(&layer, tile, &value)) {
+                    free(decoded);
+                    free(file_data);
+                    return 1;
+                }
+                if (value < minimum)
+                    minimum = value;
+                if (value > maximum)
+                    maximum = value;
+                if (value == 0u)
+                    ++zeros;
+                if (value < tileset->tile_count)
+                    ++in_range;
+                else
+                    ++out_of_range;
+                if (value < 16u)
+                    ++low_counts[value];
+
+                const uint32_t bucket = value >> 3;
+                const uint8_t mask = (uint8_t)(1u << (value & 7u));
+                if ((seen[bucket] & mask) == 0u) {
+                    seen[bucket] |= mask;
+                    ++unique;
+                }
+            }
+
+            printf(
+                "  section 1001 / GM1 range: tiles=%u min=%u max=%u "
+                "in-range=%u out-of-range=%u unique=%u zero=%u low=",
+                (unsigned)tileset->tile_count,
+                (unsigned)minimum,
+                (unsigned)maximum,
+                (unsigned)in_range,
+                (unsigned)out_of_range,
+                (unsigned)unique,
+                (unsigned)zeros);
+            for (uint32_t value = 0; value < 16u; ++value)
+                printf("%s%u:%u", value == 0u ? "" : ",",
+                       (unsigned)value, (unsigned)low_counts[value]);
+            putchar('\n');
+        }
         free(decoded);
     }
 
@@ -155,12 +215,38 @@ static int inspect_map(const char *path)
 
 int main(int argc, char **argv)
 {
-    if (argc < 2) {
-        fprintf(stderr, "usage: inspect_stronghold_maps <map> [map ...]\n");
+    int first_map = 1;
+    StrongholdGm1Tileset tileset = { 0 };
+    bool have_tileset = false;
+
+    if (argc >= 4 && strcmp(argv[1], "--tileset") == 0) {
+        size_t tileset_size = 0u;
+        uint8_t *tileset_data = read_file(argv[2], &tileset_size);
+        if (tileset_data == NULL ||
+            !stronghold_gm1_decode_tiles(tileset_data, tileset_size, &tileset)) {
+            fprintf(stderr, "FAIL GM1 tileset decode: %s\n", argv[2]);
+            free(tileset_data);
+            return 2;
+        }
+        free(tileset_data);
+        have_tileset = true;
+        first_map = 3;
+        printf("GM1 tileset %s: %u tile entries\n",
+               argv[2], (unsigned)tileset.tile_count);
+    }
+
+    if (first_map >= argc) {
+        fprintf(stderr,
+                "usage: inspect_stronghold_maps [--tileset tile_land8.gm1] "
+                "<map> [map ...]\n");
+        stronghold_gm1_tileset_free(&tileset);
         return 2;
     }
+
     int failures = 0;
-    for (int i = 1; i < argc; ++i)
-        failures += inspect_map(argv[i]);
+    for (int i = first_map; i < argc; ++i)
+        failures += inspect_map(argv[i], have_tileset ? &tileset : NULL);
+
+    stronghold_gm1_tileset_free(&tileset);
     return failures == 0 ? 0 : 1;
 }
