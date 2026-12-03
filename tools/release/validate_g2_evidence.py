@@ -45,6 +45,8 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return [f"cannot read evidence manifest: {exc}"]
+    if not isinstance(data, dict):
+        return ["evidence manifest root must be a JSON object"]
     if data.get("schema_version") != 1:
         errors.append("schema_version must be 1")
     if data.get("source_game") != "Stronghold 1 (2001)":
@@ -68,7 +70,7 @@ def validate(root: Path, manifest_path: Path) -> list[str]:
         else:
             seen_ids.add(exp_id)
         role = item.get("role")
-        if role not in roles:
+        if not isinstance(role, str) or role not in roles:
             errors.append(f"{prefix}: role must be training or held_out")
         else:
             roles[role] += 1

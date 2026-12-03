@@ -65,6 +65,17 @@ class G2EvidenceTests(unittest.TestCase):
     def test_complete_bundle_passes_integrity_and_prediction_checks(self):
         self.assertEqual(MODULE.validate(self.root, self.manifest), [])
 
+    def test_non_object_manifest_blocks_without_crashing(self):
+        self.manifest.write_text("[]", encoding="utf-8")
+        errors = MODULE.validate(self.root, self.manifest)
+        self.assertTrue(any("root must be a JSON object" in e for e in errors))
+
+    def test_unhashable_role_blocks_without_crashing(self):
+        self.data["experiments"][0]["role"] = ["training"]
+        self.write()
+        errors = MODULE.validate(self.root, self.manifest)
+        self.assertTrue(any("role must be training or held_out" in e for e in errors))
+
     def test_hash_tamper_blocks(self):
         (self.root / "edit-0.map").write_bytes(b"tampered")
         self.assertTrue(any("hash mismatch" in e for e in MODULE.validate(self.root, self.manifest)))
