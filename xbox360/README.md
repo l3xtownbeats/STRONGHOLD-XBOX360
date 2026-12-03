@@ -12,6 +12,7 @@ The current XEX is a hardware bring-up and original-asset rendering milestone, n
 - draws original TGX artwork from the Stronghold data directory through a native Xenos textured quad;
 - validates the little-endian stronghold.mlb and sh.tex containers, including UTF-16LE text and Cyrillic previews;
 - uses a bounds-checked TGX RLE decoder for literal, repeat, transparent and palette-indexed runs;
+- decodes the non-tile GM1 image types used by interface/font/animation assets, with RGB555 and palette-bank support;
 - renders a Cyrillic status overlay through XSDK's text renderer.
 
 The startup-image search order is:
@@ -67,7 +68,7 @@ Next engineering stages:
 
 1. Validate the MLB/TEX parser against the actual extracted data directory on the console.
 2. Compare the TGX decoder with several real files and correct any format edge cases found.
-3. Add GM1 atlas, animation and font decoding, then Xenos sprite batching and alpha blending.
+3. Finish GM1 tile-collection/atlas decoding, then add Xenos sprite batching and alpha blending.
 4. Implement MAP decompression, tileset generation and the scrolling/isometric map renderer.
 5. Port menu, input/event, building/unit simulation and campaign state systems.
 6. Replace OpenAL with XSDK audio. Keep Bink/FFmpeg videos disabled until gameplay is stable.
