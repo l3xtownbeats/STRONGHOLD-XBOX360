@@ -91,6 +91,7 @@ static int write_part(
                 info.part_width, overlay_height, NULL, 0,
                 overlay, overlay_capacity))
         {
+            fprintf(stderr, "GM1_TILE_OVERLAY_RLE_FAIL record=%u entry_size=%u overlay_bytes=%zu width=%u height=%u part_width=%u direction=%u\\n", index, info.entry_size, overlay_bytes, info.width, info.height, info.part_width, info.direction);
             free(overlay);
             free(rgba);
             return 0;
@@ -171,6 +172,12 @@ int main(int argc, char **argv)
     fputs("record,width,height,rgba_bytes\n", manifest);
     for (uint32_t i = 0; i < count; ++i) {
         if (!write_part(bytes, (size_t)length, i, argv[2], manifest)) {
+            StrongholdGm1EntryInfo failed_info;
+            if (stronghold_gm1_get_entry_info(bytes, (size_t)length, i, &failed_info)) {
+                fprintf(stderr, "GM1_TILE_EXPORT_FAIL record=%u entry_size=%u width=%u height=%u parts=%u part=%u tile_y=%u direction=%u part_width=%u\\n", i, failed_info.entry_size, failed_info.width, failed_info.height, failed_info.parts, failed_info.part, failed_info.tile_offset_y, failed_info.direction, failed_info.part_width);
+            } else {
+                fprintf(stderr, "GM1_TILE_EXPORT_FAIL record=%u metadata_invalid\\n", i);
+            }
             fclose(manifest);
             free(bytes);
             return 1;
