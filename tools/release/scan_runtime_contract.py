@@ -10,17 +10,17 @@ from pathlib import Path
 SOURCE_SUFFIXES = {".c", ".h", ".cc", ".cpp", ".hpp", ".inc", ".S", ".s", ".asm"}
 EXCLUDED_PARTS = {"tests", "tools"}
 FORBIDDEN_FILE_API = re.compile(
-    r"\\b(?:fopen|freopen|fread|fwrite|fseek|ftell|rewind|fclose|"
+    r"\b(?:fopen|freopen|fread|fwrite|fseek|ftell|rewind|fclose|"
     r"opendir|readdir|closedir|open|creat|read|pread|lseek|stat|lstat|"
-    r"fstat|access|scandir|remove|rename|unlink)\\s*\\("
+    r"fstat|access|scandir|remove|rename|unlink)\s*\("
 )
-FORBIDDEN_DOUBLE = re.compile(r"\\bdouble\\b")
+FORBIDDEN_DOUBLE = re.compile(r"\bdouble\b")
 
 
 def strip_comments_and_literals(source: str) -> str:
     token = re.compile(
-        r'//[^\\n]*|/\\*[\\s\\S]*?\\*/|"(?:\\\\.|[^"\\\\])*"|'
-        r"'(?:\\\\.|[^'\\\\])*'",
+        r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'
+        r"'(?:\\.|[^'\\])*'",
         re.MULTILINE,
     )
     return token.sub(lambda match: " " * len(match.group(0)), source)
@@ -52,7 +52,7 @@ def main() -> int:
     )
     errors = [error for path in files for error in scan(path)]
     if errors:
-        print("\\n".join(f"RUNTIME_CONTRACT_FAIL {error}" for error in errors), file=sys.stderr)
+        print("\n".join(f"RUNTIME_CONTRACT_FAIL {error}" for error in errors), file=sys.stderr)
         return 1
     print(f"RUNTIME_CONTRACT_PASS source_files={len(files)} posix_file_api=0 double=0")
     return 0

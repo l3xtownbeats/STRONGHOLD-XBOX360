@@ -13,5 +13,5 @@ assert "stream->position += (uint64_t)received;" in source
 assert "NtClose((HANDLE)stream->handle)" in source
 print("PASS: streaming reader uses bounded NtReadFile with explicit offsets")
 
-assert "STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024" in platform
-assert "max_bytes > STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES" in platform
+assert "STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024" in source
+assert "max_bytes > STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES" in source
