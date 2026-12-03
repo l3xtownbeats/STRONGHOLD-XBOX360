@@ -30,7 +30,7 @@ jobs:
             tools/release
             tools/smoke-first.sh
             tools/tests
-            .github/workflows/fast-track.yml
+            .github
             xbox360
           sparse-checkout-cone-mode: true
       - name: Restore cached one-MAP and GM1 inputs

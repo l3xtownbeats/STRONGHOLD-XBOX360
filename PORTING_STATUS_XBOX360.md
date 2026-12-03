@@ -134,3 +134,38 @@ The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest v
 - **Important implementation boundary:** the full milestone runner is not yet present. Therefore REV.21 installs the ledger, validation lock, and final-publisher guard, but does not yet enable automatic v1.0. No final release can be published until the complete audit/pixel-diff/fuzz/soak runner is implemented and passes. Pre-N remains the only eligible release while gates are pending.
 - Pre-N metadata now points to successful GATE-A/GATE-B jobs rather than incorrectly labelling those checks as pending. The diagnostic flavor remains `[DIAG]`; no playable-game claim is made.
 - The lock checks successful run completion, but gate-specific scope still depends on the evidence/run ID entered when a gate is closed. Updating `gates.status` to close a gate without an appropriate successful evidence run is prohibited.
+
+
+## REV.23 — SMOKE FIRST and machine-checked CLI contracts (2026-12-03)
+
+### R11/R12 implementation
+
+- Fast Track now starts with a dedicated `smoke` job. It restores the cached legal GM1/MAP inputs and runs a one-record TYPE_TILE fixture plus a one-MAP Aurora packaging fixture before BUILD, SPOT-CHECK, PREP-RELEASE, or the full G3 comparison can start.
+- The one-record fixture is derived from source record 0 without changing its payload bytes; it rewrites only the GM1 entry count, first offset/size tables, and one 16-byte image header.
+- `dump_c_tiles` CLI contract is documented in its source header: `dump_c_tiles INPUT_GM1 OUTPUT_DIRECTORY`. The output argument is a directory. The tool accepts either the one-record smoke fixture or the full 512-record corpus.
+- The smoke host test executes the exact workflow command string and checks that the same invocation is present in Fast Track. The smoke harness compiles and launches the real C exporter and the real Aurora packager; no mocked return code is used.
+- `package_aurora.sh` documents its CLI as `package_aurora.sh INPUT_DIRECTORY OUTPUT_ZIP`; it checks that both XEX names exist and are byte-identical before ZIP creation. The same script is used by smoke and release packaging.
+- Full G3 reference export is now a Fast Track job with `needs: [smoke]`. The standalone G3 workflow is manual-dispatch only, preventing a push-triggered heavy run from racing ahead of the smoke gate.
+
+### PREP-RELEASE invariants
+
+- BUILD now runs `cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex` on every successful XEX build.
+- PREP-RELEASE downloads the build artifact, finds both XEX files at any directory depth, normalizes them into a known root, and repeats `cmp`. It uploads only this normalized pair for publication.
+- Both pre-N and final packaging use the same tested `package_aurora.sh` tool. Pre-N publication still requires successful BUILD (A), SPOT-CHECK (B), SMOKE and PREP-RELEASE jobs; final v1.0 remains locked behind G1-G9 and the milestone runner.
+- The smoke job is a prerequisite of BUILD, SPOT-CHECK, PREP-RELEASE and full G3. A red smoke prevents the expensive jobs from starting.
+
+### Revision evidence and current truth
+
+- `24382da24d9610124eacbaab814523568a6e0e84`: Fast Track run `47107806413` ultimately SUCCESS; G3 run `47107806477` ultimately FAILURE. At the earlier report snapshot both were queued. The 512/512 pixel-diff was not obtained.
+- `5edf03ab484ad8499554a368b609962b7909af12`: Fast Track run `47108008418` SUCCESS; G3 run `47108008421` FAILURE. The diagnostic log identifies the first C export failure as record 0 (entry_size=688, width=30, height=17, parts=1, tile_y=1, direction=1, part_width=30). The pixel comparator did not run; pixel-equal count remains NOT MEASURED.
+- REV.23 commits add the one-record fixture, CLI/packager scripts and smoke-first workflow dependency chain. Their CI results must be read from their own run IDs; no PASS is inferred from this note.
+- Gate ledger remains 1/11: G1 closed; G2-G10 pending. G3 is OPEN. RLE acceptance is not pixel equivalence. No console runtime is claimed.
+
+### ERROR LEDGER
+
+1. **Argument directory vs argument file — `dump_c_tiles`.** Run `47088591989` exposed that the output parameter contract had not been tested before a full run. Corrected by making the second argument explicitly an output directory, creating it with `mkdir -p`, and adding R11/R12 one-record real-process smoke coverage.
+2. **XEX nested under artifact directory.** PRE-RELEASE previously assumed a fixed artifact root and could miss XEX files in nested paths. Corrected by recursive discovery, normalization into a known directory, and mandatory byte-for-byte `cmp` on every build/release preparation.
+
+### REV.23 limitations
+
+The smoke gate is intentionally fail-closed. A one-record decode failure blocks full G3 and pre-release work until the specific decoder failure is corrected. No G3 pixel count, Sourcehold G2 semantic closure, console acceptance, or v1.0 status is implied by installing the smoke infrastructure.

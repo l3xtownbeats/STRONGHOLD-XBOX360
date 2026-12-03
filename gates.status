@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.21",
+  "updated_by": "REV.23",
   "gates": {
     "G1": { "status": "closed", "run_id": 47077452215, "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215", "note": "Historical successful inspection run; G1 closure baseline recorded in project history." },
     "G2": { "status": "pending", "run_id": null, "run_url": null },
