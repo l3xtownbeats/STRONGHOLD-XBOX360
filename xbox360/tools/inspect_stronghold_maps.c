@@ -32,6 +32,8 @@ static uint64_t global_t7_neighbor_ones[8];
 static MapTypeBitStats global_t8_groups[MAP_TYPE_GROUP_COUNT];
 static MapTypeBitStats global_t8_no_walls;
 
+static void record_t8_map(const char *path, const uint32_t bit_ones[8]);
+
 static uint8_t *read_file(const char *path, size_t *size)
 {
     *size = 0u;
@@ -937,8 +939,10 @@ static void print_global_terrain_summaries(void)
                    (double)global_1036_be_unique);
 
     uint32_t distinct_1037 = 0u;
+    uint64_t total_1037_tiles = 0u;
     printf("T6_GLOBAL_1037_VALUES_V1:");
     for (uint32_t value = 0; value < 256u; ++value) {
+        total_1037_tiles += global_1037_value_counts[value];
         if (global_1037_value_counts[value] != 0u) {
             ++distinct_1037;
             printf(" %u=0x%02x:%llu",
@@ -948,8 +952,7 @@ static void print_global_terrain_summaries(void)
     }
     printf("\nT6_GLOBAL_1037_SUMMARY,distinct=%u,tiles=%llu\n",
            (unsigned)distinct_1037,
-           (unsigned long long)(63u *
-               (uint64_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT));
+           (unsigned long long)total_1037_tiles);
 
     printf("T7_GLOBAL_1037_BIT_COHERENCE,pairs=%llu",
            (unsigned long long)global_t7_pairs);
