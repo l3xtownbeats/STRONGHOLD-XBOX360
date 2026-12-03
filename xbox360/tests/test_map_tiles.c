@@ -74,8 +74,85 @@ static void test_typed_layer_read(void)
     free(raw);
 }
 
+
+/* Independent integer oracle mirroring the published Sourcehold
+ * SerializedTileIndex/SerializedTilePoint and GameTileIndex equations.
+ * This intentionally uses a linear row walk, not production binary search. */
+static void reference_serialized_position(uint32_t index,
+                                          uint32_t *row_out,
+                                          uint32_t *column_out)
+{
+    uint32_t row = 0u;
+    uint32_t column = 0u;
+    if (index < 40200u) {
+        uint32_t base = 0u;
+        while (row < 200u) {
+            const uint32_t length = 2u * (row + 1u);
+            if (index < base + length) {
+                column = index - base;
+                break;
+            }
+            base += length;
+            ++row;
+        }
+    } else {
+        const uint32_t reverse = 80399u - index;
+        uint32_t reverse_row = 0u;
+        uint32_t base = 0u;
+        while (reverse_row < 200u) {
+            const uint32_t length = 2u * (reverse_row + 1u);
+            if (reverse < base + length) {
+                const uint32_t reverse_column = reverse - base;
+                row = 399u - reverse_row;
+                column = length - 1u - reverse_column;
+                break;
+            }
+            base += length;
+            ++reverse_row;
+        }
+    }
+    *row_out = row;
+    *column_out = column;
+}
+
+static void test_exhaustive_sourcehold_coordinate_oracle(void)
+{
+    for (uint32_t index = 0u; index < 80400u; ++index) {
+        uint32_t row = 0u;
+        uint32_t column = 0u;
+        reference_serialized_position(index, &row, &column);
+
+        const uint32_t center_offset =
+            row < 200u ? 199u - row : row - 200u;
+        const uint32_t expected_tile_x = row;
+        const uint32_t expected_tile_y = column + center_offset;
+        const uint32_t expected_lattice_x =
+            row < 200u ? 2u * row + 1u - column : 400u - column;
+        const uint32_t expected_lattice_y =
+            row < 200u ? column : 2u * (row - 200u) + 1u + column;
+
+        /* Sourcehold GameTileIndex::to_serialized_tile_point inverse:
+         * game index = row*400 + (199-row)+column in upper half,
+         * row*400 + (row-200)+column in lower half. */
+        const uint32_t reference_game_index = row * 400u +
+            (row < 200u ? 199u - row : row - 200u) + column;
+        assert(reference_game_index ==
+               expected_tile_x * 400u + expected_tile_y);
+
+        StrongholdMapTilePosition actual;
+        assert(stronghold_map_tile_position(index, &actual));
+        assert(actual.serialized_row == row);
+        assert(actual.serialized_column == column);
+        assert(actual.tile_x == expected_tile_x);
+        assert(actual.tile_y == expected_tile_y);
+        assert(actual.lattice_x == expected_lattice_x);
+        assert(actual.lattice_y == expected_lattice_y);
+    }
+}
+
 int main(void)
 {
+    test_exhaustive_sourcehold_coordinate_oracle();
     test_row_and_tile_coordinates();
     test_typed_layer_read();
     puts("PASS: 80,400 MAP tiles; unique coordinates in [0,399]^2");
