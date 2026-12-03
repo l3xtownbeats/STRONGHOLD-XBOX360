@@ -11,11 +11,12 @@ StrongholdXbox360.xex is a native hardware and asset-validation probe, not a pla
 - controller-driven framebuffer colour; Back exits to the dashboard;
 - XSDK text rendering with a Cyrillic glyph sample;
 - the Stronghold data folder and six expected asset subfolders;
-- bounded parsing of the little-endian stronghold.mlb and sh.tex text containers, including UTF-16LE to UTF-8 previews.
+- bounded parsing of the little-endian stronghold.mlb and sh.tex text containers, including UTF-16LE to UTF-8 previews;
+- a standalone TGX RLE decoder for literal, repeated and transparent runs, including palette-bank mode and bounds checks.
 
 The binary asset parsers explicitly decode little-endian values. This is required because the Xbox 360 Xenon CPU is PowerPC big-endian; the original PC parser reads file words directly into native integers and cannot be reused unchanged.
 
-The probe does not yet load or render TGX/GM1/MAP graphics, execute the original campaign, or reproduce the original game.
+The TGX decoder is currently a tested CPU-side module; it is not yet connected to Xenos texture upload. The probe does not yet render GM1/MAP graphics, execute the original campaign, or reproduce the original game.
 
 ## Data layout on the console
 
@@ -50,8 +51,8 @@ For a local Linux/WSL build, follow the xsdk Getting Started guide, then:
 
 ## Next port stages
 
-1. Run the new MLB/TEX checks on the actual extracted asset directory and correct any format assumptions from the resulting log.
-2. Upload and render a single TGX image through the Xenos texture path.
+1. Run the MLB/TEX checks on the actual extracted asset directory and correct any format assumptions from the resulting log.
+2. Compare the TGX decoder against real extracted TGX files, then upload and render one decoded image through Xenos.
 3. Implement GM1 atlas/tile rendering and MAP decompression.
 4. Replace Sourcehold's PC SDL_Renderer dependency with a native Xenos renderer; SDL-xenon supplies input/audio/thread portability but no video/render/GPU driver.
 5. Adapt gamepad control to the Stronghold menu and simulation input model.
