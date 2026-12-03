@@ -208,6 +208,110 @@ bool stronghold_gm1_decode_image(
     return true;
 }
 
+
+bool stronghold_gm1_decode_tiles(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGm1Tileset *tileset)
+{
+    static const uint8_t line_widths[STRONGHOLD_GM1_TILE_HEIGHT] = {
+        2, 6, 10, 14, 18, 22, 26, 30,
+        30, 26, 22, 18, 14, 10, 6, 2
+    };
+
+    if (tileset == NULL)
+        return false;
+    memset(tileset, 0, sizeof(*tileset));
+
+    if (file_data == NULL ||
+        file_size < GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES)
+        return false;
+
+    const uint32_t entry_count = u32_le(file_data + 12);
+    const uint32_t data_type = u32_le(file_data + 20);
+    if (entry_count == 0 || entry_count > GM1_MAX_IMAGES ||
+        data_type != GM1_TYPE_TILE)
+        return false;
+
+    const size_t offsets_offset = GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES;
+    if ((size_t)entry_count > (SIZE_MAX - offsets_offset) / 24u)
+        return false;
+
+    const size_t sizes_offset = offsets_offset + (size_t)entry_count * 4u;
+    const size_t headers_offset = sizes_offset + (size_t)entry_count * 4u;
+    const size_t data_offset = headers_offset + (size_t)entry_count * GM1_IMAGE_HEADER_BYTES;
+    if (data_offset > file_size)
+        return false;
+
+    const size_t compressed_bytes = file_size - data_offset;
+    const size_t tile_bytes = STRONGHOLD_GM1_TILE_RGBA_BYTES;
+    if ((size_t)entry_count > SIZE_MAX / tile_bytes)
+        return false;
+
+    const size_t output_bytes = (size_t)entry_count * tile_bytes;
+    uint8_t *output = (uint8_t *)calloc(1, output_bytes);
+    if (output == NULL)
+        return false;
+
+    for (uint32_t tile_index = 0; tile_index < entry_count; ++tile_index) {
+        const uint32_t entry_offset =
+            u32_le(file_data + offsets_offset + (size_t)tile_index * 4u);
+        const uint32_t entry_size =
+            u32_le(file_data + sizes_offset + (size_t)tile_index * 4u);
+
+        if (entry_size < 512u ||
+            (size_t)entry_offset > compressed_bytes ||
+            (size_t)entry_size > compressed_bytes - (size_t)entry_offset) {
+            free(output);
+            return false;
+        }
+
+        const uint8_t *packed = file_data + data_offset + entry_offset;
+        uint8_t *tile = output + (size_t)tile_index * tile_bytes;
+        size_t cursor = 0;
+
+        for (uint32_t y = 0; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
+            const uint32_t row_width = line_widths[y];
+            const uint32_t left = (STRONGHOLD_GM1_TILE_WIDTH - row_width) / 2u;
+
+            for (uint32_t x = 0; x < row_width; ++x) {
+                if (cursor > 512u - 2u) {
+                    free(output);
+                    return false;
+                }
+
+                const uint16_t pixel = u16_le(packed + cursor);
+                cursor += 2u;
+
+                const size_t destination =
+                    ((size_t)y * STRONGHOLD_GM1_TILE_WIDTH + left + x) * 4u;
+                tile[destination + 0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
+                tile[destination + 1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
+                tile[destination + 2] = (uint8_t)((pixel & 0x1Fu) << 3);
+                tile[destination + 3] = 0xFFu;
+            }
+        }
+
+        if (cursor != 512u) {
+            free(output);
+            return false;
+        }
+    }
+
+    tileset->tile_count = entry_count;
+    tileset->rgba_bytes = output_bytes;
+    tileset->rgba = output;
+    return true;
+}
+
+void stronghold_gm1_tileset_free(StrongholdGm1Tileset *tileset)
+{
+    if (tileset == NULL)
+        return;
+    free(tileset->rgba);
+    memset(tileset, 0, sizeof(*tileset));
+}
+
 void stronghold_gm1_image_free(StrongholdGm1Image *image)
 {
     if (image == NULL)
