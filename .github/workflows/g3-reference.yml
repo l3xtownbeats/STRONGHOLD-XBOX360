@@ -26,10 +26,7 @@ jobs:
         with:
           sparse-checkout: |
             tools/gm1-reference
-            xbox360/gm1_decode.c
-            xbox360/gm1_decode.h
-            xbox360/tgx_decode.c
-            xbox360/tgx_decode.h
+            xbox360
           sparse-checkout-cone-mode: true
 
       - name: Restore cached legal GM1 input
@@ -72,7 +69,6 @@ jobs:
             -- format-inputs/tile_land8.gm1 g3-reference-output
 
       - name: Compile C decoder and compare base-diamond pixels
-        if: steps.reference-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
