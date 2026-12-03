@@ -1,0 +1,79 @@
+name: Stronghold GM1 G3 Reference Export
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/gm1-reference/**"
+      - ".github/workflows/g3-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reference-export:
+    name: "G3 reference — pinned MIT tile-object renderer"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout project harness
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/gm1-reference
+          sparse-checkout-cone-mode: true
+
+      - name: Restore cached legal GM1 input
+        uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+
+      - name: Verify cached input
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s format-inputs/tile_land8.gm1
+          sha256sum format-inputs/tile_land8.gm1
+
+      - name: Restore deterministic reference render cache
+        id: reference-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: g3-reference-output
+          key: gm1-reference-${{ hashFiles('tools/gm1-reference/**') }}-${{ hashFiles('format-inputs/tile_land8.gm1') }}
+
+      - name: Checkout pinned MIT reference
+        if: steps.reference-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/PodeCaradox/Gm1KonverterCrossPlatform.git /tmp/gm1-reference
+          git -C /tmp/gm1-reference checkout --detach 8402c8ddd232739052ef1de059a031a7b59fdc90
+          test "$(git -C /tmp/gm1-reference rev-parse HEAD)" = "8402c8ddd232739052ef1de059a031a7b59fdc90"
+
+      - name: Export independent reference renders
+        if: steps.reference-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --configuration Release \
+            --project tools/gm1-reference/Gm1ReferenceExport.csproj \
+            -p:ReferenceCorePath=/tmp/gm1-reference/Gm1KonverterCrossPlatform.Core \
+            -- format-inputs/tile_land8.gm1 g3-reference-output
+
+      - name: Save reference render cache
+        if: steps.reference-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: g3-reference-output
+          key: gm1-reference-${{ hashFiles('tools/gm1-reference/**') }}-${{ hashFiles('format-inputs/tile_land8.gm1') }}
+
+      - name: Upload reference render corpus
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-GM1-reference-${{ github.sha }}
+          path: g3-reference-output/
+          if-no-files-found: error
+          retention-days: 14
