@@ -72,9 +72,9 @@ int main(int argc, char **argv)
     uint32_t contiguous_entries = 0;
     uint32_t noncontiguous_entries = 0;
     uint64_t payload_gap_bytes = 0;
-    uint32_t tgx_tail_header_candidates = 0;
-    uint32_t tgx_tail_decodes = 0;
-    uint8_t tgx_probe_output[128u * 128u * 4u];
+    uint32_t tile_overlay_rle_candidates = 0;
+    uint32_t tile_overlay_rle_decodes = 0;
+    uint8_t tile_overlay_rgba[128u * 128u * 4u];
     uint32_t extension_ge_1 = 0, extension_ge_64 = 0;
     uint32_t exact_512 = 0, less_512 = 0;
     uint32_t extension_min = UINT32_MAX, extension_max = 0;
@@ -150,21 +150,16 @@ int main(int argc, char **argv)
             printf("%02x", payload[512u + b]);
         putchar('\n');
 
-        if (extension >= 8u) {
-            const uint8_t *tail = payload + 512u;
-            const uint32_t tail_width = rd32le(tail);
-            const uint32_t tail_height = rd32le(tail + 4u);
-            if (tail_width > 0u && tail_width <= 128u &&
-                tail_height > 0u && tail_height <= 128u) {
-                ++tgx_tail_header_candidates;
-                uint32_t decoded_width = 0u;
-                uint32_t decoded_height = 0u;
-                if (stronghold_tgx_decode_file(
-                        tail, extension, NULL, 0u,
-                        &decoded_width, &decoded_height,
-                        tgx_probe_output, sizeof(tgx_probe_output)))
-                    ++tgx_tail_decodes;
-            }
+        if (extension > 0u && e.width > 0u && e.width <= 128u &&
+            e.height > 0u && e.height <= 128u) {
+            /* TYPE_TILE reference: byte 512 begins an optional raw TGX RLE
+               overlay stream, not a standalone 8-byte-header TGX file. */
+            ++tile_overlay_rle_candidates;
+            if (stronghold_tgx_decode_rle(
+                    payload + 512u, extension,
+                    e.width, e.height, NULL, e.color,
+                    tile_overlay_rgba, sizeof(tile_overlay_rgba)))
+                ++tile_overlay_rle_decodes;
         }
     }
 
@@ -182,7 +177,7 @@ int main(int argc, char **argv)
            "sum_entry_sizes=%llu,max_entry_end=%llu,computed_file_size=%llu,"
            "actual_file_size=%zu,size_predicate=%s,diamond_rgb555_bytes=%u,"
            "rectangle_rgb555_bytes=%u,transparent_padding_bytes=%u,"
-           "tgx_tail_header_candidates=%u,tgx_tail_decodes=%u\n",
+           "tile_overlay_rle_candidates=%u,tile_overlay_rle_decodes=%u\n",
            invalid, zero_size, exact_512, less_512, extension_ge_1, extension_ge_64,
            extension_min == UINT32_MAX ? 0u : extension_min, extension_max,
            (unsigned long long)extension_sum, parts_nonzero, monotonic_offsets,
@@ -192,7 +187,7 @@ int main(int argc, char **argv)
            (unsigned long long)max_end, (unsigned long long)expected_size,
            file_size, expected_size == file_size ? "MATCH" : "MISMATCH",
            diamond_bytes, rectangle_bytes, transparent_padding_bytes,
-           tgx_tail_header_candidates, tgx_tail_decodes);
+           tile_overlay_rle_candidates, tile_overlay_rle_decodes);
 
     puts("PART_HISTOGRAM");
     for (unsigned i = 0; i < 256; ++i)
