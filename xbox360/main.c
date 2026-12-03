@@ -553,6 +553,9 @@ int main(void)
         return 1;
     }
 
+    if (image.loaded && renderer.ready)
+        write_quad_vertices(renderer.vertices, image.width, image.height, width, height);
+
     char overlay[512];
     build_overlay(overlay, sizeof(overlay), &assets, &image);
 
