@@ -175,7 +175,8 @@ jobs:
           set -euo pipefail
           git clone https://github.com/PodeCaradox/Gm1KonverterCrossPlatform.git /tmp/gm1-reference
           git -C /tmp/gm1-reference checkout 8402c8ddd232739052ef1de059a031a7b59fdc90
-          dotnet test /tmp/gm1-reference/Gm1KonverterCrossPlatform.sln --configuration Release --verbosity minimal | tee report/sourcehold-gm1-reference-tests.txt
+          echo 'SECURITY NOTE: upstream pinned ImageSharp 2.1.13 triggers NuGet audit advisories GHSA-gwg2-r3hj-4w44, GHSA-j3p4-wp97-rph4, GHSA-j9gm-c75j-xc9q, GHSA-jjfr-hcj7-qf5w, GHSA-wmxv-xphr-5c9g; audit is recorded separately and disabled only for this legacy reference-oracle build.' | tee report/sourcehold-gm1-reference-security-note.txt
+          dotnet test /tmp/gm1-reference/Gm1KonverterCrossPlatform.sln --configuration Release --verbosity minimal -p:NuGetAudit=false | tee report/sourcehold-gm1-reference-tests.txt
 
       - name: Cross-check MAP and GM1 SSOT numbers
         shell: bash
