@@ -7,6 +7,11 @@ on:
       - ".github/workflows/inspect-cab.yml"
       - "xbox360/tools/inspect_stronghold_maps.c"
       - "xbox360/map_directory.c"
+      - "xbox360/map_tiles.c"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/tgx_decode.h"
   workflow_dispatch:
 
 permissions:
@@ -99,6 +104,7 @@ jobs:
           mkdir -p report
           gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/map_directory.c xbox360/map_tiles.c \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
             xbox360/third_party/zlib_blast/blast.c \
             xbox360/tools/inspect_stronghold_maps.c \
             -o /tmp/inspect_stronghold_maps
@@ -107,9 +113,13 @@ jobs:
             echo "No original .map files were present in the extracted InstallShield payload." \
               | tee report/map-validation.txt
           else
-            printf '%s\n' "$map_list" | while IFS= read -r map_file; do
-              /tmp/inspect_stronghold_maps "$map_file"
-            done | tee report/map-validation.txt
+            map_files=()
+            while IFS= read -r map_file; do
+              map_files+=("$map_file")
+            done <<< "$map_list"
+            /tmp/inspect_stronghold_maps \
+              --tileset "cab-extracted/App_Executables/gm/tile_land8.gm1" \
+              "${map_files[@]}" | tee report/map-validation.txt
           fi
 
       - name: Upload text-only cabinet analysis
