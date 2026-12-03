@@ -11,6 +11,7 @@
 
 #include "StrongholdXbox360_shaders.h"
 #include "asset_probe.h"
+#include "gm1_decode.h"
 #include "tgx_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -33,6 +34,7 @@ enum {
     QUAD_FLOATS = 4,
     QUAD_VERTEX_BYTES = QUAD_VERTICES * QUAD_FLOATS * 4,
     MAX_TGX_FILE_BYTES = 32 * 1024 * 1024,
+    MAX_GM1_FILE_BYTES = 64 * 1024 * 1024,
     MAX_TGX_PIXELS = 8 * 1024 * 1024
 };
 
@@ -61,6 +63,12 @@ static const char *const startup_images[] = {
     "game:/data/gfx/logo1.tgx",
     "game:/data/gfx/startup screen.tgx",
     "game:/data/gfx/frontend_main.tgx"
+};
+
+static const char *const startup_gm1_images[] = {
+    "game:/data/gm/icons_front_end.gm1",
+    "game:/data/gm/interface_buttons.gm1",
+    "game:/data/gm/icons_front_end_combat.gm1"
 };
 
 static uint32_t read_u32_le(const uint8_t *bytes)
@@ -122,6 +130,95 @@ static void build_overlay(
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
         (unsigned)image->height);
+}
+
+static bool upload_rgba_image(
+    const char *path,
+    const char *format_name,
+    uint32_t width,
+    uint32_t height,
+    uint8_t *rgba,
+    size_t rgba_bytes,
+    StrongholdImage *image)
+{
+    if (width == 0 || height == 0 ||
+        width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
+        (size_t)width > SIZE_MAX / (size_t)height)
+        return false;
+
+    const size_t pixels = (size_t)width * (size_t)height;
+    if (pixels > SIZE_MAX / 4u || rgba_bytes != pixels * 4u)
+        return false;
+
+    // The first Xenos renderer pass composites alpha over the dark background
+    // instead of requiring a complete blend-state adapter.
+    for (size_t i = 0; i < rgba_bytes; i += 4) {
+        const uint32_t alpha = rgba[i + 3];
+        rgba[i + 0] = (uint8_t)(((uint32_t)rgba[i + 0] * alpha + 127u) / 255u);
+        rgba[i + 1] = (uint8_t)(((uint32_t)rgba[i + 1] * alpha + 127u) / 255u);
+        rgba[i + 2] = (uint8_t)(((uint32_t)rgba[i + 2] * alpha + 127u) / 255u);
+        rgba[i + 3] = 0xFFu;
+    }
+
+    const NTSTATUS status = xsdk_texture_create(
+        &image->texture, XSDK_FORMAT_R8G8B8A8, width, height, 1, true);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("%s: xsdk_texture_create(%ux%u) failed: 0x%08X",
+                       format_name, (unsigned)width, (unsigned)height, (unsigned)status);
+        return false;
+    }
+
+    xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
+    xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
+
+    const XsdkSampler sampler = {
+        .mag_filter = XSDK_FILTER_LINEAR,
+        .min_filter = XSDK_FILTER_LINEAR,
+        .mip_filter = XSDK_FILTER_POINT,
+        .address_u = XSDK_ADDRESS_CLAMP,
+        .address_v = XSDK_ADDRESS_CLAMP
+    };
+    xsdk_texture_sampler_state(&image->sampler, &sampler);
+
+    image->width = width;
+    image->height = height;
+    image->path = path;
+    image->loaded = true;
+
+    xsdk_log_write("%s: decoded and uploaded %s (%ux%u, %u bytes RGBA)",
+                   format_name, path, (unsigned)width, (unsigned)height, (unsigned)rgba_bytes);
+    return true;
+}
+
+static uint8_t *read_asset_file(const char *path, size_t max_bytes, size_t *size_out)
+{
+    *size_out = 0;
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return NULL;
+
+    bool ok = fseek(file, 0, SEEK_END) == 0;
+    const long end = ok ? ftell(file) : -1;
+    if (end <= 0 || (uint64_t)end > (uint64_t)max_bytes ||
+        fseek(file, 0, SEEK_SET) != 0)
+        ok = false;
+
+    uint8_t *bytes = NULL;
+    if (ok) {
+        bytes = (uint8_t *)malloc((size_t)end);
+        if (bytes == NULL)
+            ok = false;
+    }
+    if (ok && fread(bytes, 1, (size_t)end, file) != (size_t)end)
+        ok = false;
+
+    (void)fclose(file);
+    if (!ok) {
+        free(bytes);
+        return NULL;
+    }
+    *size_out = (size_t)end;
+    return bytes;
 }
 
 static bool load_tgx_file(const char *path, StrongholdImage *image)
@@ -186,46 +283,31 @@ static bool load_tgx_file(const char *path, StrongholdImage *image)
         return false;
     }
 
-    // Source TGX transparency is composited over the game's dark startup background.
-    // The first Xenos renderer pass deliberately avoids a blend-state dependency.
-    for (size_t i = 0; i < rgba_bytes; i += 4) {
-        const uint32_t alpha = rgba[i + 3];
-        rgba[i + 0] = (uint8_t)(((uint32_t)rgba[i + 0] * alpha + 127u) / 255u);
-        rgba[i + 1] = (uint8_t)(((uint32_t)rgba[i + 1] * alpha + 127u) / 255u);
-        rgba[i + 2] = (uint8_t)(((uint32_t)rgba[i + 2] * alpha + 127u) / 255u);
-        rgba[i + 3] = 0xFFu;
-    }
+    const bool uploaded = upload_rgba_image(
+        path, "tgx", width, height, rgba, rgba_bytes, image);
+    free(rgba);
+    return uploaded;
+}
 
-    const NTSTATUS status = xsdk_texture_create(
-        &image->texture, XSDK_FORMAT_R8G8B8A8, width, height, 1, true);
-    if (!NT_SUCCESS(status)) {
-        xsdk_log_write("tgx: xsdk_texture_create(%ux%u) failed: 0x%08X",
-                       (unsigned)width, (unsigned)height, (unsigned)status);
-        free(rgba);
+static bool load_gm1_file(const char *path, StrongholdImage *image)
+{
+    size_t file_size = 0;
+    uint8_t *file_data = read_asset_file(path, MAX_GM1_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdGm1Image decoded = { 0 };
+    const bool decoded_ok = stronghold_gm1_decode_image(file_data, file_size, 0, &decoded);
+    free(file_data);
+    if (!decoded_ok) {
+        xsdk_log_write("gm1: unable to decode first image in %s", path);
         return false;
     }
 
-    xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
-    xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
-    free(rgba);
-
-    const XsdkSampler sampler = {
-        .mag_filter = XSDK_FILTER_LINEAR,
-        .min_filter = XSDK_FILTER_LINEAR,
-        .mip_filter = XSDK_FILTER_POINT,
-        .address_u = XSDK_ADDRESS_CLAMP,
-        .address_v = XSDK_ADDRESS_CLAMP
-    };
-    xsdk_texture_sampler_state(&image->sampler, &sampler);
-
-    image->width = width;
-    image->height = height;
-    image->path = path;
-    image->loaded = true;
-
-    xsdk_log_write("tgx: decoded and uploaded %s (%ux%u, %u bytes RGBA)",
-                   path, (unsigned)width, (unsigned)height, (unsigned)rgba_bytes);
-    return true;
+    const bool uploaded = upload_rgba_image(
+        path, "gm1", decoded.width, decoded.height, decoded.rgba, decoded.rgba_bytes, image);
+    stronghold_gm1_image_free(&decoded);
+    return uploaded;
 }
 
 static void load_startup_image(StrongholdImage *image)
@@ -234,7 +316,13 @@ static void load_startup_image(StrongholdImage *image)
         if (load_tgx_file(startup_images[i], image))
             return;
     }
-    xsdk_log_write("tgx: no startup image found; continuing with diagnostic background");
+
+    for (size_t i = 0; i < sizeof(startup_gm1_images) / sizeof(startup_gm1_images[0]); ++i) {
+        if (load_gm1_file(startup_gm1_images[i], image))
+            return;
+    }
+
+    xsdk_log_write("assets: no startup TGX or GM1 image found; using diagnostic background");
 }
 
 static bool init_tgx_renderer(TgxRenderer *renderer)
