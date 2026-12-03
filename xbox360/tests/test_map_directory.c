@@ -281,7 +281,7 @@ static void test_container_walk(void)
     write_sized_block(file, &cursor, 8u);
     write_sized_block(file, &cursor, 28u);
     write_sized_block(file, &cursor, 12u);
-    write_sized_block(file, &cursor, 80u);
+    write_sized_block(file, &cursor, 12u); /* observed legacy U4 block */
     write_u32_le(file + cursor, 0x12345678u);
     cursor += 4u;
 
