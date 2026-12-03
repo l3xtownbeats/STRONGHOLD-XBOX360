@@ -251,6 +251,17 @@ static int print_terrain_relationship_stats(
     uint32_t class_max_1036[CLASS_COUNT] = { 0 };
     uint32_t class_min_1036_be[CLASS_COUNT];
     uint32_t class_max_1036_be[CLASS_COUNT] = { 0 };
+    uint8_t bit_seen_le[8][U16_BITSET_BYTES] = { { 0 } };
+    uint8_t bit_seen_be[8][U16_BITSET_BYTES] = { { 0 } };
+    uint32_t bit_group_count[8] = { 0 };
+    uint32_t bit_group_unique_le[8] = { 0 };
+    uint32_t bit_group_unique_be[8] = { 0 };
+    uint32_t bit_group_lt512_le[8] = { 0 };
+    uint32_t bit_group_lt512_be[8] = { 0 };
+    uint32_t bit_group_min_le[8];
+    uint32_t bit_group_max_le[8] = { 0 };
+    uint32_t bit_group_min_be[8];
+    uint32_t bit_group_max_be[8] = { 0 };
     uint32_t low_byte_counts[256] = { 0 };
     uint32_t high_byte_counts[256] = { 0 };
     uint8_t low_byte_seen[32] = { 0 };
@@ -301,6 +312,10 @@ static int print_terrain_relationship_stats(
     for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
         class_min_1036[value] = UINT32_MAX;
         class_min_1036_be[value] = UINT32_MAX;
+    }
+    for (uint32_t bit = 0; bit < 8u; ++bit) {
+        bit_group_min_le[bit] = UINT32_MAX;
+        bit_group_min_be[bit] = UINT32_MAX;
     }
     for (size_t i = 0; i < position_count; ++i)
         index_by_position[i] = UINT32_MAX;
@@ -357,8 +372,39 @@ static int print_terrain_relationship_stats(
             ++le_unique_all;
         }
         for (uint32_t bit = 0; bit < 8u; ++bit) {
-            if ((value1037 & (1u << bit)) != 0u)
+            const uint32_t flag_mask = 1u << bit;
+            if ((value1037 & flag_mask) != 0u) {
                 ++bit_ones[bit];
+                ++bit_group_count[bit];
+                if (value1036 < bit_group_min_le[bit])
+                    bit_group_min_le[bit] = value1036;
+                if (value1036 > bit_group_max_le[bit])
+                    bit_group_max_le[bit] = value1036;
+                if (value_be < bit_group_min_be[bit])
+                    bit_group_min_be[bit] = value_be;
+                if (value_be > bit_group_max_be[bit])
+                    bit_group_max_be[bit] = value_be;
+
+                const uint32_t value_byte_le = (size_t)value1036 >> 3;
+                const uint8_t value_mask_le =
+                    (uint8_t)(1u << (value1036 & 7u));
+                if ((bit_seen_le[bit][value_byte_le] & value_mask_le) == 0u) {
+                    bit_seen_le[bit][value_byte_le] |= value_mask_le;
+                    ++bit_group_unique_le[bit];
+                    if (value1036 < 512u)
+                        ++bit_group_lt512_le[bit];
+                }
+
+                const uint32_t value_byte_be = (size_t)value_be >> 3;
+                const uint8_t value_mask_be =
+                    (uint8_t)(1u << (value_be & 7u));
+                if ((bit_seen_be[bit][value_byte_be] & value_mask_be) == 0u) {
+                    bit_seen_be[bit][value_byte_be] |= value_mask_be;
+                    ++bit_group_unique_be[bit];
+                    if (value_be < 512u)
+                        ++bit_group_lt512_be[bit];
+                }
+            }
         }
 
         if (value1036 < 512u) {
@@ -448,6 +494,7 @@ static int print_terrain_relationship_stats(
             !stronghold_map_tile_layer_get(layer1037, tile, &current_class)) {
             free(index_by_position);
             free(class_seen);
+            free(class_seen_be);
             return 1;
         }
 
@@ -557,6 +604,26 @@ static int print_terrain_relationship_stats(
                    (unsigned)class_min_1036_be[value],
                    (unsigned)class_max_1036_be[value]);
         }
+    }
+    putchar('\n');
+
+    printf("  T2_1037_PER_BIT_GROUPS "
+           "(bit:cells,LE_unique,LE_lt512_unique,LE_min-max,"
+           "BE_unique,BE_lt512_unique,BE_min-max):");
+    for (uint32_t bit = 0; bit < 8u; ++bit) {
+        printf(" b%u:%u,%u,%u,%u-%u,%u,%u,%u-%u",
+               (unsigned)bit,
+               (unsigned)bit_group_count[bit],
+               (unsigned)bit_group_unique_le[bit],
+               (unsigned)bit_group_lt512_le[bit],
+               bit_group_min_le[bit] == UINT32_MAX ? 0u :
+                   (unsigned)bit_group_min_le[bit],
+               (unsigned)bit_group_max_le[bit],
+               (unsigned)bit_group_unique_be[bit],
+               (unsigned)bit_group_lt512_be[bit],
+               bit_group_min_be[bit] == UINT32_MAX ? 0u :
+                   (unsigned)bit_group_min_be[bit],
+               (unsigned)bit_group_max_be[bit]);
     }
     putchar('\n');
 
