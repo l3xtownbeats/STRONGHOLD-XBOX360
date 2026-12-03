@@ -418,6 +418,11 @@ int main(void)
         return 1;
     }
 
-    puts("PASS: MLB/TEX UTF-16LE, TGX RLE, and GM1 interface/animation/RGB555 decoding with bounds checks");
+    if (!test_map_preview_decoder()) {
+        fputs("FAIL: MAP PKWARE-DCL decompression, palette preview, CRC, or bounds validation\n", stderr);
+        return 1;
+    }
+
+    puts("PASS: MLB/TEX, TGX RLE, GM1 image types, and MAP PKWARE-DCL preview decoding");
     return 0;
 }
