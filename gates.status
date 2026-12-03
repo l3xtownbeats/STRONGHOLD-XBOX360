@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "updated_by": "REV.21",
+  "gates": {
+    "G1": { "status": "closed", "run_id": 47077452215, "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215", "note": "Historical successful inspection run; G1 closure baseline recorded in project history." },
+    "G2": { "status": "pending", "run_id": null, "run_url": null },
+    "G3": { "status": "pending", "run_id": null, "run_url": null },
+    "G4": { "status": "pending", "run_id": null, "run_url": null },
+    "G5": { "status": "pending", "run_id": null, "run_url": null },
+    "G5b": { "status": "pending", "run_id": null, "run_url": null },
+    "G6": { "status": "pending", "run_id": null, "run_url": null },
+    "G7": { "status": "pending", "run_id": null, "run_url": null },
+    "G8": { "status": "pending", "run_id": null, "run_url": null },
+    "G9": { "status": "pending", "run_id": null, "run_url": null },
+    "G10": { "status": "pending", "run_id": null, "run_url": null }
+  },
+  "release_lock": {
+    "final_release_allowed": false,
+    "milestone_runner": "NOT_IMPLEMENTED",
+    "note": "G1-G9 must be closed with successful evidence runs; full milestone runner must pass before v1.0."
+  }
+}
