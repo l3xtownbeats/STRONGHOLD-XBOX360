@@ -8,7 +8,8 @@
 
 enum {
     STRONGHOLD_PLATFORM_PATH_BYTES = 512,
-    STRONGHOLD_DIRECTORY_BUFFER_BYTES = 4096
+    STRONGHOLD_DIRECTORY_BUFFER_BYTES = 4096,
+    STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024
 };
 
 static bool make_nt_path(const char *source, char destination[STRONGHOLD_PLATFORM_PATH_BYTES])
@@ -59,7 +60,8 @@ uint8_t *stronghold_platform_read_file(
 {
     if (size_out != NULL)
         *size_out = 0u;
-    if (size_out == NULL || max_bytes == 0u || max_bytes > UINT32_MAX)
+    if (size_out == NULL || max_bytes == 0u ||
+        max_bytes > STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES)
         return NULL;
 
     HANDLE file = 0u;
