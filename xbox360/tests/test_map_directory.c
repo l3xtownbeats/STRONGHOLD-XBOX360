@@ -331,6 +331,21 @@ static void test_container_walk(void)
     assert(container.u_block_sizes[3] == 4u);
     assert(container.reserved == 0u);
 
+    /*
+     * mission17.map uses an 8-byte U4 payload followed by the reserved DWORD.
+     */
+    const size8_directory = compact_directory + 4u;
+    memmove(file + size8_directory, file + compact_directory,
+            compact_end - compact_directory);
+    write_u32_le(file + u4_prefix, 8u);
+    memset(file + u4_prefix + 4u, 0xA5u, 8u);
+    write_u32_le(file + u4_prefix + 12u, 0u);
+    const size8_end = compact_end + 4u;
+    assert(stronghold_map_container_parse(file, size8_end, &container));
+    assert(container.directory_offset == size8_directory);
+    assert(container.u_block_sizes[3] == 8u);
+    assert(container.reserved == 0u);
+
     free(file);
 }
 
