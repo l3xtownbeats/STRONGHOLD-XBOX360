@@ -367,6 +367,180 @@ bool stronghold_gm1_decode_tiles(
     return true;
 }
 
+
+bool stronghold_gm1_decode_tile_collections(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGm1TileCollections *collections)
+{
+    enum {
+        GM1_TILE_PREFIX_BYTES = 512,
+        GM1_MAX_COLLECTION_PIXELS = 8 * 1024 * 1024
+    };
+    if (collections == NULL)
+        return false;
+    memset(collections, 0, sizeof(*collections));
+    if (file_data == NULL ||
+        file_size < GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES)
+        return false;
+
+    const uint32_t entry_count = u32_le(file_data + 12);
+    if (entry_count == 0 || entry_count > GM1_MAX_IMAGES ||
+        u32_le(file_data + 20) != GM1_TYPE_TILE)
+        return false;
+
+    const size_t offsets_offset = GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES;
+    const size_t sizes_offset = offsets_offset + (size_t)entry_count * 4u;
+    const size_t headers_offset = sizes_offset + (size_t)entry_count * 4u;
+    const size_t data_offset = headers_offset +
+        (size_t)entry_count * GM1_IMAGE_HEADER_BYTES;
+    if (data_offset > file_size)
+        return false;
+
+    uint32_t group_count = 0;
+    uint32_t cursor = 0;
+    while (cursor < entry_count) {
+        StrongholdGm1EntryInfo first;
+        if (!stronghold_gm1_get_entry_info(
+                file_data, file_size, cursor, &first) ||
+            first.part != 0u || first.parts == 0u ||
+            first.parts > entry_count - cursor)
+            return false;
+        ++group_count;
+        cursor += first.parts;
+    }
+
+    StrongholdGm1TileCollection *items =
+        (StrongholdGm1TileCollection *)calloc(group_count, sizeof(*items));
+    if (items == NULL)
+        return false;
+
+    const size_t data_bytes = file_size - data_offset;
+    size_t total_pixels = 0;
+    cursor = 0;
+    for (uint32_t group = 0; group < group_count; ++group) {
+        StrongholdGm1EntryInfo first;
+        if (!stronghold_gm1_get_entry_info(
+                file_data, file_size, cursor, &first))
+            goto fail;
+
+        uint32_t left = UINT32_MAX;
+        uint32_t top = UINT32_MAX;
+        uint32_t right = 0;
+        uint32_t bottom = 0;
+        for (uint32_t part = 0; part < first.parts; ++part) {
+            StrongholdGm1EntryInfo info;
+            if (!stronghold_gm1_get_entry_info(
+                    file_data, file_size, cursor + part, &info) ||
+                info.part != part || info.entry_size < GM1_TILE_PREFIX_BYTES)
+                goto fail;
+            const uint32_t x2 = (uint32_t)info.offset_x + info.width;
+            const uint32_t y2 = (uint32_t)info.offset_y + info.height;
+            if (info.offset_x < left) left = info.offset_x;
+            if (info.offset_y < top) top = info.offset_y;
+            if (x2 > right) right = x2;
+            if (y2 > bottom) bottom = y2;
+        }
+
+        if (right <= left || bottom <= top ||
+            right - left > 8192u || bottom - top > 8192u)
+            goto fail;
+        const uint64_t pixels64 =
+            (uint64_t)(right - left) * (uint64_t)(bottom - top);
+        if (pixels64 == 0 || pixels64 > GM1_MAX_COLLECTION_PIXELS ||
+            pixels64 > SIZE_MAX / 4u ||
+            (size_t)pixels64 > GM1_MAX_COLLECTION_PIXELS - total_pixels)
+            goto fail;
+
+        StrongholdGm1TileCollection *out = &items[group];
+        out->first_entry = cursor;
+        out->part_count = first.parts;
+        out->width = right - left;
+        out->height = bottom - top;
+        out->rgba_bytes = (size_t)pixels64 * 4u;
+        out->rgba = (uint8_t *)calloc(1, out->rgba_bytes);
+        if (out->rgba == NULL)
+            goto fail;
+        total_pixels += (size_t)pixels64;
+
+        for (uint32_t part = 0; part < first.parts; ++part) {
+            StrongholdGm1EntryInfo info;
+            if (!stronghold_gm1_get_entry_info(
+                    file_data, file_size, cursor + part, &info))
+                goto fail;
+            const size_t offset = info.entry_offset;
+            const size_t size = info.entry_size;
+            if (offset > data_bytes || size > data_bytes - offset)
+                goto fail;
+
+            const uint32_t dest_x =
+                (uint32_t)info.offset_x + info.horizontal_offset - left;
+            const uint32_t dest_y = (uint32_t)info.offset_y - top;
+            const uint64_t part_pixels64 =
+                (uint64_t)info.width * (uint64_t)info.height;
+            if (part_pixels64 == 0 || part_pixels64 > GM1_MAX_COLLECTION_PIXELS ||
+                part_pixels64 > SIZE_MAX / 4u ||
+                info.width > 8192u || info.height > 8192u)
+                goto fail;
+            const size_t part_bytes = (size_t)part_pixels64 * 4u;
+            uint8_t *part_rgba = (uint8_t *)malloc(part_bytes);
+            if (part_rgba == NULL)
+                goto fail;
+            const bool decoded = stronghold_tgx_decode_rle(
+                file_data + data_offset + offset + GM1_TILE_PREFIX_BYTES,
+                size - GM1_TILE_PREFIX_BYTES,
+                info.width, info.height, NULL, 0, part_rgba, part_bytes);
+            if (!decoded) {
+                free(part_rgba);
+                goto fail;
+            }
+
+            // Match Sourcehold's atlas origin (offsetX + horizOffset, offsetY).
+            // Clip at collection bounds instead of permitting an out-of-range write.
+            for (uint32_t y = 0; y < info.height; ++y) {
+                const uint32_t dy = dest_y + y;
+                if (dy >= out->height) continue;
+                for (uint32_t x = 0; x < info.width; ++x) {
+                    const uint32_t dx = dest_x + x;
+                    if (dx >= out->width) continue;
+                    const size_t si =
+                        ((size_t)y * info.width + x) * 4u;
+                    if (part_rgba[si + 3u] == 0u) continue;
+                    const size_t di =
+                        ((size_t)dy * out->width + dx) * 4u;
+                    memcpy(out->rgba + di, part_rgba + si, 4u);
+                }
+            }
+            free(part_rgba);
+        }
+        cursor += first.parts;
+    }
+
+    collections->collection_count = group_count;
+    collections->items = items;
+    return true;
+
+fail:
+    for (uint32_t i = 0; i < group_count; ++i)
+        free(items[i].rgba);
+    free(items);
+    return false;
+}
+
+void stronghold_gm1_tile_collections_free(
+    StrongholdGm1TileCollections *collections)
+{
+    if (collections == NULL)
+        return;
+    if (collections->items != NULL) {
+        for (uint32_t i = 0; i < collections->collection_count; ++i)
+            free(collections->items[i].rgba);
+        free(collections->items);
+    }
+    memset(collections, 0, sizeof(*collections));
+}
+
+
 void stronghold_gm1_tileset_free(StrongholdGm1Tileset *tileset)
 {
     if (tileset == NULL)

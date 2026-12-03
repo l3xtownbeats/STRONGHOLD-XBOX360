@@ -70,6 +70,31 @@ bool stronghold_gm1_decode_tiles(
     size_t file_size,
     StrongholdGm1Tileset *tileset);
 
+
+typedef struct {
+    uint32_t first_entry;
+    uint32_t part_count;
+    uint32_t width;
+    uint32_t height;
+    size_t rgba_bytes;
+    uint8_t *rgba;
+} StrongholdGm1TileCollection;
+
+typedef struct {
+    uint32_t collection_count;
+    StrongholdGm1TileCollection *items;
+} StrongholdGm1TileCollections;
+
+// Reconstructs TYPE_TILE building/decoration TGX parts into one RGBA atlas
+// per collection. Collection groups must partition the entry table in order.
+bool stronghold_gm1_decode_tile_collections(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGm1TileCollections *collections);
+
+void stronghold_gm1_tile_collections_free(
+    StrongholdGm1TileCollections *collections);
+
 void stronghold_gm1_tileset_free(StrongholdGm1Tileset *tileset);
 
 #endif

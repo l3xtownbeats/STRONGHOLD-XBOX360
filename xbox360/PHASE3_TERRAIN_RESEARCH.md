@@ -77,7 +77,7 @@ The Sourcehold implementation independently confirms the collection model:
 5. The first 512 bytes hold the 30x16 diamond tile pixels.
 6. The bytes after offset 512 are decoded as a TGX image part and placed into the collection atlas.
 
-The current Xbox 360 `stronghold_gm1_decode_tiles()` extracts only the first 512 bytes of each entry into its 30x16 RGBA diamond. Its public tileset contains only the decoded diamonds and entry count. It does not expose the per-entry image headers, collection boundaries, or TGX part images. This is a concrete implementation gap for later building/decor rendering; it does not prove which MAP field selects a collection.
+The Xbox 360 decoder now has two separate paths: `stronghold_gm1_decode_tiles()` extracts the 30x16 diamond pixels, while `stronghold_gm1_decode_tile_collections()` validates ordered `part`/`parts` groups and reconstructs each collection's TGX parts into a bounded RGBA atlas. The collection path applies Sourcehold's `offsetX + horizOffset` / `offsetY` placement, clips writes to the validated atlas rectangle, and caps aggregate atlas storage at 8 Mi pixels. Host fixtures cover a two-part atlas and malformed part ordering. This validates the parser/compositor contract, not all production GM1 collection variants or which MAP field selects a collection.
 
 References:
 
