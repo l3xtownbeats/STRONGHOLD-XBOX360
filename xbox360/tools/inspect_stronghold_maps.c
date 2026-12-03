@@ -100,7 +100,7 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
 
     unsigned valid_layers = 0u;
     unsigned present_layers = 0u;
-    printf("MAP %s: %zu bytes, %u sections, %u slots U4=%u reserved=%08x\\n",
+    printf("MAP %s: %zu bytes, %u sections, %u slots U4=%u reserved=%08x\n",
            path, file_size,
            (unsigned)container.directory.section_count,
            (unsigned)container.directory.slot_count,
