@@ -116,3 +116,27 @@ The fix is committed on `main` as `416530066d725cc08768cc0ab1a028c675ea5470`. A 
 - Stronghold renderer/game integration: not started.
 - Playable campaign: not implemented by Sourcehold upstream and not yet ported.
 - Physical RGH/JTAG test: not performed.
+
+
+### SDL-xenon compatibility audit — 2026-12-03
+
+Checked the actual `xenosworks/SDL-xenon` branch `xenon` (SDL 3.4.10), rather than assuming it provides an Xbox video backend. Its `docs/README-xsdk.md` states:
+
+- SDL audio is adapted to xsdk's `xsdk_audio_*` output.
+- Up to four Xbox controllers are exposed through `XamInputGetState` / `XamInputSetState`.
+- Threads, timers and filesystem paths are backed by xsdk.
+- **There is no Xbox video, renderer or GPU driver** in this SDL port; only dummy/offscreen video drivers are available. Titles must draw through xsdk's GPU layer or vulkan4xenon.
+
+This changes the integration decision: SDL-xenon can be considered for input/audio/thread portability, but it does not solve Sourcehold's existing SDL_Renderer dependency. A dedicated renderer adapter on top of xsdk/Xenos (or a deliberate Vulkan/vulkan4xenon route) remains mandatory.
+
+### Asset parser dependency audit (Sourcehold snapshot 779cc325103148eb85f1ae16790c196d50d5059e)
+
+The parser classes are not equally portable:
+
+- `MlbFile` and `TexFile` use the common stream-based `Parser` and can be isolated for a first native data-validation test.
+- `TgxFile` and `Gm1File` allocate and populate Sourcehold `Surface` / `Texture` objects and use SDL surface locking. Their binary decoding routines can be retained, but surface output must be replaced with Xenos texture upload or a neutral CPU bitmap buffer.
+- `MapFile` uses zlib's PKWARE `blast` decompressor, a Sourcehold `Surface`, and preview-texture allocation. Decompression can be separated; preview upload requires the new renderer.
+- `AniFile` currently recognizes RIFF chunks but leaves the `anih`, `rate`, `seq ` and `LIST` chunk contents as TODO. It is not a finished animation implementation.
+- `BinkVideo` is coupled to FFmpeg and OpenAL in the existing PC code; a first game boot should be designed to skip FMVs until video decode/audio playback are ported.
+
+**Recommended sequence from this audit:** first prove XEX + Xenos display + controller + filesystem; then validate `stronghold.mlb`/`sh.tex` with a lightweight parser; then upload/render a single TGX image; then implement GM1 atlas/tile rendering and MAP decompression; then wire menus and campaign flow. FMVs remain optional until later.
