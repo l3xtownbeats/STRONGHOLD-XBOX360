@@ -105,6 +105,69 @@ static bool decode_555(
     return true;
 }
 
+bool stronghold_gm1_get_entry_info(
+    const uint8_t *file_data,
+    size_t file_size,
+    uint32_t image_index,
+    StrongholdGm1EntryInfo *info)
+{
+    if (info == NULL)
+        return false;
+    memset(info, 0, sizeof(*info));
+    if (file_data == NULL ||
+        file_size < GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES)
+        return false;
+
+    const uint32_t image_count = u32_le(file_data + 12);
+    const uint32_t data_type = u32_le(file_data + 20);
+    if (image_count == 0u || image_count > GM1_MAX_IMAGES ||
+        image_index >= image_count ||
+        data_type < GM1_TYPE_INTERFACE || data_type > GM1_TYPE_MISC2)
+        return false;
+
+    const size_t offsets_offset = GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES;
+    if ((size_t)image_count > (SIZE_MAX - offsets_offset) / 24u)
+        return false;
+    const size_t sizes_offset = offsets_offset + (size_t)image_count * 4u;
+    const size_t headers_offset = sizes_offset + (size_t)image_count * 4u;
+    const size_t data_offset = headers_offset +
+        (size_t)image_count * GM1_IMAGE_HEADER_BYTES;
+    if (data_offset > file_size)
+        return false;
+
+    const uint32_t entry_offset = u32_le(
+        file_data + offsets_offset + (size_t)image_index * 4u);
+    const uint32_t entry_size = u32_le(
+        file_data + sizes_offset + (size_t)image_index * 4u);
+    const size_t data_bytes = file_size - data_offset;
+    if ((size_t)entry_offset > data_bytes ||
+        (size_t)entry_size > data_bytes - (size_t)entry_offset)
+        return false;
+
+    Gm1ImageHeader header;
+    if (!parse_image_header(file_data, file_size,
+            headers_offset + (size_t)image_index * GM1_IMAGE_HEADER_BYTES,
+            &header))
+        return false;
+
+    info->data_type = data_type;
+    info->entry_count = image_count;
+    info->entry_offset = entry_offset;
+    info->entry_size = entry_size;
+    info->width = header.width;
+    info->height = header.height;
+    info->offset_x = header.offset_x;
+    info->offset_y = header.offset_y;
+    info->part = header.part;
+    info->parts = header.parts;
+    info->tile_offset_y = header.tile_offset_y;
+    info->direction = header.direction;
+    info->horizontal_offset = header.horizontal_offset;
+    info->part_width = header.part_width;
+    info->color = header.color;
+    return true;
+}
+
 bool stronghold_gm1_decode_image(
     const uint8_t *file_data,
     size_t file_size,
