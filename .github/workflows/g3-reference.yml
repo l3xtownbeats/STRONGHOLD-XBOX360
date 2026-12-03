@@ -1,15 +1,6 @@
 name: Stronghold GM1 G3 Reference Export
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/gm1-reference/**"
-      - "xbox360/gm1_decode.c"
-      - "xbox360/gm1_decode.h"
-      - "xbox360/tgx_decode.c"
-      - "xbox360/tgx_decode.h"
-      - ".github/workflows/g3-reference.yml"
   workflow_dispatch:
 
 permissions:
