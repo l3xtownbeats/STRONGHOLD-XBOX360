@@ -243,7 +243,11 @@ jobs:
             xbox360/control_groups.c xbox360/tests/test_control_groups.c \
             -o build/test_control_groups_analyzer
           ./build/test_control_groups_analyzer
-          echo "HOST_FANALYZER_MAP_TERRAIN_PASS"
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c \
+            -o build/test_shbe_decode_analyzer
+          ./build/test_shbe_decode_analyzer
+          echo "HOST_FANALYZER_MAP_TERRAIN_SHBE_PASS"
 
       - name: R101 — source-level NAND/flash gate
         shell: bash

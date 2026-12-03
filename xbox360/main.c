@@ -1,4 +1,4 @@
-// Native Xbox 360 Stronghold asset probe and first TGX/GM1 renderer.
+// Native Xbox 360 Stronghold asset probe and first SHBE/MAP renderer.
 // This is an incremental port milestone: it reads the original data files and
 // displays a decoded Stronghold image through Xenos. Campaign/game logic is not
 // yet integrated.
@@ -75,6 +75,25 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/frontend-main.shbe","game:/data/bake/interface-atlas.shbe"
 };
 
+static int32_t shape_stick_axis(int16_t raw)
+{
+    const int32_t dead_zone = 7849;
+    int32_t value = raw;
+    const int32_t sign = value < 0 ? -1 : 1;
+    if (value < 0)
+        value = -value;
+    if (value <= dead_zone)
+        return 0;
+
+    const int32_t range = 32767 - dead_zone;
+    const int32_t scaled = ((value - dead_zone) * 1000) / range;
+    const int32_t squared = (scaled * scaled) / 1000;
+    const int32_t cubed = (squared * scaled) / 1000;
+    // 35% linear response keeps fine positioning usable; 65% cubic
+    // response suppresses accidental drift around the dead-zone edge.
+    return sign * ((35 * scaled + 65 * cubed) / 100);
+}
+
 static const char *asset_status(bool found, bool valid)
 {
     if (!found)
@@ -138,7 +157,7 @@ static bool upload_rgba_image(
         return false;
 
     // Composite alpha over the same opaque colour used to clear the Xenos
-    // target. This keeps transparent TGX/GM1 pixels visually consistent
+    // target. This keeps transparent baked RGBA pixels visually consistent
     // without requiring a blend-state transition in the first renderer pass.
     const uint32_t background_red = (CLEAR_ARGB >> 16) & 0xFFu;
     const uint32_t background_green = (CLEAR_ARGB >> 8) & 0xFFu;
@@ -180,7 +199,7 @@ static bool upload_rgba_image(
     (void)snprintf(image->path, sizeof(image->path), "%s", path);
     image->loaded = true;
 
-    xsdk_log_write("%s: decoded and uploaded %s (%ux%u, %u bytes RGBA)",
+    xsdk_log_write("%s: validated SHBE and uploaded %s (%ux%u, %u bytes RGBA)",
                    format_name, path, (unsigned)width, (unsigned)height, (unsigned)rgba_bytes);
     return true;
 }
@@ -190,20 +209,41 @@ static uint8_t *read_asset_file(const char *path, size_t max_bytes, size_t *size
     return stronghold_platform_read_file(path, max_bytes, size_out);
 }
 
-static bool load_shbe_image(const char *path,const char *format_name,StrongholdImage *image)
+static bool load_shbe_image(
+    const char *path,
+    const char *format_name,
+    StrongholdImage *image)
 {
- size_t file_size=0u;uint8_t *file_data=read_asset_file(path,MAX_BAKED_IMAGE_FILE_BYTES,&file_size);
- if(file_data==NULL)return false;StrongholdShbeImage baked={0};
- if(!stronghold_shbe_decode_rgba8(file_data,file_size,&baked)){xsdk_log_write("%s: rejected baked SHBE image %s",format_name,path);free(file_data);return false;}
- const bool uploaded=upload_rgba_image(path,format_name,baked.width,baked.height,baked.rgba,baked.rgba_bytes,image);
- free(file_data);return uploaded;
+    size_t file_size = 0u;
+    uint8_t *file_data = read_asset_file(
+        path, MAX_BAKED_IMAGE_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdShbeImage baked = { 0 };
+    if (!stronghold_shbe_decode_rgba8(file_data, file_size, &baked)) {
+        xsdk_log_write("%s: rejected baked SHBE image %s", format_name, path);
+        free(file_data);
+        return false;
+    }
+
+    const bool uploaded = upload_rgba_image(
+        path, format_name, baked.width, baked.height,
+        baked.rgba, baked.rgba_bytes, image);
+    free(file_data);
+    return uploaded;
 }
+
 static bool load_first_map_preview(StrongholdImage *image);
+
 static void load_startup_image(StrongholdImage *image)
 {
- for(size_t i=0u;i<sizeof(startup_baked_images)/sizeof(startup_baked_images[0]);++i)
-  if(load_shbe_image(startup_baked_images[i],"SHBE startup",image))return;
- xsdk_log_write("assets: no manifest-verified SHBE startup image found");
+    for (size_t i = 0u;
+         i < sizeof(startup_baked_images) / sizeof(startup_baked_images[0]); ++i) {
+        if (load_shbe_image(startup_baked_images[i], "SHBE startup", image))
+            return;
+    }
+    xsdk_log_write("assets: no verified SHBE startup image found");
 }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
@@ -286,7 +326,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
 #ifndef STRONGHOLD_K3_MAP_ONLY
     /*
      * Keep preview rendering as a fallback, but also walk the real container
-     * and validate candidate section payloads without assigning gameplay semantics.
+     * and validate the typed tile layers before attempting any world rendering.
      */
     StrongholdMapContainer container = { 0 };
     if (stronghold_map_container_parse(file_data, file_size, &container)) {
@@ -294,13 +334,13 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             uint32_t section_id;
             uint8_t element_width;
         } tile_layers[] = {
-            { 1001u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1002u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1003u, 4u }, /* candidate 4-byte stream; meaning pending G2 */
-            { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1005u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1006u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1008u, 2u }  /* candidate 2-byte stream; meaning pending G2 */
+            { 1001u, 2u }, /* render/cache tile data */
+            { 1002u, 2u }, /* terrain metadata / keep, stockpile and resource IDs */
+            { 1003u, 4u }, /* building and non-buildable terrain flags */
+            { 1004u, 2u }, /* tree and rock identifiers */
+            { 1005u, 1u }, /* elevation and stair data */
+            { 1006u, 1u }, /* tile movement-direction flags */
+            { 1008u, 2u }  /* texture-variation values */
         };
 
         xsdk_log_write(
@@ -389,7 +429,10 @@ static bool load_first_map_preview_profiled(StrongholdImage *image)
 
 static bool load_baked_tile_atlas(StrongholdImage *image)
 {
- return load_shbe_image("game:/data/bake/tile_land8-atlas.shbe","GM1 baked atlas",image);
+    return load_shbe_image(
+        "game:/data/bake/tile_land8-atlas.shbe",
+        "GM1 baked atlas",
+        image);
 }
 
 static bool init_tgx_renderer(TgxRenderer *renderer)

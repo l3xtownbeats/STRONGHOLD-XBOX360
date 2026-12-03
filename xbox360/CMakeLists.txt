@@ -47,7 +47,7 @@ add_custom_command(TARGET StrongholdXbox360 POST_BUILD
 
 # K2 displays the offline-baked GM1 atlas. Runtime GM1/TGX decoding is not linked
 # into any Xbox 360 title; source assets are decoded and SHA-256 checked on the host.
-option(STRONGHOLD_BUILD_K2 "Build the standalone K2 GM1/Xenos demo" OFF)
+option(STRONGHOLD_BUILD_K2 "Build the standalone K2 pre-baked GM1 atlas viewer" OFF)
 if(STRONGHOLD_BUILD_K2)
   add_executable(StrongholdK2 ${STRONGHOLD_SOURCES})
   set_target_properties(StrongholdK2 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
