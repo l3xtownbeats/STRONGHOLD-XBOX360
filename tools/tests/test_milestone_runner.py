@@ -89,6 +89,29 @@ class MilestoneRunnerTests(unittest.TestCase):
         self.path.write_text(json.dumps(self.manifest), encoding="utf-8")
         errors = milestone_runner.validate_manifest(self.root, self.path, self.ledger, "a" * 40)
         self.assertTrue(any("escapes repository root" in error for error in errors))
+    def _make_distribution(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        source = self.root / "source-xex"
+        out = self.root / "release-assets"
+        source.mkdir()
+        (source / "StrongholdXbox360.xex").write_bytes(b"fixture XEX2 payload")
+        (source / "default.xex").write_bytes(b"fixture XEX2 payload")
+        readme = self.root / "README.md"
+        readme.write_text("Test installation guide", encoding="utf-8")
+        subprocess.run(["bash", str(repo_root / "tools/release/package_distribution.sh"),
+            str(source), str(readme), str(out), "test", "a" * 40], check=True)
+        return out
+
+    def test_staged_distribution_passes(self):
+        out = self._make_distribution()
+        self.assertEqual(milestone_runner.validate_distribution(self.root, out, self.ledger), [])
+
+    def test_staged_distribution_hash_and_cmp_mismatch_block(self):
+        out = self._make_distribution()
+        (out / "default.xex").write_bytes(b"corrupted payload")
+        errors = milestone_runner.validate_distribution(self.root, out, self.ledger)
+        self.assertTrue(any("checksum mismatch" in error for error in errors), errors)
+        self.assertTrue(any("not byte-identical" in error for error in errors), errors)
 
 
 if __name__ == "__main__":

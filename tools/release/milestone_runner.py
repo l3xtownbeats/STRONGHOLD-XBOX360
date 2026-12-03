@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -177,30 +178,115 @@ def validate_manifest(root: Path, path: Path, ledger: dict[str, Any],
             for index, file_ref in enumerate(files):
                 verify_file(root, file_ref, f"console evidence #{index + 1}", errors)
 
-    artifacts = data.get("artifacts")
-    found: dict[str, Path] = {}
-    if not isinstance(artifacts, list) or not artifacts:
-        errors.append("manifest.artifacts must list hashed Release payloads")
-    else:
-        for index, file_ref in enumerate(artifacts):
-            item = verify_file(root, file_ref, f"release artifact #{index + 1}", errors)
-            if item is not None:
-                found[item.name] = item
-        for name in ("StrongholdXbox360.xex", "default.xex", "Stronghold360-XEX2-FreeBoot.zip"):
-            if name not in found:
-                errors.append(f"manifest.artifacts is missing {name}")
-        if "StrongholdXbox360.xex" in found and "default.xex" in found:
-            if found["StrongholdXbox360.xex"].read_bytes() != found["default.xex"].read_bytes():
-                errors.append("StrongholdXbox360.xex and default.xex are not byte-identical")
     release = data.get("release")
     if not isinstance(release, dict) or release.get("xex_cmp") != 0:
         errors.append("release.xex_cmp must be 0")
     elif release.get("format") != "F-1-XEX2":
-        errors.append("release.format must be F-1-XEX2")
+        errors.append("release.format must be F-1-XEX2 while M-GOD is pending/open")
+    return errors
+
+
+def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, Any]) -> list[str]:
+    """Validate the exact staged GitHub Release payload and its SHA-256 manifests."""
+    errors: list[str] = []
+    dist = distribution_dir if distribution_dir.is_absolute() else root / distribution_dir
+    dist = dist.resolve()
+    try:
+        dist.relative_to(root.resolve())
+    except ValueError:
+        return ["distribution directory escapes repository root"]
+
+    required = (
+        "Stronghold360-XEX2-FreeBoot.zip", "StrongholdXbox360.xex", "default.xex",
+        "CHANGELOG.md", "SHA256SUMS.txt", "RELEASE_ASSET_SHA256.txt", "RELEASE_NOTES.md",
+    )
+    for name in required:
+        path = dist / name
+        if not path.is_file() or path.stat().st_size == 0:
+            errors.append(f"staged Release asset is missing or empty: {name}")
+    if errors:
+        return errors
+
+    expected_inventory = {
+        "Stronghold360-XEX2-FreeBoot.zip", "StrongholdXbox360.xex", "default.xex",
+        "CHANGELOG.md", "SHA256SUMS.txt",
+    }
+    actual_inventory: set[str] = set()
+    inventory = dist / "RELEASE_ASSET_SHA256.txt"
+    for number, line in enumerate(inventory.read_text(encoding="utf-8").splitlines(), 1):
+        parts = line.split(None, 1)
+        if len(parts) != 2 or not HEX_64.fullmatch(parts[0]):
+            errors.append(f"RELEASE_ASSET_SHA256.txt:{number}: malformed SHA-256 row")
+            continue
+        name = parts[1].lstrip("* ")
+        if name in actual_inventory:
+            errors.append(f"RELEASE_ASSET_SHA256.txt:{number}: duplicate asset {name}")
+            continue
+        actual_inventory.add(name)
+        target = (dist / name).resolve()
+        try:
+            target.relative_to(dist)
+        except ValueError:
+            errors.append(f"Release checksum path escapes staging directory: {name}")
+            continue
+        if not target.is_file() or sha256_file(target).lower() != parts[0].lower():
+            errors.append(f"Release asset checksum mismatch or missing file: {name}")
+    if actual_inventory != expected_inventory:
+        errors.append("Release asset checksum inventory does not match the exact expected asset set")
+
+    inventory_hash = sha256_file(inventory)
+    notes = (dist / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+    if inventory_hash not in notes:
+        errors.append("RELEASE_NOTES.md does not pin RELEASE_ASSET_SHA256.txt hash")
+
+    main_xex = (dist / "StrongholdXbox360.xex").read_bytes()
+    default_xex = (dist / "default.xex").read_bytes()
+    if main_xex != default_xex:
+        errors.append("staged StrongholdXbox360.xex and default.xex are not byte-identical")
+
+    archive_path = dist / "Stronghold360-XEX2-FreeBoot.zip"
+    expected_members = {
+        "Stronghold360/StrongholdXbox360.xex",
+        "Stronghold360/default.xex",
+        "Stronghold360/README.md",
+        "Stronghold360/CHANGELOG.md",
+        "Stronghold360/SHA256SUMS.txt",
+    }
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            members = set(archive.namelist())
+            if members != expected_members:
+                errors.append("ZIP contents do not match the legal XEX2-only package contract")
+            if archive.testzip() is not None:
+                errors.append("distribution ZIP has a CRC failure")
+            for name in ("StrongholdXbox360.xex", "default.xex"):
+                if archive.read("Stronghold360/" + name) != (dist / name).read_bytes():
+                    errors.append(f"archive payload differs from staged {name}")
+            rows = archive.read("Stronghold360/SHA256SUMS.txt").decode("utf-8").splitlines()
+            expected_inner = {"StrongholdXbox360.xex", "default.xex", "README.md", "CHANGELOG.md"}
+            actual_inner: set[str] = set()
+            for number, line in enumerate(rows, 1):
+                parts = line.split(None, 1)
+                if len(parts) != 2 or not HEX_64.fullmatch(parts[0]):
+                    errors.append(f"archive SHA256SUMS.txt:{number}: malformed SHA-256 row")
+                    continue
+                name = parts[1].lstrip("* ")
+                if name not in expected_inner or name in actual_inner:
+                    errors.append(f"archive SHA256SUMS.txt:{number}: unexpected/duplicate path {name}")
+                    continue
+                actual_inner.add(name)
+                payload = archive.read("Stronghold360/" + name)
+                if hashlib.sha256(payload).hexdigest().lower() != parts[0].lower():
+                    errors.append(f"archive internal SHA-256 mismatch: {name}")
+            if actual_inner != expected_inner:
+                errors.append("archive SHA256SUMS.txt does not cover the exact payload/document set")
+    except (OSError, zipfile.BadZipFile, KeyError, UnicodeDecodeError) as exc:
+        errors.append(f"cannot verify distribution ZIP: {exc}")
+
     god = ledger.get("milestones", {}).get("M-GOD", {})
     if isinstance(god, dict) and god.get("status") != "closed":
-        if any("god" in name.lower() or "00040000" in name for name in found):
-            errors.append("GOD artifact is forbidden while M-GOD is pending/open")
+        if any("god" in path.name.lower() or "00040000" in path.name for path in dist.iterdir()):
+            errors.append("GOD asset is forbidden while M-GOD is pending/open")
     return errors
 
 
@@ -245,6 +331,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--manifest", type=Path, default=Path("evidence/final-milestone.json"))
+    parser.add_argument("--distribution-dir", type=Path, default=Path("release-assets"))
     parser.add_argument("--report", type=Path, default=Path("build/milestone-runner-report.json"))
     parser.add_argument("--skip-host-tests", action="store_true", help="validation-only mode for unit tests")
     args = parser.parse_args()
@@ -263,8 +350,9 @@ def main() -> int:
             print(f"- {error}", file=sys.stderr)
         return 2
     errors = validate_manifest(root, manifest, ledger, os.environ.get("GITHUB_SHA"))
+    errors.extend(validate_distribution(root, args.distribution_dir, ledger))
     if errors:
-        print("MILESTONE_RUNNER_BLOCKED: final evidence manifest is incomplete/invalid", file=sys.stderr)
+        print("MILESTONE_RUNNER_BLOCKED: final evidence manifest/distribution is incomplete or invalid", file=sys.stderr)
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 2

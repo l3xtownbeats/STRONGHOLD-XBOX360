@@ -471,6 +471,7 @@ jobs:
 
   release-lock:
     name: "RELEASE-LOCK — authoritative gate ledger"
+    needs: [release-prep]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -492,6 +493,11 @@ jobs:
             tools/tests
             xbox360
           sparse-checkout-cone-mode: false
+      - name: Download staged distribution made by PREP-RELEASE
+        uses: actions/download-artifact@v4
+        with:
+          name: Stronghold360-distribution-${{ github.sha }}
+          path: release-assets
       - name: Validate gates.status and successful evidence runs
         id: ledger
         uses: actions/github-script@v7

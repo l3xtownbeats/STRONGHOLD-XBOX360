@@ -5,4 +5,5 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 "$ROOT/tools/release/milestone_runner.py" \
   --root "$ROOT" \
   --manifest "evidence/final-milestone.json" \
+  --distribution-dir "$ROOT/release-assets" \
   --report "build/milestone-runner-report.json"
