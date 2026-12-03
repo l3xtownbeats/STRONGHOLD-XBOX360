@@ -1,0 +1,67 @@
+# Stronghold MAP format notes for the Xbox 360 port
+
+Status: reverse-engineering notes, 2026-12-03. This document separates confirmed structures from assumptions. It is not a claim that the campaign map loader is implemented.
+
+## Confirmed file layout
+
+The original Stronghold `.map` container is a sequence of structured blocks, not a flat bitmap.
+
+1. The file begins with a little-endian DWORD magic value `0xFFFFFFFF`.
+2. The following DWORD is the preview block's uncompressed size.
+3. The preview block has a 12-byte section header: uncompressed size, compressed size, CRC-32.
+4. The preview payload is PKWARE DCL / blast-compressed. Its uncompressed data is a 512-byte RGB555 palette followed by an indexed square image. The existing `map_decode.c` handles this first block and reports CRC mismatches without discarding otherwise valid preview pixels.
+5. The custom description follows the preview. Its header contains five DWORDs: total description structure size, string-table flag, string-table index, uncompressed size, compressed size, and CRC-32 (the serialized structure is 24 bytes including the data-size fields). The text data is compressed.
+6. A map directory follows the description and several small/partly undocumented header structures. The directory describes the map's data sections and their offsets.
+
+The preview decoder in `map_decode.c` intentionally stops after the first block. It does not yet parse the description, directory, or gameplay sections.
+
+## Directory structure (Sourcehold map research)
+
+The independently reverse-engineered `sourcehold/sourcehold-maps` implementation describes the directory as:
+
+- DWORD `directory_size`
+- DWORD `size` (aggregate section-data size)
+- DWORD `sections_count`
+- five DWORD directory metadata values
+- arrays of DWORDs for uncompressed section lengths, stored section lengths, section IDs, compression flags, and section offsets
+- final DWORD metadata value
+
+Two directory variants are documented: 100 slots (2036 bytes) and 150 slots (3036 bytes). The 100/150-slot choice depends on directory metadata; do not infer it from the preview dimensions. A directory entry's compression flag is 1 for PKWARE-compressed data. Offsets are relative to the beginning of the section-data region.
+
+These sizes and field ordering are useful for implementing a bounded parser, but the Xbox port must validate them against the actual Stronghold map files shipped in this repository before trusting any offsets.
+
+## Gameplay section facts
+
+The reverse-engineered section catalogue identifies, among others:
+
+| Section | Known interpretation | Data representation |
+|---|---|---|
+| 1001 | Render/cache-related tile objects | tile data |
+| 1002 | Terrain-related data (including keep/stockpile/boulder/iron values) | compressed 16-bit tile data |
+| 1003 | Building and non-buildable terrain information | compressed 32-bit tile data |
+| 1004 | Tree/rock identifiers | compressed 16-bit tile data |
+| 1005 | Terrain height and stairs | compressed 8-bit tile data |
+| 1006 | Tile movement-direction flags | compressed 8-bit tile data |
+| 1008 | Texture variation/random values | uncompressed 16-bit tile data |
+
+The map world is represented by a diamond/triangular serialized tile system. The Sourcehold map tooling documents 80,400 serialized tile values for the standard world tile grid. The Xbox port must preserve the exact row/edge ordering when mapping serialized tile indices to the 2D world grid.
+
+## Implementation plan
+
+1. Add a bounds-checked description reader and directory parser. Validate directory sizes, slot counts, section count, offsets, lengths, and compression flags before exposing any section.
+2. Add a section accessor that decompresses a selected section into caller-owned memory with a strict output cap and CRC reporting.
+3. Decode section 1002/1003/1005/1008 into typed tile arrays and verify expected element counts on real bundled maps.
+4. Implement serialized-tile-to-world-coordinate conversion and render a real map using the existing `tile_land8.gm1` tile set. Keep the existing preview path as a fallback.
+5. Only after terrain and height are validated, add buildings, trees, rocks, units, and gameplay state.
+
+## References
+
+- Sourcehold map-format reverse engineering: https://github.com/sourcehold/sourcehold-maps
+- Sourcehold map-file overview: https://github-wiki-see.page/m/sourcehold/Sourcehold/wiki/Map-file
+- Sourcehold map-section overview: https://github.com/sourcehold/sourcehold-wiki/blob/master/Map-sections-overview.md
+
+## Important limitations
+
+- The Sourcehold map catalogue contains some Stronghold Crusader-specific sections and sizes. Each section must be checked against original Stronghold 1 files before use.
+- The existing random 40x40 GM1 terrain demo is a renderer test only. It is not loaded from a campaign map and must not be described as real gameplay.
+- No changes to original map files are made by this porting work.
