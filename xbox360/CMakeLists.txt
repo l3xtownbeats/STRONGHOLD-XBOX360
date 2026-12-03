@@ -23,3 +23,18 @@ add_custom_command(TARGET StrongholdXbox360 POST_BUILD
     "$<TARGET_FILE_DIR:StrongholdXbox360>/default.xex"
   VERBATIM
 )
+
+# K1 is an isolated headless runtime probe. It is opt-in and never replaces
+# the game title or enters the normal release/package target.
+option(STRONGHOLD_BUILD_K1 "Build the standalone K1 headless XSDK probe" OFF)
+if(STRONGHOLD_BUILD_K1)
+  add_executable(StrongholdK1 k1_hello_xenos.c)
+  set_target_properties(StrongholdK1 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+  target_compile_options(StrongholdK1 PRIVATE -Wall -Wextra -Werror)
+  xsdk_add_xex(
+    StrongholdK1
+    TITLE_ID ${STRONGHOLD_TITLE_ID}
+    NAME "Stronghold K1 Diagnostic"
+    VERSION 0.1.0.0
+  )
+endif()
