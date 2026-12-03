@@ -1,0 +1,38 @@
+name: Test Stronghold asset parsers
+
+on:
+  push:
+    branches:
+      - "xbox360/asset-text-probe"
+    paths:
+      - "xbox360/asset_probe.c"
+      - "xbox360/asset_probe.h"
+      - "xbox360/tests/**"
+      - ".github/workflows/test-asset-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout parser sources only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            xbox360
+          sparse-checkout-cone-mode: true
+
+      - name: Compile strict native parser test
+        run: |
+          set -eux
+          mkdir -p build/asset-probe-fixture
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/asset_probe.c xbox360/tests/test_asset_probe.c \
+            -o build/test_asset_probe
+
+      - name: Run generated MLB and TEX fixtures
+        working-directory: build/asset-probe-fixture
+        run: ../test_asset_probe
