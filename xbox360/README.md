@@ -94,7 +94,7 @@ The current XEX uses an edge-triggered, controller-first layout:
 
 | Control | Action |
 | --- | --- |
-| Left stick | Pan the isometric GM1 terrain view; a shaped response curve and 7,849-unit dead zone reduce drift |
+| Left stick | Pan the isometric GM1 terrain view; shaped response curve and 7,849-unit dead zone reduce drift |\n| D-pad | Digital low-speed camera nudges; diagonal movement is normalized |
 | LT | Gradually reduce camera pan speed for precision movement |
 | RT | Gradually increase camera pan speed, up to 3x baseline |
 | A | Recenter the terrain viewport |
@@ -103,4 +103,4 @@ The current XEX uses an edge-triggered, controller-first layout:
 | B | Return to startup artwork |
 | Back | Exit to Aurora/dashboard |
 
-Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
