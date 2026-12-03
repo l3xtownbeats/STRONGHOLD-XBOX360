@@ -5,9 +5,7 @@ on:
     branches:
       - "xbox360/asset-text-probe"
     paths:
-      - "xbox360/asset_probe.c"
-      - "xbox360/asset_probe.h"
-      - "xbox360/tests/**"
+      - "xbox360/**"
       - ".github/workflows/test-asset-probe.yml"
   workflow_dispatch:
 
