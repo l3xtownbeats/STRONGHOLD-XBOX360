@@ -206,8 +206,8 @@ static bool upload_rgba_image(
     xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
 
     const XsdkSampler sampler = {
-        .mag_filter = XSDK_FILTER_LINEAR,
-        .min_filter = XSDK_FILTER_LINEAR,
+        .mag_filter = XSDK_FILTER_POINT,
+        .min_filter = XSDK_FILTER_POINT,
         .mip_filter = XSDK_FILTER_POINT,
         .address_u = XSDK_ADDRESS_CLAMP,
         .address_v = XSDK_ADDRESS_CLAMP
