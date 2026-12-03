@@ -13,6 +13,7 @@ set(STRONGHOLD_SOURCES
   map_tiles.c
   map_projection.c
   map_render.c
+  map_mesh.c
   terrain_mesh.c
   frame_profile.c
   camera.c
