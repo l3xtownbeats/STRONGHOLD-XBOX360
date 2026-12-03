@@ -86,3 +86,42 @@ The former `build-xbox360.yml`, `test-asset-probe.yml` and `inspect-cab.yml` wor
 - Initial run `47084547576` had BUILD PASS but SPOT-CHECK FAIL because the assertion mistakenly compared the GM1 tileset count (512 images) to the MAP's serialized tile count (80,400). The report showed the MAP's section 1001 contains 80,400 entries; the assertion was corrected to check section 1001's unpacked byte count. The corrected run above passed.
 
 The spot-check deliberately does not rerun the 63-map global audit or T1/T2/T6/T7/T8 statistics on every commit. It also does not establish semantic mapping from MAP sections to GM1 images or pixel-perfect overlay equivalence. Those remain milestone gates G2–G4. XEX2 remains a diagnostic probe; no physical-console runtime claim is made.
+
+
+## REV.16 Clean Fix — geometry SSOT and G3 boundary (2026-12-03)
+
+This section supersedes any earlier wording that treated the 400×201 rectangle algebra as the MAP topology.
+
+### Geometry SSOT — accepted
+
+The serialized MAP rows are the diamond lattice implemented by `xbox360/map_tiles.c`:
+
+- Row lengths: `2, 4, …, 400, 400, …, 2` (400 rows).
+- Tile count: `2 × Σ(2k, k=1..200) = 80,400`.
+- Screen-coordinate lattice: 401×401, occupied odd-parity diamond positions.
+- Adjacent-row diagonal pair count: ascending `79,600`, central 400→400 transition `800`, descending `79,600`; total `160,000` per map.
+- Across 63 maps: `10,080,000` diagnostic diagonal pairs.
+- The rectangular 400×201 interpretation is annulled and must not be used.
+
+This is a serialized-coordinate/implementation geometry result. It does not by itself prove the original engine's rendering traversal or terrain-to-GM1 lookup.
+
+### Model ledger
+
+- M2: rejected; T1 direct 1036→GM1 indexing is disproven.
+- M3: unproven; T6 OR-decomposition is tautological for 8-bit values and is excluded as evidence.
+- M1: retained as the working hypothesis because it best aligns with external section descriptions. Crusader/OpenSHC semantics are not proof of Stronghold 1 semantics. No terrain lookup table is approved yet.
+
+### G3 — verified implementation boundary
+
+Current `gm1_decode.c` exposes `stronghold_gm1_decode_tiles()`, which returns one tightly packed RGBA8 30×16 canvas per TYPE_TILE record. It decodes the 256 RGB555 diamond pixels (512 source bytes) and leaves the transparent canvas positions zeroed. It does **not** composite the post-512 RLE overlay stream into the tile image, nor does it render multi-part building groups.
+
+The existing inspector's 512/512 result proves only that the current TGX RLE decoder accepts the 512 post-512 streams. It is not a pixel-equivalence result.
+
+Independent reference inspected: `PodeCaradox/Gm1KonverterCrossPlatform`, MIT license, pinned source revision `8402c8ddd232739052ef1de059a031a7b59fdc90`. Its `TileObjectCodec.Render()` composes grouped building parts, including per-part ground diamonds and optional RLE overlays, into an object-sized ARGB1555 image. The UI project is not a suitable headless oracle; a milestone harness must reference the Core project and compare like-for-like render products. Preserve the MIT copyright/license notice if any substantial reference code is copied; preferred approach is to invoke the pinned Core project as an independent oracle without copying its implementation into the Xbox port.
+
+G3 remains OPEN until a headless, reproducible comparison runs against the same 512 source entries and reports exact dimensions, per-pixel equality, mismatch counts, and deterministic diff artifacts. Comparing only the 512-byte ground diamond while ignoring overlays is insufficient. No G3 PASS is claimed in this revision.
+
+### REV.16 current CI baseline
+
+The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest verified Fast Track run remains `47084930411` (2/2 jobs SUCCESS). This is pre-REV.16 evidence only. No REV.16 commit or CI run is recorded by this note.
+
