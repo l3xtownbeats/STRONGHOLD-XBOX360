@@ -86,6 +86,36 @@ static int test_two_part_collection(void)
     return ok;
 }
 
+static int test_horizontal_offset_is_included_in_bounds(void)
+{
+    uint8_t fixture[FILE_BYTES];
+    make_fixture(fixture);
+    fixture[IMAGE_HEADERS + 13] = 3;
+    StrongholdGm1TileCollections result = { 0 };
+    if (!stronghold_gm1_decode_tile_collections(
+            fixture, sizeof(fixture), &result))
+        return 0;
+    const int ok =
+        result.collection_count == 1 &&
+        result.items[0].width == 3 &&
+        result.items[0].height == 1 &&
+        result.items[0].rgba_bytes == 12 &&
+        result.items[0].rgba[0] == 0 &&
+        result.items[0].rgba[1] == 248 &&
+        result.items[0].rgba[2] == 0 &&
+        result.items[0].rgba[3] == 255 &&
+        result.items[0].rgba[4] == 0 &&
+        result.items[0].rgba[5] == 0 &&
+        result.items[0].rgba[6] == 0 &&
+        result.items[0].rgba[7] == 0 &&
+        result.items[0].rgba[8] == 248 &&
+        result.items[0].rgba[9] == 0 &&
+        result.items[0].rgba[10] == 0 &&
+        result.items[0].rgba[11] == 255;
+    stronghold_gm1_tile_collections_free(&result);
+    return ok;
+}
+
 static int test_rejects_broken_partition(void)
 {
     uint8_t fixture[FILE_BYTES];
@@ -108,6 +138,10 @@ int main(void)
         fputs("FAIL: malformed part partition accepted\n", stderr);
         return 1;
     }
-    puts("PASS: GM1 multi-part collection reconstruction and bounds checks");
+    if (!test_horizontal_offset_is_included_in_bounds()) {
+        fputs("FAIL: horizontal offset omitted from collection bounds\\n", stderr);
+        return 1;
+    }
+    puts("PASS: GM1 multi-part collection reconstruction, offsets and bounds checks");
     return 0;
 }
