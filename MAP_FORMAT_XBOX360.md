@@ -65,3 +65,22 @@ The map world is represented by a diamond/triangular serialized tile system. The
 - The Sourcehold map catalogue contains some Stronghold Crusader-specific sections and sizes. Each section must be checked against original Stronghold 1 files before use.
 - The existing random 40x40 GM1 terrain demo is a renderer test only. It is not loaded from a campaign map and must not be described as real gameplay.
 - No changes to original map files are made by this porting work.
+
+
+## Header structures before the section directory (refined)
+
+The Sourcehold serializer gives the following order after the preview block:
+
+1. Description: six little-endian DWORDs — `size`, `use_string_table`, `string_table_index`, `uncompressed_size`, `compressed_size`, `crc32` — followed by `compressed_size` bytes. Its outer serialized length is `24 + compressed_size`; the stored `size` field is `20 + compressed_size`.
+2. U1: DWORD payload length, then that many bytes. Known payload begins with two DWORDs.
+3. U2: DWORD payload length, then bytes. Known fields include map type, a 20-byte middle field, and player count.
+4. U3: DWORD payload length, then bytes. Known leading DWORDs include two values and a map-locked flag.
+5. U4: DWORD payload length, then bytes. Known leading DWORDs include three values and an unbalanced flag.
+6. Four reserved bytes (`ud`).
+7. Directory header and section payload region.
+
+Each U-block must be skipped using its own length prefix, not a hard-coded offset. Every addition and offset calculation in the C parser must use checked arithmetic before pointer advancement.
+
+The directory's five metadata DWORDs are `directory_u1[5]`; the first value selects 100 slots when below 161 and 150 slots when at least 161 in the Sourcehold implementation. The directory byte sizes are therefore 2036 and 3036 respectively. Its five parallel arrays are ordered: uncompressed lengths, stored lengths, section IDs, compression flags, and offsets. A final DWORD follows those arrays.
+
+**Porting caveat:** the Sourcehold implementation and much of its section catalogue are based on Stronghold Crusader research. These field layouts are a parser reference, not proof that every original Stronghold 1 map uses identical values. The native implementation must validate the directory against several real Stronghold 1 maps and reject inconsistent sizes/counts/overlapping ranges instead of attempting recovery by guessing.
