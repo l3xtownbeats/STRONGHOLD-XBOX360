@@ -186,6 +186,6 @@ int main(int argc, char **argv)
     }
     fclose(manifest);
     free(bytes);
-    puts("C_TILE_OBJECT_EXPORT_PASS records=512 overlays_decoded=all");
+    printf("C_TILE_OBJECT_EXPORT_PASS records=%u\\n", count);
     return 0;
 }
