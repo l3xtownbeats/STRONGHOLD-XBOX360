@@ -1,4 +1,4 @@
-name: Inspect Stronghold InstallShield payload
+name: Inspect Stronghold InstallShield payload — C1 isolated preview codec
 
 on:
   workflow_dispatch:
