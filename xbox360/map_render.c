@@ -1,6 +1,34 @@
 #include "map_render.h"
 #include "map_projection.h"
 
+static bool tile_visible(
+    const StrongholdMapTileLayer *layer,
+    uint32_t index,
+    uint16_t half_tile_width,
+    uint16_t half_tile_height,
+    int32_t origin_x,
+    int32_t origin_y,
+    const StrongholdMapViewport *viewport,
+    StrongholdMapPixel *center,
+    uint32_t *tile_id)
+{
+    StrongholdMapTilePosition position;
+    if (!stronghold_map_tile_position(index, &position) ||
+        !stronghold_map_tile_layer_get(layer, index, tile_id) ||
+        !stronghold_map_project_tile(
+            position.tile_x, position.tile_y,
+            half_tile_width, half_tile_height,
+            origin_x, origin_y, center))
+        return false;
+
+    const int64_t left = (int64_t)center->x - half_tile_width;
+    const int64_t right = (int64_t)center->x + half_tile_width;
+    const int64_t top = (int64_t)center->y - half_tile_height;
+    const int64_t bottom = (int64_t)center->y + half_tile_height;
+    return !(right < viewport->left || left > viewport->right ||
+             bottom < viewport->top || top > viewport->bottom);
+}
+
 bool stronghold_map_build_draw_list(
     const StrongholdMapTileLayer *layer,
     uint16_t half_tile_width,
@@ -27,29 +55,28 @@ bool stronghold_map_build_draw_list(
         viewport->top > viewport->bottom)
         return false;
 
+    /* Preflight the complete visible set before touching caller memory. */
+    size_t visible_count = 0u;
+    for (uint32_t index = 0u;
+         index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
+        StrongholdMapPixel center;
+        uint32_t tile_id = 0u;
+        if (!tile_visible(layer, index, half_tile_width, half_tile_height,
+                          origin_x, origin_y, viewport, &center, &tile_id))
+            continue;
+        ++visible_count;
+    }
+    if (visible_count > command_capacity)
+        return false;
+
     size_t written = 0u;
     for (uint32_t index = 0u;
          index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
-        StrongholdMapTilePosition position;
-        uint32_t tile_id = 0u;
         StrongholdMapPixel center;
-        if (!stronghold_map_tile_position(index, &position) ||
-            !stronghold_map_tile_layer_get(layer, index, &tile_id) ||
-            !stronghold_map_project_tile(
-                position.tile_x, position.tile_y,
-                half_tile_width, half_tile_height,
-                origin_x, origin_y, &center))
-            return false;
-
-        const int64_t left = (int64_t)center.x - half_tile_width;
-        const int64_t right = (int64_t)center.x + half_tile_width;
-        const int64_t top = (int64_t)center.y - half_tile_height;
-        const int64_t bottom = (int64_t)center.y + half_tile_height;
-        if (right < viewport->left || left > viewport->right ||
-            bottom < viewport->top || top > viewport->bottom)
+        uint32_t tile_id = 0u;
+        if (!tile_visible(layer, index, half_tile_width, half_tile_height,
+                          origin_x, origin_y, viewport, &center, &tile_id))
             continue;
-        if (written >= command_capacity)
-            return false;
 
         commands[written].center_x = center.x;
         commands[written].center_y = center.y;
