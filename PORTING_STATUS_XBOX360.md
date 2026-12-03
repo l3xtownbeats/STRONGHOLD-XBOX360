@@ -186,3 +186,18 @@ Host fixture tests exercise the parsers, RLE/palette cases, malformed bounds, GM
 ### Format choice
 
 For this unsigned Freeboot/RGH/JTAG development build, the preferred deployment is a normal title folder containing `default.xex` and a sibling `data/` directory. GOD is not appropriate for this intermediate homebrew build and does not improve launch/debug iteration. A container format can be reconsidered only after the full game port is stable.
+
+
+## MAP preview decoder — 2026-12-03
+
+Added a first-stage MAP preview reader on branch `xbox360/map-decoder`:
+
+- validates the little-endian MAP magic and first section header;
+- bounds compressed input to the original Sourcehold 32 KiB section limit and uncompressed preview data to 8 MiB;
+- vendors Mark Adler's PKWARE DCL `blast` decoder from zlib contrib/blast, retaining its original license and copyright notice;
+- feeds the decoder from a bounded memory callback and rejects incomplete or over-capacity output;
+- checks the decompressed byte count and reports IEEE CRC32 status without rejecting a CRC mismatch, matching Sourcehold's warning-only behavior;
+- reconstructs the first section's 256-colour RGB555 palette and square indexed preview into RGBA8;
+- tries the first decodable `.map` in `data/maps` only after TGX and GM1 startup candidates fail, then displays that preview on Xenos.
+
+Host fixtures include a generated uncoded-literal PKWARE stream, palette expansion, CRC verification/mismatch reporting, bad magic and compressed-length rejection. Full MAP terrain, height, object, resource and campaign sections are still not parsed; this is a preview-only milestone.
