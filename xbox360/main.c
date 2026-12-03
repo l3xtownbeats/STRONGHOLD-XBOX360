@@ -242,7 +242,7 @@ static bool load_tgx_file(const char *path, StrongholdImage *image)
 
     bool ok = fseek(file, 0, SEEK_END) == 0;
     const long end = ok ? ftell(file) : -1;
-    if (end < 8 || end > MAX_TGX_FILE_BYTES || fseek(file, 0, SEEK_SET) != 0)
+    if (end < 8 || end > (long)MAX_TGX_FILE_BYTES || fseek(file, 0, SEEK_SET) != 0)
         ok = false;
 
     uint8_t *file_data = NULL;
