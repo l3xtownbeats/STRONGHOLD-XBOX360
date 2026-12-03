@@ -170,6 +170,10 @@ jobs:
               xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
               -o build/test_gamepad_state
             ./build/test_gamepad_state
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/gamepad_state.c xbox360/pad_commands.c \
+              xbox360/tests/test_pad_commands.c -o build/test_pad_commands
+            ./build/test_pad_commands
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
             ./build/test_map_projection_camera
             ./build/test_gm1_collections
