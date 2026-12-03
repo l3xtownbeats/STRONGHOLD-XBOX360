@@ -38,6 +38,8 @@ jobs:
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/map_directory.c xbox360/third_party/zlib_blast/blast.c \
             xbox360/tests/test_map_directory.c -o build/test_map_directory
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o build/test_map_tiles
 
       - name: Run generated MLB and TEX fixtures
         working-directory: build/asset-probe-fixture
@@ -45,3 +47,6 @@ jobs:
 
       - name: Run MAP directory and container fixtures
         run: ./build/test_map_directory
+
+      - name: Run serialized tile-grid fixtures
+        run: ./build/test_map_tiles
