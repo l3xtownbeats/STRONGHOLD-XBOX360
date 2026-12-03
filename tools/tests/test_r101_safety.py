@@ -12,7 +12,8 @@ with tempfile.TemporaryDirectory() as temporary:
     source.mkdir()
     readme = root / "README.md"
     readme.write_text(
-        "The port does not access NAND: neither reading nor writing.\n",
+        "The port does not access NAND: neither reading nor writing. "
+        "порт не обращается к NAND: ни чтение, ни запись.\n",
         encoding="utf-8",
     )
     clean = source / "clean.c"
@@ -44,3 +45,16 @@ with tempfile.TemporaryDirectory() as temporary:
     assert "device path" in failed.stderr
 
 print("PASS: R101 rejects XeKeys calls and NAND/flash paths")
+
+
+# Import-table and UTF-16LE/BE coverage.
+sys.path.insert(0, str(Path("tools/release").resolve()))
+from scan_console_safety import scan_bytes, scan_imports
+
+assert scan_bytes("utf16le", "flash:/nand.bin".encode("utf-16le"))
+assert scan_bytes("utf16be", "kv:/keyvault".encode("utf-16be"))
+assert scan_bytes("nt-path", "\\Device\\Flash\\config.bin".encode("utf-16le"))
+assert scan_imports("xex", [{"library": "xboxkrnl.exe",
+    "functions": [{"name": "XeKeysGetKey"}]}])[0]
+assert scan_imports("xex", [{"library": "xboxkrnl.exe",
+    "functions": [{"name": "ordinal_0xFFFF"}]}])[0]

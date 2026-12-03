@@ -45,7 +45,7 @@ Supply legally owned game data files yourself. Proprietary game assets are not i
 
 ## NAND / flash safety
 
-The port does not access NAND: neither reading nor writing. No XeKeys, flash-device path, KV dependency, or system-firmware dependency is part of the runtime contract. Persistent application data is restricted to `device:/storage`, USB, or HDD; `game:/` is read-only.
+The port does not access NAND: neither reading nor writing. порт не обращается к NAND: ни чтение, ни запись. No XeKeys, flash-device path, KV dependency, or system-firmware dependency is part of the runtime contract. Persistent application data is restricted to `device:/storage`, USB, or HDD; `game:/` is read-only.
 
 ## Audit status
 

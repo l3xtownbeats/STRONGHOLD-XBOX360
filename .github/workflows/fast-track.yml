@@ -179,6 +179,7 @@ jobs:
             ./build/test_gm1_collections
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
             python3 tools/tests/test_console_file_io.py
+            python3 tools/tests/test_r101_safety.py
             python3 tools/tests/test_bake_be.py
             python3 tools/tests/test_g2_evidence.py
             bash tools/tests/test_distribution_package.sh tools/release/package_distribution.sh
@@ -377,6 +378,8 @@ jobs:
               print(f"{name}: {len(data)} bytes SHA256={hashlib.sha256(data).hexdigest()}")
           PY
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md \
+            --sdk-imports "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdXbox360.xex \
             --xex build-xbox360/default.xex \
             --xex build-xbox360/StrongholdK1.xex \

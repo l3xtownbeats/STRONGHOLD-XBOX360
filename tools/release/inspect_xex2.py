@@ -225,7 +225,7 @@ def parse_pe_sections(image: bytes) -> list[dict[str, object]]:
     return [{"machine": f"0x{machine:04X}"}, *sections]
 
 
-def inspect(xex_path: Path, imports_path: Path, title_id_cmake: Path | None) -> dict[str, object]:
+def inspect(xex_path: Path, imports_path: Path, title_id_cmake: Path | None, include_image: bool = False) -> dict[str, object]:
     data = xex_path.read_bytes()
     if len(data) < 0x18 or data[:4] != b"XEX2":
         raise ValueError("invalid or truncated XEX2 file")
@@ -286,7 +286,7 @@ def inspect(xex_path: Path, imports_path: Path, title_id_cmake: Path | None) -> 
         raise ValueError(f"debug/devkit imports are forbidden in retail XEX2: {forbidden}")
 
     pe_sections = parse_pe_sections(image)
-    return {
+    report: dict[str, object] = {
         "file": xex_path.name,
         "file_bytes": len(data),
         "header_size": header_size,
@@ -301,6 +301,9 @@ def inspect(xex_path: Path, imports_path: Path, title_id_cmake: Path | None) -> 
         "retail_import_check": "PASS",
         "note": "Unsigned XEX2 is expected for FreeBoot/RGH/JTAG; no signature or console boot is claimed.",
     }
+    if include_image:
+        report["_expanded_image"] = image
+    return report
 
 
 def main() -> int:
