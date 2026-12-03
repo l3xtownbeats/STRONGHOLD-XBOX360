@@ -311,13 +311,12 @@ static bool has_any_change(const SectionDiff diffs[SECTION_COUNT],
 static void write_change_header(FILE *file)
 {
     fputs("serialized_index,serialized_row,serialized_column,screen_x,screen_y,"
-          "changed_sections,focus_1036_1037\n", file);
-    for (size_t i = 0u; i < SECTION_COUNT; ++i) {
-        fprintf(file, "section_%u_baseline,section_%u_candidate",
+          "changed_sections,focus_1036_1037", file);
+    for (size_t i = 0u; i < SECTION_COUNT; ++i)
+        fprintf(file, ",section_%u_baseline,section_%u_candidate",
                 (unsigned)SECTION_SPECS[i].id,
                 (unsigned)SECTION_SPECS[i].id);
-        fputc(i + 1u == SECTION_COUNT ? '\n' : ',', file);
-    }
+    fputc('\n', file);
 }
 
 static void write_value_pair(
