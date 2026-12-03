@@ -26,7 +26,7 @@ The first existing, valid image is decoded and uploaded to a tiled Xenos texture
 
 ## Installation on RGH/JTAG/Freeboot
 
-Press Y on the Xbox 360 controller to toggle the GM1 isometric tile demo when `data/gm/tile_land8.gm1` is available. Press Back to return to Aurora. Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The build emits both StrongholdXbox360.xex and an identical default.xex for standard dashboard/Aurora folder launching.
+Press Y to toggle the GM1 isometric tile demo when `data/gm/tile_land8.gm1` is available. Move the left stick to pan the map; hold RT to pan faster. Press Back to return to Aurora. Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The build emits both StrongholdXbox360.xex and an identical default.xex for standard dashboard/Aurora folder launching.
 
 Create this folder on the console:
 
