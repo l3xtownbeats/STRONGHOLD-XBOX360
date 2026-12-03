@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory() as td:
  result=run(bad);assert result.returncode==1 and "traversal-free" in result.stderr
  bad=args.copy();bad[bad.index("--decode-report")+1]=str(root/"missing-report.json");bad[bad.index("--output")+1]=str(root/"out/no-report.shbe")
  result=run(bad);assert result.returncode==1
+ (root/"data/gfx/logo1.tgx").write_bytes(source)
     # A syntactically valid but wrong JSON shape is rejected cleanly.
     with tempfile.TemporaryDirectory() as extra:
         malformed_report = Path(extra) / "report.json"
