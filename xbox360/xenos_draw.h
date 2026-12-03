@@ -54,8 +54,7 @@ static inline bool stronghold_xenos_pack_indices_be(
     size_t destination_capacity)
 {
     if (source == 0 || destination == 0 || index_count == 0u ||
-        index_count > (SIZE_MAX / 4u) ||
-        destination_capacity < (size_t)index_count * 4u)
+        destination_capacity / 4u < (size_t)index_count)
         return false;
 
     /* Validate the entire source before mutating the caller's GPU buffer. */
