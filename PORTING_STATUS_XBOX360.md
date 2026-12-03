@@ -266,3 +266,13 @@ No console check is marked complete solely because CI built or inspected an XEX.
 - The diagnostic pre-N publisher remains disabled. The v1.0 publisher remains locked by G1–G9 and the full milestone runner. M-GOD is optional for F-1; if pending, the release explicitly omits GOD.
 
 **Gate status unchanged:** G1 and G3 closed (2/11); G2 and G4–G10 pending. M-GOD pending. XEX2 builds/import inventories are not physical-console acceptance. No GOD package and no completed playable-game release are claimed.
+
+
+## REV.27.1 — Full milestone runner implemented, final release still locked (2026-12-03)
+
+- Added scripts/release-lock-milestones.sh and tools/release/milestone_runner.py.
+- The runner is fail-closed: it requires G1–G9 (including G5b) to be closed, requires a commit-bound evidence/final-milestone.json, verifies the SHA-256 of every gate report, console evidence file and release artifact, and rejects path traversal or stale commit IDs.
+- The manifest requires real Stronghold 1 paired terrain edits and a held-out render check; 512-entry GM1 pixel comparison with zero mismatches; fuzzing with ASAN/UBSAN; PASS records for terrain/MAP/GM1/graphics/buildings/units/menus/input/save-load/audio/video; physical FreeBoot/RGH/JTAG first-boot results; 1080p coverage; at least eight hours of zero-error console soak; and hashed screenshots/logs.
+- On a complete manifest, the runner reruns strict C parser tests, the paired-MAP diff contract, the evidence-validator unit tests, and the legal XEX2 distribution-package test. It emits build/milestone-runner-report.json only after all checks pass.
+- Fast Track now tests the runner itself. The release-lock job checks out its complete source/test dependencies and invokes it only after G1–G9 close. The final publisher additionally requires the explicit release_lock.final_release_allowed=true authorization bit, all G1–G9 closed, a successful milestone run, and the current build/package jobs.
+- The manifest is intentionally absent today. No PASS is fabricated. Current truth remains G1/G3 closed and G2/G4–G9 pending; G10 pending; M-GOD pending. No physical-console launch, 1080p acceptance or soak has been recorded. v1.0 remains blocked.
