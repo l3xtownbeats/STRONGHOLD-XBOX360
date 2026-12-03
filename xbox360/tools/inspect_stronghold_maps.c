@@ -847,7 +847,7 @@ static int inspect_candidate_terrain_layers(
             stats_ok = print_u16_layer_stats(entry->id, &layer);
         else if (typed && candidates[i].width == 1u) {
             stats_ok = print_u8_layer_stats(entry->id, &layer);
-            if (stats_ok && (entry->id == 1037u || entry->id == 1045u))
+            if (stats_ok && (entry->id == 1005u || entry->id == 1037u || entry->id == 1045u))
                 stats_ok = print_u8_full_histogram(entry->id, &layer);
         }
 

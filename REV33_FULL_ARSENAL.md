@@ -12,7 +12,7 @@ For each task, exhaust applicable channels C1–C4: primary-source inspection at
 ## B10–B12 implementation
 - B10 adds `tools/research/scan_map_previews.py`: independent Sourcehold parse, decoded preview length and CRC checks, 200×200 validation, per-map SHA-256, unique RGB count, RGB entropy, and horizontal/vertical gradient sums. `inspect-cab.yml` runs it on all 63 MAPs and fails if the corpus count differs.
 - B11 adds a pinned Sourcehold GM1 Core solution build/test in the same research workflow.
-- B12 adds full 256-bin per-map histograms for sections 1037 and 1045. Section 1005 remains included in the 63-map native scan with its existing value distribution. No visual threshold is selected before corpus output exists.
+- B12 adds full 256-bin per-map histograms for sections 1005, 1037 and 1045. Section 1005, 1037 and candidate 1045 now emit full 256-value histograms when present. No visual threshold is selected before corpus output exists.
 
 ## Boundaries
 - These jobs are research/verification, not gate closure. No MAP→GM1 lookup table or MAP-driven world renderer is authorized by this patch.

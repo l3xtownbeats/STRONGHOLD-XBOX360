@@ -54,12 +54,18 @@ def scan(path: Path):
     }
 
 def main():
-    if len(sys.argv) != 3: raise SystemExit("usage: scan_map_previews.py MAP_ROOT OUTPUT.csv")
-    maps = sorted(Path(sys.argv[1]).rglob("*.map"))
+    if len(sys.argv) < 3: raise SystemExit("usage: scan_map_previews.py MAP_ROOT [MAP_ROOT ...] OUTPUT.csv")
+    roots = [Path(arg) for arg in sys.argv[1:-1]]
+    output = Path(sys.argv[-1])
+    by_path = {}
+    for root in roots:
+        for path in root.rglob("*.map"):
+            by_path[path.resolve()] = path
+    maps = sorted(by_path.values())
     if not maps: raise SystemExit("no MAP files found")
     rows = [scan(p) for p in maps]
     fields = list(rows[0])
-    with Path(sys.argv[2]).open("w", newline="", encoding="utf-8") as f:
+    with output.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields); writer.writeheader(); writer.writerows(rows)
     print(f"PREVIEW_SCAN_V1 maps={len(rows)} raw_bytes={sum(r['preview_raw_bytes'] for r in rows)}")
     print(f"PREVIEW_LAYOUT_V1 data_offset=20 description_offset_min={min(r['description_offset'] for r in rows)} description_offset_max={max(r['description_offset'] for r in rows)}")

@@ -93,8 +93,8 @@
     },
     "B12-C3-INVARIANTS": {
       "status": "CI_PENDING",
-      "deliverable": "HEIGHT_HISTOGRAM_V1 records for sections 1037 and 1045",
-      "requires": "Corpus histogram review; derive thresholds only from distributions"
+      "deliverable": "HEIGHT_HISTOGRAM_V1 records for sections 1005, 1037 and 1045",
+      "requires": "63-map histogram review; derive thresholds only from distributions"
     }
   },
   "error_ledger": [
