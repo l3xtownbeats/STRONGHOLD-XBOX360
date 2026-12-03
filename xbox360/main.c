@@ -472,8 +472,7 @@ static bool load_first_map_preview(StrongholdImage *image)
 
 static uint64_t gpu_time_us(void)
 {
-    const uint64_t ticks = xsdk_gpu_clock();
-    return (ticks / 1995u) * 4u + ((ticks % 1995u) * 4u) / 1995u;
+    return stronghold_frame_ticks_to_us(xsdk_gpu_clock());
 }
 
 static bool load_first_map_preview_profiled(StrongholdImage *image)
