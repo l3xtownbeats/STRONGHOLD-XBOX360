@@ -405,14 +405,18 @@ jobs:
           EOF
           mkdir -p release/out
           (cd release && zip -qr out/Stronghold360-DIAG-Aurora.zip Stronghold360)
-          cp release/meta/CHANGELOG.md release/out/CHANGELOG.md
+          meta_changelog="$(find release/meta -type f -name CHANGELOG.md -print -quit)"
+          meta_manifest="$(find release/meta -type f -name release-metadata.txt -print -quit)"
+          test -n "$meta_changelog" && test -s "$meta_changelog"
+          test -n "$meta_manifest" && test -s "$meta_manifest"
+          cp "$meta_changelog" release/out/CHANGELOG.md
           (
             cd release/out
             sha256sum Stronghold360-DIAG-Aurora.zip > SHA256SUMS.txt
             sha256sum ../Stronghold360/StrongholdXbox360.xex >> SHA256SUMS.txt
             sha256sum ../Stronghold360/default.xex >> SHA256SUMS.txt
           )
-          cat release/meta/release-metadata.txt
+          cat "$meta_manifest"
           cat release/out/SHA256SUMS.txt
       - name: Publish pre-release
         uses: softprops/action-gh-release@v2
