@@ -5,6 +5,7 @@ on:
     branches:
       - "xbox360/asset-text-probe"
       - "xbox360/map-decoder-v2"
+      - "xbox360/map-test-fix"
     paths:
       - "xbox360/**"
       - ".github/workflows/test-asset-probe.yml"
