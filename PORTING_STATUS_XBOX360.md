@@ -140,3 +140,49 @@ The parser classes are not equally portable:
 - `BinkVideo` is coupled to FFmpeg and OpenAL in the existing PC code; a first game boot should be designed to skip FMVs until video decode/audio playback are ported.
 
 **Recommended sequence from this audit:** first prove XEX + Xenos display + controller + filesystem; then validate `stronghold.mlb`/`sh.tex` with a lightweight parser; then upload/render a single TGX image; then implement GM1 atlas/tile rendering and MAP decompression; then wire menus and campaign flow. FMVs remain optional until later.
+
+
+## Native XEX speed and asset-renderer milestone — 2026-12-03
+
+### Build pipeline optimization
+
+The Xbox build workflow is now pinned to xsdk commit `7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c` and uses a GitHub Actions cache for the compiled Xenon GCC/binutils/newlib toolchain.
+
+Build-time reductions implemented:
+
+- On a cache hit, the multi-stage Xenon compiler build is skipped entirely.
+- The SDK build requests only `build/libxsdk.a` and `build/host/libxsc.so`; it does not build the SDK's full sample/probe suite.
+- `JOBS=$(nproc)` and Ninja parallel builds use all runner CPUs.
+- The title uses Release mode.
+- The shader build uses the runner's GLSL compiler, with the xost host compiler built as an explicit SDK target.
+- GitHub Actions cancels superseded builds on a branch.
+- CI publishes a named XEX2 and an Aurora-friendly `default.xex`.
+
+The first uncached build still has to build the cross-toolchain. Subsequent builds on that branch restore it from cache.
+
+### Native Xenos rendering progress
+
+The XEX now has a minimal native textured-quad renderer:
+
+- XSDK Xenos GPU + 720p present loop.
+- GLSL vertex/pixel shaders compiled by `xsdk_add_shaders`.
+- Xenos tiled `R8G8B8A8` texture upload and GPU cache invalidation.
+- Aspect-preserving textured quad, with transparent pixels composited over the dark background.
+- White diagnostic overlay through XSDK's text renderer; the overlay includes a Cyrillic sample.
+- Controller polling via XAM and Back-to-dashboard exit.
+
+The renderer tries the original Stronghold TGX startup resources in this order: `gfx/logo1.tgx`, `gfx/startup screen.tgx`, `gfx/frontend_main.tgx`. When none can be decoded, it falls back to a GM1 sprite candidate: `gm/icons_front_end.gm1`, `gm/interface_buttons.gm1`, or `gm/icons_front_end_combat.gm1`.
+
+### Asset decoder coverage
+
+- MLB text parser: little-endian records and UTF-16LE-to-UTF-8 preview.
+- TEX string parser: offset-table validation and UTF-16LE strings.
+- TGX decoder: little-endian dimensions, literal/repeat/transparent RLE and palette-bank mode.
+- GM1 decoder: entry offsets/sizes, 16-byte image headers, TGX-backed interface/font/constant-size entries, palette animation entries, and uncompressed RGB555 images.
+- GM1 type 3 tile collections are deliberately rejected by the first-entry decoder; they require grouped collection/atlas metadata and are a separate next-stage implementation.
+
+Host fixture tests exercise the parsers, RLE/palette cases, malformed bounds, GM1 animation palette selection and RGB555 conversion. The native XEX build for this expanded target is being validated by GitHub Actions; a physical console test has not yet been performed.
+
+### Format choice
+
+For this unsigned Freeboot/RGH/JTAG development build, the preferred deployment is a normal title folder containing `default.xex` and a sibling `data/` directory. GOD is not appropriate for this intermediate homebrew build and does not improve launch/debug iteration. A container format can be reconsidered only after the full game port is stable.
