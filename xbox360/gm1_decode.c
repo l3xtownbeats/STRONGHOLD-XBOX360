@@ -1,0 +1,216 @@
+#include "gm1_decode.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "tgx_decode.h"
+
+enum {
+    GM1_FIXED_HEADER_BYTES = 88,
+    GM1_PALETTE_ENTRIES = 10 * 256,
+    GM1_PALETTE_BYTES = GM1_PALETTE_ENTRIES * 2,
+    GM1_IMAGE_HEADER_BYTES = 16,
+    GM1_MAX_IMAGES = 2048,
+    GM1_TYPE_INTERFACE = 1,
+    GM1_TYPE_ANIMATION = 2,
+    GM1_TYPE_TILE = 3,
+    GM1_TYPE_FONT = 4,
+    GM1_TYPE_MISC1 = 5,
+    GM1_TYPE_CONSTSIZE = 6,
+    GM1_TYPE_MISC2 = 7
+};
+
+typedef struct {
+    uint16_t width;
+    uint16_t height;
+    uint16_t offset_x;
+    uint16_t offset_y;
+    uint8_t part;
+    uint8_t parts;
+    uint16_t tile_offset_y;
+    uint8_t direction;
+    uint8_t horizontal_offset;
+    uint8_t part_width;
+    uint8_t color;
+} Gm1ImageHeader;
+
+static uint16_t u16_le(const uint8_t *p)
+{
+    return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+}
+
+static uint32_t u32_le(const uint8_t *p)
+{
+    return (uint32_t)p[0] |
+           ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) |
+           ((uint32_t)p[3] << 24);
+}
+
+static bool range_fits(size_t total, size_t offset, size_t count)
+{
+    return offset <= total && count <= total - offset;
+}
+
+static bool parse_image_header(
+    const uint8_t *file_data,
+    size_t file_size,
+    size_t header_offset,
+    Gm1ImageHeader *header)
+{
+    if (!range_fits(file_size, header_offset, GM1_IMAGE_HEADER_BYTES))
+        return false;
+
+    const uint8_t *p = file_data + header_offset;
+    header->width = u16_le(p + 0);
+    header->height = u16_le(p + 2);
+    header->offset_x = u16_le(p + 4);
+    header->offset_y = u16_le(p + 6);
+    header->part = p[8];
+    header->parts = p[9];
+    header->tile_offset_y = u16_le(p + 10);
+    header->direction = p[12];
+    header->horizontal_offset = p[13];
+    header->part_width = p[14];
+    header->color = p[15];
+
+    return header->width != 0 && header->height != 0;
+}
+
+static bool decode_555(
+    const uint8_t *input,
+    size_t input_size,
+    uint32_t width,
+    uint32_t height,
+    uint8_t *rgba,
+    size_t rgba_bytes)
+{
+    const uint64_t pixel_count_64 = (uint64_t)width * (uint64_t)height;
+    if (pixel_count_64 > SIZE_MAX / 2u || pixel_count_64 > SIZE_MAX / 4u)
+        return false;
+
+    const size_t pixel_count = (size_t)pixel_count_64;
+    const size_t required_input = pixel_count * 2u;
+    if (input_size < required_input || rgba_bytes < pixel_count * 4u)
+        return false;
+
+    for (size_t i = 0; i < pixel_count; ++i) {
+        const uint16_t pixel = u16_le(input + i * 2u);
+        rgba[i * 4u + 0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
+        rgba[i * 4u + 1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
+        rgba[i * 4u + 2] = (uint8_t)((pixel & 0x1Fu) << 3);
+        rgba[i * 4u + 3] = 0xFFu;
+    }
+    return true;
+}
+
+bool stronghold_gm1_decode_image(
+    const uint8_t *file_data,
+    size_t file_size,
+    uint32_t image_index,
+    StrongholdGm1Image *image)
+{
+    if (image == NULL)
+        return false;
+    memset(image, 0, sizeof(*image));
+
+    if (file_data == NULL || file_size < GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES)
+        return false;
+
+    // Sourcehold's GM1 header places the entry count at byte 12 and type at byte 20.
+    const uint32_t image_count = u32_le(file_data + 12);
+    const uint32_t data_type = u32_le(file_data + 20);
+    if (image_count == 0 || image_count > GM1_MAX_IMAGES || image_index >= image_count)
+        return false;
+    if (data_type < GM1_TYPE_INTERFACE || data_type > GM1_TYPE_MISC2 || data_type == GM1_TYPE_TILE)
+        return false;
+
+    const size_t palette_offset = GM1_FIXED_HEADER_BYTES;
+    const size_t offsets_offset = palette_offset + GM1_PALETTE_BYTES;
+    if ((size_t)image_count > (SIZE_MAX - offsets_offset) / 24u)
+        return false;
+
+    const size_t sizes_offset = offsets_offset + (size_t)image_count * 4u;
+    const size_t image_headers_offset = sizes_offset + (size_t)image_count * 4u;
+    const size_t data_offset = image_headers_offset + (size_t)image_count * GM1_IMAGE_HEADER_BYTES;
+    if (data_offset > file_size)
+        return false;
+
+    uint16_t palette[GM1_PALETTE_ENTRIES];
+    for (size_t i = 0; i < GM1_PALETTE_ENTRIES; ++i)
+        palette[i] = u16_le(file_data + palette_offset + i * 2u);
+
+    const uint32_t entry_offset = u32_le(file_data + offsets_offset + (size_t)image_index * 4u);
+    const uint32_t entry_size = u32_le(file_data + sizes_offset + (size_t)image_index * 4u);
+    Gm1ImageHeader header;
+    if (!parse_image_header(
+            file_data, file_size,
+            image_headers_offset + (size_t)image_index * GM1_IMAGE_HEADER_BYTES,
+            &header))
+        return false;
+
+    const size_t compressed_bytes = file_size - data_offset;
+    if ((size_t)entry_offset > compressed_bytes ||
+        (size_t)entry_size > compressed_bytes - (size_t)entry_offset)
+        return false;
+
+    const uint64_t pixels_64 = (uint64_t)header.width * (uint64_t)header.height;
+    if (pixels_64 == 0 || pixels_64 > SIZE_MAX / 4u ||
+        header.width > 8192u || header.height > 8192u)
+        return false;
+
+    const size_t pixel_count = (size_t)pixels_64;
+    const size_t rgba_bytes = pixel_count * 4u;
+    uint8_t *rgba = (uint8_t *)malloc(rgba_bytes);
+    if (rgba == NULL)
+        return false;
+
+    const uint8_t *entry_data = file_data + data_offset + entry_offset;
+    bool ok = false;
+
+    switch (data_type) {
+    case GM1_TYPE_INTERFACE:
+    case GM1_TYPE_FONT:
+    case GM1_TYPE_CONSTSIZE:
+        ok = stronghold_tgx_decode_rle(
+            entry_data, entry_size, header.width, header.height,
+            NULL, 0, rgba, rgba_bytes);
+        break;
+
+    case GM1_TYPE_ANIMATION:
+        ok = stronghold_tgx_decode_rle(
+            entry_data, entry_size, header.width, header.height,
+            palette, (uint8_t)(header.color % 10u), rgba, rgba_bytes);
+        break;
+
+    case GM1_TYPE_MISC1:
+    case GM1_TYPE_MISC2:
+        ok = decode_555(
+            entry_data, entry_size, header.width, header.height, rgba, rgba_bytes);
+        break;
+
+    case GM1_TYPE_TILE:
+    default:
+        ok = false;
+        break;
+    }
+
+    if (!ok) {
+        free(rgba);
+        return false;
+    }
+
+    image->width = header.width;
+    image->height = header.height;
+    image->rgba_bytes = rgba_bytes;
+    image->rgba = rgba;
+    return true;
+}
+
+void stronghold_gm1_image_free(StrongholdGm1Image *image)
+{
+    if (image == NULL)
+        return;
+    free(image->rgba);
+    memset(image, 0, sizeof(*image));
+}
