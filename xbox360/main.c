@@ -286,7 +286,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
 #ifndef STRONGHOLD_K3_MAP_ONLY
     /*
      * Keep preview rendering as a fallback, but also walk the real container
-     * and validate the typed tile layers before attempting any world rendering.
+     * and validate candidate section payloads without assigning gameplay semantics.
      */
     StrongholdMapContainer container = { 0 };
     if (stronghold_map_container_parse(file_data, file_size, &container)) {
@@ -294,13 +294,13 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             uint32_t section_id;
             uint8_t element_width;
         } tile_layers[] = {
-            { 1001u, 2u }, /* render/cache tile data */
-            { 1002u, 2u }, /* terrain metadata / keep, stockpile and resource IDs */
-            { 1003u, 4u }, /* building and non-buildable terrain flags */
-            { 1004u, 2u }, /* tree and rock identifiers */
-            { 1005u, 1u }, /* elevation and stair data */
-            { 1006u, 1u }, /* tile movement-direction flags */
-            { 1008u, 2u }  /* texture-variation values */
+            { 1001u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
+            { 1002u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
+            { 1003u, 4u }, /* candidate 4-byte stream; meaning pending G2 */
+            { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
+            { 1005u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
+            { 1006u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
+            { 1008u, 2u }  /* candidate 2-byte stream; meaning pending G2 */
         };
 
         xsdk_log_write(
