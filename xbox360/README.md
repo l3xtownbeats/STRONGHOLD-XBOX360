@@ -76,3 +76,8 @@ Next engineering stages:
 7. Test on a physical RGH/JTAG console and tune memory, frame pacing and asset upload budgets.
 
 A successful CI XEX build proves packaging and cross-compilation, not that the title is already playable. Physical-console testing is still required.
+
+
+### Build-time optimization
+
+The native title and XSDK library use C only. The CI toolchain therefore builds binutils, the Xenon GCC C stage and newlib, and skips the unused GCC C++/libstdc++ frontend. The compiler cache is saved immediately after verification so later SDK/XEX builds restore it rather than rebuilding the cross-toolchain.
