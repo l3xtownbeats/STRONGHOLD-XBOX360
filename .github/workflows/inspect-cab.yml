@@ -213,6 +213,34 @@ jobs:
           typed = [x for x in report if "typed layers: 7/7 present" in x]
           assert len(typed) == 63, f"7-layer PASS count={len(typed)}"
 
+          # C3: retain per-map HEIGHT_HISTOGRAM_V1 evidence for sections 1005/1037/1045.
+          height_rows = {1005: [], 1037: [], 1045: []}
+          for line in report:
+              if not line.startswith("HEIGHT_HISTOGRAM_V1,"):
+                  continue
+              f = fields(line)
+              section = int(f["section"])
+              if section not in height_rows:
+                  continue
+              tiles = int(f["tiles"])
+              histogram = {}
+              for token in line.split(",")[2:]:
+                  value, count = token.split(":", 1)
+                  histogram[int(value)] = int(count)
+              assert tiles == 80400, line
+              assert sum(histogram.values()) == tiles, line
+              height_rows[section].append(histogram)
+          for section, rows in height_rows.items():
+              assert len(rows) == 63, f"C3 section {section}: expected 63 histograms, got {len(rows)}"
+              aggregate = {}
+              for histogram in rows:
+                  for value, count in histogram.items():
+                      aggregate[value] = aggregate.get(value, 0) + count
+              assert sum(aggregate.values()) == 63 * 80400
+              print(f"C3_HEIGHT_HISTOGRAM_PASS section={section} maps=63 tiles={63 * 80400} distinct={len(aggregate)}")
+              print("C3_HEIGHT_HISTOGRAM_GLOBAL_V1," + f"section={section}," +
+                    ",".join(f"{value}:{aggregate[value]}" for value in sorted(aggregate)))
+
           u4 = next(x for x in report if x.startswith("MAP_U4_GLOBAL_DISTRIBUTION,"))
           u4_f = fields(u4)
           assert u4_f == {
