@@ -724,6 +724,8 @@ int main(void)
         !image.loaded && !map_preview_image.loaded && tile_demo_image.loaded;
     int32_t camera_x = 0;
     int32_t camera_y = 0;
+    int32_t camera_remainder_x = 0;
+    int32_t camera_remainder_y = 0;
     if (tile_demo_image.loaded) {
         const int32_t max_camera_x = (int32_t)tile_demo_image.width - (int32_t)width;
         const int32_t max_camera_y = (int32_t)tile_demo_image.height - (int32_t)height;
