@@ -16,6 +16,7 @@
 #include "gm1_decode.h"
 #include "map_decode.h"
 #include "map_directory.h"
+#include "map_tiles.h"
 #include "tgx_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -357,6 +358,73 @@ static bool is_map_filename(const char *name)
            tolower((unsigned char)name[length - 1]) == 'p';
 }
 
+static void inspect_map_tile_layer(
+    const uint8_t *file_data,
+    size_t file_size,
+    size_t directory_offset,
+    const StrongholdMapDirectory *directory,
+    uint32_t section_id,
+    uint8_t element_width)
+{
+    const StrongholdMapSectionInfo *entry = NULL;
+    for (uint32_t i = 0; i < directory->section_count; ++i) {
+        if (directory->sections[i].id == section_id) {
+            entry = &directory->sections[i];
+            break;
+        }
+    }
+    if (entry == NULL) {
+        xsdk_log_write("map: tile layer %u absent", (unsigned)section_id);
+        return;
+    }
+    if (entry->uncompressed_size > MAX_MAP_SECTION_BYTES) {
+        xsdk_log_write(
+            "map: tile layer %u exceeds %u-byte decode cap",
+            (unsigned)section_id, (unsigned)MAX_MAP_SECTION_BYTES);
+        return;
+    }
+
+    uint8_t *decoded = (uint8_t *)malloc((size_t)entry->uncompressed_size);
+    if (decoded == NULL) {
+        xsdk_log_write("map: tile layer %u allocation failed", (unsigned)section_id);
+        return;
+    }
+
+    size_t decoded_size = 0u;
+    bool crc_matches = false;
+    const bool decoded_ok = stronghold_map_directory_decode_section(
+        file_data, file_size, directory_offset, directory, section_id,
+        decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
+
+    StrongholdMapTileLayer layer = { 0 };
+    if (decoded_ok &&
+        stronghold_map_tile_layer_init(decoded, decoded_size, element_width, &layer)) {
+        uint32_t sample_value = 0u;
+        StrongholdMapTilePosition sample_position;
+        const bool sample_ok =
+            stronghold_map_tile_layer_get(&layer, 39999u, &sample_value) &&
+            stronghold_map_tile_position(39999u, &sample_position);
+        xsdk_log_write(
+            "map: layer %u valid (%u entries, %u-byte values), centre sample %s value=%u at %u,%u",
+            (unsigned)section_id,
+            (unsigned)layer.element_count,
+            (unsigned)layer.element_width,
+            sample_ok ? "OK" : "FAIL",
+            (unsigned)sample_value,
+            sample_ok ? (unsigned)sample_position.screen_x : 0u,
+            sample_ok ? (unsigned)sample_position.screen_y : 0u);
+        if (entry->compression != 0u && !crc_matches)
+            xsdk_log_write("map: layer %u CRC status invalid", (unsigned)section_id);
+    } else {
+        xsdk_log_write(
+            "map: layer %u decoded=%s but tile stream size/layout is not 80,400 x %u bytes",
+            (unsigned)section_id,
+            decoded_ok ? "yes" : "no",
+            (unsigned)element_width);
+    }
+    free(decoded);
+}
+
 static bool load_map_preview(const char *path, StrongholdImage *image)
 {
     size_t file_size = 0;
@@ -365,59 +433,34 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
         return false;
 
     /*
-     * Keep the preview path usable even when a legacy map variant does not
-     * match the current gameplay-directory profile. When the complete
-     * container validates, also inflate the terrain-height section so the
-     * next renderer stage can consume real tile data.
+     * Keep preview rendering as a fallback, but also walk the real container
+     * and validate the typed tile layers before attempting any world rendering.
      */
     StrongholdMapContainer container = { 0 };
     if (stronghold_map_container_parse(file_data, file_size, &container)) {
-        const StrongholdMapSectionInfo *height_section = NULL;
+        static const struct {
+            uint32_t section_id;
+            uint8_t element_width;
+        } tile_layers[] = {
+            { 1002u, 2u }, /* terrain metadata / keep, stockpile and resource IDs */
+            { 1003u, 4u }, /* building and non-buildable terrain flags */
+            { 1005u, 1u }, /* elevation and stair data */
+            { 1008u, 2u }  /* texture-variation values */
+        };
+
         xsdk_log_write(
-            "map: container directory valid (%u sections, %u slots, offset %u)",
+            "map: container valid (%u sections, %u directory slots, offset %u)",
             (unsigned)container.directory.section_count,
             (unsigned)container.directory.slot_count,
             (unsigned)container.directory_offset);
-
-        for (uint32_t i = 0; i < container.directory.section_count; ++i) {
-            const StrongholdMapSectionInfo *section = &container.directory.sections[i];
-            if (section->id == 1005u)
-                height_section = section;
-        }
-
-        if (height_section == NULL) {
-            xsdk_log_write("map: terrain-height section 1005 absent");
-        } else if (height_section->uncompressed_size > MAX_MAP_SECTION_BYTES) {
-            xsdk_log_write(
-                "map: section 1005 rejected (uncompressed size %u exceeds cap)",
-                (unsigned)height_section->uncompressed_size);
-        } else {
-            uint8_t *height_data =
-                (uint8_t *)malloc((size_t)height_section->uncompressed_size);
-            if (height_data == NULL) {
-                xsdk_log_write("map: section 1005 allocation failed");
-            } else {
-                size_t height_size = 0;
-                bool crc_matches = false;
-                const bool section_ok = stronghold_map_directory_decode_section(
-                    file_data,
-                    file_size,
-                    container.directory_offset,
-                    &container.directory,
-                    1005u,
-                    height_data,
-                    (size_t)height_section->uncompressed_size,
-                    &height_size,
-                    &crc_matches);
-                xsdk_log_write(
-                    "map: section 1005 %s (%u bytes, compression %u, CRC %s)",
-                    section_ok ? "decoded" : "rejected",
-                    (unsigned)height_size,
-                    (unsigned)height_section->compression,
-                    height_section->compression == 0u ? "not present" :
-                        (crc_matches ? "valid" : "invalid"));
-                free(height_data);
-            }
+        for (size_t i = 0; i < sizeof(tile_layers) / sizeof(tile_layers[0]); ++i) {
+            inspect_map_tile_layer(
+                file_data,
+                file_size,
+                container.directory_offset,
+                &container.directory,
+                tile_layers[i].section_id,
+                tile_layers[i].element_width);
         }
     } else {
         xsdk_log_write("map: gameplay directory not validated; preview-only fallback");
