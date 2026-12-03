@@ -2,6 +2,13 @@ name: Inspect Stronghold InstallShield payload
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "xbox360/map_directory.c"
+      - "xbox360/tools/inspect_stronghold_maps.c"
+      - "tools/research/scan_map_previews.py"
+      - ".github/workflows/inspect-cab.yml"
 
 permissions:
   contents: read
@@ -16,7 +23,8 @@ jobs:
         with:
           sparse-checkout: |
             xbox360
-          sparse-checkout-cone-mode: true
+            tools/research
+          sparse-checkout-cone-mode: false
 
       - name: Download verified RAR volumes
         shell: bash
