@@ -110,6 +110,7 @@ jobs:
           name: StrongholdXbox360-XEX2-${{ github.sha }}
           path: |
             build-xbox360/StrongholdXbox360.xex
+            build-xbox360/default.xex
             build-xbox360/StrongholdXbox360.elf
           if-no-files-found: error
           retention-days: 14
