@@ -95,7 +95,7 @@ class MilestoneRunnerTests(unittest.TestCase):
         source = self.root / "source-xex"
         out = self.root / "release-assets"
         source.mkdir()
-        (source / "StrongholdXbox360.xex").write_bytes(b"fixture XEX2 payload")
+        (source / "StrongholdXbox360.xex").write_bytes(b"XEX2 fixture payload")
         (source / "default.xex").write_bytes(b"fixture XEX2 payload")
         readme = self.root / "README.md"
         readme.write_text("Test installation guide", encoding="utf-8")

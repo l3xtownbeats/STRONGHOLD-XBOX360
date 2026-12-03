@@ -187,7 +187,7 @@ def validate_manifest(root: Path, path: Path, ledger: dict[str, Any],
 
 
 def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, Any]) -> list[str]:
-    """Validate the exact staged GitHub Release payload and its SHA-256 manifests."""
+    """Validate a staged single-ZIP or multi-volume GitHub Release payload."""
     errors: list[str] = []
     dist = distribution_dir if distribution_dir.is_absolute() else root / distribution_dir
     dist = dist.resolve()
@@ -196,29 +196,65 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
     except ValueError:
         return ["distribution directory escapes repository root"]
 
+    archive_name = "Stronghold360-XEX2-FreeBoot.zip"
     required = (
-        "Stronghold360-XEX2-FreeBoot.zip", "StrongholdXbox360.xex", "default.xex",
-        "CHANGELOG.md", "SHA256SUMS.txt", "RELEASE_ASSET_SHA256.txt", "RELEASE_NOTES.md",
+        "StrongholdXbox360.xex", "default.xex", "CHANGELOG.md",
+        "SHA256SUMS.txt", "RELEASE_ASSET_SHA256.txt",
+        "RELEASE_ARCHIVE.json", "RELEASE_NOTES.md",
     )
     for name in required:
         path = dist / name
-        if not path.is_file() or path.stat().st_size == 0:
+        if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
             errors.append(f"staged Release asset is missing or empty: {name}")
     if errors:
         return errors
 
-    expected_inventory = {
-        "Stronghold360-XEX2-FreeBoot.zip", "StrongholdXbox360.xex", "default.xex",
-        "CHANGELOG.md", "SHA256SUMS.txt",
+    try:
+        metadata = json.loads((dist / "RELEASE_ARCHIVE.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"cannot parse RELEASE_ARCHIVE.json: {exc}"]
+
+    if metadata.get("schema_version") != 1 or metadata.get("archive") != archive_name:
+        errors.append("RELEASE_ARCHIVE.json does not describe the required XEX2 archive")
+        return errors
+    split = metadata.get("split")
+    parts = metadata.get("parts")
+    if not isinstance(split, bool) or not isinstance(parts, list):
+        return ["RELEASE_ARCHIVE.json has invalid split/parts fields"]
+
+    part_names = {item.get("name") for item in parts if isinstance(item, dict)}
+    expected_asset_inventory = {
+        "StrongholdXbox360.xex", "default.xex", "CHANGELOG.md",
+        "SHA256SUMS.txt", "RELEASE_ARCHIVE.json",
     }
-    actual_inventory: set[str] = set()
+    if split:
+        if not parts or len(part_names) != len(parts):
+            errors.append("split Release metadata has no valid, unique volume names")
+        expected_asset_inventory.update(part_names)
+        if (dist / archive_name).exists():
+            errors.append("split Release staging must not publish the reconstructed whole ZIP")
+    else:
+        if parts:
+            errors.append("single-ZIP Release unexpectedly lists volumes")
+        expected_asset_inventory.add(archive_name)
+        if not (dist / archive_name).is_file():
+            errors.append("single-ZIP Release archive is missing")
+    if errors:
+        return errors
+
+    main_xex = dist / "StrongholdXbox360.xex"
+    default_xex = dist / "default.xex"
+    if main_xex.read_bytes() != default_xex.read_bytes():
+        errors.append("staged StrongholdXbox360.xex and default.xex are not byte-identical")
+
     inventory = dist / "RELEASE_ASSET_SHA256.txt"
+    actual_inventory: set[str] = set()
     for number, line in enumerate(inventory.read_text(encoding="utf-8").splitlines(), 1):
-        parts = line.split(None, 1)
-        if len(parts) != 2 or not HEX_64.fullmatch(parts[0]):
+        fields = line.split(None, 1)
+        if len(fields) != 2 or not HEX_64.fullmatch(fields[0]):
             errors.append(f"RELEASE_ASSET_SHA256.txt:{number}: malformed SHA-256 row")
             continue
-        name = parts[1].lstrip("* ")
+        name = fields[1].lstrip("* ")
         if name in actual_inventory:
             errors.append(f"RELEASE_ASSET_SHA256.txt:{number}: duplicate asset {name}")
             continue
@@ -229,67 +265,115 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
         except ValueError:
             errors.append(f"Release checksum path escapes staging directory: {name}")
             continue
-        if not target.is_file() or sha256_file(target).lower() != parts[0].lower():
+        if not target.is_file() or target.is_symlink() or sha256_file(target).lower() != fields[0].lower():
             errors.append(f"Release asset checksum mismatch or missing file: {name}")
-    if actual_inventory != expected_inventory:
-        errors.append("Release asset checksum inventory does not match the exact expected asset set")
+    if actual_inventory != expected_asset_inventory:
+        errors.append("Release asset checksum inventory does not match the ZIP/volume release contents")
 
-    inventory_hash = sha256_file(inventory)
-    notes = (dist / "RELEASE_NOTES.md").read_text(encoding="utf-8")
-    if inventory_hash not in notes:
-        errors.append("RELEASE_NOTES.md does not pin RELEASE_ASSET_SHA256.txt hash")
-
-    main_xex = (dist / "StrongholdXbox360.xex").read_bytes()
-    default_xex = (dist / "default.xex").read_bytes()
-    if main_xex != default_xex:
-        errors.append("staged StrongholdXbox360.xex and default.xex are not byte-identical")
-
-    archive_path = dist / "Stronghold360-XEX2-FreeBoot.zip"
-    expected_members = {
-        "Stronghold360/",
-        "Stronghold360/StrongholdXbox360.xex",
-        "Stronghold360/default.xex",
-        "Stronghold360/README.md",
-        "Stronghold360/CHANGELOG.md",
-        "Stronghold360/SHA256SUMS.txt",
-    }
+    assembled_path = dist / archive_name
+    temporary_archive_created = False
     try:
-        with zipfile.ZipFile(archive_path) as archive:
-            members = set(archive.namelist())
-            if members != expected_members:
-                errors.append("ZIP contents do not match the legal XEX2-only package contract")
-            if archive.testzip() is not None:
-                errors.append("distribution ZIP has a CRC failure")
-            for name in ("StrongholdXbox360.xex", "default.xex"):
-                if archive.read("Stronghold360/" + name) != (dist / name).read_bytes():
-                    errors.append(f"archive payload differs from staged {name}")
-            rows = archive.read("Stronghold360/SHA256SUMS.txt").decode("utf-8").splitlines()
-            expected_inner = {"StrongholdXbox360.xex", "default.xex", "README.md", "CHANGELOG.md"}
-            actual_inner: set[str] = set()
-            for number, line in enumerate(rows, 1):
-                parts = line.split(None, 1)
-                if len(parts) != 2 or not HEX_64.fullmatch(parts[0]):
-                    errors.append(f"archive SHA256SUMS.txt:{number}: malformed SHA-256 row")
-                    continue
-                name = parts[1].lstrip("* ")
-                if name not in expected_inner or name in actual_inner:
-                    errors.append(f"archive SHA256SUMS.txt:{number}: unexpected/duplicate path {name}")
-                    continue
-                actual_inner.add(name)
-                payload = archive.read("Stronghold360/" + name)
-                if hashlib.sha256(payload).hexdigest().lower() != parts[0].lower():
-                    errors.append(f"archive internal SHA-256 mismatch: {name}")
-            if actual_inner != expected_inner:
-                errors.append("archive SHA256SUMS.txt does not cover the exact payload/document set")
-    except (OSError, zipfile.BadZipFile, KeyError, UnicodeDecodeError) as exc:
-        errors.append(f"cannot verify distribution ZIP: {exc}")
+        verifier = root / "tools/release/verify_split_release.py"
+        if not verifier.is_file():
+            errors.append("split-release verifier is missing")
+            return errors
+        command = [sys.executable, str(verifier), str(dist), archive_name]
+        if split:
+            command.extend(["--output", str(assembled_path)])
+            temporary_archive_created = True
+        result = subprocess.run(command, cwd=root, text=True, capture_output=True, check=False)
+        if result.returncode != 0:
+            errors.append("split-release reconstruction/ZIP validation failed: " +
+                          (result.stderr.strip() or result.stdout.strip()))
+            return errors
+
+        # sha256sum.txt includes the original ZIP hash, every part and all
+        # separately staged binary/document assets.
+        checksum = subprocess.run(
+            ["sha256sum", "-c", "SHA256SUMS.txt"],
+            cwd=dist, text=True, capture_output=True, check=False,
+        )
+        if checksum.returncode != 0:
+            errors.append("SHA256SUMS.txt validation failed: " +
+                          (checksum.stderr.strip() or checksum.stdout.strip()))
+
+        asset_verifier = root / "tools/release/verify_release_assets.py"
+        if not asset_verifier.is_file():
+            errors.append("Release asset size/hash verifier is missing")
+        else:
+            result = subprocess.run(
+                [sys.executable, str(asset_verifier), str(dist)],
+                cwd=root, text=True, capture_output=True, check=False,
+            )
+            if result.returncode != 0:
+                errors.append("Release asset size/hash validation failed: " +
+                              (result.stderr.strip() or result.stdout.strip()))
+        asset_checksum = subprocess.run(
+            ["sha256sum", "-c", "RELEASE_ASSET_SHA256.txt"],
+            cwd=dist, text=True, capture_output=True, check=False,
+        )
+        if asset_checksum.returncode != 0:
+            errors.append("RELEASE_ASSET_SHA256.txt validation failed: " +
+                          (asset_checksum.stderr.strip() or asset_checksum.stdout.strip()))
+
+        try:
+            with zipfile.ZipFile(assembled_path) as archive:
+                expected_members = {
+                    "Stronghold360/",
+                    "Stronghold360/StrongholdXbox360.xex",
+                    "Stronghold360/default.xex",
+                    "Stronghold360/README.md",
+                    "Stronghold360/CHANGELOG.md",
+                    "Stronghold360/SHA256SUMS.txt",
+                }
+                if set(archive.namelist()) != expected_members:
+                    errors.append("ZIP contents do not match the legal XEX2-only package contract")
+                if archive.testzip() is not None:
+                    errors.append("distribution ZIP has a CRC failure")
+                for name in ("StrongholdXbox360.xex", "default.xex"):
+                    if archive.read("Stronghold360/" + name) != (dist / name).read_bytes():
+                        errors.append(f"archive payload differs from staged {name}")
+                rows = archive.read("Stronghold360/SHA256SUMS.txt").decode("utf-8").splitlines()
+                expected_inner = {
+                    "StrongholdXbox360.xex", "default.xex", "README.md", "CHANGELOG.md"
+                }
+                actual_inner: set[str] = set()
+                for number, line in enumerate(rows, 1):
+                    fields = line.split(None, 1)
+                    if len(fields) != 2 or not HEX_64.fullmatch(fields[0]):
+                        errors.append(f"archive SHA256SUMS.txt:{number}: malformed SHA-256 row")
+                        continue
+                    name = fields[1].lstrip("* ")
+                    if name not in expected_inner or name in actual_inner:
+                        errors.append(f"archive SHA256SUMS.txt:{number}: unexpected/duplicate path {name}")
+                        continue
+                    actual_inner.add(name)
+                    payload = archive.read("Stronghold360/" + name)
+                    if hashlib.sha256(payload).hexdigest().lower() != fields[0].lower():
+                        errors.append(f"archive internal SHA-256 mismatch: {name}")
+                if actual_inner != expected_inner:
+                    errors.append("archive SHA256SUMS.txt does not cover the exact payload/document set")
+        except (OSError, zipfile.BadZipFile, KeyError, UnicodeDecodeError) as exc:
+            errors.append(f"cannot verify distribution ZIP: {exc}")
+
+        notes = (dist / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        inventory_hash = sha256_file(inventory)
+        archive_hash = metadata.get("whole_sha256")
+        if inventory_hash not in notes:
+            errors.append("RELEASE_NOTES.md does not pin RELEASE_ASSET_SHA256.txt hash")
+        if not isinstance(archive_hash, str) or archive_hash not in notes:
+            errors.append("RELEASE_NOTES.md does not pin original archive SHA-256")
+    except OSError as exc:
+        errors.append(f"distribution validation I/O error: {exc}")
+    finally:
+        if temporary_archive_created:
+            assembled_path.unlink(missing_ok=True)
 
     god = ledger.get("milestones", {}).get("M-GOD", {})
     if isinstance(god, dict) and god.get("status") != "closed":
         if any("god" in path.name.lower() or "00040000" in path.name for path in dist.iterdir()):
             errors.append("GOD asset is forbidden while M-GOD is pending/open")
     return errors
-
 
 def run_command(command: list[str], cwd: Path) -> None:
     print("+ " + shlex.join(command), flush=True)
