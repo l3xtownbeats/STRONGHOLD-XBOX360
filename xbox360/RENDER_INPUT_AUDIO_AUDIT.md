@@ -122,3 +122,40 @@ benefit to this unsigned homebrew development folder and complicates iteration.
 - Campaign, building, units, AI, save/load, music and SFX: not implemented.
 
 Do not mark hardware acceptance complete until a console log and a manual test record exist.
+
+
+## Full collection cross-check: section 1001 vs GM1
+
+The successful InstallShield inspection run `47071581777` processed all 63 MAP files
+with `tile_land8.gm1` decoded to 512 tile entries.
+
+Observed U4 distribution:
+
+| U4 payload size | MAP files |
+|---:|---:|
+| 0 bytes | 1 |
+| 4 bytes | 1 |
+| 8 bytes | 6 |
+| 12 bytes | 55 |
+| **Total** | **63** |
+
+All 63 maps reported `typed layers: 7/7 present`.
+
+The section-1001 range probe is decisive: it is **not** safe to use each 16-bit value
+as a direct index into the 512-entry `tile_land8.gm1` tileset.
+
+Across the 63 reports:
+
+- Minimum value observed: 0
+- Maximum value observed: 65,535
+- Values below 512: 3,287,290
+- Values 512 or greater: 1,777,910
+
+This is a distribution/range observation, not a semantic decode. It indicates that
+section 1001 contains packed IDs, flags, sentinels, or another encoded field in addition
+to any possible direct tile identifiers. The renderer must wait for the correct
+translation/lookup logic to be established from the original format implementation
+and real asset records. Do not mask values to 9 bits or clamp them into 0..511:
+that would silently corrupt the map and conceal the missing decoding rule.
+
+This cross-check did not modify the MAP parser or relax its validation rules.
