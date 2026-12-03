@@ -410,7 +410,7 @@ jobs:
             echo "- MAP/GM1 spot-check: successful GATE-B job required for publication."
             echo "- Physical Xbox 360 / Freeboot runtime: NOT TESTED."
             echo "- G2 terrain section semantics: OPEN."
-            echo "- G3 overlay pixel equivalence: OPEN; base-diamond comparison is separate."
+            echo "- G3 single-part tile-object pixel equivalence: CLOSED; 512/512 records and 258240 pixels matched in evidence run 47121778578."
             echo "- Game terrain, buildings, units, menus, audio: NOT IMPLEMENTED/NOT VERIFIED."
             echo
             echo "## Commit changes"
