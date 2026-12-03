@@ -35,6 +35,10 @@ int main(void)
     assert(commands[command_count - 1u].serialized_index ==
            STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 1u);
     assert(commands[command_count - 1u].tile_id == 9u);
+    assert(commands[0].center_x == -3184 && commands[0].center_y == 1592);
+    assert(commands[40200u].center_x == 3200 && commands[40200u].center_y == 1600);
+    assert(commands[command_count - 1u].center_x == 3184 &&
+           commands[command_count - 1u].center_y == 4792);
 
     const StrongholdMapViewport empty = {
         .left = 20000, .top = 20000,
@@ -57,6 +61,8 @@ int main(void)
         STRONGHOLD_TERRAIN_INDEX_COUNT, sizeof(*indices));
     assert(heights != NULL && vertices != NULL && indices != NULL);
 
+    for (size_t i = 0u; i < STRONGHOLD_TERRAIN_VERTEX_COUNT; ++i)
+        heights[i] = (uint16_t)((i * 7u + (i / 401u) * 3u) % 31u);
     heights[0] = 2u;
     heights[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u] = 3u;
     assert(stronghold_terrain_build_vertices(
@@ -68,6 +74,20 @@ int main(void)
     assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].u == 65535u);
     assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].v == 65535u);
     assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].z == 12);
+    for (uint32_t vertex_y = 0u; vertex_y <= 400u; ++vertex_y) {
+        for (uint32_t vertex_x = 0u; vertex_x <= 400u; ++vertex_x) {
+            const size_t index = (size_t)vertex_y * 401u + vertex_x;
+            assert(vertices[index].z == (int32_t)heights[index] * 4);
+            if (vertex_x < 400u) {
+                assert(vertices[index + 1u].x - vertices[index].x == 16);
+                assert(vertices[index + 1u].y - vertices[index].y == 8);
+            }
+            if (vertex_y < 400u) {
+                assert(vertices[index + 401u].x - vertices[index].x == -16);
+                assert(vertices[index + 401u].y - vertices[index].y == 8);
+            }
+        }
+    }
     assert(!stronghold_terrain_build_vertices(
         heights, STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u,
         16u, 8u, 4u, 640, 40,

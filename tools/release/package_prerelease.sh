@@ -18,7 +18,7 @@ asset_verifier="$repo_root/tools/release/verify_release_assets.py"
 [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "invalid workflow run ID" >&2; exit 2; }
 test -s "$splitter" && test -s "$verifier" && test -s "$asset_verifier"
 
-for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex; do
+for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
   test -s "$input/$name"
   test "$(head -c 4 "$input/$name")" = "XEX2"
 done
@@ -27,7 +27,7 @@ cmp "$input/StrongholdXbox360.xex" "$input/default.xex"
 rm -rf "$out"
 mkdir -p "$out/stage/Stronghold360" "$out/tmp"
 stage="$out/stage/Stronghold360"
-for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex; do
+for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
   install -m 0644 "$input/$name" "$stage/$name"
 done
 
@@ -40,6 +40,7 @@ Development delivery is F-1: the XEX folder for FreeBoot/RGH/JTAG. StrongholdXbo
 StrongholdK1.xex is a separate headless XSDK logger probe.
 StrongholdK2.xex is a separate GM1-to-Xenos rendering probe. It decodes the original 30x16 GM1 diamond tile pixels and presents a deterministic 40x40 test arrangement. That arrangement is a renderer test, not a decoded Stronghold campaign MAP.
 StrongholdK3.xex is a separate MAP-preview-only diagnostic. It decodes the original MAP preview and does not interpret gameplay sections 1001/1036/1037.
+StrongholdK4.xex is a separate SDL3 gamepad and Xenos frame-loop diagnostic; packaging does not imply a Xenia or hardware frame verdict.
 
 The main XEX and K2 source are not claimed to have booted on a physical Xbox 360. GPU presentation, gameplay, audio, video, save/load, campaign completeness and performance remain unverified on hardware. Runtime game data are not included in this binary-only pre-N.
 
@@ -71,6 +72,7 @@ cat > "$stage/CHANGELOG.md" <<EOF
 - K1 is a headless XSDK logger probe; K2 decodes GM1 30x16 tile pixels and renders a deterministic diagnostic arrangement.
 - K2's 40x40 tile arrangement is not a real MAP-derived terrain render.
 - K3 decodes the MAP preview only; gameplay-layer semantics and terrain rendering remain unverified.
+- K4 is a separate SDL3/Xenos frame-loop and gamepad executable; Xenia/physical-console frame evidence is not implied by packaging.
 - Physical-console execution, Xenos runtime rendering, gameplay, audio, video and campaign remain unverified.
 - No original game data or proprietary assets are included; this package is not a complete playable game.
 - This pre-release is not v1.0.
@@ -78,7 +80,7 @@ EOF
 
 (
   cd "$stage"
-  sha256sum StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex README_DIAG.md CHANGELOG.md > SHA256SUMS.txt
+  sha256sum StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex README_DIAG.md CHANGELOG.md > SHA256SUMS.txt
 )
 archive_name="Stronghold360-DIAG-pre-N.zip"
 archive_source="$out/tmp/$archive_name"
@@ -89,13 +91,13 @@ python3 "$splitter" "$archive_source" "$out"
 python3 "$verifier" "$out" "$archive_name" --output "$out/$archive_name"
 cmp "$archive_source" "$out/$archive_name"
 
-for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex CHANGELOG.md README_DIAG.md; do
+for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex CHANGELOG.md README_DIAG.md; do
   install -m 0644 "$stage/$name" "$out/$name"
 done
 
 {
   cat "$out/SHA256SUMS.txt"
-  (cd "$out" && sha256sum StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex CHANGELOG.md README_DIAG.md RELEASE_ARCHIVE.json)
+  (cd "$out" && sha256sum StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex CHANGELOG.md README_DIAG.md RELEASE_ARCHIVE.json)
 } > "$out/SHA256SUMS.txt.tmp"
 mv "$out/SHA256SUMS.txt.tmp" "$out/SHA256SUMS.txt"
 
@@ -114,7 +116,7 @@ if [[ "$split_state" == "true" ]]; then
 else
   (cd "$out" && sha256sum "$archive_name" >> RELEASE_ASSET_SHA256.txt)
 fi
-for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex CHANGELOG.md README_DIAG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
+for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex CHANGELOG.md README_DIAG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
   (cd "$out" && sha256sum "$name" >> RELEASE_ASSET_SHA256.txt)
 done
 
