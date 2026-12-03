@@ -117,14 +117,15 @@ static void build_overlay(
     (void)snprintf(
         buffer,
         buffer_size,
-        "STRONGHOLD / XBOX 360\n"
-        "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
-        "DATA: %s  FOLDERS: %u/6\n"
-        "MLB: %s (%u entries)\n"
-        "TEX: %s (%u strings)\n"
-        "TGX: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
-        "BACK: EXIT TO AURORA",
+        "STRONGHOLD / XBOX 360\\n"
+        "NATIVE XEX2 - FREEBOOT / RGH / JTAG\\n"
+        "DATA: %s  FOLDERS: %u/6\\n"
+        "MLB: %s (%u entries)\\n"
+        "TEX: %s (%u strings)\\n"
+        "IMAGE: %s (%ux%u)\\n"
+        "РУССКИЙ ТЕКСТ: ЖЯ\\n"
+        "Y: TERRAIN  X: MAP PREVIEW\\n"
+        "L STICK: PAN  RT: FAST PAN  BACK: AURORA",
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
         asset_status(assets->mlb_found, assets->mlb_valid),
