@@ -148,6 +148,6 @@ with tempfile.TemporaryDirectory() as temporary:
     )
     completed = run(args)
     assert completed.returncode == 1
-    assert "decoded RGBA bytes" in completed.stderr
+    assert "does not bind to the supplied RGBA bytes" in completed.stderr
 
 print("PASS: SHBE bake binds original source, decoder report and manifest digests")
