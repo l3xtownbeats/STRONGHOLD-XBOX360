@@ -110,11 +110,11 @@ static bool utf16_ascii_name(
     const size_t units = source_bytes / 2u;
     for (size_t i = 0u; i < units; ++i) {
         const uint16_t ch = source[i];
-        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\\\')
+        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\')
             return false;
         destination[i] = (char)ch;
     }
-    destination[units] = '\\0';
+    destination[units] = '\0';
     return true;
 }
 
