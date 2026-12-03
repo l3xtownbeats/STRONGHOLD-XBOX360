@@ -229,6 +229,29 @@ static bool print_u8_layer_stats(
     return true;
 }
 
+
+static bool print_u8_full_histogram(uint32_t section_id,
+                                    const StrongholdMapTileLayer *layer)
+{
+    uint32_t counts[256] = { 0 };
+    if (layer == NULL || layer->element_width != 1u)
+        return false;
+    for (uint32_t tile = 0; tile < layer->element_count; ++tile) {
+        uint32_t value = 0u;
+        if (!stronghold_map_tile_layer_get(layer, tile, &value) ||
+            value > UINT8_MAX)
+            return false;
+        ++counts[value];
+    }
+    printf("HEIGHT_HISTOGRAM_V1,section=%u,tiles=%u",
+           (unsigned)section_id, (unsigned)layer->element_count);
+    for (uint32_t value = 0; value < 256u; ++value)
+        if (counts[value] != 0u)
+            printf(",%u:%u", (unsigned)value, (unsigned)counts[value]);
+    putchar('\n');
+    return true;
+}
+
 static int print_terrain_relationship_stats(
     const StrongholdMapTileLayer *layer1036,
     const StrongholdMapTileLayer *layer1037)
@@ -771,7 +794,8 @@ static int inspect_candidate_terrain_layers(
         uint8_t width;
     } candidates[] = {
         { 1036u, 2u },
-        { 1037u, 1u }
+        { 1037u, 1u },
+        { 1045u, 1u }
     };
 
     for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
@@ -821,8 +845,11 @@ static int inspect_candidate_terrain_layers(
         bool stats_ok = true;
         if (typed && candidates[i].width == 2u)
             stats_ok = print_u16_layer_stats(entry->id, &layer);
-        else if (typed && candidates[i].width == 1u)
+        else if (typed && candidates[i].width == 1u) {
             stats_ok = print_u8_layer_stats(entry->id, &layer);
+            if (stats_ok && (entry->id == 1037u || entry->id == 1045u))
+                stats_ok = print_u8_full_histogram(entry->id, &layer);
+        }
 
         free(decoded);
         if (!stats_ok) {

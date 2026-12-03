@@ -103,3 +103,23 @@ Run the expanded `inspect_stronghold_maps` over all 63 original MAPs with `tile_
 Do not change the closed MAP parser, do not implement a guessed 1001 bit mask, and do not call the synthetic GM1 grid a real terrain renderer.
 
 Every code change in this phase must be followed by the full 63-MAP inspection, strict host tests, XEX2 build and SHA-256 capture.
+
+
+## REV.33 — R23 FULL ARSENAL (normative)
+
+Every research or implementation task must exhaust the applicable evidence channels before it is called blocked:
+- **C1 / primary sources:** open the relevant published source files and pin the upstream revision; cite the exact schema or algorithm beside conclusions. For this phase, Sourcehold MAP preview layout is checked against `structure/construct/construct_map_brief.py` and `sourcehold/maps/Preview.py`; the former specifies preview size/raw/compressed/CRC/data fields, and the latter specifies a 512-byte palette followed by a 200×200 indexed image.
+- **C2 / executable oracle:** build and run the pinned MIT GM1 Core/test solution; do not treat source inspection alone as a render comparison.
+- **C3 / numeric evidence:** compute per-map preview hashes, palette/image dimensions, uniqueness, entropy and directional-gradient statistics; compute terrain-height histograms from original MAP data.
+- **C4 / robustness:** retain strict parser tests and add fuzz/property tests for every new parser boundary. A failed upstream checkout/build or missing source asset is a recorded attempt, not a PASS.
+- Visual inspection is secondary to numeric comparison. No preview similarity conclusion is accepted without machine-readable per-map statistics.
+- Arithmetic summaries must be generated and cross-checked by executable scripts.
+
+### B10 — C1 preview scan
+The native container header places the preview block at byte 8; the 12-byte preview subheader is followed by compressed payload at byte 20; the description begins at byte `8 + preview_size`. The pinned Sourcehold Construct schema defines the same fields. Sourcehold's `Preview.get_image()` defines a 512-byte palette and a square indexed image whose current implementation expects 200×200. CI now runs the independent Sourcehold parser over the full original MAP corpus, checks decoded length/CRC/dimensions, and writes per-map hashes and image statistics. This does not claim the preview is a rendered terrain map; it is an authored preview artifact.
+
+### B11 — C2 renderer oracle
+CI clones and tests the pinned MIT `Gm1KonverterCrossPlatform` Core solution at `8402c8ddd232739052ef1de059a031a7b59fdc90`. This is a build/test integration step, not yet an assertion that the reference renderer's complete collection output matches the Xbox implementation; that requires a shared golden corpus and byte/pixel comparator.
+
+### B12 — C3 height invariants
+The 63-map inspector now emits full per-map histograms for section 1037 and candidate section 1045, while existing section 1005 u8 statistics remain available. No discontinuity threshold is hard-coded. A threshold proposal must be derived from corpus histograms, state its population and quantile rule, and be validated against independent maps before it can become a renderer invariant.

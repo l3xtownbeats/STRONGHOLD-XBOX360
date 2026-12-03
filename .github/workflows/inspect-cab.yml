@@ -143,6 +143,30 @@ jobs:
               "${map_files[@]}" | tee report/map-validation.txt
           fi
 
+      - name: C1-SCAN — Sourcehold preview parse and 63-map image statistics
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/sourcehold/sourcehold-maps.git /tmp/sourcehold-maps
+          git -C /tmp/sourcehold-maps checkout 4f54a802b622180aab99e2767d8f27b723429def
+          python3 -m pip install --break-system-packages -r /tmp/sourcehold-maps/requirements.txt
+          python3 -m pip install --break-system-packages /tmp/sourcehold-maps
+          mkdir -p report
+          python3 tools/research/scan_map_previews.py outer/Stronghold report/map-preview-statistics.csv | tee report/map-preview-scan.txt
+          test "$(grep -o 'PREVIEW_SCAN_V1 maps=[0-9]*' report/map-preview-scan.txt | sed 's/.*=//')" -eq 63
+
+      - name: C2-INTEGRATION — build and test pinned Sourcehold GM1 reference
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: C2-INTEGRATION — pinned GM1 renderer oracle tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/PodeCaradox/Gm1KonverterCrossPlatform.git /tmp/gm1-reference
+          git -C /tmp/gm1-reference checkout 8402c8ddd232739052ef1de059a031a7b59fdc90
+          dotnet test /tmp/gm1-reference/Gm1KonverterCrossPlatform.sln --configuration Release --verbosity minimal | tee report/sourcehold-gm1-reference-tests.txt
+
       - name: Cross-check MAP and GM1 SSOT numbers
         shell: bash
         run: |

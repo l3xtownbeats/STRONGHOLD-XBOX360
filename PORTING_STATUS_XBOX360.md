@@ -327,3 +327,11 @@ Run the validator on the complete evidence directory. A green validator is neces
 ### REV.29 CI truth and release lock
 
 Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada7858e68e1c38120166`. The G2 validator's four synthetic unit tests ran in GATE-A host tests. This is validator-infrastructure PASS only. G2 remains pending/awaiting user evidence; G1 and G3 remain the only closed gates (2/11). G4–G10 remain pending. M-GOD remains pending. No physical Xbox 360 test is claimed. The v1.0 publisher was SKIPPED and `release_lock.final_release_allowed=false`; v1.0 remains unavailable.
+
+
+## REV.33 — FULL ARSENAL lane update
+
+- B10 C1-SCAN: implementation added; Sourcehold MAP preview parser is pinned to `4f54a802b622180aab99e2767d8f27b723429def`. CI must prove exactly 63 maps and publish per-map preview statistics before marking complete.
+- B11 C2-INTEGRATION: pinned GM1 reference tests added at `8402c8ddd232739052ef1de059a031a7b59fdc90`; waiting for workflow evidence.
+- B12 C3-INVARIANTS: native scan extended to emit full 256-value histograms for sections 1037 and 1045. No height threshold is approved before histogram review.
+- G2 remains pending authentic original-editor pairs. G4 and later gates remain pending. No production MAP→GM1 mapping is introduced.

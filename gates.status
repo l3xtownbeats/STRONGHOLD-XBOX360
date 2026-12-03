@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.29",
+  "updated_by": "REV.33",
   "gates": {
     "G1": {
       "status": "closed",
@@ -77,5 +77,29 @@
       "mount_evidence": null,
       "note": "F-2 GOD is not part of the current release. Closure requires real sample comparison, a built/mounted package, extracted inner-XEX cmp=0, and console evidence. Until then only F-1 XEX2 is supported."
     }
-  }
+  },
+  "parallel_lanes": {
+    "B10-C1-SCAN": {
+      "status": "CI_PENDING",
+      "source_revision": "4f54a802b622180aab99e2767d8f27b723429def",
+      "deliverable": "report/map-preview-statistics.csv",
+      "requires": "63 original MAPs; Sourcehold parser CRC/size/dimensions and image statistics"
+    },
+    "B11-C2-INTEGRATION": {
+      "status": "CI_PENDING",
+      "source_revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+      "deliverable": "report/sourcehold-gm1-reference-tests.txt",
+      "requires": "Pinned .NET 8 Core/test solution build and tests"
+    },
+    "B12-C3-INVARIANTS": {
+      "status": "CI_PENDING",
+      "deliverable": "HEIGHT_HISTOGRAM_V1 records for sections 1037 and 1045",
+      "requires": "Corpus histogram review; derive thresholds only from distributions"
+    }
+  },
+  "error_ledger": [
+    "decision_from_memory_when_primary_source_available",
+    "manual_arithmetic_instead_of_machine_verification",
+    "blocker_declared_before_exhausting_applicable_arsenal"
+  ]
 }
