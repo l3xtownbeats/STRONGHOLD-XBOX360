@@ -60,6 +60,19 @@ bool stronghold_terrain_build_indices(
         index_capacity < STRONGHOLD_TERRAIN_INDEX_COUNT)
         return false;
 
+    /*
+     * Preflight the complete diamond before touching the caller's index
+     * buffer. A malformed position therefore cannot leave a partial mesh
+     * that a later GPU upload might mistake for a complete one.
+     */
+    for (uint32_t tile = 0u;
+         tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
+        StrongholdMapTilePosition position;
+        if (!stronghold_map_tile_position(tile, &position) ||
+            position.tile_x >= 400u || position.tile_y >= 400u)
+            return false;
+    }
+
     size_t written = 0u;
     for (uint32_t tile = 0u;
          tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {

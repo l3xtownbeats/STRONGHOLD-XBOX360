@@ -99,7 +99,7 @@ uint8_t *stronghold_platform_read_file(
 }
 
 static bool utf16_ascii_name(
-    const uint16_t *source, size_t source_bytes,
+    const char *source, size_t source_bytes,
     char *destination, size_t destination_bytes)
 {
     if (source == NULL || destination == NULL ||
@@ -109,7 +109,10 @@ static bool utf16_ascii_name(
 
     const size_t units = source_bytes / 2u;
     for (size_t i = 0u; i < units; ++i) {
-        const uint16_t ch = source[i];
+        const size_t byte_offset = i * 2u;
+        const uint16_t low = (uint8_t)source[byte_offset];
+        const uint16_t high = (uint16_t)(uint8_t)source[byte_offset + 1u] << 8;
+        const uint16_t ch = (uint16_t)(low | high);
         if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\')
             return false;
         destination[i] = (char)ch;

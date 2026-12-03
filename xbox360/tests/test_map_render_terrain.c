@@ -52,6 +52,23 @@ int main(void)
         &layer, 16u, 8u, 0, 0, &full_map,
         commands, 1u, &command_count));
 
+    uint8_t *cell_seen = (uint8_t *)calloc(400u * 400u, sizeof(uint8_t));
+    assert(cell_seen != NULL);
+    size_t active_cells = 0u;
+    for (uint32_t tile = 0u;
+         tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
+        StrongholdMapTilePosition position;
+        assert(stronghold_map_tile_position(tile, &position));
+        assert(position.tile_x < 400u && position.tile_y < 400u);
+        const size_t cell = (size_t)position.tile_y * 400u + position.tile_x;
+        assert(cell < 400u * 400u);
+        assert(cell_seen[cell] == 0u);
+        cell_seen[cell] = 1u;
+        ++active_cells;
+    }
+    assert(active_cells == 80400u);
+    free(cell_seen);
+
     uint16_t *heights = (uint16_t *)calloc(
         STRONGHOLD_TERRAIN_VERTEX_COUNT, sizeof(uint16_t));
     StrongholdTerrainVertex *vertices =

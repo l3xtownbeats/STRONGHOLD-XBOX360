@@ -14,4 +14,8 @@ for required in ("NtCreateFile(", "NtQueryInformationFile(", "NtReadFile(", "NtQ
 assert "platform_file.c" in cmake
 assert "stronghold_platform_read_file(" in main
 assert "stronghold_platform_visit_maps(" in main
-print("PASS: runtime file access routes through xboxkrnl Nt* APIs")
+assert "static bool utf16_ascii_name(\n    const char *source" in platform
+assert "const uint16_t low = (uint8_t)source[byte_offset]" in platform
+assert "const uint16_t high = (uint16_t)(uint8_t)source[byte_offset + 1u] << 8" in platform
+assert "utf16_ascii_name(entry->file_name, name_bytes" in platform
+print("PASS: runtime file access uses Nt* APIs and byte-safe UTF-16LE directory decoding")
