@@ -23,3 +23,19 @@ The average payload span is 681.421875 bytes. The 16-byte image headers are alre
 Sourcehold's overview describes 1001 as a drawing cache, 1036 as terrain roughness/patch data, and 1037 as earth/sand/grass texture data in SHC. It also cautions that most semantics reflect Crusader and may differ in Stronghold 1. This is strong cross-reference evidence for the broad M1 working model, not a definitive Stronghold 1 semantic map.
 
 The T1 direct-index test rejects M2 (LE unique-in-range 2.422907%; BE 0.440529%). T6's OR-of-powers-of-two check is tautological for an 8-bit value and cannot establish bitfield semantics. T7 establishes spatial correlation, strongest for bit 1, but does not distinguish bit flags from a spatially coherent categorical texture. M3 remains unconfirmed. No per-bit meanings or GM1 mapping are assigned.
+
+
+## REV.74 — upstream source pin and license boundary (2026-12-04)
+
+The following upstream references are pinned in `SOURCE_LOCK.json` and are research inputs, not runtime dependencies:
+
+| Project | Pinned revision | License | Allowed use in this port |
+|---|---|---|---|
+| [Sourcehold](https://github.com/sourcehold/Sourcehold) | `779cc325103148eb85f1ae16790c196d50d5059e` | MIT | Stronghold (2001) logic and file-format reference. Reimplement required algorithms behind the native Xbox 360 interfaces; do not bring SDL2/OpenAL/FFmpeg desktop runtime dependencies into XEX. Preserve MIT notices if substantial code is copied. |
+| [sourcehold-maps](https://github.com/sourcehold/sourcehold-maps) | `4f54a802b622180aab99e2767d8f27b723429def` | GPL-3.0 | MAP container, preview, and coordinate research. Its Crusader-derived semantic labels remain hypotheses until checked against original Stronghold 1 evidence. Any code copied into this GPL-3.0 port must retain GPL obligations and notices. |
+| [Gm1KonverterCrossPlatform](https://github.com/PodeCaradox/Gm1KonverterCrossPlatform) | `8402c8ddd232739052ef1de059a031a7b59fdc90` | MIT | Independent GM1/TGX pixel oracle and format reference. Prefer executing the pinned Core project as an oracle; keep its desktop UI/runtime out of XEX. |
+| [OpenSHC](https://github.com/sourcehold/OpenSHC) | `40cbb1cb78a5d1631d2d971ae26f32fe813688e8` | GPL-3.0 | Comparative Crusader research for algorithms and behavior only. Its hooked DLL/runtime architecture is not copied into the native Stronghold 1 XEX. Verify each mechanic against Stronghold 1 before adopting it. |
+
+### Implementation decision
+
+Use Sourcehold as the primary game-logic reference because it targets Stronghold (2001), sourcehold-maps for MAP structure and coordinate cross-checks, the MIT GM1 Core as an executable differential oracle, and OpenSHC only as a secondary comparative source for mechanics absent from Sourcehold. No upstream code is represented as integrated merely because it is pinned. Each future ported subsystem must carry a source/commit/license note, a host fixture, and a native-interface boundary. Original Stronghold assets remain private bake inputs and are not replaced by Crusader or synthetic data.
