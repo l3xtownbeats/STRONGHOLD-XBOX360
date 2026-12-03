@@ -13,7 +13,6 @@ enum {
     TEX_SECTION_COUNT = 249,
     TEX_HEADER_BYTES = 1000,
     MAX_PREVIEW_CODEPOINTS = 42,
-    MAX_MLB_ENTRIES = 65535
 };
 
 static bool directory_exists(const char *path)
@@ -143,6 +142,8 @@ static bool read_utf16(
         uint32_t codepoint = first;
 
         if (first >= 0xD800u && first <= 0xDBFFu) {
+            if (!nul_terminated && consumed >= requested_units)
+                return false;
             const long second_position = ftell(file);
             uint16_t second = 0;
             if (second_position >= 0 &&
@@ -193,7 +194,6 @@ static bool parse_mlb(StrongholdAssetProbe *result)
     bool valid = file_size(file, &length) &&
                  length >= 2u &&
                  read_u16_le(file, &entries) &&
-                 entries <= MAX_MLB_ENTRIES &&
                  (uint64_t)entries <= length / 18u;
 
     if (valid)
