@@ -111,9 +111,10 @@ jobs:
           fi
 
       - name: Upload text-only cabinet analysis
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: stronghold-installshield-analysis
           path: report/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
