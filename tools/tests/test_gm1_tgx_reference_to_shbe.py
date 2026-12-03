@@ -68,6 +68,38 @@ with tempfile.TemporaryDirectory() as td:
     index=json.loads((output/"GM1_SHBE_BAKE_MANIFEST.json").read_text())
     assert index["source_records"] == 512 and index["placements"][0]["page"] == 0
 
+    # Force both horizontal and vertical atlas rollover: each 1500x600 group
+    # fits alone, but the second group cannot fit on the first 2048x1022 page.
+    rollover = root / "gm1-rollover"
+    rollover.mkdir()
+    large_raw = bytes([0xff, 0x7f]) * (1500 * 600)
+    large_sha = hashlib.sha256(large_raw).hexdigest()
+    (rollover / "source.txt").write_text(
+        "reference_repository=https://github.com/PodeCaradox/Gm1KonverterCrossPlatform\\n"
+        "reference_revision=8402c8ddd232739052ef1de059a031a7b59fdc90\\n"
+        "reference_license=MIT\\n"
+        f"source_sha256={gm1_sha}\\nsource_bytes={len(gm1_bytes)}\\n"
+        "type_tile_records=512\\nrendered_groups=2\\n", encoding="utf-8")
+    (rollover / "group_0000.argb1555").write_bytes(large_raw)
+    (rollover / "group_0001.argb1555").write_bytes(large_raw)
+    with (rollover / "manifest.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["group","first_image","part_count","width","height","tile_offset_y","raw_argb1555_bytes","sha256"])
+        writer.writerow([0,0,256,1500,600,0,len(large_raw),large_sha])
+        writer.writerow([1,256,256,1500,600,0,len(large_raw),large_sha])
+    rollover_output = root / "rollover-output"
+    rollover_command = [sys.executable,str(SCRIPT),"--kind","gm1",
+        "--source-root",str(private),"--manifest",str(manifest),
+        "--manifest-sha256",manifest_sha,"--source-asset",gm1_rel,
+        "--reference-output",str(rollover),"--output-dir",str(rollover_output)]
+    result = run(rollover_command)
+    assert result.returncode == 0, result.stdout + result.stderr
+    rollover_index = json.loads((rollover_output/"GM1_SHBE_BAKE_MANIFEST.json").read_text())
+    assert len(rollover_index["pages"]) == 2
+    assert [p["page"] for p in rollover_index["placements"]] == [0, 1]
+    assert (rollover_output/"tile_land8-atlas.shbe").is_file()
+    assert (rollover_output/"tile_land8-atlas-001.shbe").is_file()
+
     tgx_export = root / "tgx-export"
     tgx_export.mkdir()
     (tgx_export/"source.txt").write_text(
