@@ -39,6 +39,10 @@ c_raw = c_path.read_bytes()
 pixels = width * height
 if len(oracle_raw) != pixels * 2 or len(c_raw) != pixels * 4:
     raise SystemExit("decoded output byte count does not match TGX dimensions")
+if metadata.get("raw_argb1555_sha256") != hashlib.sha256(oracle_raw).hexdigest():
+    raise SystemExit("oracle raw-pixel SHA-256 does not match source manifest")
+if metadata.get("reference_repository") != "https://github.com/PodeCaradox/Gm1KonverterCrossPlatform" or metadata.get("reference_license") != "MIT":
+    raise SystemExit("unexpected reference provenance or license")
 
 mismatch_count = 0
 first_mismatches = []
