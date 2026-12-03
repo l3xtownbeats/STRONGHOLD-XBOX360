@@ -79,3 +79,16 @@ A candidate mapping is not accepted from one pair, a raw correlation, or a secti
 - Screenshots, map hashes, raw MAP pairs, reports, and a successful reproducible CI evidence run.
 
 The current Sourcehold/Crusader wiki notes are background clues only. They are not a substitute for Stronghold 1 ground truth. Until these criteria pass, G2 stays OPEN and no terrain lookup table may be used in production rendering.
+
+ 
+## Automated evidence-bundle integrity gate
+
+`tools/release/validate_g2_evidence.py` validates a submitted `g2-evidence.json` bundle before it can be considered for G2 review. It checks SHA-256 of both original MAP inputs, the presence of the screenshot and all three comparator reports, independent labels/operation metadata, minimum repeated training samples, at least two outcomes, and a held-out prediction record. It does not infer terrain semantics or automatically close G2; the held-out prediction must still be reviewed against the independently captured Stronghold 1 editor screenshot.
+
+Run:
+
+```sh
+python3 tools/release/validate_g2_evidence.py g2-evidence/
+```
+
+The validator intentionally fails closed. Synthetic fixtures in host CI test its integrity checks but are not G2 evidence and do not count toward gate closure.

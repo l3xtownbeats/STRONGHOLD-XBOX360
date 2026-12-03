@@ -155,6 +155,7 @@ jobs:
             ./build/test_map_directory
             ./build/test_map_tiles
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
+            python3 tools/tests/test_g2_evidence.py
             bash tools/tests/test_distribution_package.sh tools/release/package_distribution.sh
             python3 tools/tests/test_milestone_runner.py
             echo "PASS: host test suite"
