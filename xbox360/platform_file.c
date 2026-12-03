@@ -98,6 +98,99 @@ uint8_t *stronghold_platform_read_file(
     return bytes;
 }
 
+bool stronghold_platform_stream_open(
+    const char *path, uint64_t max_bytes, StrongholdPlatformStream *stream)
+{
+    if (stream == NULL || max_bytes == 0u)
+        return false;
+
+    *stream = (StrongholdPlatformStream){0};
+
+    HANDLE file = 0u;
+    NTSTATUS status = open_nt_path(
+        path, GENERIC_READ, FILE_NON_DIRECTORY_FILE, &file);
+    if (!NT_SUCCESS(status))
+        return false;
+
+    FILE_NETWORK_OPEN_INFORMATION information = {0};
+    IO_STATUS_BLOCK io_status = {0};
+    status = NtQueryInformationFile(
+        file, &io_status, &information, sizeof(information),
+        FILE_NETWORK_OPEN_INFORMATION_CLASS);
+
+    if (!NT_SUCCESS(status) || information.end_of_file > max_bytes) {
+        (void)NtClose(file);
+        return false;
+    }
+
+    stream->handle = file;
+    stream->size = information.end_of_file;
+    stream->position = 0u;
+    return true;
+}
+
+bool stronghold_platform_stream_read_at(
+    StrongholdPlatformStream *stream, uint64_t offset,
+    void *destination, size_t capacity, size_t *bytes_read)
+{
+    if (bytes_read == NULL)
+        return false;
+    *bytes_read = 0u;
+
+    if (stream == NULL || stream->handle == 0u ||
+        (destination == NULL && capacity != 0u) ||
+        offset > stream->size)
+        return false;
+    if (capacity == 0u || offset == stream->size)
+        return true;
+
+    const uint64_t remaining = stream->size - offset;
+    size_t request = capacity;
+    if ((uint64_t)request > remaining)
+        request = (size_t)remaining;
+    if (request > UINT32_MAX)
+        request = UINT32_MAX;
+
+    const uint64_t byte_offset = offset;
+    IO_STATUS_BLOCK io_status = {0};
+    const NTSTATUS status = NtReadFile(
+        (HANDLE)stream->handle, 0u, NULL, NULL, &io_status,
+        destination, (uint32_t)request, &byte_offset);
+
+    if (!NT_SUCCESS(status) || io_status.information > request)
+        return false;
+
+    *bytes_read = (size_t)io_status.information;
+    return *bytes_read != 0u || offset + (uint64_t)request == stream->size;
+}
+
+bool stronghold_platform_stream_read(
+    StrongholdPlatformStream *stream,
+    void *destination, size_t capacity, size_t *bytes_read)
+{
+    if (stream == NULL)
+        return false;
+
+    size_t received = 0u;
+    if (!stronghold_platform_stream_read_at(
+            stream, stream->position, destination, capacity, &received))
+        return false;
+
+    stream->position += (uint64_t)received;
+    if (bytes_read != NULL)
+        *bytes_read = received;
+    return true;
+}
+
+void stronghold_platform_stream_close(StrongholdPlatformStream *stream)
+{
+    if (stream == NULL)
+        return;
+    if (stream->handle != 0u)
+        (void)NtClose((HANDLE)stream->handle);
+    *stream = (StrongholdPlatformStream){0};
+}
+
 static bool utf16_ascii_name(
     const char *source, size_t source_bytes,
     char *destination, size_t destination_bytes)

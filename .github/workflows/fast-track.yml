@@ -200,6 +200,12 @@ jobs:
           ./build/test_map_render_terrain_analyzer
           echo "HOST_FANALYZER_MAP_TERRAIN_PASS"
 
+      - name: R101 — source-level NAND/flash gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
+
       - name: Install XSDK build dependencies
         run: |
           sudo apt-get update
@@ -370,6 +376,13 @@ jobs:
                   raise SystemExit(f"invalid XEX2 magic: {p}")
               print(f"{name}: {len(data)} bytes SHA256={hashlib.sha256(data).hexdigest()}")
           PY
+          python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md \
+            --xex build-xbox360/StrongholdXbox360.xex \
+            --xex build-xbox360/default.xex \
+            --xex build-xbox360/StrongholdK1.xex \
+            --xex build-xbox360/StrongholdK2.xex \
+            --xex build-xbox360/StrongholdK3.xex \
+            --xex build-xbox360/StrongholdK4.xex | tee build/logs/r101-xex.log
 
       - name: Upload XEX2 and concise logs
         if: always()

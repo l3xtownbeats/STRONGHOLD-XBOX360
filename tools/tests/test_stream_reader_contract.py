@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+header = Path("xbox360/platform_file.h").read_text(encoding="utf-8")
+source = Path("xbox360/platform_file.c").read_text(encoding="utf-8")
+assert "stronghold_platform_stream_open(" in header
+assert "stronghold_platform_stream_read_at(" in header
+assert "stronghold_platform_stream_read(" in header
+assert "stronghold_platform_stream_close(" in header
+assert "const uint64_t byte_offset = offset;" in source
+assert "destination, (uint32_t)request, &byte_offset" in source
+assert "stream->position += (uint64_t)received;" in source
+assert "NtClose((HANDLE)stream->handle)" in source
+print("PASS: streaming reader uses bounded NtReadFile with explicit offsets")

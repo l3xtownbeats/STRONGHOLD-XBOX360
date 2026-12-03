@@ -43,6 +43,10 @@ Hdd1:\\Games\\Stronghold360\\
 
 Supply legally owned game data files yourself. Proprietary game assets are not included in the release archive. F-1 XEX2 is the current delivery format. GOD (F-2) is explicitly unavailable until M-GOD is verified against a real sample and mounted on-console.
 
+## NAND / flash safety
+
+The port does not access NAND: neither reading nor writing. No XeKeys, flash-device path, KV dependency, or system-firmware dependency is part of the runtime contract. Persistent application data is restricted to `device:/storage`, USB, or HDD; `game:/` is read-only.
+
 ## Audit status
 
 See [PORTING_STATUS_XBOX360.md](PORTING_STATUS_XBOX360.md) for CI run IDs, format audits, open gates and explicit hardware-test status. See [EXTERNAL_REFERENCE_AUDIT.md](EXTERNAL_REFERENCE_AUDIT.md) for upstream format references and licensing/provenance notes.
