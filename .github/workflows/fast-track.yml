@@ -152,6 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/logs build/asset-probe-fixture
+          # Keep the declared sparse checkout identical to paths.yaml, including host reference tools.
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
