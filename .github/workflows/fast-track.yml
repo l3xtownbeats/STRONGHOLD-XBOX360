@@ -359,3 +359,122 @@ jobs:
             release/out/Stronghold360-DIAG-Aurora.zip
             release/out/SHA256SUMS.txt
             release/out/CHANGELOG.md
+
+  prep-release:
+    name: "PREP-RELEASE — metadata in parallel"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout metadata
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Prepare honest diagnostic changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+          {
+            echo "# Stronghold Xbox 360 [DIAG] — pre-${GITHUB_RUN_NUMBER}"
+            echo
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Workflow run: ${GITHUB_RUN_ID}"
+            echo "- Flavor: DIAG (diagnostic XEX scaffold; not a playable game)"
+            echo
+            echo "## Included"
+            echo "- XEX2 diagnostic build produced by the pinned XSDK toolchain."
+            echo "- Aurora-compatible folder layout with default.xex alias."
+            echo "- Build revision and SHA-256 manifest."
+            echo
+            echo "## Verified by this release pipeline"
+            echo "- Strict C17 host tests and XEX2 build: see GATE-A job."
+            echo "- One-MAP / GM1 spot-check: see GATE-B job."
+            echo
+            echo "## Not implemented or not verified"
+            echo "- Complete Stronghold gameplay, terrain renderer, buildings, units, menus and audio."
+            echo "- G2 section semantics and G3 full overlay pixel equivalence remain open."
+            echo "- Physical Freeboot console, Aurora launch, Xenia runtime, FPS and soak are not tested."
+            echo "- No proprietary game data is included. Supply legally owned files under data/."
+            echo
+            echo "## Source change"
+            git show --format='- %s' --no-patch HEAD
+            git diff --stat HEAD^ HEAD || true
+          } > release-meta/CHANGELOG.md
+          cat > release-meta/INSTALL.txt <<'EOF'
+          Stronghold Xbox 360 [DIAG] pre-release
+
+          Copy this folder to Hdd1:\Games\Stronghold360\ and add your legally
+          owned Stronghold data under data\ (stronghold.mlb, sh.tex, gm\,
+          gfx\, gfx8\, fx\, maps\, help\, binks\).
+
+          default.xex is an intentional byte-identical alias of
+          StrongholdXbox360.xex. This diagnostic scaffold is not a playable
+          Stronghold port. Console launch has not been verified.
+          EOF
+      - name: Upload release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold360-release-meta-${{ github.sha }}
+          path: release-meta/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-prerelease:
+    name: "PUBLISH — only after both gates and prep succeed"
+    runs-on: ubuntu-latest
+    needs: [build, spot-check, prep-release]
+    if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.prep-release.result == 'success' && github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Download XEX2 build
+        uses: actions/download-artifact@v4
+        with:
+          name: Stronghold360-build-${{ github.sha }}
+          path: build-artifacts
+      - name: Download prepared metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: Stronghold360-release-meta-${{ github.sha }}
+          path: release-meta
+      - name: Assemble Aurora and XEX packages
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p aurora/Stronghold360/data xex-only
+          xex="$(find build-artifacts -type f -name StrongholdXbox360.xex -print -quit)"
+          alias="$(find build-artifacts -type f -name default.xex -print -quit)"
+          test -s "$xex" && test -s "$alias"
+          cmp "$xex" "$alias"
+          install -m 0644 "$xex" aurora/Stronghold360/StrongholdXbox360.xex
+          install -m 0644 "$alias" aurora/Stronghold360/default.xex
+          cp release-meta/INSTALL.txt aurora/Stronghold360/INSTALL.txt
+          cp release-meta/CHANGELOG.md aurora/Stronghold360/CHANGELOG.md
+          cp README.md aurora/Stronghold360/README.md
+          cat > aurora/Stronghold360/data/ADD_LEGALLY_OWNED_GAME_DATA_HERE.txt <<'EOF'
+          Add your legally owned Stronghold data files and folders here:
+          stronghold.mlb, sh.tex, gm/, gfx/, gfx8/, fx/, maps/, help/, binks/.
+          Proprietary game data is not included.
+          EOF
+          cp "$xex" xex-only/StrongholdXbox360.xex
+          cp "$alias" xex-only/default.xex
+          version="pre-${GITHUB_RUN_NUMBER}"
+          (cd aurora && zip -qr "../Stronghold360-DIAG-Aurora-${version}.zip" Stronghold360)
+          (cd xex-only && zip -q "../Stronghold360-DIAG-XEX-${version}.zip" default.xex StrongholdXbox360.xex)
+          sha256sum Stronghold360-DIAG-*.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish downloadable pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="pre-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" \
+            "Stronghold360-DIAG-Aurora-${tag}.zip" \
+            "Stronghold360-DIAG-XEX-${tag}.zip" \
+            SHA256SUMS.txt release-meta/CHANGELOG.md \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Stronghold Xbox 360 [DIAG] ${tag}" \
+            --prerelease \
+            --notes-file release-meta/CHANGELOG.md
