@@ -78,6 +78,11 @@ python3 "$splitter" "$archive_source" "$output_dir"
 python3 "$verifier" "$output_dir" "$archive_name" --output "$output_dir/$archive_name"
 cmp "$archive_source" "$output_dir/$archive_name"
 
+# Materialize the separate Release assets before hashing the outer manifest.
+for name in StrongholdXbox360.xex default.xex CHANGELOG.md; do
+  install -m 0644 "$stage/$name" "$output_dir/$name"
+done
+
 {
   cat "$output_dir/SHA256SUMS.txt"
   (cd "$output_dir" && sha256sum StrongholdXbox360.xex default.xex CHANGELOG.md RELEASE_ARCHIVE.json)
