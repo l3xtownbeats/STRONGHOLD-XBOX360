@@ -154,13 +154,21 @@ static bool upload_rgba_image(
     if (pixels > SIZE_MAX / 4u || rgba_bytes != pixels * 4u)
         return false;
 
-    // The first Xenos renderer pass composites alpha over the dark background
-    // instead of requiring a complete blend-state adapter.
+    // Composite alpha over the same opaque colour used to clear the Xenos
+    // target. This keeps transparent TGX/GM1 pixels visually consistent
+    // without requiring a blend-state transition in the first renderer pass.
+    const uint32_t background_red = (CLEAR_ARGB >> 16) & 0xFFu;
+    const uint32_t background_green = (CLEAR_ARGB >> 8) & 0xFFu;
+    const uint32_t background_blue = CLEAR_ARGB & 0xFFu;
     for (size_t i = 0; i < rgba_bytes; i += 4) {
         const uint32_t alpha = rgba[i + 3];
-        rgba[i + 0] = (uint8_t)(((uint32_t)rgba[i + 0] * alpha + 127u) / 255u);
-        rgba[i + 1] = (uint8_t)(((uint32_t)rgba[i + 1] * alpha + 127u) / 255u);
-        rgba[i + 2] = (uint8_t)(((uint32_t)rgba[i + 2] * alpha + 127u) / 255u);
+        const uint32_t inverse_alpha = 255u - alpha;
+        rgba[i + 0] = (uint8_t)(((uint32_t)rgba[i + 0] * alpha +
+                                 background_red * inverse_alpha + 127u) / 255u);
+        rgba[i + 1] = (uint8_t)(((uint32_t)rgba[i + 1] * alpha +
+                                 background_green * inverse_alpha + 127u) / 255u);
+        rgba[i + 2] = (uint8_t)(((uint32_t)rgba[i + 2] * alpha +
+                                 background_blue * inverse_alpha + 127u) / 255u);
         rgba[i + 3] = 0xFFu;
     }
 
@@ -440,9 +448,9 @@ static bool load_tile_demo_canvas(StrongholdImage *image)
     }
 
     for (size_t i = 0; i < canvas_pixels; ++i) {
-        canvas[i * 4u + 0] = 24;
-        canvas[i * 4u + 1] = 32;
-        canvas[i * 4u + 2] = 48;
+        canvas[i * 4u + 0] = (uint8_t)((CLEAR_ARGB >> 16) & 0xFFu);
+        canvas[i * 4u + 1] = (uint8_t)((CLEAR_ARGB >> 8) & 0xFFu);
+        canvas[i * 4u + 2] = (uint8_t)(CLEAR_ARGB & 0xFFu);
         canvas[i * 4u + 3] = 255;
     }
 
