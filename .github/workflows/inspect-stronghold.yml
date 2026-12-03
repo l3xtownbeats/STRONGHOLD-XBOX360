@@ -1,0 +1,154 @@
+name: inspect-stronghold-archive
+
+on:
+  push:
+    branches:
+      - ai/stronghold-inspection
+    paths:
+      - .github/workflows/inspect-stronghold.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout archive parts
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 7zip file
+
+      - name: Verify all 30 volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          root = Path(".")
+          report = []
+          total = 0
+          for i in range(1, 31):
+              p = root / f"Stronghold.part{i:02d}.rar"
+              if not p.is_file():
+                  raise SystemExit(f"MISSING: {p.name}")
+              size = p.stat().st_size
+              expected = 5_188_422 if i == 30 else 24_117_248
+              if size != expected:
+                  raise SystemExit(f"SIZE MISMATCH: {p.name}: {size}, expected {expected}")
+              with p.open("rb") as f:
+                  sig = f.read(8)
+              if sig != bytes.fromhex("52 61 72 21 1a 07 01 00"):
+                  raise SystemExit(f"NOT RAR5 SIGNATURE: {p.name}: {sig.hex()}")
+              h = hashlib.sha256()
+              with p.open("rb") as f:
+                  for block in iter(lambda: f.read(4 * 1024 * 1024), b""):
+                      h.update(block)
+              report.append({"file": p.name, "bytes": size, "sha256": h.hexdigest(), "rar_signature": sig.hex()})
+              total += size
+          Path("volume-report.json").write_text(json.dumps({"volumes": report, "total_bytes": total}, indent=2))
+          print(f"PASS: all 30 RAR5 volumes present; total={total:,} bytes")
+          for item in report:
+              print(f'{item["file"]}: {item["bytes"]:,} bytes SHA256={item["sha256"]}')
+          PY
+
+      - name: List archive contents
+        shell: bash
+        run: |
+          set -o pipefail
+          7zz l -slt Stronghold.part01.rar > archive-listing.txt
+          grep -E '^(Path|Size|Packed Size|Modified|Attributes) =' archive-listing.txt | head -240 || true
+          echo "---- archive summary ----"
+          tail -35 archive-listing.txt
+
+      - name: Test every compressed block
+        shell: bash
+        run: |
+          set -o pipefail
+          7zz t -bb1 Stronghold.part01.rar 2>&1 | tee archive-test.txt
+
+      - name: Extract game files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir extracted
+          7zz x Stronghold.part01.rar -o"$PWD/extracted" -y -bd
+          echo "Extracted files: $(find extracted -type f | wc -l)"
+          echo "Extracted bytes: $(du -sb extracted | cut -f1)"
+
+      - name: Identify executables and project files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct, json
+          root = Path("extracted")
+          report = {"file_count": 0, "total_bytes": 0, "executables": [], "project_files": [], "top_level": []}
+          for p in root.rglob("*"):
+              if not p.is_file():
+                  continue
+              report["file_count"] += 1
+              try:
+                  report["total_bytes"] += p.stat().st_size
+              except OSError:
+                  pass
+              rel = str(p.relative_to(root))
+              low = p.name.lower()
+              if p.suffix.lower() in {".exe", ".dll", ".xex", ".so", ".sys", ".ocx"}:
+                  item = {"path": rel, "bytes": p.stat().st_size, "type": "unknown", "machine": None, "pe_offset": None}
+                  try:
+                      with p.open("rb") as f:
+                          head = f.read(4096)
+                      if head[:2] == b"MZ" and len(head) >= 0x40:
+                          off = struct.unpack_from("<I", head, 0x3c)[0]
+                          item["pe_offset"] = off
+                          if off + 6 <= len(head) and head[off:off+4] == b"PE\\0\\0":
+                              machine = struct.unpack_from("<H", head, off+4)[0]
+                              item["machine"] = hex(machine)
+                              item["type"] = {0x014c:"PE32 x86",0x8664:"PE32+ x86-64",0x01f0:"PowerPC",0x01f2:"PowerPC FP",0x01f1:"PowerPC BE",0xaa64:"ARM64"}.get(machine, "PE machine " + hex(machine))
+                              opt = struct.unpack_from("<H", head, off+24)[0] if off+26 <= len(head) else 0
+                              item["optional_header_magic"] = hex(opt)
+                      elif head[:4] == b"XEX2":
+                          item["type"] = "Xbox 360 XEX2"
+                      elif head[:4] == b"\\x7fELF":
+                          item["type"] = "ELF"
+                  except Exception as e:
+                      item["error"] = str(e)
+                  report["executables"].append(item)
+              if p.suffix.lower() in {".sln", ".vcxproj", ".vcproj", ".csproj", ".cmake", ".cpp", ".c", ".h", ".hpp", ".lua", ".py", ".sh", ".bat", ".cmd"} or low in {"cmakelists.txt","makefile","readme","readme.txt"}:
+                  report["project_files"].append(rel)
+              if p.parent == root:
+                  report["top_level"].append({"name":p.name,"bytes":p.stat().st_size})
+          Path("game-analysis.json").write_text(json.dumps(report, indent=2))
+          print(f'FILE COUNT={report["file_count"]}; TOTAL BYTES={report["total_bytes"]}')
+          print("EXECUTABLES:")
+          for x in report["executables"]:
+              print(json.dumps(x, ensure_ascii=False))
+          print("PROJECT/SOURCE FILES:")
+          for x in report["project_files"][:300]:
+              print(x)
+          print("TOP LEVEL:")
+          for x in report["top_level"][:200]:
+              print(f'{x["name"]} ({x["bytes"]} bytes)')
+          PY
+          echo "---- file(1) identification ----"
+          find extracted -type f \( -iname '*.exe' -o -iname '*.dll' -o -iname '*.xex' -o -iname '*.so' -o -iname '*.sys' \) -print0 | xargs -0 -r file | head -200 || true
+
+      - name: Upload text-only inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stronghold-inspection-report
+          path: |
+            volume-report.json
+            archive-listing.txt
+            archive-test.txt
+            game-analysis.json
+          if-no-files-found: error
+          retention-days: 7
