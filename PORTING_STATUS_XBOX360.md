@@ -308,3 +308,74 @@ Added `xbox360/tools/inspect_stronghold_maps.c`, a host utility that opens extra
 Extended `.github/workflows/inspect-cab.yml` so the existing InstallShield extraction job runs this utility over MAP files found in the extracted original game payload. The workflow uploads a text-only `map-validation.txt` report and does not redistribute the game's proprietary assets.
 
 The strict synthetic host-test workflow passed on code commit `07f05419ff431534fa251857d129d9d496d1fe4f` (run `47064325367`). The host-test run for the added audit utility is `47064418887`; the XEX build is `47064418860`; the extracted-original-MAP audit is `47064443593`. These three runs were still in progress at the time of this update. No compatibility claim against original MAP files is made until the audit report is reviewed.
+
+## Video mode roadmap — 1080p gate G5b (2026-12-03)
+
+**G5b is strictly downstream of the first successful real-terrain G5 result at 720p.**
+The existing 720p presentation path is the compatibility baseline and must not be
+modified or destabilized to implement 1080p before G5 passes. Until then, 720p
+remains the default output mode.
+
+### Fixed framebuffer and EDRAM constraints
+
+- 720p RGBA8 framebuffer: 3,686,400 bytes.
+- 1080p RGBA8 framebuffer: 8,294,400 bytes.
+- 10 MiB EDRAM: 10,485,760 bytes.
+- A full 1080p RGBA8 color target plus a 1080p depth target does not fit.
+  **1080p terrain rendering must not allocate or depend on a depth buffer.**
+- The terrain renderer uses painter's ordering; depth testing is not a requirement
+  for the terrain pass. This does not imply that later object/effects passes can
+  never require depth.
+
+### Two selectable presentation paths
+
+1. **720p render + 1080p output upscale (default until G5b passes).**
+   Render using the existing 1280x720 presentation path and upscale at output.
+   The implementation and quality must be measured on Xenon; the phrase
+   "zero cost" is not assumed until profiling confirms it.
+2. **Native 1080p slab rendering (G5b).**
+   Render horizontally in two 540-row slabs:
+   - one slab: 1920 x 540 x 4 = 4,147,200 bytes;
+   - two slabs cover the 1920 x 1080 frame;
+   - resolve/copy each slab with explicit source/destination bounds;
+   - validate the shared boundary for seams, missing rows, duplicated rows,
+     filtering discontinuities and stale pixels.
+   A single 960-row slab (7,372,800 bytes) is an alternative only if measured
+   EDRAM headroom and resolve behavior justify it. It is not the initial design.
+
+### CPU and frame-budget policy
+
+- Build static terrain geometry once when loading a map and reuse it across frames.
+- Avoid per-tile texture/material changes; preserve material batching.
+- Track CPU time by frame stage: map visibility, terrain command generation,
+  painter ordering, draw submission, resolve/upscale and presentation.
+- Target terrain-only 1080p at 60 FPS; 30 FPS is the minimum G5b acceptance floor.
+- Full-game target is selected only after G6/G7 profiling: 1080p/30 or 720p/60.
+- Report terrain-only and full-game FPS separately. Do not extrapolate one from
+  the other.
+
+### G5b acceptance checklist
+
+G5b can be marked PASS only with console evidence:
+- native 1080p path completes without GPU timeout;
+- two 540-row slabs produce a complete frame without a visible seam;
+- no missing/duplicated rows, stale slab contents or resolve artifacts;
+- painter ordering remains correct;
+- terrain-only frame rate is at least 30 FPS (60 FPS target);
+- upscale path 720p -> 1080p is selectable and visually checked;
+- menu mode switching does not corrupt the 720p fallback;
+- UART timing/frame metrics and console screenshots are attached to the run.
+
+### Sequencing and release status
+
+1. Close G2/G3 and build a reproducible MAP-to-GM1 mapping (G4).
+2. Render actual Stronghold 1 terrain at 720p and obtain the first console
+   screenshot (G5).
+3. Only after G5 passes, implement the 1080p output path, slab rendering and
+   seam tests (G5b).
+4. Profile G6/G7 before selecting the full-game resolution/FPS target.
+
+1080p/G5b is an optional post-G5 milestone and is **not a requirement for G10**.
+A fully accepted 720p release remains possible if all G10 criteria pass.
+Current status: 720p presentation code exists but has no confirmed console
+runtime result; G5 is not yet passed. Native 1080p/G5b is not implemented.
