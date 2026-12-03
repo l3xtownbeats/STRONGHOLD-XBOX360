@@ -30,20 +30,20 @@ with tempfile.TemporaryDirectory() as td:
  result=run(bad);assert result.returncode==1 and "traversal-free" in result.stderr
  bad=args.copy();bad[bad.index("--decode-report")+1]=str(root/"missing-report.json");bad[bad.index("--output")+1]=str(root/"out/no-report.shbe")
  result=run(bad);assert result.returncode==1
-# A syntactically valid but wrong JSON shape is rejected cleanly.
-with tempfile.TemporaryDirectory() as extra:
-    malformed_report = Path(extra) / "report.json"
-    malformed_report.write_text("[]")
-    malformed = args.copy()
-    malformed[malformed.index("--decode-report") + 1] = str(malformed_report)
-    malformed[malformed.index("--output") + 1] = str(Path(extra) / "bad-shape.shbe")
-    failed = run(malformed)
-    assert failed.returncode == 1 and "JSON object" in failed.stderr
-
-    wrong_dimensions = report.copy()
-    wrong_dimensions["width"] = 3
-    malformed_report.write_text(json.dumps(wrong_dimensions))
-    failed = run(malformed)
-    assert failed.returncode == 1 and "dimensions" in failed.stderr
-
+    # A syntactically valid but wrong JSON shape is rejected cleanly.
+    with tempfile.TemporaryDirectory() as extra:
+        malformed_report = Path(extra) / "report.json"
+        malformed_report.write_text("[]")
+        malformed = args.copy()
+        malformed[malformed.index("--decode-report") + 1] = str(malformed_report)
+        malformed[malformed.index("--output") + 1] = str(Path(extra) / "bad-shape.shbe")
+        failed = run(malformed)
+        assert failed.returncode == 1 and "JSON object" in failed.stderr
+    
+        wrong_dimensions = report.copy()
+        wrong_dimensions["width"] = 3
+        malformed_report.write_text(json.dumps(wrong_dimensions))
+        failed = run(malformed)
+        assert failed.returncode == 1 and "dimensions" in failed.stderr
+    
 print("PASS: SHBE bake binds original source, decoder report and manifest digests")
