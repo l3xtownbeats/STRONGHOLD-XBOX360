@@ -130,6 +130,7 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
+            paths.yaml
             xbox360
             tools/tests
             tools/bake
@@ -141,6 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/logs build/asset-probe-fixture
+          python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/asset_probe.c xbox360/tests/platform_file_host.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
