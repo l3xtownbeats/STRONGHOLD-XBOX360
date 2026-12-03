@@ -459,7 +459,10 @@ static bool load_tile_demo_canvas(StrongholdImage *image)
     for (uint32_t row = 0; row < TILE_DEMO_ROWS; ++row) {
         for (uint32_t column = 0; column < TILE_DEMO_COLUMNS; ++column) {
             random_state = random_state * 1664525u + 1013904223u;
-            const uint32_t tile_index = random_state % tileset.tile_count;
+            // Sourcehold's original random-map path selects land tile IDs 0..8.
+            const uint32_t land_tile_count =
+                tileset.tile_count < 9u ? tileset.tile_count : 9u;
+            const uint32_t tile_index = random_state % land_tile_count;
             const uint8_t *tile =
                 tileset.rgba + (size_t)tile_index * STRONGHOLD_GM1_TILE_RGBA_BYTES;
 
@@ -690,10 +693,10 @@ int main(void)
         assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
 
     xsdk_log_write(
-        "probe: display=%ux%u; startup image=%s; Back=exit",
+        "probe: display=%ux%u; active image=%s; Y=terrain demo; Back=exit",
         (unsigned)width,
         (unsigned)height,
-        image.loaded ? image.path : "(not found)");
+        active_image->loaded ? active_image->path : "(not found)");
 
     bool input_seen = false;
     bool y_was_down = false;
