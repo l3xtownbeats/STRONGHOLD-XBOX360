@@ -14,6 +14,7 @@ concurrency:
 
 env:
   XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
+  SDL_XENON_REV: adb87a744ae056f1849718770cf198fa6c4899f9
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 jobs:
@@ -247,6 +248,21 @@ jobs:
           grep -q 'tools/elf2xex.py' "$HOME/xsdk/cmake/xsdk.cmake"
           sha256sum "$HOME/xsdk/tools/elf2xex.py" | tee build/logs/elf2xex-tool.sha256
 
+      - name: Build pinned SDL-xenon for K4
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/SDL-xenon"
+          git -C "$HOME/SDL-xenon" remote add origin https://github.com/xenosworks/SDL-xenon.git
+          git -C "$HOME/SDL-xenon" fetch --depth 1 origin "$SDL_XENON_REV"
+          git -C "$HOME/SDL-xenon" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
+          cmake -S "$HOME/SDL-xenon" -B "$HOME/SDL-xenon/build-xsdk" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$HOME/SDL-xenon/build-xsdk" --parallel "$(nproc)"
+          test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
+
       - name: Build Stronghold XEX2
         shell: bash
         run: |
@@ -254,11 +270,13 @@ jobs:
           cmake -S xbox360 -B build-xbox360 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \
-            -DSTRONGHOLD_BUILD_K1=ON -DSTRONGHOLD_BUILD_K2=ON -DSTRONGHOLD_BUILD_K3=ON
+            -DSTRONGHOLD_BUILD_K1=ON -DSTRONGHOLD_BUILD_K2=ON -DSTRONGHOLD_BUILD_K3=ON \
+            -DSTRONGHOLD_BUILD_K4=ON -DSDL3_DIR="$HOME/SDL-xenon/build-xsdk"
           cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
           test -s build-xbox360/StrongholdK1.xex
           test -s build-xbox360/StrongholdK2.xex
           test -s build-xbox360/StrongholdK3.xex
+          test -s build-xbox360/StrongholdK4.xex
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdK1.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -277,6 +295,12 @@ jobs:
             --output build-xbox360/xex-inspection/StrongholdK3.imports-sections.json \
             | tee build/logs/k3-retail-check.log
           echo "K3_XEX2_BUILD_PASS: standalone MAP-preview-only XEX2 built and retail-import checked" | tee build/logs/k3-build.log
+          python3 tools/release/inspect_xex2.py \
+            build-xbox360/StrongholdK4.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360/xex-inspection/StrongholdK4.imports-sections.json \
+            | tee build/logs/k4-retail-check.log
+          echo "K4_XEX2_BUILD_PASS: SDL3/Xenos frame and four-pad controller XEX2 built and retail-import checked" | tee build/logs/k4-build.log
           cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
           echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
@@ -287,7 +311,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex"):
+          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -306,6 +330,7 @@ jobs:
             build-xbox360/StrongholdK1.xex
             build-xbox360/StrongholdK2.xex
             build-xbox360/StrongholdK3.xex
+            build-xbox360/StrongholdK4.xex
             build-xbox360/xex-inspection/
             build/logs/
           if-no-files-found: warn
