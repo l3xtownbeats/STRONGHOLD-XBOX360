@@ -83,22 +83,25 @@ static uint32_t read_u32_le(const uint8_t *bytes)
            ((uint32_t)bytes[3] << 24);
 }
 
-static uint32_t channel_from_stick(int16_t value)
+// Axial dead-zone plus a soft response curve. Values are returned in
+// thousandths so camera movement remains deterministic without libm.
+static int32_t shape_stick_axis(int16_t raw)
 {
-    return (uint32_t)((int32_t)value + 32768) >> 8;
-}
+    const int32_t dead_zone = 7849;
+    int32_t value = raw;
+    const int32_t sign = value < 0 ? -1 : 1;
+    if (value < 0)
+        value = -value;
+    if (value <= dead_zone)
+        return 0;
 
-static uint32_t controller_colour(const INPUT_GAMEPAD *pad)
-{
-    const uint32_t dim = 255u - (uint32_t)pad->left_trigger;
-    const uint32_t red = channel_from_stick(pad->thumb_lx);
-    const uint32_t green = channel_from_stick(pad->thumb_ry);
-    const uint32_t blue = (uint32_t)pad->right_trigger;
-
-    return 0xFF000000u |
-           ((red * dim / 255u) << 16) |
-           ((green * dim / 255u) << 8) |
-           (blue * dim / 255u);
+    const int32_t range = 32767 - dead_zone;
+    const int32_t scaled = ((value - dead_zone) * 1000) / range;
+    const int32_t squared = (scaled * scaled) / 1000;
+    const int32_t cubed = (squared * scaled) / 1000;
+    // 35% linear response keeps fine positioning usable; 65% cubic
+    // response suppresses accidental drift around the dead-zone edge.
+    return sign * ((35 * scaled + 65 * cubed) / 100);
 }
 
 static const char *asset_status(bool found, bool valid)
@@ -124,8 +127,8 @@ static void build_overlay(
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
-        "Y: TERRAIN  X: MAP PREVIEW\n"
-        "L STICK: PAN  RT: FAST PAN  BACK: AURORA",
+        "Y: TERRAIN  X: MAP PREVIEW  B: STARTUP ART\n"
+        "L STICK: PAN  LT: SLOW  RT: FAST  A: RECENTER  BACK: EXIT",
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
         asset_status(assets->mlb_found, assets->mlb_valid),
@@ -765,6 +768,8 @@ int main(void)
     bool input_seen = false;
     bool y_was_down = false;
     bool x_was_down = false;
+    bool a_was_down = false;
+    bool b_was_down = false;
     bool running = true;
     while (running) {
         uint32_t clear = CLEAR_ARGB;
@@ -777,10 +782,14 @@ int main(void)
 
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
+            const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+            const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
             const bool toggle_terrain = y_down && !y_was_down && tile_demo_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
+            const bool show_startup = b_down && !b_was_down && image.loaded;
+            const bool recenter_camera = a_down && !a_was_down && tile_demo_image.loaded;
 
-            if (toggle_terrain || toggle_map) {
+            if (toggle_terrain || toggle_map || show_startup) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
                 if (NT_SUCCESS(fence_status)) {
@@ -790,12 +799,15 @@ int main(void)
                             show_map_preview = false;
                         else if (!image.loaded && map_preview_image.loaded)
                             show_map_preview = true;
-                    } else {
+                    } else if (toggle_map) {
                         show_map_preview = !show_map_preview;
                         if (show_map_preview)
                             show_tile_demo = false;
                         else if (!image.loaded && tile_demo_image.loaded)
                             show_tile_demo = true;
+                    } else {
+                        show_tile_demo = false;
+                        show_map_preview = false;
                     }
 
                     active_image = show_tile_demo ? &tile_demo_image :
@@ -824,16 +836,26 @@ int main(void)
             }
             y_was_down = y_down;
             x_was_down = x_down;
+            a_was_down = a_down;
+            b_was_down = b_down;
+
+            const int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
+            const int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
+            if (recenter_camera) {
+                camera_x = max_x > 0 ? max_x / 2 : 0;
+                camera_y = max_y > 0 ? max_y / 2 : 0;
+            }
 
             if (show_tile_demo) {
-                const int32_t speed = input.gamepad.right_trigger > 0 ? 2 : 1;
-                if (input.gamepad.thumb_lx > 8000 || input.gamepad.thumb_lx < -8000)
-                    camera_x += ((int32_t)input.gamepad.thumb_lx / 4096) * speed;
-                if (input.gamepad.thumb_ly > 8000 || input.gamepad.thumb_ly < -8000)
-                    camera_y -= ((int32_t)input.gamepad.thumb_ly / 4096) * speed;
+                // Full tilt: 10 px/frame; RT triples speed, LT selects
+                // a slower 4 px/frame precision mode. Present is vsynced.
+                const int32_t speed = input.gamepad.right_trigger > 0 ? 30 :
+                    (input.gamepad.left_trigger > 0 ? 4 : 10);
+                const int32_t pan_x = shape_stick_axis(input.gamepad.thumb_lx);
+                const int32_t pan_y = shape_stick_axis(input.gamepad.thumb_ly);
+                camera_x += (pan_x * speed) / 1000;
+                camera_y -= (pan_y * speed) / 1000;
 
-                const int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
-                const int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
                 if (camera_x < 0)
                     camera_x = 0;
                 if (camera_y < 0)
@@ -843,8 +865,6 @@ int main(void)
                 if (camera_y > max_y)
                     camera_y = max_y;
             }
-
-            clear = controller_colour(&input.gamepad);
         }
 
         if (!running)
