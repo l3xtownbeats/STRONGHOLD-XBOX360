@@ -92,6 +92,9 @@ install -m 0644 "$stage/SHA256SUMS.txt" "$output_dir/SHA256SUMS.txt"
   echo "\`\`\`"
   echo
   echo "The attached \`CHANGELOG.md\` lists hashes of the payload binaries and README inside the archive. The Release description is the external hash anchor for the ZIP, changelog, and checksum manifest."
+  echo
+  manifest_sha="$(sha256sum "$output_dir/RELEASE_ASSET_SHA256.txt" | cut -d ' ' -f1)"
+  echo "SHA-256 of attached RELEASE_ASSET_SHA256.txt: $manifest_sha"
 } > "$output_dir/RELEASE_NOTES.md"
 
 echo "DISTRIBUTION_PACKAGE_PASS archive=$zip_path"
