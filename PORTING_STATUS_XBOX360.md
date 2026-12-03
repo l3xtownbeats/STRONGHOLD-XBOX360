@@ -211,3 +211,6 @@ The native diagnostic title now builds an optional, deterministic 40×40 isometr
 
 
 The terrain demo canvas has been extended to 2560×1024. Its textured quad now uses a vertex-shader UV rectangle so the 1280×720 viewport can pan across the enlarged isometric field without rewriting GPU vertex memory each frame. Left stick pans; RT doubles movement speed. The shader receives the crop rectangle as one vertex push-constant vector. This keeps camera motion GPU-side and avoids a per-frame CPU rebuild/upload of the map image.
+
+
+The X button now switches independently to the first decodable map preview while Y switches to the GM1 terrain demo. The startup TGX/GM1 artwork remains the default whenever it is available. This makes the compressed MAP preview test accessible even when normal startup artwork exists.
