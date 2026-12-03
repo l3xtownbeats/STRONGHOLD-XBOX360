@@ -27,6 +27,20 @@ int main(void)
     assert(c.x == 15 && c.y == 10);
     stronghold_camera_center(&c, 101, 81);
     assert(c.x == 50 && c.y == 40 && c.remainder_x == 0 && c.remainder_y == 0);
-    puts("PASS: tile [0,399], vertex [0,400], M3 fixed-point camera");
+
+    stronghold_camera_zoom_reset(&c);
+    for (int i = 0; i < 1000; ++i)
+        stronghold_camera_zoom_step(&c, 1, 128);
+    assert(c.zoom_q16 == STRONGHOLD_CAMERA_ZOOM_ONE_Q16 + 128);
+    stronghold_camera_zoom_step(&c, 1000, 256);
+    stronghold_camera_zoom_step(&c, -1000, 256);
+    assert(c.zoom_q16 == STRONGHOLD_CAMERA_ZOOM_ONE_Q16 + 128);
+    c.zoom_q16 = STRONGHOLD_CAMERA_ZOOM_MIN_Q16;
+    stronghold_camera_zoom_step(&c, -1000, 4096);
+    assert(c.zoom_q16 == STRONGHOLD_CAMERA_ZOOM_MIN_Q16 && c.zoom_remainder == 0);
+    c.zoom_q16 = STRONGHOLD_CAMERA_ZOOM_MAX_Q16;
+    stronghold_camera_zoom_step(&c, 1000, 4096);
+    assert(c.zoom_q16 == STRONGHOLD_CAMERA_ZOOM_MAX_Q16 && c.zoom_remainder == 0);
+    puts("PASS: tile [0,399], vertex [0,400], fixed-point camera and continuous zoom");
     return 0;
 }
