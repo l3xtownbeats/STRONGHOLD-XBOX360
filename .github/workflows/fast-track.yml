@@ -441,37 +441,30 @@ jobs:
           path: release-prep/normalized/
           if-no-files-found: error
           retention-days: 7
-      - name: Prepare release metadata
+      - name: Build legal XEX2 distribution and asset checksums
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-meta
-          short_sha="${GITHUB_SHA:0:7}"
-          tag="pre-${GITHUB_RUN_NUMBER}-${short_sha}"
-          {
-            echo "# Stronghold Xbox 360 — [DIAG] ${tag}"
-            echo
-            echo "- Commit: ${GITHUB_SHA}"
-            echo "- Flavor: [DIAG] diagnostic XEX2 probe; not a playable game."
-            echo "- Host tests and XEX2 build: successful GATE-A job required for publication."
-            echo "- MAP/GM1 spot-check: successful GATE-B job required for publication."
-            echo "- Physical Xbox 360 / Freeboot runtime: NOT TESTED."
-            echo "- G2 terrain section semantics: OPEN."
-            echo "- G3 single-part tile-object pixel equivalence: CLOSED; 512/512 records and 258240 pixels matched in evidence run 47121778578."
-            echo "- Game terrain, buildings, units, menus, audio: NOT IMPLEMENTED/NOT VERIFIED."
-            echo
-            echo "## Commit changes"
-            git log -1 --format='- %s (%h)' "${GITHUB_SHA}"
-            echo
-            echo "## Scope"
-            echo "This pre-release contains only the diagnostic XEX and deployment wrapper. It contains no proprietary game assets."
-          } > release-meta/CHANGELOG.md
-          printf 'tag=%s\ncommit=%s\nflavor=DIAG\n' "$tag" "$GITHUB_SHA" > release-meta/release-metadata.txt
-      - name: Upload prepared release metadata
+          bash tools/release/package_distribution.sh \
+            release-prep/normalized tools/release/README_INSTALL.md \
+            release-prep/distribution v1.0 "$GITHUB_SHA"
+          test -s release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+          test -s release-prep/distribution/RELEASE_NOTES.md
+          test -s release-prep/distribution/RELEASE_ASSET_SHA256.txt
+          unzip -t release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+          cat release-prep/distribution/RELEASE_NOTES.md
+      - name: Upload staged GitHub Release assets (not a public download)
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-release-meta-${{ github.sha }}
-          path: release-meta/
+          name: Stronghold360-distribution-${{ github.sha }}
+          path: |
+            release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+            release-prep/distribution/StrongholdXbox360.xex
+            release-prep/distribution/default.xex
+            release-prep/distribution/CHANGELOG.md
+            release-prep/distribution/SHA256SUMS.txt
+            release-prep/distribution/RELEASE_ASSET_SHA256.txt
+            release-prep/distribution/RELEASE_NOTES.md
           if-no-files-found: error
           retention-days: 7
 
@@ -493,6 +486,7 @@ jobs:
           sparse-checkout: |
             gates.status
             scripts/release-lock-milestones.sh
+            xbox360/title-id.cmake
           sparse-checkout-cone-mode: false
       - name: Validate gates.status and successful evidence runs
         id: ledger
@@ -501,6 +495,35 @@ jobs:
           script: |
             const fs = require('fs');
             const data = JSON.parse(fs.readFileSync('gates.status', 'utf8'));
+            const titleIdSource = fs.readFileSync('xbox360/title-id.cmake', 'utf8');
+            const titleIdMatches = [...titleIdSource.matchAll(/set\\s*\\(\\s*STRONGHOLD_TITLE_ID\\s+(0x[0-9a-fA-F]+|[0-9]+)/g)];
+            if (titleIdMatches.length !== 1) {
+              core.setFailed('TitleID SSOT must contain exactly one STRONGHOLD_TITLE_ID definition');
+              return;
+            }
+            const god = data.milestones?.['M-GOD'];
+            if (!god || !['pending','open','closed'].includes(god.status)) {
+              core.setFailed('gates.status: M-GOD milestone missing or invalid');
+              return;
+            }
+            if (god.status === 'closed') {
+              if (!Number.isInteger(god.run_id) || god.run_id <= 0 ||
+                  !god.sample_sha256 || !god.package_sha256 ||
+                  god.xex_cmp !== 0 || !god.mount_evidence) {
+                core.setFailed('M-GOD: closure requires run, real sample/package hashes, cmp=0 and console mount evidence');
+                return;
+              }
+              const godRun = await github.rest.actions.getWorkflowRun({
+                owner: context.repo.owner, repo: context.repo.repo, run_id: god.run_id
+              });
+              if (godRun.data.status !== 'completed' || godRun.data.conclusion !== 'success') {
+                core.setFailed(`M-GOD: evidence run ${god.run_id} is not completed/success`);
+                return;
+              }
+            } else if (god.run_id !== null && god.run_id !== undefined) {
+              core.setFailed('M-GOD: non-closed status must not carry a closure run_id');
+              return;
+            }
             const required = ['G1','G2','G3','G4','G5','G5b','G6','G7','G8','G9','G10'];
             if (!data.gates) core.setFailed('gates.status: missing gates object');
             for (const gate of required) {
@@ -545,7 +568,7 @@ jobs:
           echo "milestones_passed=true" >> "$GITHUB_OUTPUT"
 
   publish-pre-release:
-    name: "PUBLISH — only after both gates pass"
+    name: "PUBLISH pre-N — disabled by R14 final-download policy"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock]
     if: ${{ false }} # Final-download policy: no public diagnostic/pre-N packages; publish only the fully gated v1.0 release.
@@ -614,70 +637,43 @@ jobs:
             release/out/CHANGELOG.md
 
   publish-final-release:
-    name: "PUBLISH v1.0 — only after G1-G9 and milestone contour"
+    name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock]
     if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' }}
     permissions:
       contents: write
     steps:
-      - name: Checkout release packager
-        uses: actions/checkout@v4
-      - name: Download normalized XEX pair
+      - name: Download staged distribution made by PREP-RELEASE
         uses: actions/download-artifact@v4
         with:
-          name: Stronghold360-normalized-${{ github.sha }}
-          path: release/Stronghold360
-      - name: Download release metadata
-        uses: actions/download-artifact@v4
-        with:
-          name: Stronghold360-release-meta-${{ github.sha }}
-          path: release/meta
-      - name: Assemble v1.0 Aurora package and full SHA-256 manifest
+          name: Stronghold360-distribution-${{ github.sha }}
+          path: release-assets
+      - name: Verify the exact staged Release assets
         shell: bash
         run: |
           set -euo pipefail
-          test -s release/Stronghold360/StrongholdXbox360.xex
-          test -s release/Stronghold360/default.xex
-          cmp release/Stronghold360/StrongholdXbox360.xex release/Stronghold360/default.xex
-          cat > release/Stronghold360/README_AURORA.txt <<'EOF'
-          Stronghold Xbox 360 — v1.0 deployment
-          Copy this folder to Hdd1:\\Games\\Stronghold360\\ and launch default.xex from Aurora.
-          Supply your own legally obtained Stronghold game data under data\\.
-          No proprietary game assets are included.
-          Runtime acceptance evidence is recorded in the release CHANGELOG.
-          EOF
-          mkdir -p release/out
-          PACKAGE_INPUT="release/Stronghold360"
-          PACKAGE_OUTPUT="release/out/Stronghold360-v1.0-Aurora.zip"
-          bash tools/release/package_aurora.sh "$PACKAGE_INPUT" "$PACKAGE_OUTPUT"
-          {
-            echo "# Stronghold Xbox 360 v1.0"
-            echo
-            echo "- Flavor: [PLAYABLE] — G1-G9 ledger and full milestone contour passed."
-            echo "- Commit: ${GITHUB_SHA}"
-            echo "- Physical console acceptance: see linked G9 evidence in gates.status."
-          } > release/out/CHANGELOG.md
-          (
-            cd release/out
-            sha256sum Stronghold360-v1.0-Aurora.zip > SHA256SUMS.txt
-            sha256sum ../Stronghold360/StrongholdXbox360.xex >> SHA256SUMS.txt
-            sha256sum ../Stronghold360/default.xex >> SHA256SUMS.txt
-            sha256sum CHANGELOG.md >> SHA256SUMS.txt
-          )
-      - name: Publish immutable v1.0
+          for file in Stronghold360-XEX2-FreeBoot.zip StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+            test -s "release-assets/$file"
+          done
+          cmp release-assets/StrongholdXbox360.xex release-assets/default.xex
+          (cd release-assets && sha256sum -c RELEASE_ASSET_SHA256.txt)
+          archive_hash="$(sha256sum release-assets/Stronghold360-XEX2-FreeBoot.zip | cut -d ' ' -f1)"
+          grep -Fq "$archive_hash" release-assets/RELEASE_ASSET_SHA256.txt
+      - name: Publish immutable v1.0 through GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0
-          name: "Stronghold Xbox 360 v1.0"
+          name: "Stronghold Xbox 360 v1.0 — XEX2 FreeBoot"
           prerelease: false
           make_latest: true
           generate_release_notes: false
-          body_path: release/out/CHANGELOG.md
+          body_path: release-assets/RELEASE_NOTES.md
           files: |
-            release/Stronghold360/StrongholdXbox360.xex
-            release/Stronghold360/default.xex
-            release/out/Stronghold360-v1.0-Aurora.zip
-            release/out/SHA256SUMS.txt
-            release/out/CHANGELOG.md
+            release-assets/Stronghold360-XEX2-FreeBoot.zip
+            release-assets/StrongholdXbox360.xex
+            release-assets/default.xex
+            release-assets/CHANGELOG.md
+            release-assets/SHA256SUMS.txt
+            release-assets/RELEASE_ASSET_SHA256.txt
 
