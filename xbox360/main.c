@@ -488,6 +488,7 @@ static uint32_t camera_view_extent(
     return extent > image_extent ? image_extent : (uint32_t)extent;
 }
 
+#if !defined(STRONGHOLD_K2_DEMO_ONLY)
 static bool load_first_map_preview_profiled(StrongholdImage *image)
 {
     const uint64_t start_us = gpu_time_us();
@@ -497,6 +498,7 @@ static bool load_first_map_preview_profiled(StrongholdImage *image)
                    (unsigned long long)elapsed_us, (unsigned)loaded);
     return loaded;
 }
+#endif
 
 
 enum {
