@@ -901,6 +901,8 @@ static int audit_map_tile_geometry(void)
     }
 
     uint32_t odd_coordinate_count = 0u;
+    uint32_t diagonal_plus_edges = 0u;
+    uint32_t diagonal_minus_edges = 0u;
     uint32_t diagonal_edges = 0u;
     for (uint32_t y = 0; y < SIDE; ++y) {
         for (uint32_t x = 0; x < SIDE; ++x) {
@@ -922,29 +924,33 @@ static int audit_map_tile_geometry(void)
                 continue;
             if (y + 1u < SIDE &&
                 occupied[(size_t)(y + 1u) * SIDE + x + 1u] != 0u)
-                ++diagonal_edges;
+                ++diagonal_plus_edges;
             if (y > 0u &&
                 occupied[(size_t)(y - 1u) * SIDE + x + 1u] != 0u)
-                ++diagonal_edges;
+                ++diagonal_minus_edges;
         }
     }
     free(occupied);
+    diagonal_edges = diagonal_plus_edges + diagonal_minus_edges;
 
     const uint64_t rect_400x201 = rectangular_orthogonal_edges(400u, 201u);
     const uint64_t rect_402x200 = rectangular_orthogonal_edges(402u, 200u);
     const uint64_t rect_600x134 = rectangular_orthogonal_edges(600u, 134u);
     printf("MAP_GEOMETRY_AUDIT_V1,tiles=%u,rows=%u,screen_lattice=%ux%u,"
-           "occupied_odd_parity=%u,diagonal_edges=%u,"
-           "rect_400x201_edges=%llu,rect_402x200_edges=%llu,"
+           "occupied_odd_parity=%u,diagonal_plus_edges=%u,diagonal_minus_edges=%u,"
+           "diagonal_edges=%u,rect_400x201_edges=%llu,rect_402x200_edges=%llu,"
            "rect_600x134_edges=%llu\n",
            (unsigned)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT,
            (unsigned)ROW_COUNT, (unsigned)SIDE, (unsigned)SIDE,
-           (unsigned)odd_coordinate_count, (unsigned)diagonal_edges,
-           (unsigned long long)rect_400x201,
+           (unsigned)odd_coordinate_count,
+           (unsigned)diagonal_plus_edges, (unsigned)diagonal_minus_edges,
+           (unsigned)diagonal_edges, (unsigned long long)rect_400x201,
            (unsigned long long)rect_402x200,
            (unsigned long long)rect_600x134);
     return odd_cells == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT &&
            odd_coordinate_count == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT &&
+           diagonal_plus_edges == 80000u &&
+           diagonal_minus_edges == 80000u &&
            diagonal_edges == 160000u &&
            rect_400x201 == 160199u &&
            rect_402x200 == 160198u &&
