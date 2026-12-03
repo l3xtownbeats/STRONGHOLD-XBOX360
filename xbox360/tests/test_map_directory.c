@@ -60,6 +60,125 @@ static size_t write_directory(
     return data_offset + section_size;
 }
 
+typedef struct {
+    uint8_t bytes[256];
+    size_t bit_count;
+} BlastFixture;
+
+static bool blast_fixture_bits(BlastFixture *fixture, uint32_t value, unsigned count)
+{
+    if (count > 24u || fixture->bit_count + count > sizeof(fixture->bytes) * 8u)
+        return false;
+    for (unsigned i = 0; i < count; ++i) {
+        if ((value >> i) & 1u)
+            fixture->bytes[fixture->bit_count >> 3] |=
+                (uint8_t)(1u << (fixture->bit_count & 7u));
+        ++fixture->bit_count;
+    }
+    return true;
+}
+
+static uint32_t fixture_crc32(const uint8_t *data, size_t size)
+{
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (unsigned bit = 0; bit < 8u; ++bit) {
+            const uint32_t mask = (uint32_t)-(int32_t)(crc & 1u);
+            crc = (crc >> 1) ^ (0xEDB88320u & mask);
+        }
+    }
+    return ~crc;
+}
+
+static size_t write_compressed_section_directory(
+    uint8_t *file,
+    const uint8_t *stored_section,
+    uint32_t stored_size,
+    uint32_t uncompressed_size)
+{
+    const uint32_t slots = 100u;
+    const uint32_t dir_size = (uint32_t)directory_size_for_slots(slots);
+    const size_t data_offset = dir_size;
+    write_u32_le(file, dir_size);
+    write_u32_le(file + 4u, stored_size);
+    write_u32_le(file + 8u, 1u);
+
+    size_t cursor = 12u;
+    for (size_t i = 0; i < 5u; ++i, cursor += 4u)
+        write_u32_le(file + cursor, i == 0u ? 100u : 0u);
+
+    const size_t uncompressed_array = cursor;
+    const size_t stored_array = uncompressed_array + slots * 4u;
+    const size_t id_array = stored_array + slots * 4u;
+    const size_t compression_array = id_array + slots * 4u;
+    const size_t offset_array = compression_array + slots * 4u;
+    const size_t trailing = offset_array + slots * 4u;
+
+    write_u32_le(file + uncompressed_array, uncompressed_size);
+    write_u32_le(file + stored_array, stored_size);
+    write_u32_le(file + id_array, TEST_SECTION_ID);
+    write_u32_le(file + compression_array, 1u);
+    write_u32_le(file + offset_array, 0u);
+    write_u32_le(file + trailing, 0u);
+    memcpy(file + data_offset, stored_section, stored_size);
+    return data_offset + stored_size;
+}
+
+static void test_compressed_section_decode(void)
+{
+    static const uint8_t expected[] = { 0xA1u, 0xB2u, 0xC3u, 0xD4u };
+    BlastFixture compressed = { 0 };
+    bool ok = blast_fixture_bits(&compressed, 0u, 8u); /* uncoded literals */
+    ok = ok && blast_fixture_bits(&compressed, 4u, 8u); /* 4 KiB dictionary */
+    for (size_t i = 0; ok && i < sizeof(expected); ++i) {
+        ok = blast_fixture_bits(&compressed, 0u, 1u);
+        ok = ok && blast_fixture_bits(&compressed, expected[i], 8u);
+    }
+    ok = ok && blast_fixture_bits(&compressed, 1u, 1u);
+    ok = ok && blast_fixture_bits(&compressed, 0u, 7u);
+    ok = ok && blast_fixture_bits(&compressed, 255u, 8u);
+    assert(ok);
+
+    const uint32_t compressed_size = (uint32_t)((compressed.bit_count + 7u) / 8u);
+    const uint32_t stored_size = 12u + compressed_size;
+    uint8_t stored[12u + sizeof(compressed.bytes)] = { 0 };
+    write_u32_le(stored, (uint32_t)sizeof(expected));
+    write_u32_le(stored + 4u, compressed_size);
+    write_u32_le(stored + 8u, fixture_crc32(expected, sizeof(expected)));
+    memcpy(stored + 12u, compressed.bytes, compressed_size);
+
+    const size_t total = directory_size_for_slots(100u) + stored_size;
+    uint8_t *file = (uint8_t *)calloc(total, 1u);
+    assert(file != NULL);
+    (void)write_compressed_section_directory(file, stored, stored_size, sizeof(expected));
+
+    StrongholdMapDirectory directory;
+    assert(stronghold_map_directory_parse(file, total, 0u, &directory));
+
+    uint8_t output[sizeof(expected)] = { 0 };
+    size_t output_size = 0u;
+    bool crc_matches = false;
+    assert(stronghold_map_directory_decode_section(
+        file, total, 0u, &directory, TEST_SECTION_ID,
+        output, sizeof(output), &output_size, &crc_matches));
+    assert(output_size == sizeof(expected));
+    assert(crc_matches);
+    assert(memcmp(output, expected, sizeof(expected)) == 0);
+
+    /* A corrupt inner CRC must not be accepted as a decoded section. */
+    file[directory_size_for_slots(100u) + 8u] ^= 0x80u;
+    output_size = 123u;
+    crc_matches = true;
+    assert(!stronghold_map_directory_decode_section(
+        file, total, 0u, &directory, TEST_SECTION_ID,
+        output, sizeof(output), &output_size, &crc_matches));
+    assert(output_size == 0u);
+    assert(!crc_matches);
+
+    free(file);
+}
+
 static void test_directory_variants(void)
 {
     const uint8_t payload[TEST_DATA_BYTES] = { 0x11u, 0x22u, 0x33u, 0x44u };
@@ -187,6 +306,7 @@ static void test_container_walk(void)
 int main(void)
 {
     test_directory_variants();
+    test_compressed_section_decode();
     test_rejects_bad_ranges_and_duplicates();
     test_container_walk();
     puts("PASS: MAP directory, bounds, section extraction and container fixtures");
