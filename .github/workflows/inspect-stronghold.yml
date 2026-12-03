@@ -23,7 +23,7 @@ jobs:
       - name: Install archive tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y 7zip file
+          sudo apt-get install -y p7zip-full file
 
       - name: Verify all 30 volumes
         shell: bash
@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          7zz l -slt Stronghold.part01.rar > archive-listing.txt
+          7z l -slt Stronghold.part01.rar > archive-listing.txt
           grep -E '^(Path|Size|Packed Size|Modified|Attributes) =' archive-listing.txt | head -240 || true
           echo "---- archive summary ----"
           tail -35 archive-listing.txt
@@ -72,14 +72,14 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          7zz t -bb1 Stronghold.part01.rar 2>&1 | tee archive-test.txt
+          7z t -bb1 Stronghold.part01.rar 2>&1 | tee archive-test.txt
 
       - name: Extract game files
         shell: bash
         run: |
           set -euo pipefail
           mkdir extracted
-          7zz x Stronghold.part01.rar -o"$PWD/extracted" -y -bd
+          7z x Stronghold.part01.rar -o"$PWD/extracted" -y -bd
           echo "Extracted files: $(find extracted -type f | wc -l)"
           echo "Extracted bytes: $(du -sb extracted | cut -f1)"
 
