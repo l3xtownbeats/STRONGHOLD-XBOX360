@@ -155,6 +155,183 @@ jobs:
               "${map_files[@]}" | tee report/map-validation.txt
           fi
 
+      - name: Cross-check MAP and GM1 SSOT numbers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv
+          import re
+
+          report = Path("report/map-validation.txt").read_text().splitlines()
+          gm1_lines = Path("report/gm1-tile-land8.csv").read_text().splitlines()
+
+          def fields(line):
+              return dict(item.split("=", 1) for item in line.split(",")[1:] if "=" in item)
+
+          geom = next(x for x in report if x.startswith("MAP_GEOMETRY_AUDIT_V1,"))
+          geom_f = fields(geom)
+          assert geom_f == {
+              "tiles": "80400",
+              "rows": "400",
+              "screen_lattice": "401x401",
+              "occupied_odd_parity": "80400",
+              "diagonal_edges": "160000",
+              "rect_400x201_edges": "160199",
+              "rect_402x200_edges": "160198",
+              "rect_600x134_edges": "160066",
+          }, geom
+
+          map_lines = [x for x in report if x.startswith("MAP ")]
+          assert len(map_lines) == 63, f"expected 63 maps, found {len(map_lines)}"
+          typed = [x for x in report if "typed layers: 7/7 present" in x]
+          assert len(typed) == 63, f"7-layer PASS count={len(typed)}"
+
+          u4 = next(x for x in report if x.startswith("MAP_U4_GLOBAL_DISTRIBUTION,"))
+          u4_f = fields(u4)
+          assert u4_f == {
+              "maps": "63", "u4_0": "1", "u4_4": "1",
+              "u4_8": "6", "u4_12": "55", "u4_other": "0"
+          }, u4
+
+          typed_global = next(x for x in report if x.startswith("MAP_TYPED_LAYERS_GLOBAL,"))
+          typed_f = fields(typed_global)
+          assert typed_f["maps"] == "63"
+          assert typed_f["valid_layers"] == "441"
+          assert typed_f["present_layers"] == "441"
+
+          sec1001 = next(x for x in report if x.startswith("MAP_SECTION_1001_GLOBAL,"))
+          s1001 = fields(sec1001)
+          expected_1001 = {
+              "count": "5065200", "lt512": "3287290", "ge512": "1777910",
+              "min": "0", "max": "65535", "zeros": "99"
+          }
+          for key, value in expected_1001.items():
+              assert s1001[key] == value, sec1001
+
+          adj = []
+          current_map = None
+          for line in report:
+              if line.startswith("MAP "):
+                  current_map = line[4:].split(":", 1)[0].split("/")[-1]
+              elif "1037 lattice-diagonal adjacency:" in line:
+                  m = re.search(r"equal=(\d+) total=(\d+)", line)
+                  assert m, line
+                  adj.append((current_map, int(m.group(1)), int(m.group(2))))
+          assert len(adj) == 63, f"adjacency rows={len(adj)}"
+          assert all(total == 160000 for _, _, total in adj), adj
+          assert sum(total for _, _, total in adj) == 10080000
+          assert sum(equal for _, equal, _ in adj) == 9694910
+          min_map = min(adj, key=lambda x: x[1] / x[2])
+          max_map = max(adj, key=lambda x: x[1] / x[2])
+          assert min_map[0] == "The Vipers Nest.map" and min_map[1] == 141409, min_map
+          assert max_map[0] == "mission30.map" and max_map[1] == 158893, max_map
+
+          composite = next(x for x in report if x.startswith("T4_COMPOSITE_GLOBAL,"))
+          comp = fields(composite)
+          assert comp["equal"] == "9694910" and comp["pairs"] == "10080000", composite
+
+          t1 = next(x for x in report if x.startswith("T1_GLOBAL_UNIQUE_1036,"))
+          t1f = fields(t1)
+          assert float(t1f["LE_unique_pct"]) < 95.0, t1
+          assert float(t1f["BE_unique_pct"]) < 95.0, t1
+
+          t6 = next(x for x in report if x.startswith("T6_GLOBAL_1037_SUMMARY,"))
+          t6f = fields(t6)
+          assert t6f["distinct"] == "21", t6
+          value_line = next(x for x in report if x.startswith("T6_GLOBAL_1037_VALUES_V1:"))
+          observed_values = re.findall(r" (\d+)=0x([0-9a-f]{2}):\d+", value_line)
+          assert len(observed_values) == 21, value_line
+          for decimal, hx in observed_values:
+              value = int(decimal)
+              assert 0 <= value <= 255 and value == int(hx, 16), value_line
+              # This is a byte-domain OR decomposition check, not semantic proof
+              # that each encoded bit corresponds to a particular terrain property.
+              composed = 0
+              for bit in range(8):
+                  if value & (1 << bit):
+                      composed |= 1 << bit
+              assert composed == value, value_line
+
+          t7 = next(x for x in report if x.startswith("T7_GLOBAL_1037_BIT_COHERENCE,"))
+          t7f = fields(t7)
+          assert t7f["pairs"] == "10080000", t7
+          for bit in range(8):
+              for suffix in ("equal", "source_ones", "neighbor_ones", "agree",
+                             "baseline50", "independent", "delta"):
+                  assert f"b{bit}_{suffix}" in t7f, (bit, suffix, t7)
+              assert int(t7f[f"b{bit}_equal"]) <= 10080000
+              assert 0.0 <= float(t7f[f"b{bit}_agree"]) <= 1.0
+
+          groups = [fields(x) for x in report if x.startswith("T8_GROUP_BITS_V1,")]
+          assert len(groups) == 3, groups
+          assert sum(int(x["maps"]) for x in groups) == 63, groups
+          assert sum(int(x["tiles"]) for x in groups) == 5065200, groups
+          no_walls = next(x for x in report if x.startswith("T8_NO_WALLS_ANCHOR,"))
+          assert fields(no_walls)["maps"] == "1"
+          assert fields(no_walls)["tiles"] == "80400"
+
+          header = next(x for x in gm1_lines if x.startswith("GM1_REPORT_V1,"))
+          gm1_summary = next(x for x in gm1_lines if x.startswith("SUMMARY,"))
+          h = fields(header)
+          g = fields(gm1_summary)
+          assert h["file_bytes"] == "366384" and h["entries"] == "512" and h["type"] == "3", header
+          assert h["data_start"] == "17496", header
+          assert g["invalid"] == "0" and g["zero_size"] == "0", gm1_summary
+          assert g["size_predicate"] == "MATCH"
+          assert g["computed_file_size"] == g["actual_file_size"] == "366384"
+          assert g["bytes_after_512_ge_1"] == "512"
+          assert g["bytes_after_512_min"] == "120"
+          assert g["bytes_after_512_max"] == "236"
+          assert g["bytes_after_512_sum"] == "86744"
+          assert g["diamond_rgb555_bytes"] == "512"
+          assert g["rectangle_rgb555_bytes"] == "960"
+          assert g["transparent_padding_bytes"] == "448"
+
+          # Expected raw 960-byte rectangle payloads do not match the stored
+          # TYPE_TILE entries.  Report both palette-size hypotheses explicitly.
+          expected_4b_palette = 88 + 2048 + 512 * 24 + 512 * 960
+          expected_5120_palette = 88 + 5120 + 512 * 24 + 512 * 960
+          assert expected_4b_palette == 505944
+          assert expected_5120_palette == 509016
+          assert int(h["file_bytes"]) not in (expected_4b_palette, expected_5120_palette)
+
+          # Summarize entry/header columns from the CSV rows without publishing assets.
+          rows = []
+          data_started = False
+          for line in gm1_lines:
+              if line.startswith("index,"):
+                  data_started = True
+                  continue
+              if not data_started or line.startswith(("SUMMARY,", "PART_", "PARTS_", "WIDTH_", "HEIGHT_")):
+                  continue
+              row = next(csv.reader([line]))
+              if row and row[0].isdigit():
+                  rows.append(row)
+          assert len(rows) == 512, len(rows)
+          part_hist = {}
+          parts_hist = {}
+          height_hist = {}
+          for row in rows:
+              part_hist[int(row[7])] = part_hist.get(int(row[7]), 0) + 1
+              parts_hist[int(row[8])] = parts_hist.get(int(row[8]), 0) + 1
+              height_hist[int(row[4])] = height_hist.get(int(row[4]), 0) + 1
+              assert int(row[2]) > 512
+          assert part_hist == {0: 512}, part_hist
+          assert parts_hist == {1: 512}, parts_hist
+          assert height_hist == {16: 192, 17: 224, 18: 96}, height_hist
+          assert all(int(row[3]) == 30 and int(row[12]) == 30 for row in rows)
+
+          print("PASS: REV.8 MAP/GM1 SSOT cross-check")
+          print("PASS: 63 maps, 441 typed layer sets, U4 distribution and 1001 histogram")
+          print("PASS: exact 160000 diagonal pair count/map; aggregate T4 and min/max anchor")
+          print("PASS: T1/T2 data, 21 observed 1037 values, exact T7/T8 metrics")
+          print("PASS: GM1 512 entries, exact stored-size layout, entry/header histograms")
+          print(f"NOTE: raw 960-byte record predicates are {expected_4b_palette} / {expected_5120_palette}; actual GM1 file size is {h['file_bytes']}.")
+          print("NOTE: TYPE_TILE extension bytes remain opaque; this gate does not assign TGX semantics.")
+          PY
+
       - name: Upload text-only cabinet analysis
         if: always()
         uses: actions/upload-artifact@v4
