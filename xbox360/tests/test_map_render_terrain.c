@@ -49,9 +49,19 @@ int main(void)
         &layer, 16u, 8u, 0, 0, &empty,
         commands, STRONGHOLD_MAP_SERIALIZED_TILE_COUNT, &command_count));
     assert(command_count == 0u);
+    commands[0].center_x = 0x12345678;
+    commands[0].center_y = 0x23456789;
+    commands[0].serialized_index = 0x34567890u;
+    commands[0].tile_id = 0x45678901u;
+    const StrongholdMapDrawCommand untouched = commands[0];
     assert(!stronghold_map_build_draw_list(
         &layer, 16u, 8u, 0, 0, &full_map,
         commands, 1u, &command_count));
+    assert(command_count == 0u);
+    assert(commands[0].center_x == untouched.center_x);
+    assert(commands[0].center_y == untouched.center_y);
+    assert(commands[0].serialized_index == untouched.serialized_index);
+    assert(commands[0].tile_id == untouched.tile_id);
 
     uint8_t *cell_seen = (uint8_t *)calloc(400u * 400u, sizeof(uint8_t));
     assert(cell_seen != NULL);
