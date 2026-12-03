@@ -372,6 +372,7 @@ static bool is_map_filename(const char *name)
            tolower((unsigned char)name[length - 1]) == 'p';
 }
 
+#ifndef STRONGHOLD_K3_MAP_ONLY
 static void inspect_map_tile_layer(
     const uint8_t *file_data,
     size_t file_size,
@@ -438,6 +439,8 @@ static void inspect_map_tile_layer(
     }
     free(decoded);
 }
+
+#endif /* !STRONGHOLD_K3_MAP_ONLY */
 
 static bool load_map_preview(const char *path, StrongholdImage *image)
 {
