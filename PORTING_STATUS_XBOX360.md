@@ -299,3 +299,12 @@ Code commits: `d5aa9a7096e1b9290935411dbaf7f203f0a8ee71` and follow-up correctio
 
 
 Follow-up: section 1001 is now also decoded as a 16-bit tile stream. This width comes from Sourcehold's explicit `Section1001._TYPE_ = "H"` declaration; it is no longer treated as an unknown-width section. The current XEX layer list is 1001/1002/1003/1004/1005/1006/1008. Latest code commit: `07f05419ff431534fa251857d129d9d496d1fe4f`. Host-test run `47064325367` and XEX build run `47064325423` were queued/in progress at this status update.
+
+
+## Original MAP-file audit harness — 2026-12-03
+
+Added `xbox360/tools/inspect_stronghold_maps.c`, a host utility that opens extracted original `.map` files, validates the complete container/directory, decompresses typed layers 1001/1002/1003/1004/1005/1006/1008 within an 8 MiB cap, and checks their 80,400-entry element widths. It reports absent sections separately from decode failures and size mismatches.
+
+Extended `.github/workflows/inspect-cab.yml` so the existing InstallShield extraction job runs this utility over MAP files found in the extracted original game payload. The workflow uploads a text-only `map-validation.txt` report and does not redistribute the game's proprietary assets.
+
+The strict synthetic host-test workflow passed on code commit `07f05419ff431534fa251857d129d9d496d1fe4f` (run `47064325367`). The host-test run for the added audit utility is `47064418887`; the XEX build is `47064418860`; the extracted-original-MAP audit is `47064443593`. These three runs were still in progress at the time of this update. No compatibility claim against original MAP files is made until the audit report is reviewed.
