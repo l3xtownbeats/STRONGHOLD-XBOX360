@@ -13,11 +13,52 @@ internal static class Program
     private const string ReferenceRepository = "https://github.com/PodeCaradox/Gm1KonverterCrossPlatform";
     private const string ReferenceLicense = "MIT";
 
+
+    private static int ExportTgx(string inputPath, string outputDirectory)
+    {
+        try
+        {
+            byte[] source = File.ReadAllBytes(inputPath);
+            string sourceSha = Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
+            TgxFile tgx = TgxFile.Read(source);
+            Argb1555Image image = TgxCodec.Decode(
+                tgx.Data, checked((int)tgx.Width), checked((int)tgx.Height));
+            byte[] raw = new byte[checked(image.Pixels.Length * 2)];
+            for (int i = 0; i < image.Pixels.Length; i++)
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(i * 2), image.Pixels[i]);
+
+            Directory.CreateDirectory(outputDirectory);
+            File.WriteAllBytes(Path.Combine(outputDirectory, "image.argb1555"), raw);
+            File.WriteAllText(Path.Combine(outputDirectory, "source.txt"),
+                "reference_repository=" + ReferenceRepository + Environment.NewLine +
+                "reference_revision=" + ReferenceRevision + Environment.NewLine +
+                "reference_license=" + ReferenceLicense + Environment.NewLine +
+                "source_sha256=" + sourceSha + Environment.NewLine +
+                "source_bytes=" + source.Length.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                "width=" + tgx.Width.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                "height=" + tgx.Height.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
+                "raw_argb1555_sha256=" + Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant() + Environment.NewLine,
+                new UTF8Encoding(false));
+
+            Console.WriteLine("TGX_REFERENCE_EXPORT_PASS width=" + tgx.Width +
+                " height=" + tgx.Height + " source_sha256=" + sourceSha);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+
     private static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--tgx")
+            return ExportTgx(args[1], args[2]);
+
         if (args.Length != 2)
         {
-            Console.Error.WriteLine("usage: Gm1ReferenceExport <input.gm1> <output-directory>");
+            Console.Error.WriteLine("usage: Gm1ReferenceExport <input.gm1> <output-directory> OR --tgx <input.tgx> <output-directory>");
             return 2;
         }
 
