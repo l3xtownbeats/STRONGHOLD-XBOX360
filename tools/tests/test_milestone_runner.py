@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import shutil
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
@@ -92,6 +93,10 @@ class MilestoneRunnerTests(unittest.TestCase):
         self.assertTrue(any("escapes repository root" in error for error in errors))
     def _make_distribution(self):
         repo_root = Path(__file__).resolve().parents[2]
+        validator_dir = self.root / "tools" / "release"
+        validator_dir.mkdir(parents=True)
+        for helper in ("split_release.py", "verify_split_release.py", "verify_release_assets.py"):
+            shutil.copy2(repo_root / "tools" / "release" / helper, validator_dir / helper)
         source = self.root / "source-xex"
         out = self.root / "release-assets"
         source.mkdir()
