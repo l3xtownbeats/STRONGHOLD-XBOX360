@@ -191,7 +191,8 @@ static bool print_u8_layer_stats(
             ++zeros;
         if (value < 16u)
             ++low_counts[value];
-        if (section_id == 1037u)\n            ++global_1037_value_counts[value];
+        if (section_id == 1037u)
+            ++global_1037_value_counts[value];
 
         bit_or |= value;
         bit_and &= value;
