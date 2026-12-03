@@ -31,6 +31,19 @@ static uint64_t global_t7_source_ones[8];
 static uint64_t global_t7_neighbor_ones[8];
 static MapTypeBitStats global_t8_groups[MAP_TYPE_GROUP_COUNT];
 static MapTypeBitStats global_t8_no_walls;
+static uint32_t global_u4_counts[4];
+static uint32_t global_u4_other;
+static uint32_t global_maps_inspected;
+static uint32_t global_typed_layers_valid;
+static uint32_t global_typed_layers_present;
+static uint64_t global_1001_total;
+static uint64_t global_1001_lt512;
+static uint64_t global_1001_ge512;
+static uint64_t global_1001_zeros;
+static uint32_t global_1001_min = UINT16_MAX;
+static uint32_t global_1001_max;
+static uint32_t global_1001_unique;
+static uint8_t global_1001_seen[8192];
 
 static void record_t8_map(const char *path, const uint32_t bit_ones[8]);
 
@@ -923,6 +936,31 @@ static void record_t8_map(const char *path, const uint32_t bit_ones[8])
 
 static void print_global_terrain_summaries(void)
 {
+    printf("MAP_U4_GLOBAL_DISTRIBUTION,maps=%u,u4_0=%u,u4_4=%u,"
+           "u4_8=%u,u4_12=%u,u4_other=%u\n",
+           (unsigned)global_maps_inspected,
+           (unsigned)global_u4_counts[0], (unsigned)global_u4_counts[1],
+           (unsigned)global_u4_counts[2], (unsigned)global_u4_counts[3],
+           (unsigned)global_u4_other);
+    printf("MAP_TYPED_LAYERS_GLOBAL,maps=%u,valid_layers=%u,"
+           "present_layers=%u,expected_per_map=7\n",
+           (unsigned)global_maps_inspected,
+           (unsigned)global_typed_layers_valid,
+           (unsigned)global_typed_layers_present);
+    printf("MAP_SECTION_1001_GLOBAL,count=%llu,lt512=%llu,ge512=%llu,"
+           "lt512_pct=%.6f,ge512_pct=%.6f,min=%u,max=%u,zeros=%llu,unique=%u\n",
+           (unsigned long long)global_1001_total,
+           (unsigned long long)global_1001_lt512,
+           (unsigned long long)global_1001_ge512,
+           global_1001_total == 0u ? 0.0 :
+               100.0 * (double)global_1001_lt512 /
+                   (double)global_1001_total,
+           global_1001_total == 0u ? 0.0 :
+               100.0 * (double)global_1001_ge512 /
+                   (double)global_1001_total,
+           (unsigned)global_1001_min, (unsigned)global_1001_max,
+           (unsigned long long)global_1001_zeros,
+           (unsigned)global_1001_unique);
     printf("T1_GLOBAL_UNIQUE_1036,"
            "LE_unique=%u,LE_unique_lt512=%u,LE_unique_pct=%.6f,"
            "BE_unique=%u,BE_unique_lt512=%u,BE_unique_pct=%.6f\n",
@@ -1034,6 +1072,19 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
         { 1005u, 1u }, { 1006u, 1u }, { 1008u, 2u }
     };
 
+    ++global_maps_inspected;
+    const uint32_t u4_size = container.u_block_sizes[3];
+    if (u4_size == 0u)
+        ++global_u4_counts[0];
+    else if (u4_size == 4u)
+        ++global_u4_counts[1];
+    else if (u4_size == 8u)
+        ++global_u4_counts[2];
+    else if (u4_size == 12u)
+        ++global_u4_counts[3];
+    else
+        ++global_u4_other;
+
     unsigned valid_layers = 0u;
     unsigned present_layers = 0u;
     printf("MAP %s: %zu bytes, %u sections, %u slots U4=%u reserved=%08x\n",
@@ -1134,12 +1185,29 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
                     minimum = value;
                 if (value > maximum)
                     maximum = value;
-                if (value == 0u)
+                if (value == 0u) {
                     ++zeros;
-                if (value < tileset->tile_count)
+                    ++global_1001_zeros;
+                }
+                if (value < tileset->tile_count) {
                     ++in_range;
-                else
+                    ++global_1001_lt512;
+                } else {
                     ++out_of_range;
+                    ++global_1001_ge512;
+                }
+                ++global_1001_total;
+                if (value < global_1001_min)
+                    global_1001_min = value;
+                if (value > global_1001_max)
+                    global_1001_max = value;
+                const uint32_t global_bucket = value >> 3;
+                const uint8_t global_mask =
+                    (uint8_t)(1u << (value & 7u));
+                if ((global_1001_seen[global_bucket] & global_mask) == 0u) {
+                    global_1001_seen[global_bucket] |= global_mask;
+                    ++global_1001_unique;
+                }
                 if (value < 16u)
                     ++low_counts[value];
 
@@ -1183,6 +1251,8 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
     }
 
     printf("  typed layers: %u/%u present\n", valid_layers, present_layers);
+    global_typed_layers_valid += valid_layers;
+    global_typed_layers_present += present_layers;
     free(file_data);
     return 0;
 }
