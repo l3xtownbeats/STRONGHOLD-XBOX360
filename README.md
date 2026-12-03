@@ -43,6 +43,36 @@ Hdd1:\\Games\\Stronghold360\\
 
 Copy MAP files from a legally owned Stronghold installation into `data/maps`. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. Every bake input must exist in the private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. No original game assets or installer archives are stored in the public repository or release archive. R93 remains pending until the original private asset repository, immutable commit and manifest digest are verified. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
 
+## Offline GM1/TGX bake
+
+The host exporter is pinned to the MIT reference
+`PodeCaradox/Gm1KonverterCrossPlatform` commit
+`8402c8ddd232739052ef1de059a031a7b59fdc90`. It only processes an original,
+legally acquired asset already present in the private source and its SHA-256 manifest.
+
+GM1:
+
+```sh
+dotnet run --configuration Release -p:NuGetAudit=false \
+  --project tools/gm1-reference/Gm1ReferenceExport.csproj \
+  -p:ReferenceCorePath=/path/to/Gm1KonverterCrossPlatform.Core -- \
+  "$PRIVATE_ASSET_ROOT/data/gm/tile_land8.gm1" build/gm1-reference
+
+python3 tools/bake/gm1_tgx_reference_to_shbe.py \
+  --kind gm1 --source-root "$PRIVATE_ASSET_ROOT" \
+  --manifest "$PRIVATE_ASSET_ROOT/SHA256SUMS.txt" \
+  --manifest-sha256 "$EXPECTED_MANIFEST_SHA256" \
+  --source-asset data/gm/tile_land8.gm1 \
+  --reference-output build/gm1-reference \
+  --output-dir deployment/data/bake
+```
+
+TGX uses the same exporter with `-- --tgx INPUT.tgx OUTPUT_DIR` and the converter
+with `--kind tgx --source-asset data/gfx/logo1.tgx --reference-output OUTPUT_DIR
+--output-dir deployment/data/bake --output-name logo1.shbe`. The converter verifies
+the private manifest, original asset hash, reference revision, rendered group hashes
+and each SHBE output. No installer extraction is performed by the bake tool.
+
 ## NAND / flash safety
 
 The port does not access NAND: neither reading nor writing. порт не обращается к NAND: ни чтение, ни запись. No XeKeys, flash-device path, KV dependency, or system-firmware dependency is part of the runtime contract. Persistent application data is restricted to `device:/storage`, USB, or HDD; `game:/` is read-only.
