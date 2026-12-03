@@ -239,7 +239,9 @@ jobs:
           assert any(x.startswith("  typed layers: 7/7 present") for x in mp), mp[-20:]
           assert any("section 1036 u16 distribution:" in x for x in mp)
           assert any("section 1037 u8 distribution:" in x for x in mp)
-          assert any("section 1001 / GM1 range: tiles=80400" in x for x in mp)
+          assert any(x.startswith("  section 1001: PASS 80400 entries,") and "unpacked=160800 width=2" in x for x in mp)
+          assert any(x.startswith("  candidate section 1036: PASS 80400 entries,") and "unpacked=160800 width=2" in x for x in mp)
+          assert any(x.startswith("  candidate section 1037: PASS 80400 entries,") and "unpacked=80400 width=1" in x for x in mp)
           assert any(x.startswith("MAP_GEOMETRY_AUDIT_V1,tiles=80400,") for x in mp)
           print("PASS: single original MAP (7 typed layers; 1036/1037 sizes; 80,400 tile geometry)")
           print("PASS: original GM1 (512 TYPE_TILE records; exact 366,384-byte layout; 512/512 overlay RLE decode)")
