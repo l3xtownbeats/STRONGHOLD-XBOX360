@@ -48,3 +48,40 @@ void stronghold_camera_center(StrongholdCamera *camera, int32_t max_x, int32_t m
     camera->remainder_x = 0;
     camera->remainder_y = 0;
 }
+
+void stronghold_camera_zoom_step(
+    StrongholdCamera *camera, int32_t axis, int32_t speed_q16_per_frame)
+{
+    if (camera == 0 || speed_q16_per_frame <= 0)
+        return;
+    if (camera->zoom_q16 == 0)
+        camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_ONE_Q16;
+    if (axis < -1000)
+        axis = -1000;
+    else if (axis > 1000)
+        axis = 1000;
+
+    const int64_t scaled =
+        (int64_t)axis * (int64_t)speed_q16_per_frame + camera->zoom_remainder;
+    const int64_t delta = scaled / 1000;
+    camera->zoom_remainder = (int32_t)(scaled % 1000);
+    const int64_t next = (int64_t)camera->zoom_q16 + delta;
+
+    if (next < STRONGHOLD_CAMERA_ZOOM_MIN_Q16) {
+        camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_MIN_Q16;
+        camera->zoom_remainder = 0;
+    } else if (next > STRONGHOLD_CAMERA_ZOOM_MAX_Q16) {
+        camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_MAX_Q16;
+        camera->zoom_remainder = 0;
+    } else {
+        camera->zoom_q16 = (int32_t)next;
+    }
+}
+
+void stronghold_camera_zoom_reset(StrongholdCamera *camera)
+{
+    if (camera == 0)
+        return;
+    camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_ONE_Q16;
+    camera->zoom_remainder = 0;
+}
