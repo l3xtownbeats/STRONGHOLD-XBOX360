@@ -388,11 +388,14 @@ bool stronghold_map_container_parse(
     if (u4_size == 0u) {
         container->u_block_sizes[3] = 0u;
         cursor += 4u;
-    } else {
-        if (!skip_sized_block(file_data, file_size, &cursor, 12u,
+    } else if (u4_size == 4u || u4_size == 12u) {
+        /* Retail mission maps use both compact 4-byte and full 12-byte U4. */
+        if (!skip_sized_block(file_data, file_size, &cursor, u4_size,
                               &container->u_block_sizes[3]) ||
             !range_fits(file_size, cursor, 4u))
             return false;
+    } else {
+        return false;
     }
 
     size_t directory_offset = cursor;
