@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: stronghold-fast-track-${{ github.ref }}
@@ -255,3 +255,107 @@ jobs:
           path: report/
           if-no-files-found: warn
           retention-days: 7
+
+  release-prep:
+    name: "PREP-RELEASE — metadata and honest changelog"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout commit history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Prepare release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+          short_sha="${GITHUB_SHA:0:7}"
+          tag="pre-${GITHUB_RUN_NUMBER}-${short_sha}"
+          {
+            echo "# Stronghold Xbox 360 — [DIAG] ${tag}"
+            echo
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Flavor: [DIAG] diagnostic XEX2 probe; not a playable game."
+            echo "- Host tests and XEX2 build: pending GATE-A."
+            echo "- MAP/GM1 spot-check: pending GATE-B."
+            echo "- Physical Xbox 360 / Freeboot runtime: NOT TESTED."
+            echo "- G2 terrain section semantics: OPEN."
+            echo "- G3 overlay pixel equivalence: OPEN; base-diamond comparison is separate."
+            echo "- Game terrain, buildings, units, menus, audio: NOT IMPLEMENTED/NOT VERIFIED."
+            echo
+            echo "## Commit changes"
+            git log -1 --format='- %s (%h)' "${GITHUB_SHA}"
+            echo
+            echo "## Scope"
+            echo "This pre-release contains only the diagnostic XEX and deployment wrapper. It contains no proprietary game assets."
+          } > release-meta/CHANGELOG.md
+          printf 'tag=%s\ncommit=%s\nflavor=DIAG\n' "$tag" "$GITHUB_SHA" > release-meta/release-metadata.txt
+      - name: Upload prepared release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold360-release-meta-${{ github.sha }}
+          path: release-meta/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-pre-release:
+    name: "PUBLISH — only after both gates pass"
+    runs-on: ubuntu-latest
+    needs: [build, spot-check, release-prep]
+    if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' }}
+    permissions:
+      contents: write
+    steps:
+      - name: Download XEX2 build
+        uses: actions/download-artifact@v4
+        with:
+          name: Stronghold360-build-${{ github.sha }}
+          path: release/Stronghold360
+      - name: Download release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: Stronghold360-release-meta-${{ github.sha }}
+          path: release/meta
+      - name: Assemble Aurora deployment ZIP and SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/Stronghold360/StrongholdXbox360.xex
+          test -s release/Stronghold360/default.xex
+          cmp release/Stronghold360/StrongholdXbox360.xex release/Stronghold360/default.xex
+          cat > release/Stronghold360/README_AURORA.txt <<'EOF'
+          Stronghold Xbox 360 — diagnostic XEX deployment
+          
+          Copy this folder to Hdd1:\\Games\\Stronghold360\\ and launch default.xex from Aurora.
+          This package contains a diagnostic probe, not the complete Stronghold game.
+          Supply your own legally obtained game data under the data\\ directory:
+          stronghold.mlb, sh.tex, gm\\, gfx\\, gfx8\\, fx\\, maps\\, help\\, binks\\.
+          No proprietary game assets are included.
+          Physical Freeboot console launch has not been verified by CI.
+          EOF
+          mkdir -p release/out
+          (cd release && zip -qr out/Stronghold360-DIAG-Aurora.zip Stronghold360)
+          cp release/meta/CHANGELOG.md release/out/CHANGELOG.md
+          (
+            cd release/out
+            sha256sum Stronghold360-DIAG-Aurora.zip > SHA256SUMS.txt
+            sha256sum ../Stronghold360/StrongholdXbox360.xex >> SHA256SUMS.txt
+            sha256sum ../Stronghold360/default.xex >> SHA256SUMS.txt
+          )
+          cat release/meta/release-metadata.txt
+          cat release/out/SHA256SUMS.txt
+      - name: Publish pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pre-${{ github.run_number }}-${{ github.sha }}
+          name: "Stronghold Xbox 360 [DIAG] pre-${{ github.run_number }}"
+          prerelease: true
+          generate_release_notes: false
+          body_path: release/out/CHANGELOG.md
+          files: |
+            release/Stronghold360/StrongholdXbox360.xex
+            release/Stronghold360/default.xex
+            release/out/Stronghold360-DIAG-Aurora.zip
+            release/out/SHA256SUMS.txt
+            release/out/CHANGELOG.md
