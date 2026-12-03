@@ -84,6 +84,7 @@ static int inspect_map(const char *path)
     StrongholdMapContainer container = { 0 };
     if (!stronghold_map_container_parse(file_data, file_size, &container)) {
         fprintf(stderr, "FAIL container: %s (%zu bytes)\n", path, file_size);
+        dump_container_header(file_data, file_size);
         free(file_data);
         return 1;
     }
