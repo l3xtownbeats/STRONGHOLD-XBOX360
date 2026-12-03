@@ -21,6 +21,10 @@ bool stronghold_terrain_build_vertices(
         vertical_scale == 0u)
         return false;
 
+    /*
+     * Validate the complete field before writing. A bad height near the end
+     * of a MAP must not leave a partially updated GPU vertex buffer.
+     */
     for (uint32_t vertex_y = 0u;
          vertex_y < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++vertex_y) {
         for (uint32_t vertex_x = 0u;
@@ -38,6 +42,22 @@ bool stronghold_terrain_build_vertices(
                 (uint64_t)heights[index] * (uint64_t)vertical_scale;
             if (z > INT32_MAX)
                 return false;
+        }
+    }
+
+    for (uint32_t vertex_y = 0u;
+         vertex_y < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++vertex_y) {
+        for (uint32_t vertex_x = 0u;
+             vertex_x < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++vertex_x) {
+            const size_t index =
+                (size_t)vertex_y * STRONGHOLD_TERRAIN_VERTEX_SIDE + vertex_x;
+            StrongholdMapPixel point;
+            (void)stronghold_map_project_vertex(
+                (uint16_t)vertex_x, (uint16_t)vertex_y,
+                half_tile_width, half_tile_height,
+                origin_x, origin_y, &point);
+            const uint64_t z =
+                (uint64_t)heights[index] * (uint64_t)vertical_scale;
             vertices[index].x = point.x;
             vertices[index].y = point.y;
             vertices[index].z = (int32_t)z;

@@ -110,6 +110,27 @@ int main(void)
         16u, 8u, 4u, 640, 40,
         vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT));
 
+    /* Invalid late height must fail without modifying any output vertex. */
+    const StrongholdTerrainVertex first_before = vertices[0];
+    const StrongholdTerrainVertex last_before =
+        vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u];
+    heights[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u] = UINT16_MAX;
+    assert(!stronghold_terrain_build_vertices(
+        heights, STRONGHOLD_TERRAIN_VERTEX_COUNT,
+        16u, 8u, UINT16_MAX, 640, 40,
+        vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT));
+    assert(vertices[0].x == first_before.x &&
+           vertices[0].y == first_before.y &&
+           vertices[0].z == first_before.z &&
+           vertices[0].u == first_before.u &&
+           vertices[0].v == first_before.v);
+    assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].x == last_before.x &&
+           vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].y == last_before.y &&
+           vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].z == last_before.z &&
+           vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].u == last_before.u &&
+           vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].v == last_before.v);
+    heights[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u] = 3u;
+
     size_t index_count = 0u;
     assert(stronghold_terrain_build_indices(
         indices, STRONGHOLD_TERRAIN_INDEX_COUNT, &index_count));
