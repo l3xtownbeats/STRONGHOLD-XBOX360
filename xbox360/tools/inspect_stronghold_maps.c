@@ -41,6 +41,37 @@ static uint8_t *read_file(const char *path, size_t *size)
     return data;
 }
 
+static uint32_t rd32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void dump_container_header(const uint8_t *p, size_t n)
+{
+    if (n < 20u) return;
+    const uint32_t preview = rd32(p + 4u);
+    printf("  header magic=%08x preview_size=%u preview_raw=%u preview_comp=%u preview_crc=%08x\\n",
+           rd32(p), preview, rd32(p + 8u), rd32(p + 12u), rd32(p + 16u));
+    size_t at = 8u + preview;
+    if (at > n || n - at < 24u) { printf("  desc offset out of range: %zu\\n", at); return; }
+    printf("  desc@%zu size=%u flags=%u index=%u raw=%u comp=%u crc=%08x\\n",
+           at, rd32(p+at), rd32(p+at+4u), rd32(p+at+8u),
+           rd32(p+at+12u), rd32(p+at+16u), rd32(p+at+20u));
+    uint32_t comp=rd32(p+at+16u);
+    at += 24u + (size_t)comp;
+    for (unsigned i=0;i<4u;i++) {
+        if (at > n || n-at < 4u) { printf("  U%u length prefix out of range at %zu\\n",i+1u,at); return; }
+        uint32_t z=rd32(p+at);
+        printf("  U%u@%zu len=%u\\n",i+1u,at,z);
+        if ((size_t)z > n-at-4u) { printf("  U%u payload out of range\\n",i+1u); return; }
+        at += 4u+(size_t)z;
+    }
+    if (at <= n && n-at >= 8u)
+        printf("  reserved@%zu=%08x directory@%zu size=%u data=%u count=%u\\n",
+               at,rd32(p+at),at+4u,rd32(p+at+4u),rd32(p+at+8u),rd32(p+at+12u));
+}
+
 static int inspect_map(const char *path)
 {
     size_t file_size = 0u;
