@@ -226,3 +226,16 @@ The native build workflow now assembles a deployable XEX-folder ZIP after a succ
 - `SHA256SUMS.txt` for the two XEX files and package ZIP.
 
 The package does not contain proprietary Stronghold resources. It is an installable development shell for the current renderer/asset diagnostic milestone, not a complete playable campaign.
+
+
+## Xbox 360 gamepad control pass — 2026-12-03
+
+Committed controller improvements in `xbox360/main.c`:
+
+- Replaced the raw left-stick threshold/divide mapping with an axial 7,849-unit dead zone and a 35% linear / 65% cubic response curve.
+- Added analog LT precision and RT fast-pan modifiers; pressure continuously adjusts the pan rate rather than switching abruptly on any trigger contact.
+- Added sub-pixel camera-motion accumulation to avoid low-deflection movement being lost to integer rounding.
+- Added edge-triggered A recenter and B startup-art return actions; Y terrain and X MAP preview remain edge-triggered toggles.
+- Removed the controller-driven background colour diagnostic so stick movement no longer flashes/tints the rendered view.
+
+Current bindings are documented in `xbox360/README.md`. This is the input layer for the renderer/asset test milestone; it does not claim that full RTS selection, cursor, building, or combat controls are implemented. CI and physical-console validation are still required.
