@@ -12,12 +12,25 @@ oracle_dir = Path(oracle_dir)
 c_dir = Path(c_dir)
 oracle_manifest = list(csv.DictReader((oracle_dir / "manifest.csv").open(newline="")))
 c_manifest = list(csv.DictReader((c_dir / "c-manifest.csv").open(newline="")))
+source_metadata = {}
+for line in (oracle_dir / "source.txt").read_text(encoding="utf-8").splitlines():
+    if "=" in line:
+        key, value = line.split("=", 1)
+        source_metadata[key] = value
+if source_metadata.get("source_sha256") != source_sha:
+    raise SystemExit("oracle source SHA-256 does not match the GM1 input")
+if source_metadata.get("reference_revision") != "8402c8ddd232739052ef1de059a031a7b59fdc90":
+    raise SystemExit("oracle revision is not the pinned MIT reference")
+if source_metadata.get("reference_repository") != "https://github.com/PodeCaradox/Gm1KonverterCrossPlatform" or source_metadata.get("reference_license") != "MIT":
+    raise SystemExit("unexpected GM1 oracle provenance or license")
 if len(oracle_manifest) != 512 or len(c_manifest) != 512:
     raise SystemExit("expected 512 oracle groups and 512 C-rendered records")
 
 matched = 0
 pixels_compared = 0
 mismatches = []
+oracle_output_hashes = []
+c_output_hashes = []
 for i, (oracle_rec, c_rec) in enumerate(zip(oracle_manifest, c_manifest)):
     if int(oracle_rec["first_image"]) != i or int(oracle_rec["part_count"]) != 1:
         raise SystemExit(f"oracle groups are not a 1:1 partition at record {i}")
@@ -33,6 +46,11 @@ for i, (oracle_rec, c_rec) in enumerate(zip(oracle_manifest, c_manifest)):
     c_raw = (c_dir / f"c_group_{i:04d}.rgba").read_bytes()
     if len(oracle_raw) != ow * oh * 2 or len(c_raw) != cw * ch * 4:
         raise SystemExit(f"render byte-size mismatch at record {i}")
+    oracle_hash = hashlib.sha256(oracle_raw).hexdigest()
+    if oracle_rec.get("sha256") != oracle_hash:
+        raise SystemExit(f"oracle render SHA-256 mismatch at group {i}")
+    oracle_output_hashes.append(oracle_hash)
+    c_output_hashes.append(hashlib.sha256(c_raw).hexdigest())
     local_diff = 0
     diff = Image.new("RGBA", (ow, oh))
     diff_pixels = []
@@ -65,6 +83,11 @@ report = {
     "status": "FULL_SINGLE_PART_TILE_OBJECT_PIXEL_COMPARISON",
     "gm1_sha256": source_sha,
     "gm1_bytes": len(gm1),
+    "reference_repository": source_metadata["reference_repository"],
+    "reference_license": source_metadata["reference_license"],
+    "oracle_source_manifest_sha256": hashlib.sha256((oracle_dir / "source.txt").read_bytes()).hexdigest(),
+    "oracle_output_sha256": oracle_output_hashes,
+    "c_output_sha256": c_output_hashes,
     "oracle_reference_revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
     "oracle_records": len(oracle_manifest),
     "oracle_groups": len(oracle_manifest),
