@@ -10,6 +10,8 @@ using Gm1KonverterCrossPlatform.Core.Files;
 internal static class Program
 {
     private const string ReferenceRevision = "8402c8ddd232739052ef1de059a031a7b59fdc90";
+    private const string ReferenceRepository = "https://github.com/PodeCaradox/Gm1KonverterCrossPlatform";
+    private const string ReferenceLicense = "MIT";
 
     private static int Main(string[] args)
     {
@@ -65,7 +67,9 @@ internal static class Program
 
             File.WriteAllText(Path.Combine(args[1], "manifest.csv"), manifest.ToString(), new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(args[1], "source.txt"),
+                "reference_repository=" + ReferenceRepository + Environment.NewLine +
                 "reference_revision=" + ReferenceRevision + Environment.NewLine +
+                "reference_license=" + ReferenceLicense + Environment.NewLine +
                 "source_sha256=" + sourceSha + Environment.NewLine +
                 "source_bytes=" + source.Length.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
                 "type_tile_records=" + gm1.Images.Count.ToString(CultureInfo.InvariantCulture) + Environment.NewLine +
