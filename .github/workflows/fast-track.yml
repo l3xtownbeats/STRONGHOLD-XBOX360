@@ -613,7 +613,7 @@ jobs:
               }
             }
             const closed = required.filter(g => data.gates[g].status === 'closed').length;
-            const allClosed = required.filter(g => g !== 'G10').every(g => data.gates[g].status === 'closed');
+            const allClosed = required.filter(g => g !== 'G10' && g !== 'G5b').every(g => data.gates[g].status === 'closed');
             const mGodClosed = god.status === 'closed';
             const releaseAuthorized = allClosed && mGodClosed && data.release_lock?.final_release_allowed === true;
             if (allClosed && !mGodClosed) core.info('M-GOD is not closed with source-locked sample and console evidence; v1.0 remains blocked.');

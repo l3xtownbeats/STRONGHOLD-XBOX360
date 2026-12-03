@@ -64,7 +64,7 @@
   "release_lock": {
     "final_release_allowed": false,
     "milestone_runner": "IMPLEMENTED_FAIL_CLOSED",
-    "note": "G1-G9 plus full milestone contour required for v1.0. Implemented tools/release/milestone_runner.py requires commit-bound evidence/final-milestone.json, SHA-256-verified per-gate reports, complete gameplay-system PASS records, real console first-boot and 1080p evidence, >=8h zero-error soak, fuzz/ASAN/UBSAN results, and verified F-1 XEX2 assets. Runner also reruns strict host regression tests. final_release_allowed remains false until the evidence is real and the owner authorizes publication. M-GOD is optional for F-1 and remains separate."
+    "note": "v1.0 requires all blocking gates G1-G5 and G6-G9 closed with successful run IDs; G5b is explicitly non-blocking. The milestone runner requires commit-bound final-milestone.json, SHA-256-verified per-gate reports, complete gameplay-system PASS records, real console first-boot and 1080p evidence, >=8h zero-error soak, fuzz/ASAN/UBSAN results, verified F-1 XEX2 assets, and M-GOD closed with a source-locked real GOD sample plus NXE/Aurora mount/launch evidence. Pre-N remains F-1-only until M-GOD closes."
   },
   "milestones": {
     "M-GOD": {

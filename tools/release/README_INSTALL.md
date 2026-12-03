@@ -28,11 +28,11 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 5. In Aurora, add the folder as a manual scan path or use the file manager to launch `default.xex`. In XeXMenu, browse to the same folder and launch `default.xex`. For DashLaunch Default, select `Hdd1:\\Games\\Stronghold360\\default.xex`.
 6. The release includes both XEX names; CI requires `cmp StrongholdXbox360.xex default.xex = 0`.
 
-### 2.2 GOD package — not available until M-GOD closes
+### 2.2 GOD package — awaiting source-locked reference (M-GOD)
 
-No GOD package is included in this release. M-GOD remains OPEN because the repository does not yet contain a verified real GOD reference package for structural/metadata comparison and no successful console mount test has been recorded. Do not rename the XEX ZIP or treat it as a GOD container.
+No GOD package is included in this release. M-GOD is awaiting a real, lawfully sourced GOD reference container. Its repository path, source commit/provenance and SHA-256 are currently null in `SOURCE_LOCK.json`; therefore the container-directory choice (including `00040000` versus `00070000`), STFS metadata and file table are deliberately not inferred.
 
-After M-GOD closes, a separate verified GOD package will be attached to a GitHub Release and this section will be replaced with exact NXE/Aurora installation steps. Until then use section 2.1 only.
+Once a source-locked reference exists, the builder must be compared against that exact structure. Console deployment requires FreeBoot/DashLaunch with `contpatch=true`. Closure requires the package to appear in the NXE/Aurora game list, launch successfully with a recorded console log, and contain a `default.xex` byte-identical to F-1 (`cmp=0`). Until then F-1 XEX2 is the only supported package format; do not rename a ZIP or treat it as GOD.
 
 ## 3. What works / what does not
 

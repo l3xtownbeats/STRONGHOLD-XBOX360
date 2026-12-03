@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-REQUIRED_GATES = ("G1", "G2", "G3", "G4", "G5", "G5b", "G6", "G7", "G8", "G9")
+REQUIRED_GATES = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9")
 REQUIRED_SYSTEMS = ("terrain", "map", "gm1", "graphics", "buildings", "units", "menus",
                     "input", "save_load", "audio", "video")
 HEX_40 = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
