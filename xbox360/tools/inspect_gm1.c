@@ -79,7 +79,7 @@ int main(int argc, char **argv)
     uint32_t exact_512 = 0, less_512 = 0;
     uint32_t extension_min = UINT32_MAX, extension_max = 0;
     uint64_t extension_sum = 0;
-    uint32_t monotonic_offsets = 0, previous_offset = 0;
+    uint32_t monotonic_offsets = 0, previous_offset = 0, previous_size = 0;
     uint64_t max_gap = 0;
 
     printf("GM1_REPORT_V1,file=%s,file_bytes=%zu,entries=%u,type=%u,data_start=%llu\n",
@@ -118,8 +118,7 @@ int main(int argc, char **argv)
         ++color_hist[e.color];
         if (i != 0) {
             const uint64_t previous_end =
-                (uint64_t)previous_offset +
-                (uint64_t)rd32le(data + sizes_offset + (size_t)(i - 1u) * 4u);
+                (uint64_t)previous_offset + (uint64_t)previous_size;
             if ((uint64_t)e.entry_offset == previous_end)
                 ++contiguous_entries;
             else {
@@ -133,6 +132,7 @@ int main(int argc, char **argv)
             (uint64_t)e.entry_offset - previous_offset > max_gap)
             max_gap = (uint64_t)e.entry_offset - previous_offset;
         previous_offset = e.entry_offset;
+        previous_size = e.entry_size;
 
         const uint8_t *payload = data + (size_t)data_start + e.entry_offset;
         printf("%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,",
