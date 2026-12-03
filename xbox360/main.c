@@ -17,6 +17,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "frame_profile.h"
 #include "gm1_decode.h"
 #include "map_decode.h"
 #include "map_directory.h"
@@ -469,6 +470,16 @@ static bool load_first_map_preview(StrongholdImage *image)
     return stronghold_platform_visit_maps(try_map_preview_path, image);
 }
 
+static bool load_first_map_preview_profiled(StrongholdImage *image)
+{
+    const uint64_t start_us = xsdk_gpu_clock();
+    const bool loaded = load_first_map_preview(image);
+    const uint64_t elapsed_us = xsdk_gpu_clock() - start_us;
+    xsdk_log_write("PERF_MAP_LOAD elapsed_us=%llu loaded=%u",
+                   (unsigned long long)elapsed_us, (unsigned)loaded);
+    return loaded;
+}
+
 
 enum {
     TILE_DEMO_CANVAS_WIDTH = 2560,
@@ -741,6 +752,8 @@ int main(void)
         return 1;
     }
 
+    const uint64_t startup_start_us = xsdk_gpu_clock();
+
     status = xsdk_text_open();
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("probe: xsdk_text_open failed: 0x%08X", (unsigned)status);
@@ -772,12 +785,12 @@ int main(void)
         load_startup_image(&image);
         (void)load_tile_demo_canvas(&tile_demo_image);
     }
-    (void)load_first_map_preview(&map_preview_image);
+    (void)load_first_map_preview_profiled(&map_preview_image);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #else
     load_startup_image(&image);
-    (void)load_first_map_preview(&map_preview_image);
+    (void)load_first_map_preview_profiled(&map_preview_image);
     (void)load_tile_demo_canvas(&tile_demo_image);
 #endif
     if ((image.loaded || map_preview_image.loaded || tile_demo_image.loaded) &&
@@ -801,6 +814,9 @@ int main(void)
         (void)xsdk_gpu_close();
         return 1;
     }
+
+    xsdk_log_write("PERF_STARTUP elapsed_us=%llu",
+                   (unsigned long long)(xsdk_gpu_clock() - startup_start_us));
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
     bool show_map_preview = false;
@@ -864,6 +880,9 @@ int main(void)
         (unsigned)height,
         active_image->loaded ? active_image->path : "(not found)");
 
+    StrongholdFrameProfile frame_profile;
+    stronghold_frame_profile_init(&frame_profile, xsdk_gpu_clock());
+    uint64_t last_memory_sample_us = xsdk_gpu_clock();
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
@@ -1026,6 +1045,35 @@ int main(void)
         }
         draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
+
+        const uint64_t frame_now_us = xsdk_gpu_clock();
+        StrongholdFrameReport frame_report;
+        if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
+            xsdk_log_write(
+                "PERF_FRAME_WINDOW frames=%u elapsed_us=%llu fps_milli=%llu "
+                "avg_frame_us=%u max_frame_us=%u freezes_gt_50ms=%u",
+                (unsigned)frame_report.frames,
+                (unsigned long long)frame_report.elapsed_us,
+                (unsigned long long)frame_report.fps_milli,
+                (unsigned)frame_report.average_frame_us,
+                (unsigned)frame_report.max_frame_us,
+                (unsigned)frame_report.freezes_gt_50ms);
+        }
+
+        if (frame_now_us - last_memory_sample_us >= 300000000u) {
+            MM_QUERY_STATISTICS_RESULT memory = { .size = sizeof(memory) };
+            const NTSTATUS memory_status = MmQueryStatistics(&memory);
+            if (NT_SUCCESS(memory_status)) {
+                xsdk_log_write(
+                    "PERF_MEMORY title_physical_bytes=%llu title_heap_bytes=%llu",
+                    (unsigned long long)memory.title.physical_pages * 4096u,
+                    (unsigned long long)memory.title.heap_pages * 4096u);
+            } else {
+                xsdk_log_write("PERF_MEMORY_QUERY_FAIL status=0x%08X",
+                               (unsigned)memory_status);
+            }
+            last_memory_sample_us = frame_now_us;
+        }
     }
 
     xsdk_present_close();
