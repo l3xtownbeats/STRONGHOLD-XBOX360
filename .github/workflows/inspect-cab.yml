@@ -108,6 +108,26 @@ jobs:
           gm1="cab-extracted/App_Executables/gm/tile_land8.gm1"
           test -s "$gm1"
           /tmp/inspect_gm1 "$gm1" | tee report/gm1-tile-land8.csv
+          python3 - <<'PY'
+          from pathlib import Path
+
+          report = Path("report/gm1-tile-land8.csv").read_text().splitlines()
+          header = next(line for line in report if line.startswith("GM1_REPORT_V1,"))
+          summary = next(line for line in report if line.startswith("SUMMARY,"))
+          header_fields = dict(item.split("=", 1) for item in header.split(",")[1:])
+          summary_fields = dict(item.split("=", 1) for item in summary.split(",")[1:])
+          assert header_fields["entries"] == "512", header
+          assert header_fields["type"] == "3", header
+          assert summary_fields["invalid"] == "0", summary
+          assert summary_fields["size_predicate"] == "MATCH", summary
+          assert summary_fields["computed_file_size"] == summary_fields["actual_file_size"], summary
+          assert summary_fields["diamond_rgb555_bytes"] == "512", summary
+          assert summary_fields["rectangle_rgb555_bytes"] == "960", summary
+          assert summary_fields["transparent_padding_bytes"] == "448", summary
+          assert summary_fields["bytes_after_512_ge_1"] == "512", summary
+          print("PASS: GM1 512-entry table, exact file-size predicate, and 512/960/448 tile geometry")
+          print("NOTE: bytes after 512 are reported as unexplained extension data; no TGX semantics assumed.")
+          PY
 
       - name: Validate original Stronghold MAP files with native parser
         shell: bash
