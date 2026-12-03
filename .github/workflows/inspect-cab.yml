@@ -288,8 +288,8 @@ jobs:
           assert g["contiguous_entries"] == "511"
           assert g["noncontiguous_entries"] == "0"
           assert g["payload_gap_bytes"] == "0"
-          assert 0 <= int(g["tile_overlay_rle_candidates"]) <= 512
-          assert 0 <= int(g["tile_overlay_rle_decodes"]) <= int(g["tgx_tail_header_candidates"])
+          assert g["tile_overlay_rle_candidates"] == "512"
+          assert g["tile_overlay_rle_decodes"] == "512"
           assert g["diamond_rgb555_bytes"] == "512"
           assert g["rectangle_rgb555_bytes"] == "960"
           assert g["transparent_padding_bytes"] == "448"
