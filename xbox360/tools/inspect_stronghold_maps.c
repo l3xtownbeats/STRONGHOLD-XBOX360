@@ -204,7 +204,13 @@ static int print_terrain_relationship_stats(
 
     uint32_t class_counts[CLASS_COUNT] = { 0 };
     uint8_t *class_seen = NULL;
+    uint8_t *class_seen_be = NULL;
     uint16_t class_unique_1036[CLASS_COUNT] = { 0 };
+    uint16_t class_unique_1036_be[CLASS_COUNT] = { 0 };
+    uint32_t class_min_1036[CLASS_COUNT];
+    uint32_t class_max_1036[CLASS_COUNT] = { 0 };
+    uint32_t class_min_1036_be[CLASS_COUNT];
+    uint32_t class_max_1036_be[CLASS_COUNT] = { 0 };
     uint32_t low_byte_counts[256] = { 0 };
     uint32_t high_byte_counts[256] = { 0 };
     uint8_t low_byte_seen[32] = { 0 };
@@ -218,6 +224,10 @@ static int print_terrain_relationship_stats(
     uint32_t high_unique = 0u;
     uint8_t le_index_seen[64] = { 0 };
     uint8_t be_index_seen[64] = { 0 };
+    uint8_t le_seen_all[U16_BITSET_BYTES] = { 0 };
+    uint32_t le_unique_all = 0u;
+    uint32_t bit_ones[8] = { 0 };
+    uint32_t bit_equal[8] = { 0 };
     uint32_t le_index_count = 0u;
     uint32_t be_index_count = 0u;
     uint32_t le_index_unique = 0u;
@@ -237,10 +247,19 @@ static int print_terrain_relationship_stats(
         position_count * sizeof(*index_by_position));
     class_seen = (uint8_t *)calloc(
         (size_t)CLASS_COUNT, (size_t)U16_BITSET_BYTES);
-    if (index_by_position == NULL || class_seen == NULL) {
+    class_seen_be = (uint8_t *)calloc(
+        (size_t)CLASS_COUNT, (size_t)U16_BITSET_BYTES);
+    if (index_by_position == NULL || class_seen == NULL ||
+        class_seen_be == NULL) {
         free(index_by_position);
         free(class_seen);
+        free(class_seen_be);
+        free(class_seen_be);
         return 1;
+    }
+    for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
+        class_min_1036[value] = UINT32_MAX;
+        class_min_1036_be[value] = UINT32_MAX;
     }
     for (size_t i = 0; i < position_count; ++i)
         index_by_position[i] = UINT32_MAX;
@@ -279,6 +298,26 @@ static int print_terrain_relationship_stats(
         const uint32_t value_be =
             ((uint32_t)layer1036->data[(size_t)tile * 2u] << 8) |
             (uint32_t)layer1036->data[(size_t)tile * 2u + 1u];
+        if (value1036 < class_min_1036[value1037])
+            class_min_1036[value1037] = value1036;
+        if (value1036 > class_max_1036[value1037])
+            class_max_1036[value1037] = value1036;
+        if (value_be < class_min_1036_be[value1037])
+            class_min_1036_be[value1037] = value_be;
+        if (value_be > class_max_1036_be[value1037])
+            class_max_1036_be[value1037] = value_be;
+
+        const uint32_t le_bucket = value1036 >> 3;
+        const uint8_t le_mask = (uint8_t)(1u << (value1036 & 7u));
+        if ((le_seen_all[le_bucket] & le_mask) == 0u) {
+            le_seen_all[le_bucket] |= le_mask;
+            ++le_unique_all;
+        }
+        for (uint32_t bit = 0; bit < 8u; ++bit) {
+            if ((value1037 & (1u << bit)) != 0u)
+                ++bit_ones[bit];
+        }
+
         if (value1036 < 512u) {
             ++le_index_count;
             const uint8_t mask = (uint8_t)(1u << (value1036 & 7u));
@@ -323,6 +362,15 @@ static int print_terrain_relationship_stats(
             class_bits[value_byte] |= value_mask;
             ++class_unique_1036[value1037];
         }
+        uint8_t *class_bits_be =
+            class_seen_be + (size_t)value1037 * U16_BITSET_BYTES;
+        const size_t value_byte_be = (size_t)value_be >> 3;
+        const uint8_t value_mask_be =
+            (uint8_t)(1u << (value_be & 7u));
+        if ((class_bits_be[value_byte_be] & value_mask_be) == 0u) {
+            class_bits_be[value_byte_be] |= value_mask_be;
+            ++class_unique_1036_be[value1037];
+        }
     }
 
     for (uint32_t tile = 0; tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
@@ -364,6 +412,11 @@ static int print_terrain_relationship_stats(
             ++adjacency_total;
             if (neighbor_class == current_class)
                 ++adjacency_equal;
+            for (uint32_t bit = 0; bit < 8u; ++bit) {
+                if (((neighbor_class >> bit) & 1u) ==
+                    ((current_class >> bit) & 1u))
+                    ++bit_equal[bit];
+            }
         }
     }
     free(index_by_position);
@@ -379,10 +432,17 @@ static int print_terrain_relationship_stats(
         (unsigned)class_total);
     printf(
         "  1036 index candidates: LE_count_lt512=%u LE_unique_lt512=%u "
-        "BE_count_lt512=%u BE_unique_lt512=%u BE_unique_all=%u\n",
+        "LE_unique_all=%u LE_unique_pct=%.4f "
+        "BE_count_lt512=%u BE_unique_lt512=%u BE_unique_all=%u "
+        "BE_unique_pct=%.4f\n",
         (unsigned)le_index_count, (unsigned)le_index_unique,
+        (unsigned)le_unique_all,
+        le_unique_all == 0u ? 0.0 :
+            100.0 * (double)le_index_unique / (double)le_unique_all,
         (unsigned)be_index_count, (unsigned)be_index_unique,
-        (unsigned)be_unique_all);
+        (unsigned)be_unique_all,
+        be_unique_all == 0u ? 0.0 :
+            100.0 * (double)be_index_unique / (double)be_unique_all);
     printf(
         "  1036 bytes: low_unique=%u high_unique=%u "
         "low0=%u low1=%u low2=%u low255=%u "
@@ -398,21 +458,51 @@ static int print_terrain_relationship_stats(
         (unsigned)high_byte_counts[2],
         (unsigned)high_byte_counts[255]);
 
-    printf("  1037 classes / 1036 unique values (LE; values<512):");
+    printf("  T2_1037_TO_1036_GROUPS "
+           "(class:count,LE_unique,LE_min-max,BE_unique,BE_min-max):");
     for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
         if (class_counts[value] != 0u) {
-            uint32_t in_range_unique = 0u;
-            const uint8_t *bits = class_seen + (size_t)value * U16_BITSET_BYTES;
-            for (uint32_t v = 0; v < 512u; ++v) {
-                if ((bits[v >> 3] & (uint8_t)(1u << (v & 7u))) != 0u)
-                    ++in_range_unique;
-            }
-            printf(" %u:%u/%u/%u",
+            printf(" %u:%u,%u,%u-%u,%u,%u-%u",
                    (unsigned)value,
                    (unsigned)class_counts[value],
                    (unsigned)class_unique_1036[value],
-                   (unsigned)in_range_unique);
+                   (unsigned)class_min_1036[value],
+                   (unsigned)class_max_1036[value],
+                   (unsigned)class_unique_1036_be[value],
+                   (unsigned)class_min_1036_be[value],
+                   (unsigned)class_max_1036_be[value]);
         }
+    }
+    putchar('\n');
+
+    printf("  T6_1037_OR_DECOMPOSITION:");
+    for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
+        if (class_counts[value] != 0u) {
+            uint32_t composed = 0u;
+            for (uint32_t bit = 0; bit < 8u; ++bit)
+                if ((value & (1u << bit)) != 0u)
+                    composed |= 1u << bit;
+            if (composed != value) {
+                free(index_by_position);
+                free(class_seen);
+                free(class_seen_be);
+                return 1;
+            }
+            printf(" %u=0x%02x", (unsigned)value, (unsigned)composed);
+        }
+    }
+    putchar('\n');
+
+    printf("  T7_1037_BIT_COHERENCE:");
+    for (uint32_t bit = 0; bit < 8u; ++bit) {
+        const double p = (double)bit_ones[bit] /
+            (double)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
+        const double independent = p * p + (1.0 - p) * (1.0 - p);
+        const double observed = adjacency_total == 0u ? 0.0 :
+            (double)bit_equal[bit] / (double)adjacency_total;
+        printf(" b%u:ones=%u,agree=%.5f,baseline50=0.50000,independent=%.5f,delta=%.5f",
+               (unsigned)bit, (unsigned)bit_ones[bit], observed,
+               independent, observed - independent);
     }
     putchar('\n');
 
@@ -571,6 +661,123 @@ static int inspect_candidate_terrain_layers(
         }
     }
     return 0;
+}
+
+static uint64_t rectangular_orthogonal_edges(uint32_t width, uint32_t height)
+{
+    return (uint64_t)(width - 1u) * height +
+           (uint64_t)width * (height - 1u);
+}
+
+static int audit_map_tile_geometry(void)
+{
+    enum {
+        SIDE = 401,
+        ROW_COUNT = 400,
+        OCCUPANCY_BYTES = SIDE * SIDE
+    };
+    uint8_t *occupied = (uint8_t *)calloc(OCCUPANCY_BYTES, 1u);
+    uint32_t row_counts[ROW_COUNT] = { 0 };
+    if (occupied == NULL)
+        return 1;
+
+    uint32_t odd_cells = 0u;
+    for (uint32_t tile = 0; tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
+        StrongholdMapTilePosition position = { 0 };
+        if (!stronghold_map_tile_position(tile, &position) ||
+            position.serialized_row >= ROW_COUNT ||
+            position.screen_x >= SIDE || position.screen_y >= SIDE ||
+            (((position.screen_x + position.screen_y) & 1u) == 0u)) {
+            free(occupied);
+            fprintf(stderr, "FAIL: serialized tile geometry at index %u\n",
+                    (unsigned)tile);
+            return 1;
+        }
+        const uint32_t expected_row_length =
+            position.serialized_row < 200u ?
+                2u * ((uint32_t)position.serialized_row + 1u) :
+                2u * (400u - (uint32_t)position.serialized_row);
+        if (position.row_length != expected_row_length ||
+            position.serialized_column >= expected_row_length) {
+            free(occupied);
+            fprintf(stderr, "FAIL: row shape at serialized index %u\n",
+                    (unsigned)tile);
+            return 1;
+        }
+        ++row_counts[position.serialized_row];
+        const size_t at =
+            (size_t)position.screen_y * SIDE + position.screen_x;
+        if (occupied[at] != 0u) {
+            free(occupied);
+            fprintf(stderr, "FAIL: duplicate lattice coordinate at index %u\n",
+                    (unsigned)tile);
+            return 1;
+        }
+        occupied[at] = 1u;
+        ++odd_cells;
+    }
+
+    for (uint32_t row = 0; row < ROW_COUNT; ++row) {
+        const uint32_t expected =
+            row < 200u ? 2u * (row + 1u) : 2u * (400u - row);
+        if (row_counts[row] != expected) {
+            free(occupied);
+            fprintf(stderr, "FAIL: serialized row %u count=%u expected=%u\n",
+                    (unsigned)row, (unsigned)row_counts[row],
+                    (unsigned)expected);
+            return 1;
+        }
+    }
+
+    uint32_t odd_coordinate_count = 0u;
+    uint32_t diagonal_edges = 0u;
+    for (uint32_t y = 0; y < SIDE; ++y) {
+        for (uint32_t x = 0; x < SIDE; ++x) {
+            const bool should_be_occupied = ((x + y) & 1u) != 0u;
+            const size_t at = (size_t)y * SIDE + x;
+            if (should_be_occupied) {
+                ++odd_coordinate_count;
+                if (occupied[at] == 0u) {
+                    free(occupied);
+                    fprintf(stderr, "FAIL: missing odd-parity coordinate\n");
+                    return 1;
+                }
+            } else if (occupied[at] != 0u) {
+                free(occupied);
+                fprintf(stderr, "FAIL: even-parity coordinate is occupied\n");
+                return 1;
+            }
+            if (occupied[at] == 0u || x + 1u >= SIDE)
+                continue;
+            if (y + 1u < SIDE &&
+                occupied[(size_t)(y + 1u) * SIDE + x + 1u] != 0u)
+                ++diagonal_edges;
+            if (y > 0u &&
+                occupied[(size_t)(y - 1u) * SIDE + x + 1u] != 0u)
+                ++diagonal_edges;
+        }
+    }
+    free(occupied);
+
+    const uint64_t rect_400x201 = rectangular_orthogonal_edges(400u, 201u);
+    const uint64_t rect_402x200 = rectangular_orthogonal_edges(402u, 200u);
+    const uint64_t rect_600x134 = rectangular_orthogonal_edges(600u, 134u);
+    printf("MAP_GEOMETRY_AUDIT_V1,tiles=%u,rows=%u,screen_lattice=%ux%u,"
+           "occupied_odd_parity=%u,diagonal_edges=%u,"
+           "rect_400x201_edges=%llu,rect_402x200_edges=%llu,"
+           "rect_600x134_edges=%llu\n",
+           (unsigned)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT,
+           (unsigned)ROW_COUNT, (unsigned)SIDE, (unsigned)SIDE,
+           (unsigned)odd_coordinate_count, (unsigned)diagonal_edges,
+           (unsigned long long)rect_400x201,
+           (unsigned long long)rect_402x200,
+           (unsigned long long)rect_600x134);
+    return odd_cells == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT &&
+           odd_coordinate_count == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT &&
+           diagonal_edges == 160000u &&
+           rect_400x201 == 160199u &&
+           rect_402x200 == 160198u &&
+           rect_600x134 == 160066u ? 0 : 1;
 }
 
 static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
@@ -781,7 +988,7 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    int failures = 0;
+    int failures = audit_map_tile_geometry();
     for (int i = first_map; i < argc; ++i)
         failures += inspect_map(argv[i], have_tileset ? &tileset : NULL);
 
