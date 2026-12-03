@@ -30,6 +30,7 @@ jobs:
             tools/release
             tools/smoke-first.sh
             tools/tests
+            .github/workflows/fast-track.yml
             xbox360
           sparse-checkout-cone-mode: true
       - name: Restore cached one-MAP and GM1 inputs
@@ -51,6 +52,69 @@ jobs:
         run: |
           set -euo pipefail
           bash tools/smoke-first.sh format-inputs/tile_land8.gm1 format-inputs/spot-check.map
+
+  g3-reference:
+    name: "G3 Reference — full 512-record pixel comparison (after smoke)"
+    needs: [smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout project harness
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/gm1-reference
+            xbox360
+          sparse-checkout-cone-mode: true
+      - name: Restore cached legal GM1 input
+        uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+      - name: Verify cached input and hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s format-inputs/tile_land8.gm1
+          sha256sum format-inputs/tile_land8.gm1
+      - name: Checkout pinned MIT reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/PodeCaradox/Gm1KonverterCrossPlatform.git /tmp/gm1-reference
+          git -C /tmp/gm1-reference checkout --detach 8402c8ddd232739052ef1de059a031a7b59fdc90
+          test "$(git -C /tmp/gm1-reference rev-parse HEAD)" = "8402c8ddd232739052ef1de059a031a7b59fdc90"
+      - name: Export independent 512-record reference renders
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --configuration Release -p:NuGetAudit=false \
+            --project tools/gm1-reference/Gm1ReferenceExport.csproj \
+            -p:ReferenceCorePath=/tmp/gm1-reference/Gm1KonverterCrossPlatform.Core \
+            -- format-inputs/tile_land8.gm1 g3-reference-output
+      - name: Compile C decoder and compare all pixels
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            tools/gm1-reference/dump_c_tiles.c \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c -o /tmp/dump_c_tiles
+          mkdir -p /tmp/c-tiles.rgba
+          /tmp/dump_c_tiles format-inputs/tile_land8.gm1 /tmp/c-tiles.rgba
+          python3 tools/gm1-reference/compare_gm1.py \
+            format-inputs/tile_land8.gm1 g3-reference-output /tmp/c-tiles.rgba
+      - name: Upload G3 reference and pixel-diff artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-GM1-G3-${{ github.sha }}
+          path: |
+            g3-reference-output/
+            /tmp/c-tiles.rgba/
+          if-no-files-found: warn
+          retention-days: 14
 
   build:
     needs: [smoke]
