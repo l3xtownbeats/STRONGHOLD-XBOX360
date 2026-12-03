@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.41",
+  "updated_by": "REV.49",
   "gates": {
     "G1": {
       "status": "closed",
@@ -12,7 +12,7 @@
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "AWAITING_USER_DATA: machine validator is implemented and its 4 synthetic unit tests pass in CI, but no authentic original Stronghold 1 editor MAP pairs/screenshots/three CSV reports/held-out evidence have been submitted. Synthetic tests are not G2 evidence; keep status pending and run_id null."
+      "note": "WAITING-EVIDENCE: authentic 63-map corpus is now source-locked and machine-scanned; C1 preview scan PASS (run 47185103623, 63/63, failures=0) and C2 pinned GM1 reference build/tests PASS (run 47185103623, 778/778). G2 remains pending until the required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified; synthetic tests alone do not close G2."
     },
     "G3": {
       "status": "closed",
@@ -80,21 +80,28 @@
   },
   "parallel_lanes": {
     "B10-C1-SCAN": {
-      "status": "CI_PENDING",
+      "status": "CI_PASS",
       "source_revision": "4f54a802b622180aab99e2767d8f27b723429def",
       "deliverable": "report/map-preview-statistics.csv",
-      "requires": "63 original MAPs; Sourcehold parser CRC/size/dimensions and image statistics"
+      "requires": "63 original MAPs; Sourcehold parser CRC/size/dimensions and image statistics",
+      "run_id": 47185103623,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47185103623",
+      "evidence": "63/63 previews parsed; failures=0; report/map-preview-statistics.csv; artifact 15763104852"
     },
     "B11-C2-INTEGRATION": {
-      "status": "CI_PENDING",
+      "status": "CI_PASS",
       "source_revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
       "deliverable": "report/sourcehold-gm1-reference-tests.txt",
-      "requires": "Pinned .NET 8 Core/test solution build and tests"
+      "requires": "Pinned .NET 8 Core/test solution build and tests",
+      "run_id": 47185103623,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47185103623",
+      "evidence": "Pinned .NET 8 GM1 reference build succeeded; 778 tests passed, 0 failed; NuGet audit advisories recorded separately for pinned legacy dependency."
     },
     "B12-C3-INVARIANTS": {
-      "status": "CI_PENDING",
+      "status": "WAITING-EVIDENCE",
       "deliverable": "HEIGHT_HISTOGRAM_V1 records for sections 1005, 1037 and 1045",
-      "requires": "63-map histogram review; derive thresholds only from distributions"
+      "requires": "63-map histogram review; derive thresholds only from distributions",
+      "note": "C3 histogram/invariant artifact not yet generated or reviewed; continue independently of C1/C2."
     }
   },
   "error_ledger": [
