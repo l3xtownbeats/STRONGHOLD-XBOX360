@@ -21,6 +21,7 @@ jobs:
       - name: Checkout parser sources only
         uses: actions/checkout@v4
         with:
+          filter: blob:none
           sparse-checkout: |
             xbox360
           sparse-checkout-cone-mode: true
