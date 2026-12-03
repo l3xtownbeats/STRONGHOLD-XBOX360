@@ -16,6 +16,14 @@
   },
   "external_references": [
     {
+      "id": "sourcehold_stronghold_2001",
+      "repository": "sourcehold/Sourcehold",
+      "commit": "779cc325103148eb85f1ae16790c196d50d5059e",
+      "path": "src/",
+      "license": "MIT",
+      "purpose": "Primary comparative reference for Stronghold (2001) game logic and file-format behavior. Reimplement algorithms in the native Xbox 360 runtime; do not import SDL2/OpenAL/FFmpeg desktop runtime dependencies or copy assets."
+    },
+    {
       "id": "sourcehold_maps",
       "repository": "sourcehold/sourcehold-maps",
       "commit": "4f54a802b622180aab99e2767d8f27b723429def",
