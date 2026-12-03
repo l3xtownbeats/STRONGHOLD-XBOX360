@@ -81,3 +81,8 @@ A successful CI XEX build proves packaging and cross-compilation, not that the t
 ### Build-time optimization
 
 The native title and XSDK library use C only. The CI toolchain therefore builds binutils, the Xenon GCC C stage and newlib, and skips the unused GCC C++/libstdc++ frontend. The compiler cache is saved immediately after verification so later SDK/XEX builds restore it rather than rebuilding the cross-toolchain.
+
+
+## Aurora deployment package
+
+Every successful Xbox 360 CI build now also produces `Stronghold360_Aurora_XEX2.zip`. It contains a folder named `Stronghold360_Aurora`, both the named XEX and `default.xex`, Russian installation notes, and a `data/` placeholder explaining where the user's original Stronghold data files must go. The package deliberately does not bundle proprietary game assets. A `SHA256SUMS.txt` file accompanies the ZIP and both XEX files.
