@@ -20,13 +20,15 @@ void stronghold_pad_commands_update(
     const StrongholdGamepadState *pad,
     uint32_t now_ms,
     uint32_t selected_unit_count,
+    const StrongholdGamepadSample *sample,
     StrongholdPadCommandOutput *output)
 {
     if (output == NULL)
         return;
     output->actions = 0u;
     output->squad_slot = 0u;
-    if (commands == NULL || pad == NULL)
+    output->radial_choice = 0u;
+    if (commands == NULL || pad == NULL || sample == NULL)
         return;
 
     if ((pad->pressed & STRONGHOLD_PAD_A) != 0u) {
@@ -38,12 +40,35 @@ void stronghold_pad_commands_update(
         commands->a_seen = true;
     }
 
-    if ((pad->held & STRONGHOLD_PAD_Y) != 0u &&
-        (pad->held & STRONGHOLD_PAD_LB) != 0u) {
-        commands->radial_open = true;
+    if ((pad->pressed & STRONGHOLD_PAD_Y) != 0u) {
+        commands->y_held = true;
+        commands->y_down_ms = now_ms;
+    }
+    if ((pad->released & STRONGHOLD_PAD_Y) != 0u)
+        commands->y_held = false;
+
+    commands->radial_open =
+        commands->y_held && (pad->held & STRONGHOLD_PAD_Y) != 0u &&
+        (uint32_t)(now_ms - commands->y_down_ms) >= RADIAL_HOLD_MS;
+    if (commands->radial_open) {
         output->actions |= STRONGHOLD_ACTION_RADIAL_OPEN;
-    } else {
-        commands->radial_open = false;
+        const int32_t x = sample->left_x;
+        const int32_t y = sample->left_y;
+        const int32_t ax = x < 0 ? -x : x;
+        const int32_t ay = y < 0 ? -y : y;
+        if (ax >= 12000 || ay >= 12000) {
+            uint8_t choice;
+            if (ax > ay * 2)
+                choice = x > 0 ? 3u : 7u;
+            else if (ay > ax * 2)
+                choice = y > 0 ? 1u : 5u;
+            else if (x > 0)
+                choice = y > 0 ? 2u : 4u;
+            else
+                choice = y > 0 ? 8u : 6u;
+            output->radial_choice = choice;
+            output->actions |= STRONGHOLD_ACTION_RADIAL_CHOICE;
+        }
     }
 
     for (uint8_t slot = 0u; slot < 4u; ++slot) {
