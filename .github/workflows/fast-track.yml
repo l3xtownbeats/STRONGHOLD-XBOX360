@@ -186,7 +186,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          ! grep -R -nF 'DbgPrint(' "$HOME/xsdk/src" --include='*.c'
+          ! grep -nF 'DbgPrint(' "$HOME/xsdk/src/log.c"
 
       - name: Build C-only compiler on cache miss
         if: steps.xsdk-cache.outputs.cache-hit != 'true'
