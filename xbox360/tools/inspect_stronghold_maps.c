@@ -26,6 +26,7 @@ static uint32_t global_1036_le_lt512_unique;
 static uint32_t global_1036_be_lt512_unique;
 static uint64_t global_1037_value_counts[256];
 static uint64_t global_t7_pairs;
+static uint64_t global_t7_composite_equal;
 static uint64_t global_t7_bit_equal[8];
 static uint64_t global_t7_source_ones[8];
 static uint64_t global_t7_neighbor_ones[8];
@@ -495,6 +496,7 @@ static int print_terrain_relationship_stats(
     free(index_by_position);
 
     global_t7_pairs += adjacency_total;
+    global_t7_composite_equal += adjacency_equal;
     for (uint32_t bit = 0; bit < 8u; ++bit) {
         global_t7_bit_equal[bit] += bit_equal[bit];
         global_t7_source_ones[bit] += bit_source_ones[bit];
@@ -991,6 +993,12 @@ static void print_global_terrain_summaries(void)
            (unsigned)distinct_1037,
            (unsigned long long)total_1037_tiles);
 
+    printf("T4_COMPOSITE_GLOBAL,equal=%llu,pairs=%llu,ratio=%.6f%%\\n",
+           (unsigned long long)global_t7_composite_equal,
+           (unsigned long long)global_t7_pairs,
+           global_t7_pairs == 0u ? 0.0 :
+               100.0 * (double)global_t7_composite_equal /
+                   (double)global_t7_pairs);
     printf("T7_GLOBAL_1037_BIT_COHERENCE,pairs=%llu",
            (unsigned long long)global_t7_pairs);
     for (uint32_t bit = 0; bit < 8u; ++bit) {
