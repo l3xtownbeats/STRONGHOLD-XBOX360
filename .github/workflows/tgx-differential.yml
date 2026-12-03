@@ -1,0 +1,78 @@
+name: Stronghold TGX Differential Reference
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tgx-differential:
+    name: "TGX — pinned MIT oracle vs Xbox C decoder"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout project harness
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/gm1-reference
+            xbox360
+          sparse-checkout-cone-mode: true
+
+      - name: Restore private legal format input
+        uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+
+      - name: Verify private TGX input
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s format-inputs/spot-check.tgx
+          sha256sum format-inputs/spot-check.tgx
+
+      - name: Checkout pinned MIT reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/PodeCaradox/Gm1KonverterCrossPlatform.git /tmp/gm1-reference
+          git -C /tmp/gm1-reference checkout --detach 8402c8ddd232739052ef1de059a031a7b59fdc90
+          test "$(git -C /tmp/gm1-reference rev-parse HEAD)" = "8402c8ddd232739052ef1de059a031a7b59fdc90"
+
+      - name: Export pinned TGX oracle pixels
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --configuration Release -p:NuGetAudit=false \
+            --project tools/gm1-reference/Gm1ReferenceExport.csproj \
+            -p:ReferenceCorePath=/tmp/gm1-reference/Gm1KonverterCrossPlatform.Core \
+            -- --tgx format-inputs/spot-check.tgx tgx-reference-output
+
+      - name: Compile host C decoder and export RGBA
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            tools/gm1-reference/dump_c_tgx.c xbox360/tgx_decode.c \
+            -o /tmp/dump_c_tgx
+          /tmp/dump_c_tgx format-inputs/spot-check.tgx tgx-reference-output/c-output.rgba
+
+      - name: Compare every decoded pixel and write SHA-256 report
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          python3 tools/gm1-reference/compare_tgx.py \
+            format-inputs/spot-check.tgx tgx-reference-output \
+            tgx-reference-output/c-output.rgba
+
+      - name: Upload TGX differential evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-TGX-differential-${{ github.sha }}
+          path: tgx-reference-output/
+          if-no-files-found: error
+          retention-days: 14
