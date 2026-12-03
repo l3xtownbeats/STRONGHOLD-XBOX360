@@ -256,6 +256,7 @@ static int print_terrain_relationship_stats(
         if (coordinate >= position_count ||
             index_by_position[coordinate] != UINT32_MAX) {
             free(index_by_position);
+            free(class_seen);
             return 1;
         }
         index_by_position[coordinate] = tile;
@@ -297,6 +298,7 @@ static int print_terrain_relationship_stats(
         if (!stronghold_map_tile_position(tile, &position) ||
             !stronghold_map_tile_layer_get(layer1037, tile, &current_class)) {
             free(index_by_position);
+            free(class_seen);
             return 1;
         }
 
