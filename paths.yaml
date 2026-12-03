@@ -25,6 +25,7 @@
     {
       "index": 3,
       "paths": [
+        ".github",
         "paths.yaml",
         "xbox360",
         "tools/tests",

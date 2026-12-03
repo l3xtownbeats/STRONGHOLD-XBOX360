@@ -130,6 +130,7 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
+            .github
             paths.yaml
             xbox360
             tools/tests
