@@ -98,8 +98,29 @@ uint8_t *stronghold_platform_read_file(
     return bytes;
 }
 
-static bool is_map_name(const char *name, size_t length)
+static bool utf16_ascii_name(
+    const uint16_t *source, size_t source_bytes,
+    char *destination, size_t destination_bytes)
 {
+    if (source == NULL || destination == NULL ||
+        (source_bytes & 1u) != 0u ||
+        source_bytes == 0u || source_bytes / 2u >= destination_bytes)
+        return false;
+
+    const size_t units = source_bytes / 2u;
+    for (size_t i = 0u; i < units; ++i) {
+        const uint16_t ch = source[i];
+        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\\\')
+            return false;
+        destination[i] = (char)ch;
+    }
+    destination[units] = '\\0';
+    return true;
+}
+
+static bool is_map_name(const char *name)
+{
+    const size_t length = strlen(name);
     if (length < 4u)
         return false;
     const size_t dot = length - 4u;
@@ -159,16 +180,19 @@ bool stronghold_platform_visit_maps(
                 break;
 
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
-                name_bytes < 240u &&
-                is_map_name(entry->file_name, name_bytes)) {
-                char path[STRONGHOLD_PLATFORM_PATH_BYTES];
-                const int written = snprintf(
-                    path, sizeof(path), "game:/data/maps/%.*s",
-                    (int)name_bytes, entry->file_name);
-                if (written > 0 && (size_t)written < sizeof(path) &&
-                    visitor(path, context)) {
-                    found = true;
-                    break;
+                name_bytes < 240u) {
+                char filename[120];
+                if (utf16_ascii_name(entry->file_name, name_bytes,
+                                     filename, sizeof(filename)) &&
+                    is_map_name(filename)) {
+                    char path[STRONGHOLD_PLATFORM_PATH_BYTES];
+                    const int written = snprintf(
+                        path, sizeof(path), "game:/data/maps/%s", filename);
+                    if (written > 0 && (size_t)written < sizeof(path) &&
+                        visitor(path, context)) {
+                        found = true;
+                        break;
+                    }
                 }
             }
 

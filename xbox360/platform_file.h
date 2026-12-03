@@ -11,7 +11,7 @@ typedef bool (*StrongholdMapPathVisitor)(const char *path, void *context);
 uint8_t *stronghold_platform_read_file(
     const char *path, size_t max_bytes, size_t *size_out);
 
-/* Visits game:/data/maps/*.map in directory order; visitor true stops the scan. */
+/* Visits MAP files in game:/data/maps in directory order; true stops the scan. */
 bool stronghold_platform_visit_maps(
     StrongholdMapPathVisitor visitor, void *context);
 
