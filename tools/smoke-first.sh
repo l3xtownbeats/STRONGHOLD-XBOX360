@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# CLI: smoke-first.sh INPUT_GM1 ONE_MAP
+# Fast host smoke: one real GM1 TYPE_TILE record + one MAP in a package fixture.
+set -euo pipefail
+if [[ $# -ne 2 ]]; then
+  echo "usage: smoke-first.sh INPUT_GM1 ONE_MAP" >&2
+  exit 2
+fi
+gm1="$1"
+map="$2"
+test -s "$gm1"
+test -s "$map"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+python3 tools/gm1-reference/make_gm1_smoke.py "$gm1" "$tmp/tile_land8_one.gm1"
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  tools/gm1-reference/dump_c_tiles.c \
+  xbox360/gm1_decode.c xbox360/tgx_decode.c -o "$tmp/dump_c_tiles"
+mkdir -p "$tmp/c-tiles.rgba"
+"$tmp/dump_c_tiles" "$tmp/tile_land8_one.gm1" "$tmp/c-tiles.rgba"
+test -s "$tmp/c-tiles.rgba/c-manifest.csv"
+mkdir -p "$tmp/package-smoke/data/maps"
+printf 'SMOKE-XEX' > "$tmp/package-smoke/StrongholdXbox360.xex"
+cp "$tmp/package-smoke/StrongholdXbox360.xex" "$tmp/package-smoke/default.xex"
+cp "$map" "$tmp/package-smoke/data/maps/smoke.map"
+PACKAGE_INPUT="$tmp/package-smoke" PACKAGE_OUTPUT="$tmp/package-smoke.zip" \
+  bash tools/release/package_aurora.sh "$tmp/package-smoke" "$tmp/package-smoke.zip"
+unzip -l "$tmp/package-smoke.zip" | grep -q 'data/maps/smoke.map'
+echo "SMOKE_FIRST_PASS gm1_records=1 maps=1"

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* CLI contract: dump_c_tiles INPUT_GM1 OUTPUT_DIRECTORY. The second argument is a directory. */
 enum {
     GM1_FIXED_HEADER_BYTES = 88,
     GM1_PALETTE_BYTES = 5120,
@@ -165,7 +166,7 @@ int main(int argc, char **argv)
     fclose(input);
     if (length < GM1_FIXED_HEADER_BYTES + GM1_PALETTE_BYTES) return 1;
     count = read_u32le(bytes + 12);
-    if (count != 512u || read_u32le(bytes + 20) != 3u) return 1;
+    if ((count != 1u && count != 512u) || read_u32le(bytes + 20) != 3u) return 1;
     if (snprintf(path, sizeof(path), "%s/c-manifest.csv", argv[2]) <= 0) return 1;
     manifest = fopen(path, "wb");
     if (manifest == NULL) return 1;
