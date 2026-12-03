@@ -22,6 +22,8 @@ typedef struct {
     uint32_t freezes_gt_50ms;
 } StrongholdFrameReport;
 
+uint64_t stronghold_frame_ticks_to_us(uint64_t ticks);
+
 void stronghold_frame_profile_init(StrongholdFrameProfile *profile, uint64_t now_us);
 
 /* Returns true once a complete >=1-second window is available. */
