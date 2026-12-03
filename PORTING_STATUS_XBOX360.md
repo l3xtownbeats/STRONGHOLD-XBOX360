@@ -390,3 +390,5 @@ Key result: the MIT Gm1KonverterCrossPlatform decoder describes TYPE_TILE as a 5
 Sourcehold MAP documentation independently labels 1036 as terrain roughness/patch data (exact terrain meaning unresolved) and 1037 as earth/sand/grass texture data in SHC. The reference explicitly warns that most semantics reflect Crusader and may differ in Stronghold 1. This is supporting evidence, not a final semantic verdict for the Stronghold 1 corpus. M3 and per-bit meanings remain unconfirmed.
 
 License gate: Sourcehold MIT; sourcehold-maps GPL-3.0; OpenSHC GPL-3.0; Gm1KonverterCrossPlatform MIT. No third-party code or game assets were imported.
+
+The same external audit also reconciles the diagonal-neighbor count: `map_tiles.c` defines a diamond lattice with 200 rows ascending 2..400 and 200 descending 400..2. The exact T7/T4 offsets `(x+1,y+1)` and `(x+1,y-1)` each produce 80,000 valid pairs, 160,000 combined per map. The rectangular-grid pair formula was the wrong model for this lattice.
