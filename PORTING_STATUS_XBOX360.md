@@ -201,3 +201,10 @@ Added a first-stage MAP preview reader on branch `xbox360/map-decoder`:
 - tries the first decodable `.map` in `data/maps` only after TGX and GM1 startup candidates fail, then displays that preview on Xenos.
 
 Host fixtures include a generated uncoded-literal PKWARE stream, palette expansion, CRC verification/mismatch reporting, bad magic and compressed-length rejection. Full MAP terrain, height, object, resource and campaign sections are still not parsed; this is a preview-only milestone.
+
+
+## GM1 isometric terrain tiles — 2026-12-03
+
+Added a CPU-side decoder for the 30×16 packed land diamonds in GM1 TYPE_TILE resources. It uses the original 16-row diamond mask, explicitly decodes RGB555 as little-endian for Xenon PowerPC, validates every 512-byte tile payload and rejects bad offsets/truncated entries.
+
+The native diagnostic title now builds an optional, deterministic 32×32 isometric field from `data/gm/tile_land8.gm1`, uploads it as an Xenos texture, and provides a controller toggle (Y) between the startup asset and the terrain demo. The host fixture validates the diamond mask, RGB555 output, empty transparent corners and malformed bounds. Building/decoration TGX overlays, map tile selection from the actual MAP terrain data, scrolling camera and campaign simulation remain incomplete.
