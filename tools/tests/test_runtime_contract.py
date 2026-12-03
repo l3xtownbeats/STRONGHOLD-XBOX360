@@ -5,6 +5,8 @@ import subprocess
 import sys
 
 scanner = Path("tools/release/scan_runtime_contract.py").resolve()
+cmake = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+main = Path("xbox360/main.c").read_text(encoding="utf-8")
 with tempfile.TemporaryDirectory() as temporary:
     root = Path(temporary)
     (root / "safe.c").write_text("void f(void) {}\n", encoding="utf-8")
