@@ -2,6 +2,7 @@
 #define STRONGHOLD_XENOS_DRAW_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 enum {
@@ -57,10 +58,14 @@ static inline bool stronghold_xenos_pack_indices_be(
         destination_capacity < (size_t)index_count * 4u)
         return false;
 
+    /* Validate the entire source before mutating the caller's GPU buffer. */
+    for (uint32_t i = 0u; i < index_count; ++i) {
+        if (source[i] >= 160801u)
+            return false;
+    }
+
     for (uint32_t i = 0u; i < index_count; ++i) {
         const uint32_t value = source[i];
-        if (value >= 160801u)
-            return false;
         destination[(size_t)i * 4u + 0u] = (uint8_t)(value >> 24);
         destination[(size_t)i * 4u + 1u] = (uint8_t)(value >> 16);
         destination[(size_t)i * 4u + 2u] = (uint8_t)(value >> 8);
