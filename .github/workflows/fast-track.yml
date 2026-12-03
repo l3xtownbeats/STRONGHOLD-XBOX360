@@ -39,7 +39,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-v1-${{ hashFiles('SOURCE_LOCK.json') }}
       - name: Require cached smoke inputs
         shell: bash
         run: |
@@ -73,7 +73,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-v1-${{ hashFiles('SOURCE_LOCK.json') }}
       - name: Verify cached input and hash
         shell: bash
         run: |
@@ -184,6 +184,7 @@ jobs:
             python3 tools/tests/test_console_file_io.py
             python3 tools/tests/test_stream_reader_contract.py
             python3 tools/tests/test_runtime_contract.py
+            python3 tools/tests/test_asset_manifest.py
             python3 tools/tests/test_r101_safety.py
             python3 tools/tests/test_bake_be.py
             python3 tools/tests/test_g2_evidence.py
@@ -423,6 +424,7 @@ jobs:
           sparse-checkout: |
             SOURCE_LOCK.json
             tools/release/verify_source_lock.py
+            tools/release/build_asset_manifest.py
             xbox360
           sparse-checkout-cone-mode: false
 
@@ -439,7 +441,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-v1-${{ hashFiles('SOURCE_LOCK.json') }}
 
       - name: Download and extract source format inputs (cache miss only)
         if: steps.format-cache.outputs.cache-hit != 'true'
@@ -477,7 +479,16 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-v1-${{ hashFiles('SOURCE_LOCK.json') }}
+
+      - name: Build source-locked SHA-256 manifest for selected format fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/build_asset_manifest.py \\
+            --source-root format-inputs --source-lock SOURCE_LOCK.json \\
+            --asset spot-check.map --asset tile_land8.gm1 \\
+            --output report/asset-manifest.json
 
       - name: Compile and run single format spot-check
         shell: bash
