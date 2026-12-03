@@ -13,7 +13,6 @@ enum {
     GM1_TILE_BYTES = 512,
     GM1_TILE_WIDTH = 30,
     GM1_TILE_HEIGHT = 16,
-    GM1_OBJECT_WIDTH = 28,
     GM1_RGBA_BYTES = 4
 };
 
@@ -53,7 +52,7 @@ static int write_part(
         return 0;
 
     const uint8_t *payload = gm1 + data_start + info.entry_offset;
-    const uint32_t out_width = GM1_OBJECT_WIDTH;
+    const uint32_t out_width = info.width;
     const uint32_t out_height = (uint32_t)info.tile_offset_y + GM1_TILE_HEIGHT;
     if (out_height == 0u || (size_t)out_width > SIZE_MAX / out_height ||
         (size_t)out_width * out_height > SIZE_MAX / GM1_RGBA_BYTES)

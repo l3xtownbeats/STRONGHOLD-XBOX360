@@ -519,12 +519,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xex_path="$(find release/Stronghold360 -type f -name StrongholdXbox360.xex -print -quit)"
-          default_path="$(find release/Stronghold360 -type f -name default.xex -print -quit)"
-          test -n "$xex_path" && test -s "$xex_path"
-          test -n "$default_path" && test -s "$default_path"
-          cp "$xex_path" release/Stronghold360/StrongholdXbox360.xex
-          cp "$default_path" release/Stronghold360/default.xex
+          test -s release/Stronghold360/StrongholdXbox360.xex
+          test -s release/Stronghold360/default.xex
           cmp release/Stronghold360/StrongholdXbox360.xex release/Stronghold360/default.xex
           cat > release/Stronghold360/README_AURORA.txt <<'EOF'
           Stronghold Xbox 360 — diagnostic XEX deployment
