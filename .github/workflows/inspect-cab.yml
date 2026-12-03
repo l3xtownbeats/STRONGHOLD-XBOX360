@@ -224,7 +224,7 @@ jobs:
                   continue
               tiles = int(f["tiles"])
               histogram = {}
-              for token in line.split(",")[2:]:
+              for token in line.split(",")[3:]:
                   value, count = token.split(":", 1)
                   histogram[int(value)] = int(count)
               assert tiles == 80400, line
