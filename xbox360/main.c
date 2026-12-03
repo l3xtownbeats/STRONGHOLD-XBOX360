@@ -17,6 +17,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "baked_atlas_pages.h"
 #include "camera.h"
 #include "frame_profile.h"
 #include "map_decode.h"
@@ -120,13 +121,15 @@ static void build_overlay(
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
-        "L STICK / D-PAD: PAN  LT: SPEED  LB+R STICK: ZOOM  A: CENTER  BACK: EXIT",
+        "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
+        "LT: SPEED  A: CENTER  BACK: EXIT",
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
         "BACK: EXIT",
 #else
         "Y: TERRAIN  X: MAP PREVIEW  B: STARTUP ART\n"
-        "L STICK / D-PAD: PAN  LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+        "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
+        "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
@@ -466,12 +469,45 @@ static bool load_first_map_preview_profiled(StrongholdImage *image)
 #endif
 
 
+static bool load_baked_tile_atlas_page(
+    uint32_t page_index,
+    StrongholdImage *image)
+{
+    char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
+    if (!stronghold_baked_atlas_path(page_index, path, sizeof(path)))
+        return false;
+    return load_shbe_image(path, "GM1 baked atlas", image);
+}
+
 static bool load_baked_tile_atlas(StrongholdImage *image)
 {
-    return load_shbe_image(
-        "game:/data/bake/tile_land8-atlas.shbe",
-        "GM1 baked atlas",
-        image);
+    return load_baked_tile_atlas_page(0u, image);
+}
+
+static bool baked_atlas_path_exists(const char *path, void *context)
+{
+    (void)context;
+    return stronghold_platform_path_exists(path, false);
+}
+
+static void append_baked_atlas_page_label(
+    char *overlay,
+    size_t overlay_capacity,
+    uint32_t page_index,
+    uint32_t page_count)
+{
+    if (overlay == NULL || overlay_capacity == 0u || page_count <= 1u)
+        return;
+
+    const size_t used = strlen(overlay);
+    if (used >= overlay_capacity)
+        return;
+    (void)snprintf(
+        overlay + used,
+        overlay_capacity - used,
+        "\nATLAS PAGE %u/%u  LB + D-PAD: CHANGE PAGE",
+        (unsigned)(page_index + 1u),
+        (unsigned)page_count);
 }
 
 static bool init_tgx_renderer(TgxRenderer *renderer)
@@ -661,6 +697,20 @@ int main(void)
     (void)load_first_map_preview_profiled(&map_preview_image);
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
+    uint32_t baked_atlas_page_count = 1u;
+    if (baked_atlas_image.loaded) {
+        if (!stronghold_baked_atlas_count_pages(
+                baked_atlas_path_exists, NULL, &baked_atlas_page_count)) {
+            baked_atlas_page_count = 1u;
+            xsdk_log_write("GM1 atlas: page sequence invalid or exceeds %u pages",
+                           (unsigned)STRONGHOLD_BAKED_ATLAS_MAX_PAGES);
+        } else {
+            xsdk_log_write("GM1 atlas: discovered %u contiguous SHBE pages",
+                           (unsigned)baked_atlas_page_count);
+        }
+    }
+    uint32_t baked_atlas_page_index = 0u;
+
     if ((image.loaded || map_preview_image.loaded || baked_atlas_image.loaded) &&
         !init_tgx_renderer(&renderer)) {
         release_renderer(&renderer);
@@ -720,6 +770,9 @@ int main(void)
 
     char overlay[512];
     build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    if (show_baked_atlas)
+        append_baked_atlas_page_label(
+            overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
 
     xsdk_log_write(
         "assets: data=%s core-folders=%u/6",
@@ -758,6 +811,8 @@ int main(void)
     bool x_was_down = false;
     bool b_was_down = false;
 #endif
+    bool atlas_previous_was_down = false;
+    bool atlas_next_was_down = false;
     bool a_was_down = false;
     bool running = true;
     while (running) {
@@ -787,6 +842,22 @@ int main(void)
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
             const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+            const uint16_t atlas_buttons = input.gamepad.buttons;
+            const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
+            const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
+            const bool atlas_previous_down =
+                (atlas_buttons & atlas_previous_mask) == atlas_previous_mask;
+            const bool atlas_next_down =
+                (atlas_buttons & atlas_next_mask) == atlas_next_mask;
+            const bool atlas_previous_pressed =
+                atlas_previous_down && !atlas_previous_was_down;
+            const bool atlas_next_pressed =
+                atlas_next_down && !atlas_next_was_down;
+            const bool atlas_page_chord_down =
+                show_baked_atlas && baked_atlas_page_count > 1u &&
+                (atlas_previous_down || atlas_next_down);
+            atlas_previous_was_down = atlas_previous_down;
+            atlas_next_was_down = atlas_next_down;
 
             if (toggle_terrain || toggle_map || show_startup) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
@@ -823,6 +894,9 @@ int main(void)
                                 height);
                     }
                     build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    if (show_baked_atlas)
+                        append_baked_atlas_page_label(
+                            overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
                     xsdk_log_write(
                         "asset view: %s",
                         show_baked_atlas ? "GM1 TERRAIN" :
@@ -833,6 +907,53 @@ int main(void)
                         (unsigned)fence_status);
                 }
             }
+            if (show_baked_atlas && baked_atlas_page_count > 1u &&
+                (atlas_previous_pressed || atlas_next_pressed)) {
+                const NTSTATUS page_fence = xsdk_gpu_wait(
+                    xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+                if (!NT_SUCCESS(page_fence)) {
+                    xsdk_log_write("GM1 atlas: page switch fence failed: 0x%08X",
+                                   (unsigned)page_fence);
+                } else {
+                    const uint32_t next_page = atlas_next_pressed
+                        ? (baked_atlas_page_index + 1u) % baked_atlas_page_count
+                        : (baked_atlas_page_index + baked_atlas_page_count - 1u) %
+                          baked_atlas_page_count;
+                    StrongholdImage replacement = { 0 };
+                    if (load_baked_tile_atlas_page(next_page, &replacement)) {
+                        release_image(&baked_atlas_image);
+                        baked_atlas_image = replacement;
+                        baked_atlas_page_index = next_page;
+                        active_image = &baked_atlas_image;
+
+                        const uint32_t view_width = camera_view_extent(
+                            width, baked_atlas_image.width, camera_state.zoom_q16);
+                        const uint32_t view_height = camera_view_extent(
+                            height, baked_atlas_image.height, camera_state.zoom_q16);
+                        const int32_t max_x =
+                            (int32_t)(baked_atlas_image.width - view_width);
+                        const int32_t max_y =
+                            (int32_t)(baked_atlas_image.height - view_height);
+                        stronghold_camera_center(&camera_state, max_x, max_y);
+                        if (renderer.ready)
+                            write_quad_vertices_full(renderer.vertices);
+
+                        build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                        append_baked_atlas_page_label(
+                            overlay, sizeof(overlay),
+                            baked_atlas_page_index, baked_atlas_page_count);
+                        xsdk_log_write("GM1 atlas: page %u/%u loaded from %s",
+                                       (unsigned)(baked_atlas_page_index + 1u),
+                                       (unsigned)baked_atlas_page_count,
+                                       baked_atlas_image.path);
+                    } else {
+                        release_image(&replacement);
+                        xsdk_log_write("GM1 atlas: failed to load SHBE page %u",
+                                       (unsigned)next_page);
+                    }
+                }
+            }
+
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
             y_was_down = y_down;
             x_was_down = x_down;
@@ -841,7 +962,7 @@ int main(void)
             a_was_down = a_down;
 
             if (show_baked_atlas) {
-                const uint16_t buttons = input.gamepad.buttons;
+                const uint16_t buttons = atlas_buttons;
                 const int32_t zoom_axis = (buttons & 0x0100u) != 0u
                     ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
                 stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
@@ -861,8 +982,8 @@ int main(void)
                 const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
                 const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
                 // XInput D-pad masks: up=1, down=2, left=4, right=8.
-                const int32_t dpad_x =
-                    ((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0);
+                const int32_t dpad_x = atlas_page_chord_down ? 0 :
+                    (((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0));
                 const int32_t dpad_y =
                     ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
                 const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;

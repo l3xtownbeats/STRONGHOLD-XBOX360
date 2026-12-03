@@ -7,6 +7,7 @@ set(STRONGHOLD_SOURCES
   main.c
   asset_probe.c
   shbe_decode.c
+  baked_atlas_pages.c
   map_decode.c
   map_directory.c
   map_tiles.c

@@ -7,6 +7,7 @@ import sys
 scanner = Path("tools/release/scan_runtime_contract.py").resolve()
 cmake = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 main = Path("xbox360/main.c").read_text(encoding="utf-8")
+atlas_pages = Path("xbox360/baked_atlas_pages.c").read_text(encoding="utf-8")
 with tempfile.TemporaryDirectory() as temporary:
     root = Path(temporary)
     (root / "safe.c").write_text("void f(void) {}\n", encoding="utf-8")
@@ -31,4 +32,7 @@ for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
     assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
 assert "stronghold_shbe_decode_rgba8(" in main
 assert "game:/data/bake/" in main
-print("PASS: Xbox runtime uses SHBE images; GM1/TGX decoding is excluded from production XEX")
+assert "STRONGHOLD_BAKED_ATLAS_MAX_PAGES = 16" in atlas_pages
+assert "game:/data/bake/tile_land8-atlas-%03u.shbe" in atlas_pages
+assert "stronghold_baked_atlas_count_pages(" in main
+print("PASS: Xbox runtime uses SHBE images; bounded atlas-page discovery; GM1/TGX decoders excluded")

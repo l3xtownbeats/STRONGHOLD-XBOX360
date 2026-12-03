@@ -8,6 +8,7 @@ REPO = "https://github.com/PodeCaradox/Gm1KonverterCrossPlatform"
 REV = "8402c8ddd232739052ef1de059a031a7b59fdc90"
 LICENSE = "MIT"
 PAGE_W, PAGE_H = 2048, 1022
+MAX_ATLAS_PAGES = 16
 HASH_RE = re.compile(r"^([0-9a-f]{64})[ \t]+\*?(.+)$")
 GM1_COLUMNS = ["group","first_image","part_count","width","height","tile_offset_y","raw_argb1555_bytes","sha256"]
 
@@ -157,6 +158,8 @@ def bake_gm1(args, source_sha, manifest_sha, source_bytes, output_dir):
         nonlocal page, page_groups, page_no, x, y, row_h, used_w, used_h
         if not page_groups:
             return
+        if page_no >= MAX_ATLAS_PAGES:
+            raise ValueError("GM1 atlas exceeds the runtime limit of 16 SHBE pages")
         cropped = bytearray(used_w * used_h * 4)
         for row in range(used_h):
             src, dst = row * PAGE_W * 4, row * used_w * 4
