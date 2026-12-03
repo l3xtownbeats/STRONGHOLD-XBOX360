@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Gm1KonverterCrossPlatform.Core.Codecs;
 using Gm1KonverterCrossPlatform.Core.Files;
+using Gm1KonverterCrossPlatform.Core.Imaging;
 
 internal static class Program
 {
