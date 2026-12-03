@@ -4,7 +4,7 @@
 
 This protocol turns the unresolved G2 question into a reproducible experiment: which serialized tile layer(s) change when a known terrain operation is performed in the original Stronghold 1 editor, and whether those changes can be correlated with the independently visible terrain/texture outcome.
 
-The repository tool \`diff_stronghold_maps\` compares two original-format MAP files. It reports exact per-tile changes in known tile-sized sections, with special attention to sections 1036 and 1037. It does **not** infer terrain semantics, produce a GM1 lookup table, or close G2 on its own.
+The repository tool `diff_stronghold_maps` compares two original-format MAP files. It reports exact per-tile changes in known tile-sized sections, with special attention to sections 1036 and 1037. It does **not** infer terrain semantics, produce a GM1 lookup table, or close G2 on its own.
 
 The C implementation validates both MAP containers and decompresses sections through the project's checked parser. Candidate section widths are the audited 80,400-value layouts. An unavailable or wrong-sized section is reported as unavailable; it is not guessed or coerced.
 
@@ -13,8 +13,8 @@ The C implementation validates both MAP containers and decompresses sections thr
 Use original Stronghold 1 (2001) map files and the original Stronghold 1 in-game map editor for the experimental edits. Do not substitute a Crusader or Crusader Extreme map, a Definitive Edition editor, or an external editor's interpretation of section semantics.
 
 For each experiment, preserve:
-- \`baseline.map\`: a byte-for-byte copy of the starting SH1 map before the controlled edit.
-- \`edited.map\`: the same map after exactly one controlled terrain/texture operation.
+- `baseline.map`: a byte-for-byte copy of the starting SH1 map before the controlled edit.
+- `edited.map`: the same map after exactly one controlled terrain/texture operation.
 - A screenshot from the SH1 editor or game showing the edited region and the resulting visible terrain.
 - A short record of the exact operation, terrain type, editor/game version, map name, and the edited screen-tile coordinates or brush bounds.
 
@@ -36,31 +36,31 @@ The operation's visible result must be identified from the SH1 screenshot/editor
 
 Build the host tool from the repository root:
 
-\`\`\`sh
+```sh
 gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
   xbox360/map_directory.c xbox360/map_tiles.c \\
   xbox360/third_party/zlib_blast/blast.c \\
   xbox360/tools/diff_stronghold_maps.c \\
   -o diff_stronghold_maps
-\`\`\`
+```
 
 Run it with a new output prefix inside an existing directory:
 
-\`\`\`sh
+```sh
 mkdir -p g2-results/experiment-01
 sha256sum baseline.map edited.map \\
   | tee g2-results/experiment-01/input-sha256.txt
 ./diff_stronghold_maps baseline.map edited.map \\
   g2-results/experiment-01/pair
-\`\`\`
+```
 
 The comparator writes:
 
-- \`pair.sections.csv\` — presence/layout result and exact changed-tile/changed-byte counts for each candidate layer.
-- \`pair.changed.csv\` — every serialized tile where any comparable candidate layer changed; includes serialized row/column and screen coordinates, section IDs, and before/after values.
-- \`pair.focus.csv\` — the subset of changed tiles where section 1036 or 1037 changed, with before/after values for every comparable candidate layer.
+- `pair.sections.csv` — presence/layout result and exact changed-tile/changed-byte counts for each candidate layer.
+- `pair.changed.csv` — every serialized tile where any comparable candidate layer changed; includes serialized row/column and screen coordinates, section IDs, and before/after values.
+- `pair.focus.csv` — the subset of changed tiles where section 1036 or 1037 changed, with before/after values for every comparable candidate layer.
 
-The tool returns non-zero if both maps cannot be parsed, a report cannot be written, or there are no comparable candidate layers. \`MISSING_*\` and \`DECODE_OR_SIZE_MISMATCH\` statuses are evidence gaps, not zeros.
+The tool returns non-zero if both maps cannot be parsed, a report cannot be written, or there are no comparable candidate layers. `MISSING_*` and `DECODE_OR_SIZE_MISMATCH` statuses are evidence gaps, not zeros.
 
 ## Candidate layers included
 
