@@ -216,7 +216,6 @@ static bool print_u8_layer_stats(
 }
 
 static int print_terrain_relationship_stats(
-    const char *map_path,
     const StrongholdMapTileLayer *layer1036,
     const StrongholdMapTileLayer *layer1037)
 {
@@ -657,7 +656,7 @@ static int inspect_candidate_terrain_relationships(
     const bool typed1037 = decoded1037 && stronghold_map_tile_layer_init(
         data1037, size1037, 1u, &layer1037);
     const int result = typed1036 && typed1037 ?
-        print_terrain_relationship_stats(map_path, &layer1036, &layer1037) : 1;
+        print_terrain_relationship_stats(&layer1036, &layer1037) : 1;
     if (result == 0 && typed1036 && typed1037) {
         uint32_t map_bit_ones[8] = { 0 };
         for (uint32_t tile = 0; tile < layer1037.element_count; ++tile) {
