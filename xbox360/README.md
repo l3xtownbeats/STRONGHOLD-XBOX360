@@ -86,3 +86,21 @@ The native title and XSDK library use C only. The CI toolchain therefore builds 
 ## Aurora deployment package
 
 Every successful Xbox 360 CI build now also produces `Stronghold360_Aurora_XEX2.zip`. It contains a folder named `Stronghold360_Aurora`, both the named XEX and `default.xex`, Russian installation notes, and a `data/` placeholder explaining where the user's original Stronghold data files must go. The package deliberately does not bundle proprietary game assets. A `SHA256SUMS.txt` file accompanies the ZIP and both XEX files.
+
+
+## Xbox 360 gamepad controls (current renderer milestone)
+
+The current XEX uses an edge-triggered, controller-first layout:
+
+| Control | Action |
+| --- | --- |
+| Left stick | Pan the isometric GM1 terrain view; a shaped response curve and 7,849-unit dead zone reduce drift |
+| LT | Gradually reduce camera pan speed for precision movement |
+| RT | Gradually increase camera pan speed, up to 3x baseline |
+| A | Recenter the terrain viewport |
+| Y | Toggle the GM1 terrain demonstration |
+| X | Toggle the first decoded MAP preview |
+| B | Return to startup artwork |
+| Back | Exit to Aurora/dashboard |
+
+Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
