@@ -11,6 +11,7 @@ set(STRONGHOLD_SOURCES
   map_decode.c
   map_directory.c
   map_tiles.c
+  map_projection.c
   map_render.c
   terrain_mesh.c
   third_party/zlib_blast/blast.c
