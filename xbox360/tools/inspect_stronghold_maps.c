@@ -216,6 +216,14 @@ static int print_terrain_relationship_stats(
     uint32_t class_value_count = 0u;
     uint32_t low_unique = 0u;
     uint32_t high_unique = 0u;
+    uint8_t le_index_seen[64] = { 0 };
+    uint8_t be_index_seen[64] = { 0 };
+    uint32_t le_index_count = 0u;
+    uint32_t be_index_count = 0u;
+    uint32_t le_index_unique = 0u;
+    uint32_t be_index_unique = 0u;
+    uint32_t be_unique_all = 0u;
+    uint8_t be_seen_all[8192] = { 0 };
 
     if (layer1036 == NULL || layer1037 == NULL ||
         layer1036->element_count != STRONGHOLD_MAP_SERIALIZED_TILE_COUNT ||
@@ -268,6 +276,31 @@ static int print_terrain_relationship_stats(
 
         const uint8_t low = (uint8_t)value1036;
         const uint8_t high = (uint8_t)(value1036 >> 8);
+        const uint32_t value_be =
+            ((uint32_t)layer1036->data[(size_t)tile * 2u] << 8) |
+            (uint32_t)layer1036->data[(size_t)tile * 2u + 1u];
+        if (value1036 < 512u) {
+            ++le_index_count;
+            const uint8_t mask = (uint8_t)(1u << (value1036 & 7u));
+            if ((le_index_seen[value1036 >> 3] & mask) == 0u) {
+                le_index_seen[value1036 >> 3] |= mask;
+                ++le_index_unique;
+            }
+        }
+        if (value_be < 512u) {
+            ++be_index_count;
+            const uint8_t mask = (uint8_t)(1u << (value_be & 7u));
+            if ((be_index_seen[value_be >> 3] & mask) == 0u) {
+                be_index_seen[value_be >> 3] |= mask;
+                ++be_index_unique;
+            }
+        }
+        const uint32_t be_bucket = value_be >> 3;
+        const uint8_t be_mask = (uint8_t)(1u << (value_be & 7u));
+        if ((be_seen_all[be_bucket] & be_mask) == 0u) {
+            be_seen_all[be_bucket] |= be_mask;
+            ++be_unique_all;
+        }
         ++low_byte_counts[low];
         ++high_byte_counts[high];
         const uint8_t low_mask = (uint8_t)(1u << (low & 7u));
@@ -345,6 +378,12 @@ static int print_terrain_relationship_stats(
         (unsigned)class_value_count,
         (unsigned)class_total);
     printf(
+        "  1036 index candidates: LE_count_lt512=%u LE_unique_lt512=%u "
+        "BE_count_lt512=%u BE_unique_lt512=%u BE_unique_all=%u\n",
+        (unsigned)le_index_count, (unsigned)le_index_unique,
+        (unsigned)be_index_count, (unsigned)be_index_unique,
+        (unsigned)be_unique_all);
+    printf(
         "  1036 bytes: low_unique=%u high_unique=%u "
         "low0=%u low1=%u low2=%u low255=%u "
         "high0=%u high1=%u high2=%u high255=%u\n",
@@ -359,13 +398,20 @@ static int print_terrain_relationship_stats(
         (unsigned)high_byte_counts[2],
         (unsigned)high_byte_counts[255]);
 
-    printf("  1037 classes / 1036 unique values:");
+    printf("  1037 classes / 1036 unique values (LE; values<512):");
     for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
         if (class_counts[value] != 0u) {
-            printf(" %u:%u/%u",
+            uint32_t in_range_unique = 0u;
+            const uint8_t *bits = class_seen + (size_t)value * U16_BITSET_BYTES;
+            for (uint32_t v = 0; v < 512u; ++v) {
+                if ((bits[v >> 3] & (uint8_t)(1u << (v & 7u))) != 0u)
+                    ++in_range_unique;
+            }
+            printf(" %u:%u/%u/%u",
                    (unsigned)value,
                    (unsigned)class_counts[value],
-                   (unsigned)class_unique_1036[value]);
+                   (unsigned)class_unique_1036[value],
+                   (unsigned)in_range_unique);
         }
     }
     putchar('\n');
