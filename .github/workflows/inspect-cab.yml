@@ -285,6 +285,11 @@ jobs:
           assert g["bytes_after_512_min"] == "120"
           assert g["bytes_after_512_max"] == "236"
           assert g["bytes_after_512_sum"] == "86744"
+          assert g["contiguous_entries"] == "511"
+          assert g["noncontiguous_entries"] == "0"
+          assert g["payload_gap_bytes"] == "0"
+          assert 0 <= int(g["tgx_tail_header_candidates"]) <= 512
+          assert 0 <= int(g["tgx_tail_decodes"]) <= int(g["tgx_tail_header_candidates"])
           assert g["diamond_rgb555_bytes"] == "512"
           assert g["rectangle_rgb555_bytes"] == "960"
           assert g["transparent_padding_bytes"] == "448"
@@ -313,21 +318,46 @@ jobs:
           part_hist = {}
           parts_hist = {}
           height_hist = {}
-          for row in rows:
+          tile_y_hist = {}
+          direction_hist = {}
+          horizontal_offset_hist = {}
+          part_width_hist = {}
+          color_hist = {}
+          width_hist = {}
+          contiguous_offsets = 0
+          for index, row in enumerate(rows):
               part_hist[int(row[7])] = part_hist.get(int(row[7]), 0) + 1
               parts_hist[int(row[8])] = parts_hist.get(int(row[8]), 0) + 1
               height_hist[int(row[4])] = height_hist.get(int(row[4]), 0) + 1
-              assert int(row[2]) > 512
+              tile_y_hist[int(row[9])] = tile_y_hist.get(int(row[9]), 0) + 1
+              direction_hist[int(row[10])] = direction_hist.get(int(row[10]), 0) + 1
+              horizontal_offset_hist[int(row[11])] = horizontal_offset_hist.get(int(row[11]), 0) + 1
+              width_hist[int(row[3])] = width_hist.get(int(row[3]), 0) + 1
+              part_width_hist[int(row[12])] = part_width_hist.get(int(row[12]), 0) + 1
+              color_hist[int(row[13])] = color_hist.get(int(row[13]), 0) + 1
+              extension = int(row[14])
+              assert extension == int(row[2]) - 512
+              assert len(row[15]) == min(int(row[2]), 32) * 2
+              assert len(row[16]) == min(extension, 32) * 2
+              if index and int(row[1]) == int(rows[index - 1][1]) + int(rows[index - 1][2]):
+                  contiguous_offsets += 1
           assert part_hist == {0: 512}, part_hist
           assert parts_hist == {1: 512}, parts_hist
           assert height_hist == {16: 192, 17: 224, 18: 96}, height_hist
-          assert all(int(row[3]) == 30 and int(row[12]) == 30 for row in rows)
+          assert tile_y_hist == {0: 192, 1: 224, 2: 96}, tile_y_hist
+          assert direction_hist == {1: 512}, direction_hist
+          assert horizontal_offset_hist == {0: 512}, horizontal_offset_hist
+          assert width_hist == {30: 512}, width_hist
+          assert part_width_hist == {30: 512}, part_width_hist
+          assert color_hist == {0: 512}, color_hist
+          assert contiguous_offsets == 511, contiguous_offsets
 
           print("PASS: REV.8 MAP/GM1 SSOT cross-check")
           print("PASS: 63 maps, 441 typed layer sets, U4 distribution and 1001 histogram")
           print("PASS: exact 160000 diagonal pair count/map; aggregate T4 and min/max anchor")
           print("PASS: T1/T2 data, 21 observed 1037 values, exact T7/T8 metrics")
           print("PASS: GM1 512 entries, exact stored-size layout, entry/header histograms")
+          print(f"NOTE: direct TGX file candidates at byte 512: {g['tgx_tail_header_candidates']}; decodes: {g['tgx_tail_decodes']}. This is a narrow offset-512 probe only.")
           print(f"NOTE: raw 960-byte record predicates are {expected_4b_palette} / {expected_5120_palette}; actual GM1 file size is {h['file_bytes']}.")
           print("NOTE: TYPE_TILE extension bytes remain opaque; this gate does not assign TGX semantics.")
           PY
