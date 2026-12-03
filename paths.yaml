@@ -19,7 +19,6 @@
       "paths": [
         "SOURCE_LOCK.json",
         "tools/gm1-reference",
-        "tools/release/build_asset_manifest.py",
         "xbox360"
       ]
     },
@@ -39,6 +38,7 @@
       "paths": [
         "SOURCE_LOCK.json",
         "tools/release/verify_source_lock.py",
+        "tools/release/build_asset_manifest.py",
         "xbox360"
       ]
     },
