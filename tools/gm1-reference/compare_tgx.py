@@ -8,7 +8,6 @@ import json
 import struct
 import sys
 from pathlib import Path
-from PIL import Image
 
 if len(sys.argv) != 4:
     raise SystemExit("usage: compare_tgx.py INPUT.tgx ORACLE_DIR C_OUTPUT.rgba")
@@ -43,7 +42,7 @@ if len(oracle_raw) != pixels * 2 or len(c_raw) != pixels * 4:
 
 mismatch_count = 0
 first_mismatches = []
-diff = Image.new("RGBA", (width, height))
+diff_pixels = bytearray()
 for index in range(pixels):
     value = struct.unpack_from("<H", oracle_raw, index * 2)[0]
     expected = (((value >> 10) & 31) << 3,
@@ -59,12 +58,13 @@ for index in range(pixels):
                 "pixel": index, "x": index % width, "y": index // width,
                 "oracle_rgba": expected, "c_rgba": actual
             })
-        diff.putpixel((index % width, index // width), (255, 0, 0, 255))
+        diff_pixels.extend((255, 0, 0) if actual != expected else expected[:3])
     else:
-        diff.putpixel((index % width, index // width), expected)
+        diff_pixels.extend(expected[:3])
 
 if mismatch_count:
-    diff.save(oracle_dir / "c-vs-oracle-diff.png")
+    ppm = f"P6\\n{width} {height}\\n255\\n".encode("ascii") + bytes(diff_pixels)
+    (oracle_dir / "c-vs-oracle-diff.ppm").write_bytes(ppm)
 
 report = {
     "status": "PASS" if mismatch_count == 0 else "FAIL",
@@ -82,7 +82,7 @@ report = {
     "c_rgba_sha256": hashlib.sha256(c_raw).hexdigest(),
     "pixel_mismatches": mismatch_count,
     "first_mismatches": first_mismatches,
-    "diff_image": "c-vs-oracle-diff.png" if mismatch_count else None
+    "diff_image": "c-vs-oracle-diff.ppm" if mismatch_count else None
 }
 (oracle_dir / "tgx-differential-report.json").write_text(
     json.dumps(report, indent=2) + "\n", encoding="utf-8")
