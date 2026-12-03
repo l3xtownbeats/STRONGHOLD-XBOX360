@@ -379,3 +379,14 @@ G5b can be marked PASS only with console evidence:
 A fully accepted 720p release remains possible if all G10 criteria pass.
 Current status: 720p presentation code exists but has no confirmed console
 runtime result; G5 is not yet passed. Native 1080p/G5b is not implemented.
+
+
+## External reference audit (2026-12-03)
+
+See [EXTERNAL_REFERENCE_AUDIT.md](EXTERNAL_REFERENCE_AUDIT.md) for source findings, exact upstream file locations and license/provenance checks.
+
+Key result: the MIT Gm1KonverterCrossPlatform decoder describes TYPE_TILE as a 512-byte 30x16 RGB555 diamond followed by an optional RLE overlay. Its `TileObjectCodec.DrawImageOnTop` starts parsing at byte 512 and handles literal, transparent, repeated-pixel and newline tokens. Therefore the observed bytes after 512 are consistent with an overlay stream, not a standalone TGX file or fixed 448-byte padding. The local decoder currently exports the diamond only; overlay composition remains open pending differential pixel tests.
+
+Sourcehold MAP documentation independently labels 1036 as terrain roughness/patch data (exact terrain meaning unresolved) and 1037 as earth/sand/grass texture data in SHC. The reference explicitly warns that most semantics reflect Crusader and may differ in Stronghold 1. This is supporting evidence, not a final semantic verdict for the Stronghold 1 corpus. M3 and per-bit meanings remain unconfirmed.
+
+License gate: Sourcehold MIT; sourcehold-maps GPL-3.0; OpenSHC GPL-3.0; Gm1KonverterCrossPlatform MIT. No third-party code or game assets were imported.
