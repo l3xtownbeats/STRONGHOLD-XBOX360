@@ -400,6 +400,113 @@ static bool load_first_map_preview(StrongholdImage *image)
     return loaded;
 }
 
+
+enum {
+    TILE_DEMO_CANVAS_WIDTH = 1280,
+    TILE_DEMO_CANVAS_HEIGHT = 720,
+    TILE_DEMO_COLUMNS = 32,
+    TILE_DEMO_ROWS = 32
+};
+
+static bool load_tile_demo_canvas(StrongholdImage *image)
+{
+    size_t file_size = 0;
+    uint8_t *file_data = read_asset_file(
+        "game:/data/gm/tile_land8.gm1", MAX_GM1_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdGm1Tileset tileset = { 0 };
+    const bool decoded = stronghold_gm1_decode_tiles(file_data, file_size, &tileset);
+    free(file_data);
+    if (!decoded || tileset.tile_count == 0) {
+        stronghold_gm1_tileset_free(&tileset);
+        xsdk_log_write("tile demo: unable to decode gm/tile_land8.gm1");
+        return false;
+    }
+
+    const size_t canvas_pixels =
+        (size_t)TILE_DEMO_CANVAS_WIDTH * TILE_DEMO_CANVAS_HEIGHT;
+    if (canvas_pixels > SIZE_MAX / 4u) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    const size_t canvas_bytes = canvas_pixels * 4u;
+    uint8_t *canvas = (uint8_t *)malloc(canvas_bytes);
+    if (canvas == NULL) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    for (size_t i = 0; i < canvas_pixels; ++i) {
+        canvas[i * 4u + 0] = 24;
+        canvas[i * 4u + 1] = 32;
+        canvas[i * 4u + 2] = 48;
+        canvas[i * 4u + 3] = 255;
+    }
+
+    const uint32_t board_width =
+        STRONGHOLD_GM1_TILE_WIDTH * TILE_DEMO_COLUMNS + STRONGHOLD_GM1_TILE_WIDTH / 2u;
+    const uint32_t board_height =
+        STRONGHOLD_GM1_TILE_HEIGHT + (TILE_DEMO_ROWS - 1u) *
+        (STRONGHOLD_GM1_TILE_HEIGHT / 2u);
+    const uint32_t origin_x = (TILE_DEMO_CANVAS_WIDTH - board_width) / 2u;
+    const uint32_t origin_y = (TILE_DEMO_CANVAS_HEIGHT - board_height) / 2u;
+
+    // Deterministic tile selection keeps the visual regression reproducible.
+    uint32_t random_state = 0x53485254u;
+    for (uint32_t row = 0; row < TILE_DEMO_ROWS; ++row) {
+        for (uint32_t column = 0; column < TILE_DEMO_COLUMNS; ++column) {
+            random_state = random_state * 1664525u + 1013904223u;
+            const uint32_t tile_index = random_state % tileset.tile_count;
+            const uint8_t *tile =
+                tileset.rgba + (size_t)tile_index * STRONGHOLD_GM1_TILE_RGBA_BYTES;
+
+            const uint32_t tile_x = origin_x + column * STRONGHOLD_GM1_TILE_WIDTH +
+                ((row & 1u) == 0 ? STRONGHOLD_GM1_TILE_WIDTH / 2u : 0u);
+            const uint32_t tile_y = origin_y + row * (STRONGHOLD_GM1_TILE_HEIGHT / 2u);
+
+            for (uint32_t y = 0; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
+                for (uint32_t x = 0; x < STRONGHOLD_GM1_TILE_WIDTH; ++x) {
+                    const size_t source = ((size_t)y * STRONGHOLD_GM1_TILE_WIDTH + x) * 4u;
+                    if (tile[source + 3] == 0)
+                        continue;
+
+                    const uint32_t destination_x = tile_x + x;
+                    const uint32_t destination_y = tile_y + y;
+                    if (destination_x >= TILE_DEMO_CANVAS_WIDTH ||
+                        destination_y >= TILE_DEMO_CANVAS_HEIGHT)
+                        continue;
+
+                    const size_t destination =
+                        ((size_t)destination_y * TILE_DEMO_CANVAS_WIDTH + destination_x) * 4u;
+                    memcpy(canvas + destination, tile + source, 4u);
+                }
+            }
+        }
+    }
+
+    const bool uploaded = upload_rgba_image(
+        "game:/data/gm/tile_land8.gm1",
+        "GM1 tile demo",
+        TILE_DEMO_CANVAS_WIDTH,
+        TILE_DEMO_CANVAS_HEIGHT,
+        canvas,
+        canvas_bytes,
+        image);
+
+    free(canvas);
+    xsdk_log_write(
+        "tile demo: %s, %u source diamonds arranged as %ux%u isometric grid",
+        uploaded ? "ready" : "upload failed",
+        (unsigned)tileset.tile_count,
+        (unsigned)TILE_DEMO_COLUMNS,
+        (unsigned)TILE_DEMO_ROWS);
+    stronghold_gm1_tileset_free(&tileset);
+    return uploaded;
+}
+
 static bool init_tgx_renderer(TgxRenderer *renderer)
 {
     NTSTATUS status = xsdk_shader_load(
@@ -533,12 +640,15 @@ int main(void)
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
     StrongholdImage image = { 0 };
+    StrongholdImage tile_demo_image = { 0 };
     TgxRenderer renderer = { 0 };
 
     load_startup_image(&image);
-    if (image.loaded && !init_tgx_renderer(&renderer)) {
+    (void)load_tile_demo_canvas(&tile_demo_image);
+    if ((image.loaded || tile_demo_image.loaded) && !init_tgx_renderer(&renderer)) {
         release_renderer(&renderer);
         release_image(&image);
+        release_image(&tile_demo_image);
     }
 
     uint32_t width = 0;
@@ -548,16 +658,20 @@ int main(void)
         xsdk_log_write("probe: xsdk_present_open failed: 0x%08X", (unsigned)status);
         release_renderer(&renderer);
         release_image(&image);
+        release_image(&tile_demo_image);
         xsdk_text_close();
         (void)xsdk_gpu_close();
         return 1;
     }
 
-    if (image.loaded && renderer.ready)
-        write_quad_vertices(renderer.vertices, image.width, image.height, width, height);
+    bool show_tile_demo = !image.loaded && tile_demo_image.loaded;
+    const StrongholdImage *active_image =
+        show_tile_demo ? &tile_demo_image : &image;
+    if (active_image->loaded && renderer.ready)
+        write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
 
     char overlay[512];
-    build_overlay(overlay, sizeof(overlay), &assets, &image);
+    build_overlay(overlay, sizeof(overlay), &assets, active_image);
 
     xsdk_log_write(
         "assets: data=%s core-folders=%u/6",
@@ -582,6 +696,7 @@ int main(void)
         image.loaded ? image.path : "(not found)");
 
     bool input_seen = false;
+    bool y_was_down = false;
     bool running = true;
     while (running) {
         uint32_t clear = CLEAR_ARGB;
@@ -591,6 +706,32 @@ int main(void)
             input_seen = true;
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
+
+            const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
+            if (y_down && !y_was_down && tile_demo_image.loaded) {
+                const NTSTATUS fence_status = xsdk_gpu_wait(
+                    xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+                if (NT_SUCCESS(fence_status)) {
+                    show_tile_demo = !show_tile_demo;
+                    active_image = show_tile_demo ? &tile_demo_image : &image;
+                    if (active_image->loaded && renderer.ready)
+                        write_quad_vertices(
+                            renderer.vertices,
+                            active_image->width,
+                            active_image->height,
+                            width,
+                            height);
+                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    xsdk_log_write(
+                        "tile demo: %s",
+                        show_tile_demo ? "ON" : "OFF");
+                } else {
+                    xsdk_log_write(
+                        "tile demo: GPU fence wait failed: 0x%08X",
+                        (unsigned)fence_status);
+                }
+            }
+            y_was_down = y_down;
             clear = controller_colour(&input.gamepad);
         }
 
@@ -604,7 +745,7 @@ int main(void)
             break;
         }
 
-        draw_frame(&renderer, &image, address, width, height, overlay, clear);
+        draw_frame(&renderer, active_image, address, width, height, overlay, clear);
         xsdk_present_end();
     }
 
@@ -615,6 +756,7 @@ int main(void)
 
     release_renderer(&renderer);
     release_image(&image);
+    release_image(&tile_demo_image);
     xsdk_text_close();
 
     status = xsdk_gpu_close();
