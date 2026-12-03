@@ -38,7 +38,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
+          key: stronghold-format-inputs-v1
       - name: Require cached smoke inputs
         shell: bash
         run: |
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
+          key: stronghold-format-inputs-v1
       - name: Verify cached input and hash
         shell: bash
         run: |
@@ -350,7 +350,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
+          key: stronghold-format-inputs-v1
 
       - name: Download and extract source format inputs (cache miss only)
         if: steps.format-cache.outputs.cache-hit != 'true'
@@ -388,7 +388,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
+          key: stronghold-format-inputs-v1
 
       - name: Compile and run single format spot-check
         shell: bash
