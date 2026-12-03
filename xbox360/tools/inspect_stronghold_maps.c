@@ -191,6 +191,253 @@ static bool print_u8_layer_stats(
     return true;
 }
 
+static int print_terrain_relationship_stats(
+    const StrongholdMapTileLayer *layer1036,
+    const StrongholdMapTileLayer *layer1037)
+{
+    enum {
+        MAP_COORDINATE_SIDE = 401,
+        CLASS_COUNT = 256,
+        U16_VALUE_COUNT = 65536,
+        U16_BITSET_BYTES = U16_VALUE_COUNT / 8
+    };
+
+    uint32_t class_counts[CLASS_COUNT] = { 0 };
+    uint8_t class_seen[CLASS_COUNT][U16_BITSET_BYTES] = { { 0 } };
+    uint16_t class_unique_1036[CLASS_COUNT] = { 0 };
+    uint32_t low_byte_counts[256] = { 0 };
+    uint32_t high_byte_counts[256] = { 0 };
+    uint8_t low_byte_seen[32] = { 0 };
+    uint8_t high_byte_seen[32] = { 0 };
+    uint32_t *index_by_position = NULL;
+    uint32_t adjacency_total = 0u;
+    uint32_t adjacency_equal = 0u;
+    uint32_t class_total = 0u;
+    uint32_t low_unique = 0u;
+    uint32_t high_unique = 0u;
+
+    if (layer1036 == NULL || layer1037 == NULL ||
+        layer1036->element_count != STRONGHOLD_MAP_SERIALIZED_TILE_COUNT ||
+        layer1037->element_count != STRONGHOLD_MAP_SERIALIZED_TILE_COUNT ||
+        layer1036->element_width != 2u || layer1037->element_width != 1u)
+        return 1;
+
+    const size_t position_count =
+        (size_t)MAP_COORDINATE_SIDE * MAP_COORDINATE_SIDE;
+    index_by_position = (uint32_t *)malloc(
+        position_count * sizeof(*index_by_position));
+    if (index_by_position == NULL)
+        return 1;
+    for (size_t i = 0; i < position_count; ++i)
+        index_by_position[i] = UINT32_MAX;
+
+    for (uint32_t tile = 0; tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
+        uint32_t value1036 = 0u;
+        uint32_t value1037 = 0u;
+        StrongholdMapTilePosition position = { 0 };
+        if (!stronghold_map_tile_layer_get(layer1036, tile, &value1036) ||
+            !stronghold_map_tile_layer_get(layer1037, tile, &value1037) ||
+            value1036 > UINT16_MAX || value1037 > UINT8_MAX ||
+            !stronghold_map_tile_position(tile, &position)) {
+            free(index_by_position);
+            return 1;
+        }
+
+        const size_t coordinate =
+            (size_t)position.screen_y * MAP_COORDINATE_SIDE +
+            position.screen_x;
+        if (coordinate >= position_count ||
+            index_by_position[coordinate] != UINT32_MAX) {
+            free(index_by_position);
+            return 1;
+        }
+        index_by_position[coordinate] = tile;
+
+        ++class_counts[value1037];
+        ++class_total;
+
+        const uint8_t low = (uint8_t)value1036;
+        const uint8_t high = (uint8_t)(value1036 >> 8);
+        ++low_byte_counts[low];
+        ++high_byte_counts[high];
+        const uint8_t low_mask = (uint8_t)(1u << (low & 7u));
+        const uint8_t high_mask = (uint8_t)(1u << (high & 7u));
+        if ((low_byte_seen[low >> 3] & low_mask) == 0u) {
+            low_byte_seen[low >> 3] |= low_mask;
+            ++low_unique;
+        }
+        if ((high_byte_seen[high >> 3] & high_mask) == 0u) {
+            high_byte_seen[high >> 3] |= high_mask;
+            ++high_unique;
+        }
+
+        const uint8_t value_mask =
+            (uint8_t)(1u << (value1036 & 7u));
+        uint8_t *class_bits = class_seen[value1037];
+        const size_t value_byte = (size_t)value1036 >> 3;
+        if ((class_bits[value_byte] & value_mask) == 0u) {
+            class_bits[value_byte] |= value_mask;
+            ++class_unique_1036[value1037];
+        }
+    }
+
+    for (uint32_t tile = 0; tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
+        StrongholdMapTilePosition position = { 0 };
+        uint32_t current_class = 0u;
+        if (!stronghold_map_tile_position(tile, &position) ||
+            !stronghold_map_tile_layer_get(layer1037, tile, &current_class)) {
+            free(index_by_position);
+            return 1;
+        }
+
+        const int32_t x = (int32_t)position.screen_x;
+        const int32_t y = (int32_t)position.screen_y;
+        const int32_t neighbor_x[2] = { x + 1, x + 1 };
+        const int32_t neighbor_y[2] = { y + 1, y - 1 };
+        for (size_t direction = 0; direction < 2u; ++direction) {
+            if (neighbor_x[direction] < 0 ||
+                neighbor_y[direction] < 0 ||
+                neighbor_x[direction] >= MAP_COORDINATE_SIDE ||
+                neighbor_y[direction] >= MAP_COORDINATE_SIDE)
+                continue;
+
+            const size_t neighbor_coordinate =
+                (size_t)neighbor_y[direction] * MAP_COORDINATE_SIDE +
+                (size_t)neighbor_x[direction];
+            const uint32_t neighbor =
+                index_by_position[neighbor_coordinate];
+            if (neighbor == UINT32_MAX)
+                continue;
+
+            uint32_t neighbor_class = 0u;
+            if (!stronghold_map_tile_layer_get(
+                    layer1037, neighbor, &neighbor_class)) {
+                free(index_by_position);
+                return 1;
+            }
+            ++adjacency_total;
+            if (neighbor_class == current_class)
+                ++adjacency_equal;
+        }
+    }
+    free(index_by_position);
+
+    printf(
+        "  1037 spatial adjacency: equal=%u total=%u ratio=%.2f%% classes=%u\n",
+        (unsigned)adjacency_equal,
+        (unsigned)adjacency_total,
+        adjacency_total == 0u ? 0.0 :
+            (100.0 * (double)adjacency_equal / (double)adjacency_total),
+        (unsigned)class_total);
+    printf(
+        "  1036 bytes: low_unique=%u high_unique=%u "
+        "low0=%u low1=%u low2=%u low255=%u "
+        "high0=%u high1=%u high2=%u high255=%u\n",
+        (unsigned)low_unique,
+        (unsigned)high_unique,
+        (unsigned)low_byte_counts[0],
+        (unsigned)low_byte_counts[1],
+        (unsigned)low_byte_counts[2],
+        (unsigned)low_byte_counts[255],
+        (unsigned)high_byte_counts[0],
+        (unsigned)high_byte_counts[1],
+        (unsigned)high_byte_counts[2],
+        (unsigned)high_byte_counts[255]);
+
+    printf("  1037 classes / 1036 unique values:");
+    for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
+        if (class_counts[value] != 0u) {
+            printf(" %u:%u/%u",
+                   (unsigned)value,
+                   (unsigned)class_counts[value],
+                   (unsigned)class_unique_1036[value]);
+        }
+    }
+    putchar('\n');
+
+    printf("  1036 low-byte top:");
+    for (uint32_t rank = 0; rank < 8u; ++rank) {
+        uint32_t best_value = 0u;
+        for (uint32_t value = 1u; value < 256u; ++value) {
+            if (low_byte_counts[value] > low_byte_counts[best_value])
+                best_value = value;
+        }
+        printf(" %u:%u", (unsigned)best_value,
+               (unsigned)low_byte_counts[best_value]);
+        low_byte_counts[best_value] = 0u;
+    }
+    printf("\n  1036 high-byte top:");
+    for (uint32_t rank = 0; rank < 8u; ++rank) {
+        uint32_t best_value = 0u;
+        for (uint32_t value = 1u; value < 256u; ++value) {
+            if (high_byte_counts[value] > high_byte_counts[best_value])
+                best_value = value;
+        }
+        printf(" %u:%u", (unsigned)best_value,
+               (unsigned)high_byte_counts[best_value]);
+        high_byte_counts[best_value] = 0u;
+    }
+    putchar('\n');
+    return 0;
+}
+
+static int inspect_candidate_terrain_relationships(
+    const uint8_t *file_data,
+    size_t file_size,
+    const StrongholdMapContainer *container)
+{
+    const StrongholdMapSectionInfo *entry1036 = NULL;
+    const StrongholdMapSectionInfo *entry1037 = NULL;
+    for (uint32_t i = 0; i < container->directory.section_count; ++i) {
+        const StrongholdMapSectionInfo *entry =
+            &container->directory.sections[i];
+        if (entry->id == 1036u)
+            entry1036 = entry;
+        else if (entry->id == 1037u)
+            entry1037 = entry;
+    }
+    if (entry1036 == NULL || entry1037 == NULL)
+        return 0;
+    if (entry1036->uncompressed_size > MAX_SECTION_BYTES ||
+        entry1037->uncompressed_size > MAX_SECTION_BYTES)
+        return 1;
+
+    uint8_t *data1036 = (uint8_t *)malloc(
+        (size_t)entry1036->uncompressed_size);
+    uint8_t *data1037 = (uint8_t *)malloc(
+        (size_t)entry1037->uncompressed_size);
+    if (data1036 == NULL || data1037 == NULL) {
+        free(data1036);
+        free(data1037);
+        return 1;
+    }
+
+    size_t size1036 = 0u;
+    size_t size1037 = 0u;
+    bool crc1036 = false;
+    bool crc1037 = false;
+    const bool decoded1036 = stronghold_map_directory_decode_section(
+        file_data, file_size, container->directory_offset,
+        &container->directory, 1036u, data1036,
+        (size_t)entry1036->uncompressed_size, &size1036, &crc1036);
+    const bool decoded1037 = stronghold_map_directory_decode_section(
+        file_data, file_size, container->directory_offset,
+        &container->directory, 1037u, data1037,
+        (size_t)entry1037->uncompressed_size, &size1037, &crc1037);
+    StrongholdMapTileLayer layer1036 = { 0 };
+    StrongholdMapTileLayer layer1037 = { 0 };
+    const bool typed1036 = decoded1036 && stronghold_map_tile_layer_init(
+        data1036, size1036, 2u, &layer1036);
+    const bool typed1037 = decoded1037 && stronghold_map_tile_layer_init(
+        data1037, size1037, 1u, &layer1037);
+    const int result = typed1036 && typed1037 ?
+        print_terrain_relationship_stats(&layer1036, &layer1037) : 1;
+
+    free(data1036);
+    free(data1037);
+    return result;
+}
+
 static int inspect_candidate_terrain_layers(
     const char *path,
     const uint8_t *file_data,
@@ -423,6 +670,13 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
             putchar('\n');
         }
         free(decoded);
+    }
+
+    if (inspect_candidate_terrain_relationships(
+            file_data, file_size, &container) != 0) {
+        fprintf(stderr, "FAIL terrain relationship stats: %s\\n", path);
+        free(file_data);
+        return 1;
     }
 
     if (inspect_candidate_terrain_layers(
