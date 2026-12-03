@@ -30,7 +30,7 @@ internal static class Program
             Directory.CreateDirectory(args[1]);
             var groups = TileObjectCodec.GetGroups(gm1.Images);
             var manifest = new StringBuilder();
-            manifest.AppendLine("group,first_image,part_count,width,height,raw_argb1555_bytes,sha256");
+            manifest.AppendLine("group,first_image,part_count,width,height,tile_offset_y,raw_argb1555_bytes,sha256");
 
             int nextImage = 0;
             int groupIndex = 0;
@@ -52,6 +52,7 @@ internal static class Program
                     .Append(group.PartCount.ToString(CultureInfo.InvariantCulture)).Append(',')
                     .Append(rendered.Width.ToString(CultureInfo.InvariantCulture)).Append(',')
                     .Append(rendered.Height.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(gm1.Images[group.FirstImageIndex].Header.TileOffset.ToString(CultureInfo.InvariantCulture)).Append(',')
                     .Append(raw.Length.ToString(CultureInfo.InvariantCulture)).Append(',')
                     .AppendLine(sha);
 
