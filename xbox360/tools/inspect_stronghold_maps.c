@@ -119,7 +119,7 @@ static bool print_u16_layer_stats(
     for (uint32_t value = 0; value < 16u; ++value)
         printf("%s%u:%u", value == 0u ? "" : ",",
                (unsigned)value, (unsigned)low_counts[value]);
-    putchar('\\n');
+    putchar('\n');
     return true;
 }
 
@@ -166,7 +166,7 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
                (unsigned)entry->stored_size,
                (unsigned)entry->compression);
     }
-    putchar('\\n');
+    putchar('\n');
 
     for (size_t i = 0; i < sizeof(layers) / sizeof(layers[0]); ++i) {
         const StrongholdMapSectionInfo *entry = NULL;
