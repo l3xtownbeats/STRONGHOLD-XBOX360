@@ -140,3 +140,77 @@ The parser classes are not equally portable:
 - `BinkVideo` is coupled to FFmpeg and OpenAL in the existing PC code; a first game boot should be designed to skip FMVs until video decode/audio playback are ported.
 
 **Recommended sequence from this audit:** first prove XEX + Xenos display + controller + filesystem; then validate `stronghold.mlb`/`sh.tex` with a lightweight parser; then upload/render a single TGX image; then implement GM1 atlas/tile rendering and MAP decompression; then wire menus and campaign flow. FMVs remain optional until later.
+
+
+## Native XEX speed and asset-renderer milestone — 2026-12-03
+
+### Build pipeline optimization
+
+The Xbox build workflow is now pinned to xsdk commit `7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c` and uses a GitHub Actions cache for the compiled Xenon GCC/binutils/newlib toolchain.
+
+Build-time reductions implemented:
+
+- On a cache hit, the multi-stage Xenon compiler build is skipped entirely.
+- The SDK build requests only `build/libxsdk.a` and `build/host/libxsc.so`; it does not build the SDK's full sample/probe suite.
+- `JOBS=$(nproc)` and Ninja parallel builds use all runner CPUs.
+- The title uses Release mode.
+- The shader build uses the runner's GLSL compiler, with the xost host compiler built as an explicit SDK target.
+- GitHub Actions cancels superseded builds on a branch.
+- CI publishes a named XEX2 and an Aurora-friendly `default.xex`.
+
+The first uncached build still has to build the cross-toolchain. Subsequent builds on that branch restore it from cache.
+
+### Native Xenos rendering progress
+
+The XEX now has a minimal native textured-quad renderer:
+
+- XSDK Xenos GPU + 720p present loop.
+- GLSL vertex/pixel shaders compiled by `xsdk_add_shaders`.
+- Xenos tiled `R8G8B8A8` texture upload and GPU cache invalidation.
+- Aspect-preserving textured quad, with transparent pixels composited over the dark background.
+- White diagnostic overlay through XSDK's text renderer; the overlay includes a Cyrillic sample.
+- Controller polling via XAM and Back-to-dashboard exit.
+
+The renderer tries the original Stronghold TGX startup resources in this order: `gfx/logo1.tgx`, `gfx/startup screen.tgx`, `gfx/frontend_main.tgx`. When none can be decoded, it falls back to a GM1 sprite candidate: `gm/icons_front_end.gm1`, `gm/interface_buttons.gm1`, or `gm/icons_front_end_combat.gm1`.
+
+### Asset decoder coverage
+
+- MLB text parser: little-endian records and UTF-16LE-to-UTF-8 preview.
+- TEX string parser: offset-table validation and UTF-16LE strings.
+- TGX decoder: little-endian dimensions, literal/repeat/transparent RLE and palette-bank mode.
+- GM1 decoder: entry offsets/sizes, 16-byte image headers, TGX-backed interface/font/constant-size entries, palette animation entries, and uncompressed RGB555 images.
+- GM1 type 3 tile collections are deliberately rejected by the first-entry decoder; they require grouped collection/atlas metadata and are a separate next-stage implementation.
+
+Host fixture tests exercise the parsers, RLE/palette cases, malformed bounds, GM1 animation palette selection and RGB555 conversion. The native XEX build for this expanded target is being validated by GitHub Actions; a physical console test has not yet been performed.
+
+### Format choice
+
+For this unsigned Freeboot/RGH/JTAG development build, the preferred deployment is a normal title folder containing `default.xex` and a sibling `data/` directory. GOD is not appropriate for this intermediate homebrew build and does not improve launch/debug iteration. A container format can be reconsidered only after the full game port is stable.
+
+
+## MAP preview decoder — 2026-12-03
+
+Added a first-stage MAP preview reader on branch `xbox360/map-decoder`:
+
+- validates the little-endian MAP magic and first section header;
+- bounds compressed input to the original Sourcehold 32 KiB section limit and uncompressed preview data to 8 MiB;
+- vendors Mark Adler's PKWARE DCL `blast` decoder from zlib contrib/blast, retaining its original license and copyright notice;
+- feeds the decoder from a bounded memory callback and rejects incomplete or over-capacity output;
+- checks the decompressed byte count and reports IEEE CRC32 status without rejecting a CRC mismatch, matching Sourcehold's warning-only behavior;
+- reconstructs the first section's 256-colour RGB555 palette and square indexed preview into RGBA8;
+- tries the first decodable `.map` in `data/maps` only after TGX and GM1 startup candidates fail, then displays that preview on Xenos.
+
+Host fixtures include a generated uncoded-literal PKWARE stream, palette expansion, CRC verification/mismatch reporting, bad magic and compressed-length rejection. Full MAP terrain, height, object, resource and campaign sections are still not parsed; this is a preview-only milestone.
+
+
+## GM1 isometric terrain tiles — 2026-12-03
+
+Added a CPU-side decoder for the 30×16 packed land diamonds in GM1 TYPE_TILE resources. It uses the original 16-row diamond mask, explicitly decodes RGB555 as little-endian for Xenon PowerPC, validates every 512-byte tile payload and rejects bad offsets/truncated entries.
+
+The native diagnostic title now builds an optional, deterministic 40×40 isometric field from `data/gm/tile_land8.gm1`, uploads it as an Xenos texture, and provides a controller toggle (Y) between the startup asset and the terrain demo. The host fixture validates the diamond mask, RGB555 output, empty transparent corners and malformed bounds. Building/decoration TGX overlays, map tile selection from the actual MAP terrain data, scrolling camera and campaign simulation remain incomplete.
+
+
+The terrain demo canvas has been extended to 2560×1024. Its textured quad now uses a vertex-shader UV rectangle so the 1280×720 viewport can pan across the enlarged isometric field without rewriting GPU vertex memory each frame. Left stick pans; RT doubles movement speed. The shader receives the crop rectangle as one vertex push-constant vector. This keeps camera motion GPU-side and avoids a per-frame CPU rebuild/upload of the map image.
+
+
+The X button now switches independently to the first decodable map preview while Y switches to the GM1 terrain demo. The startup TGX/GM1 artwork remains the default whenever it is available. This makes the compressed MAP preview test accessible even when normal startup artwork exists.
