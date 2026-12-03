@@ -55,6 +55,23 @@ if(STRONGHOLD_BUILD_K2)
   )
 endif()
 
+# K3 is a standalone MAP-preview diagnostic. It deliberately avoids assigning
+# gameplay semantics to the 1001/1036/1037 sections before G2.
+option(STRONGHOLD_BUILD_K3 "Build the standalone K3 MAP preview diagnostic" OFF)
+if(STRONGHOLD_BUILD_K3)
+  add_executable(StrongholdK3 ${STRONGHOLD_SOURCES})
+  set_target_properties(StrongholdK3 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+  target_compile_options(StrongholdK3 PRIVATE -Wall -Wextra -Werror)
+  target_compile_definitions(StrongholdK3 PRIVATE STRONGHOLD_K3_MAP_ONLY=1)
+  xsdk_add_shaders(StrongholdK3 tgx.vert tgx.frag)
+  xsdk_add_xex(
+    StrongholdK3
+    TITLE_ID ${STRONGHOLD_TITLE_ID}
+    NAME "Stronghold K3 MAP Preview"
+    VERSION 0.1.0.0
+  )
+endif()
+
 # K1 is an isolated headless runtime probe. It is opt-in and never replaces
 # the game title or enters the normal release/package target.
 option(STRONGHOLD_BUILD_K1 "Build the standalone K1 headless XSDK probe" OFF)

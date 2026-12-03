@@ -11,8 +11,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
 #include "StrongholdK2_shaders.h"
+#elif defined(STRONGHOLD_K3_MAP_ONLY)
+#include "StrongholdK3_shaders.h"
 #else
 #include "StrongholdXbox360_shaders.h"
 #endif
@@ -134,9 +136,12 @@ static void build_overlay(
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 DEMO — TEST ARRANGEMENT, NOT A MAP\n"
         "L STICK / D-PAD: PAN  LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+#elif defined(STRONGHOLD_K3_MAP_ONLY)
+        "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
+        "BACK: EXIT",
 #else
         "Y: TERRAIN  X: MAP PREVIEW  B: STARTUP ART\n"
         "L STICK / D-PAD: PAN  LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
@@ -441,6 +446,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     if (file_data == NULL)
         return false;
 
+#ifndef STRONGHOLD_K3_MAP_ONLY
     /*
      * Keep preview rendering as a fallback, but also walk the real container
      * and validate the typed tile layers before attempting any world rendering.
@@ -477,6 +483,8 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     } else {
         xsdk_log_write("map: gameplay directory not validated; preview-only fallback");
     }
+
+#endif /* !STRONGHOLD_K3_MAP_ONLY */
 
     StrongholdMapPreview preview = { 0 };
     const bool decoded_ok = stronghold_map_decode_preview(file_data, file_size, &preview);
@@ -811,7 +819,7 @@ int main(void)
     StrongholdImage tile_demo_image = { 0 };
     TgxRenderer renderer = { 0 };
 
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
     // Keep references to fallback loaders so their shared decoder code remains
     // warning-clean; K2 deliberately boots directly into the GM1 tile view.
     if (false) {
@@ -822,6 +830,16 @@ int main(void)
     xsdk_log_write(
         "K2: standalone GM1/Xenos demo; source=%s; synthetic tile arrangement, not a decoded MAP",
         tile_demo_image.loaded ? tile_demo_image.path : "(GM1 not found)");
+#elif defined(STRONGHOLD_K3_MAP_ONLY)
+    // K3 is limited to the independently decoded MAP preview. Gameplay layers
+    // remain uninterpreted until G2 establishes their Stronghold semantics.
+    if (false) {
+        load_startup_image(&image);
+        (void)load_tile_demo_canvas(&tile_demo_image);
+    }
+    (void)load_first_map_preview(&map_preview_image);
+    xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
+                   map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #else
     load_startup_image(&image);
     (void)load_first_map_preview(&map_preview_image);
@@ -849,9 +867,12 @@ int main(void)
         return 1;
     }
 
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
     bool show_map_preview = false;
     bool show_tile_demo = tile_demo_image.loaded;
+#elif defined(STRONGHOLD_K3_MAP_ONLY)
+    bool show_map_preview = map_preview_image.loaded;
+    bool show_tile_demo = false;
 #else
     bool show_map_preview = !image.loaded && map_preview_image.loaded;
     bool show_tile_demo =
@@ -897,8 +918,10 @@ int main(void)
         assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
 
     xsdk_log_write(
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2: display=%ux%u; GM1 tile demo=%s; Back=exit",
+#elif defined(STRONGHOLD_K3_MAP_ONLY)
+        "K3: display=%ux%u; MAP preview=%s; Back=exit",
 #else
         "probe: display=%ux%u; active image=%s; Y=terrain X=map; Back=exit",
 #endif
@@ -907,7 +930,7 @@ int main(void)
         active_image->loaded ? active_image->path : "(not found)");
 
     bool input_seen = false;
-#ifndef STRONGHOLD_K2_DEMO_ONLY
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
     bool x_was_down = false;
     bool b_was_down = false;
@@ -923,7 +946,7 @@ int main(void)
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
 
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
 #else
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
@@ -931,7 +954,7 @@ int main(void)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
             const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
 #endif
-#ifdef STRONGHOLD_K2_DEMO_ONLY
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool toggle_terrain = false;
             const bool toggle_map = false;
             const bool show_startup = false;
@@ -987,7 +1010,7 @@ int main(void)
                         (unsigned)fence_status);
                 }
             }
-#ifndef STRONGHOLD_K2_DEMO_ONLY
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
             y_was_down = y_down;
             x_was_down = x_down;
             b_was_down = b_down;
