@@ -32,16 +32,16 @@ Hdd1:\\Games\\Stronghold360\\
   data\\
     stronghold.mlb
     sh.tex
-    gm\\
-    gfx\\
-    gfx8\\
-    fx\\
     maps\\
-    help\\
-    binks\\
+    bake\\
+      logo1.shbe
+      startup-screen.shbe
+      frontend-main.shbe
+      interface-atlas.shbe
+      tile_land8-atlas.shbe
 ```
 
-Copy original game data from a legally owned installation into the deployment layout. No original game assets or installer archives are stored in the public repository or release archive. Real-asset bake/G3/GATE-B checks use a separate private, commit-pinned source and SHA-256 manifest; host CI uses deterministic synthetic fixtures only. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
+Copy MAP files from a legally owned Stronghold installation into `data/maps`. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. Every bake input must exist in the private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. No original game assets or installer archives are stored in the public repository or release archive. R93 remains pending until the original private asset repository, immutable commit and manifest digest are verified. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
 
 ## NAND / flash safety
 

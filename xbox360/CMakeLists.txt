@@ -6,8 +6,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 set(STRONGHOLD_SOURCES
   main.c
   asset_probe.c
-  tgx_decode.c
-  gm1_decode.c
+  shbe_decode.c
   map_decode.c
   map_directory.c
   map_tiles.c
@@ -28,7 +27,7 @@ add_executable(StrongholdXbox360 ${STRONGHOLD_SOURCES})
 set_target_properties(StrongholdXbox360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
 
-# Xenos GPU shaders: the TGX quad is textured directly from the decoded asset.
+# Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
 xsdk_add_shaders(StrongholdXbox360 tgx.vert tgx.frag)
 xsdk_add_xex(
   StrongholdXbox360
@@ -46,10 +45,8 @@ add_custom_command(TARGET StrongholdXbox360 POST_BUILD
 )
 
 
-# K2 is a dedicated GM1-to-Xenos diagnostic executable built from the same
-# host-validated decoders and thin GPU adapter. It starts directly in the
-# deterministic GM1 tile renderer; it does not pretend the synthetic 40x40
-# arrangement is a decoded Stronghold campaign map.
+# K2 displays the offline-baked GM1 atlas. Runtime GM1/TGX decoding is not linked
+# into any Xbox 360 title; source assets are decoded and SHA-256 checked on the host.
 option(STRONGHOLD_BUILD_K2 "Build the standalone K2 GM1/Xenos demo" OFF)
 if(STRONGHOLD_BUILD_K2)
   add_executable(StrongholdK2 ${STRONGHOLD_SOURCES})
@@ -60,7 +57,7 @@ if(STRONGHOLD_BUILD_K2)
   xsdk_add_xex(
     StrongholdK2
     TITLE_ID ${STRONGHOLD_TITLE_ID}
-    NAME "Stronghold K2 GM1 Xenos Demo"
+    NAME "Stronghold K2 Baked GM1 Atlas"
     VERSION 0.1.0.0
   )
 endif()

@@ -19,12 +19,11 @@
 #include "asset_probe.h"
 #include "camera.h"
 #include "frame_profile.h"
-#include "gm1_decode.h"
 #include "map_decode.h"
 #include "map_directory.h"
 #include "map_tiles.h"
 #include "platform_file.h"
-#include "tgx_decode.h"
+#include "shbe_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
@@ -45,11 +44,9 @@ enum {
     QUAD_VERTICES = 6,
     QUAD_FLOATS = 4,
     QUAD_VERTEX_BYTES = QUAD_VERTICES * QUAD_FLOATS * 4,
-    MAX_TGX_FILE_BYTES = 8 * 1024 * 1024,
-    MAX_GM1_FILE_BYTES = 8 * 1024 * 1024,
     MAX_MAP_FILE_BYTES = 8 * 1024 * 1024,
     MAX_MAP_SECTION_BYTES = 8 * 1024 * 1024,
-    MAX_TGX_PIXELS = 8 * 1024 * 1024
+    MAX_BAKED_IMAGE_FILE_BYTES = 8 * 1024 * 1024
 };
 
 typedef struct {
@@ -73,46 +70,10 @@ static const XsdkVertexElement vertex_layout[] = {
     { .usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 8 }
 };
 
-static const char *const startup_images[] = {
-    "game:/data/gfx/logo1.tgx",
-    "game:/data/gfx/startup screen.tgx",
-    "game:/data/gfx/frontend_main.tgx"
+static const char *const startup_baked_images[] = {
+    "game:/data/bake/logo1.shbe","game:/data/bake/startup-screen.shbe",
+    "game:/data/bake/frontend-main.shbe","game:/data/bake/interface-atlas.shbe"
 };
-
-static const char *const startup_gm1_images[] = {
-    "game:/data/gm/icons_front_end.gm1",
-    "game:/data/gm/interface_buttons.gm1",
-    "game:/data/gm/icons_front_end_combat.gm1"
-};
-
-static uint32_t read_u32_le(const uint8_t *bytes)
-{
-    return (uint32_t)bytes[0] |
-           ((uint32_t)bytes[1] << 8) |
-           ((uint32_t)bytes[2] << 16) |
-           ((uint32_t)bytes[3] << 24);
-}
-
-// Axial dead-zone plus a soft response curve. Values are returned in
-// thousandths so camera movement remains deterministic without libm.
-static int32_t shape_stick_axis(int16_t raw)
-{
-    const int32_t dead_zone = 7849;
-    int32_t value = raw;
-    const int32_t sign = value < 0 ? -1 : 1;
-    if (value < 0)
-        value = -value;
-    if (value <= dead_zone)
-        return 0;
-
-    const int32_t range = 32767 - dead_zone;
-    const int32_t scaled = ((value - dead_zone) * 1000) / range;
-    const int32_t squared = (scaled * scaled) / 1000;
-    const int32_t cubed = (squared * scaled) / 1000;
-    // 35% linear response keeps fine positioning usable; 65% cubic
-    // response suppresses accidental drift around the dead-zone edge.
-    return sign * ((35 * scaled + 65 * cubed) / 100);
-}
 
 static const char *asset_status(bool found, bool valid)
 {
@@ -138,7 +99,7 @@ static void build_overlay(
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
-        "K2 GM1 DEMO — TEST ARRANGEMENT, NOT A MAP\n"
+        "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LT: SPEED  LB+R STICK: ZOOM  A: CENTER  BACK: EXIT",
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
@@ -229,96 +190,21 @@ static uint8_t *read_asset_file(const char *path, size_t max_bytes, size_t *size
     return stronghold_platform_read_file(path, max_bytes, size_out);
 }
 
-static bool load_tgx_file(const char *path, StrongholdImage *image)
+static bool load_shbe_image(const char *path,const char *format_name,StrongholdImage *image)
 {
-    size_t file_size = 0u;
-    uint8_t *file_data =
-        read_asset_file(path, MAX_TGX_FILE_BYTES, &file_size);
-    uint8_t *rgba = NULL;
-    size_t rgba_bytes = 0u;
-    uint32_t width = 0u;
-    uint32_t height = 0u;
-    bool ok = file_data != NULL && file_size >= 8u;
-
-    if (ok) {
-        width = read_u32_le(file_data);
-        height = read_u32_le(file_data + 4u);
-        if (width == 0u || height == 0u ||
-            width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
-            (size_t)width > SIZE_MAX / (size_t)height) {
-            ok = false;
-        } else {
-            const size_t pixels = (size_t)width * (size_t)height;
-            if (pixels > MAX_TGX_PIXELS || pixels > SIZE_MAX / 4u)
-                ok = false;
-            else
-                rgba_bytes = pixels * 4u;
-        }
-    }
-
-    if (ok) {
-        rgba = (uint8_t *)malloc(rgba_bytes);
-        if (rgba == NULL)
-            ok = false;
-    }
-
-    if (ok && !stronghold_tgx_decode_file(
-            file_data, file_size, NULL, 0u, &width, &height, rgba, rgba_bytes))
-        ok = false;
-
-    free(file_data);
-
-    if (!ok) {
-        free(rgba);
-        xsdk_log_write("tgx: rejected %s (invalid header, dimensions, or RLE stream)", path);
-        return false;
-    }
-
-    const bool uploaded = upload_rgba_image(
-        path, "tgx", width, height, rgba, rgba_bytes, image);
-    free(rgba);
-    return uploaded;
+ size_t file_size=0u;uint8_t *file_data=read_asset_file(path,MAX_BAKED_IMAGE_FILE_BYTES,&file_size);
+ if(file_data==NULL)return false;StrongholdShbeImage baked={0};
+ if(!stronghold_shbe_decode_rgba8(file_data,file_size,&baked)){xsdk_log_write("%s: rejected baked SHBE image %s",format_name,path);free(file_data);return false;}
+ const bool uploaded=upload_rgba_image(path,format_name,baked.width,baked.height,baked.rgba,baked.rgba_bytes,image);
+ free(file_data);return uploaded;
 }
-
-static bool load_gm1_file(const char *path, StrongholdImage *image)
-{
-    size_t file_size = 0;
-    uint8_t *file_data = read_asset_file(path, MAX_GM1_FILE_BYTES, &file_size);
-    if (file_data == NULL)
-        return false;
-
-    StrongholdGm1Image decoded = { 0 };
-    const bool decoded_ok = stronghold_gm1_decode_image(file_data, file_size, 0, &decoded);
-    free(file_data);
-    if (!decoded_ok) {
-        xsdk_log_write("gm1: unable to decode first image in %s", path);
-        return false;
-    }
-
-    const bool uploaded = upload_rgba_image(
-        path, "gm1", decoded.width, decoded.height, decoded.rgba, decoded.rgba_bytes, image);
-    stronghold_gm1_image_free(&decoded);
-    return uploaded;
-}
-
 static bool load_first_map_preview(StrongholdImage *image);
-
 static void load_startup_image(StrongholdImage *image)
 {
-    for (size_t i = 0; i < sizeof(startup_images) / sizeof(startup_images[0]); ++i) {
-        if (load_tgx_file(startup_images[i], image))
-            return;
-    }
-
-    for (size_t i = 0; i < sizeof(startup_gm1_images) / sizeof(startup_gm1_images[0]); ++i) {
-        if (load_gm1_file(startup_gm1_images[i], image))
-            return;
-    }
-
-    xsdk_log_write("assets: no TGX or GM1 startup artwork found");
+ for(size_t i=0u;i<sizeof(startup_baked_images)/sizeof(startup_baked_images[0]);++i)
+  if(load_shbe_image(startup_baked_images[i],"SHBE startup",image))return;
+ xsdk_log_write("assets: no manifest-verified SHBE startup image found");
 }
-
-
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
 static void inspect_map_tile_layer(
@@ -501,129 +387,9 @@ static bool load_first_map_preview_profiled(StrongholdImage *image)
 #endif
 
 
-enum {
-    TILE_DEMO_CANVAS_WIDTH = 2560,
-    TILE_DEMO_CANVAS_HEIGHT = 1024,
-    TILE_DEMO_COLUMNS = 40,
-    TILE_DEMO_ROWS = 40,
-    TILE_DEMO_SCALE = 2
-};
-
-static bool load_tile_demo_canvas(StrongholdImage *image)
+static bool load_baked_tile_atlas(StrongholdImage *image)
 {
-    size_t file_size = 0;
-    uint8_t *file_data = read_asset_file(
-        "game:/data/gm/tile_land8.gm1", MAX_GM1_FILE_BYTES, &file_size);
-    if (file_data == NULL)
-        return false;
-
-    StrongholdGm1Tileset tileset = { 0 };
-    const bool decoded = stronghold_gm1_decode_tiles(file_data, file_size, &tileset);
-    free(file_data);
-    if (!decoded || tileset.tile_count == 0) {
-        stronghold_gm1_tileset_free(&tileset);
-        xsdk_log_write("tile demo: unable to decode gm/tile_land8.gm1");
-        return false;
-    }
-
-    const size_t canvas_pixels =
-        (size_t)TILE_DEMO_CANVAS_WIDTH * TILE_DEMO_CANVAS_HEIGHT;
-    if (canvas_pixels > SIZE_MAX / 4u) {
-        stronghold_gm1_tileset_free(&tileset);
-        return false;
-    }
-
-    const size_t canvas_bytes = canvas_pixels * 4u;
-    uint8_t *canvas = (uint8_t *)malloc(canvas_bytes);
-    if (canvas == NULL) {
-        stronghold_gm1_tileset_free(&tileset);
-        return false;
-    }
-
-    for (size_t i = 0; i < canvas_pixels; ++i) {
-        canvas[i * 4u + 0] = (uint8_t)((CLEAR_ARGB >> 16) & 0xFFu);
-        canvas[i * 4u + 1] = (uint8_t)((CLEAR_ARGB >> 8) & 0xFFu);
-        canvas[i * 4u + 2] = (uint8_t)(CLEAR_ARGB & 0xFFu);
-        canvas[i * 4u + 3] = 255;
-    }
-
-    const uint32_t board_width =
-        STRONGHOLD_GM1_TILE_WIDTH * TILE_DEMO_COLUMNS + STRONGHOLD_GM1_TILE_WIDTH / 2u;
-    const uint32_t board_height =
-        STRONGHOLD_GM1_TILE_HEIGHT + (TILE_DEMO_ROWS - 1u) *
-        (STRONGHOLD_GM1_TILE_HEIGHT / 2u);
-    // Zoom around the map centre. The 40x40 field is wider than one screen,
-    // like the real isometric map; the centred viewport shows a moving slice.
-    const int32_t origin_x =
-        ((int32_t)TILE_DEMO_CANVAS_WIDTH - (int32_t)board_width * TILE_DEMO_SCALE) / 2;
-    const int32_t origin_y =
-        ((int32_t)TILE_DEMO_CANVAS_HEIGHT - (int32_t)board_height * TILE_DEMO_SCALE) / 2;
-
-    // Deterministic tile selection keeps the visual regression reproducible.
-    uint32_t random_state = 0x53485254u;
-    const uint32_t land_tile_count =
-        tileset.tile_count < 9u ? tileset.tile_count : 9u;
-    for (uint32_t row = 0; row < TILE_DEMO_ROWS; ++row) {
-        for (uint32_t column = 0; column < TILE_DEMO_COLUMNS; ++column) {
-            random_state = random_state * 1664525u + 1013904223u;
-            // Sourcehold's original random-map path selects land tile IDs 0..8.
-            const uint32_t tile_index = random_state % land_tile_count;
-            const uint8_t *tile =
-                tileset.rgba + (size_t)tile_index * STRONGHOLD_GM1_TILE_RGBA_BYTES;
-
-            const int32_t tile_x = origin_x +
-                ((int32_t)column * STRONGHOLD_GM1_TILE_WIDTH +
-                 ((row & 1u) == 0 ? STRONGHOLD_GM1_TILE_WIDTH / 2 : 0)) *
-                TILE_DEMO_SCALE;
-            const int32_t tile_y = origin_y +
-                (int32_t)row * (STRONGHOLD_GM1_TILE_HEIGHT / 2) * TILE_DEMO_SCALE;
-
-            for (uint32_t y = 0; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
-                for (uint32_t x = 0; x < STRONGHOLD_GM1_TILE_WIDTH; ++x) {
-                    const size_t source = ((size_t)y * STRONGHOLD_GM1_TILE_WIDTH + x) * 4u;
-                    if (tile[source + 3] == 0)
-                        continue;
-
-                    for (uint32_t scale_y = 0; scale_y < TILE_DEMO_SCALE; ++scale_y) {
-                        for (uint32_t scale_x = 0; scale_x < TILE_DEMO_SCALE; ++scale_x) {
-                            const int32_t destination_x = tile_x +
-                                (int32_t)x * TILE_DEMO_SCALE + (int32_t)scale_x;
-                            const int32_t destination_y = tile_y +
-                                (int32_t)y * TILE_DEMO_SCALE + (int32_t)scale_y;
-                            if (destination_x < 0 || destination_y < 0 ||
-                                destination_x >= TILE_DEMO_CANVAS_WIDTH ||
-                                destination_y >= TILE_DEMO_CANVAS_HEIGHT)
-                                continue;
-
-                            const size_t destination =
-                                ((size_t)destination_y * TILE_DEMO_CANVAS_WIDTH +
-                                 (size_t)destination_x) * 4u;
-                            memcpy(canvas + destination, tile + source, 4u);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    const bool uploaded = upload_rgba_image(
-        "game:/data/gm/tile_land8.gm1",
-        "GM1 tile demo",
-        TILE_DEMO_CANVAS_WIDTH,
-        TILE_DEMO_CANVAS_HEIGHT,
-        canvas,
-        canvas_bytes,
-        image);
-
-    free(canvas);
-    xsdk_log_write(
-        "tile demo: %s, %u source diamonds arranged as %ux%u isometric grid",
-        uploaded ? "ready" : "upload failed",
-        (unsigned)tileset.tile_count,
-        (unsigned)TILE_DEMO_COLUMNS,
-        (unsigned)TILE_DEMO_ROWS);
-    stronghold_gm1_tileset_free(&tileset);
-    return uploaded;
+ return load_shbe_image("game:/data/bake/tile_land8-atlas.shbe","GM1 baked atlas",image);
 }
 
 static bool init_tgx_renderer(TgxRenderer *renderer)
@@ -784,7 +550,7 @@ int main(void)
     const StrongholdAssetProbe assets = stronghold_asset_probe();
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
-    StrongholdImage tile_demo_image = { 0 };
+    StrongholdImage baked_atlas_image = { 0 };
     TgxRenderer renderer = { 0 };
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -794,16 +560,16 @@ int main(void)
         load_startup_image(&image);
         (void)load_first_map_preview(&map_preview_image);
     }
-    (void)load_tile_demo_canvas(&tile_demo_image);
+    (void)load_baked_tile_atlas(&baked_atlas_image);
     xsdk_log_write(
-        "K2: standalone GM1/Xenos demo; source=%s; synthetic tile arrangement, not a decoded MAP",
-        tile_demo_image.loaded ? tile_demo_image.path : "(GM1 not found)");
+        "K2: standalone pre-baked GM1 atlas viewer; source=%s; no runtime GM1/TGX decoder",
+        baked_atlas_image.loaded ? baked_atlas_image.path : "(SHBE atlas not found)");
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
     // K3 is limited to the independently decoded MAP preview. Gameplay layers
     // remain uninterpreted until G2 establishes their Stronghold semantics.
     if (false) {
         load_startup_image(&image);
-        (void)load_tile_demo_canvas(&tile_demo_image);
+        (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     (void)load_first_map_preview_profiled(&map_preview_image);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
@@ -811,14 +577,14 @@ int main(void)
 #else
     load_startup_image(&image);
     (void)load_first_map_preview_profiled(&map_preview_image);
-    (void)load_tile_demo_canvas(&tile_demo_image);
+    (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
-    if ((image.loaded || map_preview_image.loaded || tile_demo_image.loaded) &&
+    if ((image.loaded || map_preview_image.loaded || baked_atlas_image.loaded) &&
         !init_tgx_renderer(&renderer)) {
         release_renderer(&renderer);
         release_image(&image);
         release_image(&map_preview_image);
-        release_image(&tile_demo_image);
+        release_image(&baked_atlas_image);
     }
 
     uint32_t width = 0;
@@ -829,7 +595,7 @@ int main(void)
         release_renderer(&renderer);
         release_image(&image);
         release_image(&map_preview_image);
-        release_image(&tile_demo_image);
+        release_image(&baked_atlas_image);
         xsdk_text_close();
         (void)xsdk_gpu_close();
         return 1;
@@ -840,31 +606,31 @@ int main(void)
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
     bool show_map_preview = false;
-    bool show_tile_demo = tile_demo_image.loaded;
+    bool show_baked_atlas = baked_atlas_image.loaded;
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
     bool show_map_preview = map_preview_image.loaded;
-    bool show_tile_demo = false;
+    bool show_baked_atlas = false;
 #else
     bool show_map_preview = !image.loaded && map_preview_image.loaded;
-    bool show_tile_demo =
-        !image.loaded && !map_preview_image.loaded && tile_demo_image.loaded;
+    bool show_baked_atlas =
+        !image.loaded && !map_preview_image.loaded && baked_atlas_image.loaded;
 #endif
     StrongholdCamera camera_state = { 0 };
     stronghold_camera_zoom_reset(&camera_state);
-    if (tile_demo_image.loaded) {
+    if (baked_atlas_image.loaded) {
         const int32_t max_camera_x =
-            (int32_t)tile_demo_image.width -
-            (int32_t)camera_view_extent(width, tile_demo_image.width, camera_state.zoom_q16);
+            (int32_t)baked_atlas_image.width -
+            (int32_t)camera_view_extent(width, baked_atlas_image.width, camera_state.zoom_q16);
         const int32_t max_camera_y =
-            (int32_t)tile_demo_image.height -
-            (int32_t)camera_view_extent(height, tile_demo_image.height, camera_state.zoom_q16);
+            (int32_t)baked_atlas_image.height -
+            (int32_t)camera_view_extent(height, baked_atlas_image.height, camera_state.zoom_q16);
         stronghold_camera_center(&camera_state, max_camera_x, max_camera_y);
     }
 
-    const StrongholdImage *active_image = show_tile_demo ? &tile_demo_image :
+    const StrongholdImage *active_image = show_baked_atlas ? &baked_atlas_image :
         (show_map_preview ? &map_preview_image : &image);
     if (active_image->loaded && renderer.ready) {
-        if (show_tile_demo)
+        if (show_baked_atlas)
             write_quad_vertices_full(renderer.vertices);
         else
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
@@ -891,7 +657,7 @@ int main(void)
 
     xsdk_log_write(
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
-        "K2: display=%ux%u; GM1 tile demo=%s; Back=exit",
+        "K2: display=%ux%u; GM1 baked atlas=%s; Back=exit",
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3: display=%ux%u; MAP preview=%s; Back=exit",
 #else
@@ -934,37 +700,37 @@ int main(void)
             const bool toggle_map = false;
             const bool show_startup = false;
 #else
-            const bool toggle_terrain = y_down && !y_was_down && tile_demo_image.loaded;
+            const bool toggle_terrain = y_down && !y_was_down && baked_atlas_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
-            const bool recenter_camera = a_down && !a_was_down && tile_demo_image.loaded;
+            const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
 
             if (toggle_terrain || toggle_map || show_startup) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
                 if (NT_SUCCESS(fence_status)) {
                     if (toggle_terrain) {
-                        show_tile_demo = !show_tile_demo;
-                        if (show_tile_demo)
+                        show_baked_atlas = !show_baked_atlas;
+                        if (show_baked_atlas)
                             show_map_preview = false;
                         else if (!image.loaded && map_preview_image.loaded)
                             show_map_preview = true;
                     } else if (toggle_map) {
                         show_map_preview = !show_map_preview;
                         if (show_map_preview)
-                            show_tile_demo = false;
-                        else if (!image.loaded && tile_demo_image.loaded)
-                            show_tile_demo = true;
+                            show_baked_atlas = false;
+                        else if (!image.loaded && baked_atlas_image.loaded)
+                            show_baked_atlas = true;
                     } else {
-                        show_tile_demo = false;
+                        show_baked_atlas = false;
                         show_map_preview = false;
                     }
 
-                    active_image = show_tile_demo ? &tile_demo_image :
+                    active_image = show_baked_atlas ? &baked_atlas_image :
                         (show_map_preview ? &map_preview_image : &image);
                     if (active_image->loaded && renderer.ready) {
-                        if (show_tile_demo)
+                        if (show_baked_atlas)
                             write_quad_vertices_full(renderer.vertices);
                         else
                             write_quad_vertices(
@@ -977,7 +743,7 @@ int main(void)
                     build_overlay(overlay, sizeof(overlay), &assets, active_image);
                     xsdk_log_write(
                         "asset view: %s",
-                        show_tile_demo ? "GM1 TERRAIN" :
+                        show_baked_atlas ? "GM1 TERRAIN" :
                         (show_map_preview ? "MAP PREVIEW" : "STARTUP ART"));
                 } else {
                     xsdk_log_write(
@@ -992,18 +758,18 @@ int main(void)
 #endif
             a_was_down = a_down;
 
-            if (show_tile_demo) {
+            if (show_baked_atlas) {
                 const uint16_t buttons = input.gamepad.buttons;
                 const int32_t zoom_axis = (buttons & 0x0100u) != 0u
                     ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
                 stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
 
                 const uint32_t view_width = camera_view_extent(
-                    width, tile_demo_image.width, camera_state.zoom_q16);
+                    width, baked_atlas_image.width, camera_state.zoom_q16);
                 const uint32_t view_height = camera_view_extent(
-                    height, tile_demo_image.height, camera_state.zoom_q16);
-                const int32_t max_x = (int32_t)(tile_demo_image.width - view_width);
-                const int32_t max_y = (int32_t)(tile_demo_image.height - view_height);
+                    height, baked_atlas_image.height, camera_state.zoom_q16);
+                const int32_t max_x = (int32_t)(baked_atlas_image.width - view_width);
+                const int32_t max_y = (int32_t)(baked_atlas_image.height - view_height);
                 if (recenter_camera)
                     stronghold_camera_center(&camera_state, max_x, max_y);
 
@@ -1040,21 +806,21 @@ int main(void)
         }
 
         float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
-        if (show_tile_demo && tile_demo_image.loaded) {
+        if (show_baked_atlas && baked_atlas_image.loaded) {
             const uint32_t view_width = camera_view_extent(
-                width, tile_demo_image.width, camera_state.zoom_q16);
+                width, baked_atlas_image.width, camera_state.zoom_q16);
             const uint32_t view_height = camera_view_extent(
-                height, tile_demo_image.height, camera_state.zoom_q16);
+                height, baked_atlas_image.height, camera_state.zoom_q16);
             uint32_t source_x = (uint32_t)camera_state.x;
             uint32_t source_y = (uint32_t)camera_state.y;
-            const uint32_t max_x = tile_demo_image.width - view_width;
-            const uint32_t max_y = tile_demo_image.height - view_height;
+            const uint32_t max_x = baked_atlas_image.width - view_width;
+            const uint32_t max_y = baked_atlas_image.height - view_height;
             if (source_x > max_x) source_x = max_x;
             if (source_y > max_y) source_y = max_y;
-            uv_rect[0] = (float)source_x / (float)tile_demo_image.width;
-            uv_rect[1] = (float)source_y / (float)tile_demo_image.height;
-            uv_rect[2] = (float)(source_x + view_width) / (float)tile_demo_image.width;
-            uv_rect[3] = (float)(source_y + view_height) / (float)tile_demo_image.height;
+            uv_rect[0] = (float)source_x / (float)baked_atlas_image.width;
+            uv_rect[1] = (float)source_y / (float)baked_atlas_image.height;
+            uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
+            uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
         draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
@@ -1097,7 +863,7 @@ int main(void)
     release_renderer(&renderer);
     release_image(&image);
     release_image(&map_preview_image);
-    release_image(&tile_demo_image);
+    release_image(&baked_atlas_image);
     xsdk_text_close();
 
     status = xsdk_gpu_close();

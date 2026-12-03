@@ -20,4 +20,13 @@ with tempfile.TemporaryDirectory() as temporary:
                             capture_output=True, text=True)
     assert failed.returncode == 1 and "double" in failed.stderr
 
-print("PASS: runtime contract rejects POSIX file APIs and double")
+
+runtime_sources = cmake.split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
+for forbidden in ("gm1_decode.c", "tgx_decode.c"):
+    assert forbidden not in runtime_sources, f"runtime links forbidden asset decoder: {forbidden}"
+assert "shbe_decode.c" in runtime_sources
+for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
+    assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
+assert "stronghold_shbe_decode_rgba8(" in main
+assert "game:/data/bake/" in main
+print("PASS: Xbox runtime uses SHBE images; GM1/TGX decoding is excluded from production XEX")
