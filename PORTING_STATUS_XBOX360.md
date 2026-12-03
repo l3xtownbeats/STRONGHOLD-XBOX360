@@ -77,3 +77,42 @@ This provides a credible XEX build system. It does **not** make the original Win
 - Aurora/hardware test: **NOT YET PERFORMED**
 
 A bootable XEX, when produced, will still require a console test; CI or a host-side build alone cannot certify that it runs correctly on the user's particular RGH/JTAG hardware.
+
+
+## Follow-up source audit and CI bring-up — 2026-12-03
+
+### Sourcehold code audit (upstream snapshot 779cc325103148eb85f1ae16790c196d50d5059e)
+
+The upstream Sourcehold code has been inspected beyond its README:
+
+- `src/Game.cpp`: `MainLoop()` currently routes `MAIN_MENU` and `EXIT_GAME`; there is no completed campaign state machine there.
+- `src/World.cpp`: `World::Play()` creates a debug layout of deer, a lord and tree variants. It is not the original Stronghold campaign simulation.
+- `src/GameManager.cpp`: initialization calls SDL display/renderer setup and OpenAL directly; the asset manager loads MLB/TEX and TGX/GM1/ANI/BIK assets.
+- `src/Rendering/Renderer.cpp` and `src/Rendering/Texture.cpp`: the renderer relies on SDL2's accelerated renderer and render-target textures. A platform port needs a compatible SDL renderer backend or a replacement renderer; changing only the window/input layer is insufficient.
+- OpenAL calls are used directly by the audio classes. BIK playback is tied to a separate video path.
+
+Result: Sourcehold remains useful for original asset parsers, menu/UI structure and gameplay-system references, but it is not a finished game engine that can simply be linked into an XEX. The console port still needs the renderer, input, audio and video adaptation, plus the missing campaign/gameplay implementation.
+
+### First CI XEX build attempt
+
+Workflow run `47036228094` reached the cross-toolchain build step, then failed before compiling the Stronghold probe. The exact error was:
+
+```
+tools/toolchain/build.sh: Permission denied
+exit code 126
+```
+
+The upstream xsdk script is present but not executable in the checkout. The project workflow was corrected to invoke it explicitly through Bash:
+
+```sh
+PREFIX="$HOME/xsdk-gcc" WORK="$HOME/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build.sh
+```
+
+The fix is committed on `main` as `416530066d725cc08768cc0ab1a028c675ea5470`. A second Actions run (`47036575111`) was observed in progress after the fix. At that observation point no XEX artifact had been produced yet.
+
+### Current milestone boundary
+
+- Native XEX build pipeline: configured; first failure isolated to script permissions; retry launched.
+- Stronghold renderer/game integration: not started.
+- Playable campaign: not implemented by Sourcehold upstream and not yet ported.
+- Physical RGH/JTAG test: not performed.
