@@ -100,7 +100,7 @@ static bool decode_555(
         rgba[i * 4u + 0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
         rgba[i * 4u + 1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
         rgba[i * 4u + 2] = (uint8_t)((pixel & 0x1Fu) << 3);
-        rgba[i * 4u + 3] = (pixel & 0x8000u) != 0u ? 0xFFu : 0u;
+        rgba[i * 4u + 3] = 0xFFu;
     }
     return true;
 }
@@ -351,7 +351,7 @@ bool stronghold_gm1_decode_tiles(
                 tile[destination + 0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
                 tile[destination + 1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
                 tile[destination + 2] = (uint8_t)((pixel & 0x1Fu) << 3);
-                tile[destination + 3] = (pixel & 0x8000u) != 0u ? 0xFFu : 0u;
+                tile[destination + 3] = 0xFFu;
             }
         }
 
