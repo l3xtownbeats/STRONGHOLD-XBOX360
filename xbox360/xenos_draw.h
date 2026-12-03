@@ -41,4 +41,32 @@ static inline bool stronghold_xenos_index_batch(
     return true;
 }
 
+/*
+ * Xenos indexed-draw memory is big-endian. Convert the CPU mesh's u32 index
+ * array into an explicitly byte-addressed BE stream before GPU allocation.
+ * The map's 401x401 vertex domain permits indices 0..160800 only.
+ */
+static inline bool stronghold_xenos_pack_indices_be(
+    const uint32_t *source,
+    uint32_t index_count,
+    uint8_t *destination,
+    size_t destination_capacity)
+{
+    if (source == 0 || destination == 0 || index_count == 0u ||
+        index_count > (SIZE_MAX / 4u) ||
+        destination_capacity < (size_t)index_count * 4u)
+        return false;
+
+    for (uint32_t i = 0u; i < index_count; ++i) {
+        const uint32_t value = source[i];
+        if (value >= 160801u)
+            return false;
+        destination[(size_t)i * 4u + 0u] = (uint8_t)(value >> 24);
+        destination[(size_t)i * 4u + 1u] = (uint8_t)(value >> 16);
+        destination[(size_t)i * 4u + 2u] = (uint8_t)(value >> 8);
+        destination[(size_t)i * 4u + 3u] = (uint8_t)value;
+    }
+    return true;
+}
+
 #endif
