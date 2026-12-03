@@ -242,3 +242,15 @@ Current bindings are documented in `xbox360/README.md`. This is the input layer 
 
 - D-pad: digital camera nudges; diagonal presses are normalized so diagonal travel is not faster than cardinal travel.
 - Camera bounds are clamped to zero when the source image is smaller than the display, avoiding negative camera coordinates.
+
+
+## MAP container reverse-engineering pass — 2026-12-03
+
+Added `MAP_FORMAT_XBOX360.md` (commit `ce806bcc9bec1173c5034abd936816c9234a62a0`) with a source-backed breakdown of the original MAP container:
+
+- Preview block and PKWARE DCL decompression are already implemented in `map_decode.c`.
+- The custom description and 100/150-slot section directory follow the preview; the current Xbox decoder deliberately stops before them.
+- Documented known gameplay sections, including terrain data (1002), building/non-buildable terrain data (1003), height/stairs (1005), movement flags (1006), and texture variation (1008).
+- Recorded the 80,400-value serialized tile-grid layout and the need to validate Stronghold 1 section sizes/order against the actual bundled maps before rendering.
+
+This is format research/documentation only. It does not yet load real campaign terrain, buildings, units, or scenario state. The next implementation step is a bounded directory/section reader with synthetic host fixtures, followed by validation against actual Stronghold 1 maps.
