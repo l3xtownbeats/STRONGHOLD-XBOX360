@@ -1,28 +1,35 @@
-# Stronghold — Xbox 360 port scaffold
+# Stronghold — Xbox 360 native port
 
-Target: Xbox 360 RGH/JTAG/Freeboot, native XEX2.
+Target: Xbox 360 Xenon / RGH / JTAG / Freeboot. Native unsigned XEX2.
 
-## Current milestone
+## Current native milestone
 
-StrongholdXbox360.xex is a native hardware and asset-validation probe, not a playable port. It checks:
+The current XEX is a hardware bring-up and original-asset rendering milestone, not yet the complete playable Stronghold game. It now:
 
-- native XEX2 packaging with xenosworks/xsdk (title ID 0x53545250);
-- Xenos display/present at 720p and XAM gamepad input;
-- controller-driven framebuffer colour; Back exits to the dashboard;
-- XSDK text rendering with a Cyrillic glyph sample;
-- the Stronghold data folder and six expected asset subfolders;
-- bounded parsing of the little-endian stronghold.mlb and sh.tex text containers, including UTF-16LE to UTF-8 previews;
-- a standalone TGX RLE decoder for literal, repeated and transparent runs, including palette-bank mode and bounds checks.
+- builds as a PowerPC Xenon XEX2 with xenosworks/xsdk;
+- initializes Xenos GPU presentation at 720p and polls the Xbox 360 controller through XAM;
+- supports Back to return to Aurora/dashboard;
+- draws original TGX artwork from the Stronghold data directory through a native Xenos textured quad;
+- validates the little-endian stronghold.mlb and sh.tex containers, including UTF-16LE text and Cyrillic previews;
+- uses a bounds-checked TGX RLE decoder for literal, repeat, transparent and palette-indexed runs;
+- renders a Cyrillic status overlay through XSDK's text renderer.
 
-The binary asset parsers explicitly decode little-endian values. This is required because the Xbox 360 Xenon CPU is PowerPC big-endian; the original PC parser reads file words directly into native integers and cannot be reused unchanged.
+The startup-image search order is:
 
-The TGX decoder is currently a tested CPU-side module; it is not yet connected to Xenos texture upload. The probe does not yet render GM1/MAP graphics, execute the original campaign, or reproduce the original game.
+1. data/gfx/logo1.tgx
+2. data/gfx/startup screen.tgx
+3. data/gfx/frontend_main.tgx
 
-## Data layout on the console
+The first existing, valid image is decoded and uploaded to a tiled Xenos texture. Transparency is currently composited over a dark background; the first renderer pass intentionally uses a single textured quad and avoids depending on a blend-state port.
 
-Put the XEX and the extracted data folder side by side. Example:
+## Installation on RGH/JTAG/Freeboot
+
+Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The build emits both StrongholdXbox360.xex and an identical default.xex for standard dashboard/Aurora folder launching.
+
+Create this folder on the console:
 
     Hdd1:\Games\Stronghold360\
+      default.xex
       StrongholdXbox360.xex
       data\
         stronghold.mlb
@@ -33,30 +40,37 @@ Put the XEX and the extracted data folder side by side. Example:
         fx\
         maps\
         help\
-        binks\       (optional; FMV playback is not ported)
+        binks\
 
-Copy the contents of the installer's App_Executables directory into data; do not put another App_Executables level between the XEX and these files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately because FMV playback is deferred.
+Copy the contents of the InstallShield installer's App_Executables directory into data. Do not leave an extra App_Executables folder level between default.xex and the data files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately; FMV playback is not ported yet.
 
-## Build
+In Aurora, add Hdd1:\Games\Stronghold360\default.xex as a manual path or launch it from the file manager. A GOD container would add no benefit at this stage and would complicate rebuilding/debugging the unsigned title.
 
-The GitHub Actions workflow .github/workflows/build-xbox360.yml builds the xsdk toolchain, xsdk library, and this target. It uploads the XEX as an Actions artifact.
+## Build acceleration
 
-For a local Linux/WSL build, follow the xsdk Getting Started guide, then:
+The GitHub Actions workflow:
 
-    cmake -S xbox360 -B build-xbox360 -G Ninja \
-      -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
-      -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" \
-      -DCMAKE_BUILD_TYPE=RelWithDebInfo
-    cmake --build build-xbox360
+- pins the exact xsdk revision used by the port;
+- caches the compiled Xenon GCC/binutils/newlib cross-toolchain;
+- uses the runner's parallel CPU count;
+- builds only libxsdk.a and the host shader compiler libxsc.so, rather than the SDK's full probe suite;
+- uses the system GLSL compiler for the two small TGX shaders;
+- builds the title in Release mode and uploads default.xex, the named XEX2 and the ELF.
 
-## Next port stages
+The first clean build must compile the cross-toolchain. Later builds on the same branch restore it from cache and skip that expensive step.
 
-1. Run the MLB/TEX checks on the actual extracted asset directory and correct any format assumptions from the resulting log.
-2. Compare the TGX decoder against real extracted TGX files, then upload and render one decoded image through Xenos.
-3. Implement GM1 atlas/tile rendering and MAP decompression.
-4. Replace Sourcehold's PC SDL_Renderer dependency with a native Xenos renderer; SDL-xenon supplies input/audio/thread portability but no video/render/GPU driver.
-5. Adapt gamepad control to the Stronghold menu and simulation input model.
-6. Replace OpenAL with xsdk audio; defer Bink/FFmpeg playback until the core game works.
-7. Port the missing menu, campaign and simulation systems; then verify the game on a physical RGH/JTAG console.
+## Remaining port work
 
-A successful CI XEX build does not prove runtime correctness on a physical console. The console test remains required.
+This does not yet execute the original campaign or reproduce all game systems. The Sourcehold project is a useful parser/UI reference, but its upstream game loop is incomplete and its renderer relies on SDL_Renderer; SDL-xenon does not supply an Xbox video/GPU renderer.
+
+Next engineering stages:
+
+1. Validate the MLB/TEX parser against the actual extracted data directory on the console.
+2. Compare the TGX decoder with several real files and correct any format edge cases found.
+3. Add GM1 atlas, animation and font decoding, then Xenos sprite batching and alpha blending.
+4. Implement MAP decompression, tileset generation and the scrolling/isometric map renderer.
+5. Port menu, input/event, building/unit simulation and campaign state systems.
+6. Replace OpenAL with XSDK audio. Keep Bink/FFmpeg videos disabled until gameplay is stable.
+7. Test on a physical RGH/JTAG console and tune memory, frame pacing and asset upload budgets.
+
+A successful CI XEX build proves packaging and cross-compilation, not that the title is already playable. Physical-console testing is still required.
