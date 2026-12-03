@@ -1,6 +1,7 @@
 #include "terrain_mesh.h"
 #include <limits.h>
 #include "map_projection.h"
+#include "map_tiles.h"
 
 bool stronghold_terrain_build_vertices(
     const uint16_t *heights,
@@ -44,5 +45,52 @@ bool stronghold_terrain_build_vertices(
             vertices[index].v = (uint16_t)((vertex_y * 65535u) / 400u);
         }
     }
+    return true;
+}
+
+bool stronghold_terrain_build_indices(
+    uint32_t *indices,
+    size_t index_capacity,
+    size_t *index_count)
+{
+    if (index_count == NULL)
+        return false;
+    *index_count = 0u;
+    if (indices == NULL ||
+        index_capacity < STRONGHOLD_TERRAIN_INDEX_COUNT)
+        return false;
+
+    size_t written = 0u;
+    for (uint32_t tile = 0u;
+         tile < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++tile) {
+        StrongholdMapTilePosition position;
+        if (!stronghold_map_tile_position(tile, &position) ||
+            position.tile_x >= 400u || position.tile_y >= 400u)
+            return false;
+
+        const uint32_t x = position.tile_x;
+        const uint32_t y = position.tile_y;
+        const uint32_t top_left =
+            y * STRONGHOLD_TERRAIN_VERTEX_SIDE + x;
+        const uint32_t top_right = top_left + 1u;
+        const uint32_t bottom_left =
+            top_left + STRONGHOLD_TERRAIN_VERTEX_SIDE;
+        const uint32_t bottom_right = bottom_left + 1u;
+
+        if (bottom_right >= STRONGHOLD_TERRAIN_VERTEX_COUNT)
+            return false;
+
+        /* Two consistently wound triangles; neighbouring cells share corners. */
+        indices[written++] = top_left;
+        indices[written++] = top_right;
+        indices[written++] = bottom_right;
+        indices[written++] = top_left;
+        indices[written++] = bottom_right;
+        indices[written++] = bottom_left;
+    }
+
+    if (written != STRONGHOLD_TERRAIN_INDEX_COUNT)
+        return false;
+    *index_count = written;
     return true;
 }

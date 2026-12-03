@@ -52,7 +52,7 @@ int main(void)
     sample.right_y = 32767;
     stronghold_gamepad_update(
         &state, &sample, 1280u, 720u,
-        100 * 65536, 100 * 65536, 2 * 65536, 2 * 65536);
+        2000 * 65536, 100 * 65536, 2 * 65536, 2 * 65536);
     assert(state.cursor_x_fp == 1279 * 65536);
     assert(state.cursor_y_fp == 719 * 65536);
     assert(state.camera_x_fp == 2 * 65536);

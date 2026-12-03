@@ -53,7 +53,9 @@ int main(void)
     StrongholdTerrainVertex *vertices =
         (StrongholdTerrainVertex *)calloc(
             STRONGHOLD_TERRAIN_VERTEX_COUNT, sizeof(*vertices));
-    assert(heights != NULL && vertices != NULL);
+    uint32_t *indices = (uint32_t *)calloc(
+        STRONGHOLD_TERRAIN_INDEX_COUNT, sizeof(*indices));
+    assert(heights != NULL && vertices != NULL && indices != NULL);
 
     heights[0] = 2u;
     heights[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u] = 3u;
@@ -71,6 +73,24 @@ int main(void)
         16u, 8u, 4u, 640, 40,
         vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT));
 
+    size_t index_count = 0u;
+    assert(stronghold_terrain_build_indices(
+        indices, STRONGHOLD_TERRAIN_INDEX_COUNT, &index_count));
+    assert(index_count == STRONGHOLD_TERRAIN_INDEX_COUNT);
+    assert(indices[0] == 199u * 401u);
+    assert(indices[1] == indices[0] + 1u);
+    assert(indices[2] == indices[0] + 402u);
+    assert(indices[3] == indices[0]);
+    /* Serialized cells 0 and 1 share the complete edge, not copied vertices. */
+    assert(indices[5] == indices[6]);
+    assert(indices[2] == indices[7]);
+    for (size_t i = 0u; i < index_count; ++i)
+        assert(indices[i] < STRONGHOLD_TERRAIN_VERTEX_COUNT);
+    assert(!stronghold_terrain_build_indices(
+        indices, STRONGHOLD_TERRAIN_INDEX_COUNT - 1u, &index_count));
+    assert(index_count == 0u);
+
+    free(indices);
     free(vertices);
     free(heights);
     free(commands);

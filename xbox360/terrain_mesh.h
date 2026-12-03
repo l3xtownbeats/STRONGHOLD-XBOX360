@@ -7,7 +7,8 @@
 
 enum {
     STRONGHOLD_TERRAIN_VERTEX_SIDE = 401,
-    STRONGHOLD_TERRAIN_VERTEX_COUNT = 401 * 401
+    STRONGHOLD_TERRAIN_VERTEX_COUNT = 401 * 401,
+    STRONGHOLD_TERRAIN_INDEX_COUNT = 80400 * 6
 };
 
 typedef struct {
@@ -33,5 +34,15 @@ bool stronghold_terrain_build_vertices(
     int32_t origin_y,
     StrongholdTerrainVertex *vertices,
     size_t vertex_capacity);
+
+/*
+ * Builds one indexed triangle list for the 80,400 active MAP cells.
+ * Every cell references four corners in the shared 401x401 vertex grid;
+ * no per-cell vertex duplication or frame-time allocation is performed.
+ */
+bool stronghold_terrain_build_indices(
+    uint32_t *indices,
+    size_t index_capacity,
+    size_t *index_count);
 
 #endif
