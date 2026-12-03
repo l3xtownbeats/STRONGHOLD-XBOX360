@@ -184,6 +184,8 @@ bool stronghold_platform_stream_read(
     StrongholdPlatformStream *stream,
     void *destination, size_t capacity, size_t *bytes_read)
 {
+    if (bytes_read != NULL)
+        *bytes_read = 0u;
     if (stream == NULL)
         return false;
 
