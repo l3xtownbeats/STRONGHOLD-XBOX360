@@ -18,3 +18,7 @@ assert "max_bytes > STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES" in source
 assert "STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES = 8 * 1024 * 1024" in source
 assert "request > STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES" in source
 assert "request = STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES" in source
+
+# A zero-byte NtReadFile result before EOF must not be accepted as success.
+assert "return *bytes_read != 0u;" in source
+assert "offset + (uint64_t)request == stream->size" not in source
