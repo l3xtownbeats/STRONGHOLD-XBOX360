@@ -46,9 +46,13 @@ int main(void)
            packed[14] == 0x74u && packed[15] == 0x20u);
     assert(!stronghold_xenos_pack_indices_be(
         sample_indices, 4u, packed, sizeof(packed) - 1u));
-    const uint32_t invalid_index[] = { 160801u };
+    const uint32_t invalid_index[] = { 1u, 160801u };
+    for (size_t i = 0u; i < sizeof(packed); ++i)
+        packed[i] = 0xA5u;
     assert(!stronghold_xenos_pack_indices_be(
-        invalid_index, 1u, packed, sizeof(packed)));
+        invalid_index, 2u, packed, sizeof(packed)));
+    for (size_t i = 0u; i < sizeof(packed); ++i)
+        assert(packed[i] == 0xA5u);
 
     puts("XENOS_INDEX_BATCH_AND_BE_PACK_PASS indices=482400 batches=8 max=65535");
 
