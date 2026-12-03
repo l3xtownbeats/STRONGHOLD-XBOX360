@@ -86,3 +86,20 @@ if(STRONGHOLD_BUILD_K1)
     VERSION 0.1.0.0
   )
 endif()
+
+# K4 is the first-frame/controller milestone. SDL-xenon is built separately
+# against the pinned xsdk toolchain and supplied through SDL3_DIR.
+option(STRONGHOLD_BUILD_K4 "Build the standalone K4 Xenos frame/gamepad title" OFF)
+if(STRONGHOLD_BUILD_K4)
+  find_package(SDL3 CONFIG REQUIRED)
+  add_executable(StrongholdK4 k4_frame.c)
+  set_target_properties(StrongholdK4 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+  target_compile_options(StrongholdK4 PRIVATE -Wall -Wextra -Werror)
+  target_link_libraries(StrongholdK4 PRIVATE SDL3::SDL3-static)
+  xsdk_add_xex(
+    StrongholdK4
+    TITLE_ID ${STRONGHOLD_TITLE_ID}
+    NAME "Stronghold K4 Frame and Gamepad"
+    VERSION 0.1.0.0
+  )
+endif()
