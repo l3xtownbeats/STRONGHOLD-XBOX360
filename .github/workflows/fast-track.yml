@@ -182,6 +182,10 @@ jobs:
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/tests/test_xenos_draw.c -o build/test_xenos_draw
             ./build/test_xenos_draw
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
+              xbox360/xenos_draw.c xbox360/tests/test_xenos_draw_runtime.c \
+              -o build/test_xenos_draw_runtime
+            ./build/test_xenos_draw_runtime
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/baked_atlas_pages.c xbox360/tests/test_baked_atlas_pages.c \
               -o build/test_baked_atlas_pages
