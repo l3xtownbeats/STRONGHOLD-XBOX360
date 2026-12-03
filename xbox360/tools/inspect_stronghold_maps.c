@@ -794,6 +794,7 @@ static int inspect_candidate_terrain_layers(
         uint32_t id;
         uint8_t width;
     } candidates[] = {
+        { 1005u, 1u },
         { 1036u, 2u },
         { 1037u, 1u },
         { 1045u, 1u }
