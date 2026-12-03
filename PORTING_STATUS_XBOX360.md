@@ -214,3 +214,15 @@ The terrain demo canvas has been extended to 2560×1024. Its textured quad now u
 
 
 The X button now switches independently to the first decodable map preview while Y switches to the GM1 terrain demo. The startup TGX/GM1 artwork remains the default whenever it is available. This makes the compressed MAP preview test accessible even when normal startup artwork exists.
+
+
+## Aurora deployment packaging — 2026-12-03
+
+The native build workflow now assembles a deployable XEX-folder ZIP after a successful link:
+- `Stronghold360_Aurora/default.xex` for Aurora title discovery;
+- `Stronghold360_Aurora/StrongholdXbox360.xex` for the named build;
+- Russian installation instructions for HDD1:\\Games;
+- a `data/` placeholder with the expected original Stronghold asset layout;
+- `SHA256SUMS.txt` for the two XEX files and package ZIP.
+
+The package does not contain proprietary Stronghold resources. It is an installable development shell for the current renderer/asset diagnostic milestone, not a complete playable campaign.
