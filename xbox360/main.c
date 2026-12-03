@@ -11,7 +11,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+#include "StrongholdK2_shaders.h"
+#else
 #include "StrongholdXbox360_shaders.h"
+#endif
 #include "asset_probe.h"
 #include "gm1_decode.h"
 #include "map_decode.h"
@@ -130,8 +134,13 @@ static void build_overlay(
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+        "K2 GM1 DEMO — TEST ARRANGEMENT, NOT A MAP\n"
+        "L STICK / D-PAD: PAN  LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+#else
         "Y: TERRAIN  X: MAP PREVIEW  B: STARTUP ART\n"
         "L STICK / D-PAD: PAN  LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+#endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
         asset_status(assets->mlb_found, assets->mlb_valid),
@@ -802,9 +811,22 @@ int main(void)
     StrongholdImage tile_demo_image = { 0 };
     TgxRenderer renderer = { 0 };
 
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+    // Keep references to fallback loaders so their shared decoder code remains
+    // warning-clean; K2 deliberately boots directly into the GM1 tile view.
+    if (false) {
+        load_startup_image(&image);
+        (void)load_first_map_preview(&map_preview_image);
+    }
+    (void)load_tile_demo_canvas(&tile_demo_image);
+    xsdk_log_write(
+        "K2: standalone GM1/Xenos demo; source=%s; synthetic tile arrangement, not a decoded MAP",
+        tile_demo_image.loaded ? tile_demo_image.path : "(GM1 not found)");
+#else
     load_startup_image(&image);
     (void)load_first_map_preview(&map_preview_image);
     (void)load_tile_demo_canvas(&tile_demo_image);
+#endif
     if ((image.loaded || map_preview_image.loaded || tile_demo_image.loaded) &&
         !init_tgx_renderer(&renderer)) {
         release_renderer(&renderer);
@@ -827,9 +849,14 @@ int main(void)
         return 1;
     }
 
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+    bool show_map_preview = false;
+    bool show_tile_demo = tile_demo_image.loaded;
+#else
     bool show_map_preview = !image.loaded && map_preview_image.loaded;
     bool show_tile_demo =
         !image.loaded && !map_preview_image.loaded && tile_demo_image.loaded;
+#endif
     int32_t camera_x = 0;
     int32_t camera_y = 0;
     int32_t camera_remainder_x = 0;
@@ -870,16 +897,22 @@ int main(void)
         assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
 
     xsdk_log_write(
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+        "K2: display=%ux%u; GM1 tile demo=%s; Back=exit",
+#else
         "probe: display=%ux%u; active image=%s; Y=terrain X=map; Back=exit",
+#endif
         (unsigned)width,
         (unsigned)height,
         active_image->loaded ? active_image->path : "(not found)");
 
     bool input_seen = false;
+#ifndef STRONGHOLD_K2_DEMO_ONLY
     bool y_was_down = false;
     bool x_was_down = false;
-    bool a_was_down = false;
     bool b_was_down = false;
+#endif
+    bool a_was_down = false;
     bool running = true;
     while (running) {
         uint32_t clear = CLEAR_ARGB;
@@ -890,13 +923,23 @@ int main(void)
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
 
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+            const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+#else
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
             const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
+#endif
+#ifdef STRONGHOLD_K2_DEMO_ONLY
+            const bool toggle_terrain = false;
+            const bool toggle_map = false;
+            const bool show_startup = false;
+#else
             const bool toggle_terrain = y_down && !y_was_down && tile_demo_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
+#endif
             const bool recenter_camera = a_down && !a_was_down && tile_demo_image.loaded;
 
             if (toggle_terrain || toggle_map || show_startup) {
@@ -944,10 +987,12 @@ int main(void)
                         (unsigned)fence_status);
                 }
             }
+#ifndef STRONGHOLD_K2_DEMO_ONLY
             y_was_down = y_down;
             x_was_down = x_down;
-            a_was_down = a_down;
             b_was_down = b_down;
+#endif
+            a_was_down = a_down;
 
             int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
             int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;

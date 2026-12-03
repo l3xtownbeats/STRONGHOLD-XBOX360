@@ -1,101 +1,143 @@
 #!/usr/bin/env bash
 # CLI: package_distribution.sh XEX_DIRECTORY README_TEMPLATE OUTPUT_DIRECTORY VERSION COMMIT
-# Creates a legal XEX2-only FreeBoot distribution. No original game data is copied.
+# Creates a legal XEX2 FreeBoot distribution; no original game data is copied.
 set -euo pipefail
-
 if [[ $# -ne 5 ]]; then
   echo "usage: package_distribution.sh XEX_DIRECTORY README_TEMPLATE OUTPUT_DIRECTORY VERSION COMMIT" >&2
   exit 2
 fi
-
 xex_dir="$(realpath "$1")"
 readme_template="$(realpath "$2")"
 output_dir="$(realpath -m "$3")"
 version="$4"
 commit="$5"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+splitter="$repo_root/tools/release/split_release.py"
+verifier="$repo_root/tools/release/verify_split_release.py"
+asset_verifier="$repo_root/tools/release/verify_release_assets.py"
 
 test -d "$xex_dir"
-test -s "$xex_dir/StrongholdXbox360.xex"
-test -s "$xex_dir/default.xex"
+for name in StrongholdXbox360.xex default.xex; do
+  test -s "$xex_dir/$name"
+  test "$(head -c 4 "$xex_dir/$name")" = "XEX2"
+done
 cmp "$xex_dir/StrongholdXbox360.xex" "$xex_dir/default.xex"
-test -s "$readme_template"
-mkdir -p "$output_dir"
-rm -rf "$output_dir/stage"
-mkdir -p "$output_dir/stage/Stronghold360"
-stage="$output_dir/stage/Stronghold360"
+test -s "$readme_template" && test -s "$splitter" && test -s "$verifier" && test -s "$asset_verifier"
 
+rm -rf "$output_dir"
+mkdir -p "$output_dir/stage/Stronghold360" "$output_dir/tmp"
+stage="$output_dir/stage/Stronghold360"
 install -m 0644 "$xex_dir/StrongholdXbox360.xex" "$stage/StrongholdXbox360.xex"
 install -m 0644 "$xex_dir/default.xex" "$stage/default.xex"
-install -m 0644 "$readme_template" "$stage/README.md"
+cat "$readme_template" > "$stage/README.md"
+cat >> "$stage/README.md" <<'EOF'
+
+## Archive recovery
+
+The XEX2 ZIP is published as one file while below 1900 MiB. If larger, the GitHub Release contains numbered .part-aa volumes and the original ZIP SHA-256 in the release notes.
+
+Linux/macOS, in the directory containing all downloaded Release assets:
+    cat Stronghold360-XEX2-FreeBoot.zip.part-* > Stronghold360-XEX2-FreeBoot.zip
+    sha256sum -c SHA256SUMS.txt
+
+Windows PowerShell:
+    $parts = Get-ChildItem '.\Stronghold360-XEX2-FreeBoot.zip.part-*' | Sort-Object Name
+    $dest = [System.IO.File]::Create('.\Stronghold360-XEX2-FreeBoot.zip')
+    try { foreach ($part in $parts) { $src = [System.IO.File]::OpenRead($part.FullName); try { $src.CopyTo($dest) } finally { $src.Dispose() } } } finally { $dest.Dispose() }
+
+After reconstruction, verify using SHA256SUMS.txt. The ZIP does not contain original game data and is not a complete game. CI validates the binary package autonomously; physical-console launch and GOD mounting remain unverified until there is actual console evidence and a source-locked reference container.
+EOF
 
 sha_main="$(sha256sum "$stage/StrongholdXbox360.xex" | awk '{print $1}')"
 sha_default="$(sha256sum "$stage/default.xex" | awk '{print $1}')"
 sha_readme="$(sha256sum "$stage/README.md" | awk '{print $1}')"
-
 cat > "$stage/CHANGELOG.md" <<EOF
 # Stronghold Xbox 360 — $version
 
-- Commit: \`$commit\`
-- Distribution: FreeBoot/RGH/JTAG XEX2 (F-1).
-- Build path: pinned XSDK \`elf2xex.py\`; XEX2 section/import inventory and retail-import validation are CI artifacts.
-- \`default.xex\` is byte-identical to \`StrongholdXbox360.xex\`.
-- No original game data, ripped assets, Aurora plugin, or third-party mirror is included.
-- The optional GOD format (M-GOD) is not included until a scene GOD sample has been audited and the container has passed a real mount test.
+- Commit: $commit
+- Distribution: FreeBoot/RGH/JTAG XEX2 folder (F-1).
+- Build path: pinned XSDK elf2xex.py; XEX2 section/import inventory and retail-import validation are CI artifacts.
+- default.xex is byte-identical to StrongholdXbox360.xex.
+- No original game data or proprietary assets are included in this binary-only package.
+- GOD is not part of this package: M-GOD awaits a real source-locked reference container and console mount/launch evidence.
+- The current native build is an incomplete port; physical-console launch and complete gameplay remain unverified.
 
 ## Payload SHA-256
 
-\`\`\`text
 $sha_main  StrongholdXbox360.xex
 $sha_default  default.xex
 $sha_readme  README.md
-\`\`\`
-
-The archive SHA-256 and the hashes of all published Release assets are recorded in the GitHub Release description and its attached checksum manifest. A checksum file cannot contain its own hash; the Release description is the external trust anchor for the archive and manifest.
 EOF
+(cd "$stage" && sha256sum StrongholdXbox360.xex default.xex README.md CHANGELOG.md > SHA256SUMS.txt)
 
-(
-  cd "$stage"
-  sha256sum StrongholdXbox360.xex default.xex README.md CHANGELOG.md > SHA256SUMS.txt
-)
-zip_path="$output_dir/Stronghold360-XEX2-FreeBoot.zip"
-rm -f "$zip_path"
-(
-  cd "$output_dir/stage"
-  zip -qr "$zip_path" Stronghold360
-)
-test -s "$zip_path"
+archive_name="Stronghold360-XEX2-FreeBoot.zip"
+archive_source="$output_dir/tmp/$archive_name"
+(cd "$output_dir/stage" && zip -qr "$archive_source" Stronghold360)
+test -s "$archive_source"
+python3 "$splitter" "$archive_source" "$output_dir"
+python3 "$verifier" "$output_dir" "$archive_name" --output "$output_dir/$archive_name"
+cmp "$archive_source" "$output_dir/$archive_name"
 
-# Publish the two raw XEX files as convenience assets alongside the one canonical ZIP.
-install -m 0644 "$stage/StrongholdXbox360.xex" "$output_dir/StrongholdXbox360.xex"
-install -m 0644 "$stage/default.xex" "$output_dir/default.xex"
-install -m 0644 "$stage/CHANGELOG.md" "$output_dir/CHANGELOG.md"
-install -m 0644 "$stage/SHA256SUMS.txt" "$output_dir/SHA256SUMS.txt"
+{
+  cat "$output_dir/SHA256SUMS.txt"
+  (cd "$output_dir" && sha256sum StrongholdXbox360.xex default.xex CHANGELOG.md RELEASE_ARCHIVE.json)
+} > "$output_dir/SHA256SUMS.txt.tmp"
+mv "$output_dir/SHA256SUMS.txt.tmp" "$output_dir/SHA256SUMS.txt"
 
-(
-  cd "$output_dir"
-  sha256sum Stronghold360-XEX2-FreeBoot.zip StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt > RELEASE_ASSET_SHA256.txt
-)
+split_state="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$output_dir/RELEASE_ARCHIVE.json")"
+archive_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["whole_sha256"])' "$output_dir/RELEASE_ARCHIVE.json")"
+(cd "$output_dir" && sha256sum -c SHA256SUMS.txt)
+if [[ "$split_state" == "true" ]]; then
+  rm -f "$output_dir/$archive_name"
+fi
+
+: > "$output_dir/RELEASE_ASSET_SHA256.txt"
+if [[ "$split_state" == "true" ]]; then
+  while IFS= read -r -d '' part; do
+    (cd "$output_dir" && sha256sum "$(basename "$part")" >> RELEASE_ASSET_SHA256.txt)
+  done < <(find "$output_dir" -maxdepth 1 -type f -name "$archive_name.part-*" -print0 | sort -z)
+else
+  (cd "$output_dir" && sha256sum "$archive_name" >> RELEASE_ASSET_SHA256.txt)
+fi
+for name in StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
+  (cd "$output_dir" && sha256sum "$name" >> RELEASE_ASSET_SHA256.txt)
+done
+python3 "$asset_verifier" "$output_dir"
+(cd "$output_dir" && sha256sum -c RELEASE_ASSET_SHA256.txt)
+manifest_sha="$(sha256sum "$output_dir/RELEASE_ASSET_SHA256.txt" | cut -d ' ' -f1)"
 
 {
   echo "# Stronghold Xbox 360 — $version"
   echo
-  echo "- Commit: \`$commit\`"
+  echo "- Commit: $commit"
   echo "- Download source: this GitHub Release only."
-  echo "- Format: F-1 XEX2 for FreeBoot/RGH/JTAG. GOD is not included; M-GOD remains blocked pending a real sample and mount verification."
-  echo "- \`default.xex\` and \`StrongholdXbox360.xex\`: byte-identical (\`cmp=0\`)."
-  echo "- No original game assets are bundled; copy data from your own licensed installation."
+  echo "- Format: F-1 XEX2 folder for FreeBoot/RGH/JTAG. GOD remains pending until M-GOD evidence is complete."
+  echo "- default.xex and StrongholdXbox360.xex are byte-identical (cmp=0)."
+  echo "- Original archive SHA-256: $archive_sha"
+  echo "- Multi-volume delivery: $split_state"
+  echo "- No original game data are bundled; current package is not a complete playable game."
   echo
-  echo "## SHA-256 — every published Release asset"
-  echo
-  echo "\`\`\`text"
+  echo "## SHA-256 — published assets"
   cat "$output_dir/RELEASE_ASSET_SHA256.txt"
-  echo "\`\`\`"
   echo
-  echo "The attached \`CHANGELOG.md\` lists hashes of the payload binaries and README inside the archive. The Release description is the external hash anchor for the ZIP, changelog, and checksum manifest."
+  echo "SHA-256 of downloadable-assets manifest: $manifest_sha"
   echo
-  manifest_sha="$(sha256sum "$output_dir/RELEASE_ASSET_SHA256.txt" | cut -d ' ' -f1)"
-  echo "SHA-256 of attached RELEASE_ASSET_SHA256.txt: $manifest_sha"
+  echo "## Restore the original ZIP"
+  echo
+  echo "Linux/macOS:"
+  echo "    cat $archive_name.part-* > $archive_name"
+  echo "    sha256sum -c SHA256SUMS.txt"
+  echo
+  echo "Windows PowerShell:"
+  echo "    \$parts = Get-ChildItem '.\\$archive_name.part-*' | Sort-Object Name"
+  echo "    \$dest = [System.IO.File]::Create('.\\$archive_name')"
+  echo "    try { foreach (\$part in \$parts) { \$src = [System.IO.File]::OpenRead(\$part.FullName); try { \$src.CopyTo(\$dest) } finally { \$src.Dispose() } } } finally { \$dest.Dispose() }"
+  echo
+  echo "The archive does not contain original game data; hardware launch is not claimed."
 } > "$output_dir/RELEASE_NOTES.md"
 
-echo "DISTRIBUTION_PACKAGE_PASS archive=$zip_path"
+python3 "$verifier" "$output_dir" "$archive_name"
+python3 "$asset_verifier" "$output_dir"
+(cd "$output_dir" && sha256sum -c RELEASE_ASSET_SHA256.txt)
+echo "DISTRIBUTION_PACKAGE_PASS archive=$archive_name split=$split_state sha256=$archive_sha"
 cat "$output_dir/RELEASE_ASSET_SHA256.txt"

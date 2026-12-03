@@ -26,18 +26,19 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            SOURCE_LOCK.json
             tools/gm1-reference
             tools/release
             tools/smoke-first.sh
             tools/tests
             .github
             xbox360
-          sparse-checkout-cone-mode: true
+          sparse-checkout-cone-mode: false
       - name: Restore cached one-MAP and GM1 inputs
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
       - name: Require cached smoke inputs
         shell: bash
         run: |
@@ -63,14 +64,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            SOURCE_LOCK.json
             tools/gm1-reference
             xbox360
-          sparse-checkout-cone-mode: true
+          sparse-checkout-cone-mode: false
       - name: Restore cached legal GM1 input
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
       - name: Verify cached input and hash
         shell: bash
         run: |
@@ -162,6 +164,8 @@ jobs:
             python3 tools/tests/test_g2_evidence.py
             bash tools/tests/test_distribution_package.sh tools/release/package_distribution.sh
             bash tools/tests/test_prerelease_package.sh tools/release/package_prerelease.sh
+            python3 tools/tests/test_split_release.py tools/release/split_release.py tools/release/verify_split_release.py
+            python3 tools/tests/test_release_assets.py tools/release/verify_release_assets.py
             python3 tools/tests/test_milestone_runner.py
             echo "PASS: host test suite"
           } 2>&1 | tee build/logs/host-tests.log
@@ -267,15 +271,22 @@ jobs:
           cmake -S xbox360 -B build-xbox360 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \
-            -DSTRONGHOLD_BUILD_K1=ON
+            -DSTRONGHOLD_BUILD_K1=ON -DSTRONGHOLD_BUILD_K2=ON
           cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
           test -s build-xbox360/StrongholdK1.xex
+          test -s build-xbox360/StrongholdK2.xex
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdK1.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --output build-xbox360/xex-inspection/StrongholdK1.imports-sections.json \
             | tee build/logs/k1-retail-check.log
           echo "K1_XEX2_BUILD_PASS: standalone headless K1 XEX2 built and retail-import checked" | tee build/logs/k1-build.log
+          python3 tools/release/inspect_xex2.py \
+            build-xbox360/StrongholdK2.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360/xex-inspection/StrongholdK2.imports-sections.json \
+            | tee build/logs/k2-retail-check.log
+          echo "K2_XEX2_BUILD_PASS: standalone GM1/Xenos demo XEX2 built and retail-import checked" | tee build/logs/k2-build.log
           cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
           echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
@@ -286,7 +297,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "hello-xenos.xex", "StrongholdK1.xex"):
+          for name in ("StrongholdXbox360.xex", "default.xex", "hello-xenos.xex", "StrongholdK1.xex", "StrongholdK2.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -304,6 +315,7 @@ jobs:
             build-xbox360/default.xex
             build-xbox360/hello-xenos.xex
             build-xbox360/StrongholdK1.xex
+            build-xbox360/StrongholdK2.xex
             build-xbox360/xex-inspection/
             build/logs/
           if-no-files-found: warn
@@ -320,15 +332,25 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
+            SOURCE_LOCK.json
+            tools/release/verify_source_lock.py
             xbox360
-          sparse-checkout-cone-mode: true
+          sparse-checkout-cone-mode: false
+
+      - name: Verify repository source lock before using cached inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          input_commit="$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json", encoding="utf-8"))["repository_commit"])')"
+          git fetch --no-tags --depth=1 origin "$input_commit"
+          python3 tools/release/verify_source_lock.py SOURCE_LOCK.json --repo-root . --check-tree
 
       - name: Restore cached legal format inputs
         id: format-cache
         uses: actions/cache/restore@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
 
       - name: Download and extract source format inputs (cache miss only)
         if: steps.format-cache.outputs.cache-hit != 'true'
@@ -338,12 +360,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full unshield
           mkdir -p archive outer cab-extracted format-inputs
+          INPUT_SOURCE_COMMIT="$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json", encoding="utf-8"))["repository_commit"])')"
+          export INPUT_SOURCE_COMMIT
           seq -w 1 30 | xargs -P 10 -I{} bash -c '
             curl --fail --location --retry 3 --retry-all-errors --silent --show-error \
-              "https://raw.githubusercontent.com/l3xtownbeats/STRONGHOLD-XBOX360/${GITHUB_SHA}/Stronghold.part{}.rar" \
+              "https://raw.githubusercontent.com/l3xtownbeats/STRONGHOLD-XBOX360/$INPUT_SOURCE_COMMIT/Stronghold.part{}.rar" \
               -o "archive/Stronghold.part{}.rar"
           '
           test "$(find archive -name 'Stronghold.part*.rar' | wc -l)" -eq 30
+          python3 tools/release/verify_source_lock.py SOURCE_LOCK.json --verify-files archive
           7z t archive/Stronghold.part01.rar >/dev/null
           7z x archive/Stronghold.part01.rar -o"$PWD/outer" -y -bd >/dev/null
           unshield -d "$PWD/cab-extracted" x "$PWD/outer/Stronghold/Disk1/data1.cab" >/dev/null
@@ -363,7 +388,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: format-inputs
-          key: stronghold-format-inputs-v1
+          key: stronghold-format-inputs-${{ hashFiles('SOURCE_LOCK.json') }}
 
       - name: Compile and run single format spot-check
         shell: bash
@@ -474,7 +499,8 @@ jobs:
         with:
           name: Stronghold360-distribution-${{ github.sha }}
           path: |
-            release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+            release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
+            release-prep/distribution/RELEASE_ARCHIVE.json
             release-prep/distribution/StrongholdXbox360.xex
             release-prep/distribution/default.xex
             release-prep/distribution/CHANGELOG.md
@@ -513,6 +539,18 @@ jobs:
         with:
           name: Stronghold360-distribution-${{ github.sha }}
           path: release-assets
+      - name: Validate staged ZIP reconstruction and every GitHub Release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Stronghold360-XEX2-FreeBoot.zip"
+          python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
+          (cd release-assets && sha256sum -c SHA256SUMS.txt)
+          python3 tools/release/verify_release_assets.py release-assets
+          (cd release-assets && sha256sum -c RELEASE_ASSET_SHA256.txt)
+          split_state="$(python3 -c 'import json; print(str(json.load(open("release-assets/RELEASE_ARCHIVE.json", encoding="utf-8"))["split"]).lower())')"
+          if [[ "$split_state" == "true" ]]; then rm -f "release-assets/$archive"; fi
+          echo "RELEASE_LOCK_ARCHIVE_PASS split=$split_state"
       - name: Validate gates.status and successful evidence runs
         id: ledger
         uses: actions/github-script@v7
@@ -576,7 +614,9 @@ jobs:
             }
             const closed = required.filter(g => data.gates[g].status === 'closed').length;
             const allClosed = required.filter(g => g !== 'G10').every(g => data.gates[g].status === 'closed');
-            const releaseAuthorized = allClosed && data.release_lock?.final_release_allowed === true;
+            const mGodClosed = god.status === 'closed';
+            const releaseAuthorized = allClosed && mGodClosed && data.release_lock?.final_release_allowed === true;
+            if (allClosed && !mGodClosed) core.info('M-GOD is not closed with source-locked sample and console evidence; v1.0 remains blocked.');
             core.setOutput('closed_count', String(closed));
             core.setOutput('all_gates_closed', allClosed ? 'true' : 'false');
             core.setOutput('release_authorized', releaseAuthorized ? 'true' : 'false');
@@ -616,6 +656,9 @@ jobs:
         with:
           sparse-checkout: |
             tools/release/package_prerelease.sh
+            tools/release/split_release.py
+            tools/release/verify_split_release.py
+            tools/release/verify_release_assets.py
           sparse-checkout-cone-mode: false
       - name: Download built XEX artifacts
         uses: actions/download-artifact@v4
@@ -627,7 +670,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex; do
+          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex; do
             source="$(find build-artifact -type f -name "$name" -print -quit)"
             test -n "$source" && test -s "$source"
             cp "$source" "release-input/$name"
@@ -643,10 +686,14 @@ jobs:
           generate_release_notes: false
           body_path: release-out/RELEASE_NOTES.md
           files: |
-            release-out/Stronghold360-DIAG-pre-N.zip
+            release-out/Stronghold360-DIAG-pre-N.zip*
+            release-out/RELEASE_ARCHIVE.json
+            release-out/README_DIAG.md
+            release-out/RELEASE_ASSET_SHA256.txt
             release-out/StrongholdXbox360.xex
             release-out/default.xex
             release-out/StrongholdK1.xex
+            release-out/StrongholdK2.xex
             release-out/CHANGELOG.md
             release-out/SHA256SUMS.txt
 
@@ -658,22 +705,35 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout release integrity validators
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/release/split_release.py
+            tools/release/verify_split_release.py
+            tools/release/verify_release_assets.py
+          sparse-checkout-cone-mode: false
       - name: Download staged distribution made by PREP-RELEASE
         uses: actions/download-artifact@v4
         with:
           name: Stronghold360-distribution-${{ github.sha }}
           path: release-assets
-      - name: Verify the exact staged Release assets
+      - name: Verify exact staged Release assets and reconstruct ZIP
         shell: bash
         run: |
           set -euo pipefail
-          for file in Stronghold360-XEX2-FreeBoot.zip StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
           cmp release-assets/StrongholdXbox360.xex release-assets/default.xex
+          archive="Stronghold360-XEX2-FreeBoot.zip"
+          python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
+          (cd release-assets && sha256sum -c SHA256SUMS.txt)
+          python3 tools/release/verify_release_assets.py release-assets
           (cd release-assets && sha256sum -c RELEASE_ASSET_SHA256.txt)
-          archive_hash="$(sha256sum release-assets/Stronghold360-XEX2-FreeBoot.zip | cut -d ' ' -f1)"
-          grep -Fq "$archive_hash" release-assets/RELEASE_ASSET_SHA256.txt
+          split_state="$(python3 -c 'import json; print(str(json.load(open("release-assets/RELEASE_ARCHIVE.json", encoding="utf-8"))["split"]).lower())')"
+          if [[ "$split_state" == "true" ]]; then rm -f "release-assets/$archive"; fi
+          echo "FINAL_RELEASE_ARCHIVE_PASS split=$split_state"
       - name: Publish immutable v1.0 through GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
@@ -684,7 +744,8 @@ jobs:
           generate_release_notes: false
           body_path: release-assets/RELEASE_NOTES.md
           files: |
-            release-assets/Stronghold360-XEX2-FreeBoot.zip
+            release-assets/Stronghold360-XEX2-FreeBoot.zip*
+            release-assets/RELEASE_ARCHIVE.json
             release-assets/StrongholdXbox360.xex
             release-assets/default.xex
             release-assets/CHANGELOG.md

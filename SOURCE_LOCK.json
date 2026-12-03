@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "repository": "l3xtownbeats/STRONGHOLD-XBOX360",
+  "repository_commit": "33fbe3a27e5227a6fff751b30d6a38a0a775baab",
+  "notes": "This immutable commit pins the repository-held Stronghold installer archive parts used by the MAP/GM1 spot-check CI. The archive is validation input only; original game data are not republished in Release assets.",
+  "repository_inputs": [
+    {
+      "path": "Stronghold.part01.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "ef340bd2d80c64ababc052e66e45081b88d93514"
+    },
+    {
+      "path": "Stronghold.part02.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "5b768ea219b78024ba7f626ae27c4816e64c5d07"
+    },
+    {
+      "path": "Stronghold.part03.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "ad4ca30c0c94952e4f7ce21c96904026f16f4702"
+    },
+    {
+      "path": "Stronghold.part04.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "630ed24e0eecd56a1811f0c83715f4a28aa73b47"
+    },
+    {
+      "path": "Stronghold.part05.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "20a36f5b60c132dc675deea2610259d286f463e7"
+    },
+    {
+      "path": "Stronghold.part06.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "036d735ad2310d26353bd6e0b1af56daa00cb4ad"
+    },
+    {
+      "path": "Stronghold.part07.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "cb1ea66a3b02a7f8d13b498f01f977a3e2b981c7"
+    },
+    {
+      "path": "Stronghold.part08.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "d82669d43b59a5350f655ea48d466baeee1d7901"
+    },
+    {
+      "path": "Stronghold.part09.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "5b96673009bb75fb24d1dc2f7ad74e9ea542b531"
+    },
+    {
+      "path": "Stronghold.part10.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "24145b089a08de678b859408c2500f49535bc2a5"
+    },
+    {
+      "path": "Stronghold.part11.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "262fd02a5b8e50657e8c9e056bc365bd5567b007"
+    },
+    {
+      "path": "Stronghold.part12.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "a8273933e3df4c4eed91a8e064da8dca02dbdc0f"
+    },
+    {
+      "path": "Stronghold.part13.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "f4d41f1f9634a15b07fb8cc3b5e99161575edffe"
+    },
+    {
+      "path": "Stronghold.part14.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "a4514364880afa7af27a744ac7dec0a62bb95dcc"
+    },
+    {
+      "path": "Stronghold.part15.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "f42c0e6d9bb1e8a93f0130a7af1ed0ea7012763b"
+    },
+    {
+      "path": "Stronghold.part16.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "4cb5acbfeedef2a413805fa92f315adc6f88cb48"
+    },
+    {
+      "path": "Stronghold.part17.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "dbba33333ce61bf98f56f8ca2ab0ca9cae11fed8"
+    },
+    {
+      "path": "Stronghold.part18.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "9e4244ad1306b48360a0dfe6b2a69e6791bdf9b1"
+    },
+    {
+      "path": "Stronghold.part19.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "f4ce2f293718c27a4ede251796a4134a15c674b0"
+    },
+    {
+      "path": "Stronghold.part20.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "5f62905423b0eb040f979c1e77d952688632279e"
+    },
+    {
+      "path": "Stronghold.part21.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "03a29292a8584160e3c01952e37c6302b8d63863"
+    },
+    {
+      "path": "Stronghold.part22.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "7c4fc4a6c66ec15f0180de566250a073274e023c"
+    },
+    {
+      "path": "Stronghold.part23.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "3407778c41c58b08e454cb9a4067a4157994209a"
+    },
+    {
+      "path": "Stronghold.part24.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "233c048a724df5ccf71cec2879ff5ead444bf2ca"
+    },
+    {
+      "path": "Stronghold.part25.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "aa30b566f66cb3e149736fce5fa94c78376b0c34"
+    },
+    {
+      "path": "Stronghold.part26.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "1a1218955e6a6ec7cdcc055fafa129e55cfad30b"
+    },
+    {
+      "path": "Stronghold.part27.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "b8de3eac4c1826d03b260e29e84fbb9114b76929"
+    },
+    {
+      "path": "Stronghold.part28.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "d176d651353e57055865485244ce2ef90098227f"
+    },
+    {
+      "path": "Stronghold.part29.rar",
+      "size_bytes": 24117248,
+      "git_blob_sha": "bcd10bf8500d5c934aadb40504a195fe91a7e120"
+    },
+    {
+      "path": "Stronghold.part30.rar",
+      "size_bytes": 5188422,
+      "git_blob_sha": "7a9fc64bbb3461611b54e164aed2b4ee87acba3a"
+    }
+  ],
+  "external_references": [
+    {
+      "id": "sourcehold_maps",
+      "repository": "sourcehold/sourcehold-maps",
+      "commit": "4f54a802b622180aab99e2767d8f27b723429def",
+      "path": "/",
+      "purpose": "MAP container and preview parsing reference; Crusader-specific semantics are not transferred automatically."
+    },
+    {
+      "id": "gm1_pixel_oracle",
+      "repository": "PodeCaradox/Gm1KonverterCrossPlatform",
+      "commit": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+      "path": "Gm1KonverterCrossPlatform.Core/",
+      "purpose": "Independent GM1 pixel reference used by G3."
+    },
+    {
+      "id": "openshc",
+      "repository": "sourcehold/OpenSHC",
+      "commit": "40cbb1cb78a5d1631d2d971ae26f32fe813688e8",
+      "path": "/",
+      "purpose": "Reference source for comparative research only; Crusader implementation is not Stronghold 1 semantic proof."
+    },
+    {
+      "id": "xsdk",
+      "repository": "xenosworks/xsdk",
+      "commit": "7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c",
+      "path": "include/xsdk/; cmake/; tools/elf2xex.py; imports/imports.txt",
+      "purpose": "Pinned bare-metal Xbox 360 toolchain, ABI/import and XEX2 build sources."
+    }
+  ],
+  "pending_sources": {
+    "god_reference": {
+      "status": "awaiting_source",
+      "required": "A real, lawfully available GOD container sample plus provenance and SHA-256",
+      "repository_path": null,
+      "repository_commit": null,
+      "sha256": null,
+      "note": "M-GOD cannot advance to structural implementation or closure until a source-locked sample exists; no invented 00040000/00070000 directory assumption."
+    }
+  }
+}

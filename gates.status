@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.33",
+  "updated_by": "REV.41",
   "gates": {
     "G1": {
       "status": "closed",
@@ -75,7 +75,7 @@
       "package_sha256": null,
       "xex_cmp": null,
       "mount_evidence": null,
-      "note": "F-2 GOD is not part of the current release. Closure requires real sample comparison, a built/mounted package, extracted inner-XEX cmp=0, and console evidence. Until then only F-1 XEX2 is supported."
+      "note": "AWAITING_SOURCE: no real GOD container sample is source-locked. SOURCE_LOCK.json deliberately records repository_path=null and sha256=null. Do not infer the 00040000/00070000 container directory, emit a placeholder GOD, or close M-GOD until a lawful real sample, provenance, SHA-256, parser report and physical NXE/Aurora mount+launch log exist."
     }
   },
   "parallel_lanes": {
@@ -101,5 +101,14 @@
     "decision_from_memory_when_primary_source_available",
     "manual_arithmetic_instead_of_machine_verification",
     "blocker_declared_before_exhausting_applicable_arsenal"
-  ]
+  ],
+  "source_lock": {
+    "schema_version": 1,
+    "file": "SOURCE_LOCK.json",
+    "repository_commit": "33fbe3a27e5227a6fff751b30d6a38a0a775baab",
+    "validator": "tools/release/verify_source_lock.py",
+    "validation_status": "awaiting_ci",
+    "validation_run_id": null,
+    "note": "Repository-held Stronghold archive parts are pinned by path, size and Git blob SHA-1; the CI spot-check fetches the locked commit and verifies the tree and downloaded files before extraction. External source repositories are pinned by immutable commit."
+  }
 }
