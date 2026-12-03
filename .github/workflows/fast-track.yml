@@ -77,7 +77,7 @@ jobs:
           test -n "$map" && test -s "$map"
           cp "$gm1" format-inputs/tile_land8.gm1
           cp "$map" format-inputs/spot-check.map
-          printf '%s\\n' "$INPUT_SOURCE_COMMIT" > format-inputs/source-commit.txt
+          printf '%s\n' "$INPUT_SOURCE_COMMIT" > format-inputs/source-commit.txt
       - name: Save source-locked format cache
         if: steps.format-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -88,6 +88,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          input_commit="$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json", encoding="utf-8"))["repository_commit"])')"
+          test "$(cat format-inputs/source-commit.txt)" = "$input_commit"
           test -s format-inputs/tile_land8.gm1
           test -s format-inputs/spot-check.map
       - name: Host-test the exact smoke CLI contract
@@ -122,6 +124,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          input_commit="$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json", encoding="utf-8"))["repository_commit"])')"
+          test "$(cat format-inputs/source-commit.txt)" = "$input_commit"
           test -s format-inputs/tile_land8.gm1
           sha256sum format-inputs/tile_land8.gm1
       - name: Checkout pinned MIT reference
