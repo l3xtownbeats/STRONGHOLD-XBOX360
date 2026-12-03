@@ -97,6 +97,18 @@ jobs:
           find cab-extracted -type f -printf '%P\t%s\n' 2>/dev/null | sort > report/extracted-manifest.tsv
           sha256sum outer/Stronghold/Disk1/Stronghold.exe outer/Stronghold/Disk1/data1.cab outer/Stronghold/Disk1/data2.cab > report/key-hashes.txt
           cd ..
+      - name: Audit every GM1 image header and entry payload range
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \\
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \\
+            xbox360/tools/inspect_gm1.c -o /tmp/inspect_gm1
+          gm1="cab-extracted/App_Executables/gm/tile_land8.gm1"
+          test -s "$gm1"
+          /tmp/inspect_gm1 "$gm1" | tee report/gm1-tile-land8.csv
+
       - name: Validate original Stronghold MAP files with native parser
         shell: bash
         run: |
