@@ -73,6 +73,56 @@ static void dump_container_header(const uint8_t *p, size_t n)
                at,rd32(p+at),at+4u,rd32(p+at+4u),rd32(p+at+8u),rd32(p+at+12u));
 }
 
+static bool print_u16_layer_stats(
+    uint32_t section_id,
+    const StrongholdMapTileLayer *layer)
+{
+    uint8_t seen[8192] = { 0 };
+    uint32_t low_counts[16] = { 0 };
+    uint32_t minimum = UINT32_MAX;
+    uint32_t maximum = 0u;
+    uint32_t unique = 0u;
+    uint32_t zeros = 0u;
+
+    if (layer == NULL || layer->element_width != 2u)
+        return false;
+
+    for (uint32_t tile = 0; tile < layer->element_count; ++tile) {
+        uint32_t value = 0u;
+        if (!stronghold_map_tile_layer_get(layer, tile, &value) ||
+            value > UINT16_MAX)
+            return false;
+
+        if (value < minimum)
+            minimum = value;
+        if (value > maximum)
+            maximum = value;
+        if (value == 0u)
+            ++zeros;
+        if (value < 16u)
+            ++low_counts[value];
+
+        const uint32_t bucket = value >> 3;
+        const uint8_t mask = (uint8_t)(1u << (value & 7u));
+        if ((seen[bucket] & mask) == 0u) {
+            seen[bucket] |= mask;
+            ++unique;
+        }
+    }
+
+    printf("  section %u u16 distribution: min=%u max=%u unique=%u zero=%u low=",
+           (unsigned)section_id,
+           (unsigned)minimum,
+           (unsigned)maximum,
+           (unsigned)unique,
+           (unsigned)zeros);
+    for (uint32_t value = 0; value < 16u; ++value)
+        printf("%s%u:%u", value == 0u ? "" : ",",
+               (unsigned)value, (unsigned)low_counts[value]);
+    putchar('\\n');
+    return true;
+}
+
 static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
 {
     size_t file_size = 0u;
@@ -106,6 +156,17 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
            (unsigned)container.directory.slot_count,
            (unsigned)container.u_block_sizes[3],
            (unsigned)container.reserved);
+
+    printf("  section inventory (id:unpacked/stored/compression):");
+    for (uint32_t i = 0; i < container.directory.section_count; ++i) {
+        const StrongholdMapSectionInfo *entry = &container.directory.sections[i];
+        printf(" %u:%u/%u/c%u",
+               (unsigned)entry->id,
+               (unsigned)entry->uncompressed_size,
+               (unsigned)entry->stored_size,
+               (unsigned)entry->compression);
+    }
+    putchar('\\n');
 
     for (size_t i = 0; i < sizeof(layers) / sizeof(layers[0]); ++i) {
         const StrongholdMapSectionInfo *entry = NULL;
@@ -148,6 +209,18 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
                entry->compression == 0u ? "raw" : (crc_matches ? "valid" : "bad"));
         if (typed)
             ++valid_layers;
+
+        /*
+         * Collect comparable distributions for the other known 16-bit layers.
+         * These statistics do not identify their semantic fields or prove a
+         * direct relationship to GM1 indices.
+         */
+        if (typed && entry->id != 1001u && layers[i].width == 2u &&
+            !print_u16_layer_stats(entry->id, &layer)) {
+            free(decoded);
+            free(file_data);
+            return 1;
+        }
 
         /*
          * Compare real section-1001 values with the original GM1 tile count.
