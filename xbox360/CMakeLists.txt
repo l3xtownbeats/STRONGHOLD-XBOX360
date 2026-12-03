@@ -19,6 +19,7 @@ set(STRONGHOLD_SOURCES
   camera.c
   gamepad_state.c
   pad_commands.c
+  control_groups.c
   platform_file.c
   third_party/zlib_blast/blast.c
 )
