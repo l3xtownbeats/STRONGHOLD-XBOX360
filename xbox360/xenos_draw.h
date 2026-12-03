@@ -43,23 +43,24 @@ static inline bool stronghold_xenos_index_batch(
 }
 
 /*
- * Xenos indexed-draw memory is big-endian. Convert the CPU mesh's u32 index
- * array into an explicitly byte-addressed BE stream before GPU allocation.
- * The map's 401x401 vertex domain permits indices 0..160800 only.
+ * Xenos indexed-draw memory is big-endian. Pack against the actual vertex
+ * domain: the terrain grid uses 160801 vertices, while the per-tile map
+ * quad mesh uses 321600. Validate every index before touching destination.
  */
-static inline bool stronghold_xenos_pack_indices_be(
+static inline bool stronghold_xenos_pack_indices_be_bounded(
     const uint32_t *source,
     uint32_t index_count,
+    uint32_t vertex_count,
     uint8_t *destination,
     size_t destination_capacity)
 {
     if (source == 0 || destination == 0 || index_count == 0u ||
+        vertex_count == 0u ||
         destination_capacity / 4u < (size_t)index_count)
         return false;
 
-    /* Validate the entire source before mutating the caller's GPU buffer. */
     for (uint32_t i = 0u; i < index_count; ++i) {
-        if (source[i] >= 160801u)
+        if (source[i] >= vertex_count)
             return false;
     }
 
@@ -71,6 +72,17 @@ static inline bool stronghold_xenos_pack_indices_be(
         destination[(size_t)i * 4u + 3u] = (uint8_t)value;
     }
     return true;
+}
+
+/* Terrain-grid compatibility wrapper: valid indices are 0..160800. */
+static inline bool stronghold_xenos_pack_indices_be(
+    const uint32_t *source,
+    uint32_t index_count,
+    uint8_t *destination,
+    size_t destination_capacity)
+{
+    return stronghold_xenos_pack_indices_be_bounded(
+        source, index_count, 160801u, destination, destination_capacity);
 }
 
 #endif

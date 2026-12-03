@@ -54,6 +54,21 @@ int main(void)
     for (size_t i = 0u; i < sizeof(packed); ++i)
         assert(packed[i] == 0xA5u);
 
+
+    /* Per-tile quads have 321600 vertices, beyond the terrain grid's domain. */
+    const uint32_t map_quad_indices[] = { 321596u, 321597u, 321598u, 321599u };
+    uint8_t map_packed[sizeof(map_quad_indices)];
+    assert(stronghold_xenos_pack_indices_be_bounded(
+        map_quad_indices, 4u, 321600u, map_packed, sizeof(map_packed)));
+    assert(map_packed[12] == 0u && map_packed[13] == 4u &&
+           map_packed[14] == 0xE2u && map_packed[15] == 0xFFu);
+    for (size_t i = 0u; i < sizeof(map_packed); ++i)
+        map_packed[i] = 0x5Au;
+    assert(!stronghold_xenos_pack_indices_be_bounded(
+        map_quad_indices, 4u, 321599u, map_packed, sizeof(map_packed)));
+    for (size_t i = 0u; i < sizeof(map_packed); ++i)
+        assert(map_packed[i] == 0x5Au);
+
     puts("XENOS_INDEX_BATCH_AND_BE_PACK_PASS indices=482400 batches=8 max=65535");
 
     return 0;
