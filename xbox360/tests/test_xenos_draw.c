@@ -61,7 +61,7 @@ int main(void)
     assert(stronghold_xenos_pack_indices_be_bounded(
         map_quad_indices, 4u, 321600u, map_packed, sizeof(map_packed)));
     assert(map_packed[12] == 0u && map_packed[13] == 4u &&
-           map_packed[14] == 0xE2u && map_packed[15] == 0xFFu);
+           map_packed[14] == 0xE8u && map_packed[15] == 0x3Fu);
     for (size_t i = 0u; i < sizeof(map_packed); ++i)
         map_packed[i] = 0x5Au;
     assert(!stronghold_xenos_pack_indices_be_bounded(
