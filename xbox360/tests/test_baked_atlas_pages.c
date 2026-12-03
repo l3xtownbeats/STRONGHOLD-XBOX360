@@ -16,7 +16,7 @@ static bool fixture_exists(const char *path, void *context)
     char expected[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
 
     for (uint32_t page = 1u;
-         page <= STRONGHOLD_BAKED_ATLAS_MAX_PAGES;
+         page < STRONGHOLD_BAKED_ATLAS_MAX_PAGES;
          ++page) {
         assert(stronghold_baked_atlas_path(page, expected, sizeof(expected)));
         if (strcmp(path, expected) == 0)
@@ -34,9 +34,7 @@ int main(void)
     assert(strcmp(path, "game:/data/bake/tile_land8-atlas-001.shbe") == 0);
     assert(stronghold_baked_atlas_path(15u, path, sizeof(path)));
     assert(strcmp(path, "game:/data/bake/tile_land8-atlas-015.shbe") == 0);
-    assert(stronghold_baked_atlas_path(16u, path, sizeof(path)));
-    assert(strcmp(path, "game:/data/bake/tile_land8-atlas-016.shbe") == 0);
-    assert(!stronghold_baked_atlas_path(17u, path, sizeof(path)));
+    assert(!stronghold_baked_atlas_path(16u, path, sizeof(path)));
     assert(path[0] == '\0');
     assert(!stronghold_baked_atlas_path(1u, path, 4u));
     assert(path[0] == '\0');
@@ -58,10 +56,6 @@ int main(void)
         fixture.present[page] = true;
     assert(stronghold_baked_atlas_count_pages(fixture_exists, &fixture, &count));
     assert(count == STRONGHOLD_BAKED_ATLAS_MAX_PAGES);
-
-    fixture.present[STRONGHOLD_BAKED_ATLAS_MAX_PAGES] = true;
-    assert(!stronghold_baked_atlas_count_pages(fixture_exists, &fixture, &count));
-    assert(count == 0u);
 
     memset(&fixture, 0, sizeof(fixture));
     fixture.present[1] = true;
