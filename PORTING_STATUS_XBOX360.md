@@ -171,3 +171,36 @@ The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest v
 ### REV.23 limitations
 
 The smoke gate is intentionally fail-closed. The one-record smoke validates real CLI execution, output-directory handling and packaging; it is not itself a pixel-equivalence test. Full G3 pixel equivalence is separately closed by run `47121778578`. Sourcehold G2 semantic closure, console acceptance and v1.0 authorization remain unproven.
+
+
+
+## REV.24 — Sourcehold G2 evidence cross-check (2026-12-03)
+
+### Result: G2 remains OPEN; no semantic mapping is promoted to implementation
+
+A fresh primary-source cross-check was performed against the Sourcehold map-format documentation and the Sourcehold engine repository:
+
+- `sourcehold-wiki/Map-sections-overview.md` classifies section 1001 as a drawing/cache-like layer, 1036 as terrain-roughness/patch data (the terrain meaning is explicitly marked mysterious), and 1037 as earth/sand/grass texture data **in SHC**. The same document warns that most semantic notes reflect Crusader and may differ in Stronghold 1.
+- `Section-1036.md` describes visible texture glitches after wiping the section, while some green/shadowed tiles remain correct and placing a building can refresh them. This is observational evidence of a terrain-texture/update role, not a byte-to-GM1 index definition.
+- The upstream `Sourcehold` engine repository describes itself as an early-stage reimplementation and explicitly says it is not intended to be a 100% accurate source port. It cannot be treated as an authoritative executable oracle for exact SH1 semantics.
+- The repository's earlier T1 result remains decisive against direct 1036-to-GM1 indexing: little-endian 11/454 (2.422907%) and big-endian 2/454 (0.440529%), both far below the 95% threshold.
+- T6's bitwise-OR decomposition remains tautological for 8-bit values; T7 spatial autocorrelation remains non-discriminating between a bitfield and a spatially coherent categorical texture map.
+
+### Accepted conclusions
+
+1. Keep 1001 as a likely draw/cache or object-overlay layer; do not treat it as the primary terrain-class map.
+2. Keep 1036 as a terrain-roughness/patch/update-related candidate. Do not assign individual bit or word meanings.
+3. Treat 1037 as a candidate terrain texture/class field based on SHC documentation only. Its exact Stronghold 1 meaning and value-to-GM1 mapping are unverified.
+4. Do not generate a production terrain lookup table, render terrain from guessed IDs, or close G2 based solely on cross-game wiki notes or statistical correlations.
+
+### Closure evidence still required
+
+G2 requires a reproducible SH1-specific correlation using known ground-truth terrain: multiple controlled map edits or paired source maps, exact per-tile section diffs, independently identified terrain/texture outcomes, and a validated 1036/1037-to-resource lookup with held-out-map verification. A successful CI run that only parses the sections or validates their lengths is not sufficient.
+
+### Primary sources
+
+- Map section overview: https://github.com/sourcehold/sourcehold-wiki/blob/master/Map-sections-overview.md
+- Section 1036 observations: https://github.com/sourcehold/sourcehold-wiki/blob/master/Section-1036.md
+- Sourcehold engine project and accuracy disclaimer: https://github.com/sourcehold/Sourcehold
+
+**Gate ledger unchanged:** G1 and G3 closed (2/11); G2 and G4–G10 pending. This update records a research cross-check, not a gate closure or a playable-game claim.
