@@ -314,6 +314,8 @@ static bool load_gm1_file(const char *path, StrongholdImage *image)
     return uploaded;
 }
 
+static bool load_first_map_preview(StrongholdImage *image);
+
 static void load_startup_image(StrongholdImage *image)
 {
     for (size_t i = 0; i < sizeof(startup_images) / sizeof(startup_images[0]); ++i) {
