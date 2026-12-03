@@ -1,18 +1,6 @@
 name: Inspect Stronghold InstallShield payload
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/inspect-cab.yml"
-      - "xbox360/tools/inspect_stronghold_maps.c"
-      - "xbox360/tools/inspect_gm1.c"
-      - "xbox360/map_directory.c"
-      - "xbox360/map_tiles.c"
-      - "xbox360/gm1_decode.c"
-      - "xbox360/gm1_decode.h"
-      - "xbox360/tgx_decode.c"
-      - "xbox360/tgx_decode.h"
   workflow_dispatch:
 
 permissions:
