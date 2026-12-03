@@ -296,3 +296,6 @@ The tile-grid interpretation is still based on reverse-engineered Sourcehold str
 Extended the XEX diagnostics to validate typed 80,400-entry streams for sections 1004 (tree/rock identifiers, 16-bit) and 1006 (movement-direction flags, 8-bit), alongside sections 1002, 1003, 1005 and 1008. Section 1001 is now reported with stored/unpacked lengths and compression flag only; its element width is intentionally not guessed. This adds data-layer coverage, not rendering or game logic. The interpretations are based on Sourcehold reverse engineering and still require validation against original Stronghold 1 maps.
 
 Code commits: `d5aa9a7096e1b9290935411dbaf7f203f0a8ee71` and follow-up correction `58d458bbedc9760d21456b8e794712d5c01f2245`. CI was triggered for the first integration commit; the corrected latest commit's run status is being checked separately.
+
+
+Follow-up: section 1001 is now also decoded as a 16-bit tile stream. This width comes from Sourcehold's explicit `Section1001._TYPE_ = "H"` declaration; it is no longer treated as an unknown-width section. The current XEX layer list is 1001/1002/1003/1004/1005/1006/1008. Latest code commit: `07f05419ff431534fa251857d129d9d496d1fe4f`. Host-test run `47064325367` and XEX build run `47064325423` were queued/in progress at this status update.
