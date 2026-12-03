@@ -434,9 +434,12 @@ bool stronghold_gm1_decode_tile_collections(
                     file_data, file_size, cursor + part, &info) ||
                 info.part != part || info.entry_size < GM1_TILE_PREFIX_BYTES)
                 goto fail;
-            const uint32_t x2 = (uint32_t)info.offset_x + info.width;
+            /* horizontal_offset is part of the atlas X origin. */
+            const uint32_t origin_x =
+                (uint32_t)info.offset_x + info.horizontal_offset;
+            const uint32_t x2 = origin_x + info.width;
             const uint32_t y2 = (uint32_t)info.offset_y + info.height;
-            if (info.offset_x < left) left = info.offset_x;
+            if (origin_x < left) left = origin_x;
             if (info.offset_y < top) top = info.offset_y;
             if (x2 > right) right = x2;
             if (y2 > bottom) bottom = y2;
