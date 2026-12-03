@@ -1,7 +1,4 @@
 #include "map_render.h"
-
-#include <string.h>
-
 #include "map_projection.h"
 
 bool stronghold_map_build_draw_list(
@@ -36,11 +33,10 @@ bool stronghold_map_build_draw_list(
         StrongholdMapTilePosition position;
         uint32_t tile_id = 0u;
         StrongholdMapPixel center;
-
         if (!stronghold_map_tile_position(index, &position) ||
             !stronghold_map_tile_layer_get(layer, index, &tile_id) ||
             !stronghold_map_project_tile(
-                position.screen_x, position.screen_y,
+                position.tile_x, position.tile_y,
                 half_tile_width, half_tile_height,
                 origin_x, origin_y, &center))
             return false;
@@ -52,7 +48,6 @@ bool stronghold_map_build_draw_list(
         if (right < viewport->left || left > viewport->right ||
             bottom < viewport->top || top > viewport->bottom)
             continue;
-
         if (written >= command_capacity)
             return false;
 

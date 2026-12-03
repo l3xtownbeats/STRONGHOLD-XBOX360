@@ -1,7 +1,5 @@
 #include "terrain_mesh.h"
-
 #include <limits.h>
-
 #include "map_projection.h"
 
 bool stronghold_terrain_build_vertices(
@@ -22,14 +20,15 @@ bool stronghold_terrain_build_vertices(
         vertical_scale == 0u)
         return false;
 
-    for (uint32_t row = 0u; row < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++row) {
-        for (uint32_t column = 0u;
-             column < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++column) {
+    for (uint32_t vertex_y = 0u;
+         vertex_y < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++vertex_y) {
+        for (uint32_t vertex_x = 0u;
+             vertex_x < STRONGHOLD_TERRAIN_VERTEX_SIDE; ++vertex_x) {
             const size_t index =
-                (size_t)row * STRONGHOLD_TERRAIN_VERTEX_SIDE + column;
+                (size_t)vertex_y * STRONGHOLD_TERRAIN_VERTEX_SIDE + vertex_x;
             StrongholdMapPixel point;
-            if (!stronghold_map_project_tile(
-                    (uint16_t)column, (uint16_t)row,
+            if (!stronghold_map_project_vertex(
+                    (uint16_t)vertex_x, (uint16_t)vertex_y,
                     half_tile_width, half_tile_height,
                     origin_x, origin_y, &point))
                 return false;
@@ -38,12 +37,11 @@ bool stronghold_terrain_build_vertices(
                 (uint64_t)heights[index] * (uint64_t)vertical_scale;
             if (z > INT32_MAX)
                 return false;
-
             vertices[index].x = point.x;
             vertices[index].y = point.y;
             vertices[index].z = (int32_t)z;
-            vertices[index].u = (uint16_t)((column * 65535u) / 400u);
-            vertices[index].v = (uint16_t)((row * 65535u) / 400u);
+            vertices[index].u = (uint16_t)((vertex_x * 65535u) / 400u);
+            vertices[index].v = (uint16_t)((vertex_y * 65535u) / 400u);
         }
     }
     return true;

@@ -18,15 +18,12 @@ static uint32_t first_half_row(uint32_t index)
 }
 
 bool stronghold_map_tile_layer_init(
-    const uint8_t *data,
-    size_t byte_count,
-    uint8_t element_width,
+    const uint8_t *data, size_t byte_count, uint8_t element_width,
     StrongholdMapTileLayer *layer)
 {
     if (layer == NULL)
         return false;
     memset(layer, 0, sizeof(*layer));
-
     if (data == NULL ||
         (element_width != 1u && element_width != 2u && element_width != 4u))
         return false;
@@ -44,13 +41,11 @@ bool stronghold_map_tile_layer_init(
 }
 
 bool stronghold_map_tile_layer_get(
-    const StrongholdMapTileLayer *layer,
-    uint32_t serialized_index,
+    const StrongholdMapTileLayer *layer, uint32_t serialized_index,
     uint32_t *value)
 {
     if (value != NULL)
         *value = 0u;
-
     if (layer == NULL || value == NULL || layer->data == NULL ||
         layer->element_count != STRONGHOLD_MAP_SERIALIZED_TILE_COUNT ||
         serialized_index >= layer->element_count ||
@@ -65,28 +60,24 @@ bool stronghold_map_tile_layer_get(
         return false;
 
     uint32_t decoded = 0u;
-    for (uint8_t i = 0; i < layer->element_width; ++i)
+    for (uint8_t i = 0u; i < layer->element_width; ++i)
         decoded |= (uint32_t)layer->data[offset + i] << (8u * i);
-
     *value = decoded;
     return true;
 }
 
 bool stronghold_map_tile_position(
-    uint32_t serialized_index,
-    StrongholdMapTilePosition *position)
+    uint32_t serialized_index, StrongholdMapTilePosition *position)
 {
     if (position == NULL)
         return false;
     memset(position, 0, sizeof(*position));
-
     if (serialized_index >= STRONGHOLD_MAP_SERIALIZED_TILE_COUNT)
         return false;
 
     uint32_t row;
     uint32_t column;
     uint32_t row_length;
-
     if (serialized_index < 40200u) {
         row = first_half_row(serialized_index);
         const uint32_t row_start = row * (row + 1u);
@@ -103,23 +94,19 @@ bool stronghold_map_tile_position(
         column = row_length - 1u - reversed_column;
     }
 
-    uint32_t screen_x;
-    uint32_t screen_y;
-    if (row < 200u) {
-        screen_x = 2u * row + 1u - column;
-        screen_y = column;
-    } else {
-        screen_x = 400u - column;
-        screen_y = 2u * (row - 200u) + 1u + column;
-    }
-
-    if (column >= row_length || screen_x > 400u || screen_y > 400u)
+    const uint32_t center_offset =
+        row < 200u ? 199u - row : row - 200u;
+    const uint32_t tile_x = row;
+    const uint32_t tile_y = column + center_offset;
+    if (column >= row_length ||
+        tile_x >= STRONGHOLD_MAP_TILE_SIDE ||
+        tile_y >= STRONGHOLD_MAP_TILE_SIDE)
         return false;
 
     position->serialized_row = (uint16_t)row;
     position->serialized_column = (uint16_t)column;
     position->row_length = (uint16_t)row_length;
-    position->screen_x = (uint16_t)screen_x;
-    position->screen_y = (uint16_t)screen_y;
+    position->tile_x = (uint16_t)tile_x;
+    position->tile_y = (uint16_t)tile_y;
     return true;
 }

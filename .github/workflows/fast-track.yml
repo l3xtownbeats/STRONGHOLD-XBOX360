@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: stronghold-fast-track-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
@@ -165,6 +165,10 @@ jobs:
               xbox360/terrain_mesh.c xbox360/tests/test_map_render_terrain.c \
               -o build/test_map_render_terrain
             ./build/test_map_render_terrain
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+              -o build/test_gamepad_state
+            ./build/test_gamepad_state
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
             ./build/test_map_projection_camera
             ./build/test_gm1_collections
@@ -255,7 +259,15 @@ jobs:
           grep -q 'tools/elf2xex.py' "$HOME/xsdk/cmake/xsdk.cmake"
           sha256sum "$HOME/xsdk/tools/elf2xex.py" | tee build/logs/elf2xex-tool.sha256
 
+      - name: Restore pinned SDL-xenon cache
+        id: sdl-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: $HOME/SDL-xenon
+          key: ${{ runner.os }}-sdl-xenon-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+
       - name: Build pinned SDL-xenon for K4
+        if: steps.sdl-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -269,6 +281,20 @@ jobs:
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build "$HOME/SDL-xenon/build-xsdk" --parallel "$(nproc)"
+          test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
+
+      - name: Save pinned SDL-xenon cache
+        if: steps.sdl-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: $HOME/SDL-xenon
+          key: ${{ runner.os }}-sdl-xenon-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+
+      - name: Verify pinned SDL-xenon cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
           test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
 
       - name: Build Stronghold XEX2

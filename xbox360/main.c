@@ -420,14 +420,14 @@ static void inspect_map_tile_layer(
             stronghold_map_tile_layer_get(&layer, 39999u, &sample_value) &&
             stronghold_map_tile_position(39999u, &sample_position);
         xsdk_log_write(
-            "map: layer %u valid (%u entries, %u-byte values), centre sample %s value=%u at %u,%u",
+            "map: layer %u valid (%u entries, %u-byte values), centre sample %s value=%u tile=%u,%u",
             (unsigned)section_id,
             (unsigned)layer.element_count,
             (unsigned)layer.element_width,
             sample_ok ? "OK" : "FAIL",
             (unsigned)sample_value,
-            sample_ok ? (unsigned)sample_position.screen_x : 0u,
-            sample_ok ? (unsigned)sample_position.screen_y : 0u);
+            sample_ok ? (unsigned)sample_position.tile_x : 0u,
+            sample_ok ? (unsigned)sample_position.tile_y : 0u);
         if (entry->compression != 0u && !crc_matches)
             xsdk_log_write("map: layer %u CRC status invalid", (unsigned)section_id);
     } else {
