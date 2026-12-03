@@ -119,7 +119,7 @@ int main(int argc, char **argv)
         if (i != 0) {
             const uint64_t previous_end =
                 (uint64_t)previous_offset +
-                (uint64_t)u32le(data + sizes_offset + (size_t)(i - 1u) * 4u);
+                (uint64_t)rd32le(data + sizes_offset + (size_t)(i - 1u) * 4u);
             if ((uint64_t)e.entry_offset == previous_end)
                 ++contiguous_entries;
             else {
