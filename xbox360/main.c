@@ -413,7 +413,8 @@ enum {
     TILE_DEMO_CANVAS_WIDTH = 1280,
     TILE_DEMO_CANVAS_HEIGHT = 720,
     TILE_DEMO_COLUMNS = 40,
-    TILE_DEMO_ROWS = 40
+    TILE_DEMO_ROWS = 40,
+    TILE_DEMO_SCALE = 2
 };
 
 static bool load_tile_demo_canvas(StrongholdImage *image)
@@ -459,24 +460,31 @@ static bool load_tile_demo_canvas(StrongholdImage *image)
     const uint32_t board_height =
         STRONGHOLD_GM1_TILE_HEIGHT + (TILE_DEMO_ROWS - 1u) *
         (STRONGHOLD_GM1_TILE_HEIGHT / 2u);
-    const uint32_t origin_x = (TILE_DEMO_CANVAS_WIDTH - board_width) / 2u;
-    const uint32_t origin_y = (TILE_DEMO_CANVAS_HEIGHT - board_height) / 2u;
+    // Zoom around the map centre. The 40x40 field is wider than one screen,
+    // like the real isometric map; the centred viewport shows a moving slice.
+    const int32_t origin_x =
+        ((int32_t)TILE_DEMO_CANVAS_WIDTH - (int32_t)board_width * TILE_DEMO_SCALE) / 2;
+    const int32_t origin_y =
+        ((int32_t)TILE_DEMO_CANVAS_HEIGHT - (int32_t)board_height * TILE_DEMO_SCALE) / 2;
 
     // Deterministic tile selection keeps the visual regression reproducible.
     uint32_t random_state = 0x53485254u;
+    const uint32_t land_tile_count =
+        tileset.tile_count < 9u ? tileset.tile_count : 9u;
     for (uint32_t row = 0; row < TILE_DEMO_ROWS; ++row) {
         for (uint32_t column = 0; column < TILE_DEMO_COLUMNS; ++column) {
             random_state = random_state * 1664525u + 1013904223u;
             // Sourcehold's original random-map path selects land tile IDs 0..8.
-            const uint32_t land_tile_count =
-                tileset.tile_count < 9u ? tileset.tile_count : 9u;
             const uint32_t tile_index = random_state % land_tile_count;
             const uint8_t *tile =
                 tileset.rgba + (size_t)tile_index * STRONGHOLD_GM1_TILE_RGBA_BYTES;
 
-            const uint32_t tile_x = origin_x + column * STRONGHOLD_GM1_TILE_WIDTH +
-                ((row & 1u) == 0 ? STRONGHOLD_GM1_TILE_WIDTH / 2u : 0u);
-            const uint32_t tile_y = origin_y + row * (STRONGHOLD_GM1_TILE_HEIGHT / 2u);
+            const int32_t tile_x = origin_x +
+                ((int32_t)column * STRONGHOLD_GM1_TILE_WIDTH +
+                 ((row & 1u) == 0 ? STRONGHOLD_GM1_TILE_WIDTH / 2 : 0)) *
+                TILE_DEMO_SCALE;
+            const int32_t tile_y = origin_y +
+                (int32_t)row * (STRONGHOLD_GM1_TILE_HEIGHT / 2) * TILE_DEMO_SCALE;
 
             for (uint32_t y = 0; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
                 for (uint32_t x = 0; x < STRONGHOLD_GM1_TILE_WIDTH; ++x) {
@@ -484,15 +492,23 @@ static bool load_tile_demo_canvas(StrongholdImage *image)
                     if (tile[source + 3] == 0)
                         continue;
 
-                    const uint32_t destination_x = tile_x + x;
-                    const uint32_t destination_y = tile_y + y;
-                    if (destination_x >= TILE_DEMO_CANVAS_WIDTH ||
-                        destination_y >= TILE_DEMO_CANVAS_HEIGHT)
-                        continue;
+                    for (uint32_t scale_y = 0; scale_y < TILE_DEMO_SCALE; ++scale_y) {
+                        for (uint32_t scale_x = 0; scale_x < TILE_DEMO_SCALE; ++scale_x) {
+                            const int32_t destination_x = tile_x +
+                                (int32_t)x * TILE_DEMO_SCALE + (int32_t)scale_x;
+                            const int32_t destination_y = tile_y +
+                                (int32_t)y * TILE_DEMO_SCALE + (int32_t)scale_y;
+                            if (destination_x < 0 || destination_y < 0 ||
+                                destination_x >= TILE_DEMO_CANVAS_WIDTH ||
+                                destination_y >= TILE_DEMO_CANVAS_HEIGHT)
+                                continue;
 
-                    const size_t destination =
-                        ((size_t)destination_y * TILE_DEMO_CANVAS_WIDTH + destination_x) * 4u;
-                    memcpy(canvas + destination, tile + source, 4u);
+                            const size_t destination =
+                                ((size_t)destination_y * TILE_DEMO_CANVAS_WIDTH +
+                                 (size_t)destination_x) * 4u;
+                            memcpy(canvas + destination, tile + source, 4u);
+                        }
+                    }
                 }
             }
         }
