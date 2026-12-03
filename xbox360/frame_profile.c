@@ -8,6 +8,11 @@ enum {
     STRONGHOLD_FRAME_FREEZE_THRESHOLD_US = 50000u
 };
 
+uint64_t stronghold_frame_ticks_to_us(uint64_t ticks)
+{
+    return (ticks / 1995u) * 4u + ((ticks % 1995u) * 4u) / 1995u;
+}
+
 void stronghold_frame_profile_init(StrongholdFrameProfile *profile, uint64_t now_us)
 {
     if (profile == NULL)
