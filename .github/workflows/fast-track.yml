@@ -170,6 +170,10 @@ jobs:
               -o build/test_map_render_terrain
             ./build/test_map_render_terrain
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/frame_profile.c xbox360/tests/test_frame_profile.c \
+              -o build/test_frame_profile
+            ./build/test_frame_profile
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
               -o build/test_gamepad_state
             ./build/test_gamepad_state
