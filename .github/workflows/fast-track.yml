@@ -1,0 +1,255 @@
+name: Stronghold Xbox 360 Fast Track
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-fast-track-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
+  XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
+
+jobs:
+  build:
+    name: "GATE-A BUILD — host tests then XEX2"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            xbox360
+          sparse-checkout-cone-mode: true
+
+      - name: Host tests (fail fast)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/logs build/asset-probe-fixture
+          {
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/asset_probe.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
+              xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
+              xbox360/tests/test_asset_probe.c -o build/test_asset_probe
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_directory.c xbox360/third_party/zlib_blast/blast.c \
+              xbox360/tests/test_map_directory.c -o build/test_map_directory
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o build/test_map_tiles
+            (cd build/asset-probe-fixture && ../test_asset_probe)
+            ./build/test_map_directory
+            ./build/test_map_tiles
+            echo "PASS: host test suite"
+          } 2>&1 | tee build/logs/host-tests.log
+
+      - name: Install XSDK build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
+
+      - name: Restore pinned XSDK compiler cache
+        id: xsdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Fetch pinned XSDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/xsdk"
+          git -C "$HOME/xsdk" remote add origin https://github.com/xenosworks/xsdk.git
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
+          git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+
+      - name: Build C-only compiler on cache miss
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$HOME/xsdk"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path.home() / "xsdk/tools/toolchain/build.sh"
+          script = source.with_name("build-c-only.sh")
+          text = source.read_text()
+          final_cpp_stage = 'configure_and_make gcc "$WORK/src/$GCC" all install -- "${GCC_COMMON[@]}" --enable-languages=c,c++ --enable-threads=posix'
+          if final_cpp_stage not in text:
+              raise SystemExit("Pinned XSDK toolchain script changed; refusing an unverified edit")
+          text = text.replace(final_cpp_stage, "# C-only title: skip GCC C++/libstdc++ stage.")
+          script.write_text(text)
+          script.chmod(0o755)
+          PY
+          PREFIX="$XSDK_PREFIX" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build-c-only.sh
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+
+      - name: Verify compiler and save cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+      - name: Save XSDK cache
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Build required XSDK libraries
+        run: |
+          set -euo pipefail
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a build/host/libxsc.so
+
+      - name: Build XEX2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed 's/-lstdc++ //' "$HOME/xsdk/cmake/xsdk.cmake" > "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          cmake -S xbox360 -B build-xbox360 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
+          python3 - <<'PY' | tee build/logs/xex2-hash.log
+          from pathlib import Path
+          import hashlib
+          p = Path("build-xbox360/StrongholdXbox360.xex")
+          data = p.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit("invalid XEX2 magic")
+          print(f"PASS: {len(data)} bytes")
+          print(f"SHA256: {hashlib.sha256(data).hexdigest()}")
+          PY
+
+      - name: Upload XEX2 and concise logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold360-build-${{ github.sha }}
+          path: |
+            build-xbox360/StrongholdXbox360.xex
+            build-xbox360/default.xex
+            build/logs/
+          if-no-files-found: warn
+          retention-days: 7
+
+  spot-check:
+    name: "GATE-B SPOT-CHECK — one real MAP + full GM1 table"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout parser sources
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            xbox360
+          sparse-checkout-cone-mode: true
+
+      - name: Restore cached legal format inputs
+        id: format-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+
+      - name: Download and extract source format inputs (cache miss only)
+        if: steps.format-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full unshield
+          mkdir -p archive outer cab-extracted format-inputs
+          seq -w 1 30 | xargs -P 10 -I{} bash -c '
+            curl --fail --location --retry 3 --retry-all-errors --silent --show-error \
+              "https://raw.githubusercontent.com/l3xtownbeats/STRONGHOLD-XBOX360/${GITHUB_SHA}/Stronghold.part{}.rar" \
+              -o "archive/Stronghold.part{}.rar"
+          '
+          test "$(find archive -name 'Stronghold.part*.rar' | wc -l)" -eq 30
+          7z t archive/Stronghold.part01.rar >/dev/null
+          7z x archive/Stronghold.part01.rar -o"$PWD/outer" -y -bd >/dev/null
+          unshield -d "$PWD/cab-extracted" x "$PWD/outer/Stronghold/Disk1/data1.cab" >/dev/null
+          gm1="$PWD/cab-extracted/App_Executables/gm/tile_land8.gm1"
+          test -s "$gm1"
+          map="$(find "$PWD/outer/Stronghold" "$PWD/cab-extracted" -type f -iname 'The Vipers Nest.map' -print -quit)"
+          if [ -z "$map" ]; then
+            map="$(find "$PWD/outer/Stronghold" "$PWD/cab-extracted" -type f -iname '*.map' -print -quit)"
+          fi
+          test -n "$map" && test -s "$map"
+          cp "$gm1" format-inputs/tile_land8.gm1
+          cp "$map" format-inputs/spot-check.map
+          printf '%s\n' "$map" > format-inputs/map-origin.txt
+
+      - name: Save extracted format inputs
+        if: steps.format-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+
+      - name: Compile and run single format spot-check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            xbox360/tools/inspect_gm1.c -o /tmp/inspect_gm1
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_directory.c xbox360/map_tiles.c \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            xbox360/tools/inspect_stronghold_maps.c -o /tmp/inspect_maps
+          /tmp/inspect_gm1 format-inputs/tile_land8.gm1 > report/gm1.csv
+          /tmp/inspect_maps --tileset format-inputs/tile_land8.gm1 \
+            format-inputs/spot-check.map > report/map.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gm = Path("report/gm1.csv").read_text().splitlines()
+          mp = Path("report/map.txt").read_text().splitlines()
+          def fields(line):
+              return dict(x.split("=", 1) for x in line.split(",")[1:] if "=" in x)
+          head = fields(next(x for x in gm if x.startswith("GM1_REPORT_V1,")))
+          summary = fields(next(x for x in gm if x.startswith("SUMMARY,")))
+          assert head["entries"] == "512" and head["type"] == "3"
+          assert head["file_bytes"] == "366384" and head["data_start"] == "17496"
+          assert summary["invalid"] == "0" and summary["zero_size"] == "0"
+          assert summary["size_predicate"] == "MATCH"
+          assert summary["sum_entry_sizes"] == "348888"
+          assert summary["computed_file_size"] == summary["actual_file_size"] == "366384"
+          assert summary["contiguous_entries"] == "511"
+          assert summary["noncontiguous_entries"] == "0"
+          assert summary["bytes_after_512_min"] == "120"
+          assert summary["bytes_after_512_max"] == "236"
+          assert summary["tile_overlay_rle_candidates"] == "512"
+          assert summary["tile_overlay_rle_decodes"] == "512"
+          assert any(x.startswith("  typed layers: 7/7 present") for x in mp), mp[-20:]
+          assert any("section 1036 u16 distribution:" in x for x in mp)
+          assert any("section 1037 u8 distribution:" in x for x in mp)
+          assert any("section 1001 / GM1 range: tiles=80400" in x for x in mp)
+          assert any(x.startswith("MAP_GEOMETRY_AUDIT_V1,tiles=80400,") for x in mp)
+          print("PASS: single original MAP (7 typed layers; 1036/1037 sizes; 80,400 tile geometry)")
+          print("PASS: original GM1 (512 TYPE_TILE records; exact 366,384-byte layout; 512/512 overlay RLE decode)")
+          PY
+
+      - name: Upload spot-check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold360-spot-check-${{ github.sha }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 7
