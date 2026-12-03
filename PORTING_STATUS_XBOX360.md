@@ -204,3 +204,65 @@ G2 requires a reproducible SH1-specific correlation using known ground-truth ter
 - Sourcehold engine project and accuracy disclaimer: https://github.com/sourcehold/Sourcehold
 
 **Gate ledger unchanged:** G1 and G3 closed (2/11); G2 and G4–G10 pending. This update records a research cross-check, not a gate closure or a playable-game claim.
+
+
+## REV.26–REV.27 — DISTRIBUTION and R14 release-source policy (2026-12-03)
+
+### R14 — the only official download source
+
+- Official builds are published **only as assets attached to this repository's GitHub Releases**. Third-party mirrors/file hosts are not official and must not be announced as download links.
+- A download may be called available only after the corresponding GitHub Release and asset exist.
+- Release notes contain SHA-256 values for every separately attached release asset. RELEASE_ASSET_SHA256.txt accompanies the release, and the archive contains its own payload SHA256SUMS.txt. The archive cannot contain its own final hash; the GitHub Release description is the external hash anchor.
+- PRE-N/diagnostic publication is disabled in Fast Track. PREP-RELEASE now stages and validates the legal distribution package as a CI artifact only; staging is not a public download.
+- publish-final-release is the only active publisher and can publish only to GitHub Releases after G1–G9 and the complete milestone contour pass. A missing Release asset is never described as downloadable.
+
+### F-1 — XEX2 distribution (current format)
+
+- F-1 is the only supported package format while M-GOD is pending. The pinned XSDK tools/elf2xex.py is the XEX2 packaging tool invoked by xsdk_add_xex.
+- The project TitleID has one SSOT definition: xbox360/title-id.cmake (0x53545250). CMake uses this constant and the XEX2 inspection gate verifies the execution-info TitleID against it.
+- A pinned-source patch removes the optional DbgPrint call from XSDK's log path. File/UDP logging remains available; this prevents the title from importing the debug-only kernel DbgPrint export.
+- tools/release/inspect_xex2.py expands the XEX2 image, enumerates PE sections, decodes imported kernel/XAM ordinals against the pinned XSDK catalogue, and rejects unexpected import libraries and debug/devkit imports. JSON inventories for both hello-xenos.xex and StrongholdXbox360.xex are uploaded with the build artifact.
+- Fast Track builds and checks hello-xenos.xex **before** building the game XEX. The console-side hello-xenos launch remains a manual first-boot acceptance item; CI does not claim that it booted on a physical Xbox.
+- The XEX2 is unsigned by design for FreeBoot/RGH/JTAG. This is expected for the target; no retail signature is claimed.
+- Folder-launch checks for Aurora, XeXMenu, and DashLaunch Default are listed in FIRST_BOOT_ACCEPTANCE.md; they are not marked PASS until observed on hardware.
+
+### F-2 / M-GOD — explicitly not available
+
+- M-GOD is added as a separate optional delivery-format milestone in gates.status. Current state: **PENDING**.
+- A real, comparable scene GOD sample has not been supplied/audited in the project evidence. The container layout and metadata are therefore not guessed or synthesized.
+- M-GOD closure requires the one SSOT TitleID, a sample hash/provenance record, structure and metadata comparison against that real sample, a successful GOD build and console mount, plus extracted inner-XEX cmp=0 against F-1. The machine ledger rejects M-GOD closure without sample/package hashes, xex_cmp=0, mount evidence and a successful CI run.
+- Until that evidence exists, no GOD asset is built or attached. The release README's section 2.2 explicitly says GOD is unavailable; only F-1 XEX2 may be used.
+
+### Release archive composition and legal asset boundary
+
+The F-1 archive builder tools/release/package_distribution.sh creates Stronghold360-XEX2-FreeBoot.zip containing only:
+- StrongholdXbox360.xex and byte-identical default.xex (cmp=0);
+- installation README.md;
+- CHANGELOG.md;
+- internal SHA256SUMS.txt.
+
+The Release also attaches the two XEX files, the ZIP, CHANGELOG and checksum inventories. The README documents the FreeBoot path Hdd1:\Games\Stronghold360\, requirements, current capabilities and known unimplemented systems, legal asset handling, and the M-GOD condition. No Aurora plugin is included; the project does not own it.
+
+**Excluded from every release archive:** the original game's data\ directory and gm\, gfx\, gfx8\, fx\, maps\, help\, binks\, stronghold.mlb, and sh.tex. Users copy these only from their own legal installation. Ripped/proprietary assets are not added to the release package.
+
+### First-boot acceptance additions
+
+FIRST_BOOT_ACCEPTANCE.md records manual hardware checks:
+- hello-xenos.xex is the first XEX to be run before the Stronghold game XEX;
+- deployment from Hdd1:\Games\Stronghold360\ must launch;
+- after M-GOD closes, the GOD package must mount and launch as a normal game tile, and its extracted XEX must match F-1 byte-for-byte.
+
+No console check is marked complete solely because CI built or inspected an XEX.
+
+### ERROR LEDGER — link substitution
+
+**"Download link" substitution / phantom pre-N:** a URL outside this repository's GitHub Releases violates R14. Do not invent a URL or announce a release asset that does not exist. During REV.21 packaging failures the accurate wording was "publication awaits CI"; the same wording is required whenever a release has not actually been published. CI artifacts are staging/evidence, not official download links.
+
+### REV.27 CI requirements
+
+- The build host-test suite runs the XEX2 distribution packager against a minimal fixture and checks archive contents, legal-asset exclusion, cmp=0, and SHA-256 manifest integrity.
+- PREP-RELEASE must normalize the XEX pair recursively, run cmp, package F-1 from the approved README template, and stage all release assets plus an external SHA-256 inventory.
+- The final publisher downloads that exact staged package, re-verifies cmp and every listed hash, then attaches the files to GitHub Releases. It must not publish to any other host.
+- The diagnostic pre-N publisher remains disabled. The v1.0 publisher remains locked by G1–G9 and the full milestone runner. M-GOD is optional for F-1; if pending, the release explicitly omits GOD.
+
+**Gate status unchanged:** G1 and G3 closed (2/11); G2 and G4–G10 pending. M-GOD pending. XEX2 builds/import inventories are not physical-console acceptance. No GOD package and no completed playable-game release are claimed.
