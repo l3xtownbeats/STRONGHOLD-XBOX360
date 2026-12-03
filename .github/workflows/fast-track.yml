@@ -21,7 +21,7 @@ jobs:
   smoke:
     name: "SMOKE FIRST — one GM1 record + one MAP + Aurora packager"
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 15
     steps:
       - name: Checkout smoke harness
         uses: actions/checkout@v4
@@ -36,7 +36,51 @@ jobs:
             xbox360
           sparse-checkout-cone-mode: false
       - name: Restore cached one-MAP and GM1 inputs
+        id: format-cache
         uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1-${{ hashFiles('SOURCE_LOCK.json') }}
+      - name: Verify source lock before using or extracting cached inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          input_commit="$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json", encoding="utf-8"))["repository_commit"])')"
+          git fetch --no-tags --depth=1 origin "$input_commit"
+          python3 tools/release/verify_source_lock.py SOURCE_LOCK.json --repo-root . --check-tree
+      - name: Bootstrap source-locked MAP and GM1 inputs on cache miss
+        if: steps.format-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full unshield
+          mkdir -p archive outer cab-extracted format-inputs
+          INPUT_SOURCE_COMMIT="$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json", encoding="utf-8"))["repository_commit"])')"
+          export INPUT_SOURCE_COMMIT
+          seq -w 1 30 | xargs -P 10 -I{} bash -c '
+            curl --fail --location --retry 3 --retry-all-errors --silent --show-error \
+              "https://raw.githubusercontent.com/l3xtownbeats/STRONGHOLD-XBOX360/$INPUT_SOURCE_COMMIT/Stronghold.part{}.rar" \
+              -o "archive/Stronghold.part{}.rar"
+          '
+          test "$(find archive -name 'Stronghold.part*.rar' | wc -l)" -eq 30
+          python3 tools/release/verify_source_lock.py SOURCE_LOCK.json --verify-files archive
+          7z t archive/Stronghold.part01.rar >/dev/null
+          7z x archive/Stronghold.part01.rar -o"$PWD/outer" -y -bd >/dev/null
+          unshield -d "$PWD/cab-extracted" x "$PWD/outer/Stronghold/Disk1/data1.cab" >/dev/null
+          gm1="$PWD/cab-extracted/App_Executables/gm/tile_land8.gm1"
+          test -s "$gm1"
+          map="$(find "$PWD/outer/Stronghold" "$PWD/cab-extracted" -type f -iname 'The Vipers Nest.map' -print -quit)"
+          if [ -z "$map" ]; then
+            map="$(find "$PWD/outer/Stronghold" "$PWD/cab-extracted" -type f -iname '*.map' -print -quit)"
+          fi
+          test -n "$map" && test -s "$map"
+          cp "$gm1" format-inputs/tile_land8.gm1
+          cp "$map" format-inputs/spot-check.map
+          printf '%s\\n' "$INPUT_SOURCE_COMMIT" > format-inputs/source-commit.txt
+      - name: Save source-locked format cache
+        if: steps.format-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
         with:
           path: format-inputs
           key: stronghold-format-inputs-v1-${{ hashFiles('SOURCE_LOCK.json') }}
