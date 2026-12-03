@@ -89,5 +89,63 @@
       "Derived proprietary imagery is private and is not committed to this public repository."
     ],
     "note": "This recovery improves local GM1 atlas work but does not satisfy R93 private source lock; original binaries and SHA256SUMS.txt are still required for real-asset CI."
+  },
+  "historical_asset_audit": {
+    "status": "metadata_and_decoded_pixel_evidence_recovered_not_original_payload",
+    "workflow_run_id": 47185662719,
+    "artifact_id": 15764433531,
+    "original_installshield_source_hashes": {
+      "Stronghold.exe": "28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459",
+      "data1.cab": "20025163b35a4fc4f1c05281ece6c5e073899858a0ab721651dc140defab4f30",
+      "data2.cab": "33823181f77be93872a0e0358e490d7ebff1f3480143b52413c7d5ee910b52c7"
+    },
+    "extracted_inventory": {
+      "total_files": 2854,
+      "extensions": {
+        ".wav": 1933,
+        ".tgx": 503,
+        ".gm1": 180,
+        ".bik": 95,
+        ".map": 63,
+        ".raw": 41
+      }
+    },
+    "map_validation": {
+      "maps": 63,
+      "preview_scan_pass": 63,
+      "preview_scan_failures": 0,
+      "typed_layers_present": 441,
+      "typed_layers_expected": 441,
+      "u4_distribution_bytes": {
+        "0": 1,
+        "4": 1,
+        "8": 6,
+        "12": 55,
+        "other": 0
+      },
+      "section_1001_values": 5065200,
+      "section_1001_lt512": 3287290,
+      "section_1001_ge512": 1777910,
+      "section_1001_min": 0,
+      "section_1001_max": 65535,
+      "section_1001_zeros": 99,
+      "direct_1001_to_gm1_indexing": "disproved"
+    },
+    "gm1_oracle": {
+      "source_path": "cab-extracted/App_Executables/gm/tile_land8.gm1",
+      "source_sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "bytes": 366384,
+      "records": 512,
+      "independent_oracle_tests": {
+        "passed": 778,
+        "failed": 0,
+        "skipped": 0
+      },
+      "local_pixel_recheck": {
+        "pixels": 258240,
+        "mismatches": 0
+      }
+    },
+    "limitation": "Artifact contains inventory, audit reports and decoded pixel references; it does not contain original CAB payloads, original GM1/MAP binaries or the complete installation tree."
   }
 }
