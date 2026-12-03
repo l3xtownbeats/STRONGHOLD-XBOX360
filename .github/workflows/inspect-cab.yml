@@ -288,8 +288,8 @@ jobs:
           assert g["contiguous_entries"] == "511"
           assert g["noncontiguous_entries"] == "0"
           assert g["payload_gap_bytes"] == "0"
-          assert 0 <= int(g["tgx_tail_header_candidates"]) <= 512
-          assert 0 <= int(g["tgx_tail_decodes"]) <= int(g["tgx_tail_header_candidates"])
+          assert 0 <= int(g["tile_overlay_rle_candidates"]) <= 512
+          assert 0 <= int(g["tile_overlay_rle_decodes"]) <= int(g["tgx_tail_header_candidates"])
           assert g["diamond_rgb555_bytes"] == "512"
           assert g["rectangle_rgb555_bytes"] == "960"
           assert g["transparent_padding_bytes"] == "448"
@@ -357,7 +357,7 @@ jobs:
           print("PASS: exact 160000 diagonal pair count/map; aggregate T4 and min/max anchor")
           print("PASS: T1/T2 data, 21 observed 1037 values, exact T7/T8 metrics")
           print("PASS: GM1 512 entries, exact stored-size layout, entry/header histograms")
-          print(f"NOTE: direct TGX file candidates at byte 512: {g['tgx_tail_header_candidates']}; decodes: {g['tgx_tail_decodes']}. This is a narrow offset-512 probe only.")
+          print(f"NOTE: raw TYPE_TILE RLE overlay candidates after byte 512: {g['tgx_tail_header_candidates']}; decodes: {g['tgx_tail_decodes']}. This runs the documented RLE decoder against each entry's width/height.")
           print(f"NOTE: raw 960-byte record predicates are {expected_4b_palette} / {expected_5120_palette}; actual GM1 file size is {h['file_bytes']}.")
           print("NOTE: TYPE_TILE extension bytes remain opaque; this gate does not assign TGX semantics.")
           PY
