@@ -186,7 +186,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          ! grep -R -nE '\\bDbgPrint[[:space:]]*\\(' "$HOME/xsdk/src" --include='*.c'
+          ! grep -R -nF 'DbgPrint(' "$HOME/xsdk/src" --include='*.c'
 
       - name: Build C-only compiler on cache miss
         if: steps.xsdk-cache.outputs.cache-hit != 'true'
@@ -496,7 +496,7 @@ jobs:
             const fs = require('fs');
             const data = JSON.parse(fs.readFileSync('gates.status', 'utf8'));
             const titleIdSource = fs.readFileSync('xbox360/title-id.cmake', 'utf8');
-            const titleIdMatches = [...titleIdSource.matchAll(/set\\s*\\(\\s*STRONGHOLD_TITLE_ID\\s+(0x[0-9a-fA-F]+|[0-9]+)/g)];
+            const titleIdMatches = [...titleIdSource.matchAll(/set\s*\(\s*STRONGHOLD_TITLE_ID\s+(0x[0-9a-fA-F]+|[0-9]+)/g)];
             if (titleIdMatches.length !== 1) {
               core.setFailed('TitleID SSOT must contain exactly one STRONGHOLD_TITLE_ID definition');
               return;
