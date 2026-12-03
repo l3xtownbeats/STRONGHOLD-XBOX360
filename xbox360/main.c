@@ -3,6 +3,8 @@
 // displays a decoded Stronghold image through Xenos. Campaign/game logic is not
 // yet integrated.
 
+#include <ctype.h>
+#include <dirent.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -12,6 +14,7 @@
 #include "StrongholdXbox360_shaders.h"
 #include "asset_probe.h"
 #include "gm1_decode.h"
+#include "map_decode.h"
 #include "tgx_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -35,6 +38,7 @@ enum {
     QUAD_VERTEX_BYTES = QUAD_VERTICES * QUAD_FLOATS * 4,
     MAX_TGX_FILE_BYTES = 32 * 1024 * 1024,
     MAX_GM1_FILE_BYTES = 64 * 1024 * 1024,
+    MAX_MAP_FILE_BYTES = 16 * 1024 * 1024,
     MAX_TGX_PIXELS = 8 * 1024 * 1024
 };
 
@@ -43,7 +47,7 @@ typedef struct {
     XsdkSamplerState sampler;
     uint32_t width;
     uint32_t height;
-    const char *path;
+    char path[256];
     bool loaded;
 } StrongholdImage;
 
@@ -182,7 +186,7 @@ static bool upload_rgba_image(
 
     image->width = width;
     image->height = height;
-    image->path = path;
+    (void)snprintf(image->path, sizeof(image->path), "%s", path);
     image->loaded = true;
 
     xsdk_log_write("%s: decoded and uploaded %s (%ux%u, %u bytes RGBA)",
@@ -310,6 +314,8 @@ static bool load_gm1_file(const char *path, StrongholdImage *image)
     return uploaded;
 }
 
+static bool load_first_map_preview(StrongholdImage *image);
+
 static void load_startup_image(StrongholdImage *image)
 {
     for (size_t i = 0; i < sizeof(startup_images) / sizeof(startup_images[0]); ++i) {
@@ -322,7 +328,76 @@ static void load_startup_image(StrongholdImage *image)
             return;
     }
 
-    xsdk_log_write("assets: no startup TGX or GM1 image found; using diagnostic background");
+    if (load_first_map_preview(image))
+        return;
+
+    xsdk_log_write("assets: no TGX, GM1 or MAP preview found; using diagnostic background");
+}
+
+
+static bool is_map_filename(const char *name)
+{
+    const size_t length = strlen(name);
+    if (length < 4)
+        return false;
+    return name[length - 4] == '.' &&
+           tolower((unsigned char)name[length - 3]) == 'm' &&
+           tolower((unsigned char)name[length - 2]) == 'a' &&
+           tolower((unsigned char)name[length - 1]) == 'p';
+}
+
+static bool load_map_preview(const char *path, StrongholdImage *image)
+{
+    size_t file_size = 0;
+    uint8_t *file_data = read_asset_file(path, MAX_MAP_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdMapPreview preview = { 0 };
+    const bool decoded_ok = stronghold_map_decode_preview(file_data, file_size, &preview);
+    free(file_data);
+    if (!decoded_ok) {
+        xsdk_log_write("map: unable to decode preview in %s", path);
+        return false;
+    }
+
+    xsdk_log_write(
+        "map: preview %s is %ux%u; CRC %s (expected %08X, got %08X)",
+        path,
+        (unsigned)preview.width,
+        (unsigned)preview.height,
+        preview.crc_matches ? "valid" : "mismatch",
+        (unsigned)preview.expected_crc32,
+        (unsigned)preview.actual_crc32);
+
+    const bool uploaded = upload_rgba_image(
+        path, "map", preview.width, preview.height, preview.rgba, preview.rgba_bytes, image);
+    stronghold_map_preview_free(&preview);
+    return uploaded;
+}
+
+static bool load_first_map_preview(StrongholdImage *image)
+{
+    DIR *directory = opendir("game:/data/maps");
+    if (directory == NULL)
+        return false;
+
+    bool loaded = false;
+    struct dirent *entry = NULL;
+    while (!loaded && (entry = readdir(directory)) != NULL) {
+        if (!is_map_filename(entry->d_name))
+            continue;
+
+        char path[256];
+        const int length = snprintf(path, sizeof(path), "game:/data/maps/%s", entry->d_name);
+        if (length <= 0 || (size_t)length >= sizeof(path))
+            continue;
+
+        loaded = load_map_preview(path, image);
+    }
+
+    (void)closedir(directory);
+    return loaded;
 }
 
 static bool init_tgx_renderer(TgxRenderer *renderer)
@@ -478,10 +553,8 @@ int main(void)
         return 1;
     }
 
-    // The vertex stream must be populated before the first draw; it is GPU-visible memory.
-    if (image.loaded && renderer.ready) {
+    if (image.loaded && renderer.ready)
         write_quad_vertices(renderer.vertices, image.width, image.height, width, height);
-    }
 
     char overlay[512];
     build_overlay(overlay, sizeof(overlay), &assets, &image);

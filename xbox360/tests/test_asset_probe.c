@@ -1,5 +1,6 @@
 #include "asset_probe.h"
 #include "gm1_decode.h"
+#include "map_decode.h"
 #include "tgx_decode.h"
 
 #include <stdio.h>
@@ -230,6 +231,128 @@ static bool test_gm1_decoder(void)
     if (stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
         return false;
     if (stronghold_gm1_decode_image(fixture, sizeof(fixture), 1, &image))
+        return false;
+
+    return true;
+}
+
+
+typedef struct {
+    uint8_t bytes[8192];
+    size_t bit_count;
+} BlastFixture;
+
+static bool blast_fixture_bits(BlastFixture *fixture, uint32_t value, unsigned count)
+{
+    if (count > 24 || fixture->bit_count + count > sizeof(fixture->bytes) * 8u)
+        return false;
+
+    for (unsigned i = 0; i < count; ++i) {
+        if ((value >> i) & 1u)
+            fixture->bytes[fixture->bit_count >> 3] |=
+                (uint8_t)(1u << (fixture->bit_count & 7u));
+        ++fixture->bit_count;
+    }
+    return true;
+}
+
+static uint32_t fixture_crc32(const uint8_t *data, size_t size)
+{
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (unsigned bit = 0; bit < 8; ++bit) {
+            const uint32_t mask = (uint32_t)-(int32_t)(crc & 1u);
+            crc = (crc >> 1) ^ (0xEDB88320u & mask);
+        }
+    }
+    return ~crc;
+}
+
+static bool test_map_preview_decoder(void)
+{
+    enum {
+        UNCOMPRESSED_BYTES = 512 + 4,
+        MAP_PREFIX_BYTES = 8,
+        MAP_SECTION_HEADER_BYTES = 12,
+        MAP_COMPRESSED_MAX = 8192
+    };
+
+    uint8_t uncompressed[UNCOMPRESSED_BYTES] = { 0 };
+    set_u16_le(uncompressed + 2u * 1u, 0x7C00); // palette 1: red
+    set_u16_le(uncompressed + 2u * 2u, 0x03E0); // palette 2: green
+    set_u16_le(uncompressed + 2u * 3u, 0x001F); // palette 3: blue
+    set_u16_le(uncompressed + 2u * 4u, 0x7FFF); // palette 4: white
+    uncompressed[512] = 1;
+    uncompressed[513] = 2;
+    uncompressed[514] = 3;
+    uncompressed[515] = 4;
+
+    // Produce a valid, uncoded-literal PKWARE DCL stream. The final code is
+    // the format's 519 length/end marker (symbol 15, with 8 extra one bits).
+    BlastFixture compressed = { 0 };
+    bool ok = blast_fixture_bits(&compressed, 0, 8); // uncoded literals
+    ok = ok && blast_fixture_bits(&compressed, 4, 8); // 4 KiB dictionary
+    for (size_t i = 0; ok && i < sizeof(uncompressed); ++i) {
+        ok = blast_fixture_bits(&compressed, 0, 1);
+        ok = ok && blast_fixture_bits(&compressed, uncompressed[i], 8);
+    }
+    ok = ok && blast_fixture_bits(&compressed, 1, 1);
+    ok = ok && blast_fixture_bits(&compressed, 0, 7);
+    ok = ok && blast_fixture_bits(&compressed, 255, 8);
+    if (!ok)
+        return false;
+
+    const size_t compressed_bytes = (compressed.bit_count + 7u) / 8u;
+    if (compressed_bytes > MAP_COMPRESSED_MAX)
+        return false;
+
+    uint8_t map_file[MAP_PREFIX_BYTES + MAP_SECTION_HEADER_BYTES + MAP_COMPRESSED_MAX] = { 0 };
+    memset(map_file, 0xFF, 4); // MAP magic
+    set_u32_le(map_file + 4, 0); // reserved/unknown word
+    set_u32_le(map_file + 8, UNCOMPRESSED_BYTES);
+    set_u32_le(map_file + 12, (uint32_t)compressed_bytes);
+    const uint32_t crc = fixture_crc32(uncompressed, sizeof(uncompressed));
+    set_u32_le(map_file + 16, crc);
+    memcpy(map_file + 20, compressed.bytes, compressed_bytes);
+
+    StrongholdMapPreview preview = { 0 };
+    if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
+        return false;
+
+    static const uint8_t expected[] = {
+        248, 0, 0, 255,
+        0, 248, 0, 255,
+        0, 0, 248, 255,
+        248, 248, 248, 255
+    };
+    const bool decoded_ok =
+        preview.width == 2 && preview.height == 2 &&
+        preview.uncompressed_bytes == UNCOMPRESSED_BYTES &&
+        preview.compressed_bytes == compressed_bytes &&
+        preview.crc_matches && preview.actual_crc32 == crc &&
+        preview.rgba_bytes == sizeof(expected) &&
+        memcmp(preview.rgba, expected, sizeof(expected)) == 0;
+    stronghold_map_preview_free(&preview);
+    if (!decoded_ok)
+        return false;
+
+    // A CRC mismatch is diagnostic, as in Sourcehold; malformed length/magic is rejected.
+    set_u32_le(map_file + 16, crc ^ 1u);
+    if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
+        return false;
+    const bool mismatch_reported = !preview.crc_matches;
+    stronghold_map_preview_free(&preview);
+    if (!mismatch_reported)
+        return false;
+
+    map_file[0] = 0;
+    if (stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
+        return false;
+
+    map_file[0] = 0xFF;
+    set_u32_le(map_file + 12, MAP_COMPRESSED_MAX + 1);
+    if (stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
         return false;
 
     return true;
