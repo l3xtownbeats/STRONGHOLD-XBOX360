@@ -53,5 +53,41 @@
       "sha256": null,
       "note": "M-GOD remains open until a real source-locked sample and physical mount evidence exist."
     }
+  },
+  "derived_recovery": {
+    "status": "decoded_pixels_recovered_from_historical_ci_artifact",
+    "workflow_run_id": 47194590881,
+    "artifact_ids": {
+      "gm1_g3": 15770196910,
+      "spot_check_audit": 15770830182,
+      "installshield_inventory": 15700180135
+    },
+    "original_gm1": {
+      "path": "format-inputs/tile_land8.gm1",
+      "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "bytes": 366384,
+      "records": 512
+    },
+    "decoded_pixel_validation": {
+      "oracle_revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+      "records_matched": 512,
+      "pixels_compared": 258240,
+      "mismatches": 0,
+      "independent_local_recheck": "PASS",
+      "conversion": "little-endian ARGB1555; RGB 5-bit channels shifted left 3; alpha from bit 15"
+    },
+    "derived_local_atlas": {
+      "archive": "Stronghold_GM1_512_Atlas_PRIVATE.zip",
+      "sha256": "256dab26a3f93ce543fc41118d96116d57775d5470f380977105ed8e50562bdc",
+      "png_sha256": "c602fcd5faa63a40e91326895402ddb3c18c3f0689a7cae539cbc69582e1e022",
+      "dimensions": "512x576 RGBA8"
+    },
+    "limitations": [
+      "Original tile_land8.gm1 binary is not present in the recovered artifacts.",
+      "Original MAP binary is not present; only audit metadata is recovered.",
+      "No full original installation tree, BINK, audio or executable recovered.",
+      "Derived proprietary imagery is private and is not committed to this public repository."
+    ],
+    "note": "This recovery improves local GM1 atlas work but does not satisfy R93 private source lock; original binaries and SHA256SUMS.txt are still required for real-asset CI."
   }
 }
