@@ -21,4 +21,6 @@ assert "request = STRONGHOLD_PLATFORM_STREAM_READ_MAX_BYTES" in source
 
 # A zero-byte NtReadFile result before EOF must not be accepted as success.
 assert "return *bytes_read != 0u;" in source
+assert "if (bytes_read != NULL):" in source
+assert source.index("if (bytes_read != NULL):") < source.index("if (stream == NULL):", source.index("bool stronghold_platform_stream_read("))
 assert "offset + (uint64_t)request == stream->size" not in source
