@@ -162,8 +162,12 @@
             a_was_down = a_down;
             b_was_down = b_down;
 
-            const int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
-            const int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
+            int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
+            int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
+            if (max_x < 0)
+                max_x = 0;
+            if (max_y < 0)
+                max_y = 0;
             if (recenter_camera) {
                 camera_x = max_x > 0 ? max_x / 2 : 0;
                 camera_y = max_y > 0 ? max_y / 2 : 0;
@@ -172,18 +176,26 @@
             }
 
             if (show_tile_demo) {
-                // Analog trigger pressure continuously adjusts pan speed:
-                // 10 px/frame baseline, up to 30 with RT, down to 4 with LT.
+                // Trigger pressure adjusts speed continuously: 10 px/frame
+                // baseline, up to 30 with RT, down to 4 with LT.
                 const int32_t speed = 10 +
                     ((int32_t)input.gamepad.right_trigger * 20) / 255 -
                     ((int32_t)input.gamepad.left_trigger * 6) / 255;
-                const int32_t pan_x = shape_stick_axis(input.gamepad.thumb_lx);
-                const int32_t pan_y = shape_stick_axis(input.gamepad.thumb_ly);
+                const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
+                const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
+                // XInput D-pad masks: up=1, down=2, left=4, right=8.
+                const uint16_t buttons = input.gamepad.buttons;
+                const int32_t dpad_x =
+                    ((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0);
+                const int32_t dpad_y =
+                    ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
+                const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;
 
-                // Keep sub-pixel movement so precision input does not stall
-                // when the per-frame delta is below one whole pixel.
-                camera_remainder_x += pan_x * speed;
-                camera_remainder_y -= pan_y * speed;
+                // D-pad is a low-speed digital alternative to the left stick.
+                camera_remainder_x += stick_x * speed +
+                    dpad_x * 600 * dpad_scale / 1000;
+                camera_remainder_y -= stick_y * speed +
+                    dpad_y * 600 * dpad_scale / 1000;
                 camera_x += camera_remainder_x / 1000;
                 camera_y += camera_remainder_y / 1000;
                 camera_remainder_x %= 1000;
