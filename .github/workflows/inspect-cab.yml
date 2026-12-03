@@ -177,6 +177,8 @@ jobs:
               "rows": "400",
               "screen_lattice": "401x401",
               "occupied_odd_parity": "80400",
+              "diagonal_plus_edges": "80000",
+              "diagonal_minus_edges": "80000",
               "diagonal_edges": "160000",
               "rect_400x201_edges": "160199",
               "rect_402x200_edges": "160198",
