@@ -412,8 +412,8 @@ static bool load_first_map_preview(StrongholdImage *image)
 enum {
     TILE_DEMO_CANVAS_WIDTH = 1280,
     TILE_DEMO_CANVAS_HEIGHT = 720,
-    TILE_DEMO_COLUMNS = 32,
-    TILE_DEMO_ROWS = 32
+    TILE_DEMO_COLUMNS = 40,
+    TILE_DEMO_ROWS = 40
 };
 
 static bool load_tile_demo_canvas(StrongholdImage *image)
