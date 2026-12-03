@@ -359,7 +359,7 @@ jobs:
           print("PASS: exact 160000 diagonal pair count/map; aggregate T4 and min/max anchor")
           print("PASS: T1/T2 data, 21 observed 1037 values, exact T7/T8 metrics")
           print("PASS: GM1 512 entries, exact stored-size layout, entry/header histograms")
-          print(f"NOTE: raw TYPE_TILE RLE overlay candidates after byte 512: {g['tgx_tail_header_candidates']}; decodes: {g['tgx_tail_decodes']}. This runs the documented RLE decoder against each entry's width/height.")
+          print(f"NOTE: raw TYPE_TILE RLE overlay candidates after byte 512: {g['tile_overlay_rle_candidates']}; decodes: {g['tile_overlay_rle_decodes']}. This runs the documented RLE decoder against each entry's width/height.")
           print(f"NOTE: raw 960-byte record predicates are {expected_4b_palette} / {expected_5120_palette}; actual GM1 file size is {h['file_bytes']}.")
           print("NOTE: TYPE_TILE extension bytes remain opaque; this gate does not assign TGX semantics.")
           PY
