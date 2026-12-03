@@ -10,14 +10,15 @@ def run(command):
     return subprocess.run(command, capture_output=True, text=True, check=False)
 
 
-def pixel(path: Path, index: int):
+def pixel(path: Path, x: int, y: int):
     raw = path.read_bytes()
     assert raw[:4] == b"SHBE"
     width = int.from_bytes(raw[16:20], "big")
     height = int.from_bytes(raw[20:24], "big")
+    assert 0 <= x < width and 0 <= y < height
     assert len(raw) == 24 + width * height * 4
     assert int.from_bytes(raw[12:16], "big") == (zlib.crc32(raw[16:]) & 0xFFFFFFFF)
-    start = 24 + index * 4
+    start = 24 + (y * width + x) * 4
     return raw[start:start+4]
 
 
@@ -61,12 +62,14 @@ with tempfile.TemporaryDirectory() as td:
     result = run(common + ["--kind","gm1","--source-asset",gm1_rel])
     assert result.returncode == 0, result.stdout + result.stderr
     atlas = output / "tile_land8-atlas.shbe"
-    assert pixel(atlas,0) == bytes([255,0,0,255])
-    assert pixel(atlas,1) == bytes([0,255,0,255])
+    index=json.loads((output/"GM1_SHBE_BAKE_MANIFEST.json").read_text())
+    assert index["source_records"] == 512
+    placement = index["placements"][0]
+    assert placement["page"] == 0
+    assert pixel(atlas,placement["x"],placement["y"]) == bytes([255,0,0,255])
+    assert pixel(atlas,placement["x"]+1,placement["y"]) == bytes([0,255,0,255])
     provenance=json.loads((output/"tile_land8-atlas.shbe.provenance.json").read_text())
     assert provenance["source_asset_sha256"] == gm1_sha
-    index=json.loads((output/"GM1_SHBE_BAKE_MANIFEST.json").read_text())
-    assert index["source_records"] == 512 and index["placements"][0]["page"] == 0
 
     # Force both horizontal and vertical atlas rollover: each 1500x600 group
     # fits alone, but the second group cannot fit on the first 2048x1022 page.
@@ -75,11 +78,11 @@ with tempfile.TemporaryDirectory() as td:
     large_raw = bytes([0xff, 0x7f]) * (1500 * 600)
     large_sha = hashlib.sha256(large_raw).hexdigest()
     (rollover / "source.txt").write_text(
-        "reference_repository=https://github.com/PodeCaradox/Gm1KonverterCrossPlatform\\n"
-        "reference_revision=8402c8ddd232739052ef1de059a031a7b59fdc90\\n"
-        "reference_license=MIT\\n"
-        f"source_sha256={gm1_sha}\\nsource_bytes={len(gm1_bytes)}\\n"
-        "type_tile_records=512\\nrendered_groups=2\\n", encoding="utf-8")
+        "reference_repository=https://github.com/PodeCaradox/Gm1KonverterCrossPlatform\n"
+        "reference_revision=8402c8ddd232739052ef1de059a031a7b59fdc90\n"
+        "reference_license=MIT\n"
+        f"source_sha256={gm1_sha}\nsource_bytes={len(gm1_bytes)}\n"
+        "type_tile_records=512\nrendered_groups=2\n", encoding="utf-8")
     (rollover / "group_0000.argb1555").write_bytes(large_raw)
     (rollover / "group_0001.argb1555").write_bytes(large_raw)
     with (rollover / "manifest.csv").open("w", encoding="utf-8", newline="") as stream:
@@ -116,8 +119,8 @@ with tempfile.TemporaryDirectory() as td:
         "--reference-output",str(tgx_export),"--output-dir",str(output),
         "--output-name","logo1.shbe"])
     assert result.returncode == 0, result.stdout + result.stderr
-    assert pixel(output/"logo1.shbe",0) == bytes([255,0,0,255])
-    assert pixel(output/"logo1.shbe",1) == bytes([0,255,0,255])
+    assert pixel(output/"logo1.shbe",0,0) == bytes([255,0,0,255])
+    assert pixel(output/"logo1.shbe",1,0) == bytes([0,255,0,255])
 
     bad=common+["--kind","gm1","--source-asset",gm1_rel]
     bad[bad.index("--manifest-sha256")+1]="0"*64
