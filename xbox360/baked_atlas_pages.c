@@ -11,7 +11,7 @@ bool stronghold_baked_atlas_path(
         return false;
 
     destination[0] = '\0';
-    if (page_index > STRONGHOLD_BAKED_ATLAS_MAX_PAGES)
+    if (page_index >= STRONGHOLD_BAKED_ATLAS_MAX_PAGES)
         return false;
 
     const int written = page_index == 0u
@@ -44,7 +44,7 @@ bool stronghold_baked_atlas_count_pages(
     char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
 
     for (uint32_t page = 1u;
-         page <= STRONGHOLD_BAKED_ATLAS_MAX_PAGES;
+         page < STRONGHOLD_BAKED_ATLAS_MAX_PAGES;
          ++page) {
         if (!stronghold_baked_atlas_path(page, path, sizeof(path)))
             return false;
