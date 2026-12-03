@@ -8,8 +8,29 @@
 
 enum {
     MAX_MAP_FILE_BYTES = 64 * 1024 * 1024,
-    MAX_SECTION_BYTES = 8 * 1024 * 1024
+    MAX_SECTION_BYTES = 8 * 1024 * 1024,
+    MAP_TYPE_GROUP_COUNT = 3
 };
+
+typedef struct {
+    uint32_t map_count;
+    uint64_t tile_count;
+    uint64_t bit_ones[8];
+} MapTypeBitStats;
+
+static uint8_t global_1036_le_seen[8192];
+static uint8_t global_1036_be_seen[8192];
+static uint32_t global_1036_le_unique;
+static uint32_t global_1036_be_unique;
+static uint32_t global_1036_le_lt512_unique;
+static uint32_t global_1036_be_lt512_unique;
+static uint64_t global_1037_value_counts[256];
+static uint64_t global_t7_pairs;
+static uint64_t global_t7_bit_equal[8];
+static uint64_t global_t7_source_ones[8];
+static uint64_t global_t7_neighbor_ones[8];
+static MapTypeBitStats global_t8_groups[MAP_TYPE_GROUP_COUNT];
+static MapTypeBitStats global_t8_no_walls;
 
 static uint8_t *read_file(const char *path, size_t *size)
 {
@@ -154,6 +175,7 @@ static bool print_u8_layer_stats(
             ++zeros;
         if (value < 16u)
             ++low_counts[value];
+        ++global_1037_value_counts[value];
 
         bit_or |= value;
         bit_and &= value;
@@ -192,6 +214,7 @@ static bool print_u8_layer_stats(
 }
 
 static int print_terrain_relationship_stats(
+    const char *map_path,
     const StrongholdMapTileLayer *layer1036,
     const StrongholdMapTileLayer *layer1037)
 {
@@ -205,8 +228,10 @@ static int print_terrain_relationship_stats(
     uint32_t class_counts[CLASS_COUNT] = { 0 };
     uint8_t *class_seen = NULL;
     uint8_t *class_seen_be = NULL;
-    uint16_t class_unique_1036[CLASS_COUNT] = { 0 };
-    uint16_t class_unique_1036_be[CLASS_COUNT] = { 0 };
+    uint32_t class_unique_1036[CLASS_COUNT] = { 0 };
+    uint32_t class_unique_1036_be[CLASS_COUNT] = { 0 };
+    uint32_t class_unique_1036_lt512[CLASS_COUNT] = { 0 };
+    uint32_t class_unique_1036_be_lt512[CLASS_COUNT] = { 0 };
     uint32_t class_min_1036[CLASS_COUNT];
     uint32_t class_max_1036[CLASS_COUNT] = { 0 };
     uint32_t class_min_1036_be[CLASS_COUNT];
@@ -228,6 +253,8 @@ static int print_terrain_relationship_stats(
     uint32_t le_unique_all = 0u;
     uint32_t bit_ones[8] = { 0 };
     uint32_t bit_equal[8] = { 0 };
+    uint32_t bit_source_ones[8] = { 0 };
+    uint32_t bit_neighbor_ones[8] = { 0 };
     uint32_t le_index_count = 0u;
     uint32_t be_index_count = 0u;
     uint32_t le_index_unique = 0u;
@@ -284,6 +311,7 @@ static int print_terrain_relationship_stats(
             index_by_position[coordinate] != UINT32_MAX) {
             free(index_by_position);
             free(class_seen);
+            free(class_seen_be);
             return 1;
         }
         index_by_position[coordinate] = tile;
@@ -340,6 +368,27 @@ static int print_terrain_relationship_stats(
             be_seen_all[be_bucket] |= be_mask;
             ++be_unique_all;
         }
+
+        const uint32_t global_le_bucket = value1036 >> 3;
+        const uint8_t global_le_mask =
+            (uint8_t)(1u << (value1036 & 7u));
+        if ((global_1036_le_seen[global_le_bucket] &
+             global_le_mask) == 0u) {
+            global_1036_le_seen[global_le_bucket] |= global_le_mask;
+            ++global_1036_le_unique;
+            if (value1036 < 512u)
+                ++global_1036_le_lt512_unique;
+        }
+        const uint32_t global_be_bucket = value_be >> 3;
+        const uint8_t global_be_mask =
+            (uint8_t)(1u << (value_be & 7u));
+        if ((global_1036_be_seen[global_be_bucket] &
+             global_be_mask) == 0u) {
+            global_1036_be_seen[global_be_bucket] |= global_be_mask;
+            ++global_1036_be_unique;
+            if (value_be < 512u)
+                ++global_1036_be_lt512_unique;
+        }
         ++low_byte_counts[low];
         ++high_byte_counts[high];
         const uint8_t low_mask = (uint8_t)(1u << (low & 7u));
@@ -361,6 +410,8 @@ static int print_terrain_relationship_stats(
         if ((class_bits[value_byte] & value_mask) == 0u) {
             class_bits[value_byte] |= value_mask;
             ++class_unique_1036[value1037];
+            if (value1036 < 512u)
+                ++class_unique_1036_lt512[value1037];
         }
         uint8_t *class_bits_be =
             class_seen_be + (size_t)value1037 * U16_BITSET_BYTES;
@@ -370,6 +421,8 @@ static int print_terrain_relationship_stats(
         if ((class_bits_be[value_byte_be] & value_mask_be) == 0u) {
             class_bits_be[value_byte_be] |= value_mask_be;
             ++class_unique_1036_be[value1037];
+            if (value_be < 512u)
+                ++class_unique_1036_be_lt512[value1037];
         }
     }
 
@@ -414,17 +467,29 @@ static int print_terrain_relationship_stats(
             if (neighbor_class == current_class)
                 ++adjacency_equal;
             for (uint32_t bit = 0; bit < 8u; ++bit) {
-                if (((neighbor_class >> bit) & 1u) ==
-                    ((current_class >> bit) & 1u))
+                const uint32_t mask = 1u << bit;
+                if ((current_class & mask) != 0u)
+                    ++bit_source_ones[bit];
+                if ((neighbor_class & mask) != 0u)
+                    ++bit_neighbor_ones[bit];
+                if (((neighbor_class & mask) != 0u) ==
+                    ((current_class & mask) != 0u))
                     ++bit_equal[bit];
             }
         }
     }
     free(index_by_position);
 
+    global_t7_pairs += adjacency_total;
+    for (uint32_t bit = 0; bit < 8u; ++bit) {
+        global_t7_bit_equal[bit] += bit_equal[bit];
+        global_t7_source_ones[bit] += bit_source_ones[bit];
+        global_t7_neighbor_ones[bit] += bit_neighbor_ones[bit];
+    }
+
     printf(
         "  1037 lattice-diagonal adjacency: equal=%u total=%u ratio=%.2f%% "
-        "distinct_classes=%u values=%u\n",
+        "distinct_values=%u entries=%u\n",
         (unsigned)adjacency_equal,
         (unsigned)adjacency_total,
         adjacency_total == 0u ? 0.0 :
@@ -460,16 +525,19 @@ static int print_terrain_relationship_stats(
         (unsigned)high_byte_counts[255]);
 
     printf("  T2_1037_TO_1036_GROUPS "
-           "(class:count,LE_unique,LE_min-max,BE_unique,BE_min-max):");
+           "(flag_value:count,LE_unique,LE_lt512_unique,LE_min-max,"
+           "BE_unique,BE_lt512_unique,BE_min-max):");
     for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
         if (class_counts[value] != 0u) {
-            printf(" %u:%u,%u,%u-%u,%u,%u-%u",
+            printf(" %u:%u,%u,%u,%u-%u,%u,%u,%u-%u",
                    (unsigned)value,
                    (unsigned)class_counts[value],
                    (unsigned)class_unique_1036[value],
+                   (unsigned)class_unique_1036_lt512[value],
                    (unsigned)class_min_1036[value],
                    (unsigned)class_max_1036[value],
                    (unsigned)class_unique_1036_be[value],
+                   (unsigned)class_unique_1036_be_lt512[value],
                    (unsigned)class_min_1036_be[value],
                    (unsigned)class_max_1036_be[value]);
         }
@@ -488,16 +556,25 @@ static int print_terrain_relationship_stats(
     }
     putchar('\n');
 
-    printf("  T7_1037_BIT_COHERENCE:");
+    printf("  T7_1037_BIT_COHERENCE_EXACT:");
     for (uint32_t bit = 0; bit < 8u; ++bit) {
-        const double p = (double)bit_ones[bit] /
-            (double)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
-        const double independent = p * p + (1.0 - p) * (1.0 - p);
+        const double source_p = adjacency_total == 0u ? 0.0 :
+            (double)bit_source_ones[bit] / (double)adjacency_total;
+        const double neighbor_p = adjacency_total == 0u ? 0.0 :
+            (double)bit_neighbor_ones[bit] / (double)adjacency_total;
+        const double independent =
+            source_p * neighbor_p +
+            (1.0 - source_p) * (1.0 - neighbor_p);
         const double observed = adjacency_total == 0u ? 0.0 :
             (double)bit_equal[bit] / (double)adjacency_total;
-        printf(" b%u:ones=%u,agree=%.5f,baseline50=0.50000,independent=%.5f,delta=%.5f",
-               (unsigned)bit, (unsigned)bit_ones[bit], observed,
-               independent, observed - independent);
+        printf(" b%u:cell_ones=%u,source_ones=%u,neighbor_ones=%u,"
+               "equal_pairs=%u,pairs=%u,agree=%.6f,baseline50=0.500000,"
+               "independent=%.6f,delta=%.6f",
+               (unsigned)bit, (unsigned)bit_ones[bit],
+               (unsigned)bit_source_ones[bit],
+               (unsigned)bit_neighbor_ones[bit],
+               (unsigned)bit_equal[bit], (unsigned)adjacency_total,
+               observed, independent, observed - independent);
     }
     putchar('\n');
 
@@ -528,6 +605,7 @@ static int print_terrain_relationship_stats(
 }
 
 static int inspect_candidate_terrain_relationships(
+    const char *map_path,
     const uint8_t *file_data,
     size_t file_size,
     const StrongholdMapContainer *container)
@@ -577,7 +655,22 @@ static int inspect_candidate_terrain_relationships(
     const bool typed1037 = decoded1037 && stronghold_map_tile_layer_init(
         data1037, size1037, 1u, &layer1037);
     const int result = typed1036 && typed1037 ?
-        print_terrain_relationship_stats(&layer1036, &layer1037) : 1;
+        print_terrain_relationship_stats(map_path, &layer1036, &layer1037) : 1;
+    if (result == 0 && typed1036 && typed1037) {
+        uint32_t map_bit_ones[8] = { 0 };
+        for (uint32_t tile = 0; tile < layer1037.element_count; ++tile) {
+            uint32_t value = 0u;
+            if (!stronghold_map_tile_layer_get(&layer1037, tile, &value)) {
+                free(data1036);
+                free(data1037);
+                return 1;
+            }
+            for (uint32_t bit = 0; bit < 8u; ++bit)
+                if ((value & (1u << bit)) != 0u)
+                    ++map_bit_ones[bit];
+        }
+        record_t8_map(map_path, map_bit_ones);
+    }
 
     free(data1036);
     free(data1037);
@@ -775,6 +868,145 @@ static int audit_map_tile_geometry(void)
            rect_600x134 == 160066u ? 0 : 1;
 }
 
+static const char *map_basename(const char *path)
+{
+    const char *slash = strrchr(path, '/');
+    return slash == NULL ? path : slash + 1;
+}
+
+static unsigned classify_map_type(const char *path)
+{
+    const char *name = map_basename(path);
+    if (strncmp(name, "mission", 7u) == 0 &&
+        name[7] >= '0' && name[7] <= '9')
+        return 0u;
+    if (strncmp(name, "8 Player", 8u) == 0)
+        return 1u;
+    return 2u;
+}
+
+static void record_t8_map(const char *path, const uint32_t bit_ones[8])
+{
+    static const char *const group_names[MAP_TYPE_GROUP_COUNT] = {
+        "campaign_mission_filename",
+        "8_player_filename",
+        "named_scenario_filename"
+    };
+    const char *name = map_basename(path);
+    const unsigned group = classify_map_type(path);
+    MapTypeBitStats *stats = &global_t8_groups[group];
+    ++stats->map_count;
+    stats->tile_count += STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
+    for (uint32_t bit = 0; bit < 8u; ++bit)
+        stats->bit_ones[bit] += bit_ones[bit];
+
+    printf("  T8_MAP_BITS_V1,name=%s,group=%s,tiles=%u",
+           name, group_names[group],
+           (unsigned)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT);
+    for (uint32_t bit = 0; bit < 8u; ++bit)
+        printf(",b%u_ones=%u,b%u_pct=%.6f",
+               (unsigned)bit, (unsigned)bit_ones[bit],
+               (unsigned)bit,
+               100.0 * (double)bit_ones[bit] /
+                   (double)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT);
+    putchar('\n');
+
+    if (strcmp(name, "8 Player - no walls.map") == 0) {
+        ++global_t8_no_walls.map_count;
+        global_t8_no_walls.tile_count +=
+            STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
+        for (uint32_t bit = 0; bit < 8u; ++bit)
+            global_t8_no_walls.bit_ones[bit] += bit_ones[bit];
+    }
+}
+
+static void print_global_terrain_summaries(void)
+{
+    printf("T1_GLOBAL_UNIQUE_1036,"
+           "LE_unique=%u,LE_unique_lt512=%u,LE_unique_pct=%.6f,"
+           "BE_unique=%u,BE_unique_lt512=%u,BE_unique_pct=%.6f\n",
+           (unsigned)global_1036_le_unique,
+           (unsigned)global_1036_le_lt512_unique,
+           global_1036_le_unique == 0u ? 0.0 :
+               100.0 * (double)global_1036_le_lt512_unique /
+                   (double)global_1036_le_unique,
+           (unsigned)global_1036_be_unique,
+           (unsigned)global_1036_be_lt512_unique,
+           global_1036_be_unique == 0u ? 0.0 :
+               100.0 * (double)global_1036_be_lt512_unique /
+                   (double)global_1036_be_unique);
+
+    uint32_t distinct_1037 = 0u;
+    printf("T6_GLOBAL_1037_VALUES_V1:");
+    for (uint32_t value = 0; value < 256u; ++value) {
+        if (global_1037_value_counts[value] != 0u) {
+            ++distinct_1037;
+            printf(" %u=0x%02x:%llu",
+                   (unsigned)value, (unsigned)value,
+                   (unsigned long long)global_1037_value_counts[value]);
+        }
+    }
+    printf("\nT6_GLOBAL_1037_SUMMARY,distinct=%u,tiles=%llu\n",
+           (unsigned)distinct_1037,
+           (unsigned long long)(63u *
+               (uint64_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT));
+
+    printf("T7_GLOBAL_1037_BIT_COHERENCE,pairs=%llu",
+           (unsigned long long)global_t7_pairs);
+    for (uint32_t bit = 0; bit < 8u; ++bit) {
+        const double source_p = global_t7_pairs == 0u ? 0.0 :
+            (double)global_t7_source_ones[bit] / (double)global_t7_pairs;
+        const double neighbor_p = global_t7_pairs == 0u ? 0.0 :
+            (double)global_t7_neighbor_ones[bit] / (double)global_t7_pairs;
+        const double independent =
+            source_p * neighbor_p +
+            (1.0 - source_p) * (1.0 - neighbor_p);
+        const double observed = global_t7_pairs == 0u ? 0.0 :
+            (double)global_t7_bit_equal[bit] / (double)global_t7_pairs;
+        printf(",b%u_equal=%llu,b%u_source_ones=%llu,b%u_neighbor_ones=%llu,"
+               "b%u_agree=%.6f,b%u_baseline50=0.500000,"
+               "b%u_independent=%.6f,b%u_delta=%.6f",
+               (unsigned)bit, (unsigned long long)global_t7_bit_equal[bit],
+               (unsigned)bit, (unsigned long long)global_t7_source_ones[bit],
+               (unsigned)bit, (unsigned long long)global_t7_neighbor_ones[bit],
+               (unsigned)bit, observed, (unsigned)bit,
+               (unsigned)bit, independent, (unsigned)bit,
+               observed - independent);
+    }
+    putchar('\n');
+
+    static const char *const group_names[MAP_TYPE_GROUP_COUNT] = {
+        "campaign_mission_filename",
+        "8_player_filename",
+        "named_scenario_filename"
+    };
+    for (unsigned group = 0; group < MAP_TYPE_GROUP_COUNT; ++group) {
+        const MapTypeBitStats *stats = &global_t8_groups[group];
+        printf("T8_GROUP_BITS_V1,group=%s,maps=%u,tiles=%llu",
+               group_names[group], (unsigned)stats->map_count,
+               (unsigned long long)stats->tile_count);
+        for (uint32_t bit = 0; bit < 8u; ++bit)
+            printf(",b%u_ones=%llu,b%u_pct=%.6f",
+                   (unsigned)bit, (unsigned long long)stats->bit_ones[bit],
+                   (unsigned)bit,
+                   stats->tile_count == 0u ? 0.0 :
+                       100.0 * (double)stats->bit_ones[bit] /
+                           (double)stats->tile_count);
+        putchar('\n');
+    }
+    printf("T8_NO_WALLS_ANCHOR,maps=%u,tiles=%llu",
+           (unsigned)global_t8_no_walls.map_count,
+           (unsigned long long)global_t8_no_walls.tile_count);
+    for (uint32_t bit = 0; bit < 8u; ++bit)
+        printf(",b%u_ones=%llu,b%u_pct=%.6f",
+               (unsigned)bit, (unsigned long long)global_t8_no_walls.bit_ones[bit],
+               (unsigned)bit,
+               global_t8_no_walls.tile_count == 0u ? 0.0 :
+                   100.0 * (double)global_t8_no_walls.bit_ones[bit] /
+                       (double)global_t8_no_walls.tile_count);
+    putchar('\n');
+}
+
 static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
 {
     size_t file_size = 0u;
@@ -936,7 +1168,7 @@ static int inspect_map(const char *path, const StrongholdGm1Tileset *tileset)
     }
 
     if (inspect_candidate_terrain_relationships(
-            file_data, file_size, &container) != 0) {
+            path, file_data, file_size, &container) != 0) {
         fprintf(stderr, "FAIL terrain relationship stats: %s\\n", path);
         free(file_data);
         return 1;
@@ -987,6 +1219,7 @@ int main(int argc, char **argv)
     for (int i = first_map; i < argc; ++i)
         failures += inspect_map(argv[i], have_tileset ? &tileset : NULL);
 
+    print_global_terrain_summaries();
     stronghold_gm1_tileset_free(&tileset);
     return failures == 0 ? 0 : 1;
 }
