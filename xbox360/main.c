@@ -1,4 +1,4 @@
-// Native Xbox 360 Stronghold asset probe and first TGX renderer.
+// Native Xbox 360 Stronghold asset probe and first TGX/GM1 renderer.
 // This is an incremental port milestone: it reads the original data files and
 // displays a decoded Stronghold image through Xenos. Campaign/game logic is not
 // yet integrated.
