@@ -246,6 +246,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
 
     archive_path = dist / "Stronghold360-XEX2-FreeBoot.zip"
     expected_members = {
+        "Stronghold360/",
         "Stronghold360/StrongholdXbox360.xex",
         "Stronghold360/default.xex",
         "Stronghold360/README.md",
