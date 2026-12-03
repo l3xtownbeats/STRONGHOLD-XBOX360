@@ -78,3 +78,14 @@ The repositories' licenses were checked in their LICENSE files / GitHub reposito
 - 1036/1037 model: **not closed**. Upstream documentation strengthens the terrain-related interpretation but does not resolve M3a vs M3b or establish per-bit meanings.
 - TYPE_TILE tail interpretation: external format evidence found; local differential pixel test still pending.
 - Third-party code import: none.
+
+### Serialized tile geometry cross-check
+
+The project's `xbox360/map_tiles.c` was read directly. It does not describe a rectangular 400×201, 402×200 or 600×134 grid. It maps the serialized indices into a diamond lattice:
+
+- 200 ascending rows of lengths 2, 4, …, 400;
+- 200 descending rows of lengths 400, 398, …, 2;
+- screen coordinates span 0..400 on both axes;
+- the two neighbor offsets used by the diagnostic are exactly `(x+1,y+1)` and `(x+1,y-1)`.
+
+An independent enumeration of the exact `map_tiles.c` mapping gives 80,000 valid pairs for the first offset and 80,000 for the second, 160,000 total per map. This explains the previously puzzling 160,000 count: it is the sum of two directed diagonal-neighbor scans over the diamond lattice, not the rectangular-grid formula `2wh-w-h`. The sourcehold-maps wiki independently describes the 80,400 usable positions as four triangles of 20,100 tiles each. The actual map_tiles.c mapping, not a rectangle candidate, is the authoritative geometry for T7/T8 adjacency.
