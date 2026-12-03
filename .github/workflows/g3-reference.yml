@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          dotnet run --configuration Release \
+          dotnet run --configuration Release -p:NuGetAudit=false \
             --project tools/gm1-reference/Gm1ReferenceExport.csproj \
             -p:ReferenceCorePath=/tmp/gm1-reference/Gm1KonverterCrossPlatform.Core \
             -- format-inputs/tile_land8.gm1 g3-reference-output
