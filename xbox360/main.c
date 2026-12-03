@@ -3,8 +3,6 @@
 // displays a decoded Stronghold image through Xenos. Campaign/game logic is not
 // yet integrated.
 
-#include <ctype.h>
-#include <dirent.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -23,6 +21,7 @@
 #include "map_decode.h"
 #include "map_directory.h"
 #include "map_tiles.h"
+#include "platform_file.h"
 #include "tgx_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -225,67 +224,24 @@ static bool upload_rgba_image(
 
 static uint8_t *read_asset_file(const char *path, size_t max_bytes, size_t *size_out)
 {
-    *size_out = 0;
-    FILE *file = fopen(path, "rb");
-    if (file == NULL)
-        return NULL;
-
-    bool ok = fseek(file, 0, SEEK_END) == 0;
-    const long end = ok ? ftell(file) : -1;
-    if (end <= 0 || (uint64_t)end > (uint64_t)max_bytes ||
-        fseek(file, 0, SEEK_SET) != 0)
-        ok = false;
-
-    uint8_t *bytes = NULL;
-    if (ok) {
-        bytes = (uint8_t *)malloc((size_t)end);
-        if (bytes == NULL)
-            ok = false;
-    }
-    if (ok && fread(bytes, 1, (size_t)end, file) != (size_t)end)
-        ok = false;
-
-    (void)fclose(file);
-    if (!ok) {
-        free(bytes);
-        return NULL;
-    }
-    *size_out = (size_t)end;
-    return bytes;
+    return stronghold_platform_read_file(path, max_bytes, size_out);
 }
 
 static bool load_tgx_file(const char *path, StrongholdImage *image)
 {
-    FILE *file = fopen(path, "rb");
-    if (file == NULL)
-        return false;
-
-    bool ok = fseek(file, 0, SEEK_END) == 0;
-    const long end = ok ? ftell(file) : -1;
-    if (end < 8 || end > (long)MAX_TGX_FILE_BYTES || fseek(file, 0, SEEK_SET) != 0)
-        ok = false;
-
-    uint8_t *file_data = NULL;
+    size_t file_size = 0u;
+    uint8_t *file_data =
+        read_asset_file(path, MAX_TGX_FILE_BYTES, &file_size);
     uint8_t *rgba = NULL;
-    size_t rgba_bytes = 0;
-    uint32_t width = 0;
-    uint32_t height = 0;
-
-    if (ok) {
-        file_data = (uint8_t *)malloc((size_t)end);
-        if (file_data == NULL)
-            ok = false;
-    }
-
-    if (ok && fread(file_data, 1, (size_t)end, file) != (size_t)end)
-        ok = false;
-
-    (void)fclose(file);
+    size_t rgba_bytes = 0u;
+    uint32_t width = 0u;
+    uint32_t height = 0u;
+    bool ok = file_data != NULL && file_size >= 8u;
 
     if (ok) {
         width = read_u32_le(file_data);
-        height = read_u32_le(file_data + 4);
-        if (width == 0 || height == 0 ||
+        height = read_u32_le(file_data + 4u);
+        if (width == 0u || height == 0u ||
             width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
             (size_t)width > SIZE_MAX / (size_t)height) {
             ok = false;
@@ -305,7 +261,7 @@ static bool load_tgx_file(const char *path, StrongholdImage *image)
     }
 
     if (ok && !stronghold_tgx_decode_file(
-            file_data, (size_t)end, NULL, 0, &width, &height, rgba, rgba_bytes))
+            file_data, file_size, NULL, 0u, &width, &height, rgba, rgba_bytes))
         ok = false;
 
     free(file_data);
@@ -361,16 +317,6 @@ static void load_startup_image(StrongholdImage *image)
 }
 
 
-static bool is_map_filename(const char *name)
-{
-    const size_t length = strlen(name);
-    if (length < 4)
-        return false;
-    return name[length - 4] == '.' &&
-           tolower((unsigned char)name[length - 3]) == 'm' &&
-           tolower((unsigned char)name[length - 2]) == 'a' &&
-           tolower((unsigned char)name[length - 1]) == 'p';
-}
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
 static void inspect_map_tile_layer(
@@ -513,28 +459,14 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     return uploaded;
 }
 
+static bool try_map_preview_path(const char *path, void *context)
+{
+    return load_map_preview(path, (StrongholdImage *)context);
+}
+
 static bool load_first_map_preview(StrongholdImage *image)
 {
-    DIR *directory = opendir("game:/data/maps");
-    if (directory == NULL)
-        return false;
-
-    bool loaded = false;
-    struct dirent *entry = NULL;
-    while (!loaded && (entry = readdir(directory)) != NULL) {
-        if (!is_map_filename(entry->d_name))
-            continue;
-
-        char path[256];
-        const int length = snprintf(path, sizeof(path), "game:/data/maps/%s", entry->d_name);
-        if (length <= 0 || (size_t)length >= sizeof(path))
-            continue;
-
-        loaded = load_map_preview(path, image);
-    }
-
-    (void)closedir(directory);
-    return loaded;
+    return stronghold_platform_visit_maps(try_map_preview_path, image);
 }
 
 

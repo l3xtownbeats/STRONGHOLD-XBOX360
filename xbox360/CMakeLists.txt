@@ -15,6 +15,7 @@ set(STRONGHOLD_SOURCES
   map_render.c
   terrain_mesh.c
   gamepad_state.c
+  platform_file.c
   third_party/zlib_blast/blast.c
 )
 
