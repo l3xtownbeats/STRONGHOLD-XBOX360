@@ -438,6 +438,7 @@ jobs:
           sparse-checkout: |
             SOURCE_LOCK.json
             tools/release/verify_source_lock.py
+            tools/release/build_asset_manifest.py
             xbox360
           sparse-checkout-cone-mode: false
       - name: Checkout private, commit-pinned asset source
