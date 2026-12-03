@@ -100,6 +100,18 @@ uint8_t *stronghold_platform_read_file(
     return bytes;
 }
 
+bool stronghold_platform_path_exists(const char *path, bool directory)
+{
+    HANDLE handle = 0u;
+    const NTSTATUS status = open_nt_path(
+        path, GENERIC_READ,
+        directory ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE, &handle);
+    if (!NT_SUCCESS(status))
+        return false;
+    (void)NtClose(handle);
+    return true;
+}
+
 bool stronghold_platform_stream_open(
     const char *path, uint64_t max_bytes, StrongholdPlatformStream *stream)
 {
