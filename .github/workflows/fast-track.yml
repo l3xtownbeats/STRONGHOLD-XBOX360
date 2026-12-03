@@ -132,6 +132,7 @@ jobs:
           sparse-checkout: |
             xbox360
             tools/tests
+            tools/bake
             tools/release
           sparse-checkout-cone-mode: true
 
