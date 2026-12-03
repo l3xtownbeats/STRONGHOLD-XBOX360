@@ -17,38 +17,38 @@ int main(void)
     pad.pressed = 0u;
     pad.released = STRONGHOLD_PAD_A;
     pad.held = 0u;
-    stronghold_pad_commands_update(&commands, &pad, 140u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 140u, 5u, &pad_sample, &out);
     assert(out.actions == 0u);
 
     pad.pressed = STRONGHOLD_PAD_A;
     pad.released = 0u;
     pad.held = STRONGHOLD_PAD_A;
-    stronghold_pad_commands_update(&commands, &pad, 350u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 350u, 5u, &pad_sample, &out);
     assert((out.actions & STRONGHOLD_ACTION_SELECT_TYPE) != 0u);
 
     pad.pressed = STRONGHOLD_PAD_DPAD_UP;
     pad.held = STRONGHOLD_PAD_DPAD_UP;
-    stronghold_pad_commands_update(&commands, &pad, 500u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 500u, 5u, &pad_sample, &out);
     assert(out.actions == 0u);
 
     pad.pressed = 0u;
-    stronghold_pad_commands_update(&commands, &pad, 950u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 950u, 5u, &pad_sample, &out);
     assert(out.actions == STRONGHOLD_ACTION_SQUAD_ASSIGN);
     assert(out.squad_slot == 1u);
 
     pad.held = 0u;
     pad.released = STRONGHOLD_PAD_DPAD_UP;
-    stronghold_pad_commands_update(&commands, &pad, 970u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 970u, 5u, &pad_sample, &out);
     assert(out.actions == 0u);
 
     pad.pressed = STRONGHOLD_PAD_DPAD_LEFT;
     pad.released = 0u;
     pad.held = STRONGHOLD_PAD_DPAD_LEFT;
-    stronghold_pad_commands_update(&commands, &pad, 1000u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 1000u, 5u, &pad_sample, &out);
     pad.pressed = 0u;
     pad.held = 0u;
     pad.released = STRONGHOLD_PAD_DPAD_LEFT;
-    stronghold_pad_commands_update(&commands, &pad, 1200u, 5u, &out);
+    stronghold_pad_commands_update(&commands, &pad, 1200u, 5u, &pad_sample, &out);
     assert(out.actions == STRONGHOLD_ACTION_SQUAD_SELECT);
     assert(out.squad_slot == 4u);
 
