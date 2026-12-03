@@ -1,0 +1,329 @@
+// Minimal, bounds-checked readers for the PC Stronghold string containers.
+// The files are little-endian; decode bytes explicitly because Xenon is PowerPC big-endian.
+
+#include "asset_probe.h"
+
+#include <dirent.h>
+#include <limits.h>
+#include <stdio.h>
+#include <string.h>
+
+enum {
+    TEX_OFFSET_COUNT = 250,
+    TEX_SECTION_COUNT = 249,
+    TEX_HEADER_BYTES = 1000,
+    MAX_PREVIEW_CODEPOINTS = 42,
+    MAX_MLB_ENTRIES = 6000
+};
+
+static bool directory_exists(const char *path)
+{
+    DIR *dir = opendir(path);
+    if (dir == NULL)
+        return false;
+    (void)closedir(dir);
+    return true;
+}
+
+static bool file_size(FILE *file, uint64_t *size)
+{
+    if (fseek(file, 0, SEEK_END) != 0)
+        return false;
+    const long end = ftell(file);
+    if (end < 0 || fseek(file, 0, SEEK_SET) != 0)
+        return false;
+    *size = (uint64_t)end;
+    return true;
+}
+
+static bool seek_to(FILE *file, uint64_t offset)
+{
+    if (offset > (uint64_t)LONG_MAX)
+        return false;
+    return fseek(file, (long)offset, SEEK_SET) == 0;
+}
+
+static bool read_u16_le(FILE *file, uint16_t *value)
+{
+    uint8_t bytes[2];
+    if (fread(bytes, 1, sizeof(bytes), file) != sizeof(bytes))
+        return false;
+    *value = (uint16_t)((uint16_t)bytes[0] | ((uint16_t)bytes[1] << 8));
+    return true;
+}
+
+static bool read_u32_le(FILE *file, uint32_t *value)
+{
+    uint8_t bytes[4];
+    if (fread(bytes, 1, sizeof(bytes), file) != sizeof(bytes))
+        return false;
+    *value = (uint32_t)bytes[0] |
+             ((uint32_t)bytes[1] << 8) |
+             ((uint32_t)bytes[2] << 16) |
+             ((uint32_t)bytes[3] << 24);
+    return true;
+}
+
+static void append_utf8(char *out, size_t capacity, size_t *used, uint32_t codepoint)
+{
+    uint8_t bytes[4];
+    size_t count;
+
+    if (codepoint <= 0x7Fu) {
+        bytes[0] = (uint8_t)codepoint;
+        count = 1;
+    } else if (codepoint <= 0x7FFu) {
+        bytes[0] = (uint8_t)(0xC0u | (codepoint >> 6));
+        bytes[1] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
+        count = 2;
+    } else if (codepoint <= 0xFFFFu) {
+        bytes[0] = (uint8_t)(0xE0u | (codepoint >> 12));
+        bytes[1] = (uint8_t)(0x80u | ((codepoint >> 6) & 0x3Fu));
+        bytes[2] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
+        count = 3;
+    } else {
+        bytes[0] = (uint8_t)(0xF0u | (codepoint >> 18));
+        bytes[1] = (uint8_t)(0x80u | ((codepoint >> 12) & 0x3Fu));
+        bytes[2] = (uint8_t)(0x80u | ((codepoint >> 6) & 0x3Fu));
+        bytes[3] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
+        count = 4;
+    }
+
+    if (*used + count >= capacity)
+        return;
+    memcpy(out + *used, bytes, count);
+    *used += count;
+    out[*used] = '\0';
+}
+
+// Reads either exactly requested_units or a NUL-terminated UTF-16LE string.
+// units_read excludes the terminator, but includes both halves of a surrogate pair.
+static bool read_utf16(
+    FILE *file,
+    uint32_t requested_units,
+    bool nul_terminated,
+    uint64_t limit,
+    char *out,
+    size_t out_capacity,
+    uint32_t *units_read)
+{
+    size_t used = 0;
+    uint32_t consumed = 0;
+    uint32_t codepoints = 0;
+    bool terminated = false;
+
+    if (out_capacity == 0)
+        return false;
+    out[0] = '\0';
+
+    while (nul_terminated || consumed < requested_units) {
+        const long position = ftell(file);
+        if (position < 0 || (uint64_t)position + 2u > limit)
+            return false;
+
+        uint16_t first;
+        if (!read_u16_le(file, &first))
+            return false;
+
+        if (nul_terminated && first == 0) {
+            terminated = true;
+            break;
+        }
+
+        ++consumed;
+        uint32_t codepoint = first;
+
+        if (first >= 0xD800u && first <= 0xDBFFu) {
+            const long second_position = ftell(file);
+            uint16_t second = 0;
+            if (second_position >= 0 &&
+                (uint64_t)second_position + 2u <= limit &&
+                read_u16_le(file, &second)) {
+                if (second >= 0xDC00u && second <= 0xDFFFu) {
+                    codepoint = 0x10000u +
+                        (((uint32_t)first - 0xD800u) << 10) +
+                        ((uint32_t)second - 0xDC00u);
+                    ++consumed;
+                } else {
+                    if (fseek(file, second_position, SEEK_SET) != 0)
+                        return false;
+                    codepoint = 0xFFFDu;
+                }
+            } else {
+                codepoint = 0xFFFDu;
+            }
+        } else if (first >= 0xDC00u && first <= 0xDFFFu) {
+            codepoint = 0xFFFDu;
+        }
+
+        if (codepoints < MAX_PREVIEW_CODEPOINTS) {
+            // Keep the preview printable; line breaks become spaces on the diagnostic screen.
+            if (codepoint == '\r' || codepoint == '\n' || codepoint == '\t')
+                codepoint = ' ';
+            if (codepoint >= 0x20u)
+                append_utf8(out, out_capacity, &used, codepoint);
+        }
+        ++codepoints;
+    }
+
+    if (nul_terminated && !terminated)
+        return false;
+
+    *units_read = consumed;
+    return true;
+}
+
+static bool parse_mlb(StrongholdAssetProbe *result)
+{
+    FILE *file = fopen("game:/data/stronghold.mlb", "rb");
+    if (file == NULL)
+        return false;
+
+    uint64_t length = 0;
+    uint16_t entries = 0;
+    bool valid = file_size(file, &length) &&
+                 length >= 2u &&
+                 read_u16_le(file, &entries) &&
+                 entries <= MAX_MLB_ENTRIES &&
+                 (uint64_t)entries <= length / 18u;
+
+    if (valid)
+        result->mlb_entries = entries;
+
+    for (uint32_t i = 0; valid && i < entries; ++i) {
+        // Sourcehold's MLB record: three DWORDs, one WORD, then a DWORD length.
+        if (fseek(file, 14, SEEK_CUR) != 0) {
+            valid = false;
+            break;
+        }
+
+        uint32_t length_units = 0;
+        if (!read_u32_le(file, &length_units) || length_units > UINT16_MAX) {
+            valid = false;
+            break;
+        }
+
+        char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
+        uint32_t units_read = 0;
+        if (!read_utf16(file, length_units, false, length, sample, sizeof(sample), &units_read)) {
+            valid = false;
+            break;
+        }
+
+        if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
+            (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
+    }
+
+    (void)fclose(file);
+    return valid;
+}
+
+static bool parse_tex(StrongholdAssetProbe *result)
+{
+    FILE *file = fopen("game:/data/sh.tex", "rb");
+    if (file == NULL)
+        return false;
+
+    uint64_t length = 0;
+    uint32_t offsets[TEX_OFFSET_COUNT];
+    bool valid = file_size(file, &length) && length >= TEX_HEADER_BYTES;
+
+    for (uint32_t i = 0; valid && i < TEX_OFFSET_COUNT; ++i)
+        valid = read_u32_le(file, &offsets[i]);
+
+    for (uint32_t section = 0; valid && section < TEX_SECTION_COUNT; ++section) {
+        if (offsets[section + 1] < offsets[section]) {
+            valid = false;
+            break;
+        }
+
+        const uint64_t start = TEX_HEADER_BYTES + (uint64_t)offsets[section] * 2u;
+        const uint64_t raw_end = TEX_HEADER_BYTES + (uint64_t)offsets[section + 1] * 2u;
+        if (start > length || raw_end > length || raw_end < start) {
+            valid = false;
+            break;
+        }
+
+        const uint64_t section_end = raw_end >= 9u ? raw_end - 9u : 0u;
+        uint64_t cursor = start;
+
+        while (cursor < section_end) {
+            if (!seek_to(file, cursor)) {
+                valid = false;
+                break;
+            }
+
+            char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
+            uint32_t units_read = 0;
+            if (!read_utf16(file, 0, true, raw_end, sample, sizeof(sample), &units_read)) {
+                valid = false;
+                break;
+            }
+
+            ++result->tex_strings;
+            if (result->tex_preview[0] == '\0' && sample[0] != '\0')
+                (void)snprintf(result->tex_preview, sizeof(result->tex_preview), "%s", sample);
+
+            const uint64_t next = cursor + (uint64_t)units_read * 2u + 4u;
+            if (next <= cursor || next > length) {
+                valid = false;
+                break;
+            }
+            cursor = next;
+        }
+    }
+
+    if (valid)
+        result->tex_sections = TEX_SECTION_COUNT;
+
+    (void)fclose(file);
+    return valid;
+}
+
+StrongholdAssetProbe stronghold_asset_probe(void)
+{
+    static const char *const required_dirs[] = {
+        "gm", "gfx", "gfx8", "fx", "maps", "help"
+    };
+    StrongholdAssetProbe result = { 0 };
+    char path[96];
+
+    result.data_dir_found = directory_exists("game:/data");
+    if (result.data_dir_found) {
+        result.mlb_found = directory_exists("game:/data") &&
+                           (fopen("game:/data/stronghold.mlb", "rb") != NULL);
+        // Re-open is done by the parser; close the existence-test handle here.
+        if (result.mlb_found) {
+            FILE *file = fopen("game:/data/stronghold.mlb", "rb");
+            if (file != NULL)
+                (void)fclose(file);
+        }
+
+        result.tex_found = directory_exists("game:/data") &&
+                           (fopen("game:/data/sh.tex", "rb") != NULL);
+        if (result.tex_found) {
+            FILE *file = fopen("game:/data/sh.tex", "rb");
+            if (file != NULL)
+                (void)fclose(file);
+        }
+
+        for (size_t i = 0; i < sizeof(required_dirs) / sizeof(required_dirs[0]); ++i) {
+            const int written = snprintf(path, sizeof(path), "game:/data/%s", required_dirs[i]);
+            if (written > 0 && (size_t)written < sizeof(path) && directory_exists(path))
+                ++result.core_dirs_found;
+        }
+        result.binks_found = directory_exists("game:/data/binks");
+    }
+
+    if (result.mlb_found)
+        result.mlb_valid = parse_mlb(&result);
+    if (result.tex_found)
+        result.tex_valid = parse_tex(&result);
+
+    result.ready = result.data_dir_found &&
+                   result.mlb_valid &&
+                   result.tex_valid &&
+                   result.core_dirs_found == (uint32_t)(sizeof(required_dirs) / sizeof(required_dirs[0]));
+
+    return result;
+}
