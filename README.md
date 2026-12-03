@@ -41,10 +41,18 @@ Hdd1:\\Games\\Stronghold360\\
     binks\\
 ```
 
-Supply legally owned game data files yourself. Proprietary game assets are not included in this repository. GOD packaging is not required for this unsigned homebrew XEX deployment.
+Supply legally owned game data files yourself. Proprietary game assets are not included in the release archive. F-1 XEX2 is the current delivery format. GOD (F-2) is explicitly unavailable until M-GOD is verified against a real sample and mounted on-console.
 
 ## Audit status
 
 See [PORTING_STATUS_XBOX360.md](PORTING_STATUS_XBOX360.md) for CI run IDs, format audits, open gates and explicit hardware-test status. See [EXTERNAL_REFERENCE_AUDIT.md](EXTERNAL_REFERENCE_AUDIT.md) for upstream format references and licensing/provenance notes.
 
 A green host test, MAP audit or XEX2 build does not establish console runtime stability. A release is not considered complete until the real-console first-boot checks, fuzzing and eight-hour soak have passed.
+
+## Release downloads
+
+Official downloads are published only as assets on the repository's [GitHub Releases page](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases). CI artifacts are staging/evidence, not official download links. Do not use third-party mirrors.
+
+The F-1 release archive contains only the project XEX2 files and documentation. Copy the original Stronghold data files from your own legal installation; no original game assets or Aurora plugin are included. See [the release installation guide](tools/release/README_INSTALL.md), [first-boot acceptance checklist](FIRST_BOOT_ACCEPTANCE.md), and [M-GOD status](M-GOD_MILESTONE.md).
+
+A release asset must not be described as available until it exists on the GitHub Releases page. The current build is still a diagnostic/incremental port scaffold, not a complete playable game.
