@@ -265,8 +265,16 @@ jobs:
           set -euo pipefail
           cmake -S xbox360 -B build-xbox360 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
-            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_BUILD_K1=ON
           cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
+          test -s build-xbox360/StrongholdK1.xex
+          python3 tools/release/inspect_xex2.py \
+            build-xbox360/StrongholdK1.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360/xex-inspection/StrongholdK1.imports-sections.json \
+            | tee build/logs/k1-retail-check.log
+          echo "K1_XEX2_BUILD_PASS: standalone headless K1 XEX2 built and retail-import checked" | tee build/logs/k1-build.log
           cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
           echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
