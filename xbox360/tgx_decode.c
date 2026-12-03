@@ -48,11 +48,11 @@ static bool next_pixel(
         *cursor += 2;
     }
 
-    // Match Sourcehold's 5:5:5 conversion exactly; it scales by << 3.
+    // Match Sourcehold ARGB1555: RGB scales by << 3 and bit 15 is alpha.
     rgba[0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
     rgba[1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
     rgba[2] = (uint8_t)((pixel & 0x1Fu) << 3);
-    rgba[3] = 0xFFu;
+    rgba[3] = (pixel & 0x8000u) != 0u ? 0xFFu : 0u;
     return true;
 }
 

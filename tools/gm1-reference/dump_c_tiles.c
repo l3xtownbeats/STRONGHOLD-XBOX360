@@ -120,7 +120,7 @@ static int write_part(
             rgba[dst + 0] = (uint8_t)(((p >> 10) & 31u) << 3);
             rgba[dst + 1] = (uint8_t)(((p >> 5) & 31u) << 3);
             rgba[dst + 2] = (uint8_t)((p & 31u) << 3);
-            rgba[dst + 3] = 255u;
+            rgba[dst + 3] = (p & 0x8000u) != 0u ? 255u : 0u;
         }
     }
     if (cursor != GM1_TILE_BYTES) {
