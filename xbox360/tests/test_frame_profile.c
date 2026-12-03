@@ -1,0 +1,37 @@
+#include "frame_profile.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+
+int main(void)
+{
+    StrongholdFrameProfile profile;
+    StrongholdFrameReport report = {0};
+    stronghold_frame_profile_init(&profile, 100u);
+
+    for (uint32_t i = 1u; i <= 60u; ++i) {
+        const uint64_t now = 100u + (uint64_t)i * 16667u;
+        const bool ready = stronghold_frame_profile_record(&profile, now, &report);
+        if (i < 60u)
+            assert(!ready);
+        else
+            assert(ready);
+    }
+    assert(report.frames == 60u);
+    assert(report.fps_milli >= 59900u && report.fps_milli <= 60100u);
+    assert(report.freezes_gt_50ms == 0u);
+    assert(report.max_frame_us == 16667u);
+
+    stronghold_frame_profile_init(&profile, 0u);
+    assert(!stronghold_frame_profile_record(&profile, 50001u, &report));
+    assert(!stronghold_frame_profile_record(&profile, 1000001u, &report));
+    assert(profile.freezes_gt_50ms == 1u);
+    assert(stronghold_frame_profile_record(&profile, 1100002u, &report));
+    assert(report.freezes_gt_50ms == 1u);
+    assert(report.max_frame_us == 1000000u);
+
+    assert(!stronghold_frame_profile_record(&profile, 1u, &report));
+    puts("PASS: fixed-cost frame profiler reports FPS and >50ms freezes");
+    return 0;
+}
