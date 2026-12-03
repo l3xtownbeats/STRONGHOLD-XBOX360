@@ -156,6 +156,7 @@ jobs:
             ./build/test_map_tiles
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
             bash tools/tests/test_distribution_package.sh tools/release/package_distribution.sh
+            python3 tools/tests/test_milestone_runner.py
             echo "PASS: host test suite"
           } 2>&1 | tee build/logs/host-tests.log
 
@@ -479,6 +480,7 @@ jobs:
       all_gates_closed: ${{ steps.ledger.outputs.all_gates_closed }}
       closed_count: ${{ steps.ledger.outputs.closed_count }}
       milestones_passed: ${{ steps.milestones.outputs.milestones_passed }}
+      release_authorized: ${{ steps.ledger.outputs.release_authorized }}
     steps:
       - name: Checkout gate ledger and milestone runner
         uses: actions/checkout@v4
@@ -486,7 +488,9 @@ jobs:
           sparse-checkout: |
             gates.status
             scripts/release-lock-milestones.sh
-            xbox360/title-id.cmake
+            tools/release
+            tools/tests
+            xbox360
           sparse-checkout-cone-mode: false
       - name: Validate gates.status and successful evidence runs
         id: ledger
@@ -551,21 +555,32 @@ jobs:
             }
             const closed = required.filter(g => data.gates[g].status === 'closed').length;
             const allClosed = required.filter(g => g !== 'G10').every(g => data.gates[g].status === 'closed');
+            const releaseAuthorized = allClosed && data.release_lock?.final_release_allowed === true;
             core.setOutput('closed_count', String(closed));
             core.setOutput('all_gates_closed', allClosed ? 'true' : 'false');
-            core.info(`Gate ledger valid: ${closed}/${required.length} closed; G1-G9 complete=${allClosed}`);
+            core.setOutput('release_authorized', releaseAuthorized ? 'true' : 'false');
+            if (!releaseAuthorized) core.info('Final release authorization is false; v1.0 remains blocked.');
+            core.info(`Gate ledger valid: ${closed}/${required.length} closed; G1-G9 complete=${allClosed}; release_authorized=${releaseAuthorized}`);
       - name: Run full milestone contour before final release
         id: milestones
         if: steps.ledger.outputs.all_gates_closed == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          test -x scripts/release-lock-milestones.sh || {
+          test -f scripts/release-lock-milestones.sh || {
             echo "::error::G1-G9 marked closed, but full milestone runner is not installed; refusing v1.0."
             exit 1
           }
-          scripts/release-lock-milestones.sh
+          bash scripts/release-lock-milestones.sh
           echo "milestones_passed=true" >> "$GITHUB_OUTPUT"
+      - name: Upload final milestone runner report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold360-final-milestone-runner-${{ github.sha }}
+          path: build/milestone-runner-report.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   publish-pre-release:
     name: "PUBLISH pre-N — disabled by R14 final-download policy"
@@ -640,7 +655,7 @@ jobs:
     name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock]
-    if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' }}
+    if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
     permissions:
       contents: write
     steps:
