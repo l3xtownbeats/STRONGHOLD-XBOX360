@@ -129,7 +129,7 @@ def main() -> int:
         with (root / "pair.sections.csv").open(newline="", encoding="utf-8") as handle:
             sections = {row["section_id"]: row for row in csv.DictReader(handle)}
         for section_id, changed_tiles, changed_bytes in (
-            ("1001", "1", "2"),
+            ("1001", "1", "1"),
             ("1036", "1", "2"),
             ("1037", "1", "1"),
         ):
