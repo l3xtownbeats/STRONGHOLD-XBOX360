@@ -6,6 +6,32 @@
 #include <stdint.h>
 
 typedef struct {
+    uint32_t data_type;
+    uint32_t entry_count;
+    uint32_t entry_offset;
+    uint32_t entry_size;
+    uint16_t width;
+    uint16_t height;
+    uint16_t offset_x;
+    uint16_t offset_y;
+    uint8_t part;
+    uint8_t parts;
+    uint16_t tile_offset_y;
+    uint8_t direction;
+    uint8_t horizontal_offset;
+    uint8_t part_width;
+    uint8_t color;
+} StrongholdGm1EntryInfo;
+
+// Returns validated per-entry table/header metadata without interpreting the
+// TYPE_TILE payload tail. All offsets are relative to the GM1 data block.
+bool stronghold_gm1_get_entry_info(
+    const uint8_t *file_data,
+    size_t file_size,
+    uint32_t image_index,
+    StrongholdGm1EntryInfo *info);
+
+typedef struct {
     uint32_t width;
     uint32_t height;
     size_t rgba_bytes;
