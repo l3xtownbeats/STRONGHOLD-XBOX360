@@ -325,7 +325,7 @@ static void test_container_walk(void)
     write_u32_le(file + u4_prefix, 4u);
     memset(file + u4_prefix + 4u, 0x5Au, 4u);
     write_u32_le(file + u4_prefix + 8u, 0u);
-    const size_t compact_end = direct_end - 8u;
+    const size_t compact_end = direct_end + 8u;
     assert(stronghold_map_container_parse(file, compact_end, &container));
     assert(container.directory_offset == compact_directory);
     assert(container.u_block_sizes[3] == 4u);
