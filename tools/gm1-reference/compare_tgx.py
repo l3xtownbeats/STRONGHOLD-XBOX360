@@ -63,7 +63,7 @@ for index in range(pixels):
         diff_pixels.extend(expected[:3])
 
 if mismatch_count:
-    ppm = f"P6\\n{width} {height}\\n255\\n".encode("ascii") + bytes(diff_pixels)
+    ppm = f"P6\n{width} {height}\n255\n".encode("ascii") + bytes(diff_pixels)
     (oracle_dir / "c-vs-oracle-diff.ppm").write_bytes(ppm)
 
 report = {
