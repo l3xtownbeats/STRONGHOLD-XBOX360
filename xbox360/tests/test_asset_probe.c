@@ -269,6 +269,51 @@ static uint32_t fixture_crc32(const uint8_t *data, size_t size)
     return ~crc;
 }
 
+
+static bool test_gm1_tile_decoder(void)
+{
+    uint8_t fixture[GM1_TEST_DATA_OFFSET + 512];
+    init_gm1_fixture(fixture, 3, 512);
+
+    for (size_t i = 0; i < 256; ++i)
+        set_u16_le(fixture + GM1_TEST_DATA_OFFSET + i * 2u, 0x7C00);
+
+    StrongholdGm1Tileset tileset = { 0 };
+    if (!stronghold_gm1_decode_tiles(fixture, sizeof(fixture), &tileset))
+        return false;
+
+    const size_t row0 = 0;
+    const size_t row7 = 7u * STRONGHOLD_GM1_TILE_WIDTH * 4u;
+    const size_t row15 = 15u * STRONGHOLD_GM1_TILE_WIDTH * 4u;
+    const bool decoded_ok =
+        tileset.tile_count == 1 &&
+        tileset.rgba_bytes == STRONGHOLD_GM1_TILE_RGBA_BYTES &&
+        // Diamond row 0 occupies x=14..15; the row midpoint spans all 30 pixels.
+        tileset.rgba[row0 + 13u * 4u + 3u] == 0 &&
+        tileset.rgba[row0 + 14u * 4u + 0u] == 248 &&
+        tileset.rgba[row0 + 14u * 4u + 3u] == 255 &&
+        tileset.rgba[row7 + 0u * 4u + 0u] == 248 &&
+        tileset.rgba[row7 + 29u * 4u + 0u] == 248 &&
+        // The last row returns to the narrow two-pixel tip.
+        tileset.rgba[row15 + 13u * 4u + 3u] == 0 &&
+        tileset.rgba[row15 + 14u * 4u + 0u] == 248;
+    stronghold_gm1_tileset_free(&tileset);
+    if (!decoded_ok)
+        return false;
+
+    // Truncated packed tile payloads and offsets outside the entry-data block fail closed.
+    init_gm1_fixture(fixture, 3, 511);
+    if (stronghold_gm1_decode_tiles(fixture, sizeof(fixture), &tileset))
+        return false;
+
+    init_gm1_fixture(fixture, 3, 512);
+    set_u32_le(fixture + 88 + GM1_TEST_PALETTE_BYTES, 0xFFFFFFFFu);
+    if (stronghold_gm1_decode_tiles(fixture, sizeof(fixture), &tileset))
+        return false;
+
+    return true;
+}
+
 static bool test_map_preview_decoder(void)
 {
     enum {
@@ -418,11 +463,16 @@ int main(void)
         return 1;
     }
 
+    if (!test_gm1_tile_decoder()) {
+        fputs("FAIL: GM1 packed isometric tile diamond decoding or bounds validation\n", stderr);
+        return 1;
+    }
+
     if (!test_map_preview_decoder()) {
         fputs("FAIL: MAP PKWARE-DCL decompression, palette preview, CRC, or bounds validation\n", stderr);
         return 1;
     }
 
-    puts("PASS: MLB/TEX, TGX RLE, GM1 image types, and MAP PKWARE-DCL preview decoding");
+    puts("PASS: MLB/TEX, TGX RLE, GM1 sprites and diamond tiles, and MAP PKWARE-DCL preview decoding");
     return 0;
 }
