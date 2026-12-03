@@ -1,22 +1,80 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.23",
+  "updated_by": "REV.27",
   "gates": {
-    "G1": { "status": "closed", "run_id": 47077452215, "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215", "note": "Historical successful inspection run; G1 closure baseline recorded in project history." },
-    "G2": { "status": "pending", "run_id": null, "run_url": null },
-    "G3": { "status": "closed", "run_id": 47121778578, "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47121778578", "note": "512/512 single-part groups pixel-identical; 258240 pixels compared; zero mismatch records; GM1 SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; oracle 8402c8ddd232739052ef1de059a031a7b59fdc90." },
-    "G4": { "status": "pending", "run_id": null, "run_url": null },
-    "G5": { "status": "pending", "run_id": null, "run_url": null },
-    "G5b": { "status": "pending", "run_id": null, "run_url": null },
-    "G6": { "status": "pending", "run_id": null, "run_url": null },
-    "G7": { "status": "pending", "run_id": null, "run_url": null },
-    "G8": { "status": "pending", "run_id": null, "run_url": null },
-    "G9": { "status": "pending", "run_id": null, "run_url": null },
-    "G10": { "status": "pending", "run_id": null, "run_url": null }
+    "G1": {
+      "status": "closed",
+      "run_id": 47077452215,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215",
+      "note": "Historical successful inspection run; G1 closure baseline recorded in project history."
+    },
+    "G2": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G3": {
+      "status": "closed",
+      "run_id": 47121778578,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47121778578",
+      "note": "512/512 single-part groups pixel-identical; 258240 pixels compared; zero mismatch records; GM1 SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; oracle 8402c8ddd232739052ef1de059a031a7b59fdc90."
+    },
+    "G4": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G5": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G5b": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G6": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G7": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G8": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G9": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    },
+    "G10": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null
+    }
   },
   "release_lock": {
     "final_release_allowed": false,
     "milestone_runner": "NOT_IMPLEMENTED",
-    "note": "G1-G9 must be closed with successful evidence runs; full milestone runner must pass before v1.0."
+    "note": "G1-G9 plus full milestone contour required for v1.0; M-GOD is an optional additional delivery-format milestone. When M-GOD is pending/open, release format is F-1 XEX2 only."
+  },
+  "milestones": {
+    "M-GOD": {
+      "status": "pending",
+      "run_id": null,
+      "run_url": null,
+      "sample_sha256": null,
+      "package_sha256": null,
+      "xex_cmp": null,
+      "mount_evidence": null,
+      "note": "F-2 GOD is not part of the current release. Closure requires real sample comparison, a built/mounted package, extracted inner-XEX cmp=0, and console evidence. Until then only F-1 XEX2 is supported."
+    }
   }
 }
