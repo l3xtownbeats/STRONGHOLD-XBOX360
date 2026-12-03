@@ -254,7 +254,6 @@ static int print_terrain_relationship_stats(
         free(index_by_position);
         free(class_seen);
         free(class_seen_be);
-        free(class_seen_be);
         return 1;
     }
     for (uint32_t value = 0; value < CLASS_COUNT; ++value) {
@@ -274,6 +273,7 @@ static int print_terrain_relationship_stats(
             !stronghold_map_tile_position(tile, &position)) {
             free(index_by_position);
             free(class_seen);
+            free(class_seen_be);
             return 1;
         }
 
@@ -407,6 +407,7 @@ static int print_terrain_relationship_stats(
                     layer1037, neighbor, &neighbor_class)) {
                 free(index_by_position);
                 free(class_seen);
+                free(class_seen_be);
                 return 1;
             }
             ++adjacency_total;
@@ -482,12 +483,6 @@ static int print_terrain_relationship_stats(
             for (uint32_t bit = 0; bit < 8u; ++bit)
                 if ((value & (1u << bit)) != 0u)
                     composed |= 1u << bit;
-            if (composed != value) {
-                free(index_by_position);
-                free(class_seen);
-                free(class_seen_be);
-                return 1;
-            }
             printf(" %u=0x%02x", (unsigned)value, (unsigned)composed);
         }
     }
