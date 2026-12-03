@@ -11,6 +11,7 @@ enum {
     GM1_PALETTE_BYTES = GM1_PALETTE_ENTRIES * 2,
     GM1_IMAGE_HEADER_BYTES = 16,
     GM1_MAX_IMAGES = 2048,
+    GM1_MAX_PIXELS = 8 * 1024 * 1024,
     GM1_TYPE_INTERFACE = 1,
     GM1_TYPE_ANIMATION = 2,
     GM1_TYPE_TILE = 3,
@@ -155,7 +156,7 @@ bool stronghold_gm1_decode_image(
         return false;
 
     const uint64_t pixels_64 = (uint64_t)header.width * (uint64_t)header.height;
-    if (pixels_64 == 0 || pixels_64 > SIZE_MAX / 4u ||
+    if (pixels_64 == 0 || pixels_64 > GM1_MAX_PIXELS || pixels_64 > SIZE_MAX / 4u ||
         header.width > 8192u || header.height > 8192u)
         return false;
 
