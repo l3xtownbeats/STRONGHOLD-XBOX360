@@ -76,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           # Avoid the default 'all' target, which also builds the SDK's full probe suite.
-          make -C "$HOME/xsdk" -j"$(nproc)" build/libxsdk.a
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a
           test -s "$HOME/xsdk/build/libxsdk.a"
 
       - name: Build Stronghold native XEX2
