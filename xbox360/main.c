@@ -15,6 +15,7 @@
 #include "asset_probe.h"
 #include "gm1_decode.h"
 #include "map_decode.h"
+#include "map_directory.h"
 #include "tgx_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -39,6 +40,7 @@ enum {
     MAX_TGX_FILE_BYTES = 32 * 1024 * 1024,
     MAX_GM1_FILE_BYTES = 64 * 1024 * 1024,
     MAX_MAP_FILE_BYTES = 16 * 1024 * 1024,
+    MAX_MAP_SECTION_BYTES = 8 * 1024 * 1024,
     MAX_TGX_PIXELS = 8 * 1024 * 1024
 };
 
@@ -362,10 +364,69 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     if (file_data == NULL)
         return false;
 
+    /*
+     * Keep the preview path usable even when a legacy map variant does not
+     * match the current gameplay-directory profile. When the complete
+     * container validates, also inflate the terrain-height section so the
+     * next renderer stage can consume real tile data.
+     */
+    StrongholdMapContainer container = { 0 };
+    if (stronghold_map_container_parse(file_data, file_size, &container)) {
+        const StrongholdMapSectionInfo *height_section = NULL;
+        xsdk_log_write(
+            "map: container directory valid (%u sections, %u slots, offset %u)",
+            (unsigned)container.directory.section_count,
+            (unsigned)container.directory.slot_count,
+            (unsigned)container.directory_offset);
+
+        for (uint32_t i = 0; i < container.directory.section_count; ++i) {
+            const StrongholdMapSectionInfo *section = &container.directory.sections[i];
+            if (section->id == 1005u)
+                height_section = section;
+        }
+
+        if (height_section == NULL) {
+            xsdk_log_write("map: terrain-height section 1005 absent");
+        } else if (height_section->uncompressed_size > MAX_MAP_SECTION_BYTES) {
+            xsdk_log_write(
+                "map: section 1005 rejected (uncompressed size %u exceeds cap)",
+                (unsigned)height_section->uncompressed_size);
+        } else {
+            uint8_t *height_data =
+                (uint8_t *)malloc((size_t)height_section->uncompressed_size);
+            if (height_data == NULL) {
+                xsdk_log_write("map: section 1005 allocation failed");
+            } else {
+                size_t height_size = 0;
+                bool crc_matches = false;
+                const bool section_ok = stronghold_map_directory_decode_section(
+                    file_data,
+                    file_size,
+                    container.directory_offset,
+                    &container.directory,
+                    1005u,
+                    height_data,
+                    (size_t)height_section->uncompressed_size,
+                    &height_size,
+                    &crc_matches);
+                xsdk_log_write(
+                    "map: section 1005 %s (%u bytes, compression %u, CRC %s)",
+                    section_ok ? "decoded" : "rejected",
+                    (unsigned)height_size,
+                    (unsigned)height_section->compression,
+                    height_section->compression == 0u ? "not present" :
+                        (crc_matches ? "valid" : "invalid"));
+                free(height_data);
+            }
+        }
+    } else {
+        xsdk_log_write("map: gameplay directory not validated; preview-only fallback");
+    }
+
     StrongholdMapPreview preview = { 0 };
     const bool decoded_ok = stronghold_map_decode_preview(file_data, file_size, &preview);
-    free(file_data);
     if (!decoded_ok) {
+        free(file_data);
         xsdk_log_write("map: unable to decode preview in %s", path);
         return false;
     }
@@ -382,6 +443,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     const bool uploaded = upload_rgba_image(
         path, "map", preview.width, preview.height, preview.rgba, preview.rgba_bytes, image);
     stronghold_map_preview_free(&preview);
+    free(file_data);
     return uploaded;
 }
 
