@@ -239,3 +239,6 @@ Committed controller improvements in `xbox360/main.c`:
 - Removed the controller-driven background colour diagnostic so stick movement no longer flashes/tints the rendered view.
 
 Current bindings are documented in `xbox360/README.md`. This is the input layer for the renderer/asset test milestone; it does not claim that full RTS selection, cursor, building, or combat controls are implemented. CI and physical-console validation are still required.
+
+- D-pad: digital camera nudges; diagonal presses are normalized so diagonal travel is not faster than cardinal travel.
+- Camera bounds are clamped to zero when the source image is smaller than the display, avoiding negative camera coordinates.
