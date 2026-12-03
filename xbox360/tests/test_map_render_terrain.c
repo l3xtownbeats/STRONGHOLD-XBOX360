@@ -1,5 +1,6 @@
 #include "map_render.h"
 #include "terrain_mesh.h"
+#include "terrain_xenos.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -91,6 +92,26 @@ int main(void)
     assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].u == 65535u);
     assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].v == 65535u);
     assert(vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].z == 12);
+
+    StrongholdXenosTerrainVertex *gpu_vertices =
+        (StrongholdXenosTerrainVertex *)calloc(
+            STRONGHOLD_TERRAIN_VERTEX_COUNT, sizeof(*gpu_vertices));
+    assert(gpu_vertices != NULL);
+    assert(stronghold_terrain_pack_xenos_vertices(
+        vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT,
+        gpu_vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT));
+    assert(gpu_vertices[0].x == (float)vertices[0].x);
+    assert(gpu_vertices[0].y == (float)vertices[0].y);
+    assert(gpu_vertices[0].z == (float)vertices[0].z);
+    assert(gpu_vertices[0].u == 0.0f && gpu_vertices[0].v == 0.0f);
+    assert(gpu_vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].u == 1.0f);
+    assert(gpu_vertices[STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u].v == 1.0f);
+    assert(!stronghold_terrain_pack_xenos_vertices(
+        vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u,
+        gpu_vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT));
+    assert(!stronghold_terrain_pack_xenos_vertices(
+        vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT,
+        gpu_vertices, STRONGHOLD_TERRAIN_VERTEX_COUNT - 1u));
     for (uint32_t vertex_y = 0u; vertex_y <= 400u; ++vertex_y) {
         for (uint32_t vertex_x = 0u; vertex_x <= 400u; ++vertex_x) {
             const size_t index = (size_t)vertex_y * 401u + vertex_x;
@@ -149,6 +170,7 @@ int main(void)
     assert(index_count == 0u);
 
     free(indices);
+    free(gpu_vertices);
     free(vertices);
     free(heights);
     free(commands);
