@@ -1,23 +1,87 @@
-// Xbox 360 bring-up probe for the Stronghold port.
-// This is deliberately not the game yet: it verifies native XEX packaging,
-// Xenos frame presentation, and XAM controller input before engine work begins.
+// Native Xbox 360 Stronghold asset probe and first TGX/GM1 renderer.
+// This is an incremental port milestone: it reads the original data files and
+// displays a decoded Stronghold image through Xenos. Campaign/game logic is not
+// yet integrated.
 
+#include <ctype.h>
+#include <dirent.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
+#include "StrongholdXbox360_shaders.h"
+#include "asset_probe.h"
+#include "gm1_decode.h"
+#include "map_decode.h"
+#include "tgx_decode.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include "xsdk/present.h"
+#include "xsdk/shader.h"
 #include "xsdk/splash.h"
+#include "xsdk/text.h"
+#include "xsdk/texture.h"
 
 enum {
     SPLASH_MS = 600,
     BUFFERS = 2,
     SWAP_INTERVAL = 1,
     BEGIN_TIMEOUT_MS = 5000,
-    CLEAR_ARGB = 0xFF182030
+    FENCE_TIMEOUT_MS = 1000,
+    CLEAR_ARGB = 0xFF101820,
+    TEXT_ARGB = 0xFFFFFFFF,
+    QUAD_VERTICES = 6,
+    QUAD_FLOATS = 4,
+    QUAD_VERTEX_BYTES = QUAD_VERTICES * QUAD_FLOATS * 4,
+    MAX_TGX_FILE_BYTES = 32 * 1024 * 1024,
+    MAX_GM1_FILE_BYTES = 64 * 1024 * 1024,
+    MAX_MAP_FILE_BYTES = 16 * 1024 * 1024,
+    MAX_TGX_PIXELS = 8 * 1024 * 1024
 };
+
+typedef struct {
+    XsdkTexture texture;
+    XsdkSamplerState sampler;
+    uint32_t width;
+    uint32_t height;
+    char path[256];
+    bool loaded;
+} StrongholdImage;
+
+typedef struct {
+    XsdkShader vertex;
+    XsdkShader pixel;
+    volatile uint32_t *vertices;
+    bool ready;
+} TgxRenderer;
+
+static const XsdkVertexElement vertex_layout[] = {
+    { .usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 0 },
+    { .usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 8 }
+};
+
+static const char *const startup_images[] = {
+    "game:/data/gfx/logo1.tgx",
+    "game:/data/gfx/startup screen.tgx",
+    "game:/data/gfx/frontend_main.tgx"
+};
+
+static const char *const startup_gm1_images[] = {
+    "game:/data/gm/icons_front_end.gm1",
+    "game:/data/gm/interface_buttons.gm1",
+    "game:/data/gm/icons_front_end_combat.gm1"
+};
+
+static uint32_t read_u32_le(const uint8_t *bytes)
+{
+    return (uint32_t)bytes[0] |
+           ((uint32_t)bytes[1] << 8) |
+           ((uint32_t)bytes[2] << 16) |
+           ((uint32_t)bytes[3] << 24);
+}
 
 static uint32_t channel_from_stick(int16_t value)
 {
@@ -37,9 +101,572 @@ static uint32_t controller_colour(const INPUT_GAMEPAD *pad)
            (blue * dim / 255u);
 }
 
+static const char *asset_status(bool found, bool valid)
+{
+    if (!found)
+        return "MISSING";
+    return valid ? "VALID" : "INVALID";
+}
+
+static void build_overlay(
+    char *buffer,
+    size_t buffer_size,
+    const StrongholdAssetProbe *assets,
+    const StrongholdImage *image)
+{
+    (void)snprintf(
+        buffer,
+        buffer_size,
+        "STRONGHOLD / XBOX 360\n"
+        "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
+        "DATA: %s  FOLDERS: %u/6\n"
+        "MLB: %s (%u entries)\n"
+        "TEX: %s (%u strings)\n"
+        "IMAGE: %s (%ux%u)\n"
+        "РУССКИЙ ТЕКСТ: ЖЯ\n"
+        "Y: TERRAIN  X: MAP PREVIEW\n"
+        "L STICK: PAN  RT: FAST PAN  BACK: AURORA",
+        assets->ready ? "READY" : "CHECK DATA",
+        (unsigned)assets->core_dirs_found,
+        asset_status(assets->mlb_found, assets->mlb_valid),
+        (unsigned)assets->mlb_entries,
+        asset_status(assets->tex_found, assets->tex_valid),
+        (unsigned)assets->tex_strings,
+        image->loaded ? "RENDERED" : "NOT FOUND",
+        (unsigned)image->width,
+        (unsigned)image->height);
+}
+
+static bool upload_rgba_image(
+    const char *path,
+    const char *format_name,
+    uint32_t width,
+    uint32_t height,
+    uint8_t *rgba,
+    size_t rgba_bytes,
+    StrongholdImage *image)
+{
+    if (width == 0 || height == 0 ||
+        width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
+        (size_t)width > SIZE_MAX / (size_t)height)
+        return false;
+
+    const size_t pixels = (size_t)width * (size_t)height;
+    if (pixels > SIZE_MAX / 4u || rgba_bytes != pixels * 4u)
+        return false;
+
+    // Composite alpha over the same opaque colour used to clear the Xenos
+    // target. This keeps transparent TGX/GM1 pixels visually consistent
+    // without requiring a blend-state transition in the first renderer pass.
+    const uint32_t background_red = (CLEAR_ARGB >> 16) & 0xFFu;
+    const uint32_t background_green = (CLEAR_ARGB >> 8) & 0xFFu;
+    const uint32_t background_blue = CLEAR_ARGB & 0xFFu;
+    for (size_t i = 0; i < rgba_bytes; i += 4) {
+        const uint32_t alpha = rgba[i + 3];
+        const uint32_t inverse_alpha = 255u - alpha;
+        rgba[i + 0] = (uint8_t)(((uint32_t)rgba[i + 0] * alpha +
+                                 background_red * inverse_alpha + 127u) / 255u);
+        rgba[i + 1] = (uint8_t)(((uint32_t)rgba[i + 1] * alpha +
+                                 background_green * inverse_alpha + 127u) / 255u);
+        rgba[i + 2] = (uint8_t)(((uint32_t)rgba[i + 2] * alpha +
+                                 background_blue * inverse_alpha + 127u) / 255u);
+        rgba[i + 3] = 0xFFu;
+    }
+
+    const NTSTATUS status = xsdk_texture_create(
+        &image->texture, XSDK_FORMAT_R8G8B8A8, width, height, 1, true);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("%s: xsdk_texture_create(%ux%u) failed: 0x%08X",
+                       format_name, (unsigned)width, (unsigned)height, (unsigned)status);
+        return false;
+    }
+
+    xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
+    xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
+
+    const XsdkSampler sampler = {
+        .mag_filter = XSDK_FILTER_LINEAR,
+        .min_filter = XSDK_FILTER_LINEAR,
+        .mip_filter = XSDK_FILTER_POINT,
+        .address_u = XSDK_ADDRESS_CLAMP,
+        .address_v = XSDK_ADDRESS_CLAMP
+    };
+    xsdk_texture_sampler_state(&image->sampler, &sampler);
+
+    image->width = width;
+    image->height = height;
+    (void)snprintf(image->path, sizeof(image->path), "%s", path);
+    image->loaded = true;
+
+    xsdk_log_write("%s: decoded and uploaded %s (%ux%u, %u bytes RGBA)",
+                   format_name, path, (unsigned)width, (unsigned)height, (unsigned)rgba_bytes);
+    return true;
+}
+
+static uint8_t *read_asset_file(const char *path, size_t max_bytes, size_t *size_out)
+{
+    *size_out = 0;
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return NULL;
+
+    bool ok = fseek(file, 0, SEEK_END) == 0;
+    const long end = ok ? ftell(file) : -1;
+    if (end <= 0 || (uint64_t)end > (uint64_t)max_bytes ||
+        fseek(file, 0, SEEK_SET) != 0)
+        ok = false;
+
+    uint8_t *bytes = NULL;
+    if (ok) {
+        bytes = (uint8_t *)malloc((size_t)end);
+        if (bytes == NULL)
+            ok = false;
+    }
+    if (ok && fread(bytes, 1, (size_t)end, file) != (size_t)end)
+        ok = false;
+
+    (void)fclose(file);
+    if (!ok) {
+        free(bytes);
+        return NULL;
+    }
+    *size_out = (size_t)end;
+    return bytes;
+}
+
+static bool load_tgx_file(const char *path, StrongholdImage *image)
+{
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return false;
+
+    bool ok = fseek(file, 0, SEEK_END) == 0;
+    const long end = ok ? ftell(file) : -1;
+    if (end < 8 || end > MAX_TGX_FILE_BYTES || fseek(file, 0, SEEK_SET) != 0)
+        ok = false;
+
+    uint8_t *file_data = NULL;
+    uint8_t *rgba = NULL;
+    size_t rgba_bytes = 0;
+    uint32_t width = 0;
+    uint32_t height = 0;
+
+    if (ok) {
+        file_data = (uint8_t *)malloc((size_t)end);
+        if (file_data == NULL)
+            ok = false;
+    }
+
+    if (ok && fread(file_data, 1, (size_t)end, file) != (size_t)end)
+        ok = false;
+
+    (void)fclose(file);
+
+    if (ok) {
+        width = read_u32_le(file_data);
+        height = read_u32_le(file_data + 4);
+        if (width == 0 || height == 0 ||
+            width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
+            (size_t)width > SIZE_MAX / (size_t)height) {
+            ok = false;
+        } else {
+            const size_t pixels = (size_t)width * (size_t)height;
+            if (pixels > MAX_TGX_PIXELS || pixels > SIZE_MAX / 4u)
+                ok = false;
+            else
+                rgba_bytes = pixels * 4u;
+        }
+    }
+
+    if (ok) {
+        rgba = (uint8_t *)malloc(rgba_bytes);
+        if (rgba == NULL)
+            ok = false;
+    }
+
+    if (ok && !stronghold_tgx_decode_file(
+            file_data, (size_t)end, NULL, 0, &width, &height, rgba, rgba_bytes))
+        ok = false;
+
+    free(file_data);
+
+    if (!ok) {
+        free(rgba);
+        xsdk_log_write("tgx: rejected %s (invalid header, dimensions, or RLE stream)", path);
+        return false;
+    }
+
+    const bool uploaded = upload_rgba_image(
+        path, "tgx", width, height, rgba, rgba_bytes, image);
+    free(rgba);
+    return uploaded;
+}
+
+static bool load_gm1_file(const char *path, StrongholdImage *image)
+{
+    size_t file_size = 0;
+    uint8_t *file_data = read_asset_file(path, MAX_GM1_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdGm1Image decoded = { 0 };
+    const bool decoded_ok = stronghold_gm1_decode_image(file_data, file_size, 0, &decoded);
+    free(file_data);
+    if (!decoded_ok) {
+        xsdk_log_write("gm1: unable to decode first image in %s", path);
+        return false;
+    }
+
+    const bool uploaded = upload_rgba_image(
+        path, "gm1", decoded.width, decoded.height, decoded.rgba, decoded.rgba_bytes, image);
+    stronghold_gm1_image_free(&decoded);
+    return uploaded;
+}
+
+static bool load_first_map_preview(StrongholdImage *image);
+
+static void load_startup_image(StrongholdImage *image)
+{
+    for (size_t i = 0; i < sizeof(startup_images) / sizeof(startup_images[0]); ++i) {
+        if (load_tgx_file(startup_images[i], image))
+            return;
+    }
+
+    for (size_t i = 0; i < sizeof(startup_gm1_images) / sizeof(startup_gm1_images[0]); ++i) {
+        if (load_gm1_file(startup_gm1_images[i], image))
+            return;
+    }
+
+    xsdk_log_write("assets: no TGX or GM1 startup artwork found");
+}
+
+
+static bool is_map_filename(const char *name)
+{
+    const size_t length = strlen(name);
+    if (length < 4)
+        return false;
+    return name[length - 4] == '.' &&
+           tolower((unsigned char)name[length - 3]) == 'm' &&
+           tolower((unsigned char)name[length - 2]) == 'a' &&
+           tolower((unsigned char)name[length - 1]) == 'p';
+}
+
+static bool load_map_preview(const char *path, StrongholdImage *image)
+{
+    size_t file_size = 0;
+    uint8_t *file_data = read_asset_file(path, MAX_MAP_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdMapPreview preview = { 0 };
+    const bool decoded_ok = stronghold_map_decode_preview(file_data, file_size, &preview);
+    free(file_data);
+    if (!decoded_ok) {
+        xsdk_log_write("map: unable to decode preview in %s", path);
+        return false;
+    }
+
+    xsdk_log_write(
+        "map: preview %s is %ux%u; CRC %s (expected %08X, got %08X)",
+        path,
+        (unsigned)preview.width,
+        (unsigned)preview.height,
+        preview.crc_matches ? "valid" : "mismatch",
+        (unsigned)preview.expected_crc32,
+        (unsigned)preview.actual_crc32);
+
+    const bool uploaded = upload_rgba_image(
+        path, "map", preview.width, preview.height, preview.rgba, preview.rgba_bytes, image);
+    stronghold_map_preview_free(&preview);
+    return uploaded;
+}
+
+static bool load_first_map_preview(StrongholdImage *image)
+{
+    DIR *directory = opendir("game:/data/maps");
+    if (directory == NULL)
+        return false;
+
+    bool loaded = false;
+    struct dirent *entry = NULL;
+    while (!loaded && (entry = readdir(directory)) != NULL) {
+        if (!is_map_filename(entry->d_name))
+            continue;
+
+        char path[256];
+        const int length = snprintf(path, sizeof(path), "game:/data/maps/%s", entry->d_name);
+        if (length <= 0 || (size_t)length >= sizeof(path))
+            continue;
+
+        loaded = load_map_preview(path, image);
+    }
+
+    (void)closedir(directory);
+    return loaded;
+}
+
+
+enum {
+    TILE_DEMO_CANVAS_WIDTH = 2560,
+    TILE_DEMO_CANVAS_HEIGHT = 1024,
+    TILE_DEMO_COLUMNS = 40,
+    TILE_DEMO_ROWS = 40,
+    TILE_DEMO_SCALE = 2
+};
+
+static bool load_tile_demo_canvas(StrongholdImage *image)
+{
+    size_t file_size = 0;
+    uint8_t *file_data = read_asset_file(
+        "game:/data/gm/tile_land8.gm1", MAX_GM1_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdGm1Tileset tileset = { 0 };
+    const bool decoded = stronghold_gm1_decode_tiles(file_data, file_size, &tileset);
+    free(file_data);
+    if (!decoded || tileset.tile_count == 0) {
+        stronghold_gm1_tileset_free(&tileset);
+        xsdk_log_write("tile demo: unable to decode gm/tile_land8.gm1");
+        return false;
+    }
+
+    const size_t canvas_pixels =
+        (size_t)TILE_DEMO_CANVAS_WIDTH * TILE_DEMO_CANVAS_HEIGHT;
+    if (canvas_pixels > SIZE_MAX / 4u) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    const size_t canvas_bytes = canvas_pixels * 4u;
+    uint8_t *canvas = (uint8_t *)malloc(canvas_bytes);
+    if (canvas == NULL) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    for (size_t i = 0; i < canvas_pixels; ++i) {
+        canvas[i * 4u + 0] = (uint8_t)((CLEAR_ARGB >> 16) & 0xFFu);
+        canvas[i * 4u + 1] = (uint8_t)((CLEAR_ARGB >> 8) & 0xFFu);
+        canvas[i * 4u + 2] = (uint8_t)(CLEAR_ARGB & 0xFFu);
+        canvas[i * 4u + 3] = 255;
+    }
+
+    const uint32_t board_width =
+        STRONGHOLD_GM1_TILE_WIDTH * TILE_DEMO_COLUMNS + STRONGHOLD_GM1_TILE_WIDTH / 2u;
+    const uint32_t board_height =
+        STRONGHOLD_GM1_TILE_HEIGHT + (TILE_DEMO_ROWS - 1u) *
+        (STRONGHOLD_GM1_TILE_HEIGHT / 2u);
+    // Zoom around the map centre. The 40x40 field is wider than one screen,
+    // like the real isometric map; the centred viewport shows a moving slice.
+    const int32_t origin_x =
+        ((int32_t)TILE_DEMO_CANVAS_WIDTH - (int32_t)board_width * TILE_DEMO_SCALE) / 2;
+    const int32_t origin_y =
+        ((int32_t)TILE_DEMO_CANVAS_HEIGHT - (int32_t)board_height * TILE_DEMO_SCALE) / 2;
+
+    // Deterministic tile selection keeps the visual regression reproducible.
+    uint32_t random_state = 0x53485254u;
+    const uint32_t land_tile_count =
+        tileset.tile_count < 9u ? tileset.tile_count : 9u;
+    for (uint32_t row = 0; row < TILE_DEMO_ROWS; ++row) {
+        for (uint32_t column = 0; column < TILE_DEMO_COLUMNS; ++column) {
+            random_state = random_state * 1664525u + 1013904223u;
+            // Sourcehold's original random-map path selects land tile IDs 0..8.
+            const uint32_t tile_index = random_state % land_tile_count;
+            const uint8_t *tile =
+                tileset.rgba + (size_t)tile_index * STRONGHOLD_GM1_TILE_RGBA_BYTES;
+
+            const int32_t tile_x = origin_x +
+                ((int32_t)column * STRONGHOLD_GM1_TILE_WIDTH +
+                 ((row & 1u) == 0 ? STRONGHOLD_GM1_TILE_WIDTH / 2 : 0)) *
+                TILE_DEMO_SCALE;
+            const int32_t tile_y = origin_y +
+                (int32_t)row * (STRONGHOLD_GM1_TILE_HEIGHT / 2) * TILE_DEMO_SCALE;
+
+            for (uint32_t y = 0; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
+                for (uint32_t x = 0; x < STRONGHOLD_GM1_TILE_WIDTH; ++x) {
+                    const size_t source = ((size_t)y * STRONGHOLD_GM1_TILE_WIDTH + x) * 4u;
+                    if (tile[source + 3] == 0)
+                        continue;
+
+                    for (uint32_t scale_y = 0; scale_y < TILE_DEMO_SCALE; ++scale_y) {
+                        for (uint32_t scale_x = 0; scale_x < TILE_DEMO_SCALE; ++scale_x) {
+                            const int32_t destination_x = tile_x +
+                                (int32_t)x * TILE_DEMO_SCALE + (int32_t)scale_x;
+                            const int32_t destination_y = tile_y +
+                                (int32_t)y * TILE_DEMO_SCALE + (int32_t)scale_y;
+                            if (destination_x < 0 || destination_y < 0 ||
+                                destination_x >= TILE_DEMO_CANVAS_WIDTH ||
+                                destination_y >= TILE_DEMO_CANVAS_HEIGHT)
+                                continue;
+
+                            const size_t destination =
+                                ((size_t)destination_y * TILE_DEMO_CANVAS_WIDTH +
+                                 (size_t)destination_x) * 4u;
+                            memcpy(canvas + destination, tile + source, 4u);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    const bool uploaded = upload_rgba_image(
+        "game:/data/gm/tile_land8.gm1",
+        "GM1 tile demo",
+        TILE_DEMO_CANVAS_WIDTH,
+        TILE_DEMO_CANVAS_HEIGHT,
+        canvas,
+        canvas_bytes,
+        image);
+
+    free(canvas);
+    xsdk_log_write(
+        "tile demo: %s, %u source diamonds arranged as %ux%u isometric grid",
+        uploaded ? "ready" : "upload failed",
+        (unsigned)tileset.tile_count,
+        (unsigned)TILE_DEMO_COLUMNS,
+        (unsigned)TILE_DEMO_ROWS);
+    stronghold_gm1_tileset_free(&tileset);
+    return uploaded;
+}
+
+static bool init_tgx_renderer(TgxRenderer *renderer)
+{
+    NTSTATUS status = xsdk_shader_load(
+        &renderer->vertex, tgx_vert.container, tgx_vert.container_bytes);
+    if (NT_SUCCESS(status))
+        status = xsdk_shader_load(
+            &renderer->pixel, tgx_frag.container, tgx_frag.container_bytes);
+    if (NT_SUCCESS(status))
+        status = xsdk_shader_set_vertex_layout(
+            &renderer->vertex,
+            vertex_layout,
+            (uint32_t)(sizeof(vertex_layout) / sizeof(vertex_layout[0])),
+            (const uint32_t[]){ QUAD_FLOATS * 4u });
+
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("tgx: shader setup failed: 0x%08X", (unsigned)status);
+        return false;
+    }
+
+    renderer->vertices = xsdk_gpu_alloc(QUAD_VERTEX_BYTES);
+    if (renderer->vertices == NULL) {
+        xsdk_log_write("tgx: vertex buffer allocation failed");
+        return false;
+    }
+
+    renderer->ready = true;
+    return true;
+}
+
+static void write_quad_vertices(
+    volatile uint32_t *gpu_vertices,
+    uint32_t image_width,
+    uint32_t image_height,
+    uint32_t screen_width,
+    uint32_t screen_height)
+{
+    const float image_aspect = (float)image_width / (float)image_height;
+    const float screen_aspect = (float)screen_width / (float)screen_height;
+    float half_width = 1.0f;
+    float half_height = 1.0f;
+
+    if (image_aspect > screen_aspect)
+        half_height = screen_aspect / image_aspect;
+    else
+        half_width = image_aspect / screen_aspect;
+
+    // Position x/y, then u/v; row zero of the TGX is mapped to the top of the quad.
+    const float vertices[QUAD_VERTICES][QUAD_FLOATS] = {
+        { -half_width,  half_height, 0.0f, 0.0f },
+        {  half_width,  half_height, 1.0f, 0.0f },
+        { -half_width, -half_height, 0.0f, 1.0f },
+        { -half_width, -half_height, 0.0f, 1.0f },
+        {  half_width,  half_height, 1.0f, 0.0f },
+        {  half_width, -half_height, 1.0f, 1.0f }
+    };
+    uint32_t words[QUAD_VERTEX_BYTES / 4u];
+    memcpy(words, vertices, sizeof(vertices));
+
+    for (uint32_t i = 0; i < QUAD_VERTEX_BYTES / 4u; ++i)
+        gpu_vertices[i] = words[i];
+
+    xsdk_gpu_invalidate(xsdk_gpu_address(gpu_vertices), QUAD_VERTEX_BYTES);
+}
+
+
+static void write_quad_vertices_full(volatile uint32_t *gpu_vertices)
+{
+    const float vertices[QUAD_VERTICES][QUAD_FLOATS] = {
+        { -1.0f,  1.0f, 0.0f, 0.0f },
+        {  1.0f,  1.0f, 1.0f, 0.0f },
+        { -1.0f, -1.0f, 0.0f, 1.0f },
+        { -1.0f, -1.0f, 0.0f, 1.0f },
+        {  1.0f,  1.0f, 1.0f, 0.0f },
+        {  1.0f, -1.0f, 1.0f, 1.0f }
+    };
+    uint32_t words[QUAD_VERTEX_BYTES / 4u];
+    memcpy(words, vertices, sizeof(vertices));
+
+    for (uint32_t i = 0; i < QUAD_VERTEX_BYTES / 4u; ++i)
+        gpu_vertices[i] = words[i];
+
+    xsdk_gpu_invalidate(xsdk_gpu_address(gpu_vertices), QUAD_VERTEX_BYTES);
+}
+
+static void draw_frame(
+    const TgxRenderer *renderer,
+    const StrongholdImage *image,
+    uint32_t address,
+    uint32_t width,
+    uint32_t height,
+    const char *overlay,
+    const float uv_rect[4],
+    uint32_t clear_argb)
+{
+    xsdk_gpu_set_target(width, height);
+
+    if (image->loaded && renderer->ready) {
+        xsdk_gpu_set_shaders(&renderer->vertex, &renderer->pixel);
+        xsdk_built_shader_set_literals(&tgx_vert);
+        xsdk_built_shader_set_literals(&tgx_frag);
+        xsdk_gpu_set_vertex_constants(TGX_VERT_PUSH, uv_rect, TGX_VERT_PUSH_REGISTERS);
+        xsdk_gpu_set_texture(TGX_FRAG_SAMPLER_0_0, &image->texture, &image->sampler);
+        xsdk_gpu_set_vertices(0, xsdk_gpu_address(renderer->vertices), QUAD_VERTEX_BYTES);
+        xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, QUAD_VERTICES);
+    }
+
+    // One colour per frame: this also exercises XSDK's Cyrillic-capable text atlas.
+    xsdk_text_draw(24, 24, 1, TEXT_ARGB, overlay);
+    xsdk_gpu_resolve(address, width, height, clear_argb);
+}
+
+static void release_renderer(TgxRenderer *renderer)
+{
+    if (renderer->vertices != NULL) {
+        xsdk_gpu_free(renderer->vertices);
+        renderer->vertices = NULL;
+    }
+    if (renderer->pixel.microcode != NULL)
+        xsdk_shader_free(&renderer->pixel);
+    if (renderer->vertex.microcode != NULL)
+        xsdk_shader_free(&renderer->vertex);
+    renderer->ready = false;
+}
+
+static void release_image(StrongholdImage *image)
+{
+    if (image->loaded) {
+        xsdk_texture_free(&image->texture);
+        image->loaded = false;
+    }
+}
+
 int main(void)
 {
-    xsdk_log_write("Stronghold Xbox 360 probe: A working native XEX is not the game port.");
+    xsdk_log_write("Stronghold Xbox 360 port: native XEX2 / Xenos renderer / XAM input.");
 
     NTSTATUS status = xsdk_splash_show(SPLASH_MS);
     if (!NT_SUCCESS(status))
@@ -51,19 +678,93 @@ int main(void)
         return 1;
     }
 
+    status = xsdk_text_open();
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("probe: xsdk_text_open failed: 0x%08X", (unsigned)status);
+        (void)xsdk_gpu_close();
+        return 1;
+    }
+
+    const StrongholdAssetProbe assets = stronghold_asset_probe();
+    StrongholdImage image = { 0 };
+    StrongholdImage map_preview_image = { 0 };
+    StrongholdImage tile_demo_image = { 0 };
+    TgxRenderer renderer = { 0 };
+
+    load_startup_image(&image);
+    (void)load_first_map_preview(&map_preview_image);
+    (void)load_tile_demo_canvas(&tile_demo_image);
+    if ((image.loaded || map_preview_image.loaded || tile_demo_image.loaded) &&
+        !init_tgx_renderer(&renderer)) {
+        release_renderer(&renderer);
+        release_image(&image);
+        release_image(&map_preview_image);
+        release_image(&tile_demo_image);
+    }
+
     uint32_t width = 0;
     uint32_t height = 0;
     status = xsdk_present_open(XSDK_DISPLAY_720P, BUFFERS, SWAP_INTERVAL, &width, &height);
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("probe: xsdk_present_open failed: 0x%08X", (unsigned)status);
+        release_renderer(&renderer);
+        release_image(&image);
+        release_image(&map_preview_image);
+        release_image(&tile_demo_image);
+        xsdk_text_close();
         (void)xsdk_gpu_close();
         return 1;
     }
 
-    xsdk_log_write("probe: display=%ux%u; left stick=red/green, right trigger=blue, A=rumble not used, Back=exit",
-                   (unsigned)width, (unsigned)height);
+    bool show_map_preview = !image.loaded && map_preview_image.loaded;
+    bool show_tile_demo =
+        !image.loaded && !map_preview_image.loaded && tile_demo_image.loaded;
+    int32_t camera_x = 0;
+    int32_t camera_y = 0;
+    if (tile_demo_image.loaded) {
+        const int32_t max_camera_x = (int32_t)tile_demo_image.width - (int32_t)width;
+        const int32_t max_camera_y = (int32_t)tile_demo_image.height - (int32_t)height;
+        camera_x = max_camera_x > 0 ? max_camera_x / 2 : 0;
+        camera_y = max_camera_y > 0 ? max_camera_y / 2 : 0;
+    }
+
+    const StrongholdImage *active_image = show_tile_demo ? &tile_demo_image :
+        (show_map_preview ? &map_preview_image : &image);
+    if (active_image->loaded && renderer.ready) {
+        if (show_tile_demo)
+            write_quad_vertices_full(renderer.vertices);
+        else
+            write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
+    }
+
+    char overlay[512];
+    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+
+    xsdk_log_write(
+        "assets: data=%s core-folders=%u/6",
+        assets.data_dir_found ? "found" : "missing",
+        (unsigned)assets.core_dirs_found);
+    xsdk_log_write(
+        "assets: stronghold.mlb=%s entries=%u sample=%s",
+        asset_status(assets.mlb_found, assets.mlb_valid),
+        (unsigned)assets.mlb_entries,
+        assets.mlb_preview[0] != '\0' ? assets.mlb_preview : "(none)");
+    xsdk_log_write(
+        "assets: sh.tex=%s sections=%u strings=%u sample=%s",
+        asset_status(assets.tex_found, assets.tex_valid),
+        (unsigned)assets.tex_sections,
+        (unsigned)assets.tex_strings,
+        assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
+
+    xsdk_log_write(
+        "probe: display=%ux%u; active image=%s; Y=terrain X=map; Back=exit",
+        (unsigned)width,
+        (unsigned)height,
+        active_image->loaded ? active_image->path : "(not found)");
 
     bool input_seen = false;
+    bool y_was_down = false;
+    bool x_was_down = false;
     bool running = true;
     while (running) {
         uint32_t clear = CLEAR_ARGB;
@@ -73,8 +774,81 @@ int main(void)
             input_seen = true;
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
+
+            const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
+            const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
+            const bool toggle_terrain = y_down && !y_was_down && tile_demo_image.loaded;
+            const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
+
+            if (toggle_terrain || toggle_map) {
+                const NTSTATUS fence_status = xsdk_gpu_wait(
+                    xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+                if (NT_SUCCESS(fence_status)) {
+                    if (toggle_terrain) {
+                        show_tile_demo = !show_tile_demo;
+                        if (show_tile_demo)
+                            show_map_preview = false;
+                        else if (!image.loaded && map_preview_image.loaded)
+                            show_map_preview = true;
+                    } else {
+                        show_map_preview = !show_map_preview;
+                        if (show_map_preview)
+                            show_tile_demo = false;
+                        else if (!image.loaded && tile_demo_image.loaded)
+                            show_tile_demo = true;
+                    }
+
+                    active_image = show_tile_demo ? &tile_demo_image :
+                        (show_map_preview ? &map_preview_image : &image);
+                    if (active_image->loaded && renderer.ready) {
+                        if (show_tile_demo)
+                            write_quad_vertices_full(renderer.vertices);
+                        else
+                            write_quad_vertices(
+                                renderer.vertices,
+                                active_image->width,
+                                active_image->height,
+                                width,
+                                height);
+                    }
+                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    xsdk_log_write(
+                        "asset view: %s",
+                        show_tile_demo ? "GM1 TERRAIN" :
+                        (show_map_preview ? "MAP PREVIEW" : "STARTUP ART"));
+                } else {
+                    xsdk_log_write(
+                        "asset view: GPU fence wait failed: 0x%08X",
+                        (unsigned)fence_status);
+                }
+            }
+            y_was_down = y_down;
+            x_was_down = x_down;
+
+            if (show_tile_demo) {
+                const int32_t speed = input.gamepad.right_trigger > 0 ? 2 : 1;
+                if (input.gamepad.thumb_lx > 8000 || input.gamepad.thumb_lx < -8000)
+                    camera_x += ((int32_t)input.gamepad.thumb_lx / 4096) * speed;
+                if (input.gamepad.thumb_ly > 8000 || input.gamepad.thumb_ly < -8000)
+                    camera_y -= ((int32_t)input.gamepad.thumb_ly / 4096) * speed;
+
+                const int32_t max_x = (int32_t)tile_demo_image.width - (int32_t)width;
+                const int32_t max_y = (int32_t)tile_demo_image.height - (int32_t)height;
+                if (camera_x < 0)
+                    camera_x = 0;
+                if (camera_y < 0)
+                    camera_y = 0;
+                if (camera_x > max_x)
+                    camera_x = max_x;
+                if (camera_y > max_y)
+                    camera_y = max_y;
+            }
+
             clear = controller_colour(&input.gamepad);
         }
+
+        if (!running)
+            break;
 
         uint32_t address = 0;
         status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
@@ -83,15 +857,32 @@ int main(void)
             break;
         }
 
-        xsdk_gpu_resolve(address, width, height, clear);
+        float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+        if (show_tile_demo && tile_demo_image.loaded) {
+            uv_rect[0] = (float)camera_x / (float)tile_demo_image.width;
+            uv_rect[1] = (float)camera_y / (float)tile_demo_image.height;
+            uv_rect[2] = (float)(camera_x + (int32_t)width) / (float)tile_demo_image.width;
+            uv_rect[3] = (float)(camera_y + (int32_t)height) / (float)tile_demo_image.height;
+        }
+        draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
     }
 
     xsdk_present_close();
+    const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    if (!NT_SUCCESS(fence_status))
+        xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
+
+    release_renderer(&renderer);
+    release_image(&image);
+    release_image(&map_preview_image);
+    release_image(&tile_demo_image);
+    xsdk_text_close();
+
     status = xsdk_gpu_close();
     if (!NT_SUCCESS(status))
         xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
 
     xsdk_log_write("probe: controller state %s; finished", input_seen ? "received" : "not received");
-    return NT_SUCCESS(status) ? 0 : 1;
+    return NT_SUCCESS(fence_status) && NT_SUCCESS(status) ? 0 : 1;
 }
