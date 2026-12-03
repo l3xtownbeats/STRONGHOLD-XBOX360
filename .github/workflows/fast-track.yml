@@ -686,7 +686,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex; do
+          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
             source="$(find build-artifact -type f -name "$name" -print -quit)"
             test -n "$source" && test -s "$source"
             cp "$source" "release-input/$name"
@@ -711,6 +711,7 @@ jobs:
             release-out/StrongholdK1.xex
             release-out/StrongholdK2.xex
             release-out/StrongholdK3.xex
+            release-out/StrongholdK4.xex
             release-out/CHANGELOG.md
             release-out/SHA256SUMS.txt
 
