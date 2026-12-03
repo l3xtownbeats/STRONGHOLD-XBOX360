@@ -143,8 +143,8 @@ def main() -> int:
         assert set(changed) == {17, 19}, changed
         assert changed[17]["serialized_row"] == "3"
         assert changed[17]["serialized_column"] == "5"
-        assert changed[17]["screen_x"] == "2"
-        assert changed[17]["screen_y"] == "5"
+        assert changed[17]["tile_x"] == "3"
+        assert changed[17]["tile_y"] == "201"
         assert changed[17]["changed_sections"] == "1036"
         assert changed[17]["section_1036_baseline"] == "0"
         assert changed[17]["section_1036_candidate"] == str(0x0102)

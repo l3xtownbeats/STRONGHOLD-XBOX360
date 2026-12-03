@@ -98,9 +98,16 @@ bool stronghold_map_tile_position(
         row < 200u ? 199u - row : row - 200u;
     const uint32_t tile_x = row;
     const uint32_t tile_y = column + center_offset;
+    const uint32_t lattice_x = row < 200u
+        ? 2u * row + 1u - column
+        : 400u - column;
+    const uint32_t lattice_y = row < 200u
+        ? column
+        : 2u * (row - 200u) + 1u + column;
     if (column >= row_length ||
         tile_x >= STRONGHOLD_MAP_TILE_SIDE ||
-        tile_y >= STRONGHOLD_MAP_TILE_SIDE)
+        tile_y >= STRONGHOLD_MAP_TILE_SIDE ||
+        lattice_x > 400u || lattice_y > 400u)
         return false;
 
     position->serialized_row = (uint16_t)row;
@@ -108,5 +115,7 @@ bool stronghold_map_tile_position(
     position->row_length = (uint16_t)row_length;
     position->tile_x = (uint16_t)tile_x;
     position->tile_y = (uint16_t)tile_y;
+    position->lattice_x = (uint16_t)lattice_x;
+    position->lattice_y = (uint16_t)lattice_y;
     return true;
 }

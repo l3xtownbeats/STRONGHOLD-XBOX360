@@ -9,33 +9,44 @@ static void test_row_and_tile_coordinates(void)
     assert(stronghold_map_tile_position(0u, &p));
     assert(p.serialized_row == 0u && p.serialized_column == 0u);
     assert(p.row_length == 2u && p.tile_x == 0u && p.tile_y == 199u);
+    assert(p.lattice_x == 1u && p.lattice_y == 0u);
 
     assert(stronghold_map_tile_position(1u, &p));
     assert(p.serialized_row == 0u && p.serialized_column == 1u);
     assert(p.tile_x == 0u && p.tile_y == 200u);
+    assert(p.lattice_x == 0u && p.lattice_y == 1u);
 
     assert(stronghold_map_tile_position(2u, &p));
     assert(p.serialized_row == 1u && p.serialized_column == 0u);
     assert(p.row_length == 4u && p.tile_x == 1u && p.tile_y == 198u);
+    assert(p.lattice_x == 3u && p.lattice_y == 0u);
 
     assert(stronghold_map_tile_position(40200u, &p));
     assert(p.serialized_row == 200u && p.serialized_column == 0u);
     assert(p.row_length == 400u && p.tile_x == 200u && p.tile_y == 0u);
+    assert(p.lattice_x == 400u && p.lattice_y == 1u);
 
     assert(stronghold_map_tile_position(80399u, &p));
     assert(p.serialized_row == 399u && p.serialized_column == 1u);
     assert(p.row_length == 2u && p.tile_x == 399u && p.tile_y == 200u);
+    assert(p.lattice_x == 399u && p.lattice_y == 400u);
     assert(!stronghold_map_tile_position(80400u, &p));
 
     uint8_t *visited = (uint8_t *)calloc(400u * 400u, 1u);
-    assert(visited != NULL);
+    uint8_t *lattice_visited = (uint8_t *)calloc(401u * 401u, 1u);
+    assert(visited != NULL && lattice_visited != NULL);
     for (uint32_t i = 0u; i < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++i) {
         assert(stronghold_map_tile_position(i, &p));
         assert(p.tile_x < 400u && p.tile_y < 400u);
         const size_t key = (size_t)p.tile_y * 400u + p.tile_x;
         assert(visited[key] == 0u);
         visited[key] = 1u;
+        const size_t lattice_key = (size_t)p.lattice_y * 401u + p.lattice_x;
+        assert(lattice_key < 401u * 401u);
+        assert(lattice_visited[lattice_key] == 0u);
+        lattice_visited[lattice_key] = 1u;
     }
+    free(lattice_visited);
     free(visited);
 }
 

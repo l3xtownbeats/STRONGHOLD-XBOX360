@@ -310,7 +310,7 @@ static bool has_any_change(const SectionDiff diffs[SECTION_COUNT],
 
 static void write_change_header(FILE *file)
 {
-    fputs("serialized_index,serialized_row,serialized_column,screen_x,screen_y,"
+    fputs("serialized_index,serialized_row,serialized_column,tile_x,tile_y,"
           "changed_sections,focus_1036_1037", file);
     for (size_t i = 0u; i < SECTION_COUNT; ++i)
         fprintf(file, ",section_%u_baseline,section_%u_candidate",
@@ -385,8 +385,8 @@ static bool write_change_rows(
                 (unsigned)tile,
                 (unsigned)position.serialized_row,
                 (unsigned)position.serialized_column,
-                (unsigned)position.screen_x,
-                (unsigned)position.screen_y,
+                (unsigned)position.tile_x,
+                (unsigned)position.tile_y,
                 changed_ids,
                 focus_change ? 1u : 0u);
         for (size_t section = 0u; section < SECTION_COUNT; ++section) {

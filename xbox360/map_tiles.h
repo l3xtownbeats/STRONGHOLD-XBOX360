@@ -23,6 +23,8 @@ typedef struct {
     uint16_t row_length;
     uint16_t tile_x;
     uint16_t tile_y;
+    uint16_t lattice_x;
+    uint16_t lattice_y;
 } StrongholdMapTilePosition;
 
 bool stronghold_map_tile_layer_init(

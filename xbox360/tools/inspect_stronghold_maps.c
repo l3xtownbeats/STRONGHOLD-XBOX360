@@ -359,8 +359,8 @@ static int print_terrain_relationship_stats(
         }
 
         const size_t coordinate =
-            (size_t)position.screen_y * MAP_COORDINATE_SIDE +
-            position.screen_x;
+            (size_t)position.lattice_y * MAP_COORDINATE_SIDE +
+            position.lattice_x;
         if (coordinate >= position_count ||
             index_by_position[coordinate] != UINT32_MAX) {
             free(index_by_position);
@@ -522,8 +522,8 @@ static int print_terrain_relationship_stats(
             return 1;
         }
 
-        const int32_t x = (int32_t)position.screen_x;
-        const int32_t y = (int32_t)position.screen_y;
+        const int32_t x = (int32_t)position.lattice_x;
+        const int32_t y = (int32_t)position.lattice_y;
         const int32_t neighbor_x[2] = { x + 1, x + 1 };
         const int32_t neighbor_y[2] = { y + 1, y - 1 };
         for (size_t direction = 0; direction < 2u; ++direction) {
@@ -886,8 +886,8 @@ static int audit_map_tile_geometry(void)
         StrongholdMapTilePosition position = { 0 };
         if (!stronghold_map_tile_position(tile, &position) ||
             position.serialized_row >= ROW_COUNT ||
-            position.screen_x >= SIDE || position.screen_y >= SIDE ||
-            (((position.screen_x + position.screen_y) & 1u) == 0u)) {
+            position.lattice_x >= SIDE || position.lattice_y >= SIDE ||
+            (((position.lattice_x + position.lattice_y) & 1u) == 0u)) {
             free(occupied);
             fprintf(stderr, "FAIL: serialized tile geometry at index %u\n",
                     (unsigned)tile);
@@ -906,7 +906,7 @@ static int audit_map_tile_geometry(void)
         }
         ++row_counts[position.serialized_row];
         const size_t at =
-            (size_t)position.screen_y * SIDE + position.screen_x;
+            (size_t)position.lattice_y * SIDE + position.lattice_x;
         if (occupied[at] != 0u) {
             free(occupied);
             fprintf(stderr, "FAIL: duplicate lattice coordinate at index %u\n",
