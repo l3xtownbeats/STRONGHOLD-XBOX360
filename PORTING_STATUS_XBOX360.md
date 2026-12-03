@@ -286,6 +286,6 @@ Added `xbox360/map_tiles.c/.h`:
 
 The XEX MAP diagnostic now probes typed layers 1002, 1003, 1005 and 1008 after container validation, decodes them within the 8 MiB section cap, and verifies the 80,400-entry layout before accepting a layer view. It logs a center sample and its translated screen-tile position. This is data validation, not terrain rendering.
 
-Host tests cover typed little-endian reads, invalid widths/sizes, key row boundaries and uniqueness of all 80,400 screen-tile coordinates. The complete strict host-test workflow passed on commit `d6dc0a05efc777fbcb2020036ef8f0cff1b415f6`. The subsequent XEX integration commit is `8ff6f80d70abff87456b60638034b789e518e942`; its build result is being checked separately.
+Host tests cover typed little-endian reads, invalid widths/sizes, key row boundaries and uniqueness of all 80,400 screen-tile coordinates. The complete strict host-test workflow passed on commit `d6dc0a05efc777fbcb2020036ef8f0cff1b415f6`. The subsequent XEX integration commit is `8ff6f80d70abff87456b60638034b789e518e942`. Its host-test run `47063646472` also passed all parser and tile-grid stages; native XEX build run `47063646592` was still in progress at the time of this status update.
 
 The tile-grid interpretation is still based on reverse-engineered Sourcehold structures and needs validation against original Stronghold 1 map files. Real MAP tile IDs have not yet been mapped to GM1 atlas entries, and the renderer still shows the preview/diagnostic terrain rather than a real campaign map.
