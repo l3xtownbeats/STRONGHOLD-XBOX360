@@ -501,7 +501,7 @@ jobs:
     name: "PUBLISH — only after both gates pass"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock]
-    if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed != 'true' }}
+    if: ${{ false }} # Final-download policy: no public diagnostic/pre-N packages; publish only the fully gated v1.0 release.
     permissions:
       contents: write
     steps:
