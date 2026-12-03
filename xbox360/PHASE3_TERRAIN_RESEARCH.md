@@ -1,0 +1,105 @@
+# Phase 3 terrain research: MAP sections and GM1 tile collections
+
+Research date: 2026-12-03
+Branch: `main`
+Base audit revision: `05bfe2b6ec4074ac33cc3adf6d48b9f5a32c4f1d`
+Scope: format research and diagnostics only. The MAP parser and runtime renderer are not changed by this note.
+
+## Gate status
+
+- G1 (host tests, 63-map audit, XEX2 build): passed on `05bfe2b6`.
+- U4 variants: 0/4/8/12 bytes, distribution 1/1/6/55 over 63 MAPs.
+- G2 (semantic relationship between MAP section 1001 and `tile_land8.gm1`): direct-index hypothesis rejected; packed/cache interpretation remains to be verified against original Stronghold 1 rendering.
+- G3 (MAP-driven terrain renderer): not started. The existing 40x40 GM1 demo remains synthetic and is not a map renderer.
+- Hardware acceptance: no UART log, console screenshot, physical-console run, Xenia runtime log, or 30-minute test has been supplied.
+
+## 1. What the 1001 range audit proves
+
+The InstallShield inspection job decoded `tile_land8.gm1` as 512 tile entries and inspected section 1001 on all 63 extracted MAP files. Each section 1001 contains 80,400 little-endian 16-bit values.
+
+Aggregate results:
+
+| Measurement | Result |
+|---|---:|
+| Maps inspected | 63 |
+| Values inspected | 5,060,400 |
+| Minimum | 0 |
+| Maximum | 65,535 |
+| Values below 512 | 3,287,290 |
+| Values 512 or greater | 1,777,910 |
+
+A section-1001 value is therefore **not** a direct index into a 512-entry GM1 array. Masking to 9 bits or clamping values would silently corrupt the data. The range test does not rule out a packed 16-bit value containing an index subfield; it only rules out treating the whole value as the index.
+
+## 2. Alternative interpretation of section 1001
+
+The Sourcehold map-section overview describes section 1001 as containing many non-unit objects and tentatively identifies it as a screen-drawing cache. Its dedicated note reports that wiping the section removes buildings, towers and floor texture until the game refreshes/redraws them. This is useful reverse-engineering evidence, but the Sourcehold map documentation explicitly notes that much of its interpretation is based on Crusader data. It is not, by itself, final proof for the original Stronghold 1 MAP variant used here.
+
+Working conclusion: section 1001 should be treated as a draw/cache layer, not as the authoritative ground-terrain index array, until an original-Stronghold-specific render comparison proves otherwise.
+
+Relevant references:
+
+- [Sourcehold map-section overview](https://github.com/sourcehold/sourcehold-wiki/blob/master/Map-sections-overview.md)
+- [Sourcehold section 1001 observations](https://github.com/sourcehold/sourcehold-wiki/blob/master/Section-1001.md)
+
+## 3. Other MAP sections to investigate
+
+The same overview describes the following candidate layers:
+
+| Section | Documented interpretation | Use in this project |
+|---:|---|---|
+| 1002 | 16-bit tile data; terrain-related metadata including keeps, stockpile, boulders and iron | Inspect values and original-game behavior; do not assume it directly selects ground textures |
+| 1003 | 32-bit tile data; building and non-buildable terrain flags such as water, rocks and hills | Object/terrain classification candidate |
+| 1004 | 16-bit tree and rock identifiers | Object lookup candidate |
+| 1005 | 8-bit height and stair data | Elevation candidate |
+| 1006 | 8-bit movement-direction flags | Navigation, not ground art |
+| 1008 | 16-bit random values used for texture variation | Likely variation input, not a tile ID |
+| 1036 | 16-bit terrain-roughness patches; exact meaning remains uncertain | Candidate to inspect only if present in original Stronghold maps |
+| 1037 | 8-bit earth/sand/grass texture flags in Crusader documentation | Do not assume it exists or has the same meaning in original Stronghold |
+
+References:
+
+- [Sourcehold map-section overview](https://github.com/sourcehold/sourcehold-wiki/blob/master/Map-sections-overview.md)
+- [Section 1036 observations](https://github.com/sourcehold/sourcehold-wiki/blob/master/Section-1036.md)
+- [Section 1037 texture flags](https://github.com/sourcehold/sourcehold-wiki/blob/master/Section-1037.md)
+
+The newly expanded MAP inspector prints every section as `id:unpacked_size/stored_size/compression`. That inventory must be examined before adding 1036/1037 to any Stronghold 1 typed-section table. No MAP parser validation is changed.
+
+## 4. GM1 TYPE_TILE structure: missing part-image path
+
+The GM1 format notes describe each TYPE_TILE entry as a diamond tile plus a normal TGX-compressed image part. The 16-byte image header contains dimensions, image offsets, part index/count, tile vertical offset, direction, horizontal offset, part width and color.
+
+The Sourcehold implementation independently confirms the collection model:
+
+1. Entries with `part == 0` begin collections.
+2. The collection's part count is taken from the first entry's `parts` field.
+3. Each part's `offsetX`, `offsetY`, `width` and `height` contribute to the combined collection bounds.
+4. Per-part offsets and `tileOffsetY` place the image relative to the collection.
+5. The first 512 bytes hold the 30x16 diamond tile pixels.
+6. The bytes after offset 512 are decoded as a TGX image part and placed into the collection atlas.
+
+The current Xbox 360 `stronghold_gm1_decode_tiles()` extracts only the first 512 bytes of each entry into its 30x16 RGBA diamond. Its public tileset contains only the decoded diamonds and entry count. It does not expose the per-entry image headers, collection boundaries, or TGX part images. This is a concrete implementation gap for later building/decor rendering; it does not prove which MAP field selects a collection.
+
+References:
+
+- [Sourcehold GM1 format notes](https://github-wiki-see.page/m/sourcehold/Sourcehold/wiki/Gm1-file)
+- [Sourcehold GM1 parser](https://github.com/sourcehold/Sourcehold/blob/master/src/Parsers/Gm1File.cpp)
+- [Sourcehold TGX parser](https://github.com/sourcehold/Sourcehold/blob/master/src/Parsers/TgxFile.cpp)
+
+## 5. Coordinate and renderer constraints
+
+`map_tiles.c` provides the serialized-index to triangular-row and screen-tile coordinate conversion. Keep this layer independent of semantic MAP decoding. A renderer should consume a validated, explicit per-tile draw record; it should not derive semantic IDs by truncating arbitrary section values.
+
+The next renderer work must therefore be split into two separate decoders:
+
+- ground classification/variation from the original-Stronghold MAP layers, once their roles are verified;
+- GM1 collection metadata and TGX part assembly, for collection-level images and overlays.
+
+Only after both paths are independently validated should a host rasterizer generate a ground-map image for comparison with a trusted original-game screenshot. The embedded MAP preview is useful as a broad comparison, but is not a substitute for an in-game screenshot because it may be a separate authored image.
+
+## 6. Next diagnostic step
+
+Run the expanded `inspect_stronghold_maps` over all 63 original MAPs with `tile_land8.gm1`. Review the complete section inventory and the min/max/unique/frequency summaries for the other known 16-bit layers (1002, 1004 and 1008). Determine whether sections 1036/1037 or other terrain candidates are actually present in these Stronghold 1 maps.
+
+Do not change the closed MAP parser, do not implement a guessed 1001 bit mask, and do not call the synthetic GM1 grid a real terrain renderer.
+
+Every code change in this phase must be followed by the full 63-MAP inspection, strict host tests, XEX2 build and SHA-256 capture.
