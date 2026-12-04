@@ -27,12 +27,13 @@
       "paths": [
         ".github",
         "paths.yaml",
-        "xbox360",
-        "tools/tests",
-        "tools/gm1-reference",
         "tools/bake",
+        "tools/gm1-reference",
+        "tools/localization",
         "tools/release",
-        "tools/research"
+        "tools/research",
+        "tools/tests",
+        "xbox360"
       ]
     },
     {
