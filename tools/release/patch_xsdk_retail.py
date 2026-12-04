@@ -108,15 +108,15 @@ def patch_source(source: str) -> str:
 }
 
 """
-    source = sub_once(
+    source = replace_c_function(
         source,
-        r"^static void write_line\(const char \*line, size_t length_bytes\)\n\{.*?^\}\n[ \t]*\n(?=// Opens the network log where net_log\.txt names the PC;)",
-        nt_writer,
+        "static void write_line(const char *line, size_t length_bytes)",
+        nt_writer.rstrip(),
         "write_line",
     )
-    source = sub_once(
+    source = replace_c_function(
         source,
-        r"^// Opens the network log where net_log\.txt names the PC;.*?(?=^NTSTATUS xsdk_log_open\((?:void)?\))",
+        "static void open_net_log(char *note, size_t note_bytes)",
         "",
         "UDP logger implementation",
     )
