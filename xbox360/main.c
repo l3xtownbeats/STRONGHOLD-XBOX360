@@ -326,6 +326,7 @@ static void build_overlay(
     const StrongholdLocalizationCursor *cursor,
     const StrongholdMlbCursor *mlb_cursor,
     bool browsing_mlb,
+    StrongholdMainMenuItem focused_menu_item,
     const StrongholdImage *image)
 {
     char main_menu_label_text[STRONGHOLD_MAIN_MENU_ITEM_COUNT][64];
@@ -453,6 +454,7 @@ static void build_overlay(
         "ОБУЧЕНИЕ: %s  БОЙ: %s\n"
         "ЭКОНОМИКА: %s  РЕДАКТОР: %s\n"
         "ЗАГРУЗКА: %s  НАСТРОЙКИ: %s\n"
+        "ФОКУС МЕНЮ: [%u] %s\n"
         "ЗДАНИЯ: %s\n"
         "ЮНИТЫ: %s\n"
         "ЭКРАН: %s (%ux%u)\n"
@@ -465,6 +467,7 @@ static void build_overlay(
 #else
         "Y: АТЛАС GM1  X: КАРТА  B: СЛЕДУЮЩИЙ ЭКРАН\n"
         "RB+Y: SH.TEX / MLB  RB+D-PAD: НАВИГАЦИЯ\n"
+        "LB+ВВЕРХ/ВНИЗ: ФОКУС МЕНЮ  LB+A: ЗАПРОС ВЫБОРА\n"
         "LB+B: ПРЕДЫДУЩИЙ ЭКРАН\n"
         "LT/RT: СКОРОСТЬ  A: ЦЕНТР  BACK: ВЫХОД",
 #endif
@@ -481,6 +484,8 @@ static void build_overlay(
         main_menu_labels[STRONGHOLD_MAIN_MENU_MAP_EDITOR],
         main_menu_labels[STRONGHOLD_MAIN_MENU_LOAD_GAME],
         main_menu_labels[STRONGHOLD_MAIN_MENU_SETTINGS],
+        (unsigned)focused_menu_item,
+        main_menu_labels[(unsigned)focused_menu_item],
         building_text, unit_text,
         image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
@@ -1401,6 +1406,7 @@ int main(void)
     StrongholdLocalizationCursor localization_cursor = {0};
     StrongholdMlbCursor mlb_cursor = {0};
     bool browsing_mlb = false;
+    StrongholdMainMenuItem main_menu_focus = STRONGHOLD_MAIN_MENU_EXIT;
     if (localization_ready) {
         (void)localization_cursor_select_section(
             &localization_runtime, &localization_cursor,
@@ -1610,7 +1616,7 @@ int main(void)
     }
 
     char overlay[1536];
-    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
+    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1665,6 +1671,9 @@ int main(void)
     bool localization_record_previous_was_down = false;
     bool localization_record_next_was_down = false;
     bool localization_source_toggle_was_down = false;
+    bool menu_focus_up_was_down = false;
+    bool menu_focus_down_was_down = false;
+    bool menu_confirm_was_down = false;
     bool a_was_down = false;
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
@@ -1712,7 +1721,9 @@ int main(void)
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
-            const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+            const bool recenter_camera =
+                a_down && !a_was_down && !left_shoulder_down &&
+                baked_atlas_image.loaded;
             const uint16_t atlas_buttons = input.gamepad.buttons;
             const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
             const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
@@ -1773,7 +1784,45 @@ int main(void)
                 localization_source_toggle_down && !localization_source_toggle_was_down;
             localization_source_toggle_was_down = localization_source_toggle_down;
 
-            if (!show_baked_atlas) {
+            /*
+             * LB + D-pad Up/Down navigates the eight source-bound main-menu
+             * labels. LB + A emits a selection request; actual screen handlers
+             * are not fabricated before their implementation.
+             */
+            const bool menu_focus_up_down =
+                left_shoulder_down && (atlas_buttons & 0x0001u) != 0u;
+            const bool menu_focus_down_down =
+                left_shoulder_down && (atlas_buttons & 0x0002u) != 0u;
+            const bool menu_focus_up_pressed =
+                menu_focus_up_down && !menu_focus_up_was_down;
+            const bool menu_focus_down_pressed =
+                menu_focus_down_down && !menu_focus_down_was_down;
+            menu_focus_up_was_down = menu_focus_up_down;
+            menu_focus_down_was_down = menu_focus_down_down;
+            const bool menu_confirm_down = left_shoulder_down && a_down;
+            const bool menu_confirm_pressed =
+                menu_confirm_down && !menu_confirm_was_down;
+            menu_confirm_was_down = menu_confirm_down;
+
+            if (!show_baked_atlas && !browsing_mlb) {
+                bool menu_focus_changed = false;
+                if (menu_focus_up_pressed) {
+                    main_menu_focus =
+                        main_menu_focus == STRONGHOLD_MAIN_MENU_EXIT
+                            ? (StrongholdMainMenuItem)(STRONGHOLD_MAIN_MENU_ITEM_COUNT - 1)
+                            : (StrongholdMainMenuItem)(main_menu_focus - 1);
+                    menu_focus_changed = true;
+                } else if (menu_focus_down_pressed) {
+                    main_menu_focus = (StrongholdMainMenuItem)(
+                        ((unsigned)main_menu_focus + 1u) %
+                        (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT);
+                    menu_focus_changed = true;
+                }
+                if (menu_confirm_pressed) {
+                    xsdk_log_write("MAIN_MENU_ACTION_REQUESTED item=%u",
+                                   (unsigned)main_menu_focus);
+                }
+
                 bool localization_changed = false;
                 bool source_changed = false;
                 if (localization_source_toggle_pressed && localization_ready) {
@@ -1808,11 +1857,11 @@ int main(void)
                     localization_changed = localization_cursor_step_record(
                         &localization_runtime, &localization_cursor, 1);
                 }
-                if (localization_changed || source_changed) {
+                if (localization_changed || source_changed || menu_focus_changed) {
                     build_overlay(
                         overlay, sizeof(overlay), &assets,
                         &localization_runtime, &localization_cursor,
-                        &mlb_cursor, browsing_mlb, active_image);
+                        &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
                     if (browsing_mlb && mlb_cursor.valid) {
                         xsdk_log_write("HD_RUSSIAN_MLB_CURSOR record=%u",
                                        (unsigned)mlb_cursor.record);
@@ -1879,7 +1928,7 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1924,7 +1973,7 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);
