@@ -28,6 +28,13 @@ PROFILE_HEADER = (
     "XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY\n"
 )
 
+# The offscreen profile has no VBlank, so only this diagnostic build is
+# paced to 60 Hz. Retail VdSwap cadence is deliberately unaffected.
+XBOX_MAIN = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "XENIA_PROFILE_FRAME_INTERVAL_US = 16667u" in XBOX_MAIN
+assert "xenia_profile_pace_frame(&xenia_next_frame_deadline_us)" in XBOX_MAIN
+assert "xsdk_thread_sleep(sleep_ms == 0u ? 1u : sleep_ms)" in XBOX_MAIN
+
 
 def run(
     root: Path,
