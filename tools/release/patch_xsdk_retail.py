@@ -19,7 +19,7 @@ FORBIDDEN_PATH = re.compile(r"(?:dbgprint\.txt|net_log\.txt)", re.IGNORECASE)
 
 
 def function_bounds(source: str, signature: str, label: str) -> tuple[int, int]:
-    matches = list(re.finditer(r"(?m)^" + re.escape(signature) + r"[ \t]*(?=\\{|$)", source))
+    matches = list(re.finditer(r"(?m)^" + re.escape(signature) + r"[ \t]*(?=\{|$)", source))
     if len(matches) != 1:
         raise ValueError(f"expected exactly one {label} declaration, found {len(matches)}")
     start = matches[0].start()
