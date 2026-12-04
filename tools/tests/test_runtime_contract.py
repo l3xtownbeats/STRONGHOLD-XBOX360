@@ -93,6 +93,7 @@ assert "LB+ВВЕРХ/ВНИЗ: ФОКУС МЕНЮ" in main
 assert "LB+A: ЗАПРОС ВЫБОРА" in main
 assert "menu_focus_up_pressed" in main
 assert "menu_focus_down_pressed" in main
+assert "stronghold_main_menu_focus_step(" in main
 assert "MAIN_MENU_ACTION_REQUESTED item=%u" in main
 assert "main_menu_labels[(unsigned)focused_menu_item]" in main
 assert "ЗДАНИЯ: %s" in main
