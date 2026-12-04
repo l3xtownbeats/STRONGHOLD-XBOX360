@@ -78,7 +78,9 @@ The matching Stronghold 2001 wordmark is available as `StrongholdSH_Logo.png` (1
 
 The classic `StrongholdSH_Logo.png` is retained separately as a 1280×404 RGBA source-native logo in a 1280×720 preview frame. It is not upscaled. The `StrongholdDE_Logo.png` with “Definitive Edition” branding is intentionally excluded from the classic Stronghold cycle. The lower-resolution DE 720p duplicates of the six 4K full-screen images were removed from V5 in favour of the 1920×1080 derivatives.
 
-The images are **static visual previews**, not decoded game video, interactive campaign-map layers, or exact substitutions for the legacy 2001 backgrounds. The DE archive contains no BIK/MP4/AVI/WMV/MOV video files, GM1, TGX, MLB, EXE or XEX. Its 405 HTML pages and 212 PNG files are separate reference material; no sprite-sheet PNG is injected into the runtime as an atlas without its frame/UV metadata.
+The images are **static visual previews**, not decoded game video, interactive campaign-map layers, or exact substitutions for the legacy 2001 backgrounds. Metadata inventory of the three available source archives (`Stronghold 2001.rar`, `Stronghold HD.rar`, `Stronghold DE.rar`) found no BIK/BK2/SMK/AVI/MP4/WMV/MOV/MKV/WEBM/MPG/MPEG/M4V video files. The eight GIF files in the HD archive are all single-frame still images; the original archive's 53 WAV files are audio, not video. The DE archive's 405 HTML pages and 212 PNG files are separate reference material; no sprite-sheet PNG is injected into the runtime as an atlas without its frame/UV metadata.
+
+All three RAR archives and their volumes are immutable source inputs. They remain in their existing shared source location and must not be deleted, moved, renamed, rewritten, recompressed or overwritten. The port uses them only for read-only inventory, checksums, extraction to separate working directories and cross-archive comparison.
 
 ### Additional GM1 interface entries
 
