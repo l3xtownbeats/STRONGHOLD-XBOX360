@@ -161,7 +161,8 @@ def main() -> int:
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--manifest-sha256", required=True)
-    parser.add_argument("--source-video", required=True)
+    parser.add_argument("--source-video", "--source-image", dest="source_video", required=True,
+                        help="manifest-verified video (.bik/.mp4/.avi) or still image (.png/.bmp/.jpg)")
     parser.add_argument("--timestamp", type=float, default=0.0)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
