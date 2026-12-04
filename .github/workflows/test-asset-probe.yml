@@ -50,5 +50,8 @@ jobs:
       - name: Run GM1 picture-registry fixtures
         run: ./build/test_gm1_registry
 
+      - name: Run GM1 type-5 height-padding fixtures
+        run: ./build/test_gm1_decode
+
       - name: Run executable GM registration-table scanner fixture
         run: python3 tools/tests/test_extract_gm_picture_layout.py
