@@ -5,10 +5,7 @@
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 
-enum {
-    STRONGHOLD_XENIA_PRESENT_BUFFERS = 1u,
-    STRONGHOLD_XENIA_PRESENT_WIDTH_ALIGNMENT = 32u
-};
+enum { STRONGHOLD_XENIA_PRESENT_WIDTH_ALIGNMENT = 32u };
 
 bool stronghold_xenia_present_open(
     StrongholdXeniaPresent *present,
@@ -26,7 +23,7 @@ bool stronghold_xenia_present_open(
     *present = (StrongholdXeniaPresent){ 0 };
     present->width = width;
     present->height = height;
-    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index) {
+    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT; ++index) {
         present->buffers[index] = xsdk_gpu_alloc(buffer_bytes);
         if (present->buffers[index] == NULL) {
             for (uint32_t allocated = 0u; allocated < index; ++allocated)
@@ -49,7 +46,7 @@ bool stronghold_xenia_present_begin(
     if (present == NULL || address == NULL || !present->open || present->frame_open)
         return false;
 
-    const uint32_t index = present->next_frame % STRONGHOLD_XENIA_PRESENT_BUFFERS;
+    const uint32_t index = present->next_frame % STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT;
     if (present->fence_pending[index]) {
         if (!NT_SUCCESS(xsdk_gpu_wait(present->fences[index], timeout_ms)))
             return false;
