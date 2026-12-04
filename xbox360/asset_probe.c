@@ -174,6 +174,23 @@ static void mlb_preview_utf8(
     }
 }
 
+static bool mlb_record_has_cyrillic(
+    const StrongholdMlbRecord *record,
+    const uint8_t *text_le)
+{
+    if (record == NULL || text_le == NULL)
+        return false;
+    for (uint32_t i = 0u; i < record->utf16_code_units; ++i) {
+        const size_t offset = (size_t)i * 2u;
+        const uint16_t unit = (uint16_t)((uint16_t)text_le[offset] |
+            ((uint16_t)text_le[offset + 1u] << 8));
+        if ((unit >= 0x0400u && unit <= 0x052Fu) ||
+            (unit >= 0xA640u && unit <= 0xA69Fu))
+            return true;
+    }
+    return false;
+}
+
 static bool parse_mlb(StrongholdAssetProbe *result)
 {
     ProbeFile *source = probe_open("game:/data/stronghold.mlb", "rb");
@@ -203,7 +220,17 @@ static bool parse_mlb(StrongholdAssetProbe *result)
 
     if (valid) {
         result->mlb_entries = mlb.record_count;
-        if (mlb.record_count > 0u) {
+        for (uint32_t index = 0u; index < mlb.record_count; ++index) {
+            StrongholdMlbRecord record = {0};
+            const uint8_t *text_le = NULL;
+            if (!stronghold_mlb_get_record(&mlb, index, &record, &text_le)) {
+                valid = false;
+                break;
+            }
+            if (mlb_record_has_cyrillic(&record, text_le))
+                ++result->mlb_cyrillic_strings;
+        }
+        if (mlb.record_count > 0u && valid) {
             StrongholdMlbRecord first_record = {0};
             const uint8_t *first_text = NULL;
             if (!stronghold_mlb_get_record(
@@ -226,6 +253,8 @@ static bool parse_mlb(StrongholdAssetProbe *result)
         valid ? "OK" : "FAIL");
 #endif
 
+    result->russian_mission_text_found = valid &&
+        result->mlb_cyrillic_strings != 0u;
     free(bytes);
     return valid;
 }
@@ -339,6 +368,19 @@ static bool parse_tex(StrongholdAssetProbe *result)
         (unsigned)result->tex_cyrillic_strings,
         (unsigned)result->tex_empty_strings, (unsigned)file_bytes,
         valid ? "OK" : "FAIL");
+#endif
+
+    result->russian_ui_text_found = valid &&
+        result->tex_cyrillic_strings != 0u;
+    result->russian_mission_text_found = result->mlb_valid &&
+        result->mlb_cyrillic_strings != 0u;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u",
+        result->russian_ui_text_found ? 1u : 0u,
+        (unsigned)result->tex_cyrillic_strings,
+        result->russian_mission_text_found ? 1u : 0u,
+        (unsigned)result->mlb_cyrillic_strings);
 #endif
 
     stronghold_tex_close(&tex);
