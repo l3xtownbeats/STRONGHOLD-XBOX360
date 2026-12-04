@@ -88,14 +88,10 @@ static int probe_gm1(const char *path, const uint8_t *data, size_t size)
         if (stronghold_gm1_decode_tile_collections(data, size, &collections)) {
             tile_groups = collections.collection_count;
             tile_decode_ok = 1u;
-            ++decoded_entries;
         } else {
             ++decode_failures;
         }
         stronghold_gm1_tile_collections_free(&collections);
-    } else if (metadata_ok != 0u && first.data_type == 5u) {
-        /* TYPE_MISC1 has unresolved real-world coverage; keep it visible, not auto-accepted. */
-        type5_skipped = first.entry_count;
     } else if (metadata_ok != 0u) {
         for (uint32_t i = 0u; i < first.entry_count; ++i) {
             StrongholdGm1Image image = {0};
