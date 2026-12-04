@@ -1537,14 +1537,20 @@ int main(void)
 
 #if defined(STRONGHOLD_XENIA_PROFILE)
     if (!stronghold_xenia_present_close(&xenia_present_state)) {
-        xsdk_log_write("probe: Xenia offscreen present close/fence failed");
+        xsdk_log_write("probe: Xenia offscreen present close failed");
         runtime_log_line("FATAL", "xenia_present_close", STATUS_UNSUCCESSFUL);
         runtime_fault = true;
     }
 #else
     xsdk_present_close();
 #endif
-    const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+
+    NTSTATUS fence_status = STATUS_SUCCESS;
+    NTSTATUS gpu_close_status = STATUS_SUCCESS;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write("Xenia profile: skipping GPU fence wait and teardown; allocations live until process exit");
+#else
+    fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
     if (!NT_SUCCESS(fence_status)) {
         xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
         runtime_log_line("FATAL", "xsdk_gpu_wait_final", (uint32_t)fence_status);
@@ -1558,17 +1564,19 @@ int main(void)
     release_image(&baked_atlas_image);
     xsdk_text_close();
 
-    status = xsdk_gpu_close();
-    if (!NT_SUCCESS(status)) {
-        xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
-        runtime_log_line("FATAL", "xsdk_gpu_close", (uint32_t)status);
+    gpu_close_status = xsdk_gpu_close();
+    if (!NT_SUCCESS(gpu_close_status)) {
+        xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)gpu_close_status);
+        runtime_log_line("FATAL", "xsdk_gpu_close", (uint32_t)gpu_close_status);
         runtime_fault = true;
     }
+#endif
 
     xsdk_log_write("probe: controller state %s; finished", input_seen ? "received" : "not received");
     runtime_log_line(runtime_fault ? "ERROR" : "INFO",
                      runtime_fault ? "TITLE_EXIT_WITH_ERRORS" : "TITLE_EXIT",
                      runtime_fault ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS);
     const bool log_closed = runtime_fault_log_close();
-    return (!runtime_fault && log_closed && NT_SUCCESS(fence_status) && NT_SUCCESS(status)) ? 0 : 1;
+    return (!runtime_fault && log_closed &&
+            NT_SUCCESS(fence_status) && NT_SUCCESS(gpu_close_status)) ? 0 : 1;
 }

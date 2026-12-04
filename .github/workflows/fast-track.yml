@@ -14,6 +14,10 @@ on:
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
+      - "xbox360/main.c"
+      - "xbox360/xenia_headless_present.c"
+      - "xbox360/xenia_headless_present.h"
+      - "xbox360/tests/test_xenia_headless_present.c"
       - "xbox360/third_party/zlib_blast/**"
   workflow_dispatch:
 
