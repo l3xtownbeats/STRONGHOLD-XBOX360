@@ -43,8 +43,10 @@ int main(void)
     assert(stronghold_pad_commands_will_consume_left_y(&c, 17u, &s));
     s.left_y = 0; s.left_trigger = 0u; step(&c, &p, &s, 10u, 5u, &out);
     assert(out.actions & STRONGHOLD_ACTION_PATROL_HOLD);
+    assert(out.patrol_mode && !out.attack_mode);
     p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 11u, 5u, &out); assert(out.actions & STRONGHOLD_ACTION_ATTACK);
+    assert(out.attack_mode && !out.patrol_mode);
     p.pressed = STRONGHOLD_PAD_Y; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 12u, 5u, &out); assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
     p.held = STRONGHOLD_PAD_RB; step(&c, &p, &s, 13u, 5u, &out);
