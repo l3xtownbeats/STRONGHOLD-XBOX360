@@ -16,7 +16,9 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             xbox360
-          sparse-checkout-cone-mode: true
+            tools/research/extract_gm_picture_layout.py
+            tools/tests/test_extract_gm_picture_layout.py
+          sparse-checkout-cone-mode: false
 
       - name: Compile strict native parser tests
         run: |
@@ -47,3 +49,6 @@ jobs:
 
       - name: Run GM1 picture-registry fixtures
         run: ./build/test_gm1_registry
+
+      - name: Run executable GM registration-table scanner fixture
+        run: python3 tools/tests/test_extract_gm_picture_layout.py
