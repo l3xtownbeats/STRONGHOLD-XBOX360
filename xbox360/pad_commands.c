@@ -171,7 +171,8 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         }
         const bool attack = (events & STRONGHOLD_PAD_RT) != 0u;
         if (attack) out->actions |= STRONGHOLD_ACTION_ATTACK;
-        if (!group_changed && !type_changed && !attack &&
+        if (!group_changed && !group_conflict && !type_input &&
+            !type_changed && !attack &&
             (events & STRONGHOLD_PAD_A) && selected_units != 0u)
             out->actions |= STRONGHOLD_ACTION_CONFIRM;
     } else {
