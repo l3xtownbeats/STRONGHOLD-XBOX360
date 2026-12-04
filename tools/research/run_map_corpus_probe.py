@@ -93,6 +93,17 @@ def validate_probe_result(
     return result
 
 
+class ProbeFailure(RuntimeError):
+    def __init__(self, message: str, diagnostic: dict[str, Any]):
+        super().__init__(message)
+        self.diagnostic = diagnostic
+
+
+def diagnostic_path(root: Path, source_set: str, maps_root: Path, map_path: Path) -> Path:
+    relative = map_path.relative_to(maps_root)
+    return root / source_set / relative.parent / f"{relative.name}.diagnostic.json"
+
+
 def execute_probe(
     probe: Path, map_path: Path, timeout: int, expected_sha256: str,
 ) -> dict[str, Any]:
@@ -105,46 +116,67 @@ def execute_probe(
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError(f"probe timeout after {timeout}s") from error
+        diagnostic = {
+            "file": str(map_path), "map_sha256": expected_sha256,
+            "timeout_seconds": timeout, "timed_out": True,
+            "stdout": (error.stdout or "").decode("utf-8", "replace")
+                if isinstance(error.stdout, bytes) else (error.stdout or ""),
+            "stderr": (error.stderr or "").decode("utf-8", "replace")
+                if isinstance(error.stderr, bytes) else (error.stderr or ""),
+        }
+        raise ProbeFailure(f"probe timeout after {timeout}s", diagnostic) from error
 
+    diagnostic: dict[str, Any] = {
+        "file": str(map_path), "map_sha256": expected_sha256,
+        "returncode": completed.returncode,
+        "stdout": completed.stdout, "stderr": completed.stderr,
+    }
     try:
         result = json.loads(completed.stdout)
     except json.JSONDecodeError as error:
-        if completed.returncode != 0:
-            stderr_tail = completed.stderr.strip()[-1200:]
-            stdout_tail = completed.stdout.strip()[-3000:]
-            raise RuntimeError(
-                f"probe exit={completed.returncode} without valid JSON; "
-                f"stderr_tail={stderr_tail!r}; stdout_tail={stdout_tail!r}"
-            ) from error
-        raise RuntimeError("probe did not emit one valid JSON object") from error
+        diagnostic["json_error"] = str(error)
+        raise ProbeFailure(
+            f"probe exit={completed.returncode} without valid JSON",
+            diagnostic,
+        ) from error
+
+    diagnostic["probe_json"] = result
+    sections = result.get("sections", {}) if isinstance(result, dict) else {}
+    invalid_sections = {
+        section_id: {
+            "present": section.get("present"),
+            "decode_ok": section.get("decode_ok"),
+            "compression": section.get("compression"),
+            "decoded_bytes": section.get("decoded_bytes"),
+            "crc_ok": section.get("crc_ok"),
+            "expected_size_ok": section.get("expected_size_ok"),
+            "reason": section.get("reason"),
+            "stats": section.get("stats"),
+        }
+        for section_id, section in sections.items()
+        if isinstance(section, dict)
+        and section.get("present")
+        and section.get("decode_ok") is not True
+    }
+    diagnostic["invalid_sections"] = invalid_sections
+    diagnostic["height_relation"] = (
+        result.get("height_relation") if isinstance(result, dict) else None
+    )
 
     if completed.returncode != 0:
-        sections = result.get("sections", {}) if isinstance(result, dict) else {}
-        invalid_sections = {
-            section_id: {
-                "present": section.get("present"),
-                "decode_ok": section.get("decode_ok"),
-                "compression": section.get("compression"),
-                "decoded_bytes": section.get("decoded_bytes"),
-                "crc_ok": section.get("crc_ok"),
-                "expected_size_ok": section.get("expected_size_ok"),
-                "reason": section.get("reason"),
-                "stats": section.get("stats"),
-            }
-            for section_id, section in sections.items()
-            if isinstance(section, dict)
-            and section.get("present")
-            and section.get("decode_ok") is not True
-        }
-        height_relation = result.get("height_relation") if isinstance(result, dict) else None
-        raise RuntimeError(
-            f"probe exit={completed.returncode}; "
-            f"invalid_sections={json.dumps(invalid_sections, sort_keys=True)}; "
-            f"height_relation={json.dumps(height_relation, sort_keys=True)}"
+        raise ProbeFailure(
+            f"probe exit={completed.returncode}; invalid_sections="
+            f"{json.dumps(invalid_sections, sort_keys=True)}; height_relation="
+            f"{json.dumps(diagnostic['height_relation'], sort_keys=True)}",
+            diagnostic,
         )
-
-    return validate_probe_result(result, map_path, expected_sha256)
+    try:
+        validated = validate_probe_result(result, map_path, expected_sha256)
+    except Exception as error:
+        diagnostic["validation_error"] = str(error)
+        raise ProbeFailure(str(error), diagnostic) from error
+    diagnostic["validation"] = "PASS"
+    return validated
 
 def write_report(path: Path, report: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -211,6 +243,8 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=30)
     parser.add_argument("--cache", type=Path, default=Path(".map-corpus-probe-cache.sqlite3"))
     parser.add_argument("--report", type=Path, default=Path("map-corpus-probe-report.json"))
+    parser.add_argument("--diagnostics-dir", type=Path, default=Path("map-corpus-diagnostics"),
+                        help="Write one complete JSON diagnostic per input MAP, including failed probes.")
     args = parser.parse_args()
 
     try:
@@ -267,6 +301,15 @@ def main() -> int:
                             result = dict(parsed)
                             result["file"] = str(path)
                             validate_probe_result(result, path, map_sha)
+                            diagnostic = {
+                                "file": str(path), "map_sha256": map_sha,
+                                "origin": origin, "returncode": 0,
+                                "validation": "PASS", "probe_json": result,
+                            }
+                            write_report(
+                                diagnostic_path(args.diagnostics_dir, args.source_set, maps_root, path),
+                                diagnostic,
+                            )
                             results_by_path[path.relative_to(maps_root).as_posix()] = {
                                 "map_sha256": map_sha,
                                 "origin": origin,
@@ -282,13 +325,44 @@ def main() -> int:
                     try:
                         parsed = future.result()
                     except Exception as error:  # noqa: BLE001 - preserve per-map failure evidence
+                        diagnostic = (
+                            error.diagnostic if isinstance(error, ProbeFailure) else {
+                                "map_sha256": map_sha, "error_type": type(error).__name__,
+                                "error": str(error),
+                            }
+                        )
                         for path in paths:
+                            per_map_diagnostic = dict(diagnostic)
+                            per_map_diagnostic["file"] = str(path)
+                            per_map_diagnostic["origin"] = "executed"
+                            diag_path = diagnostic_path(
+                                args.diagnostics_dir, args.source_set, maps_root, path
+                            )
+                            write_report(diag_path, per_map_diagnostic)
                             failures.append({
                                 "path": path.relative_to(maps_root).as_posix(),
                                 "map_sha256": map_sha,
                                 "error": str(error),
+                                "diagnostic_json": str(diag_path),
+                                "invalid_sections": json.dumps(
+                                    diagnostic.get("invalid_sections", {}),
+                                    sort_keys=True,
+                                ),
                             })
                         continue
+
+                    success_diagnostic = {
+                        "file": str(paths[0]), "map_sha256": map_sha,
+                        "origin": "executed", "returncode": 0,
+                        "validation": "PASS", "probe_json": parsed,
+                    }
+                    for path in paths:
+                        per_map_diagnostic = dict(success_diagnostic)
+                        per_map_diagnostic["file"] = str(path)
+                        write_report(
+                            diagnostic_path(args.diagnostics_dir, args.source_set, maps_root, path),
+                            per_map_diagnostic,
+                        )
 
                     executed_unique += 1
                     connection.execute(
