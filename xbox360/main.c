@@ -105,6 +105,13 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/interface-buttons-extra-atlas.shbe",
     "game:/data/bake/victory-military-small-hd.shbe",
     "game:/data/bake/victory-banquet-hd.shbe",
+    "game:/data/bake/de-campaign-map-1080p.shbe",
+    "game:/data/bake/de-siege-trail-map-1080p.shbe",
+    "game:/data/bake/de-siege-trail-map2-1080p.shbe",
+    "game:/data/bake/de-victory-military-small-1080p.shbe",
+    "game:/data/bake/de-victory-banquet-1080p.shbe",
+    "game:/data/bake/de-firefly-logo-1080p.shbe",
+    "game:/data/bake/de-stronghold-sh-logo-720p.shbe",
     "game:/data/bake/startup-screen.shbe",
     "game:/data/bake/logo1.shbe"
 };
