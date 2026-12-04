@@ -1,0 +1,282 @@
+#include "tex_reader.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+static uint16_t read_u16_le(const uint8_t *bytes)
+{
+    return (uint16_t)((uint16_t)bytes[0] | ((uint16_t)bytes[1] << 8));
+}
+
+static uint32_t read_u32_le(const uint8_t *bytes)
+{
+    return (uint32_t)bytes[0] |
+           ((uint32_t)bytes[1] << 8) |
+           ((uint32_t)bytes[2] << 16) |
+           ((uint32_t)bytes[3] << 24);
+}
+
+static bool utf16le_valid(const uint8_t *text, uint32_t code_units)
+{
+    for (uint32_t i = 0u; i < code_units; ++i) {
+        const uint16_t first = read_u16_le(text + (size_t)i * 2u);
+        if (first >= 0xD800u && first <= 0xDBFFu) {
+            if (i + 1u >= code_units)
+                return false;
+            const uint16_t second = read_u16_le(text + (size_t)(i + 1u) * 2u);
+            if (second < 0xDC00u || second > 0xDFFFu)
+                return false;
+            ++i;
+        } else if (first >= 0xDC00u && first <= 0xDFFFu) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static StrongholdTexStatus scan_section(
+    const uint8_t *bytes,
+    size_t byte_count,
+    size_t start,
+    size_t raw_end,
+    uint32_t *record_count,
+    StrongholdTexRecord *records,
+    uint32_t record_capacity)
+{
+    if (bytes == NULL || record_count == NULL)
+        return STRONGHOLD_TEX_INVALID_ARGUMENT;
+    *record_count = 0u;
+    if (start > raw_end || raw_end > byte_count)
+        return STRONGHOLD_TEX_INVALID_OFFSETS;
+
+    const size_t section_end = raw_end >= 9u ? raw_end - 9u : 0u;
+    size_t cursor = start;
+    while (cursor < section_end) {
+        size_t terminator = cursor;
+        bool found_terminator = false;
+        while (terminator <= raw_end && raw_end - terminator >= 2u) {
+            if (bytes[terminator] == 0u && bytes[terminator + 1u] == 0u) {
+                found_terminator = true;
+                break;
+            }
+            if (raw_end - terminator < 4u)
+                break;
+            terminator += 2u;
+        }
+        if (!found_terminator)
+            return STRONGHOLD_TEX_TRUNCATED_STRING;
+
+        const size_t text_bytes = terminator - cursor;
+        if ((text_bytes & 1u) != 0u ||
+            text_bytes > (size_t)UINT32_MAX * 2u)
+            return STRONGHOLD_TEX_TRUNCATED_STRING;
+        const uint32_t code_units = (uint32_t)(text_bytes / 2u);
+        if (!utf16le_valid(bytes + cursor, code_units))
+            return STRONGHOLD_TEX_INVALID_UTF16;
+
+        const size_t next = terminator + 4u;
+        if (next <= cursor || next > raw_end)
+            return STRONGHOLD_TEX_TRUNCATED_STRING;
+        if (*record_count == UINT32_MAX)
+            return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
+        if (records != NULL) {
+            if (*record_count >= record_capacity)
+                return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
+            records[*record_count].byte_offset = (uint32_t)cursor;
+            records[*record_count].code_units = code_units;
+        }
+        ++*record_count;
+        cursor = next;
+    }
+    return STRONGHOLD_TEX_OK;
+}
+
+StrongholdTexStatus stronghold_tex_open(
+    const uint8_t *bytes, size_t byte_count, StrongholdTexFile *file)
+{
+    if (bytes == NULL || file == NULL)
+        return STRONGHOLD_TEX_INVALID_ARGUMENT;
+    *file = (StrongholdTexFile){0};
+    if (byte_count < STRONGHOLD_TEX_HEADER_BYTES)
+        return STRONGHOLD_TEX_TRUNCATED_HEADER;
+
+    uint32_t offsets[STRONGHOLD_TEX_OFFSET_COUNT];
+    const size_t max_units = (byte_count - STRONGHOLD_TEX_HEADER_BYTES) / 2u;
+    for (uint32_t i = 0u; i < STRONGHOLD_TEX_OFFSET_COUNT; ++i) {
+        offsets[i] = read_u32_le(bytes + (size_t)i * 4u);
+        if ((size_t)offsets[i] > max_units ||
+            (i != 0u && offsets[i] < offsets[i - 1u]))
+            return STRONGHOLD_TEX_INVALID_OFFSETS;
+    }
+
+    uint32_t total_records = 0u;
+    for (uint16_t section = 0u;
+         section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+         ++section) {
+        const size_t start = STRONGHOLD_TEX_HEADER_BYTES +
+                             (size_t)offsets[section] * 2u;
+        const size_t raw_end = STRONGHOLD_TEX_HEADER_BYTES +
+                               (size_t)offsets[section + 1u] * 2u;
+        uint32_t count = 0u;
+        const StrongholdTexStatus status = scan_section(
+            bytes, byte_count, start, raw_end, &count, NULL, 0u);
+        if (status != STRONGHOLD_TEX_OK)
+            return status;
+        if (count > UINT32_MAX - total_records)
+            return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
+        total_records += count;
+    }
+
+    if (total_records != 0u) {
+        const size_t allocation_bytes =
+            (size_t)total_records * sizeof(StrongholdTexRecord);
+        if (allocation_bytes / sizeof(StrongholdTexRecord) !=
+            (size_t)total_records)
+            return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
+        file->records = (StrongholdTexRecord *)calloc(1u, allocation_bytes);
+        if (file->records == NULL)
+            return STRONGHOLD_TEX_OUT_OF_MEMORY;
+    }
+
+    uint32_t record_cursor = 0u;
+    for (uint16_t section = 0u;
+         section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+         ++section) {
+        const size_t start = STRONGHOLD_TEX_HEADER_BYTES +
+                             (size_t)offsets[section] * 2u;
+        const size_t raw_end = STRONGHOLD_TEX_HEADER_BYTES +
+                               (size_t)offsets[section + 1u] * 2u;
+        uint32_t count = 0u;
+        const StrongholdTexStatus status = scan_section(
+            bytes, byte_count, start, raw_end, &count,
+            file->records == NULL ? NULL : file->records + record_cursor,
+            total_records - record_cursor);
+        if (status != STRONGHOLD_TEX_OK) {
+            free(file->records);
+            *file = (StrongholdTexFile){0};
+            return status;
+        }
+        file->sections[section].first_record = record_cursor;
+        file->sections[section].record_count = count;
+        record_cursor += count;
+    }
+
+    file->bytes = bytes;
+    file->byte_count = byte_count;
+    file->record_count = total_records;
+    return STRONGHOLD_TEX_OK;
+}
+
+void stronghold_tex_close(StrongholdTexFile *file)
+{
+    if (file == NULL)
+        return;
+    free(file->records);
+    *file = (StrongholdTexFile){0};
+}
+
+bool stronghold_tex_get_record(
+    const StrongholdTexFile *file,
+    uint16_t section,
+    uint32_t index,
+    StrongholdTexRecord *record,
+    const uint8_t **text_utf16le)
+{
+    if (file == NULL || file->bytes == NULL || record == NULL ||
+        text_utf16le == NULL || section >= STRONGHOLD_TEX_FILE_SECTION_COUNT)
+        return false;
+    const StrongholdTexSectionRange range = file->sections[section];
+    if (index >= range.record_count ||
+        range.first_record > file->record_count ||
+        index > file->record_count - range.first_record - 1u)
+        return false;
+    *record = file->records[range.first_record + index];
+    *text_utf16le = file->bytes + record->byte_offset;
+    return true;
+}
+
+bool stronghold_tex_record_has_cyrillic(
+    const StrongholdTexRecord *record,
+    const uint8_t *text_utf16le)
+{
+    if (record == NULL || text_utf16le == NULL)
+        return false;
+    for (uint32_t i = 0u; i < record->code_units; ++i) {
+        const uint16_t codepoint = read_u16_le(text_utf16le + (size_t)i * 2u);
+        if (codepoint >= 0x0400u && codepoint <= 0x052Fu)
+            return true;
+        if (codepoint >= 0xA640u && codepoint <= 0xA69Fu)
+            return true;
+    }
+    return false;
+}
+
+static bool append_utf8(
+    char *output,
+    size_t capacity,
+    size_t *used,
+    uint32_t codepoint)
+{
+    uint8_t bytes[4];
+    size_t count;
+    if (codepoint <= 0x7Fu) {
+        bytes[0] = (uint8_t)codepoint;
+        count = 1u;
+    } else if (codepoint <= 0x7FFu) {
+        bytes[0] = (uint8_t)(0xC0u | (codepoint >> 6));
+        bytes[1] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
+        count = 2u;
+    } else if (codepoint <= 0xFFFFu) {
+        bytes[0] = (uint8_t)(0xE0u | (codepoint >> 12));
+        bytes[1] = (uint8_t)(0x80u | ((codepoint >> 6) & 0x3Fu));
+        bytes[2] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
+        count = 3u;
+    } else {
+        bytes[0] = (uint8_t)(0xF0u | (codepoint >> 18));
+        bytes[1] = (uint8_t)(0x80u | ((codepoint >> 12) & 0x3Fu));
+        bytes[2] = (uint8_t)(0x80u | ((codepoint >> 6) & 0x3Fu));
+        bytes[3] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
+        count = 4u;
+    }
+    if (*used >= capacity || count > capacity - *used - 1u)
+        return false;
+    memcpy(output + *used, bytes, count);
+    *used += count;
+    output[*used] = '\0';
+    return true;
+}
+
+bool stronghold_tex_record_to_utf8(
+    const StrongholdTexRecord *record,
+    const uint8_t *text_utf16le,
+    char *output,
+    size_t output_capacity,
+    size_t *written_bytes)
+{
+    if (written_bytes != NULL)
+        *written_bytes = 0u;
+    if (record == NULL || text_utf16le == NULL || output == NULL ||
+        output_capacity == 0u ||
+        !utf16le_valid(text_utf16le, record->code_units))
+        return false;
+
+    size_t used = 0u;
+    output[0] = '\0';
+    for (uint32_t i = 0u; i < record->code_units; ++i) {
+        const uint16_t first = read_u16_le(text_utf16le + (size_t)i * 2u);
+        uint32_t codepoint = first;
+        if (first >= 0xD800u && first <= 0xDBFFu) {
+            const uint16_t second =
+                read_u16_le(text_utf16le + (size_t)(i + 1u) * 2u);
+            codepoint = 0x10000u +
+                (((uint32_t)first - 0xD800u) << 10) +
+                ((uint32_t)second - 0xDC00u);
+            ++i;
+        }
+        if (!append_utf8(output, output_capacity, &used, codepoint))
+            return false;
+    }
+    if (written_bytes != NULL)
+        *written_bytes = used;
+    return true;
+}
