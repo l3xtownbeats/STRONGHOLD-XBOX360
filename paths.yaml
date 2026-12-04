@@ -28,6 +28,7 @@
         ".github",
         "paths.yaml",
         "xbox360",
+        "game",
         "tools/tests",
         "tools/gm1-reference",
         "tools/bake",
