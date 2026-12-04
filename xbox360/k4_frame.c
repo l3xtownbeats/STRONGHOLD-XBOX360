@@ -277,12 +277,12 @@ static void k4_draw_overlay(void)
     (void)snprintf(overlay, sizeof(overlay),
         "STRONGHOLD XBOX 360 / K4 CONTROLLER DIAGNOSTIC\n"
         "STATE: %s  CATEGORY: %s  GROUP: %u  ZOOM: %s\n"
-        "CAMERA: %d,%d  FOCUS: %d,%d  BOOST: %u\\n"
-        "ZOOM Q16: %d   WORLD VALIDATOR: NOT ATTACHED (NEUTRAL CUE)\\n"
-        "D-PAD: CATEGORY / MENU   A: CONFIRM   B: CANCEL / Bx2 RESET\\n"
-        "X: TEMPLATE   Y: BUILD / SQUAD   LB/RB: GROUP or CAMERA BOOST\\n"
-        "LT: ZOOM / PATROL-HOLD   RT: ATTACK / NEXT BUILDING\\n"
-        "SQUAD COMMANDS ARE INPUT-ONLY: NO RTS UNIT HOST IS ATTACHED\\n"
+        "CAMERA: %d,%d  FOCUS: %d,%d  BOOST: %u\n"
+        "ZOOM Q16: %d   WORLD VALIDATOR: NOT ATTACHED (NEUTRAL CUE)\n"
+        "D-PAD: CATEGORY / MENU   A: CONFIRM   B: CANCEL / Bx2 RESET\n"
+        "X: TEMPLATE   Y: BUILD / SQUAD   LB/RB: GROUP or CAMERA BOOST\n"
+        "LT: ZOOM / PATROL-HOLD   RT: ATTACK / NEXT BUILDING\n"
+        "SQUAD COMMANDS ARE INPUT-ONLY: NO RTS UNIT HOST IS ATTACHED\n"
         "K4 XENOS 720p FRAME: PASS   GUIDE: EXIT",
         k4_context_name(controller_output.context),
         k4_category_name(controller_output.category),
