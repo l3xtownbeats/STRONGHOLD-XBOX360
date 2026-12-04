@@ -142,7 +142,8 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             if (d & STRONGHOLD_PAD_DPAD_LEFT) out->actions |= STRONGHOLD_ACTION_MENU_LEFT;
             if (d & STRONGHOLD_PAD_DPAD_RIGHT) out->actions |= STRONGHOLD_ACTION_MENU_RIGHT;
         }
-        if (events & STRONGHOLD_PAD_A) out->actions |= STRONGHOLD_ACTION_CONFIRM;
+        if ((events & STRONGHOLD_PAD_A) && (d == 0u || single_bit(d)))
+            out->actions |= STRONGHOLD_ACTION_CONFIRM;
         fill_output(c, out); return;
     }
 
@@ -159,6 +160,8 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         const uint32_t d = events & (STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
             STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT);
         const bool type_changed = single_bit(d);
+        const bool type_input = d != 0u;
+        const bool group_conflict = groups != 0u && !group_changed;
         if (type_changed) {
             if (d & STRONGHOLD_PAD_DPAD_UP) c->squad_type_slot = 1u;
             if (d & STRONGHOLD_PAD_DPAD_RIGHT) c->squad_type_slot = 2u;
@@ -207,6 +210,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         const int16_t axis = normalize_zoom_axis(sample->left_y);
         if (axis != 0) {
             out->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
+            out->actions &= ~STRONGHOLD_ACTION_CONFIRM;
             out->zoom_axis_q1000 = (int16_t)-axis;
             out->consume_left_y_for_zoom = true; c->lt_fine_used = true;
         }
