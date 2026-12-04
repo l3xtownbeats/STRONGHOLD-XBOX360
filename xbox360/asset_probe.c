@@ -291,7 +291,7 @@ static bool parse_mlb(StrongholdAssetProbe *result)
                     if (written > 0)
                         used += (size_t)written;
                 }
-                hex[used] = '\\0';
+                hex[used] = '\0';
                 xsdk_log_write("ASSET_MLB_RAW entry=%u offset=0x%08x bytes=%s",
                                i, (unsigned)record_start, hex);
                 (void)probe_seek(file, saved_position, SEEK_SET);
@@ -315,7 +315,7 @@ static bool parse_mlb(StrongholdAssetProbe *result)
                     if (written > 0)
                         used += (size_t)written;
                 }
-                hex[used] = '\\0';
+                hex[used] = '\0';
                 xsdk_log_write("ASSET_MLB_TAIL offset=0x%08x bytes=%s",
                                (unsigned)(length - tail_bytes), hex);
                 (void)probe_seek(file, saved_position, SEEK_SET);
