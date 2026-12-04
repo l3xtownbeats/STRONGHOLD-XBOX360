@@ -41,14 +41,23 @@ assert "stronghold_platform_read_file(" not in asset_probe
 assert "MAX_TEX_FILE_BYTES = 512 * 1024" in asset_probe
 assert "ASSET_TEX_SUMMARY" in asset_probe
 assert "tex_cyrillic_strings" in asset_probe
-assert "RU SAMPLE: %s" in main
+assert "STRONGHOLD_TEX_MAIN_MENU" in main
 assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in asset_probe
 assert "T_MAIN_MENU record 5" in asset_probe
 assert "tex_cyrillic_strings" in main
 assert "russian_ui_text_found" in asset_probe
 assert "russian_mission_text_found" in asset_probe
-assert "RU DATA: UI %s / MISSIONS %s" in main
-assert "IMAGE: %s (%ux%u)" in main
+assert "РУССКАЯ ЛОКАЛИЗАЦИЯ" in main
+assert "МЕНЮ: %s" in main
+assert "ЗДАНИЯ: %s" in main
+assert "ЮНИТЫ: %s" in main
+assert "ЭКРАН: %s (%ux%u)" in main
+assert "stronghold_runtime_localization_open(" in main
+assert "stronghold_runtime_localization_close(" in main
+assert "STRONGHOLD_TEX_BUILDINGS" in main
+assert "STRONGHOLD_TEX_UNIT_TYPES" in main
+assert "localization_runtime.c" in runtime_sources
+assert "../game/localization.c" in runtime_sources
 assert "tex_empty_strings" in asset_probe
 assert "for (uint32_t i = 0u; valid && i < entries; ++i)" not in asset_probe
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
