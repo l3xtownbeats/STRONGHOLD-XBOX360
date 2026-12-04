@@ -62,11 +62,13 @@ Copy MAP files from a legally owned Stronghold installation into `data/maps`. Th
 
 ## Native Russian source text
 
-The original 2001 Russian `sh.tex` and `stronghold.mlb` now have bounded native
-PowerPC readers, indexed lookup and UTF-8 conversion. The XEX diagnostic overlay
-shows the actual Russian menu/mission text preview and reports UI/mission
-Cyrillic independently. This is the first runtime localization slice, not a
-claim of full menu/HUD/help/campaign translation. See
+The selected Stronghold HD `sh.tex` and HD-layout `stronghold.mlb` now have bounded native
+PowerPC readers, indexed lookup and UTF-8 conversion. The HD `sh.tex` uses
+CP1251 text widened into 16-bit little-endian words; the reader detects this
+format and also supports native UTF-16LE. The XEX diagnostic overlay shows
+Russian UI/mission text previews and reports Cyrillic independently. This is
+the first runtime localization slice, not a claim of full
+menu/HUD/help/campaign translation. See
 [the Russian runtime and source audit](docs/NATIVE_RUSSIAN_TEXT_RUNTIME.md).
 
 ## Package a verified GM1 atlas for the console
