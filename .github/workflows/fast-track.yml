@@ -11,6 +11,8 @@ on:
       - "tools/release/verify_xenia_profile.py"
       - "xbox360/main.c"
       - "xbox360/CMakeLists.txt"
+      - "xbox360/asset_probe.c"
+      - "xbox360/tests/test_asset_probe.c"
       - "tools/research/wintermod_corpus_audit.py"
       - "tools/research/wintermod_gm1_probe.c"
       - "paths.yaml"
