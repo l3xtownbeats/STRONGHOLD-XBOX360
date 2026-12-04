@@ -935,7 +935,7 @@ jobs:
   publish-final-release:
     name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
     runs-on: ubuntu-latest
-    needs: [build, spot-check, release-prep, release-lock]
+    needs: [build, xenia-profile, spot-check, release-prep, release-lock]
     if: ${{ needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
     permissions:
       contents: write
