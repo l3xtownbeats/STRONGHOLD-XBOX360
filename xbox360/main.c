@@ -155,8 +155,8 @@ static void build_overlay(
         "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
         "DATA: %s  FOLDERS: %u/6\n"
         "MLB: %s (%u entries)\n"
-        "TEX: %s (%u strings)\n"
-        "IMAGE: %s (%ux%u)\n"
+        "TEX: %s (%u strings, %u RU)\n"
+        "RU SAMPLE: %s\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
@@ -176,6 +176,8 @@ static void build_overlay(
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
         (unsigned)assets->tex_strings,
+        (unsigned)assets->tex_cyrillic_strings,
+        assets->tex_preview[0] != '\0' ? assets->tex_preview : "(no Cyrillic text)",
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
         (unsigned)image->height);
