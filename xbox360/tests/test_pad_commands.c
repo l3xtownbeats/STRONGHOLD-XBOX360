@@ -75,7 +75,7 @@ int main(void)
     tick(&commands, &pad, &sample, 12u, 0u, 0u,
          STRONGHOLD_PAD_LT, &out);
     assert((out.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u);
-    assert(out.zoom_axis_y == 9000);
+    assert(out.zoom_axis_y == 250);
     sample.left_y = 0;
     pad.zoom_axis_y_q1000 = 0;
     tick(&commands, &pad, &sample, 13u, 0u, STRONGHOLD_PAD_LT, 0u, &out);

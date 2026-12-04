@@ -147,7 +147,10 @@ void stronghold_gamepad_update(
     const bool boost = camera_boost_allowed &&
         (held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
     const int32_t boost_q1000 = boost ? 1300 : 1000;
-    const int32_t camera_y = lt_down ? 0 : -left.y;
+    const int32_t camera_x = gameplay_active ? left.x : 0;
+    const int32_t camera_y = gameplay_active && !lt_down ? -left.y : 0;
+    const int32_t focus_x = gameplay_active ? right.x : 0;
+    const int32_t focus_y = gameplay_active ? -right.y : 0;
 
     state->camera_axis_x_q1000 = (int16_t)camera_x;
     state->camera_axis_y_q1000 = (int16_t)camera_y;
