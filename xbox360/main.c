@@ -1791,13 +1791,13 @@ int main(void)
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
 
-        /* XAM owns Guide/dialog navigation; never route those frames into RTS commands. */
+        /* Poll once, including while Guide/dialog owns the controller. */
         system_ui_open = xsdk_system_ui_open();
-        if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
-            input_seen = true;
-
-            /* One XAM sample per fixed 60 Hz title tick; no wall-clock jitter. */
-            const uint32_t rts_dt_us = 16667u;
+        const bool xam_input_available =
+            XamInputGetState(0, 0, &input) == ERROR_SUCCESS;
+        const uint32_t rts_dt_us = 16667u;
+        StrongholdRtsInputOutput rts_output = {0};
+        if (xam_input_available) {
             StrongholdRtsPadSample rts_sample;
             stronghold_rts_xam_sample_build(
                 &rts_sample,
@@ -1805,10 +1805,17 @@ int main(void)
                 input.gamepad.thumb_lx, input.gamepad.thumb_ly,
                 input.gamepad.thumb_rx, input.gamepad.thumb_ry,
                 input.gamepad.left_trigger, input.gamepad.right_trigger);
-            StrongholdRtsInputOutput rts_output;
-            stronghold_rts_input_update(
+            stronghold_rts_input_update_context(
                 &rts_input_state, &rts_sample, rts_dt_us,
-                640 * 65536, 512 * 65536, &rts_output);
+                640 * 65536, 512 * 65536, !system_ui_open, &rts_output);
+        } else {
+            /* Require a released sample before accepting a new press. */
+            rts_input_state.previous_buttons = 0xFFFFFFFFu;
+        }
+
+        /* Keep the diagnostic viewer's controls separate from system UI. */
+        if (!system_ui_open && xam_input_available) {
+            input_seen = true;
             if (rts_output.actions != 0u) {
                 xsdk_log_write(
                     "RTS_XAM_SHADOW mode=%u category=%u group=%u actions=0x%08X "
