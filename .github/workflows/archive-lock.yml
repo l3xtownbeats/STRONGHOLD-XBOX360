@@ -24,6 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   public-source-lock:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     name: "Verify metadata-only public source tree"
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -34,6 +35,7 @@ jobs:
           sparse-checkout: |
             ARHIVE
             ARHIVE_LOCK.json
+            .github/workflows/archive-lock.yml
             tools/research/verify_archive_lock.py
             tools/tests/test_verify_archive_lock.py
           sparse-checkout-cone-mode: false
