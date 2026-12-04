@@ -153,6 +153,7 @@ static void build_overlay(
     char menu_text[96] = "НЕТ";
     char building_text[96] = "НЕТ";
     char unit_text[96] = "НЕТ";
+    char mlb_text[96] = "НЕТ";
     const bool russian_ready = localization != NULL && localization->ready;
     if (russian_ready) {
         (void)stronghold_localization_get_first_russian_tex_utf8(
@@ -164,6 +165,9 @@ static void build_overlay(
         (void)stronghold_localization_get_first_russian_tex_utf8(
             &localization->localization, STRONGHOLD_TEX_UNIT_TYPES,
             unit_text, sizeof(unit_text), NULL);
+        (void)stronghold_localization_get_first_russian_mlb_utf8(
+            &localization->localization,
+            mlb_text, sizeof(mlb_text), NULL);
     }
 
     const unsigned tex_ru = russian_ready
@@ -183,6 +187,7 @@ static void build_overlay(
         "ДАННЫЕ: %s  ПАПКИ: %u/6\n"
         "TEX: %u/%u РУССКИХ СТРОК\n"
         "MLB: %u/%u РУССКИХ СТРОК\n"
+        "ФРАГМЕНТ MLB: %s\n"
         "МЕНЮ: %s\n"
         "ЗДАНИЯ: %s\n"
         "ЮНИТЫ: %s\n"
@@ -200,7 +205,7 @@ static void build_overlay(
         russian_ready ? "ГОТОВО" : "НЕТ ДАННЫХ",
         (unsigned)assets->core_dirs_found,
         tex_ru, tex_total, mlb_ru, mlb_total,
-        menu_text, building_text, unit_text,
+        mlb_text, menu_text, building_text, unit_text,
         image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
         (unsigned)image->height);
