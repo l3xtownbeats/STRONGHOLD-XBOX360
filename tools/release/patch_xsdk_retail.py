@@ -73,7 +73,7 @@ def patch_source(source: str) -> str:
 """
     source = sub_once(
         source,
-        r"^static void write_line\(const char \*line, size_t length_bytes\)\n\{.*?^\}\n(?=// Opens the network log where net_log\.txt names the PC;)",
+        r"^static void write_line\(const char \*line, size_t length_bytes\)\n\{.*?^\}\n[ \t]*\n(?=// Opens the network log where net_log\.txt names the PC;)",
         nt_writer,
         "write_line",
     )

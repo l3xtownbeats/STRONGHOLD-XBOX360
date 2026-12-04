@@ -52,6 +52,7 @@ static void write_line(const char *line, size_t length_bytes)
 \tIO_STATUS_BLOCK io_status;
 \t(void)NtWriteFile(log_file, 0, NULL, NULL, &io_status, line, (uint32_t)length_bytes, NULL);
 }
+
 // Opens the network log where net_log.txt names the PC; note says what it found, for the log once the file is open.
 static void open_net_log(char *note, size_t note_bytes) {}
 NTSTATUS xsdk_log_open(void)
