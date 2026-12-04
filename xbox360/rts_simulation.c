@@ -60,6 +60,7 @@ static bool blueprint_valid(const StrongholdRtsBlueprint *blueprint)
         blueprint->footprint.footprint_height <=
             STRONGHOLD_RTS_BUILD_MAX_FOOTPRINT_SIDE &&
         blueprint->rotation <= 3u &&
+        blueprint->footprint.rotation == blueprint->rotation &&
         (blueprint->costs != NULL || blueprint->cost_count == 0u) &&
         blueprint->cost_count <= STRONGHOLD_ECONOMY_RESOURCE_SLOTS;
 }
