@@ -13,6 +13,8 @@ set(STRONGHOLD_SOURCES
   map_tiles.c
   map_graph_builder.c
   map_projection.c
+  map_cursor.c
+  world_placement.c
   map_render.c
   map_mesh.c
   map_preview_mesh.c
