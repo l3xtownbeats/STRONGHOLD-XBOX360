@@ -136,6 +136,7 @@ static void build_overlay(
     const char *const main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT],
     const char *const dialog_labels[STRONGHOLD_DIALOG_TEXT_COUNT],
     const char *campaign_mission_name,
+    const char *economic_mission_name,
     const char *campaign_brief,
     const char *campaign_objective,
     const char *campaign_hint)
@@ -1432,6 +1433,7 @@ int main(void)
                           main_menu_labels,
                           dialog_labels,
                           campaign_mission_name,
+                          economic_mission_name,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
@@ -1588,6 +1590,7 @@ int main(void)
                           main_menu_labels,
                           dialog_labels,
                           campaign_mission_name,
+                          economic_mission_name,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
@@ -1640,6 +1643,7 @@ int main(void)
                           main_menu_labels,
                           dialog_labels,
                           campaign_mission_name,
+                          economic_mission_name,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
