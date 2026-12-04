@@ -295,7 +295,8 @@ static bool parse_tex(StrongholdAssetProbe *result)
         valid = read_u32_le(file, &offsets[i]);
 
     for (uint32_t section = 0; valid && section < TEX_SECTION_COUNT; ++section) {
-        if (offsets[section + 1] < offsets[section]) {
+        if (section + 1u < TEX_SECTION_COUNT &&
+            offsets[section + 1u] < offsets[section]) {
             valid = false;
             break;
         }
