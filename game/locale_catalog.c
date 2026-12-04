@@ -166,6 +166,7 @@ StrongholdShlcStatus stronghold_locale_catalog_open(
     };
 
     uint32_t previous_key = 0u;
+    uint32_t expected_payload_offset = 0u;
     for (uint32_t i = 0u; i < entry_count; ++i) {
         uint32_t key = 0u;
         uint32_t relative_offset = 0u;
@@ -173,6 +174,7 @@ StrongholdShlcStatus stronghold_locale_catalog_open(
         if (!read_entry(&candidate, i, &key, &relative_offset, &text_bytes))
             return STRONGHOLD_SHLC_INVALID_DIRECTORY;
         if ((i != 0u && key <= previous_key) ||
+            relative_offset != expected_payload_offset ||
             relative_offset > payload_bytes ||
             text_bytes == 0u ||
             (uint64_t)relative_offset + text_bytes >= payload_bytes)
@@ -184,8 +186,11 @@ StrongholdShlcStatus stronghold_locale_catalog_open(
             return STRONGHOLD_SHLC_INVALID_PAYLOAD;
         if (!valid_utf8_translation(text, text_bytes))
             return STRONGHOLD_SHLC_INVALID_UTF8;
+        expected_payload_offset += text_bytes + 1u;
         previous_key = key;
     }
+    if (expected_payload_offset != payload_bytes)
+        return STRONGHOLD_SHLC_INVALID_PAYLOAD;
 
     *catalog = candidate;
     return STRONGHOLD_SHLC_OK;
