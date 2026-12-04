@@ -70,13 +70,20 @@ static bool put_run(
     const uint64_t total_pixels = (uint64_t)width * height;
     const uint64_t start = ((uint64_t)y_offset + y) * width +
                            (uint64_t)x_offset + *x;
-    if (start > total_pixels || (uint64_t)count > total_pixels - start)
+    if (UINT32_MAX - *x < count)
         return false;
 
-    size_t offset = (size_t)start * STRONGHOLD_TGX_BYTES_PER_PIXEL;
-    for (uint32_t i = 0; i < count; ++i) {
-        memcpy(rgba + offset, pixel, STRONGHOLD_TGX_BYTES_PER_PIXEL);
-        offset += STRONGHOLD_TGX_BYTES_PER_PIXEL;
+    // The pinned MIT reference clips writes outside the image but continues
+    // consuming the encoded stream. Keep the same behavior without forming
+    // an out-of-range output pointer.
+    if (start < total_pixels) {
+        const uint64_t available = total_pixels - start;
+        const uint32_t writable = available < count ? (uint32_t)available : count;
+        size_t offset = (size_t)start * STRONGHOLD_TGX_BYTES_PER_PIXEL;
+        for (uint32_t i = 0; i < writable; ++i) {
+            memcpy(rgba + offset, pixel, STRONGHOLD_TGX_BYTES_PER_PIXEL);
+            offset += STRONGHOLD_TGX_BYTES_PER_PIXEL;
+        }
     }
     *x += count;
     return true;
@@ -143,17 +150,20 @@ bool stronghold_tgx_decode_rle_offset(
                 return false;
             break;
 
-        case 4: // End this scanline.
-            if ((uint64_t)y_offset + y + 1u > height)
+        case 4: // End this scanline; the reference advances even past the canvas.
+            if (y == UINT32_MAX)
                 return false;
             ++y;
             x = 0;
-            if ((uint64_t)y_offset + y == height && cursor != input_size)
-                return false;
             break;
 
-        default:
-            return false;
+        default: // Legacy/unknown token types consume exactly one color pixel.
+            if (!next_pixel(input, input_size, &cursor, palette, color, pixel))
+                return false;
+            if (!put_run(rgba, width, height, x_offset, y_offset,
+                         &x, y, 1, pixel))
+                return false;
+            break;
         }
     }
 
