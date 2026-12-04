@@ -38,7 +38,9 @@ target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
 # The terrain backend consumes a FLOAT3 position plus FLOAT2 UV vertex stream.
 # The existing TGX fragment shader samples the baked Xenos terrain/atlas texture.
-xsdk_add_shaders(StrongholdXbox360 tgx.vert tgx.frag terrain.vert)
+# Keep the unreferenced terrain shader source out of the generated title header:
+# GCC -Wall -Werror diagnoses its static descriptor as unused until runtime wiring lands.
+xsdk_add_shaders(StrongholdXbox360 tgx.vert tgx.frag)
 xsdk_add_xex(
   StrongholdXbox360
   TITLE_ID ${STRONGHOLD_TITLE_ID}
