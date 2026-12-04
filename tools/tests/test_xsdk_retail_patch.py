@@ -156,6 +156,95 @@ void xsdk_log_close(void)
 }
 """
 
+DISPLAY_FIXTURE = r"""
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+typedef int32_t NTSTATUS;
+enum {
+    DC_LUTA_CONTROL = 0x1930,
+    DC_LUT_RW_INDEX = 0x1922,
+    DC_LUT_RW_MODE = 0x1921,
+    DC_LUT_WRITE_EN_MASK = 0x1927,
+    DC_LUT_AUTOFILL = 0x1928,
+    AUTOFILL_TIMEOUT_MS = 100,
+    AUTOFILL_DONE = 2,
+    LUT_ALL_CHANNELS = 7
+};
+#define STATUS_SUCCESS 0
+#define STATUS_IO_TIMEOUT ((NTSTATUS)-1)
+static volatile uint32_t gpu_registers[0x2000];
+static const char *selected_log_path;
+static bool fallback_logged;
+static uint32_t sleep_calls;
+static uint32_t complete_after = UINT32_MAX;
+
+static const char *xsdk_log_path(void) { return selected_log_path; }
+static void xsdk_log_write(const char *format, ...)
+{
+    (void)format;
+    fallback_logged = true;
+}
+static void xsdk_thread_sleep(uint32_t milliseconds)
+{
+    (void)milliseconds;
+    sleep_calls++;
+    if (complete_after != UINT32_MAX && sleep_calls >= complete_after)
+        gpu_registers[DC_LUT_AUTOFILL] = AUTOFILL_DONE;
+}
+
+static NTSTATUS fill_lut(void)
+{
+    gpu_registers[DC_LUTA_CONTROL] = 0;
+    gpu_registers[DC_LUT_RW_INDEX] = 0;
+    gpu_registers[DC_LUT_RW_MODE] = 0;
+    gpu_registers[DC_LUT_WRITE_EN_MASK] = LUT_ALL_CHANNELS;
+    gpu_registers[DC_LUT_AUTOFILL] = 1;
+    for (uint32_t waited_ms = 0; !(gpu_registers[DC_LUT_AUTOFILL] & AUTOFILL_DONE); waited_ms++) {
+        if (waited_ms == AUTOFILL_TIMEOUT_MS)
+            return STATUS_IO_TIMEOUT;
+        (void)xsdk_thread_sleep(1);
+    }
+    return STATUS_SUCCESS;
+}
+
+int main(void)
+{
+    selected_log_path = "cache:\\StrongholdXbox360.log";
+    if (fill_lut() != STATUS_SUCCESS ||
+        gpu_registers[DC_LUT_AUTOFILL] != 0u ||
+        !fallback_logged || sleep_calls != 0u)
+        return 1;
+
+    for (size_t i = 0u; i < sizeof(gpu_registers) / sizeof(gpu_registers[0]); ++i)
+        gpu_registers[i] = 0u;
+    selected_log_path = "game:\\StrongholdXbox360.log";
+    fallback_logged = false;
+    sleep_calls = 0u;
+    complete_after = 1u;
+    if (fill_lut() != STATUS_SUCCESS ||
+        gpu_registers[DC_LUT_AUTOFILL] != AUTOFILL_DONE ||
+        fallback_logged || sleep_calls != 1u)
+        return 2;
+
+    for (size_t i = 0u; i < sizeof(gpu_registers) / sizeof(gpu_registers[0]); ++i)
+        gpu_registers[i] = 0u;
+    sleep_calls = 0u;
+    complete_after = UINT32_MAX;
+    if (fill_lut() != STATUS_IO_TIMEOUT || sleep_calls != AUTOFILL_TIMEOUT_MS)
+        return 3;
+    return 0;
+}
+"""
+
+display_patched = module.patch_display_source(DISPLAY_FIXTURE)
+assert "STRONGHOLD_XENIA_CACHE_LUT_FALLBACK_V1" in display_patched
+assert display_patched.index("cache:") < display_patched.index("gpu_registers[DC_LUT_AUTOFILL] = 1")
+assert "STATUS_IO_TIMEOUT" in display_patched
+assert module.patch_display_source(display_patched) == display_patched
+
 patched = module.patch_source(FIXTURE)
 assert "STRONGHOLD_NT_ONLY_LOGGER_V1" in patched
 assert "xsdk_log_open(void)" in patched
@@ -245,4 +334,19 @@ except ValueError:
 else:
     raise AssertionError("post-patch POSIX fopen was not rejected")
 
+with tempfile.TemporaryDirectory() as temporary:
+    root = Path(temporary)
+    display_c = root / "display.c"
+    display_exe = root / "display-test"
+    display_c.write_text(display_patched, encoding="utf-8")
+    built = subprocess.run(
+        ["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-fanalyzer",
+         str(display_c), "-o", str(display_exe)],
+        capture_output=True, text=True,
+    )
+    assert built.returncode == 0, built.stderr
+    executed = subprocess.run([str(display_exe)], capture_output=True, text=True)
+    assert executed.returncode == 0, executed.stdout + executed.stderr
+
+print("PASS: cache: path skips unsupported LUT only; game: path retains LUT success and timeout")
 print("PASS: brace-balanced XSDK logger patch removes POSIX/UDP/DbgPrint and compiles Nt* writer with -Werror")

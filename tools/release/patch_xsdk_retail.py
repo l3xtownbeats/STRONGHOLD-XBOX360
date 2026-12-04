@@ -220,6 +220,52 @@ static void write_line(const char *line, size_t length_bytes)
     return source
 
 
+def patch_display_source(source: str) -> str:
+    """Skip only unsupported LUT autofill on the XSDK cache: backend.
+
+    Retail launches use game: and keep the hardware LUT initialization and
+    timeout. Xenia 60622f4 logs through cache: and does not implement
+    DC_LUT_AUTOFILL (0x1928), so that one optional hardware operation is skipped.
+    """
+    marker = "STRONGHOLD_XENIA_CACHE_LUT_FALLBACK_V1"
+    if marker in source:
+        if "xsdk_log_path()" not in source or "DC_LUT_AUTOFILL" not in source:
+            raise ValueError("Xenia LUT fallback marker exists without its guard")
+        return source
+    if '#include <string.h>' not in source:
+        raise ValueError("pinned XSDK display source lacks string declarations")
+
+    return replace_c_function(
+        source,
+        "static NTSTATUS fill_lut(void)",
+        """/* STRONGHOLD_XENIA_CACHE_LUT_FALLBACK_V1 */
+static NTSTATUS fill_lut(void)
+{
+    const char *const path = xsdk_log_path();
+    if (path != NULL &&
+        strncmp(path, "cache:", sizeof("cache:") - 1u) == 0) {
+        xsdk_log_write(
+            "display: cache: backend; skipping unsupported DC_LUT_AUTOFILL (0x1928)");
+        return STATUS_SUCCESS;
+    }
+
+    gpu_registers[DC_LUTA_CONTROL] = 0;
+    gpu_registers[DC_LUT_RW_INDEX] = 0;
+    gpu_registers[DC_LUT_RW_MODE] = 0;
+    gpu_registers[DC_LUT_WRITE_EN_MASK] = LUT_ALL_CHANNELS;
+    gpu_registers[DC_LUT_AUTOFILL] = 1;
+    for (uint32_t waited_ms = 0; !(gpu_registers[DC_LUT_AUTOFILL] & AUTOFILL_DONE); waited_ms++) {
+        if (waited_ms == AUTOFILL_TIMEOUT_MS)
+            return STATUS_IO_TIMEOUT;
+        (void)xsdk_thread_sleep(1);
+    }
+    return STATUS_SUCCESS;
+}
+""",
+        "cache-only Xenia LUT fallback",
+    )
+
+
 XAM_EXCEPTION_IMPORT = "xam.xex 0x7D4 SetUnhandledExceptionFilter"
 
 
@@ -257,9 +303,10 @@ def main() -> int:
         return 2
     root = Path(sys.argv[1]).resolve()
     source = root / "src/log.c"
+    display_source = root / "src/display.c"
     imports_file = root / "imports/imports.txt"
-    if not source.is_file() or not imports_file.is_file():
-        print(f"XSDK_NT_LOG_PATCH_FAIL: source not found: {source}", file=sys.stderr)
+    if not source.is_file() or not display_source.is_file() or not imports_file.is_file():
+        print(f"XSDK_NT_LOG_PATCH_FAIL: pinned logger/display/import source missing: {source}", file=sys.stderr)
         return 1
     revision = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "HEAD"],
@@ -271,6 +318,8 @@ def main() -> int:
     try:
         original = source.read_text(encoding="utf-8")
         patched = patch_source(original)
+        display_original = display_source.read_text(encoding="utf-8")
+        display_patched = patch_display_source(display_original)
         imports_original = imports_file.read_text(encoding="utf-8")
         imports_patched = patch_import_catalogue(imports_original)
     except (OSError, UnicodeDecodeError, ValueError) as error:
@@ -278,9 +327,11 @@ def main() -> int:
         return 1
     if patched != original:
         source.write_text(patched, encoding="utf-8")
+    if display_patched != display_original:
+        display_source.write_text(display_patched, encoding="utf-8")
     if imports_patched != imports_original:
         imports_file.write_text(imports_patched, encoding="utf-8")
-    print("XSDK_NT_LOG_PATCH_PASS: Nt* file logger; POSIX/UDP/DbgPrint removed; XAM SetUnhandledExceptionFilter 0x7D4 pinned")
+    print("XSDK_NT_LOG_PATCH_PASS: Nt* logger; POSIX/UDP/DbgPrint removed; cache-only LUT fallback; XAM exception import pinned")
     return 0
 
 
