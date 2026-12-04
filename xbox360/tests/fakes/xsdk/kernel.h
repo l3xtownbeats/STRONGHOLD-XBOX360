@@ -6,6 +6,7 @@ typedef int32_t NTSTATUS;
 #define STATUS_IO_TIMEOUT ((NTSTATUS)0xC00000B5u)
 #ifndef NT_SUCCESS
 #define NT_SUCCESS(status) ((NTSTATUS)(status) >= 0)
+#endif
 
 #include <stddef.h>
 typedef uintptr_t HANDLE;
@@ -39,5 +40,4 @@ NTSTATUS NtWriteFile(HANDLE file_handle, HANDLE event, void *apc_routine,
     void *apc_context, IO_STATUS_BLOCK *io_status, const void *buffer,
     uint32_t length, const int64_t *byte_offset);
 NTSTATUS NtClose(HANDLE handle);
-#endif
 #endif
