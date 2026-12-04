@@ -86,7 +86,10 @@ bool stronghold_locale_get_utf8(
     size_t output_capacity,
     size_t *written_bytes)
 {
-    if (runtime == NULL || !runtime->open)
+    if (output != NULL && output_capacity != 0u)
+        output[0] = '\0';
+    if (runtime == NULL || !runtime->open || output == NULL ||
+        output_capacity == 0u)
         return false;
     StrongholdTexRecord record = {0};
     const uint8_t *text = NULL;
