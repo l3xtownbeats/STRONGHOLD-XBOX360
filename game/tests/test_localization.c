@@ -108,6 +108,19 @@ static void test_lookup_and_audit(void)
         utf8, sizeof(utf8), &menu_index));
     assert(strcmp(utf8, "Выход") == 0 && menu_index == 0u);
 
+    uint32_t selected_record = UINT32_MAX;
+    assert(stronghold_localization_find_russian_tex_utf8(
+        &localization, STRONGHOLD_TEX_MAIN_MENU, 0u, 1,
+        utf8, sizeof(utf8), &selected_record));
+    assert(strcmp(utf8, "Выход") == 0 && selected_record == 0u);
+    assert(stronghold_localization_find_russian_tex_utf8(
+        &localization, STRONGHOLD_TEX_MAIN_MENU, 0u, -1,
+        utf8, sizeof(utf8), &selected_record));
+    assert(strcmp(utf8, "Выход") == 0 && selected_record == 0u);
+    assert(!stronghold_localization_find_russian_tex_utf8(
+        &localization, STRONGHOLD_TEX_FILE_SECTION_COUNT,
+        0u, 1, utf8, sizeof(utf8), NULL));
+
     assert(stronghold_localization_get_mlb_utf8(
         &localization, 0u, utf8, sizeof(utf8), &written));
     assert(strcmp(utf8, "ЖЯ") == 0 && written == 4u);
