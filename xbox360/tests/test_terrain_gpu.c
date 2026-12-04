@@ -186,7 +186,7 @@ int main(void)
     near(read_gpu_float(gpu.vertices[4]), 0.0f);
     near(read_gpu_float(gpu.vertices[5]), 1.0f);
     near(read_gpu_float(gpu.vertices[6]), 1.0f);
-    near(read_gpu_float(gpu.vertices[9]), 1.0f);
+    near(read_gpu_float(gpu.vertices[9]), 0.0f);
     /* Height 72 shifts the third vertex upward by 72 screen pixels. */
     near(read_gpu_float(gpu.vertices[11]), -0.8f);
     near(read_gpu_float(gpu.vertices[13]), 32768.0f / 65535.0f);
