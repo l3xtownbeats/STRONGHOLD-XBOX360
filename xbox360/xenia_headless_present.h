@@ -4,11 +4,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum { STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT = 2u };
+
 typedef struct {
-    volatile uint32_t *buffers[1];
-    uint32_t addresses[1];
-    uint32_t fences[1];
-    bool fence_pending[1];
+    volatile uint32_t *buffers[STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT];
+    uint32_t addresses[STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT];
+    uint32_t fences[STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT];
+    bool fence_pending[STRONGHOLD_XENIA_PRESENT_BUFFER_COUNT];
     uint32_t width;
     uint32_t height;
     uint32_t next_frame;
