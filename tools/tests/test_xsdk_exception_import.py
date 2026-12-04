@@ -16,7 +16,13 @@ BASE = (
 
 patched = patch_import_catalogue(BASE)
 assert patched.count("xam.xex 0x7D4 SetUnhandledExceptionFilter") == 1
+assert patched.endswith("xam.xex 0x7D4 SetUnhandledExceptionFilter\\n")
+assert not patched.endswith("\\\\n")
+assert "\\\\n" not in patched
 assert patch_import_catalogue(patched) == patched
+no_final_newline = patch_import_catalogue("xam.xex 0x191 XamInputGetState")
+assert no_final_newline.splitlines()[-1] == "xam.xex 0x7D4 SetUnhandledExceptionFilter"
+assert no_final_newline.count("\\\\n") == 0
 
 try:
     patch_import_catalogue(BASE + "xam.xex 0x7D4 OtherExport\n")

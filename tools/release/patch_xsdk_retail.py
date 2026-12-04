@@ -174,8 +174,9 @@ def patch_import_catalogue(source: str) -> str:
             raise ValueError("XAM ordinal 0x7D4 is already assigned to another import")
     if found:
         return source
-    separator = "" if not source or source.endswith("\\n") else "\\n"
-    return source + separator + XAM_EXCEPTION_IMPORT + "\\n"
+    if source and not source.endswith("\n"):
+        source += "\n"
+    return source + XAM_EXCEPTION_IMPORT + "\n"
 
 
 def main() -> int:
