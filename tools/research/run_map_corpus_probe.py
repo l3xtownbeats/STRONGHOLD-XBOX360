@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 CHUNK_BYTES = 1024 * 1024
-EXPECTED_COUNTS = {"original63": 63, "ed115": 115, "ed173": 173, "ed_archive173": 173}
+EXPECTED_COUNTS = {"original63": 63, "ed115": 115, "ed_archive173": 173}
 
 
 def sha256_file(path: Path) -> str:
@@ -176,7 +176,7 @@ def main() -> int:
     parser.add_argument("--maps", type=Path, required=True)
     parser.add_argument("--probe", type=Path, required=True)
     parser.add_argument(
-        "--source-set", choices=("original63", "ed115", "ed173", "ed_archive173"), required=True,
+        "--source-set", choices=("original63", "ed115", "ed_archive173"), required=True,
         help="Keep original63, private ed115, and public ED archive aliases separate.",
     )
     parser.add_argument("--jobs", type=int, default=max(1, min(8, os.cpu_count() or 1)))
