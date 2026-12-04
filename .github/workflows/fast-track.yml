@@ -227,6 +227,7 @@ jobs:
               -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py
+            python3 tools/tests/test_video_frame_to_shbe.py
             python3 tools/tests/test_gm1_tgx_reference_to_shbe.py
             python3 tools/tests/test_xenos_sampling.py
             python3 tools/tests/test_asset_manifest.py
