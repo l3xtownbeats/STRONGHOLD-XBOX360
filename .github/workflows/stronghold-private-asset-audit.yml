@@ -7,6 +7,7 @@ on:
       - "MAP + GM1 + TGX ED.part*.rar"
       - "Stronghold.part*.rar"
       - "binks.part*.rar"
+      - "tools/bink_source_audit.py"
       - "tools/research/audit_archive_sets.py"
       - "tools/research/map_corpus_probe.c"
       - "xbox360/map_directory.c"
@@ -14,6 +15,7 @@ on:
       - "xbox360/third_party/zlib_blast/blast.c"
       - "xbox360/third_party/zlib_blast/blast.h"
       - ".github/workflows/stronghold-private-asset-audit.yml"
+      - ".github/workflows/bink-source-audit.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout every source volume set and the audited parsers
+      - name: Checkout source volumes and the audited parsers
         uses: actions/checkout@v4
         with:
           lfs: false
@@ -36,6 +38,7 @@ jobs:
             MAP + GM1 + TGX ED.part*.rar
             Stronghold.part*.rar
             binks.part*.rar
+            tools/bink_source_audit.py
             tools/research/audit_archive_sets.py
             tools/research/map_corpus_probe.c
             xbox360/map_directory.c
@@ -48,6 +51,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y p7zip-full
+          command -v 7z
+
+      - name: Audit BINK volumes without extracting or exposing member names
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/bink_source_audit.py \
+            --directory . \
+            --prefix binks \
+            --expected-parts 3 \
+            --expected-total-bytes 73354081 \
+            --require-bik \
+            --output audit/bink-source-audit.json
 
       - name: Build production MAP parser probe
         shell: bash
@@ -67,7 +83,7 @@ jobs:
           cc "$RUNNER_TEMP/map-corpus-probe.o" "$RUNNER_TEMP/map-directory.o" \
             "$RUNNER_TEMP/blast.o" -o "$RUNNER_TEMP/map-corpus-probe"
 
-      - name: Verify and extract Stronghold, BINK, MAP, GM1 and TGX archives
+      - name: Verify, extract and inventory Stronghold plus MAP/GM1/TGX
         shell: bash
         run: |
           set -euo pipefail
