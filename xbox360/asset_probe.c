@@ -278,11 +278,12 @@ static bool parse_tex(StrongholdAssetProbe *result)
                     ++result->tex_empty_strings;
                 if (stronghold_tex_record_has_cyrillic(&record, text_utf16le))
                     ++result->tex_cyrillic_strings;
-                if (result->tex_preview[0] == '\0' && record.code_units != 0u) {
+                if (result->tex_preview[0] == '\0' && record.code_units != 0u &&
+                    stronghold_tex_record_has_cyrillic(&record, text_utf16le)) {
                     if (!stronghold_tex_record_to_utf8(
                             &record, text_utf16le, result->tex_preview,
                             sizeof(result->tex_preview), NULL))
-                        valid = false;
+                        result->tex_preview[0] = '\0';
                 }
             }
             if (!valid)
