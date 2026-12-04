@@ -67,3 +67,35 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Added regression coverage for LT held through pause (release in pause and release after resume) and squad stance changes/exit.
 - Workflow sparse-checkout manifest is kept exact: 9 workflow blocks now match 9 paths.yaml records. The K4-only job uses cone-compatible directories README.md, xbox360, tools/release; the policy test asserts this isolation and the XEX target/import inspection.
 - Latest PR head at this journal entry: 117a08c9f19e273909fbca109332e2fa94893282; Fast Track run 47447299794 is pending. No result is claimed yet.
+
+## V6 milestone update — K4 XEX and MAP focus inverse (2026-12-05)
+
+### K4 native target — first PowerPC/XDK XEX build PASS
+
+- Workflow run: `47446216313`.
+- Source revision: `089265480dc0aa8ef4bf86b31bf1bbe2fa91664a` (earlier V6 branch revision; before latest LT/stance and map projection refinements).
+- Pinned C-only XSDK compiler build, required XSDK libraries, and pinned SDL-xenon build all PASS.
+- CMake built only `StrongholdK4.xex`; XEX2 inspector PASS:
+  - Size: 2,322,432 bytes.
+  - Title ID: `0x53545250`.
+  - Libraries: 2.
+  - Sections: 3.
+- CI artifact: [Stronghold-K4-Diagnostic](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47446216313/artifacts/15901012660).
+- Artifact ZIP SHA-256: `0975a633baac24c6c6e1876b7a8efafd9f4177624f4b0e5948cb3e610b155cbc`.
+- This proves K4 PowerPC/XSDK + SDL-xenon compile and XEX2 structure only. It is not Xenia execution, physical Freeboot launch, or RTS gameplay acceptance.
+
+### Inverse projection for real MAP focus
+
+- Added `stronghold_map_unproject_pixel()` in `map_projection.h/.c`.
+- Inverse projection is integer-only, uses 64-bit intermediates and deterministic nearest-tile rounding.
+- Rejects points outside the existing 80,400-cell serialized diamond, using row bounds taken from `map_tiles.c`.
+- Updated `test_map_projection_camera.c` to round-trip every one of 80,400 serialized MAP cells through project/unproject, plus invalid/outside/overflow cases.
+- Fast Track compile command now links `map_tiles.c` and PR path filters include the map projection/test files.
+- This proves coordinate geometry only. It does not assign MAP terrain semantics, define a GM1 lookup, or establish the runtime 32×32 world-unit conversion. The render origin and half-tile dimensions still require actual camera/render calibration.
+
+### Current PR verification state
+
+- Current PR #36 head: `532a91dc36c0ed4ad62b4caafd25337466e4458b`.
+- PR is open, draft and mergeable.
+- Fast Track run `47447888220` is pending/queued at this journal update; it must run the newest LT transition, stance, quick-cancel and 80,400-cell projection regressions.
+- Earlier K4 run `47446216313` is PASS but predates these latest changes; a fresh K4 build is still required for the current head.
