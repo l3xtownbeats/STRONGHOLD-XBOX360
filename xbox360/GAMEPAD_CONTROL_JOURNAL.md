@@ -50,3 +50,11 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Remote Fast Track run `47445429144` confirmed `K4_CONTROLLER_SYNTAX_PASS: SDL3/XSDK host stubs + C17 -Wall -Wextra -Werror`, plus both controller executables passed. The broader host suite then stopped at the same pre-existing proprietary-archive exclusion gate. This proves host C syntax against test declarations only; the pinned SDL-xenon/XSDK binary build remains pending.
 - The NT fake header guard was corrected after this run; the subsequent PR head triggers a fresh Fast Track run `47445577934` (queued at journal update time).
 - K4 draws a white RS focus marker, prints the active Q16 zoom value and explicitly labels the world validator as not attached; no green/red placement validity is fabricated.
+
+### Standalone K4 XEX build lane
+
+- Added `k4-diagnostic` to Fast Track. It depends only on SMOKE, uses sparse checkout of README, `xbox360/` and required release validators, and never checks out `ARHIVE/` or private game payloads.
+- The job independently runs source-level NAND/flash safety scans, restores/builds the pinned C-only XSDK toolchain and pinned SDL-xenon, then configures CMake with `STRONGHOLD_BUILD_K4=ON` and builds only target `StrongholdK4`.
+- It validates `StrongholdK4.xex` through `inspect_xex2.py` and uploads it as a short-retention CI diagnostic artifact only. It does not create a GitHub Release, alter source archives or change the release-lock ledger.
+- The XSDK and SDL cache keys use a K4-specific namespace to avoid concurrent cache-save races with the main GATE-A job.
+- PR head at lane creation: `8391d19070bec8941870565d9827c5a9286d61ff`; Fast Track run `47446062422` was queued at journal update time. Do not claim a K4 XEX build until that job reports success and an artifact is present.
