@@ -81,12 +81,14 @@ The active PR branch keeps all 23 existing `main` files byte-identical. Its chan
 
 The original Stronghold 2001 `sh.tex` was parsed against the pinned Sourcehold `TexFile.cpp` layout (250 little-endian offsets, 249 text sections, UTF-16LE NUL-terminated strings plus the two-byte post-string field and 9-byte section trailer). The exact source archive file hashes were rechecked:
 
-| Resource | Bytes | SHA-256 | Sections | String records | Non-empty | Empty | Non-empty records with Cyrillic |
-|---|---:|---|---:|---:|---:|---:|---:|
-| Original 2001 `sh.tex` | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 | 3,178 | 2,927 | 251 | 2,825 |
-| HD `sh.tex` | 201,000 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 | 2,874 | 2,861 | 13 | 0 |
+| Resource | Bytes | SHA-256 | Sections | String records | Non-empty | Empty | Native Unicode Cyrillic records | Cyrillic-bearing records after source decoding |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Original 2001 `sh.tex` | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 | 3,178 | 2,927 | 251 | 2,825 | 2,825 |
+| Library HD `sh.tex` | 201,000 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 | 2,874 | 2,861 | 13 | 0 | 2,759 |
 
-Cyrillic is present in 204 of the original 249 sections and zero HD sections. This is strong evidence that the original 2001 text container is the required Russian base for menu, building, unit, tutorial, mission and other sectioned strings. It is not yet a claim that every visible string in the entire game is covered; remaining hard-coded/runtime strings, font glyph coverage, line wrapping and actual UI binding still need audit.
+The original 2001 source is native UTF-16LE Russian (2,825 Cyrillic-bearing records). The Library HD 201,000-byte source is also Russian, but stores CP1251 bytes widened into 16-bit units: 2,759 Cyrillic-bearing records across 204 sections. This full decode preserves Unicode punctuation above U+00FF. Fifteen sections end their final string with a single UTF-16 NUL WORD at the section boundary; the parser now accepts that form only at this exact boundary. The previous claim that the HD `sh.tex` was English-only was incorrect because the audit counted only native Unicode Cyrillic.
+
+The original 2001 file remains the canonical source. Keep the CP1251-widened HD file as a separately hash-locked Russian variant/test fixture; do not replace either source with an unverified file. This is not yet a claim that every visible string is bound to UI rendering; hard-coded/runtime strings, glyph coverage, wrapping and actual UI binding still need audit.
 
 ### Native implementation added
 
@@ -100,7 +102,7 @@ Cyrillic is present in 204 of the original 249 sections and zero HD sections. Th
 
 An earlier scratch count said 3,178 records, 2,826 Cyrillic and 252 empty. The final byte-aligned two-byte scan, matching the Sourcehold parser's UTF-16LE step, corrected this to **2,825 Cyrillic, 251 empty and 2,927 non-empty records**. Use the table above as authoritative.
 
-The HD edition `sh.tex` is English-only according to the same byte-aligned test; preserve the original 2001 `sh.tex` in Russian configurations rather than replacing it with the HD copy.
+The HD Library `sh.tex` is not English-only: its 201,000-byte CP1251-widened resource contains 2,759 Cyrillic-bearing records. Preserve the original 2001 UTF-16LE `sh.tex` as the canonical Russian source; retain the CP1251-widened file as a separately hash-locked Russian variant and test input.
 
 
 ## 2026-12-04 — GATE-A PASS and first end-to-end Russian sh.tex display path
@@ -128,7 +130,7 @@ This is an end-to-end resource-to-text-renderer smoke path, not yet the playable
 
 1. Get a green Fast Track for the updated overlay and confirm the Xenia log reports `ASSET_TEX_SUMMARY sections=249 strings=3178 cyrillic=2825 empty=251 status=OK` on original Russian assets.
 2. Move from sample-only display to section/index-driven localization calls used by frontend, HUD, buildings, units, help and campaign briefings. Audit all hard-coded strings and font/layout limits.
-3. Keep the verified original 2001 `sh.tex` and Russian `stronghold.mlb` as the authoritative Russian data; never use the English HD text containers for Russian configuration.
+3. Keep the verified original 2001 `sh.tex` and Russian `stronghold.mlb` as the canonical Russian data. The HD `stronghold.mlb` is English, but the separately verified Library HD `sh.tex` is Russian CP1251-widened text; never infer the language of one container from the other.
 
 
 ## 2026-12-04 — explicit runtime Russian-source detection
@@ -139,7 +141,7 @@ The verified local private source files are:
 - Original Russian `sh.tex`: 205,026 bytes, SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`.
 - Original Russian `stronghold.mlb`: 56,454 bytes, SHA-256 `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114`.
 
-The HD equivalents are English-only:
+The HD `stronghold.mlb` is English. The HD `sh.tex` is a separate Russian CP1251-widened variant:
 - HD `sh.tex`: 201,000 bytes, SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`.
 - HD `stronghold.mlb`: 86,206 bytes, SHA-256 `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401`.
 
@@ -151,7 +153,7 @@ The native asset probe now counts Cyrillic-bearing MLB records as well as sh.tex
 
 The diagnostic XEX overlay displays **RU DATA: UI YES/NO / MISSIONS YES/NO**, plus the actual sample from `T_MAIN_MENU[5]` when that Russian string is present. Host asset-probe tests use a Russian MLB fixture and an ASCII sh.tex fixture and require `mission=YES`, `ui=NO`, preventing the two resource classes from being conflated. The runtime-contract test also requires both status fields and the overlay line.
 
-This deliberately does not reject an English source tree at parser startup: English/diagnostic asset sets remain usable for map/render tests, but the overlay cannot silently represent them as a Russian build. A future Russian release build must stage the verified original `sh.tex` and `stronghold.mlb` into `game:/data`, and the XEX must show both flags as YES. The CI still needs a private, commit-pinned source mount to make that Russian runtime test repeatable; public archive payloads remain untouched until release cleanup.
+This deliberately does not reject an English source tree at parser startup: English/diagnostic asset sets remain usable for map/render tests, but the overlay cannot silently represent them as a Russian build. A Russian release build must stage hash-verified Russian `sh.tex` and `stronghold.mlb` into `game:/data`; the original 2001 Unicode `sh.tex` remains canonical, and any CP1251-widened variant must be independently pinned and logged. The XEX must show both flags as YES. The CI still needs a private, commit-pinned source mount to make that Russian runtime test repeatable; public archive payloads remain untouched until release cleanup.
 
 **Verification status at journal update:** the previous completed run `47391766604` is GATE-A and Xenia renderer PASS on an English text source. The newest commit with the explicit status overlay has a separate Fast Track run in progress/pending; do not mark that newer run complete until its host tests and XEX build finish.
 
