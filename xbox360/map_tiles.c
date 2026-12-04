@@ -212,8 +212,10 @@ bool stronghold_map_tile_index_from_xy_for_size(
          map_size != 300u && map_size != 400u))
         return false;
 
-    /* Stronghold stores every layer in the 400x400 world domain. Smaller
-     * maps occupy the centered map_size x map_size square in that domain. */
+    /* Stronghold layers use the 400x400 global domain. The centred
+     * map_size square is the current candidate bound derived from the global
+     * coordinate transform; verify edge tiles in real MAP data before
+     * enabling gameplay commands with this bound. */
     const uint32_t origin =
         (STRONGHOLD_MAP_TILE_SIDE - (uint32_t)map_size) / 2u;
     const uint32_t limit = origin + map_size;
