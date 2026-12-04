@@ -31,7 +31,7 @@ enum {
 static HANDLE log_file;
 // Each line to DbgPrint as well; off unless dbgprint.txt or xsdk_log_set_dbgprint turns it on.
 static bool log_dbgprint;
-// The network log, on where net_log.txt names the PC as "<address> <port>": each line also goes there
+// The network log, on where net_log.txt beside the .xex names the PC as "<address> <port>": each line also goes there
 static int net_fd = -1;
 static uint32_t net_sequence;
 static uint32_t net_failures;

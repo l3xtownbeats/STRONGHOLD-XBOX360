@@ -51,7 +51,7 @@ def patch_source(source: str) -> str:
     )
     source = sub_once(
         source,
-        r"^// The network log, on where net_log\.txt names the PC.*?^// The running \.xex's name,",
+        r"^// The network log, on where net_log\.txt(?: beside the \.xex)? names the PC.*?^// The running \.xex's name,",
         "// The running .xex's name,",
         "UDP logger state",
     )
