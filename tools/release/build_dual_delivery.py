@@ -82,7 +82,13 @@ def regular_files(root: Path) -> list[Path]:
             if candidate.is_symlink() or not candidate.is_file():
                 raise DeliveryError(f"non-regular source file is not allowed: {candidate}")
             files.append(candidate)
-    return sorted(files, key=lambda p: p.relative_to(root).as_posix().casefold())
+    return sorted(
+        files,
+        key=lambda p: (
+            p.relative_to(root).as_posix().casefold(),
+            p.relative_to(root).as_posix(),
+        ),
+    )
 
 
 def parse_sha256_manifest(root: Path, manifest: Path, expected_manifest_sha: str) -> dict[str, str]:
@@ -243,6 +249,8 @@ def compare_trees(expected: Path, actual: Path) -> dict[str, Any]:
 
 
 def build(args: argparse.Namespace) -> Path:
+    if args.asset_root.is_symlink():
+        raise DeliveryError("asset root must not be a symlink")
     asset_root = args.asset_root.resolve(strict=True)
     data_candidate = asset_root / "data"
     if data_candidate.is_symlink() or not data_candidate.is_dir():
