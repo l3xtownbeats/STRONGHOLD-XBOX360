@@ -1,0 +1,53 @@
+name: Stronghold World Placement Core
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/world-placement.yml"
+      - "xbox360/map_tiles.c"
+      - "xbox360/map_tiles.h"
+      - "xbox360/map_projection.c"
+      - "xbox360/map_projection.h"
+      - "xbox360/map_cursor.c"
+      - "xbox360/map_cursor.h"
+      - "xbox360/world_placement.c"
+      - "xbox360/world_placement.h"
+      - "xbox360/tests/test_world_placement.c"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  world-placement-core:
+    name: C17 placement core and sanitizers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Strict C17 build and regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_cursor.c \
+            xbox360/world_placement.c xbox360/tests/test_world_placement.c \
+            -o build/test_world_placement
+          ./build/test_world_placement
+
+      - name: ASan and UBSan
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_cursor.c \
+            xbox360/world_placement.c xbox360/tests/test_world_placement.c \
+            -o build/test_world_placement_san
+          ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+          UBSAN_OPTIONS=halt_on_error=1 \
+            ./build/test_world_placement_san
