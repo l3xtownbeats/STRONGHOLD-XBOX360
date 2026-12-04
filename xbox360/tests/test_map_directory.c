@@ -333,7 +333,8 @@ static void test_container_walk(void)
     const uint8_t payload[TEST_DATA_BYTES] = { 9u, 8u, 7u, 6u };
     const size_t directory_offset = cursor;
     const size_t end = write_directory(
-        file, directory_offset, 100u, payload, sizeof(payload));
+        file, directory_offset, 100u, TEST_SECTION_ID,
+        payload, sizeof(payload));
 
     StrongholdMapContainer container;
     assert(stronghold_map_container_parse(file, end, &container));
