@@ -39,7 +39,11 @@
     {
       "index": 4,
       "paths": [
-        "tools/release/verify_xenia_profile.py"
+        "tools/release/verify_xenia_profile.py",
+        "tools/research/tex_source_probe.c",
+        "game/tex_reader.c",
+        "game/tex_reader.h",
+        "game/tex_sections.h"
       ]
     },
     {
