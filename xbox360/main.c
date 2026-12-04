@@ -429,8 +429,11 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
 {
     size_t file_size = 0;
     uint8_t *file_data = read_asset_file(path, MAX_MAP_FILE_BYTES, &file_size);
-    if (file_data == NULL)
+    if (file_data == NULL) {
+        xsdk_log_write("map: unable to open %s (limit=%u bytes)",
+                       path, (unsigned)MAX_MAP_FILE_BYTES);
         return false;
+    }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
     /*
