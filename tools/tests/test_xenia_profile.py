@@ -63,11 +63,11 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"peak_xenos_texture_bytes": 4194304' in report
 
     original_map_header = (
-        "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\\n"
-        "XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY\\n"
-        "XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY\\n"
-        "map: preview game:/data/maps/test.map is 200x200; CRC valid\\n"
-        "XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE\\n"
+        "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n"
+        "XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY\n"
+        "XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY\n"
+        "map: preview game:/data/maps/test.map is 200x200; CRC valid\n"
+        "XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE\n"
     )
     original = run(root, (WINDOW * 3) + MEMORY, original_map_header)
     assert original.returncode == 0, original.stdout + original.stderr
@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
         root, (WINDOW * 3) + MEMORY,
         "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n",
     )
-    assert missing_fixture.returncode == 1 and "checkerboard texture was not uploaded" in missing_fixture.stderr
+    assert missing_fixture.returncode == 1 and "neither original MAP preview nor diagnostic fixture was uploaded" in missing_fixture.stderr
 
     missing_renderer = run(
         root, (WINDOW * 3) + MEMORY,
