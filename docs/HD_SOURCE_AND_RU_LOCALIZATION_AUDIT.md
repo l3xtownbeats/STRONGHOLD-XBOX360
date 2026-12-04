@@ -140,3 +140,17 @@ The privately verified original Stronghold 2001 files are:
 The HD `stronghold.mlb` remains an English mission-text table, but the Library HD `sh.tex` is Russian CP1251-widened text, not English. Its verified SHA-256 is `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`; the original 2001 Unicode-Russian `sh.tex` remains `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`. The runtime status check now recognizes native UTF-16LE Cyrillic and CP1251-widened Russian. It logs the encoding as `UTF16LE` or `CP1251_WIDENED`; `russian_ui_text_found` means the validated text resource contains Cyrillic after decoding, while `russian_mission_text_found` means validated MLB records contain Cyrillic. The XEX overlay shows both independently and displays the decoded `T_MAIN_MENU[5]` label when available.
 
 Do not claim which exact resource is running in Xenia until the staged `sh.tex` SHA-256 is logged and matched against a verified source manifest. A Cyrillic-positive runtime flag proves readable Russian text, not exact asset provenance. This remains separate from the original MAP render profile.
+
+## 9. Final runtime text-source selection — owner decision
+
+This section supersedes any earlier sentence in this historical audit that calls the original-edition `sh.tex` the canonical runtime file.
+
+- **Selected game base:** Stronghold HD.
+- **Selected runtime `sh.tex`:** 201,000 bytes; SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`; 249 sections; 2,874 records; CP1251-widened Russian text; 2,759 Cyrillic-bearing records across 204 sections.
+- **Selected runtime `stronghold.mlb`:** HD-structure Russian candidate, 81,526 bytes; SHA-256 `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`; 384 records, including 209 populated Russian records.
+- **Reference-only original `sh.tex`:** 205,026 bytes; SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`. Do not replace the selected HD `sh.tex` with this file.
+
+A 2,927-entry `locale_ru.shlc` found in the localization candidate bundle was compiled from the 3,178-slot original `sh.tex`, not from the selected 2,874-record HD `sh.tex`. It is therefore not safe to deploy against the selected HD runtime source. Keep it as a separate original-source catalog until a new HD-keyed catalog is generated and validated. The currently integrated native direct `sh.tex` reader remains the compatible path for the selected file.
+
+The 81,526-byte MLB output supersedes the older 80,842-byte MLB candidate for runtime staging. Its strict structural verifier is `tools/localization/verify_hd_ru_mlb.py`; the former candidate's verifier is retained separately as `verify_hd_ru_mlb_80842_legacy.py`. The 33 HD-only translations still require editorial proofreading.
+
