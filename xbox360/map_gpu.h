@@ -6,6 +6,8 @@
 #include <stdint.h>
 
 #include "map_mesh.h"
+#include "xsdk/shader.h"
+#include "xsdk/texture.h"
 
 typedef struct {
     volatile uint32_t *vertices;
@@ -35,7 +37,12 @@ bool stronghold_map_gpu_upload(
     uint32_t target_height);
 
 /* Submit complete triangle-list packets (XSDK limit: 65,535 indices). */
-bool stronghold_map_gpu_draw(const StrongholdMapGpuMesh *gpu);
+bool stronghold_map_gpu_draw(
+    const StrongholdMapGpuMesh *gpu,
+    const XsdkShader *vertex_shader,
+    const XsdkShader *pixel_shader,
+    const XsdkTexture *texture,
+    const XsdkSamplerState *sampler);
 
 /* Call only after the last GPU fence using these buffers has completed. */
 void stronghold_map_gpu_destroy(StrongholdMapGpuMesh *gpu);
