@@ -156,3 +156,18 @@ The first portable gameplay-layer unit is now present under `game/`:
 - Fast Track now compiles/runs that host test and includes `game/**` and the title CMake file in its PR path filter.
 
 This is a lifecycle primitive, not an integrated front-end or playable mission. It is not yet called from `xbox360/main.c`; economy, worker/building simulation, unit orders, combat, scripted waves and objective evaluation remain unintegrated. The CI result for the new host test must be recorded from the run attached to the PR before this delta is treated as verified.
+
+
+## 8. Implementation delta — construction and resource integration
+
+The next portable simulation unit now connects the existing transactional inventory and FIFO build-order queue:
+
+- `game/construction_sim.h/.c` owns a bounded construction world with inventory, pending orders, builder workforce and completed-building records.
+- Enqueue reserves the supplied material costs atomically through the existing inventory/build-queue APIs. Failed reservations do not create an order or partially reserve resources.
+- Queued and completed buildings reserve their target tile; duplicate tile placement is rejected.
+- Each simulation tick starts the next FIFO order when builders are available. Assigned builders contribute the configured work rate in parallel; per-blueprint work requirements are supplied by scenario/game data, not guessed constants.
+- Completion commits the reserved costs and records the completed building. Cancellation releases the reservation and clears active progress when applicable.
+- The module is linked into the Xbox 360 title source list and has host tests for resource reservation/commit, construction progress, tile exclusion, cancellation, insufficient stock and zero-builder behavior.
+- Fast Track compiles and runs the new construction integration regression test.
+
+This is still a bounded construction/economy primitive, not a complete Stronghold worker simulation: it currently represents builders as an assigned workforce count, does not create/map individual peasant entities, does not implement resource production/consumption/tax rules, and is not yet wired to mission input/rendering. Those remain open integration tasks.
