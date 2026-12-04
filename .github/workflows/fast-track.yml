@@ -104,6 +104,7 @@ jobs:
           sparse-checkout: |
             SOURCE_LOCK.json
             tools/gm1-reference
+            tools/research/map_corpus_probe.c
             xbox360
           sparse-checkout-cone-mode: false
       - name: Checkout private, commit-pinned asset source
@@ -129,6 +130,27 @@ jobs:
           test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["manifest_sha256"])')" = "$EXPECTED_MANIFEST_SHA256"
           test -s private-assets/data/gm/tile_land8.gm1
           cp private-assets/data/gm/tile_land8.gm1 format-inputs-tile_land8.gm1
+      - name: Probe private MAP sections and CRCs with the native C parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d private-assets/data/maps
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            tools/research/map_corpus_probe.c \
+            xbox360/map_directory.c xbox360/third_party/zlib_blast/blast.c \
+            -o /tmp/map_corpus_probe
+          : > map-corpus-report.jsonl
+          : > map-corpus-source-sha256.txt
+          map_count=0
+          while IFS= read -r -d '' map; do
+            relative="${map#private-assets/data/maps/}"
+            printf 'MAP_PROBE_BEGIN %s\n' "$relative"
+            /tmp/map_corpus_probe "$map" >> map-corpus-report.jsonl
+            sha256sum "$map" >> map-corpus-source-sha256.txt
+            map_count=$((map_count + 1))
+          done < <(find private-assets/data/maps -type f -iname '*.map' -print0 | sort -z)
+          test "$map_count" -gt 0
+          echo "MAP_CORPUS_C_PROBE_PASS maps=$map_count"
       - name: Checkout pinned MIT reference
         shell: bash
         run: |
@@ -165,6 +187,8 @@ jobs:
           path: |
             g3-reference-output/
             /tmp/c-tiles.rgba/
+            map-corpus-report.jsonl
+            map-corpus-source-sha256.txt
           if-no-files-found: warn
           retention-days: 14
 
