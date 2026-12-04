@@ -43,7 +43,7 @@ jobs:
           files = sorted(glob.glob("MAP + GM1 + TGX ED.part*.rar"))
           rows = []
           for path in files:
-              match = re.search(r"part(\\d+)\\.rar$", path)
+              match = re.search(r"part(\d+)\.rar$", path)
               if not match:
                   raise SystemExit(f"unexpected volume name: {path}")
               digest = hashlib.sha256()
@@ -64,7 +64,7 @@ jobs:
           }
           with open("audit/volume-manifest.json", "w") as stream:
               json.dump(report, stream, indent=2)
-              stream.write("\\n")
+              stream.write("\n")
           print(json.dumps(report, indent=2))
           if not rows or parts != list(range(1, len(parts) + 1)):
               raise SystemExit("FAIL: missing or non-contiguous archive volumes")
@@ -99,10 +99,10 @@ jobs:
           }
           with open("audit/asset-inventory-sha256.json", "w") as stream:
               json.dump(report, stream, indent=2, sort_keys=True)
-              stream.write("\\n")
+              stream.write("\n")
           with open("audit/asset-inventory-sha256.txt", "w") as stream:
               for row in rows:
-                  stream.write(f"{row['sha256']}  {row['path']}\\n")
+                  stream.write(f"{row['sha256']}  {row['path']}\n")
           print(json.dumps({k: v for k, v in report.items() if k != "assets"}, indent=2))
           if not rows:
               raise SystemExit("FAIL: archive extracted no recognized MAP/GM1/TGX/BINK/WAV assets")
