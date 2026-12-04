@@ -821,6 +821,18 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             (unsigned)container.directory.section_count,
             (unsigned)container.directory.slot_count,
             (unsigned)container.directory_offset);
+        uint16_t runtime_map_size = 0u;
+        if (stronghold_map_directory_get_map_size(
+                file_data, file_size, container.directory_offset,
+                &container.directory, &runtime_map_size)) {
+            xsdk_log_write(
+                "map: section 1050 verified active map size=%u origin=%u",
+                (unsigned)runtime_map_size,
+                (unsigned)((STRONGHOLD_MAP_TILE_SIDE - runtime_map_size) / 2u));
+        } else {
+            xsdk_log_write(
+                "map: section 1050 absent/invalid; mission-sized RTS coordinates unavailable");
+        }
         for (size_t i = 0; i < sizeof(tile_layers) / sizeof(tile_layers[0]); ++i) {
             inspect_map_tile_layer(
                 file_data,
