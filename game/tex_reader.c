@@ -234,7 +234,8 @@ StrongholdTexStatus stronghold_tex_open(
         if ((size_t)offsets[i] > max_units ||
             (i != 0u && offsets[i] < offsets[i - 1u])) {
             file->failure_status = STRONGHOLD_TEX_INVALID_OFFSETS;
-            file->failure_byte_offset = i * 4u;
+            /* Point to the first offset in the invalid adjacent pair. */
+            file->failure_byte_offset = (i - 1u) * 4u;
             return STRONGHOLD_TEX_INVALID_OFFSETS;
         }
     }
