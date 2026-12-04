@@ -32,5 +32,9 @@ assert "tools/tests/make_shlc_runtime_fixture.py" in workflow, "Xenia must stage
 assert "--require-locale-fixture" in workflow, "Xenia verifier must require a runtime Russian-key lookup"
 main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "РУССКИЙ ПРИМЕР: %s" in main_source, "runtime catalog sample must enter the rendered diagnostic text layer"
+assert "stronghold_ui_text_get" in main_source, "runtime must use the semantic UI text registry"
+cmake_source = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "../game/ui_text.c" in cmake_source, "semantic UI text registry must be linked into the native XEX"
+assert "game/tests/test_ui_text.c" in workflow, "semantic UI text key registry requires a CI host test"
 
-print("PASS: Fast Track preserves active runs and verifies native SHLC load, lookup and overlay integration")
+print("PASS: Fast Track preserves active runs and verifies native SHLC lookup plus semantic UI text integration")
