@@ -47,7 +47,8 @@ assert "test_mlb_reader_fast" in workflow and "test_tex_reader_fast" in workflow
 
 assert "game" in json.loads(Path("paths.yaml").read_text(encoding="utf-8"))["checkouts"][2]["paths"]
 runtime_source = Path("xbox360/main.c").read_text(encoding="utf-8")
-assert "RU UI: %s" in runtime_source and "assets->tex_preview" in runtime_source
+assert "RU UI: %s" in runtime_source and "main_menu_text_05_display" in runtime_source
+assert "main_menu_text_15_display" in runtime_source
 assert "mission_text_display" in runtime_source
 assert "stronghold_mission_text_get_utf8" in runtime_source
 assert "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u" in runtime_source
