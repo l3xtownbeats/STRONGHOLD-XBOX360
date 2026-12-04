@@ -7,6 +7,7 @@ set(STRONGHOLD_SOURCES
   main.c
   ../game/locale_catalog.c
   ../game/ui_text.c
+  ../game/mlb_reader.c
   asset_probe.c
   shbe_decode.c
   baked_atlas_pages.c
