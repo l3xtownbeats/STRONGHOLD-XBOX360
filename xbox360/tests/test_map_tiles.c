@@ -88,6 +88,34 @@ static void test_runtime_map_size_bounds(void)
     assert(index == 0u);
 }
 
+static void test_byte_layer_histogram(void)
+{
+    uint8_t *raw = (uint8_t *)calloc(
+        STRONGHOLD_MAP_SERIALIZED_TILE_COUNT, sizeof(*raw));
+    assert(raw != NULL);
+    raw[0] = 8u;
+    raw[1] = 255u;
+    raw[STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 1u] = 8u;
+
+    StrongholdMapTileLayer layer;
+    assert(stronghold_map_tile_layer_init(
+        raw, STRONGHOLD_MAP_SERIALIZED_TILE_COUNT, 1u, &layer));
+
+    StrongholdMapByteHistogram histogram;
+    assert(stronghold_map_tile_layer_histogram_u8(&layer, &histogram));
+    assert(histogram.minimum == 0u);
+    assert(histogram.maximum == 255u);
+    assert(histogram.unique_count == 3u);
+    assert(histogram.zero_count == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 3u);
+    assert(histogram.counts[0u] == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 3u);
+    assert(histogram.counts[8u] == 2u);
+    assert(histogram.counts[255u] == 1u);
+
+    assert(!stronghold_map_tile_layer_histogram_u8(NULL, &histogram));
+    assert(histogram.unique_count == 0u && histogram.zero_count == 0u);
+    free(raw);
+}
+
 static void test_typed_layer_read(void)
 {
     const size_t bytes = (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 2u;
@@ -197,6 +225,7 @@ int main(void)
     test_exhaustive_sourcehold_coordinate_oracle();
     test_row_and_tile_coordinates();
     test_runtime_map_size_bounds();
+    test_byte_layer_histogram();
     test_typed_layer_read();
     puts("PASS: 80,400 MAP tiles; unique coordinates in [0,399]^2");
     return 0;
