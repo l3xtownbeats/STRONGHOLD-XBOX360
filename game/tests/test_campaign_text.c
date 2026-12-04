@@ -160,7 +160,11 @@ static uint8_t *make_campaign_fixture(void)
         put_u16_le(bytes + start + 6u, 0u);
     }
 
-    /* Mission 1 brief section 100: Брифинг. */
+    /* Mission 1 brief section 100 has a parenthesized caption before content. */
+    static const uint16_t caption[] = {
+        (uint16_t)'(', 0x0421u, 0x0432u, 0x0435u, 0x0434u,
+        0x0435u, 0x043D, 0x0438u, 0x044Fu, (uint16_t)')'
+    };
     static const uint16_t brief[] = {
         0x0411u, 0x0440u, 0x0438u, 0x0444u,
         0x0438u, 0x043Du, 0x0433u
@@ -168,10 +172,27 @@ static uint8_t *make_campaign_fixture(void)
     const size_t brief_start = STRONGHOLD_TEX_HEADER_BYTES +
         (size_t)STRONGHOLD_TEX_MISSION_ONE_BRIEF *
         CAMPAIGN_FIXTURE_SECTION_BYTES;
+    for (size_t i = 0u; i < sizeof(caption) / sizeof(caption[0]); ++i)
+        put_u16_le(bytes + brief_start + i * 2u, caption[i]);
+    size_t second_record = brief_start + sizeof(caption) + 4u;
+    put_u16_le(bytes + brief_start + sizeof(caption), 0u);
+    put_u16_le(bytes + brief_start + sizeof(caption) + 2u, 0u);
     for (size_t i = 0u; i < sizeof(brief) / sizeof(brief[0]); ++i)
-        put_u16_le(bytes + brief_start + i * 2u, brief[i]);
-    put_u16_le(bytes + brief_start + sizeof(brief), 0u);
-    put_u16_le(bytes + brief_start + sizeof(brief) + 2u, 0u);
+        put_u16_le(bytes + second_record + i * 2u, brief[i]);
+    put_u16_le(bytes + second_record + sizeof(brief), 0u);
+    put_u16_le(bytes + second_record + sizeof(brief) + 2u, 0u);
+
+    /* Mission 1 objective section 101 contains only its caption. */
+    static const uint16_t objective_caption[] = {
+        (uint16_t)'(', 0x0426u, 0x0435u, 0x043Bu, 0x0438u, (uint16_t)')'
+    };
+    const size_t objective_start = STRONGHOLD_TEX_HEADER_BYTES +
+        (size_t)STRONGHOLD_TEX_MISSION_ONE_OBJECTIVES *
+        CAMPAIGN_FIXTURE_SECTION_BYTES;
+    for (size_t i = 0u; i < sizeof(objective_caption) / sizeof(objective_caption[0]); ++i)
+        put_u16_le(bytes + objective_start + i * 2u, objective_caption[i]);
+    put_u16_le(bytes + objective_start + sizeof(objective_caption), 0u);
+    put_u16_le(bytes + objective_start + sizeof(objective_caption) + 2u, 0u);
     return bytes;
 }
 
@@ -192,7 +213,7 @@ static void test_campaign_text_lookup_and_safe_preview(void)
     size_t written = 0u;
     assert(stronghold_campaign_text_get_utf8(
         &localization, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
-        STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 1u,
         full, sizeof(full), &written));
     assert(strcmp(full, "Брифинг") == 0 && written == 14u);
 
@@ -204,7 +225,14 @@ static void test_campaign_text_lookup_and_safe_preview(void)
         STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
         preview, sizeof(preview), &record_index, &truncated));
     assert(strcmp(preview, "Бри") == 0);
-    assert(record_index == 0u && truncated);
+    assert(record_index == 1u && truncated);
+
+    char objective_preview[32] = {0};
+    assert(!stronghold_campaign_text_get_preview_utf8(
+        &localization, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+        STRONGHOLD_CAMPAIGN_TEXT_OBJECTIVES,
+        objective_preview, sizeof(objective_preview), NULL, NULL));
+    assert(objective_preview[0] == '\0');
 
     stronghold_localization_close(&localization);
     free(bytes);
