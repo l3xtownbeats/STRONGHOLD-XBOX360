@@ -9,6 +9,7 @@ set(STRONGHOLD_SOURCES
   ../game/mlb_reader.c
   ../game/tex_reader.c
   ../game/localization.c
+  ../game/campaign_text.c
   asset_probe.c
   localization_runtime.c
   shbe_decode.c
