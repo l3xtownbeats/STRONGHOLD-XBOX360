@@ -169,14 +169,19 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_unit_order(
         return result;
     }
 
+    if (bridge->unit_orders->slots == NULL ||
+        bridge->unit_orders->capacity == 0u ||
+        bridge->unit_orders->capacity > STRONGHOLD_RTS_UNIT_ORDER_MAX_CAPACITY ||
+        bridge->unit_orders->head >= bridge->unit_orders->capacity ||
+        bridge->unit_orders->count > bridge->unit_orders->capacity ||
+        bridge->unit_orders->next_sequence == 0u) {
+        return result;
+    }
+
     StrongholdRtsUnitOrder order = {0};
     if (!stronghold_rts_unit_order_queue_peek(bridge->unit_orders, &order)) {
-        if (bridge->unit_orders->slots != NULL &&
-            bridge->unit_orders->capacity != 0u &&
-            bridge->unit_orders->head < bridge->unit_orders->capacity &&
-            bridge->unit_orders->count == 0u) {
+        if (bridge->unit_orders->count == 0u)
             result.status = STRONGHOLD_NATIVE_BRIDGE_IDLE;
-        }
         return result;
     }
     result.unit_id = order.unit_id;
