@@ -9,6 +9,13 @@ on:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_russian_localization.py"
+      - "tools/localization/**"
+      - "paths.yaml"
+      - "xbox360/locale_catalog.*"
+      - "xbox360/tests/test_locale_catalog.c"
+      - "xbox360/main.c"
+      - "xbox360/CMakeLists.txt"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
@@ -156,6 +163,7 @@ jobs:
             tools/bake
             tools/release
             tools/research
+            tools/localization
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
@@ -275,6 +283,12 @@ jobs:
           # Keep the declared sparse checkout identical to paths.yaml, including host reference tools.
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
+            python3 -m py_compile tools/localization/extract_source_strings.py tools/localization/compile_locale.py
+            python3 tools/tests/test_russian_localization.py
+            gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+              xbox360/locale_catalog.c xbox360/tests/test_locale_catalog.c \
+              -o build/test_locale_catalog
+            ./build/test_locale_catalog
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/asset_probe.c xbox360/tests/platform_file_host.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
               xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
