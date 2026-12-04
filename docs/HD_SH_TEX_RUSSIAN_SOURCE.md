@@ -96,7 +96,9 @@ The mapping follows the named Sourcehold `TextSection` ordinals at the MIT refer
 
 This is a source-backed section mapping and diagnostic render preview. It does not yet connect the text to mission progression, in-world objective state, campaign selection, or actual playable mission screens. The mapping must still be checked against the HD game at runtime, including the exact physical console font and 720p layout.
 
-Host test coverage resolves all 21×4 military key combinations and all five economic brief/hint combinations, tests invalid mission numbers and absent source sections, and exercises a bounded UTF-8 preview against a synthetic HD-style TEX fixture.
+Host test coverage resolves all 21×4 military key combinations and all five economic brief/hint combinations, tests invalid mission numbers and absent source sections, and exercises a bounded UTF-8 preview against a synthetic HD-style TEX fixture. The preview helper skips a parenthesized section caption when the following Russian content record exists; a caption-only section returns unavailable instead of displaying the label as an objective.
+
+The selected 201,000-byte HD source was also inspected directly: section 100 (mission 1 brief) has two non-empty records (caption, then the actual Russian briefing); section 101 (mission 1 objectives) has only its caption; section 102 (mission 1 hints) has four non-empty records (caption plus three hints). The XEX overlay therefore shows the real brief and hints and deliberately reports no objective body for mission 1 rather than presenting its caption as an objective.
 
 ## SHLC compatibility warning — do not deploy the original-source catalog
 
