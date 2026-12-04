@@ -27,6 +27,7 @@ set(STRONGHOLD_SOURCES
   gamepad_state.c
   pad_commands.c
   control_groups.c
+  graph_pathfinder.c
   platform_file.c
   third_party/zlib_blast/blast.c
 )
