@@ -7,7 +7,9 @@
 
 enum {
     STRONGHOLD_MAP_SERIALIZED_TILE_COUNT = 80400,
-    STRONGHOLD_MAP_TILE_SIDE = 400
+    STRONGHOLD_MAP_TILE_SIDE = 400,
+    STRONGHOLD_MAP_MIN_SUPPORTED_SIZE = 160,
+    STRONGHOLD_MAP_MAX_SUPPORTED_SIZE = 400
 };
 
 typedef struct {
@@ -41,5 +43,14 @@ bool stronghold_map_tile_position(
 /* Inverse of stronghold_map_tile_position for the active 80,400-cell diamond. */
 bool stronghold_map_tile_index_from_xy(
     uint16_t tile_x, uint16_t tile_y, uint32_t *serialized_index);
+
+/*
+ * Restrict a global 400x400 game-tile coordinate to the centered active
+ * square described by MAP section 1050 (160, 200, 300 or 400).
+ * The existing inverse still rejects empty positions outside the diamond.
+ */
+bool stronghold_map_tile_index_from_xy_for_size(
+    uint16_t tile_x, uint16_t tile_y, uint16_t map_size,
+    uint32_t *serialized_index);
 
 #endif
