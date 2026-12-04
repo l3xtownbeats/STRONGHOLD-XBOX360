@@ -88,6 +88,12 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.DeliveryError, "FAT32 single-file limit exceeded"):
             MODULE.validate_fat32_payload(payload)
 
+    def test_god_package_uses_title_and_content_type_levels(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("god_content_root", source)
+        self.assertIn('f"{GOD_CONTENT_TYPE:08X}"', source)
+        self.assertIn('f"{TITLE_ID:08X}"', source)
+
     def test_flash_content_path_constants(self) -> None:
         self.assertEqual(MODULE.TITLE_ID, 0x53545250)
         self.assertEqual(MODULE.GOD_CONTENT_TYPE, 0x00007000)
