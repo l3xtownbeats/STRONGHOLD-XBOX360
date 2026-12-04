@@ -156,7 +156,8 @@ int main(void)
     o = tick(&s, p);
     assert(s.mode == STRONGHOLD_RTS_BUILD);
     assert((o.actions & STRONGHOLD_RTS_ACT_MODE_CHANGED) != 0u);
-    assert(o.focus_active);
+    /* The mode-transition frame is consumed; focus updates on the next tick. */
+    assert(!o.focus_active);
 
     p = (StrongholdRtsPadSample){ .right_x = 32767 };
     o = tick(&s, p);
