@@ -13,6 +13,11 @@ The new MAP adapter accepts an already-decoded 80,400-byte, one-byte section
 only terrain height as known. Water, blocked terrain, occupancy, buildings and
 ownership are left unknown. Thus the adapter can never authorize placement.
 
+The smaller-map coordinate conversion currently uses the project's centred
+square origin candidate. That origin is still provisional: corner/edge samples
+from real mission MAPs must validate it before this adapter can be used by a
+production simulation or renderer.
+
 The section-1045 semantic label comes from cross-game Sourcehold reference
 material; it is not independently certified across Stronghold 2001 and HD.
 This module does not decode a MAP container, bind a mission, enable simulation,

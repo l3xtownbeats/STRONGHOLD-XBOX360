@@ -10,6 +10,8 @@
 
 enum { STRONGHOLD_MAP_RTS_HEIGHT_SECTION_ID = 1045 };
 
+/* Uses the current centred-square map-origin candidate; keep diagnostic-only
+ * until real mission corner/edge samples validate that coordinate model. */
 typedef struct {
     StrongholdMapTileLayer terrain_height;
     uint16_t map_size;
