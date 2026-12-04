@@ -369,6 +369,7 @@ static bool parse_mlb(StrongholdAssetProbe *result)
                            i, (unsigned)record_start, length_units, (unsigned)cursor);
         }
 #endif
+#if defined(STRONGHOLD_XENIA_PROFILE)
         if (length_units == 0u) {
             ++zero_length_records;
             if (first_zero_entry == UINT32_MAX) {
@@ -378,6 +379,7 @@ static bool parse_mlb(StrongholdAssetProbe *result)
                                first_zero_entry, first_zero_offset);
             }
         }
+#endif
         if (length_units > UINT16_MAX) {
             valid = false;
             break;
@@ -402,7 +404,9 @@ static bool parse_mlb(StrongholdAssetProbe *result)
         }
 #endif
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
         ++parsed_records;
+#endif
         if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
             (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview),
                            "%s", sample);
