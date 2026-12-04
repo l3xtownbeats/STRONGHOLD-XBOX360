@@ -5,6 +5,9 @@
 #include <string.h>
 
 #include "xsdk/kernel.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xsdk/log.h"
+#endif
 
 enum {
     STRONGHOLD_PLATFORM_PATH_BYTES = 512,
@@ -266,13 +269,6 @@ bool stronghold_platform_visit_maps(
     if (!NT_SUCCESS(status))
         return false;
 
-    static const char pattern_text[] = "*.map";
-    const ANSI_STRING pattern = {
-        .length = (uint16_t)(sizeof(pattern_text) - 1u),
-        .maximum_length = (uint16_t)sizeof(pattern_text),
-        .pointer = pattern_text
-    };
-
     union {
         uint64_t alignment;
         uint8_t bytes[STRONGHOLD_DIRECTORY_BUFFER_BYTES];
@@ -282,12 +278,19 @@ bool stronghold_platform_visit_maps(
 
     for (;;) {
         IO_STATUS_BLOCK io_status = {0};
+        const bool restart_scan = first_query;
         status = NtQueryDirectoryFile(
             directory, 0u, NULL, NULL, &io_status,
             (FILE_DIRECTORY_INFORMATION *)buffer.bytes,
             (uint32_t)sizeof(buffer.bytes),
-            first_query ? &pattern : NULL, first_query ? 1u : 0u);
+            NULL, restart_scan ? 1u : 0u);
         first_query = false;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        xsdk_log_write(
+            "MAP_ENUM_QUERY status=0x%08x information=%u restart=%u",
+            (unsigned)status, (unsigned)io_status.information,
+            restart_scan ? 1u : 0u);
+#endif
 
         if (!NT_SUCCESS(status) ||
             io_status.information > sizeof(buffer.bytes))
@@ -312,10 +315,14 @@ bool stronghold_platform_visit_maps(
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
                     const int written = snprintf(
                         path, sizeof(path), "game:/data/maps/%s", filename);
-                    if (written > 0 && (size_t)written < sizeof(path) &&
-                        visitor(path, context)) {
-                        found = true;
-                        break;
+                    if (written > 0 && (size_t)written < sizeof(path)) {
+#if defined(STRONGHOLD_XENIA_PROFILE)
+                        xsdk_log_write("MAP_ENUM_MATCH %s", filename);
+#endif
+                        if (visitor(path, context)) {
+                            found = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -332,5 +339,9 @@ bool stronghold_platform_visit_maps(
     }
 
     const NTSTATUS close_status = NtClose(directory);
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write("MAP_ENUM_RESULT found=%u close=0x%08x",
+                   found ? 1u : 0u, (unsigned)close_status);
+#endif
     return found && NT_SUCCESS(close_status);
 }
