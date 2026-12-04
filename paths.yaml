@@ -17,13 +17,30 @@
     {
       "index": 2,
       "paths": [
+        "tools/research/wintermod_corpus_audit.py",
+        "tools/research/wintermod_gm1_probe.c",
+        "xbox360/gm1_decode.c",
+        "xbox360/gm1_decode.h",
+        "xbox360/tgx_decode.c",
+        "xbox360/tgx_decode.h"
+      ]
+    },
+    {
+      "index": 3,
+      "paths": [
+        "."
+      ]
+    },
+    {
+      "index": 4,
+      "paths": [
         "SOURCE_LOCK.json",
         "tools/gm1-reference",
         "xbox360"
       ]
     },
     {
-      "index": 3,
+      "index": 5,
       "paths": [
         ".github",
         "paths.yaml",
@@ -37,13 +54,13 @@
       ]
     },
     {
-      "index": 4,
+      "index": 6,
       "paths": [
         "tools/release/verify_xenia_profile.py"
       ]
     },
     {
-      "index": 5,
+      "index": 7,
       "paths": [
         "SOURCE_LOCK.json",
         "tools/release/verify_source_lock.py",
@@ -51,7 +68,7 @@
       ]
     },
     {
-      "index": 6,
+      "index": 8,
       "paths": [
         "gates.status",
         "scripts/release-lock-milestones.sh",
@@ -61,7 +78,7 @@
       ]
     },
     {
-      "index": 7,
+      "index": 9,
       "paths": [
         "tools/release/package_prerelease.sh",
         "tools/release/split_release.py",
@@ -70,7 +87,7 @@
       ]
     },
     {
-      "index": 8,
+      "index": 10,
       "paths": [
         "tools/release/split_release.py",
         "tools/release/verify_split_release.py",
