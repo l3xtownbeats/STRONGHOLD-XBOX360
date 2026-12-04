@@ -78,6 +78,10 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     original = run(root, (WINDOW * 3) + MEMORY, original_map_header)
     assert original.returncode == 0, original.stdout + original.stderr
     assert "XENIA_PROFILE_PASS scope=original_map_preview" in original.stdout
+    original_report = (root / "profile.json").read_text()
+    assert '"status": "PASS"' in original_report
+    assert '"acceptance_scope": "original_map_preview"' in original_report
+
     locale_log = (
         "RU_LOCALE_RUNTIME=READY entries=1 bytes=69\n"
         "RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=24 text=Главное меню\n"
@@ -92,10 +96,6 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     missing_locale = run(root, (WINDOW * 3) + MEMORY, require_locale_fixture=True)
     assert missing_locale.returncode == 1
     assert "did not load as a one-entry catalog" in missing_locale.stderr
-
-    original_report = (root / "profile.json").read_text()
-    assert '"status": "PASS"' in original_report
-    assert '"acceptance_scope": "original_map_preview"' in original_report
 
     run(root, (WINDOW * 3) + MEMORY)
     diagnostic_required = subprocess.run([
