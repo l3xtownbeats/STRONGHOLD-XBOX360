@@ -32,12 +32,6 @@ static bool file_exists(const char *path)
     return stronghold_platform_path_exists(path, false);
 }
 
-static bool is_cyrillic(uint32_t codepoint)
-{
-    return (codepoint >= 0x0400u && codepoint <= 0x052Fu) ||
-           (codepoint >= 0xA640u && codepoint <= 0xA69Fu);
-}
-
 static bool append_utf8(
     char *output, size_t capacity, size_t *used, uint32_t codepoint)
 {
