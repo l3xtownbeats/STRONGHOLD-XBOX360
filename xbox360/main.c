@@ -1077,8 +1077,21 @@ int main(void)
         load_startup_image(&image);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
-    const bool original_map_ready =
+    bool original_map_ready =
         load_first_map_preview_profiled(&map_preview_image);
+    if (!original_map_ready) {
+        /*
+         * Xenia's directory-query implementation may not enumerate GAME: maps
+         * consistently. Keep retail enumeration unchanged, but make the
+         * diagnostic profile try the pinned first campaign map by exact path.
+         */
+        xsdk_log_write(
+            "XENIA_PROFILE_MAP_ENUMERATION=FAILED; trying mission0 direct path");
+        original_map_ready = load_map_preview(
+            "game:/data/maps/mission0.map", &map_preview_image);
+        xsdk_log_write("XENIA_PROFILE_MAP_DIRECT_PATH status=%s",
+                       original_map_ready ? "READY" : "FAILED");
+    }
     if (original_map_ready) {
         xsdk_log_write("XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY");
     } else {
