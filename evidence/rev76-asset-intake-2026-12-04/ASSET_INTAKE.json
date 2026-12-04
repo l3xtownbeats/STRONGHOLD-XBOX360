@@ -1,0 +1,67 @@
+{
+  "project": "STRONGHOLD-XBOX360",
+  "revision": "REV.76",
+  "date": "2026-12-04",
+  "source_archive": {
+    "name": "Stronghold - MAP + GM1 HD.rar",
+    "bytes": 116917734,
+    "sha256": "c9841a39bbaf3f214d8a0cb1aa157b9a6f48247c29b3d47a6904c2e869d9a047",
+    "records": 842,
+    "extracted_files": 837,
+    "extracted_bytes": 213385784,
+    "extraction_errors": 0
+  },
+  "inventory": {
+    "map_files": 115,
+    "gm1_files": 180,
+    "gm1_entries": 53986,
+    "tgx_files": 532,
+    "act_files": 7,
+    "bmp_files": 1,
+    "manual_pdfs": 2
+  },
+  "gm1_types": {
+    "1": {"files": 18, "entries": 1883, "reference_rle_pass": 1883},
+    "2": {"files": 104, "entries": 35182, "reference_rle_pass": 35182},
+    "3": {"files": 20, "entries": 13264, "reference_rle_pass": 13264, "groups": 5665},
+    "4": {"files": 3, "entries": 1316, "reference_rle_pass": 1316},
+    "5": {"files": 4, "entries": 697, "decoded": false, "reason": "format unresolved; not classified as corrupt"},
+    "6": {"files": 31, "entries": 1644, "reference_rle_pass": 1644}
+  },
+  "reference_validation": {
+    "upstream": "PodeCaradox/Gm1KonverterCrossPlatform",
+    "commit": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+    "license": "MIT",
+    "tgx_reference_semantic_mirror_pass": 532,
+    "tgx_total": 532,
+    "unknown_legacy_token_occurrences": 8778,
+    "gm1_rle_entries_pass": 53289,
+    "gm1_rle_entries_total_supported_types": 53289,
+    "type5_entries_not_decoded": 697,
+    "tile_land8_gm1_sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+    "tile_land8_matches_project_g3_input": true,
+    "important_caveat": "Python semantic mirror of upstream token rules; not an all-files .NET pixel-differential or Xbox runtime test"
+  },
+  "maps": {
+    "header_signature_count": 115,
+    "header_signature_all_pass": true,
+    "full_section_decode": false,
+    "terrain_to_gm1_mapping_proven": false
+  },
+  "private_source_root": {
+    "directory": "stronghold_private_asset_source",
+    "manifest": "SHA256SUMS.txt",
+    "manifest_entries": 837,
+    "manifest_sha256": "a24db92eb0057e0a544305c484087b3ff07c68022c6da40f0a2754bd0f1bcb80",
+    "zip": "stronghold_REV76_private_asset_source.zip",
+    "zip_sha256": "06caab59997e5a06a8ca05428a2377413908b307bbc4beb1d906ce38b7a015b7"
+  },
+  "integration_status": {
+    "assets_staged_for_bake": true,
+    "project_xex_modified": false,
+    "public_build_updated": false,
+    "physical_console_test": false,
+    "playable_port_claimed": false,
+    "next_gate": "align C TGX decoder with pinned reference behavior and add host regression tests"
+  }
+}
