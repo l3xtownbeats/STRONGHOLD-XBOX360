@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan-and-probe:
-    name: "ClamAV → RAR/CAB integrity → original63 + ed115 MAP probe"
+    name: "ClamAV → RAR/CAB integrity → original63 + ed_archive173 MAP probe"
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -216,7 +216,7 @@ jobs:
 
               with ThreadPoolExecutor(max_workers=4) as executor:
                   extracted = list(executor.map(extract, cabs))
-              roots.extend(extracted)
+              roots.extend(path for path in extracted if path is not None)
               print(f"CAB_BATCH depth={depth + 1} files={len(cabs)}")
           print(f"CAB_TOTAL extracted={len(processed)}")
           PY
