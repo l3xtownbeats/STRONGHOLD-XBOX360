@@ -76,6 +76,16 @@ bool stronghold_localization_get_first_russian_tex_utf8(
     size_t output_capacity,
     size_t *record_index);
 
+/* Searches from start_index in direction +/-1, wrapping within one section. */
+bool stronghold_localization_find_russian_tex_utf8(
+    const StrongholdLocalization *localization,
+    uint16_t section,
+    uint32_t start_index,
+    int32_t direction,
+    char *output,
+    size_t output_capacity,
+    uint32_t *record_index);
+
 /* Returns one MLB string addressed by its validated physical record index. */
 bool stronghold_localization_get_mlb_utf8(
     const StrongholdLocalization *localization,
