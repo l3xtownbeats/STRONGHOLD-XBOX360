@@ -1605,6 +1605,10 @@ int main(void)
             input_seen = true;
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
+            const bool localization_y_down =
+                (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
+            const bool right_shoulder_down =
+                (input.gamepad.buttons & 0x0200u) != 0u;
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
@@ -1621,8 +1625,6 @@ int main(void)
             const bool toggle_map = false;
             const bool show_startup = false;
 #else
-            const bool right_shoulder_down =
-                (input.gamepad.buttons & 0x0200u) != 0u;
             const bool toggle_terrain =
                 y_down && !y_was_down && !right_shoulder_down &&
                 baked_atlas_image.loaded;
@@ -1685,7 +1687,7 @@ int main(void)
                 localization_record_next_down;
 
             const bool localization_source_toggle_down =
-                right_shoulder_down && y_down;
+                right_shoulder_down && localization_y_down;
             const bool localization_source_toggle_pressed =
                 localization_source_toggle_down && !localization_source_toggle_was_down;
             localization_source_toggle_was_down = localization_source_toggle_down;
