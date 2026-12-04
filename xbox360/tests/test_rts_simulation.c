@@ -82,9 +82,13 @@ static void test_template_placement_reserves_stock(void)
         200 * 32 * 65536, 200 * 32 * 65536);
     input.mode = STRONGHOLD_RTS_BUILD;
 
+    StrongholdRtsInputOutput input_output = {
+        .actions = STRONGHOLD_RTS_ACT_AUTO_TEMPLATE,
+        .auto_template = STRONGHOLD_RTS_TEMPLATE_FARM
+    };
     StrongholdRtsSimulationResult result =
-        stronghold_rts_simulation_place_template(
-            &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+        stronghold_rts_simulation_dispatch_input(
+            &simulation, &input, &input_output);
     assert(result.status == STRONGHOLD_RTS_SIM_OK);
     assert(result.order_id == 100u);
     const StrongholdBuildOrder *order =
@@ -156,9 +160,13 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
     input.mode = STRONGHOLD_RTS_COMMAND;
     input.selected_group = 0u;
 
+    StrongholdRtsInputOutput command_output = {
+        .actions = STRONGHOLD_RTS_ACT_CONFIRM,
+        .confirm_order_mode = STRONGHOLD_RTS_ORDER_ATTACK_CHASE
+    };
     StrongholdRtsSimulationResult result =
-        stronghold_rts_simulation_issue_group_order(
-            &simulation, &input, STRONGHOLD_RTS_ORDER_ATTACK_CHASE);
+        stronghold_rts_simulation_dispatch_input(
+            &simulation, &input, &command_output);
     assert(result.status == STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL);
     assert(small_queue.count == 0u); /* failed batch writes nothing */
 
@@ -166,8 +174,9 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
     StrongholdRtsUnitOrderQueue queue;
     assert(stronghold_rts_unit_order_queue_init(&queue, storage, 4u));
     simulation.unit_orders = &queue;
-    result = stronghold_rts_simulation_issue_group_order(
-        &simulation, &input, STRONGHOLD_RTS_ORDER_PATROL_HOLD);
+    command_output.confirm_order_mode = STRONGHOLD_RTS_ORDER_PATROL_HOLD;
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &command_output);
     assert(result.status == STRONGHOLD_RTS_SIM_OK);
     assert(result.affected_units == 2u && queue.count == 2u);
 
