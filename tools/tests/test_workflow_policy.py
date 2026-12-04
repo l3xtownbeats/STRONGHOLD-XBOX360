@@ -13,6 +13,9 @@ expected_concurrency = (
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
 assert "cancel-in-progress: true" not in workflow, "new push must not cancel an active evidence run"
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
+assert 'name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"' in workflow
+assert "cmake --build build-k4 --target StrongholdK4" in workflow
+assert "inspect_xex2.py build-k4/StrongholdK4.xex" in workflow
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
 assert "-fanalyzer -Ixbox360" in workflow
