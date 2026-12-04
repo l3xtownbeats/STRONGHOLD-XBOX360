@@ -46,6 +46,26 @@ class ManifestTests(unittest.TestCase):
         rows = MODULE.parse_sha256_manifest(self.root, self.manifest, self.manifest_sha)
         self.assertEqual(set(rows), {"data/readme.txt", "reference.txt"})
 
+    def test_builder_rejects_symlinked_asset_root(self) -> None:
+        link = self.root.parent / (self.root.name + "-link")
+        try:
+            link.symlink_to(self.root, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks are unavailable on this host")
+        self.addCleanup(lambda: link.unlink(missing_ok=True))
+        args = type("Args", (), {
+            "asset_root": link,
+            "source_manifest": "SHA256SUMS.txt",
+            "source_manifest_sha256": self.manifest_sha,
+            "output_dir": self.root.parent / (self.root.name + "-out"),
+            "xex": self.root / "no-xex",
+            "timeout": 1,
+            "source_label": "test fixture",
+            "source_provenance": "unit test",
+        })()
+        with self.assertRaisesRegex(MODULE.DeliveryError, "asset root must not be a symlink"):
+            MODULE.build(args)
+
     def test_hash_manifest_rejects_wrong_pinned_manifest_hash(self) -> None:
         with self.assertRaisesRegex(MODULE.DeliveryError, "manifest SHA-256 mismatch"):
             MODULE.parse_sha256_manifest(self.root, self.manifest, "0" * 64)
