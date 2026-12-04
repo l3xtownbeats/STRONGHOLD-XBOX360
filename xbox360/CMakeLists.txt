@@ -36,6 +36,9 @@ set(STRONGHOLD_SOURCES
   camera.c
   gamepad_state.c
   rts_input.c
+  rts_xam_adapter.c
+  rts_world.c
+  rts_simulation.c
   pad_commands.c
   control_groups.c
   graph_pathfinder.c
