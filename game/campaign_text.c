@@ -200,20 +200,31 @@ bool stronghold_campaign_text_get_preview_utf8(
         return false;
     const uint32_t section_records =
         localization->tex.sections[section].record_count;
+    /*
+     * The economic campaign stores all five mission briefings in section 196:
+     * record 0 is the common heading and records 1..5 belong to missions 1..5.
+     * Start directly at the mission's physical record rather than always
+     * returning the first mission's briefing.
+     */
+    const uint32_t start_record =
+        campaign == STRONGHOLD_CAMPAIGN_ECONOMIC &&
+        text_kind == STRONGHOLD_CAMPAIGN_TEXT_BRIEF
+            ? mission_number : 0u;
     uint32_t selected_record = 0u;
     if (!stronghold_localization_find_russian_tex_utf8(
-            localization, section, 0u, 1,
+            localization, section, start_record, 1,
             output, output_capacity, &selected_record))
         return false;
 
     /*
-     * HD campaign sections commonly begin with a parenthesized caption such
-     * as "(Mission 1 briefing)". Do not display that metadata as the mission
-     * text; advance to the next populated Russian record. If the section only
-     * contains a caption (the verified Mission 1 objectives section does),
-     * report no content instead of wrapping back to the caption.
+     * Other campaign sections commonly begin with a parenthesized caption
+     * such as "(Mission 1 briefing)". Do not display that metadata as the
+     * mission text. A caption-only section has no content and must not wrap
+     * back to the caption after the record search.
      */
-    if (output[0] == '(') {
+    if (!(campaign == STRONGHOLD_CAMPAIGN_ECONOMIC &&
+          text_kind == STRONGHOLD_CAMPAIGN_TEXT_BRIEF) &&
+        output[0] == '(') {
         if (selected_record + 1u >= section_records) {
             output[0] = '\0';
             return false;
