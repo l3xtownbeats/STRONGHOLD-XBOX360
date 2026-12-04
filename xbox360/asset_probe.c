@@ -3,6 +3,7 @@
 
 #include "asset_probe.h"
 #include "../game/mlb_reader.h"
+#include "../game/tex_reader.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
 #include "xsdk/log.h"
 #endif
@@ -14,11 +15,9 @@
 #include <string.h>
 
 enum {
-    TEX_OFFSET_COUNT = 250,
-    TEX_SECTION_COUNT = 249,
-    TEX_HEADER_BYTES = 1000,
     MAX_PREVIEW_CODEPOINTS = 42,
     MAX_MLB_FILE_BYTES = 256 * 1024,
+    MAX_TEX_FILE_BYTES = 512 * 1024
 };
 
 typedef StrongholdPlatformStream ProbeFile;
@@ -104,34 +103,6 @@ static bool file_size(ProbeFile *file, uint64_t *size)
     return true;
 }
 
-static bool seek_to(ProbeFile *file, uint64_t offset)
-{
-    if (offset > (uint64_t)LONG_MAX)
-        return false;
-    return probe_seek(file, (long)offset, SEEK_SET) == 0;
-}
-
-static bool read_u16_le(ProbeFile *file, uint16_t *value)
-{
-    uint8_t bytes[2];
-    if (probe_read(bytes, 1, sizeof(bytes), file) != sizeof(bytes))
-        return false;
-    *value = (uint16_t)((uint16_t)bytes[0] | ((uint16_t)bytes[1] << 8));
-    return true;
-}
-
-static bool read_u32_le(ProbeFile *file, uint32_t *value)
-{
-    uint8_t bytes[4];
-    if (probe_read(bytes, 1, sizeof(bytes), file) != sizeof(bytes))
-        return false;
-    *value = (uint32_t)bytes[0] |
-             ((uint32_t)bytes[1] << 8) |
-             ((uint32_t)bytes[2] << 16) |
-             ((uint32_t)bytes[3] << 24);
-    return true;
-}
-
 static void append_utf8(char *out, size_t capacity, size_t *used, uint32_t codepoint)
 {
     uint8_t bytes[4];
@@ -162,85 +133,6 @@ static void append_utf8(char *out, size_t capacity, size_t *used, uint32_t codep
     memcpy(out + *used, bytes, count);
     *used += count;
     out[*used] = '\0';
-}
-
-// Reads either exactly requested_units or a NUL-terminated UTF-16LE string.
-// units_read excludes the terminator, but includes both halves of a surrogate pair.
-static bool read_utf16(
-    ProbeFile *file,
-    uint32_t requested_units,
-    bool nul_terminated,
-    uint64_t limit,
-    char *out,
-    size_t out_capacity,
-    uint32_t *units_read)
-{
-    size_t used = 0;
-    uint32_t consumed = 0;
-    uint32_t codepoints = 0;
-    bool terminated = false;
-
-    if (out_capacity == 0)
-        return false;
-    out[0] = '\0';
-
-    while (nul_terminated || consumed < requested_units) {
-        const long position = probe_tell(file);
-        if (position < 0 || (uint64_t)position + 2u > limit)
-            return false;
-
-        uint16_t first;
-        if (!read_u16_le(file, &first))
-            return false;
-
-        if (nul_terminated && first == 0) {
-            terminated = true;
-            break;
-        }
-
-        ++consumed;
-        uint32_t codepoint = first;
-
-        if (first >= 0xD800u && first <= 0xDBFFu) {
-            if (!nul_terminated && consumed >= requested_units)
-                return false;
-            const long second_position = probe_tell(file);
-            uint16_t second = 0;
-            if (second_position >= 0 &&
-                (uint64_t)second_position + 2u <= limit &&
-                read_u16_le(file, &second)) {
-                if (second >= 0xDC00u && second <= 0xDFFFu) {
-                    codepoint = 0x10000u +
-                        (((uint32_t)first - 0xD800u) << 10) +
-                        ((uint32_t)second - 0xDC00u);
-                    ++consumed;
-                } else {
-                    if (probe_seek(file, second_position, SEEK_SET) != 0)
-                        return false;
-                    codepoint = 0xFFFDu;
-                }
-            } else {
-                codepoint = 0xFFFDu;
-            }
-        } else if (first >= 0xDC00u && first <= 0xDFFFu) {
-            codepoint = 0xFFFDu;
-        }
-
-        if (codepoints < MAX_PREVIEW_CODEPOINTS) {
-            // Keep the preview printable; line breaks become spaces on the diagnostic screen.
-            if (codepoint == '\r' || codepoint == '\n' || codepoint == '\t')
-                codepoint = ' ';
-            if (codepoint >= 0x20u)
-                append_utf8(out, out_capacity, &used, codepoint);
-        }
-        ++codepoints;
-    }
-
-    if (nul_terminated && !terminated)
-        return false;
-
-    *units_read = consumed;
-    return true;
 }
 
 static void mlb_preview_utf8(
@@ -325,63 +217,76 @@ static bool parse_mlb(StrongholdAssetProbe *result)
 
 static bool parse_tex(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/sh.tex", "rb");
-    if (file == NULL)
+    ProbeFile *source = probe_open("game:/data/sh.tex", "rb");
+    if (source == NULL)
         return false;
 
-    uint64_t length = 0;
-    uint32_t offsets[TEX_OFFSET_COUNT];
-    bool valid = file_size(file, &length) && length >= TEX_HEADER_BYTES;
+    uint64_t file_bytes_u64 = 0u;
+    bool valid = file_size(source, &file_bytes_u64) &&
+                 file_bytes_u64 >= STRONGHOLD_TEX_HEADER_BYTES &&
+                 file_bytes_u64 <= MAX_TEX_FILE_BYTES &&
+                 file_bytes_u64 <= SIZE_MAX;
+    size_t file_bytes = valid ? (size_t)file_bytes_u64 : 0u;
+    uint8_t *bytes = valid ? (uint8_t *)malloc(file_bytes) : NULL;
+    if (valid && bytes == NULL)
+        valid = false;
 
-    for (uint32_t i = 0; valid && i < TEX_OFFSET_COUNT; ++i)
-        valid = read_u32_le(file, &offsets[i]);
+    if (valid) {
+        valid = probe_seek(source, 0L, SEEK_SET) == 0 &&
+                probe_read(bytes, 1u, file_bytes, source) == file_bytes;
+    }
+    if (probe_close(source) != 0)
+        valid = false;
 
-    for (uint32_t section = 0; valid && section < TEX_SECTION_COUNT; ++section) {
-        if (offsets[section + 1] < offsets[section]) {
-            valid = false;
-            break;
-        }
+    StrongholdTexFile tex = {0};
+    if (valid)
+        valid = stronghold_tex_open(bytes, file_bytes, &tex) == STRONGHOLD_TEX_OK;
 
-        const uint64_t start = TEX_HEADER_BYTES + (uint64_t)offsets[section] * 2u;
-        const uint64_t raw_end = TEX_HEADER_BYTES + (uint64_t)offsets[section + 1] * 2u;
-        if (start > length || raw_end > length || raw_end < start) {
-            valid = false;
-            break;
-        }
+    if (valid) {
+        result->tex_sections = STRONGHOLD_TEX_FILE_SECTION_COUNT;
+        result->tex_strings = tex.record_count;
 
-        const uint64_t section_end = raw_end >= 9u ? raw_end - 9u : 0u;
-        uint64_t cursor = start;
-
-        while (cursor < section_end) {
-            if (!seek_to(file, cursor)) {
-                valid = false;
-                break;
+        for (uint16_t section = 0u;
+             section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+             ++section) {
+            for (uint32_t index = 0u;
+                 index < tex.sections[section].record_count;
+                 ++index) {
+                StrongholdTexRecord record = {0};
+                const uint8_t *text_utf16le = NULL;
+                if (!stronghold_tex_get_record(
+                        &tex, section, index, &record, &text_utf16le)) {
+                    valid = false;
+                    break;
+                }
+                if (record.code_units == 0u)
+                    ++result->tex_empty_strings;
+                if (stronghold_tex_record_has_cyrillic(&record, text_utf16le))
+                    ++result->tex_cyrillic_strings;
+                if (result->tex_preview[0] == '\0' && record.code_units != 0u) {
+                    if (!stronghold_tex_record_to_utf8(
+                            &record, text_utf16le, result->tex_preview,
+                            sizeof(result->tex_preview), NULL))
+                        valid = false;
+                }
             }
-
-            char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-            uint32_t units_read = 0;
-            if (!read_utf16(file, 0, true, raw_end, sample, sizeof(sample), &units_read)) {
-                valid = false;
+            if (!valid)
                 break;
-            }
-
-            ++result->tex_strings;
-            if (result->tex_preview[0] == '\0' && sample[0] != '\0')
-                (void)snprintf(result->tex_preview, sizeof(result->tex_preview), "%s", sample);
-
-            const uint64_t next = cursor + (uint64_t)units_read * 2u + 4u;
-            if (next <= cursor || next > length) {
-                valid = false;
-                break;
-            }
-            cursor = next;
         }
     }
 
-    if (valid)
-        result->tex_sections = TEX_SECTION_COUNT;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "ASSET_TEX_SUMMARY sections=%u strings=%u cyrillic=%u empty=%u "
+        "file_bytes=%u status=%s",
+        (unsigned)result->tex_sections, (unsigned)result->tex_strings,
+        (unsigned)result->tex_cyrillic_strings,
+        (unsigned)result->tex_empty_strings, (unsigned)file_bytes,
+        valid ? "OK" : "FAIL");
+#endif
 
-    (void)probe_close(file);
+    stronghold_tex_close(&tex);
+    free(bytes);
     return valid;
 }
 
