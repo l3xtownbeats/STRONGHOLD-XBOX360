@@ -126,6 +126,42 @@ static void test_bounds_and_malformed_utf16(void)
     free(bytes);
 }
 
+static void test_terminal_record_without_extra_separator(void)
+{
+    uint8_t *bytes = make_fixture();
+    assert(bytes != NULL);
+
+    /*
+     * The original installed sh.tex has sections whose last UTF-16 NUL is
+     * exactly the final WORD in the section; there is no second zero WORD.
+     * Keep this case at a real section boundary, not in the middle of data.
+     */
+    const uint16_t section = 107u;
+    const size_t section_start = STRONGHOLD_TEX_HEADER_BYTES +
+        (size_t)section * FIXTURE_SECTION_BYTES;
+    const size_t section_end = section_start + FIXTURE_SECTION_BYTES;
+    const char expected[] = "LASTEND";
+    for (size_t i = 0u; i < sizeof(expected) - 1u; ++i)
+        put_u16_le(bytes + section_start + i * 2u, (uint16_t)expected[i]);
+    put_u16_le(bytes + section_end - 2u, 0u);
+
+    StrongholdTexFile file = {0};
+    assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) == STRONGHOLD_TEX_OK);
+    assert(file.sections[section].record_count == 1u);
+
+    StrongholdTexRecord record = {0};
+    const uint8_t *text = NULL;
+    char utf8[32];
+    assert(stronghold_tex_get_record(&file, section, 0u, &record, &text));
+    assert(record.code_units == sizeof(expected) - 1u);
+    assert(stronghold_tex_record_to_utf8(
+        &record, text, utf8, sizeof(utf8), NULL));
+    assert(strcmp(utf8, expected) == 0);
+
+    stronghold_tex_close(&file);
+    free(bytes);
+}
+
 static void test_truncated_string_and_utf8_capacity(void)
 {
     uint8_t *bytes = make_fixture();
@@ -157,6 +193,7 @@ int main(void)
 {
     test_named_section_indices_and_utf8();
     test_bounds_and_malformed_utf16();
+    test_terminal_record_without_extra_separator();
     test_truncated_string_and_utf8_capacity();
     puts("PASS: sh.tex 249-section parser, UTF-16LE, Cyrillic UTF-8 and bounds");
     return 0;
