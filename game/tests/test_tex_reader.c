@@ -69,6 +69,9 @@ static void test_named_section_indices_and_utf8(void)
     assert(bytes != NULL);
     StrongholdTexFile file = {0};
     assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) == STRONGHOLD_TEX_OK);
+    assert(file.failure_status == STRONGHOLD_TEX_OK);
+    assert(file.failure_section == UINT16_MAX);
+    assert(file.failure_byte_offset == 0u);
     assert(file.encoding == STRONGHOLD_TEX_ENCODING_UTF16LE);
     assert(file.record_count == STRONGHOLD_TEX_FILE_SECTION_COUNT + 1u);
     assert(file.sections[STRONGHOLD_TEX_MAIN_MENU].record_count == 1u);
@@ -109,12 +112,18 @@ static void test_bounds_and_malformed_utf16(void)
 
     assert(stronghold_tex_open(bytes, 999u, &file) ==
            STRONGHOLD_TEX_TRUNCATED_HEADER);
+    assert(file.failure_status == STRONGHOLD_TEX_TRUNCATED_HEADER);
+    assert(file.failure_section == UINT16_MAX);
+    assert(file.failure_byte_offset == 999u);
 
     /* Make offset table non-monotonic. */
     put_u32_le(bytes + 4u, 9u);
     put_u32_le(bytes + 8u, 8u);
     assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) ==
            STRONGHOLD_TEX_INVALID_OFFSETS);
+    assert(file.failure_status == STRONGHOLD_TEX_INVALID_OFFSETS);
+    assert(file.failure_section == UINT16_MAX);
+    assert(file.failure_byte_offset == 4u);
     put_u32_le(bytes + 4u, 8u);
     put_u32_le(bytes + 8u, 16u);
 
@@ -123,6 +132,11 @@ static void test_bounds_and_malformed_utf16(void)
     put_u16_le(bytes + 1002u, 0x0041u);
     assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) ==
            STRONGHOLD_TEX_INVALID_UTF16);
+    assert(file.failure_status == STRONGHOLD_TEX_INVALID_UTF16);
+    assert(file.failure_section == 0u);
+    assert(file.failure_byte_offset == STRONGHOLD_TEX_HEADER_BYTES);
+    assert(strcmp(stronghold_tex_status_name(file.failure_status),
+                  "INVALID_UTF16") == 0);
 
     free(bytes);
 }
@@ -224,6 +238,9 @@ static void test_truncated_string_and_utf8_capacity(void)
         put_u16_le(bytes + i, 0x0041u);
     assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) ==
            STRONGHOLD_TEX_TRUNCATED_STRING);
+    assert(file.failure_status == STRONGHOLD_TEX_TRUNCATED_STRING);
+    assert(file.failure_section == 0u);
+    assert(file.failure_byte_offset == STRONGHOLD_TEX_HEADER_BYTES);
 
     free(bytes);
 
