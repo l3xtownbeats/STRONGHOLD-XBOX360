@@ -254,6 +254,13 @@ assert "xsdk_log_write_bytes(const char *bytes, size_t length_bytes)" in patched
 assert "xsdk_log_set_dbgprint(bool on)" in patched
 assert "xsdk_log_close(void)" in patched
 assert patched.index("game:") < patched.index("cache:")
+create_start = patched.index("static NTSTATUS create_file(")
+create_end = patched.index("static void write_line(", create_start)
+create_body = patched[create_start:create_end]
+assert "FILE_APPEND_DATA | SYNCHRONIZE" in create_body
+assert "FILE_OPEN_IF" in create_body
+assert "FILE_OVERWRITE_IF" not in create_body
+assert "NULL,\n        FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ" in create_body
 assert "cache:" in patched  # Xenia/diagnostic-only last resort; not save or game-data storage
 assert "NtCreateFile(" in patched and "NtWriteFile(" in patched and "NtClose(" in patched
 assert "static void write_line(const char *line, size_t length_bytes)" in patched
@@ -296,6 +303,7 @@ typedef struct { uint32_t opaque[7]; } RTL_CRITICAL_SECTION;
 #define SYNCHRONIZE 0x00100000u
 #define FILE_ATTRIBUTE_NORMAL 0x80u
 #define FILE_SHARE_READ 1u
+#define FILE_OPEN_IF 3u
 #define FILE_OVERWRITE_IF 5u
 #define FILE_SYNCHRONOUS_IO_NONALERT 0x20u
 #define FILE_NON_DIRECTORY_FILE 0x40u
