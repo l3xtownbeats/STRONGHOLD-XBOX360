@@ -1233,6 +1233,12 @@ int main(void)
         (unsigned)assets.tex_sections,
         (unsigned)assets.tex_strings,
         assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
+    xsdk_log_write(
+        "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u",
+        assets.russian_ui_text_found ? 1u : 0u,
+        (unsigned)assets.tex_cyrillic_strings,
+        assets.russian_mission_text_found ? 1u : 0u,
+        (unsigned)assets.mlb_cyrillic_strings);
 
     xsdk_log_write(
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
