@@ -309,14 +309,15 @@ def build(args: argparse.Namespace) -> Path:
         usb_fat32 = validate_fat32_payload(usb_content_root)
         usb_parity = compare_trees(game_root, usb_content_root)
 
-        god_title_root = (
+        god_content_root = (
             staging / "D1_GOD" / "Content" /
-            "0000000000000000" / f"{TITLE_ID:08X}"
+            "0000000000000000" / f"{TITLE_ID:08X}" /
+            f"{GOD_CONTENT_TYPE:08X}"
         )
-        god_title_root.mkdir(parents=True)
+        god_content_root.mkdir(parents=True)
         header_path = Path(xverter_api.convert(
             str(game_root),
-            str(god_title_root),
+            str(god_content_root),
             out_kind="god",
             verify=True,
         )).resolve(strict=True)
