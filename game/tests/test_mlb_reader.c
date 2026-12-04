@@ -88,12 +88,49 @@ static void test_declared_limit_is_enforced(void)
            STRONGHOLD_MLB_RECORD_LIMIT_EXCEEDED);
 }
 
+
+/*
+ * Mirrors the observed original-file boundary shape from Xenia telemetry:
+ * header metadata says 1000, but the physical stream ends after 359 complete
+ * zero-length records plus a short four-byte zero trailer. The real trailer
+ * bytes still need to be checked from the private original input.
+ */
+static void test_declared_count_is_not_physical_record_count(void)
+{
+    enum {
+        DECLARED_RECORD_LIMIT = 1000,
+        PHYSICAL_RECORDS = 359,
+        ZERO_TRAILER_BYTES = 4
+    };
+    uint8_t bytes[
+        2u +
+        PHYSICAL_RECORDS * STRONGHOLD_MLB_RECORD_HEADER_BYTES +
+        ZERO_TRAILER_BYTES
+    ];
+    memset(bytes, 0, sizeof(bytes));
+    bytes[0] = (uint8_t)(DECLARED_RECORD_LIMIT & 0xFFu);
+    bytes[1] = (uint8_t)(DECLARED_RECORD_LIMIT >> 8);
+
+    StrongholdMlbFile file = {0};
+    assert(stronghold_mlb_open(bytes, sizeof(bytes), &file) == STRONGHOLD_MLB_OK);
+    assert(file.header_word == DECLARED_RECORD_LIMIT);
+    assert(file.record_count == PHYSICAL_RECORDS);
+    assert(file.padding_bytes == ZERO_TRAILER_BYTES);
+
+    StrongholdMlbRecord last = {0};
+    const uint8_t *text = NULL;
+    assert(stronghold_mlb_get_record(&file, PHYSICAL_RECORDS - 1u, &last, &text));
+    assert(last.utf16_code_units == 0u);
+    assert(!stronghold_mlb_get_record(&file, PHYSICAL_RECORDS, &last, &text));
+}
+
 int main(void)
 {
     test_reads_records_by_physical_boundaries();
     test_header_and_record_truncation_are_rejected();
     test_invalid_utf16_and_nonzero_padding_are_rejected();
     test_declared_limit_is_enforced();
+    test_declared_count_is_not_physical_record_count();
     puts("PASS: bounded MLB reader, physical record count, UTF-16LE and zero padding");
     return 0;
 }
