@@ -1,0 +1,70 @@
+# Stronghold Xbox 360 — development journal
+
+**Project target:** Stronghold (2001) ported to a native Xbox 360 PowerPC/Xenon XEX2 runtime, fully localized in Russian, with optional HD visual resources.  
+**Final acceptance:** real gameplay on a physical Xbox 360 Freeboot/RGH/JTAG console. XEX compilation, static art browsing, host tests or Xenia preview are not final acceptance.
+
+## 2026-12-04 — baseline and verified results
+
+### Source archives
+
+- Original: `Stronghold 2001.rar`, 91,185,404 bytes, SHA-256 `8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95`.
+- HD: `Stronghold HD.rar`, 102,000,652 bytes, SHA-256 `0307d70549c3dd84aa90d0dc28cf0d7536d77daa69d65dda016b1313845aa54e`.
+- DE: `Stronghold DE.rar`, 166,014,178 bytes, SHA-256 `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3`.
+
+All three archive hashes were checked in the working environment. Source archives remain read-only; extraction and comparison use separate working folders.
+
+### Xenia and HD visual evidence
+
+- PR #27 Fast Track run [47385909754](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47385909754): SUCCESS.
+- The Xenia profile used original `mission0.map` and submitted the real MAP preview mesh.
+- 40 one-second measurement windows; minimum 59.963 FPS; maximum frame 17.659 ms; zero freezes above 50 ms; zero physical-memory growth.
+- This is original-map preview/render evidence, not an interactive campaign, not physical-console acceptance, and not proof that the DE V5 addon works as a playable-world texture set.
+- User-reported HD V5: 16 SHBE images, 54,771,477 bytes, SHA-256 `27528b34b5983f11a5342f117d98d42f7c610ab3a32f738dc62fb119684de282`.
+- User-reported Quick Test archive: 31,803,811 bytes, SHA-256 `2017584bc1c83bff8e36b7bd00862b04656548056b9d49d6edc00e8172609c01`.
+- User-reported Quick Test XEX pair: 532,480 bytes each; SHA-256 `ec4fe0ca154a2969da7b2d6d97aed9d4e8b4f0484ce7394abb8f77bab4783c56`. This hash is distinct from the XEX SHA recorded by PR Fast Track #47385909754 (`7c40d92a342920dc1849ee80aeaafcc6b2cdd46d3845414c8fa5e7e534bd5b96`).
+
+### Important discovery — HD Edition does not upgrade world sprite atlases
+
+Case-insensitive original/HD tree comparison: 859 vs 837 extracted files; 748 common paths; 741 byte-identical; 7 changed; 111 original-only; 89 HD-only.
+
+In the main `gm/` folder, 179 of 180 shared GM1 files are byte-identical. The only changed GM1 is `interface_buttons.gm1`. The main building, wall, workshop and unit collections are not higher-resolution replacements. The changed TGX files are startup/screen-edge art. The DE 4K pictures are static screens/maps/logos, not animated in-game building/unit sprite sheets.
+
+Decision: preserve the original game world resources. Keep V5 as optional artwork. A true HD world upgrade requires proven GM1 frame/collection metadata and MAP-to-resource mapping, then separately authored/licensed HD sprite sets. Never claim a static background as HD gameplay graphics.
+
+### Russian localization discovery and fix
+
+The original `stronghold.mlb` is Russian UTF-16LE text:
+- 56,454 bytes; SHA-256 `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114`.
+- Physical scan: 359 records, 176 populated Russian strings, 183 empty records, 4 trailing zero bytes.
+
+The HD Edition `stronghold.mlb` is English:
+- 86,206 bytes; SHA-256 `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401`.
+- Physical scan: 384 records, 209 populated English strings, 16 trailing zero bytes.
+
+The existing asset probe incorrectly treated the first word (1000) as the number of physical records. This caused reads past the end of both real files. A bounds-safe `game/mlb_reader.c` has now been added and linked into the native XEX. It parses by verified physical record boundaries, validates UTF-16LE and zero padding, and is covered by host tests.
+
+Local strict host build/test: PASS. Real source checks:
+- Original Russian MLB: `status=OK records=359 padding=4`.
+- HD English MLB: `status=OK records=384 padding=16`.
+
+The runtime asset probe now reports the actual physical record count. This is the first localization parser integration; it does not yet render every string or localize the front-end/HUD/help/unit names.
+
+## Current project state
+
+- PR #27 remains the active integration branch; keep work on `integration/v1-mission-xenia-fix`, not `main`.
+- Native XEX2 toolchain/build and the Xenia original-map preview profile have passed.
+- G3 and GATE-B private-source jobs remain skipped until the source is pinned and mounted into CI.
+- The current runtime is still a diagnostic/preview scaffold, not a complete playable Stronghold simulation.
+- Physical Freeboot/RGH/JTAG gameplay is not yet tested.
+- The first playable mission remains an intermediate vertical slice. The final goal remains all original campaigns, missions and game modes, full Russian localization, save/load, sound, GOD and JTAG/RGH packages, checksums and physical-console stability.
+- Public cleanup is deferred until release preparation, as requested. Do not weaken validation gates; before distribution, remove proprietary archive payloads from the public tree, Git history and release artifacts while retaining the private originals untouched.
+
+## Next implementation queue
+
+1. Run Fast Track on this MLB-reader change; inspect asset-probe logs for `header_word=1000 records=359 zero_padding=4` on the Russian source.
+2. Build a complete localization key catalogue and connect the Russian MLB entries to mission/front-end UI string IDs. Audit `sh.tex` separately for other UI text.
+3. Recover and prove MAP-to-GM1 resource lookup and frame/UV mapping; start with original mission maps and building/unit atlases.
+4. Connect the portable simulation core to the renderer and controller loop: economy, construction, worker jobs, unit orders, movement, combat and scripted victory/defeat.
+5. Validate the same mission on physical Freeboot hardware, then expand to all campaigns and modes.
+6. Activate HD world-art overlays only when actual project-created/licensed sprite assets and source mappings are validated. Keep static DE artwork optional.
+
