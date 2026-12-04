@@ -32,6 +32,10 @@ assert "shbe_decode.c" in runtime_sources
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
     assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
 assert "stronghold_shbe_decode_rgba8(" in main
+assert "half_tile_milli=%u,%u" in main
+assert "result.half_tile_width * 1000.0f" in main
+assert "result.half_tile_height * 1000.0f" in main
+assert "%0.3f" not in main
 assert "game:/data/bake/" in main
 # Crash handling must not depend on opening device:/storage.
 entrypoint = main[main.index("int main(void)"):]

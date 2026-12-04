@@ -689,12 +689,12 @@ static bool init_map_preview_mesh(
 
     xsdk_log_write(
         "MAP_MESH_READY tiles=%u vertices=%u indices=%u draws=4 "
-        "half_tile=%0.3f,%0.3f",
+        "half_tile_milli=%u,%u",
         (unsigned)result.tile_count,
         (unsigned)result.vertex_count,
         (unsigned)result.index_count,
-        result.half_tile_width,
-        result.half_tile_height);
+        (unsigned)(result.half_tile_width * 1000.0f + 0.5f),
+        (unsigned)(result.half_tile_height * 1000.0f + 0.5f));
     return true;
 }
 #endif
