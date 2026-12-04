@@ -14,6 +14,18 @@ static StrongholdRtsSimulationResult result_init(void)
     };
 }
 
+static void reset_build_preview(StrongholdRtsSimulation *simulation)
+{
+    if (simulation == NULL)
+        return;
+    simulation->build_preview_target_tile = UINT32_MAX;
+    simulation->build_preview_stable_us = 0u;
+    simulation->build_preview_blueprint_id = 0u;
+    simulation->build_preview_rotation = 0u;
+    simulation->build_preview_tracking = false;
+    simulation->build_confirm_armed = false;
+}
+
 static const StrongholdRtsBlueprint *find_blueprint(
     const StrongholdRtsSimulation *simulation,
     uint16_t blueprint_id)
@@ -81,9 +93,121 @@ bool stronghold_rts_simulation_select_blueprint(
         find_blueprint(simulation, blueprint_id);
     if (!blueprint_valid(blueprint))
         return false;
+    if (!simulation->selected_blueprint_valid ||
+        simulation->selected_blueprint_id != blueprint_id)
+        reset_build_preview(simulation);
     simulation->selected_blueprint_id = blueprint_id;
     simulation->selected_blueprint_valid = true;
     return true;
+}
+
+bool stronghold_rts_simulation_select_template(
+    StrongholdRtsSimulation *simulation,
+    StrongholdRtsAutoTemplate template_id)
+{
+    if (simulation == NULL || simulation->blueprints == NULL ||
+        simulation->blueprint_count == 0u ||
+        template_id == STRONGHOLD_RTS_TEMPLATE_NONE)
+        return false;
+
+    const StrongholdRtsBlueprint *match = NULL;
+    for (size_t i = 0u; i < simulation->blueprint_count; ++i) {
+        const StrongholdRtsBlueprint *candidate = &simulation->blueprints[i];
+        if (candidate->template_id == template_id) {
+            if (match != NULL)
+                return false;
+            match = candidate;
+        }
+    }
+    if (!blueprint_valid(match))
+        return false;
+    return stronghold_rts_simulation_select_blueprint(
+        simulation, match->blueprint_id);
+}
+
+StrongholdRtsSimulationResult stronghold_rts_simulation_update_build_preview(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    uint32_t dt_us)
+{
+    StrongholdRtsSimulationResult result = result_init();
+    if (simulation == NULL || input == NULL ||
+        simulation->map_size == 0u || simulation->cell_query == NULL) {
+        reset_build_preview(simulation);
+        return result;
+    }
+    if (input->mode != STRONGHOLD_RTS_BUILD) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_WRONG_MODE;
+        return result;
+    }
+    if (!simulation->selected_blueprint_valid) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_SELECTED;
+        return result;
+    }
+
+    const StrongholdRtsBlueprint *blueprint =
+        find_blueprint(simulation, simulation->selected_blueprint_id);
+    if (!blueprint_valid(blueprint)) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
+        return result;
+    }
+    if (blueprint->category != input->category) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_WRONG_CATEGORY;
+        return result;
+    }
+
+    StrongholdRtsWorldPoint point;
+    if (!stronghold_rts_world_from_focus_for_map_size(
+            input, simulation->map_size, &point)) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_FOCUS_INVALID;
+        result.validation = STRONGHOLD_RTS_BUILD_OUTSIDE_MAP;
+        return result;
+    }
+
+    result.validation = stronghold_rts_build_validate_for_map_size(
+        &point, simulation->map_size, &blueprint->footprint,
+        simulation->cell_query, simulation->cell_query_context,
+        &result.failed_tile);
+    if (result.validation != STRONGHOLD_RTS_BUILD_VALID) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED;
+        return result;
+    }
+
+    const bool same_preview =
+        simulation->build_preview_tracking &&
+        simulation->build_preview_target_tile == point.serialized_tile &&
+        simulation->build_preview_blueprint_id == blueprint->blueprint_id &&
+        simulation->build_preview_rotation == blueprint->rotation;
+    if (!same_preview) {
+        simulation->build_preview_tracking = true;
+        simulation->build_preview_target_tile = point.serialized_tile;
+        simulation->build_preview_blueprint_id = blueprint->blueprint_id;
+        simulation->build_preview_rotation = blueprint->rotation;
+        simulation->build_preview_stable_us = 0u;
+        simulation->build_confirm_armed = false;
+    } else if (!simulation->build_confirm_armed) {
+        const uint32_t tick_us = dt_us > STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US
+            ? STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US : dt_us;
+        const uint32_t remaining =
+            STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US -
+            simulation->build_preview_stable_us;
+        simulation->build_preview_stable_us +=
+            tick_us > remaining ? remaining : tick_us;
+        if (simulation->build_preview_stable_us >=
+            STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US)
+            simulation->build_confirm_armed = true;
+    }
+
+    result.status = simulation->build_confirm_armed
+        ? STRONGHOLD_RTS_SIM_OK
+        : STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED;
+    return result;
 }
 
 static StrongholdRtsSimulationResult place(
@@ -102,6 +226,7 @@ static StrongholdRtsSimulationResult place(
         return result;
     }
     if (blueprint->category != input->category) {
+        reset_build_preview(simulation);
         result.status = STRONGHOLD_RTS_SIM_WRONG_CATEGORY;
         return result;
     }
@@ -109,6 +234,7 @@ static StrongholdRtsSimulationResult place(
     StrongholdRtsWorldPoint point;
     if (!stronghold_rts_world_from_focus_for_map_size(
             input, simulation->map_size, &point)) {
+        reset_build_preview(simulation);
         result.status = STRONGHOLD_RTS_SIM_FOCUS_INVALID;
         result.validation = STRONGHOLD_RTS_BUILD_OUTSIDE_MAP;
         return result;
@@ -119,7 +245,17 @@ static StrongholdRtsSimulationResult place(
         simulation->cell_query,
         simulation->cell_query_context, &result.failed_tile);
     if (result.validation != STRONGHOLD_RTS_BUILD_VALID) {
+        reset_build_preview(simulation);
         result.status = STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED;
+        return result;
+    }
+
+    if (!simulation->build_confirm_armed ||
+        !simulation->build_preview_tracking ||
+        simulation->build_preview_target_tile != point.serialized_tile ||
+        simulation->build_preview_blueprint_id != blueprint->blueprint_id ||
+        simulation->build_preview_rotation != blueprint->rotation) {
+        result.status = STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED;
         return result;
     }
 
@@ -147,6 +283,7 @@ static StrongholdRtsSimulationResult place(
 
     result.order_id = simulation->next_build_order_id;
     ++simulation->next_build_order_id;
+    reset_build_preview(simulation);
     result.status = STRONGHOLD_RTS_SIM_OK;
     return result;
 }
@@ -192,9 +329,16 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_dispatch_input(
                 simulation, input, output->confirm_order_mode);
     }
     if ((output->actions & STRONGHOLD_RTS_ACT_AUTO_TEMPLATE) != 0u &&
-        input->mode == STRONGHOLD_RTS_BUILD)
-        return stronghold_rts_simulation_place_template(
-            simulation, input, output->auto_template);
+        input->mode == STRONGHOLD_RTS_BUILD) {
+        if (!stronghold_rts_simulation_select_template(
+                simulation, output->auto_template)) {
+            result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
+            return result;
+        }
+        /* X selects the preview only. A remains the explicit build commit. */
+        result.status = STRONGHOLD_RTS_SIM_OK;
+        return result;
+    }
 
     result.status = STRONGHOLD_RTS_SIM_NO_ACTION;
     return result;
@@ -351,6 +495,7 @@ const char *stronghold_rts_simulation_status_name(
     case STRONGHOLD_RTS_SIM_NO_LIVE_UNITS: return "no_live_units";
     case STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL: return "order_queue_full";
     case STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED: return "sequence_exhausted";
+    case STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED: return "confirm_not_armed";
     case STRONGHOLD_RTS_SIM_NO_ACTION: return "no_action";
     default: return "unknown_status";
     }
