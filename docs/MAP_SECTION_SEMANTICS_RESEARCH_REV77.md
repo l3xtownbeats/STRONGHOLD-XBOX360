@@ -51,18 +51,18 @@ The Crusader reference obtains its file registration names from `Stronghold Crus
 
 ## Port decision
 
-The next correct implementation step is to recover the **original Stronghold 1 executable's** GM registration table from the protected 28-volume installation archive, generate a title-specific GM picture-layout manifest, and validate every nonzero section-1001 value against actual TYPE_TILE files and entry counts across the MAP corpus.
+The original Stronghold 1 executable-side GM registration table has now been recovered from the pinned 28-volume installation archive. The measured table uses 80-byte records with a 64-byte filename field; the executable's GM1 picture counter has been reconstructed from the 180-file InstallShield GM1 corpus. The remaining lookup gate is to validate real MAP section-1001 values against this title-specific registry and the original MAP corpus.
 
-Until that executable-side order is recovered:
+Until real Stronghold 1 MAP samples confirm the section-1001 semantics:
 - do not use the Crusader 1.41 layout as the Stronghold 1 table;
-- do not index GM1 files alphabetically;
+- do not index GM1 files alphabetically; use the recovered 80-byte executable registry;
 - do not mask, clamp, or reinterpret out-of-range GFX values;
 - keep the current synthetic tile demo clearly marked as diagnostic, not as the real map renderer.
 
 ## Result
 
-This research narrows the MAP-to-GM1 blocker from an unknown mapping problem to a specific, testable requirement: **extract the original Stronghold 1 GM registration table and implement its cumulative picture counter**. It does not claim that the real terrain renderer, buildings, vegetation, simulation, or campaign are complete.
+The executable-side GM registration recovery gate is closed: the recovered Stronghold 1 table contains 190 records, 179 registered GM1 files, 11 null/tile-null placeholders, and 53,509 cumulative picture entries. The MAP-to-GM1 gate remains open until actual Stronghold 1 MAP section values are checked against these picture ranges. This does not claim that the real terrain renderer, buildings, vegetation, simulation, or campaign are complete.
 
 ## Executable-table extraction tool
 
-A read-only scanner is now included at `tools/research/extract_gm_picture_layout.py`. It searches the supplied Stronghold executable for repeated 1,000-byte filename slots using the actual local GM1 filenames as anchors, rather than assuming Crusader's `0x00B601C0` virtual address. It then builds cumulative picture ranges from the recovered order and the actual GM1 header counts. The synthetic fixture in `tools/tests/test_extract_gm_picture_layout.py` passes locally. The scanner must still be run against the original Stronghold 1 executable before its output can be accepted as the title's authoritative layout.
+A read-only scanner is included at `tools/research/extract_gm_picture_layout.py`. It now searches for the actual Stronghold 1 80-byte filename records (64-byte name field), uses case-insensitive GM1 filename matching, preserves `tile_null` and `null` placeholders, and reports unregistered corpus extras separately. It was run against the recovered `Stronghold.exe` (SHA-256 `28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459`) and the 180 GM1 files extracted from `data1.cab`: PASS, 190 records, 179 registered files, 53,509 pictures, no missing non-placeholder GM1. The synthetic fixture now exercises the 80-byte layout, null slots, case-insensitive matching, and a decoy occurrence. This executable-side result does not itself validate the MAP section format or real MAP GFX IDs.
