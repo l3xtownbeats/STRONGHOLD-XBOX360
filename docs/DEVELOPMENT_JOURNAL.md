@@ -171,3 +171,24 @@ The user pointed to [`main/ARHIVE`](https://github.com/l3xtownbeats/STRONGHOLD-X
 - Agreed execution order remains: do not delete, move, rewrite or recompress the source archives during the active gameplay build. Record them as a public-release blocker. Before public release, migrate the payloads to private immutable storage, update source locks and CI mount procedure, then remove current-tree copies and rewrite public Git history; inspect releases, Actions artifacts and caches as well. A simple deletion commit does not erase past Git objects.
 
 **Action:** no archive payload modified. Development continues on PR #27. Release-cleanup task remains open and explicitly deferred.
+
+
+## 2026-12-05 — original-map Xenia Russian-text diagnostic and dual-encoding TEX reader
+
+### Verified prior Xenia run
+
+Fast Track run [47411972681](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47411972681), XEX SHA-256 `81e17f02838b609b341d1d9f7f0d256566586c5b7325ccae519f146e9ba0f73f`:
+
+- Smoke, host tests, static analysis, R101, XEX2 build, Xenia Canary and release-lock completed **SUCCESS**.
+- Xenia guest log: original MLB `header_word=1000 records=359 zero_padding=4 file_bytes=56454 status=OK`; 176 mission strings contain Cyrillic.
+- The staged 201,000-byte TEX source opened as 249 sections / 2,874 records / 2,759 Cyrillic-bearing records / 13 empty records; `status=OK`. `ASSET_RUSSIAN_STATUS ui=1 mission=1`; displayed sample: `Покинуть Цитадель`.
+- This specific run used the pre-CP1251-detection reader; therefore its staged source was read as native UTF-16LE Cyrillic. The actual staged SHA-256 was not logged in that run. It is not safe to equate it with the separate Library HD 201,000-byte CP1251-widened file merely because the sizes match.
+- Xenia preview profile: 35 one-second windows, minimum window FPS 59.958, maximum frame 17,486 µs, no frames above 50 ms, 3 memory samples, heap peak 1 MiB, reported physical-memory growth 0, Xenos texture peak 256 KiB. The 16.67 ms target budget was exceeded by the maximum frame. This is emulator evidence, not physical-console acceptance.
+
+### Source format correction and current code
+
+The independently hash-verified Library HD `sh.tex` (201,000 bytes; SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`) is Russian text encoded as CP1251 bytes widened to 16-bit code units: 2,874 records, 2,759 Cyrillic-bearing records after exact CP1251 decode, and 15 final-record boundary cases where a second zero WORD is absent. The original 2001 `sh.tex` remains native UTF-16LE Russian: 205,026 bytes, SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`, 3,178 records and 2,825 Cyrillic-bearing records.
+
+The native TEX reader on PR #27 now supports both encodings using file-wide evidence, retains Unicode punctuation above U+00FF, and limits the no-second-WORD exception to exact section-terminal strings. Host tests cover both native UTF-16 and CP1251 `Январь—`, plus malformed UTF-16 and boundary checks. The asset probe logs the selected encoding. The workflow now records SHA-256 for the actual staged `sh.tex` and `stronghold.mlb` so these same-size files cannot be conflated.
+
+The CP1251-aware host/XEX/Xenia Fast Track result is pending; do not mark that commit PASS until its checks finish. The original 2001 Unicode TEX remains the canonical release source; retain the CP1251-widened Library variant as a separate test/source option.
