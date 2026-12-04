@@ -116,15 +116,16 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
         return result;
     }
 
+    const StrongholdBuildOrder order_snapshot = *order;
     const StrongholdNativeTransactionDecision decision =
-        bridge->commit_build(bridge->callback_context, order);
+        bridge->commit_build(bridge->callback_context, &order_snapshot);
     if (decision == STRONGHOLD_NATIVE_TX_RETRY) {
         result.status = STRONGHOLD_NATIVE_BRIDGE_RETRY;
         return result;
     }
     if (decision == STRONGHOLD_NATIVE_TX_REJECTED) {
         result.build_queue_status = stronghold_build_queue_cancel(
-            bridge->build_queue, bridge->inventory, order->order_id,
+            bridge->build_queue, bridge->inventory, order_snapshot.order_id,
             &result.economy_status);
         result.status = result.build_queue_status == STRONGHOLD_BUILD_QUEUE_OK
             ? STRONGHOLD_NATIVE_BRIDGE_REJECTED
@@ -137,7 +138,7 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
     }
 
     result.build_queue_status = stronghold_build_queue_complete(
-        bridge->build_queue, bridge->inventory, order->order_id,
+        bridge->build_queue, bridge->inventory, order_snapshot.order_id,
         &result.economy_status);
     result.status = result.build_queue_status == STRONGHOLD_BUILD_QUEUE_OK
         ? STRONGHOLD_NATIVE_BRIDGE_COMMITTED
