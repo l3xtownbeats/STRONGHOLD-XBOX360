@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdlib.h>
 
 static const uint16_t expected_military[21][4] = {
     { UINT16_MAX, 100u, 101u, 102u },
@@ -193,6 +192,27 @@ static uint8_t *make_campaign_fixture(void)
         put_u16_le(bytes + objective_start + i * 2u, objective_caption[i]);
     put_u16_le(bytes + objective_start + sizeof(objective_caption), 0u);
     put_u16_le(bytes + objective_start + sizeof(objective_caption) + 2u, 0u);
+
+    /*
+     * Economic mission briefs share section 196:
+     * record 0 is the heading; records 1..5 are missions 1..5.
+     */
+    const size_t economic_start = STRONGHOLD_TEX_HEADER_BYTES +
+        (size_t)STRONGHOLD_TEX_ECO_MISSION_BRIEF *
+        CAMPAIGN_FIXTURE_SECTION_BYTES;
+    static const uint16_t economic_heading[] = {
+        0x0421u, 0x0432u, 0x043Eu, 0x0434u, 0x043Au, 0x0430u
+    };
+    for (size_t i = 0u; i < sizeof(economic_heading) / sizeof(economic_heading[0]); ++i)
+        put_u16_le(bytes + economic_start + i * 2u, economic_heading[i]);
+    size_t economic_cursor = economic_start + sizeof(economic_heading) + 4u;
+    for (uint16_t mission = 1u; mission <= 5u; ++mission) {
+        put_u16_le(bytes + economic_cursor, 0x042Du); /* Э */
+        put_u16_le(bytes + economic_cursor + 2u, (uint16_t)('0' + mission));
+        put_u16_le(bytes + economic_cursor + 4u, 0u);
+        put_u16_le(bytes + economic_cursor + 6u, 0u);
+        economic_cursor += 8u;
+    }
     return bytes;
 }
 
@@ -234,6 +254,17 @@ static void test_campaign_text_lookup_and_safe_preview(void)
         objective_preview, sizeof(objective_preview), NULL, NULL));
     assert(objective_preview[0] == '\0');
 
+    /* Mission 5 must select physical MLB/TEX record 5, not shared record 1. */
+    char economic_brief[32] = {0};
+    record_index = UINT32_MAX;
+    truncated = false;
+    assert(stronghold_campaign_text_get_preview_utf8(
+        &localization, STRONGHOLD_CAMPAIGN_ECONOMIC, 5u,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
+        economic_brief, sizeof(economic_brief), &record_index, &truncated));
+    assert(strcmp(economic_brief, "Э5") == 0);
+    assert(record_index == 5u && !truncated);
+
     stronghold_localization_close(&localization);
     free(bytes);
 }
@@ -244,6 +275,6 @@ int main(void)
     test_economic_sections();
     test_invalid_and_unsupported_sections();
     test_campaign_text_lookup_and_safe_preview();
-    puts("PASS: 21 military + 5 economic campaign mappings and mission-1 preview");
+    puts("PASS: 21 military + 5 economic campaign mappings and mission-specific previews");
     return 0;
 }
