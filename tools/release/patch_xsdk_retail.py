@@ -18,171 +18,269 @@ FORBIDDEN_CALL = re.compile(
 FORBIDDEN_PATH = re.compile(r"(?:dbgprint\.txt|net_log\.txt)", re.IGNORECASE)
 
 
-def sub_once(source: str, pattern: str, replacement: str, label: str) -> str:
-    updated, count = re.subn(pattern, replacement, source, count=1, flags=re.MULTILINE | re.DOTALL)
-    if count != 1:
-        raise ValueError(f"expected exactly one {label} region, found {count}")
-    return updated
+NT_ONLY_LOGGER_SOURCE = r'''/* STRONGHOLD_NT_ONLY_LOGGER_V1 */
+#include "xsdk/log.h"
 
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
-def replace_c_function(source: str, signature: str, replacement: str, label: str) -> str:
-    """Replace one simple C function by parsing its balanced body braces.
+#include "xsdk/kernel.h"
 
-    Do not couple the patch to the formatting of the following declaration:
-    pinned XSDK uses both same-line and next-line opening braces.
-    """
-    matches = list(re.finditer(r"(?m)^" + re.escape(signature) + r"[ \t]*$", source))
-    if len(matches) != 1:
-        raise ValueError(f"expected exactly one {label} declaration, found {len(matches)}")
+enum {
+    LOG_LINE_BYTES = 512,
+    LOG_PATH_BYTES = 128
+};
 
-    start = matches[0].start()
-    opening = source.find("{", matches[0].end())
-    if opening < 0 or source[matches[0].end():opening].strip():
-        raise ValueError(f"{label} declaration has no function body")
+static RTL_CRITICAL_SECTION log_lock;
+static bool log_lock_ready;
+static HANDLE log_file;
+static char log_line[LOG_LINE_BYTES];
+static char log_path[LOG_PATH_BYTES];
+static NTSTATUS log_last_status = STATUS_SUCCESS;
 
-    depth = 0
-    closing = -1
-    for offset in range(opening, len(source)):
-        char = source[offset]
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                closing = offset
-                break
-            if depth < 0:
-                raise ValueError(f"{label} has unbalanced closing brace")
-    if closing < 0:
-        raise ValueError(f"{label} has an unterminated function body")
-
-    end = closing + 1
-    while source.startswith("\n", end):
-        end += 1
-    return source[:start] + replacement + source[end:]
-
-
-def patch_source(source: str) -> str:
-    if FORBIDDEN_CALL.search(source) is None and FORBIDDEN_PATH.search(source) is None:
-        if all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
-            return source
-        raise ValueError("XSDK logger already lacks optional APIs but its Nt* file logger is incomplete")
-
-    for include in (
-        "#include <arpa/inet.h>\n",
-        "#include <errno.h>\n",
-        "#include <sys/socket.h>\n",
-    ):
-        if include in source:
-            if source.count(include) != 1:
-                raise ValueError(f"duplicate POSIX include: {include.strip()}")
-            source = source.replace(include, "", 1)
-
-    source = sub_once(source, r"^[ \t]*NET_SEQUENCE_BYTES = 4,\n", "", "UDP sequence constant")
-    source = sub_once(source, r"^[ \t]*NET_NOTE_BYTES = 96,\n", "", "UDP note constant")
-    source = sub_once(
-        source,
-        r"^// Each line to DbgPrint[^\n]*\n[ \t]*static bool log_dbgprint;\n",
-        "",
-        "DbgPrint switch",
-    )
-    source = sub_once(
-        source,
-        r"^// The network log, on where net_log\.txt(?: beside the \.xex)? names the PC.*?^// The running \.xex's name,",
-        "// The running .xex's name,",
-        "UDP logger state",
-    )
-
-    nt_writer = """static void write_line(const char *line, size_t length_bytes)
+static NTSTATUS open_log_file(HANDLE *handle, const char *path)
 {
-    if (!log_file)
-        return;
+    if (handle == NULL || path == NULL)
+        return STATUS_INVALID_PARAMETER;
+
+    const size_t path_bytes = strlen(path);
+    if (path_bytes == 0u || path_bytes >= LOG_PATH_BYTES || path_bytes > UINT16_MAX - 1u)
+        return STATUS_INVALID_PARAMETER;
+
+    const ANSI_STRING name = {
+        .length = (uint16_t)path_bytes,
+        .maximum_length = (uint16_t)(path_bytes + 1u),
+        .pointer = path
+    };
+    const OBJECT_ATTRIBUTES attributes = {
+        .root_directory = OB_DOS_DEVICES,
+        .name = &name,
+        .attributes = 0u
+    };
     IO_STATUS_BLOCK io_status = { 0 };
-    const NTSTATUS status = NtWriteFile(
-        log_file, 0, NULL, NULL, &io_status, line, (uint32_t)length_bytes, NULL);
-    if (!NT_SUCCESS(status) || io_status.information != (uint32_t)length_bytes) {
-        // Do not recurse through xsdk_log_write while its critical section is held.
-        (void)NtClose(log_file);
-        log_file = 0;
+    static const uint64_t reserve_bytes = 1024u * 1024u;
+
+    return NtCreateFile(
+        handle,
+        GENERIC_WRITE | SYNCHRONIZE,
+        &attributes,
+        &io_status,
+        &reserve_bytes,
+        FILE_ATTRIBUTE_NORMAL,
+        FILE_SHARE_READ,
+        FILE_OVERWRITE_IF,
+        FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
+}
+
+static void write_line_locked(const char *bytes, size_t length_bytes)
+{
+    if (log_file == 0u || bytes == NULL || length_bytes == 0u)
+        return;
+    if (length_bytes > UINT32_MAX) {
+        log_last_status = STATUS_INVALID_PARAMETER;
+        return;
+    }
+
+    IO_STATUS_BLOCK io_status = { 0 };
+    const NTSTATUS write_status = NtWriteFile(
+        log_file,
+        0u,
+        NULL,
+        NULL,
+        &io_status,
+        bytes,
+        (uint32_t)length_bytes,
+        NULL);
+    if (!NT_SUCCESS(write_status) || io_status.information != (uint32_t)length_bytes) {
+        log_last_status = NT_SUCCESS(write_status) ? STATUS_UNSUCCESSFUL : write_status;
+        const NTSTATUS close_status = NtClose(log_file);
+        if (NT_SUCCESS(close_status)) {
+            log_file = 0u;
+            log_path[0] = '\0';
+        } else {
+            log_last_status = close_status;
+        }
     }
 }
 
-"""
-    source = sub_once(
-        source,
-        r"^static void write_line\(const char \*line, size_t length_bytes\)\n\{.*?^\}\n[ \t]*\n(?=// Opens the network log where net_log\.txt names the PC;)",
-        nt_writer,
-        "write_line",
-    )
-    source = sub_once(
-        source,
-        r"^// Opens the network log where net_log\.txt names the PC;.*?(?=^NTSTATUS xsdk_log_open\((?:void)?\))",
-        "",
-        "UDP logger implementation",
-    )
+static bool ensure_log_lock(void)
+{
+    if (log_lock_ready)
+        return true;
+    RtlInitializeCriticalSection(&log_lock);
+    log_lock_ready = true;
+    return true;
+}
 
-    source = sub_once(
-        source,
-        r"^[ \t]*// Both before the file, so they get every line, the file's failures among them\.\n"
-        r"[ \t]*FILE \*const dbgprint = fopen\(\"dbgprint\.txt\", \"r\"\);\n"
-        r"[ \t]*if \(dbgprint\) \{\n"
-        r"[ \t]*fclose\(dbgprint\);\n"
-        r"[ \t]*log_dbgprint = true;\n"
-        r"[ \t]*\}\n"
-        r"[ \t]*char net_note\[NET_NOTE_BYTES\];\n"
-        r"[ \t]*open_net_log\(net_note, sizeof net_note\);\n",
-        "",
-        "optional logger initialization",
-    )
-    source = sub_once(
-        source,
-        r"^[ \t]*xsdk_log_write\(\"%s\", net_note\);\n"
-        r"[ \t]*if \(log_dbgprint\)\n"
-        r"[ \t]*xsdk_log_write\(\"log: to DbgPrint too, as dbgprint\.txt asks\"\);\n",
-        "",
-        "optional logger success notes",
-    )
-    source = sub_once(
-        source,
-        r"^[ \t]*xsdk_log_write\(\"%s\", net_note\);\n(?=[ \t]*return status;)",
-        "",
-        "optional logger failure note",
-    )
-    source = replace_c_function(
-        source,
-        "bool xsdk_log_set_dbgprint(bool on)",
-        """bool xsdk_log_set_dbgprint(bool on)
+NTSTATUS xsdk_log_open(void)
+{
+    if (!ensure_log_lock())
+        return STATUS_UNSUCCESSFUL;
+
+    RtlEnterCriticalSection(&log_lock);
+    if (log_file != 0u) {
+        RtlLeaveCriticalSection(&log_lock);
+        return STATUS_SUCCESS;
+    }
+
+    HANDLE handle = 0u;
+    NTSTATUS status = open_log_file(&handle, "game:\\StrongholdXbox360.log");
+    if (!NT_SUCCESS(status)) {
+        status = open_log_file(&handle, "cache:\\StrongholdXbox360.log");
+    }
+    if (NT_SUCCESS(status)) {
+        log_file = handle;
+        const int length = snprintf(
+            log_path, sizeof(log_path), "%s",
+            handle != 0u ? "game:\\StrongholdXbox360.log" : "");
+        if (length <= 0 || (size_t)length >= sizeof(log_path)) {
+            log_path[0] = '\0';
+            const NTSTATUS close_status = NtClose(log_file);
+            if (NT_SUCCESS(close_status))
+                log_file = 0u;
+            else
+                log_last_status = close_status;
+            status = STATUS_UNSUCCESSFUL;
+        }
+        if (status == STATUS_SUCCESS)
+            log_last_status = STATUS_SUCCESS;
+    } else {
+        log_file = 0u;
+        log_path[0] = '\0';
+        log_last_status = status;
+    }
+
+    RtlLeaveCriticalSection(&log_lock);
+    return status;
+}
+
+const char *xsdk_log_path(void)
+{
+    return log_file != 0u ? log_path : NULL;
+}
+
+void xsdk_log_write(const char *format, ...)
+{
+    if (format == NULL)
+        return;
+    if (!log_lock_ready || log_file == 0u) {
+        (void)xsdk_log_open();
+        if (!log_lock_ready || log_file == 0u)
+            return;
+    }
+
+    RtlEnterCriticalSection(&log_lock);
+    va_list args;
+    va_start(args, format);
+    int length = vsnprintf(log_line, sizeof(log_line) - 1u, format, args);
+    va_end(args);
+    if (length >= 0) {
+        if ((size_t)length > sizeof(log_line) - 2u)
+            length = (int)sizeof(log_line) - 2;
+        log_line[length] = '\n';
+        log_line[length + 1] = '\0';
+        write_line_locked(log_line, (size_t)length + 1u);
+    } else {
+        log_last_status = STATUS_UNSUCCESSFUL;
+    }
+    RtlLeaveCriticalSection(&log_lock);
+}
+
+void xsdk_log_write_bytes(const char *bytes, size_t length_bytes)
+{
+    if (bytes == NULL || length_bytes == 0u)
+        return;
+    if (!log_lock_ready || log_file == 0u) {
+        (void)xsdk_log_open();
+        if (!log_lock_ready || log_file == 0u)
+            return;
+    }
+
+    RtlEnterCriticalSection(&log_lock);
+    while (length_bytes != 0u && log_file != 0u) {
+        size_t chunk = length_bytes < sizeof(log_line) ? length_bytes : sizeof(log_line);
+        memcpy(log_line, bytes, chunk);
+        write_line_locked(log_line, chunk);
+        bytes += chunk;
+        length_bytes -= chunk;
+    }
+    RtlLeaveCriticalSection(&log_lock);
+}
+
+bool xsdk_log_set_dbgprint(bool on)
 {
     (void)on;
     return false;
 }
 
-""",
-        "DbgPrint control",
-    )
-    source = sub_once(
-        source,
-        r"^[ \t]*// The socket stays open for what's logged after; the title's end closes it\.\n"
-        r"[ \t]*if \(net_failures\)\n"
-        r"[ \t]*xsdk_log_write\(\"log: %u of %u lines not sent over the network\", "
-        r"\(unsigned\)net_failures, \(unsigned\)net_sequence\);\n",
-        "",
-        "UDP close summary",
-    )
+void xsdk_log_close(void)
+{
+    if (!log_lock_ready)
+        return;
+    RtlEnterCriticalSection(&log_lock);
+    if (log_file != 0u) {
+        const NTSTATUS close_status = NtClose(log_file);
+        if (NT_SUCCESS(close_status)) {
+            log_file = 0u;
+            log_path[0] = '\0';
+            log_last_status = STATUS_SUCCESS;
+        } else {
+            log_last_status = close_status;
+        }
+    }
+    RtlLeaveCriticalSection(&log_lock);
+}
+'''
 
-    match = FORBIDDEN_CALL.search(source)
+
+def patch_source(source: str) -> str:
+    if "STRONGHOLD_NT_ONLY_LOGGER_V1" in source:
+        return source
+
+    # Refuse unpinned or structurally unexpected logger variants. The full XSDK
+    # revision check is performed by main() before this transformation runs.
+    required_source_markers = (
+        '#include <sys/socket.h>',
+        'static bool log_dbgprint;',
+        'static int net_fd = -1;',
+        'static void write_line(const char *line, size_t length_bytes)',
+        'static void open_net_log(char *note, size_t note_bytes)',
+        'NTSTATUS xsdk_log_open(void)',
+        'void xsdk_log_write_bytes(const char *bytes, size_t length_bytes)',
+        'bool xsdk_log_set_dbgprint(bool on)',
+        'void xsdk_log_close(void)',
+    )
+    missing = [marker for marker in required_source_markers if marker not in source]
+    if missing:
+        raise ValueError("pinned XSDK logger source markers missing: " + ", ".join(missing))
+
+    patched = NT_ONLY_LOGGER_SOURCE
+    match = FORBIDDEN_CALL.search(patched)
     if match:
-        raise ValueError(f"POSIX/UDP/DbgPrint call remains: {match.group(0)}")
-    path = FORBIDDEN_PATH.search(source)
+        raise ValueError(f"replacement logger contains forbidden call: {match.group(0)}")
+    path = FORBIDDEN_PATH.search(patched)
     if path:
-        raise ValueError(f"optional logger path remains: {path.group(0)}")
-    if re.search(r"\b(?:log_dbgprint|net_fd|net_sequence|net_failures|net_datagram|net_note)\b", source):
-        raise ValueError("optional logger state remains after patch")
-    if not all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
-        raise ValueError("native NT file logger was not preserved")
-    if "#include <stdio.h>" not in source:
+        raise ValueError(f"replacement logger contains forbidden path: {path.group(0)}")
+    required_runtime = (
+        'NTSTATUS xsdk_log_open(void)',
+        'const char *xsdk_log_path(void)',
+        'void xsdk_log_write(const char *format, ...)',
+        'void xsdk_log_write_bytes(const char *bytes, size_t length_bytes)',
+        'bool xsdk_log_set_dbgprint(bool on)',
+        'void xsdk_log_close(void)',
+        'NtCreateFile(',
+        'NtWriteFile(',
+        'NtClose(',
+    )
+    absent = [marker for marker in required_runtime if marker not in patched]
+    if absent:
+        raise ValueError("replacement logger is missing required XSDK API or NT operation: " + ", ".join(absent))
+    if '#include <stdio.h>' not in patched:
         raise ValueError("stdio declarations for snprintf/vsnprintf must remain")
-    return source
+    return patched
 
 
 XAM_EXCEPTION_IMPORT = "xam.xex 0x7D4 SetUnhandledExceptionFilter"
