@@ -235,6 +235,46 @@ bool stronghold_map_directory_get_section(
     return false;
 }
 
+bool stronghold_map_directory_get_map_size(
+    const uint8_t *file_data,
+    size_t file_size,
+    size_t directory_offset,
+    const StrongholdMapDirectory *directory,
+    uint16_t *map_size)
+{
+    if (map_size != NULL)
+        *map_size = 0u;
+    if (map_size == NULL || directory == NULL)
+        return false;
+
+    const StrongholdMapSectionInfo *entry = NULL;
+    for (uint32_t i = 0u; i < directory->section_count; ++i) {
+        if (directory->sections[i].id == 1050u) {
+            entry = &directory->sections[i];
+            break;
+        }
+    }
+    if (entry == NULL || entry->uncompressed_size != 4u)
+        return false;
+
+    uint8_t payload[4] = {0u, 0u, 0u, 0u};
+    size_t decoded_size = 0u;
+    bool crc_matches = false;
+    if (!stronghold_map_directory_decode_section(
+            file_data, file_size, directory_offset, directory, 1050u,
+            payload, sizeof(payload), &decoded_size, &crc_matches) ||
+        decoded_size != sizeof(payload))
+        return false;
+
+    const uint32_t value = read_u32_le(payload);
+    if (value != 160u && value != 200u &&
+        value != 300u && value != 400u)
+        return false;
+
+    *map_size = (uint16_t)value;
+    return true;
+}
+
 bool stronghold_map_directory_decode_section(
     const uint8_t *file_data,
     size_t file_size,
