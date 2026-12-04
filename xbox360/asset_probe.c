@@ -166,90 +166,78 @@ static bool parse_mlb(StrongholdAssetProbe *result)
     return valid;
 }
 
-static bool parse_tex(StrongholdAssetProbe *result)
+static bool parse_tex(
+    StrongholdAssetProbe *result, StrongholdLocaleRuntime *locale)
 {
+    if (locale == NULL)
+        return false;
     size_t byte_count = 0u;
     uint8_t *bytes = stronghold_platform_read_file(
         "game:/data/sh.tex", MAX_TEX_FILE_BYTES, &byte_count);
     if (bytes == NULL)
         return false;
 
-    StrongholdTexFile file = {0};
-    bool valid = stronghold_tex_open(bytes, byte_count, &file) == STRONGHOLD_TEX_OK;
-    if (valid) {
-        result->tex_sections = STRONGHOLD_TEX_FILE_SECTION_COUNT;
-        result->tex_strings = file.record_count;
+    if (!stronghold_locale_open_owned(locale, bytes, byte_count)) {
+        free(bytes);
+        return false;
+    }
 
-        /*
-         * Sourcehold's named section table identifies Main Menu section 5.
-         * Original Russian sh.tex record 5 is the real Quit label
-         * "Покинуть Цитадель". Prefer this known menu string; otherwise use
-         * the first validated Cyrillic record, then the first non-empty
-         * record for English/ASCII host fixtures.
-         */
-        StrongholdTexRecord record = {0};
-        const uint8_t *text = NULL;
-        if (stronghold_tex_get_record(
-                &file, STRONGHOLD_TEX_MAIN_MENU, 5u, &record, &text) &&
-            stronghold_tex_record_has_cyrillic(&record, text)) {
-            (void)stronghold_tex_record_to_utf8(
-                &record, text, result->tex_preview,
-                sizeof(result->tex_preview), NULL);
-        }
+    result->tex_sections = STRONGHOLD_TEX_FILE_SECTION_COUNT;
+    result->tex_strings = stronghold_locale_record_count(locale);
+    result->tex_cyrillic_strings =
+        stronghold_locale_cyrillic_record_count(locale);
+    result->tex_empty_strings =
+        stronghold_locale_empty_record_count(locale);
 
-        for (uint16_t section = 0u;
-             section < STRONGHOLD_TEX_FILE_SECTION_COUNT && valid;
-             ++section) {
-            for (uint32_t index = 0u;
-                 index < file.sections[section].record_count;
-                 ++index) {
-                if (!stronghold_tex_get_record(
-                        &file, section, index, &record, &text)) {
-                    valid = false;
-                    break;
-                }
-                if (record.code_units == 0u)
-                    ++result->tex_empty_strings;
-                if (stronghold_tex_record_has_cyrillic(&record, text)) {
-                    ++result->tex_cyrillic_strings;
-                    if (result->tex_preview[0] == '\0') {
-                        (void)stronghold_tex_record_to_utf8(
-                            &record, text, result->tex_preview,
-                            sizeof(result->tex_preview), NULL);
-                    }
-                }
-            }
-        }
+    /*
+     * The locale runtime keeps the original UTF-16LE buffer and section index
+     * resident for later game UI/HUD/mission lookups. No frame-time allocation
+     * or file read is required for a key lookup.
+     */
+    if (stronghold_locale_has_cyrillic(
+            locale, STRONGHOLD_TEX_MAIN_MENU, 5u)) {
+        (void)stronghold_locale_get_utf8(
+            locale, STRONGHOLD_TEX_MAIN_MENU, 5u,
+            result->tex_preview, sizeof(result->tex_preview), NULL);
+    }
 
-        if (valid && result->tex_preview[0] == '\0') {
-            for (uint16_t section = 0u;
-                 section < STRONGHOLD_TEX_FILE_SECTION_COUNT &&
-                 result->tex_preview[0] == '\0';
-                 ++section) {
-                for (uint32_t index = 0u;
-                     index < file.sections[section].record_count;
-                     ++index) {
-                    if (stronghold_tex_get_record(
-                            &file, section, index, &record, &text) &&
-                        record.code_units != 0u) {
-                        (void)stronghold_tex_record_to_utf8(
-                            &record, text, result->tex_preview,
-                            sizeof(result->tex_preview), NULL);
-                        break;
-                    }
-                }
+    for (uint16_t section = 0u;
+         section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+         ++section) {
+        for (uint32_t index = 0u;
+             index < stronghold_locale_section_record_count(locale, section);
+             ++index) {
+            if (result->tex_preview[0] == '\0' &&
+                stronghold_locale_has_cyrillic(locale, section, index)) {
+                (void)stronghold_locale_get_utf8(
+                    locale, section, index,
+                    result->tex_preview, sizeof(result->tex_preview), NULL);
             }
         }
     }
 
-    result->russian_ui_text_found =
-        valid && result->tex_cyrillic_strings != 0u;
-    stronghold_tex_close(&file);
-    free(bytes);
-    return valid;
+    if (result->tex_preview[0] == '\0') {
+        for (uint16_t section = 0u;
+             section < STRONGHOLD_TEX_FILE_SECTION_COUNT &&
+             result->tex_preview[0] == '\0';
+             ++section) {
+            for (uint32_t index = 0u;
+                 index < stronghold_locale_section_record_count(locale, section);
+                 ++index) {
+                (void)stronghold_locale_get_utf8(
+                    locale, section, index,
+                    result->tex_preview, sizeof(result->tex_preview), NULL);
+                if (result->tex_preview[0] != '\0')
+                    break;
+            }
+        }
+    }
+
+    result->russian_ui_text_found = result->tex_cyrillic_strings != 0u;
+    return true;
 }
 
-StrongholdAssetProbe stronghold_asset_probe(void)
+StrongholdAssetProbe stronghold_asset_probe(StrongholdLocaleRuntime *locale)
 {
     static const char *const required_dirs[] = {
         "gm", "gfx", "gfx8", "fx", "maps", "help"
@@ -277,7 +265,7 @@ StrongholdAssetProbe stronghold_asset_probe(void)
     if (result.mlb_found)
         result.mlb_valid = parse_mlb(&result);
     if (result.tex_found)
-        result.tex_valid = parse_tex(&result);
+        result.tex_valid = parse_tex(&result, locale);
 
     result.ready = result.data_dir_found &&
                    result.mlb_valid &&
