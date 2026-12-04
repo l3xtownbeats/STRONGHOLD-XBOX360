@@ -83,6 +83,7 @@ int main(void)
     const uint64_t first = run_fixed_seed_replay();
     const uint64_t second = run_fixed_seed_replay();
     assert(first == second);
+    assert(first == UINT64_C(0x1E3935B548EA1784));
     printf("RTS_INPUT_REPLAY_SEED=12345 TICKS=512 HASH=%016llX\n",
            (unsigned long long)first);
     return 0;
