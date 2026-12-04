@@ -42,3 +42,17 @@ Branch: `integration/shlc-native-reader`.
 5. Distinguish visual quality from output resolution. WinterMod is a theme/texture variant; 1080p output and native 1080p internal rendering are separate platform goals.
 
 **Status:** metadata comparison is verified from the pinned upstream Git tree. The new native-decode CI job is pending; no WinterMod GM1/TGX asset is yet accepted into the live runtime.
+## First completed native decode run — 2026-12-05
+
+Fast Track run [47415340410](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47415340410), job `WINTERMOD HD source audit`, completed **SUCCESS**. Metadata-only artifact: `Stronghold360-WinterMod-audit-47415340410` (artifact ID `15885316272`).
+
+- 191 source files probed: 180 GM1 and 11 TGX.
+- 54,076 GM1 entries; type distribution: TYPE_INTERFACE 18, TYPE_ANIMATION 104, TYPE_TILE 20 files, TYPE_FONT 3, TYPE_MISC1 4, TYPE_CONSTSIZE 31.
+- All 20/20 TYPE_TILE files decoded their 30×16 tile records and multipart collection atlases; **5,665 tile collections** reconstructed with zero collection failures.
+- All 11/11 TGX images decoded successfully.
+- All GM1 entry metadata passed; zero decode failures for entries handled in the first pass. The initial probe deliberately counted **697 TYPE_MISC1 entries as skipped**, so that run is not a complete 54,076/54,076 pixel decode.
+- The initial probe's summary counter also included one collection-success increment per TYPE_TILE file; subtracting 20 gives 53,379 successfully decoded GM1 records in that first pass (54,076 total minus 697 deliberately skipped).
+
+The second probe revision now sends TYPE_MISC1 records through the existing bounded `GM1_TYPE_MISC1` RGB555 decoder and fixes the collection counter so it counts source records only. Its final run is pending; do not claim 54,076/54,076 complete until that result is green.
+
+These results establish that the Winter v1.1 source is structurally compatible with the current native decoder for the supported records and that every winter world tile collection can be parsed. They do **not** yet establish a correct runtime MAP-to-GM1 lookup, pixel-identical parity to the original game or integration into a playable scene.
