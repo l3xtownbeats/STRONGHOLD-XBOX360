@@ -49,7 +49,7 @@ test_rts_native_bridge.c covers:
 - build RETRY followed by ACCEPTED, including resource reservation and commit;
 - build REJECTED and resource release;
 - unknown callback decisions failing closed;
-- inventory-ledger divergence latching the bridge;
+- inventory-ledger divergence before and after a reported native commit, both latching the bridge;
 - unit RETRY without queue removal;
 - unit ACCEPTED and REJECTED acknowledgement;
 - invalid MAP target rejection before callback invocation;
