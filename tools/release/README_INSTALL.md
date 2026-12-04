@@ -45,6 +45,22 @@ python3 tools/bake/video_frame_to_shbe.py \\
 
 The source video must be listed in the verified private `SHA256SUMS.txt` and be at least 1280x720. The tool does not upscale lower-resolution footage; it scales down with Lanczos when the source is larger, preserves aspect ratio with padding, writes an SHBE CRC and records the source/decoder hashes in a sidecar provenance JSON. The original video is unchanged. Keep the generated SHBE and provenance with the local deployment only; do not commit or release the original video or extracted proprietary assets.
 
+### Original high-resolution Stronghold 1 main background (highest priority)
+
+The source archive audit identified the genuine original file `Stronghold - MAP + GM1/gfx/SH1_Back.tgx`: **1920×1200**, 3,415,200 bytes, SHA-256 `9edc33c0dd0086c904ede608dcf4cfc87dfe000a8526f5750427862b43ce071a`. It takes priority over ED and third-party backgrounds. The deployment name is `sh1-background-720p.shbe`, and the XEX loads it before ED splash artwork and the original frontend fallback.
+
+Generate the pinned MIT TGX reference export from the locally held, manifest-verified original:
+
+```sh
+dotnet run --configuration Release -p:NuGetAudit=false \\
+  --project tools/gm1-reference/Gm1ReferenceExport.csproj \\
+  -p:ReferenceCorePath="$GM1_REFERENCE_CORE" -- \\
+  --tgx "$PRIVATE_ASSET_ROOT/Stronghold - MAP + GM1/gfx/SH1_Back.tgx" \\
+  "$PRIVATE_ASSET_ROOT/reference/SH1_Back"
+```
+
+Pass `--tgx-reference-dir "$PRIVATE_ASSET_ROOT/reference/SH1_Back"` to the hybrid selector's `--bake` command. The TGX baker uses Lanczos downscaling, preserves aspect ratio, centers on opaque `0x101820` letterboxing, and never upscales or crops. The 1920×1200 original becomes **1152×720 content plus 64-pixel side bars** within the 1280×720 SHBE output. The SHBE sidecar records original dimensions, target dimensions, offset, source SHA-256, decoder revision and license.
+
 ### Hybrid original + Definitive Edition artwork (recommended selection)
 
 The source audit found original Stronghold 1 frontend and victory TGX assets at 1024×768, while like-for-like ED splash, two victory screens and four credits illustrations are available at 3840×2160 (credits at 2082×1496). ED art is used only for these full-screen background/illustration roles. Original frontend panels, GM1 tiles, fonts, icons, buttons, cursors and gameplay art remain authoritative. ED CampaignMap and SiegeTrailMap images are recorded separately; they are not silently substituted into unrelated original screens.
@@ -58,6 +74,7 @@ python3 tools/bake/hybrid_visual_sources.py \\
   --manifest-sha256 "$EXPECTED_MANIFEST_SHA256" \\
   --output "$PRIVATE_ASSET_ROOT/hybrid-visual-selection.json" \\
   --bake \\
+  --tgx-reference-dir "$PRIVATE_ASSET_ROOT/reference/SH1_Back" \\
   --bake-dir "$DEPLOYMENT_DIR/data/bake"
 ```
 

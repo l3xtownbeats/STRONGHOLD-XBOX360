@@ -83,8 +83,51 @@ def argb1555_to_rgba(raw: bytes, width: int, height: int) -> bytes:
     return bytes(rgba)
 
 
+def resize_letterbox_rgba(
+    rgba: bytes, source_width: int, source_height: int,
+    target_width: int, target_height: int,
+) -> tuple[bytes, dict[str, object]]:
+    if target_width <= 0 or target_height <= 0 or target_width > 8192 or target_height > 8192:
+        raise ValueError("target dimensions are outside the safe SHBE range")
+    if source_width <= 0 or source_height <= 0 or len(rgba) != source_width * source_height * 4:
+        raise ValueError("source RGBA dimensions/byte count mismatch")
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError("Pillow is required for offline Lanczos TGX resize") from exc
+
+    # Never enlarge source pixels. Preserve the complete image and center it in
+    # an opaque 0x101820 canvas; a 1920x1200 SH1_Back becomes 1152x720 + 64px
+    # pillarbox on each side when the target is 1280x720.
+    scale = min(target_width / source_width, target_height / source_height, 1.0)
+    scaled_width = max(1, min(target_width, int(source_width * scale + 0.5)))
+    scaled_height = max(1, min(target_height, int(source_height * scale + 0.5)))
+    with Image.frombytes("RGBA", (source_width, source_height), rgba) as source:
+        resized = source.resize(
+            (scaled_width, scaled_height),
+            resample=Image.Resampling.LANCZOS,
+        )
+        canvas = Image.new("RGBA", (target_width, target_height), (16, 24, 32, 255))
+        left = (target_width - scaled_width) // 2
+        top = (target_height - scaled_height) // 2
+        canvas.alpha_composite(resized, (left, top))
+        output = canvas.tobytes()
+    return output, {
+        "operation": "lanczos-downscale-letterbox",
+        "source_dimensions": [source_width, source_height],
+        "target_dimensions": [target_width, target_height],
+        "scaled_dimensions": [scaled_width, scaled_height],
+        "offset": [left, top],
+        "background_rgba": [16, 24, 32, 255],
+        "upscale": False,
+        "crop": False,
+    }
+
+
 def write_shbe(args, source_sha: str, manifest_sha: str, output: Path,
-               rgba: bytes, width: int, height: int, decoder: str):
+               rgba: bytes, width: int, height: int, decoder: str,
+               source_dimensions: tuple[int, int] | None = None,
+               processing: dict[str, object] | None = None):
     with tempfile.TemporaryDirectory(prefix="stronghold-shbe-") as td:
         temp = Path(td)
         rgba_file, report_file = temp / "decoded.rgba", temp / "decode-report.json"
@@ -95,6 +138,8 @@ def write_shbe(args, source_sha: str, manifest_sha: str, output: Path,
             "decoded_rgba_sha256": hashlib.sha256(rgba).hexdigest(),
             "decoder": decoder, "decoder_commit": REV, "decoder_license": LICENSE,
             "width": width, "height": height,
+            "source_dimensions": list(source_dimensions or (width, height)),
+            "processing": processing or {"operation": "none", "source_dimensions": [width, height]},
         }, sort_keys=True), encoding="utf-8")
         command = [
             sys.executable, str(args.baker_script),
@@ -119,14 +164,24 @@ def bake_tgx(args, source_sha, manifest_sha, source_bytes, output_dir):
     if hashlib.sha256(raw).hexdigest() != meta.get("raw_argb1555_sha256"):
         raise ValueError("TGX reference pixels SHA-256 mismatch")
     rgba = argb1555_to_rgba(raw, width, height)
+    source_dimensions = (width, height)
+    processing = {"operation": "none", "source_dimensions": [width, height]}
+    if args.target_width is not None or args.target_height is not None:
+        if args.target_width is None or args.target_height is None:
+            raise ValueError("--target-width and --target-height must be supplied together")
+        rgba, processing = resize_letterbox_rgba(
+            rgba, width, height, args.target_width, args.target_height)
+        width, height = args.target_width, args.target_height
     name = args.output_name or (Path(args.source_asset).stem + ".shbe")
     if PurePosixPath(name).name != name or not name.endswith(".shbe"):
         raise ValueError("TGX output name must be a plain .shbe filename")
     output_dir.mkdir(parents=True, exist_ok=True)
     provenance = write_shbe(args, source_sha, manifest_sha, output_dir / name, rgba, width, height,
-                            "Gm1KonverterCrossPlatform.Core.TgxCodec.Decode")
+                            "Gm1KonverterCrossPlatform.Core.TgxCodec.Decode",
+                            source_dimensions=source_dimensions, processing=processing)
     return {"kind":"TGX","source_asset":args.source_asset,"source_asset_sha256":source_sha,
             "source_manifest_sha256":manifest_sha,"reference_revision":REV,"reference_license":LICENSE,
+            "source_dimensions":list(source_dimensions),"processing":processing,
             "outputs":[{"file":name,"width":width,"height":height,
                         "bytes":provenance["output_bytes"],"sha256":provenance["output_sha256"]}]}
 
@@ -242,6 +297,8 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--baker-script", type=Path, default=Path("tools/bake/rgba8_image_shbe.py"))
     parser.add_argument("--output-name")
+    parser.add_argument("--target-width", type=int)
+    parser.add_argument("--target-height", type=int)
     args = parser.parse_args()
     try:
         args.source_root = args.source_root.resolve(strict=True)
@@ -252,6 +309,8 @@ def main():
             args.source_root, args.manifest, args.manifest_sha256, args.source_asset)
         output_dir = args.output_dir.resolve()
         if args.kind == "gm1":
+            if args.target_width is not None or args.target_height is not None:
+                raise ValueError("TGX target dimensions cannot be applied to a GM1 atlas")
             if args.output_name is not None:
                 raise ValueError("GM1 page names are deterministic; --output-name is not allowed")
             result = bake_gm1(args, source_sha, manifest_sha, source.stat().st_size, output_dir)

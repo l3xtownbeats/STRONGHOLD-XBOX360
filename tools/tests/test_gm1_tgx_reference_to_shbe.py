@@ -117,10 +117,17 @@ with tempfile.TemporaryDirectory() as td:
         "--source-root",str(private),"--manifest",str(manifest),
         "--manifest-sha256",manifest_sha,"--source-asset",tgx_rel,
         "--reference-output",str(tgx_export),"--output-dir",str(output),
-        "--output-name","logo1.shbe"])
+        "--output-name","logo1.shbe","--target-width","2","--target-height","2"])
     assert result.returncode == 0, result.stdout + result.stderr
     assert pixel(output/"logo1.shbe",0,0) == bytes([255,0,0,255])
     assert pixel(output/"logo1.shbe",1,0) == bytes([0,255,0,255])
+    baked_raw=(output/"logo1.shbe").read_bytes()
+    assert int.from_bytes(baked_raw[16:20],"big") == 2
+    assert int.from_bytes(baked_raw[20:24],"big") == 2
+    tgx_provenance=json.loads((output/"logo1.shbe.provenance.json").read_text())
+    assert tgx_provenance["source_dimensions"] == [2,1]
+    assert tgx_provenance["processing"]["operation"] == "lanczos-downscale-letterbox"
+    assert tgx_provenance["processing"]["upscale"] is False
 
     bad=common+["--kind","gm1","--source-asset",gm1_rel]
     bad[bad.index("--manifest-sha256")+1]="0"*64

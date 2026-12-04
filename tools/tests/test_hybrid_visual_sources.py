@@ -50,6 +50,10 @@ with tempfile.TemporaryDirectory(prefix="stronghold-hybrid-visuals-") as tempora
             write_tgx(root / relative)
             paths[relative] = hashlib.sha256((root / relative).read_bytes()).hexdigest()
 
+    for _, relative, _ in module.ORIGINAL_HD_BACKDROPS:
+        write_tgx(root / relative, width=1920, height=1200)
+        paths[relative] = hashlib.sha256((root / relative).read_bytes()).hexdigest()
+
     for _, relative, _ in module.ED_ONLY_VISUALS:
         write_png_header(root / relative)
         paths[relative] = hashlib.sha256((root / relative).read_bytes()).hexdigest()
@@ -71,6 +75,10 @@ with tempfile.TemporaryDirectory(prefix="stronghold-hybrid-visuals-") as tempora
     assert len(report["paired_visual_replacements"]) == len(module.PAIRED_VISUALS)
     assert all(item["selected"] == "definitive_edition_hd" for item in report["paired_visual_replacements"])
     assert len(report["original_sh1_assets_preserved"]) == len(module.ORIGINAL_KEEP)
+    assert len(report["original_sh1_hd_backdrops"]) == len(module.ORIGINAL_HD_BACKDROPS)
+    assert report["original_sh1_hd_backdrops"][0]["decision"] == "prefer_original_sh1"
+    assert report["original_sh1_hd_backdrops"][0]["asset"]["width"] == 1920
+    assert report["original_sh1_hd_backdrops"][0]["asset"]["height"] == 1200
     assert all(item["decision"] == "keep_original_sh1" for item in report["original_sh1_assets_preserved"])
     assert len(report["ed_only_hd_screens_not_substituted"]) == len(module.ED_ONLY_VISUALS)
     assert all(item["decision"] == "separate_ed_only_visual" for item in report["ed_only_hd_screens_not_substituted"])

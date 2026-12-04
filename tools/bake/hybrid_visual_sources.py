@@ -93,6 +93,13 @@ ORIGINAL_KEEP = (
     ("original_tile_atlas", "Stronghold - MAP + GM1/gm/tile_land8.gm1"),
 )
 
+ORIGINAL_HD_BACKDROPS = (
+    ("sh1_original_high_resolution_background",
+     "Stronghold - MAP + GM1/gfx/SH1_Back.tgx",
+     "sh1-background-720p.shbe"),
+)
+
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -195,6 +202,28 @@ def run_bake(root: Path, manifest: Path, manifest_sha: str, relative: str,
     return {"output": str(output), "stdout": result.stdout.strip()}
 
 
+def run_tgx_bake(
+    root: Path, manifest: Path, manifest_sha: str, relative: str,
+    reference_dir: Path, output_dir: Path, output_name: str,
+    converter: Path, baker_script: Path,
+) -> dict[str, Any]:
+    output = output_dir / output_name
+    command = [
+        sys.executable, str(converter), "--kind", "tgx",
+        "--source-root", str(root), "--manifest", str(manifest),
+        "--manifest-sha256", manifest_sha, "--source-asset", relative,
+        "--reference-output", str(reference_dir), "--output-dir", str(output_dir),
+        "--output-name", output_name, "--target-width", "1280", "--target-height", "720",
+        "--baker-script", str(baker_script),
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise ValueError(
+            f"Original TGX background bake failed for {relative}: {result.stdout}{result.stderr}"
+        )
+    return {"output": str(output), "stdout": result.stdout.strip()}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
@@ -205,6 +234,12 @@ def main() -> int:
     parser.add_argument("--bake-dir", type=Path, help="deployment data/bake directory")
     parser.add_argument("--bake-optional-ed", action="store_true",
                         help="also bake ED-only maps as separate, not-yet-wired assets")
+    parser.add_argument("--tgx-reference-dir", type=Path,
+                        help="pinned MIT exporter output for the original SH1_Back.tgx")
+    parser.add_argument("--tgx-converter", type=Path,
+                        default=Path("tools/bake/gm1_tgx_reference_to_shbe.py"))
+    parser.add_argument("--shbe-baker", type=Path,
+                        default=Path("tools/bake/rgba8_image_shbe.py"))
     args = parser.parse_args()
 
     try:
@@ -215,6 +250,13 @@ def main() -> int:
             raise ValueError("--bake requires --bake-dir")
         if args.bake_optional_ed and not args.bake:
             raise ValueError("--bake-optional-ed requires --bake")
+        tgx_reference_dir = None
+        tgx_converter = args.tgx_converter.resolve(strict=True)
+        shbe_baker = args.shbe_baker.resolve(strict=True)
+        if args.bake:
+            if args.tgx_reference_dir is None:
+                raise ValueError("--bake requires --tgx-reference-dir with the pinned TGX reference export")
+            tgx_reference_dir = args.tgx_reference_dir.resolve(strict=True)
 
         pairs: list[dict[str, Any]] = []
         bake_jobs: list[tuple[str, str]] = []
@@ -242,6 +284,24 @@ def main() -> int:
                          "decision": "keep_original_sh1",
                          "reason": "gameplay/UI element; no cross-edition replacement"})
 
+        original_hd_backdrops: list[dict[str, Any]] = []
+        tgx_bake_jobs: list[tuple[str, str]] = []
+        for role, relative, output_name in ORIGINAL_HD_BACKDROPS:
+            asset = verified_asset(root, manifest, relative)
+            qualifies = (
+                asset["width"] is not None and asset["height"] is not None
+                and asset["width"] >= MIN_HD_WIDTH and asset["height"] >= MIN_HD_HEIGHT
+            )
+            if not qualifies:
+                raise ValueError(f"original HD background failed minimum resolution: {relative}")
+            original_hd_backdrops.append({
+                "role": role, "asset": asset, "decision": "prefer_original_sh1",
+                "output": output_name,
+                "reason": "Original Stronghold 1 background has verified native HD pixels; prefer it over cross-edition substitutions.",
+            })
+            if args.bake:
+                tgx_bake_jobs.append((relative, output_name))
+
         optional: list[dict[str, Any]] = []
         for role, relative, output_name in ED_ONLY_VISUALS:
             asset = verified_asset(root, manifest, relative)
@@ -267,6 +327,7 @@ def main() -> int:
                 "source_manifest_sha256": manifest_sha,
             },
             "paired_visual_replacements": pairs,
+            "original_sh1_hd_backdrops": original_hd_backdrops,
             "original_sh1_assets_preserved": kept,
             "ed_only_hd_screens_not_substituted": optional,
             "baked_assets": [],
@@ -274,6 +335,13 @@ def main() -> int:
 
         if args.bake:
             args.bake_dir.mkdir(parents=True, exist_ok=True)
+            for relative, output_name in tgx_bake_jobs:
+                report["baked_assets"].append({
+                    "source": relative,
+                    **run_tgx_bake(root, manifest_path, manifest_sha, relative,
+                                   tgx_reference_dir, args.bake_dir, output_name,
+                                   tgx_converter, shbe_baker),
+                })
             for relative, output_name in bake_jobs:
                 report["baked_assets"].append({
                     "source": relative,
@@ -290,11 +358,12 @@ def main() -> int:
     enhanced_count = sum(item["selected"] == "definitive_edition_hd"
                          for item in report["paired_visual_replacements"])
     preserved_count = len(report["original_sh1_assets_preserved"])
+    original_hd_count = len(report["original_sh1_hd_backdrops"])
     ed_only_count = sum(item["hd_qualified"]
                         for item in report["ed_only_hd_screens_not_substituted"])
     print(f"HYBRID_VISUAL_SELECTION_PASS enhanced_pairs={enhanced_count} "
-          f"original_assets_preserved={preserved_count} ed_only_hd_options={ed_only_count} "
-          f"baked={len(report['baked_assets'])} report={output_path}")
+          f"original_hd_backdrops={original_hd_count} original_assets_preserved={preserved_count} "
+          f"ed_only_hd_options={ed_only_count} baked={len(report['baked_assets'])} report={output_path}")
     return 0
 
 

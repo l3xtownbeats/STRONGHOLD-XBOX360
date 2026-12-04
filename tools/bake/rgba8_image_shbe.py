@@ -70,11 +70,19 @@ def main()->int:
    raise ValueError("decoder report requires the decoder license")
   if report.get("width")!=a.width or report.get("height")!=a.height:
    raise ValueError("decoder report dimensions do not match the SHBE output")
+  source_dimensions=report.get("source_dimensions",[a.width,a.height])
+  if (not isinstance(source_dimensions,list) or len(source_dimensions)!=2
+      or any(not isinstance(v,int) or isinstance(v,bool) or v<=0 for v in source_dimensions)):
+   raise ValueError("decoder report source_dimensions must be two positive integers")
+  processing=report.get("processing",{"operation":"none"})
+  if not isinstance(processing,dict) or not isinstance(processing.get("operation"),str):
+   raise ValueError("decoder report processing must be a named object")
   encoded=encode(rgba,a.width,a.height);atomic_write(a.output,encoded)
   metadata={"format":"SHBE","version":VERSION,"kind":"RGBA8_IMAGE","width":a.width,"height":a.height,
    "source_asset":a.source_asset,"source_asset_sha256":source_sha,"source_manifest_sha256":manifest_sha,
    "decoder":decoder,"decoder_commit":decoder_commit,"decoder_license":decoder_license,
    "decoder_report_sha256":hashlib.sha256(report_raw).hexdigest(),"decoded_rgba_sha256":rgba_sha,
+   "source_dimensions":source_dimensions,"processing":processing,
    "output_sha256":hashlib.sha256(encoded).hexdigest(),"output_bytes":len(encoded)}
   atomic_write(a.output.with_name(a.output.name+".provenance.json"),(json.dumps(metadata,indent=2,sort_keys=True)+"\n").encode())
  except (OSError,UnicodeDecodeError,ValueError,struct.error,json.JSONDecodeError) as exc:
