@@ -50,6 +50,14 @@
       "commit": "7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c",
       "path": "include/xsdk/; cmake/; tools/elf2xex.py; imports/imports.txt",
       "purpose": "Pinned bare-metal Xbox 360 toolchain and XEX2 build sources."
+    },
+    {
+      "id": "xverter_god_svod_reference",
+      "repository": "blank-query/xverter",
+      "commit": "41e4bc75977a2e864c2faca0fa1e7943de7daf28",
+      "path": "xverter/formats/god.py; xverter/formats/stfs.py",
+      "license": "MIT",
+      "purpose": "Independent GoD/SVOD and STFS reader-writer reference. Use for comparative implementation review of DataNNNN part layout, SHA-1 hash-table chain, metadata fields and output verification. This code reference is not a real package sample and does not satisfy M-GOD source-lock, sample-hash or physical-mount evidence."
     }
   ],
   "pending_sources": {
