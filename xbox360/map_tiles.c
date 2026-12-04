@@ -66,6 +66,39 @@ bool stronghold_map_tile_layer_get(
     return true;
 }
 
+bool stronghold_map_tile_layer_histogram_u8(
+    const StrongholdMapTileLayer *layer,
+    StrongholdMapByteHistogram *histogram)
+{
+    if (histogram == NULL)
+        return false;
+    memset(histogram, 0, sizeof(*histogram));
+
+    if (layer == NULL || layer->data == NULL ||
+        layer->element_count != STRONGHOLD_MAP_SERIALIZED_TILE_COUNT ||
+        layer->element_width != 1u ||
+        layer->byte_count != STRONGHOLD_MAP_SERIALIZED_TILE_COUNT)
+        return false;
+
+    histogram->minimum = UINT32_MAX;
+    for (uint32_t i = 0u; i < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++i) {
+        const uint8_t value = layer->data[i];
+        ++histogram->counts[value];
+        if (value < histogram->minimum)
+            histogram->minimum = value;
+        if (value > histogram->maximum)
+            histogram->maximum = value;
+        if (value == 0u)
+            ++histogram->zero_count;
+    }
+
+    for (uint32_t value = 0u; value < 256u; ++value) {
+        if (histogram->counts[value] != 0u)
+            ++histogram->unique_count;
+    }
+    return true;
+}
+
 bool stronghold_map_tile_position(
     uint32_t serialized_index, StrongholdMapTilePosition *position)
 {
