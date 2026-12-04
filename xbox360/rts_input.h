@@ -89,7 +89,22 @@ void stronghold_rts_input_init(StrongholdRtsInputState *state,
                                int32_t camera_x_fp, int32_t camera_y_fp,
                                int32_t focus_x_fp, int32_t focus_y_fp);
 
-/* Call once per fixed simulation tick; dt_us and sample sequence define replay. */
+/*
+ * Call once per fixed simulation tick. The context-aware entry point consumes
+ * button edges while menus/system UI own the controller, but emits no RTS
+ * actions. Updating previous_buttons while inactive prevents a held menu
+ * button from becoming a false gameplay press when gameplay resumes.
+ */
+void stronghold_rts_input_update_context(
+    StrongholdRtsInputState *state,
+    const StrongholdRtsPadSample *sample,
+    uint32_t dt_us,
+    int32_t camera_speed_fp_per_second,
+    int32_t focus_speed_fp_per_second,
+    bool gameplay_context_active,
+    StrongholdRtsInputOutput *output);
+
+/* Backwards-compatible gameplay-context wrapper. */
 void stronghold_rts_input_update(StrongholdRtsInputState *state,
                                  const StrongholdRtsPadSample *sample,
                                  uint32_t dt_us,
