@@ -13,8 +13,9 @@ typedef struct {
 } StrongholdLocaleRuntime;
 
 /*
- * Takes ownership of bytes only on success. The UTF-16LE source buffer and
- * its record index remain resident until close; lookup performs no allocation.
+ * Takes ownership of bytes only on success. The little-endian TEX source
+ * buffer (native UTF-16LE or CP1251 widened into UTF-16 words) and its index
+ * remain resident until close; lookup performs no allocation.
  */
 bool stronghold_locale_open_owned(
     StrongholdLocaleRuntime *runtime, uint8_t *bytes, size_t byte_count);
