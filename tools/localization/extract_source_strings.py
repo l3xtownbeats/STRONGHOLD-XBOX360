@@ -80,6 +80,28 @@ def decode_utf16le(raw: bytes, context: str) -> str:
     return text
 
 
+
+def decode_tex_text(raw: bytes, context: str) -> tuple[str, str]:
+    """Decode UTF-16LE TEX or HD CP1251 widened into 16-bit little-endian words."""
+    if len(raw) & 1:
+        raise CatalogError(f"odd TEX byte count at {context}")
+
+    widened = all(raw[index + 1] == 0 for index in range(0, len(raw), 2))
+    if widened:
+        try:
+            text = bytes(raw[index] for index in range(0, len(raw), 2)).decode(
+                "cp1251", errors="strict"
+            )
+        except UnicodeDecodeError as error:
+            raise CatalogError(
+                f"invalid CP1251-widened TEX at {context}: {error}"
+            ) from error
+        if "\x00" in text:
+            raise CatalogError(f"embedded NUL in decoded TEX at {context}")
+        return text, "cp1251-widened"
+
+    return decode_utf16le(raw, context), "utf-16le"
+
 def tex_key(section: int, index: int) -> int:
     if not 0 <= section < 249 or not 0 <= index <= 0xFFFF:
         raise CatalogError(f"TEX key outside supported range: section={section} index={index}")
@@ -131,8 +153,10 @@ def parse_tex(data: bytes) -> list[dict[str, Any]]:
                 raise CatalogError(
                     f"sh.tex section {section} string {index} has no UTF-16 NUL terminator"
                 )
-            text = decode_utf16le(data[record_start:scan - 2],
-                                  f"sh.tex section={section} index={index}")
+            text, text_encoding = decode_tex_text(
+                data[record_start:scan - 2],
+                f"sh.tex section={section} index={index}",
+            )
             next_cursor = record_start + (scan - record_start) + 2
             if next_cursor > raw_end:
                 raise CatalogError(
@@ -144,6 +168,7 @@ def parse_tex(data: bytes) -> list[dict[str, Any]]:
                     "kind": "tex",
                     "section": section,
                     "index": index,
+                    "encoding": text_encoding,
                     "source_text": text,
                     "source_sha256": sha256_bytes(text.encode("utf-8")),
                 })
