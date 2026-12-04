@@ -72,7 +72,7 @@ def parse(path: Path) -> dict[str, object]:
             terminator = cursor
             found = False
             while terminator <= raw_end and raw_end - terminator >= 2:
-                if data[terminator:terminator + 2] == b"\\0\\0":
+                if data[terminator:terminator + 2] == b"\0\0":
                     found = True
                     break
                 if raw_end - terminator < 4:
