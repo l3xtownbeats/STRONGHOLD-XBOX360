@@ -280,6 +280,30 @@ static bool upload_rgba_image(
     return true;
 }
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
+static bool load_xenia_profile_fixture(StrongholdImage *image)
+{
+    enum { SIDE = 64u, PIXEL_BYTES = 4u };
+    static uint8_t rgba[SIDE * SIDE * PIXEL_BYTES];
+    for (uint32_t y = 0u; y < SIDE; ++y) {
+        for (uint32_t x = 0u; x < SIDE; ++x) {
+            const size_t offset = ((size_t)y * SIDE + x) * PIXEL_BYTES;
+            const bool checker = (((x / 8u) ^ (y / 8u)) & 1u) != 0u;
+            const bool diagonal = x == y || (x + y) == SIDE - 1u;
+            rgba[offset + 0u] = diagonal ? 0xFFu : (checker ? 0x28u : 0xD8u);
+            rgba[offset + 1u] = diagonal ? 0xFFu : (checker ? 0x50u : 0xB0u);
+            rgba[offset + 2u] = diagonal ? 0xFFu : (checker ? 0xA0u : 0x38u);
+            rgba[offset + 3u] = 0xFFu;
+        }
+    }
+    return upload_rgba_image(
+        "diagnostic:xenia-checkerboard",
+        "Xenia diagnostic-only generated fixture",
+        SIDE, SIDE, rgba, sizeof(rgba), image);
+}
+#endif
+
+
 static uint8_t *read_asset_file(const char *path, size_t max_bytes, size_t *size_out)
 {
     return stronghold_platform_read_file(path, max_bytes, size_out);
@@ -1012,6 +1036,11 @@ int main(void)
     (void)load_first_map_preview_profiled(&map_preview_image);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
+#elif defined(STRONGHOLD_XENIA_PROFILE)
+    const bool fixture_ready = load_xenia_profile_fixture(&image);
+    xsdk_log_write(
+        "XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY status=%s",
+        fixture_ready ? "READY" : "FAILED");
 #else
     load_startup_image(&image);
     (void)load_first_map_preview_profiled(&map_preview_image);
@@ -1038,6 +1067,11 @@ int main(void)
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
     }
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "XENIA_PROFILE_RENDERER=%s",
+        renderer.ready && image.loaded ? "TEXTURED_QUAD_READY" : "TEXTURED_QUAD_UNAVAILABLE");
+#endif
 
     uint32_t width = 0;
     uint32_t height = 0;
@@ -1075,6 +1109,11 @@ int main(void)
             xsdk_log_write("MAP_MESH_FALLBACK: rendering square preview texture");
     }
 #endif
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "DISPLAY_PROFILE render=%ux%u output=none mode=OFFSCREEN_XENOS",
+        (unsigned)width, (unsigned)height);
+#else
     VIDEO_MODE output_mode = { 0 };
     VdQueryVideoMode(&output_mode);
     const bool output_1080p =
@@ -1090,6 +1129,7 @@ int main(void)
         (unsigned)width, (unsigned)height,
         (unsigned)output_mode.display_width, (unsigned)output_mode.display_height,
         output_label, (unsigned)output_mode.is_widescreen);
+#endif
     xsdk_log_write("PERF_STARTUP elapsed_us=%llu",
                    (unsigned long long)(gpu_time_us() - startup_start_us));
 

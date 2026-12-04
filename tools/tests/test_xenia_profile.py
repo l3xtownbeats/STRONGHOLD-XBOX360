@@ -22,12 +22,20 @@ MEMORY = (
 )
 
 
-def run(root: Path, log: str) -> subprocess.CompletedProcess[str]:
+PROFILE_HEADER = (
+    "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n"
+    "XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY status=READY\n"
+    "XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY\n"
+)
+
+
+def run(
+    root: Path,
+    log: str,
+    profile_header: str = PROFILE_HEADER,
+) -> subprocess.CompletedProcess[str]:
     log_path = root / "xenia.log"
-    log_path.write_text(
-        "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n" + log,
-        encoding="utf-8",
-    )
+    log_path.write_text(profile_header + log, encoding="utf-8")
     xex = root / "StrongholdXbox360.xex"
     xex.write_bytes(b"XEX2-fixture")
     return subprocess.run([
@@ -46,9 +54,23 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"window_count": 3' in report
     assert '"render_mode": "offscreen_xenos"' in report
     assert '"display_output": "none"' in report
+    assert '"profile_fixture": "generated_diagnostic_only_checkerboard"' in report
+    assert '"renderer": "shared_tgx_textured_quad"' in report
     assert '"memory_sample_count": 2' in report
     assert '"maximum_physical_growth_bytes": 0' in report
     assert '"peak_xenos_texture_bytes": 4194304' in report
+
+    missing_fixture = run(
+        root, (WINDOW * 3) + MEMORY,
+        "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n",
+    )
+    assert missing_fixture.returncode == 1 and "checkerboard texture was not uploaded" in missing_fixture.stderr
+
+    missing_renderer = run(
+        root, (WINDOW * 3) + MEMORY,
+        PROFILE_HEADER.replace("XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY\n", ""),
+    )
+    assert missing_renderer.returncode == 1 and "textured-quad renderer did not initialise" in missing_renderer.stderr
 
     missing_memory = run(root, WINDOW * 3)
     assert missing_memory.returncode == 1 and "PERF_MEMORY_SAMPLE records" in missing_memory.stderr

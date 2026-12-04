@@ -19,6 +19,10 @@ FRAME = re.compile(
 PROFILE_MODE = re.compile(
     r"XENIA_PROFILE_MODE=OFFSCREEN_XENOS\s+width=(\d+)\s+height=(\d+)\s+display=none"
 )
+PROFILE_FIXTURE = re.compile(
+    r"XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY\s+status=READY"
+)
+PROFILE_RENDERER = re.compile(r"XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY")
 
 MEMORY = re.compile(
     r"PERF_MEMORY_SAMPLE\s+phase=(start|periodic)\s+"
@@ -175,9 +179,14 @@ def main() -> int:
                 f"only {len(windows)} PERF_FRAME_WINDOW records; "
                 f"required {args.min_windows}; Xenia log has no valid sustained profile"
             )
-        mode_match = PROFILE_MODE.search(ANSI.sub("", log_text))
+        clean_log = ANSI.sub("", log_text)
+        mode_match = PROFILE_MODE.search(clean_log)
         if mode_match is None or tuple(map(int, mode_match.groups())) != (1280, 720):
             raise ValueError("missing or invalid OFFSCREEN_XENOS 1280x720 profile mode marker")
+        if PROFILE_FIXTURE.search(clean_log) is None:
+            raise ValueError("diagnostic-only checkerboard texture was not uploaded")
+        if PROFILE_RENDERER.search(clean_log) is None:
+            raise ValueError("shared Xenos textured-quad renderer did not initialise")
         memory_samples = parse_memory_samples(log_text)
         memory_metrics = validate_memory_samples(
             log_text, memory_samples,
@@ -210,6 +219,8 @@ def main() -> int:
             "render_width": 1280,
             "render_height": 720,
             "display_output": "none",
+            "profile_fixture": "generated_diagnostic_only_checkerboard",
+            "renderer": "shared_tgx_textured_quad",
             "xex": str(args.xex),
             "xex_bytes": args.xex.stat().st_size,
             "xex_sha256": sha256_file(args.xex),
