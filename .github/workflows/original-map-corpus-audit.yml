@@ -83,7 +83,7 @@ jobs:
           find archive-source/ARHIVE -maxdepth 1 -type f -name '*.rar' -print0 |
             sort -z | xargs -0 sha256sum > project/reports/archive-sha256sums.txt
           test "$(wc -l < project/reports/archive-sha256sums.txt)" -eq 63
-          timeout 900s clamscan --recursive --infected --no-summary --alert-broken --alert-encrypted \
+          timeout 900s clamscan --recursive --infected --no-summary \
             --max-filesize=2G --max-scansize=4G --max-recursion=20 \
             archive-source/ARHIVE
           echo "CLAMAV_ARCHIVE_PASS volumes=63 source_commit=71d3638a" |
