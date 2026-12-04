@@ -177,6 +177,10 @@ jobs:
             xbox360/graph_pathfinder.c xbox360/tests/test_graph_pathfinder.c \
             -o /tmp/test_graph_pathfinder_fast
           /tmp/test_graph_pathfinder_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/economy_inventory.c xbox360/tests/test_economy_inventory.c \
+            -o /tmp/test_economy_inventory_fast
+          /tmp/test_economy_inventory_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
