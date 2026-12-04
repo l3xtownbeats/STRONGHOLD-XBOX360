@@ -58,6 +58,30 @@ with tempfile.TemporaryDirectory(prefix="stronghold-tgx-diff-") as temp:
     if report["status"] != "PASS" or report["pixels_compared"] != 2 or report["pixel_mismatches"] != 0:
         raise SystemExit("PASS report contract mismatch")
 
+    # Pinned MIT TgxCodec treats legacy token types as one literal color.
+    # Flag 3 (0x60) is not one of the four named token types, but still
+    # consumes exactly one color and writes one pixel.
+    legacy_stream = bytes((0x60, 0x00, 0x7C))
+    legacy_source = struct.pack("<II", 1, 1) + legacy_stream
+    source.write_bytes(legacy_source)
+    subprocess.run([str(binary), str(source), str(c_output)], check=True)
+    if c_output.read_bytes() != bytes((248, 0, 0, 255)):
+        raise SystemExit("legacy token type did not decode as one literal pixel")
+
+    # The reference continues parsing after the final newline and clips any
+    # subsequent pixels outside the canvas. This also covers trailing
+    # scanline-alignment bytes that form a valid legacy token.
+    trailing_stream = bytes((0x00, 0x00, 0x7C, 0x80, 0x60, 0xE0, 0x03))
+    trailing_source = struct.pack("<II", 1, 1) + trailing_stream
+    source.write_bytes(trailing_source)
+    subprocess.run([str(binary), str(source), str(c_output)], check=True)
+    if c_output.read_bytes() != bytes((248, 0, 0, 255)):
+        raise SystemExit("post-newline trailing token was not safely clipped")
+
+    # Restore the baseline fixture before testing mismatch diagnostics.
+    source.write_bytes(source_bytes)
+    subprocess.run([str(binary), str(source), str(c_output)], check=True)
+
     # Prove that a single changed channel is detected and leaves a diagnostic.
     damaged = bytearray(c_output.read_bytes())
     damaged[0] ^= 0x08
@@ -75,4 +99,4 @@ with tempfile.TemporaryDirectory(prefix="stronghold-tgx-diff-") as temp:
     if not diff.is_file() or diff.read_bytes()[:2] != b"P6":
         raise SystemExit("missing PPM mismatch diagnostic")
 
-print("TGX_DIFFERENTIAL_HARNESS_SELFTEST_PASS positive=2_pixels negative=1_pixel")
+print("TGX_DIFFERENTIAL_HARNESS_SELFTEST_PASS positive=2_pixels legacy_token=1 trailing_clip=1 negative=1_pixel")
