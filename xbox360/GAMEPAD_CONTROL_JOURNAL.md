@@ -46,3 +46,6 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - `StrongholdK4` now compiles `k4_frame.c`, `gamepad_state.c`, `pad_commands.c` and `camera.c`.
 - Added SDL3/XSDK test-only fake declarations and `tools/tests/test_k4_controller_syntax.sh`. Fast Track runs this strict C17 syntax check with `-Wall -Wextra -Werror` before the broader host suite.
 - Remote Fast Track run `47445429144` completed the **Fast regression checks** job step successfully after the K4 syntax check was added. The full host job was still in progress at journal update time; do not interpret the early syntax step as a full Gate-A or XEX2 pass.
+
+- Remote Fast Track run `47445429144` confirmed `K4_CONTROLLER_SYNTAX_PASS: SDL3/XSDK host stubs + C17 -Wall -Wextra -Werror`, plus both controller executables passed. The broader host suite then stopped at the same pre-existing proprietary-archive exclusion gate. This proves host C syntax against test declarations only; the pinned SDL-xenon/XSDK binary build remains pending.
+- The NT fake header guard was corrected after this run; the subsequent PR head triggers a fresh Fast Track run `47445577934` (queued at journal update time).
