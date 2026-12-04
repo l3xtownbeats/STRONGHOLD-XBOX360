@@ -11,6 +11,7 @@ set(STRONGHOLD_SOURCES
   ../game/tex_reader.c
   ../game/locale_runtime.c
   ../game/campaign_text.c
+  ../game/main_menu_text.c
   asset_probe.c
   shbe_decode.c
   baked_atlas_pages.c

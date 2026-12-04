@@ -20,6 +20,7 @@
 #endif
 #include "asset_probe.h"
 #include "../game/campaign_text.h"
+#include "../game/main_menu_text.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -131,8 +132,7 @@ static void build_overlay(
     const StrongholdAssetProbe *assets,
     const StrongholdImage *image,
     const char *mission_text_preview,
-    const char *main_menu_text_05,
-    const char *main_menu_text_15,
+    const char *const main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT],
     const char *campaign_brief,
     const char *campaign_objective,
     const char *campaign_hint)
@@ -144,8 +144,14 @@ static void build_overlay(
         "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
         "DATA: %s  FOLDERS: %u/6\n"
         "RU UI: %s (%u strings)  RU MISSION: %s (%u strings)\n"
-        "MAIN MENU[5]: %s\n"
-        "MAIN MENU[15]: %s\n"
+        "MAIN MENU EXIT: %s\n"
+        "MAIN MENU CREDITS: %s\n"
+        "MAIN MENU TUTORIAL: %s\n"
+        "MAIN MENU COMBAT: %s\n"
+        "MAIN MENU ECONOMY: %s\n"
+        "MAIN MENU EDITOR: %s\n"
+        "MAIN MENU LOAD: %s\n"
+        "MAIN MENU SETTINGS: %s\n"
         "CAMPAIGN 01 BRIEF: %s\n"
         "CAMPAIGN 01 OBJECTIVE: %s\n"
         "CAMPAIGN 01 HINT: %s\n"
@@ -170,10 +176,14 @@ static void build_overlay(
         (unsigned)assets->tex_cyrillic_strings,
         assets->russian_mission_text_found ? "YES" : "NO",
         (unsigned)assets->mlb_cyrillic_strings,
-        main_menu_text_05 != NULL && main_menu_text_05[0] != '\0'
-            ? main_menu_text_05 : "(none)",
-        main_menu_text_15 != NULL && main_menu_text_15[0] != '\0'
-            ? main_menu_text_15 : "(none)",
+        main_menu_labels[0] != NULL ? main_menu_labels[0] : "(none)",
+        main_menu_labels[1] != NULL ? main_menu_labels[1] : "(none)",
+        main_menu_labels[2] != NULL ? main_menu_labels[2] : "(none)",
+        main_menu_labels[3] != NULL ? main_menu_labels[3] : "(none)",
+        main_menu_labels[4] != NULL ? main_menu_labels[4] : "(none)",
+        main_menu_labels[5] != NULL ? main_menu_labels[5] : "(none)",
+        main_menu_labels[6] != NULL ? main_menu_labels[6] : "(none)",
+        main_menu_labels[7] != NULL ? main_menu_labels[7] : "(none)",
         campaign_brief != NULL && campaign_brief[0] != '\0'
             ? campaign_brief : "(none)",
         campaign_objective != NULL && campaign_objective[0] != '\0'
@@ -1108,10 +1118,10 @@ int main(void)
     StrongholdMissionTextRuntime mission_text_runtime = {0};
     const StrongholdAssetProbe assets =
         stronghold_asset_probe(&locale_runtime, &mission_text_runtime);
-    char main_menu_text_05[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
-    char main_menu_text_15[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
-    const char *main_menu_text_05_display = "(unavailable)";
-    const char *main_menu_text_15_display = "(unavailable)";
+    char main_menu_text_buffers[STRONGHOLD_MAIN_MENU_ITEM_COUNT]
+        [STRONGHOLD_ASSET_PREVIEW_BYTES] = {{0}};
+    const char *main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {0};
+    uint32_t main_menu_bound_count = 0u;
     char campaign_brief[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     char campaign_objective[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     char campaign_hint[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
@@ -1136,16 +1146,22 @@ int main(void)
             campaign_hint, sizeof(campaign_hint), NULL)) {
         campaign_hint_display = campaign_hint;
     }
-    if (stronghold_locale_get_utf8(
-            &locale_runtime, STRONGHOLD_TEX_MAIN_MENU, 5u,
-            main_menu_text_05, sizeof(main_menu_text_05), NULL)) {
-        main_menu_text_05_display = main_menu_text_05;
+    for (unsigned item = 0u;
+         item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+         ++item) {
+        if (stronghold_main_menu_text_get_utf8(
+                &locale_runtime, (StrongholdMainMenuItem)item,
+                main_menu_text_buffers[item],
+                sizeof(main_menu_text_buffers[item]), NULL)) {
+            main_menu_labels[item] = main_menu_text_buffers[item];
+            ++main_menu_bound_count;
+        } else {
+            main_menu_labels[item] = "(unavailable)";
+        }
     }
-    if (stronghold_locale_get_utf8(
-            &locale_runtime, STRONGHOLD_TEX_MAIN_MENU, 15u,
-            main_menu_text_15, sizeof(main_menu_text_15), NULL)) {
-        main_menu_text_15_display = main_menu_text_15;
-    }
+    xsdk_log_write("RU_MAIN_MENU_BINDINGS=%u/%u source=game:/data/sh.tex",
+                   (unsigned)main_menu_bound_count,
+                   (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT);
     char mission_text_preview[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     const char *mission_text_display = assets.mlb_preview;
     uint32_t mission_text_preview_index = 0u;
@@ -1339,8 +1355,7 @@ int main(void)
     char overlay[1536];
     build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
-                          main_menu_text_05_display,
-                          main_menu_text_15_display,
+                          main_menu_labels,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
@@ -1494,8 +1509,7 @@ int main(void)
                     }
                     build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
-                          main_menu_text_05_display,
-                          main_menu_text_15_display,
+                          main_menu_labels,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
@@ -1545,8 +1559,7 @@ int main(void)
 
                         build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
-                          main_menu_text_05_display,
-                          main_menu_text_15_display,
+                          main_menu_labels,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);

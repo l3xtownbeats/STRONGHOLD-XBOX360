@@ -29,5 +29,6 @@ This project incorporates and adapts code from OpenSHC and is distributed under 
 - License: MIT (repository-root `LICENSE`).
 - Reference revision: `779cc325103148eb85f1ae16790c196d50d5059e` for the `TextSection` ordinal inventory; current main-menu references are `src/GUI/MainMenu.cpp` and `src/GUI/MenuUtils.cpp`.
 - Adapted scope: text-section identifiers and the original campaign section layout used by `game/tex_sections.h` and `game/campaign_text.c`.
+- Additional reference mapping: the eight front-end button section/index pairs in `game/main_menu_text.c` are cross-checked against `src/GUI/MainMenu.cpp` at the same revision. No proprietary text payload or upstream UI implementation is copied.
 - No Sourcehold executable, Windows runtime, SDL/DirectDraw layer or binary hook is linked into the Xbox 360 XEX.
 - Runtime uses the user's installed Stronghold `sh.tex` bytes and existing validated UTF-16LE reader; Sourcehold section mappings are format/reference metadata, not replacement game data.

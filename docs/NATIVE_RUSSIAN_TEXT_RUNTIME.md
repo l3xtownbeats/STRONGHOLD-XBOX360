@@ -16,7 +16,7 @@ The selected target is the **Stronghold HD data layout**. The original 2001 edit
 
 **Correction (2026-12-05):** an earlier note incorrectly described HD `sh.tex` as English and selected the original edition's `sh.tex` for runtime. The actual user-supplied HD file was checked byte-for-byte: its SHA-256 matches the value above. Its strings are CP1251 bytes widened into 16-bit little-endian words, not ordinary Unicode Cyrillic code points. Independent parsing found 2,874 records, 2,861 populated records, 13 empty records, 2,759 records containing CP1251-decoded Cyrillic and 74,707 Cyrillic code units in 204 sections. Sample values decode as `ßíâ` → `Янв`, `Ôåâ` → `Фев`, and `Òèïû ðåñóðñîâ` → `Типы ресурсов`.
 
-The HD Russian MLB value above is the **latest audited private candidate**. On 2026-12-05 it was reconstructed from the exact selected HD base plus `HD_MLB_RU_TRANSLATION_REVIEW.csv`, preserving all 384 record identity tuples and flags. The locally rebuilt output is 81,526 bytes and its SHA-256 exactly matches `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`; the independent `verify_hd_ru_mlb_candidate_81526.py` verifier reports PASS for 384 records, 209 populated Cyrillic records, 175 empty records, 37,298 UTF-16 code units and 16 zero-padding bytes. This proves deterministic reconstruction of the candidate from the base and review catalog; it does **not** prove that the private file was mounted by GitHub CI or loaded by the XEX. The 33 HD-only descriptions still require Russian editorial proofreading and context checks. The private MLB payload itself is not committed to the public repository.
+The HD Russian MLB value above is the **latest audited private candidate**, not yet a source-locked CI or physical-console acceptance result. A previous, separately audited 80,842-byte candidate (`daa2951e04dc473d04e17e8f50c5493658c8acd083c70ec291e49bb7312222ed`) is historical and must not silently replace the newer candidate. The 33 HD-only descriptions in the latest candidate still require Russian editorial proofreading and context checks. The private MLB payload itself is not committed to the public repository.
 
 ## Native implementation
 
@@ -50,12 +50,13 @@ All resource bytes are decoded explicitly as little-endian values; the code neve
 
 The diagnostic startup overlay's sample from `stronghold.mlb` remains labelled `MLB TEXT`, not a mission objective: record-to-campaign semantics remain unproven until mapped against the game code's consumers.
 
-## Runtime-driven Stronghold main-menu string keys
+## Runtime-driven Stronghold main-menu text bindings
 
-- The XEX looks up `sh.tex` section `STRONGHOLD_TEX_MAIN_MENU` (section ordinal 5) at physical string indices 5 and 15 through the retained locale runtime.
-- The main-menu key mapping is cross-referenced against the MIT Sourcehold reference's `MainMenu.cpp` / `MenuUtils.cpp`; actual HD section/key alignment must still be verified before full front-end acceptance.
-- The diagnostic renderer displays the exact source keys as `MAIN MENU[5]` and `MAIN MENU[15]`; it does not hardcode replacement strings.
-- This is source-backed text lookup/rendering, not an interactive full front end or proof that every button, mission or HUD string is connected.
+- The eight front-end button labels are mapped in `game/main_menu_text.c/.h` using the `MAIN_MENU` lookup table in Sourcehold's MIT-licensed `src/GUI/MainMenu.cpp` at revision `779cc325103148eb85f1ae16790c196d50d5059e`.
+- The semantic keys cover Exit, Credits, Tutorial, Combat, Economy, Map Editor, Load Game and Settings. Their section/index pairs are recorded in `docs/MAIN_MENU_TEXT_BINDINGS.md`; no proprietary source strings are stored in the repository.
+- The XEX resolves all eight labels from the selected HD `game:/data/sh.tex` through the retained locale runtime and passes the resolved UTF-8 values to the existing text renderer.
+- Host tests verify all eight source keys, invalid IDs and lookup routing through synthetic UTF-16LE fixture records.
+- This remains diagnostic label rendering. It does not implement the original TGX/GM1 menu art, hit regions, animated button states, controller focus, action handlers, dialogs or menu transitions.
 
 ## Campaign text resolver
 
