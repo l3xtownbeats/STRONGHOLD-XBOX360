@@ -261,6 +261,23 @@ static bool parse_tex(StrongholdAssetProbe *result)
         result->tex_sections = STRONGHOLD_TEX_FILE_SECTION_COUNT;
         result->tex_strings = tex.record_count;
 
+        /*
+         * Sourcehold's MainMenu uses T_MAIN_MENU record 5 for the Quit
+         * button. In the original Russian 2001 sh.tex this is the real
+         * visible label "Покинуть Цитадель"; prefer it for the first
+         * end-to-end UTF-16LE -> UTF-8 -> XSDK text-renderer check.
+         */
+        StrongholdTexRecord menu_quit = {0};
+        const uint8_t *menu_quit_text = NULL;
+        if (stronghold_tex_get_record(
+                &tex, STRONGHOLD_TEX_MAIN_MENU, 5u,
+                &menu_quit, &menu_quit_text) &&
+            stronghold_tex_record_has_cyrillic(&menu_quit, menu_quit_text)) {
+            (void)stronghold_tex_record_to_utf8(
+                &menu_quit, menu_quit_text, result->tex_preview,
+                sizeof(result->tex_preview), NULL);
+        }
+
         for (uint16_t section = 0u;
              section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
              ++section) {
@@ -288,6 +305,28 @@ static bool parse_tex(StrongholdAssetProbe *result)
             }
             if (!valid)
                 break;
+        }
+
+        /* ASCII host fixtures and English builds retain a useful text preview. */
+        if (result->tex_preview[0] == '\0') {
+            for (uint16_t section = 0u;
+                 section < STRONGHOLD_TEX_FILE_SECTION_COUNT &&
+                 result->tex_preview[0] == '\0';
+                 ++section) {
+                for (uint32_t index = 0u;
+                     index < tex.sections[section].record_count;
+                     ++index) {
+                    StrongholdTexRecord record = {0};
+                    const uint8_t *text_utf16le = NULL;
+                    if (stronghold_tex_get_record(
+                            &tex, section, index, &record, &text_utf16le) &&
+                        record.code_units != 0u &&
+                        stronghold_tex_record_to_utf8(
+                            &record, text_utf16le, result->tex_preview,
+                            sizeof(result->tex_preview), NULL))
+                        break;
+                }
+            }
         }
     }
 
