@@ -36,7 +36,7 @@
 ### 4. Build-zone validation
 
 - `stronghold_rts_build_validate()` validates every cell in a bounded 1×1 through 8×8 footprint, accounting for quarter-turn rotation.
-- The caller supplies cell facts through a deterministic callback: terrain height and flags for water, blocked terrain, occupancy, enemy buildings and enemy territory.
+- The caller supplies cell facts through a deterministic callback: terrain height and flags for water, blocked terrain, occupancy, enemy buildings and enemy territory. The focused tile is the footprint anchor; the footprint extends in positive tile X/Y after the configured quarter-turn rotation.
 - The validator rejects missing/unknown map facts, cells outside the active MAP diamond, unknown flags, water, blocked tiles, occupied tiles, enemy buildings/territory and excessive height delta.
 - It checks the entire footprint before any build order is queued. The first failing serialized tile is returned for diagnostics.
 - **The production MAP-to-cell-facts adapter is not yet implemented.** The preview decoder does not expose proven live water, slope, occupancy or ownership layers. Until those semantics are source-verified, the production callback must fail closed rather than fabricate a green placement state.
