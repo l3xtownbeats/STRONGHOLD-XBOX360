@@ -47,6 +47,10 @@ assert "stronghold_baked_atlas_count_pages(" in main
 
 # Optional HD art is loaded from the exact game:/data/bake paths and can be
 # cycled while retaining only one replacement image texture at a time.
+# The 1920x1080 SHBE variant must stay under the whole-file XEX read cap.
+assert "MAX_BAKED_IMAGE_FILE_BYTES = 8 * 1024 * 1024" in main
+assert 16 + 8 + (1920 * 1080 * 4) < 8 * 1024 * 1024
+
 for name in (
     "sh1-background-720p.shbe",
     "startup-screen-hd.shbe",
