@@ -7,7 +7,11 @@
 #include <string.h>
 
 enum { MAP_PROBE_MAX_FILE_BYTES = 8 * 1024 * 1024 };
-static const uint32_t section_ids[] = {1001u, 1005u, 1036u, 1037u, 1045u};
+/* 1014 and 1091 are profiled as opaque byte streams: no field semantics are assumed. */
+static const uint32_t section_ids[] = {
+    1001u, 1002u, 1003u, 1004u, 1005u, 1006u, 1007u,
+    1036u, 1037u, 1045u, 1014u, 1091u
+};
 
 static void json_string(const char *value)
 {
@@ -37,14 +41,31 @@ static const StrongholdMapSectionInfo *find_section(
 
 static uint8_t section_element_width(uint32_t id)
 {
-    return (id == 1005u || id == 1037u || id == 1045u) ? 1u : 2u;
+    if (id == 1003u)
+        return 4u;
+    if (id == 1001u || id == 1002u || id == 1036u)
+        return 2u;
+    return 1u;
 }
 
-static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)
+static uint32_t section_expected_bytes(uint32_t id, uint8_t width)
+{
+    return id >= 1001u && id <= 1006u ? 80400u * (uint32_t)width : 0u;
+}
+
+static int compare_u32(const void *left, const void *right)
+{
+    const uint32_t a = *(const uint32_t *)left;
+    const uint32_t b = *(const uint32_t *)right;
+    return (a > b) - (a < b);
+}
+
+static bool print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)
 {
     uint8_t seen[65536] = {0};
     uint32_t histogram[256] = {0};
     const size_t element_count = byte_count / width;
+    uint32_t *wide_values = NULL;
     uint32_t minimum = UINT32_MAX;
     uint32_t maximum = 0u;
     uint32_t zero_count = 0u;
@@ -53,11 +74,33 @@ static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t 
     uint32_t distinct_count = 0u;
     uint64_t sum = 0u;
 
+    if (data == NULL || (width != 1u && width != 2u && width != 4u) ||
+        byte_count == 0u || byte_count % width != 0u)
+        return false;
+    if (width == 4u) {
+        if (element_count > SIZE_MAX / sizeof(*wide_values))
+            return false;
+        wide_values = (uint32_t *)malloc(element_count * sizeof(*wide_values));
+        if (wide_values == NULL)
+            return false;
+    }
+
     for (size_t i = 0u; i < element_count; ++i) {
-        const size_t offset = i * width;
-        const uint32_t value = width == 1u
-            ? data[offset]
-            : (uint32_t)data[offset] | ((uint32_t)data[offset + 1u] << 8);
+        const size_t offset = i * (size_t)width;
+        uint32_t value;
+        if (width == 1u) {
+            value = data[offset];
+        } else if (width == 2u) {
+            value = (uint32_t)data[offset] |
+                    ((uint32_t)data[offset + 1u] << 8);
+        } else {
+            value = (uint32_t)data[offset] |
+                    ((uint32_t)data[offset + 1u] << 8) |
+                    ((uint32_t)data[offset + 2u] << 16) |
+                    ((uint32_t)data[offset + 3u] << 24);
+            wide_values[i] = value;
+        }
+
         if (value < minimum)
             minimum = value;
         if (value > maximum)
@@ -68,13 +111,36 @@ static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t 
             ++greater_than_255;
         if (value >= 512u)
             ++greater_equal_512;
-        if (seen[value] == 0u) {
-            seen[value] = 1u;
-            ++distinct_count;
+        if (width != 4u) {
+            if (value >= sizeof(seen)) {
+                free(wide_values);
+                return false;
+            }
+            if (seen[value] == 0u) {
+                seen[value] = 1u;
+                ++distinct_count;
+            }
         }
-        if (width == 1u)
+        if (width == 1u) {
+            if (value >= sizeof(histogram) / sizeof(histogram[0])) {
+                free(wide_values);
+                return false;
+            }
             ++histogram[value];
+        }
         sum += value;
+    }
+
+    if (width == 4u) {
+        qsort(wide_values, element_count, sizeof(*wide_values), compare_u32);
+        if (element_count != 0u) {
+            distinct_count = 1u;
+            for (size_t i = 1u; i < element_count; ++i) {
+                if (wide_values[i] != wide_values[i - 1u])
+                    ++distinct_count;
+            }
+        }
+        free(wide_values);
     }
 
     printf("{\"element_width\":%u,\"element_count\":%zu,"
@@ -95,6 +161,7 @@ static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t 
         putchar(']');
     }
     putchar('}');
+    return true;
 }
 
 static bool decode_section_copy(
@@ -120,7 +187,9 @@ static bool decode_section_copy(
     const bool ok = stronghold_map_directory_decode_section(
         file_data, file_size, directory_offset, directory, id,
         decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
-    if (!ok || decoded_size != 80400u || !crc_matches) {
+    /* Raw sections have no CRC field; exact-size validation still applies. */
+    const bool integrity_ok = entry->compression == 0u || crc_matches;
+    if (!ok || decoded_size != 80400u || !integrity_ok) {
         free(decoded);
         return false;
     }
@@ -224,16 +293,38 @@ static bool probe_section(
         file_data, file_size, directory_offset, directory, id,
         decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
     const uint8_t width = section_element_width(id);
-    const bool valid = decoded_ok && decoded_size == entry->uncompressed_size &&
-        crc_matches && decoded_size % width == 0u;
+    const uint32_t expected_bytes = section_expected_bytes(id, width);
+    /* CRC is mandatory only for compressed sections; raw sections are size-checked. */
+    const bool integrity_ok = entry->compression == 0u || crc_matches;
+    const bool expected_size_ok = expected_bytes == 0u ||
+        decoded_size == (size_t)expected_bytes;
+    bool valid = decoded_ok && decoded_size == entry->uncompressed_size &&
+        integrity_ok && expected_size_ok && decoded_size % width == 0u;
 
-    printf(",\"decode_ok\":%s,\"decoded_bytes\":%" PRIuMAX
-           ",\"crc_ok\":%s",
-           valid ? "true" : "false", (uintmax_t)decoded_size,
-           crc_matches ? "true" : "false");
+    printf(",\"decode_ok\":%s,\"decoded_bytes\":%" PRIuMAX,
+           valid ? "true" : "false", (uintmax_t)decoded_size);
+    /*
+     * Raw directory sections carry no inner CRC field. Do not serialize the
+     * raw-section success sentinel as a CRC PASS.
+     */
+    if (entry->compression == 0u) {
+        fputs(",\"crc_applicable\":false,\"crc_ok\":null", stdout);
+    } else {
+        printf(",\"crc_applicable\":true,\"crc_ok\":%s",
+               crc_matches ? "true" : "false");
+    }
+    if (expected_bytes != 0u) {
+        printf(",\"expected_bytes\":%" PRIu32 ",\"expected_size_ok\":%s",
+               expected_bytes, expected_size_ok ? "true" : "false");
+    } else {
+        fputs(",\"expected_bytes\":null,\"expected_size_ok\":null", stdout);
+    }
     if (valid) {
         fputs(",\"stats\":", stdout);
-        print_section_stats(decoded, decoded_size, width);
+        if (!print_section_stats(decoded, decoded_size, width)) {
+            fputs("{\"error\":\"stats_unavailable\"}", stdout);
+            valid = false;
+        }
     }
     putchar('}');
     free(decoded);
