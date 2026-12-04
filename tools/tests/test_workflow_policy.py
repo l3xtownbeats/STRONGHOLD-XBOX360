@@ -26,7 +26,7 @@ assert "D3_USB" in Path("tools/release/build_dual_delivery.py").read_text(encodi
 assert "validate_fat32_payload" in Path("tools/release/build_dual_delivery.py").read_text(encoding="utf-8")
 delivery_tool = Path("tools/release/build_dual_delivery.py").read_text(encoding="utf-8")
 assert "xverter_api.convert" in delivery_tool and "verify_only=True" in delivery_tool
-assert "god_content_root" in delivery_tool and 'f"{GOD_CONTENT_TYPE:08X}"' in delivery_tool
+assert "god_title_root" in delivery_tool and 'f"{TITLE_ID:08X}"' in delivery_tool
 assert "public_upload_allowed" in delivery_tool and "0x00007000" in delivery_tool
 assert "xbox360/title-id.cmake" in delivery_tool and "read_project_title_id" in delivery_tool
 assert "TITLE_ID = 0x53545250" not in delivery_tool, "TitleID must not be duplicated outside title-id.cmake"
