@@ -113,7 +113,7 @@ def patch_source(source: str) -> str:
     )
     source = sub_once(
         source,
-        r"^bool xsdk_log_set_dbgprint\(bool on\)\n\{.*?^\}\n(?=const char \*xsdk_log_path\((?:void)?\))",
+        r"^bool xsdk_log_set_dbgprint\(bool on\)\n\{.*?^\}\n[ \t]*\n(?=const char \*xsdk_log_path\((?:void)?\))",
         """bool xsdk_log_set_dbgprint(bool on)
 {
     (void)on;

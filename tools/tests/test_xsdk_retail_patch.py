@@ -86,6 +86,7 @@ bool xsdk_log_set_dbgprint(bool on)
 \tRtlLeaveCriticalSection(&log_lock);
 \treturn was;
 }
+
 const char *xsdk_log_path(void) { return log_path; }
 void xsdk_log_write(const char *format, ...) {}
 void xsdk_log_close(void)
