@@ -202,26 +202,38 @@ jobs:
           /tmp/test_xsdk_fake_header_order
           echo "PASS: fast runtime, memory, MAP graph, render, terrain, economy and XSDK header regressions"
 
+      - name: Install pinned Pillow for mandatory offline asset bake
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys
+          if sys.version_info < (3, 11):
+              raise SystemExit(f"Python 3.11+ required for pinned Pillow 13.0.0; got {sys.version}")
+          PY
+          python3 -m pip install --disable-pip-version-check --no-input \
+            -r tools/requirements-asset-bake.txt
+          python3 - <<'PY'
+          import PIL
+          from PIL import Image
+          expected = "13.0.0"
+          if PIL.__version__ != expected:
+              raise SystemExit(f"Pillow version mismatch: expected {expected}, got {PIL.__version__}")
+          print(f"PASS: Pillow {PIL.__version__} available for mandatory offline Lanczos TGX bake")
+          PY
+
       - name: Optional HD video frame tools for offline asset baking
         shell: bash
         timeout-minutes: 2
         continue-on-error: true
         run: |
           set -euo pipefail
-          # Media bake tools are not needed by host tests or the native XEX compile.
-          # Their optional installation must never hold the primary build lane open.
-          missing=()
+          # ffmpeg is optional. Pillow is installed and verified by the mandatory step above.
           if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
-            missing+=(ffmpeg)
-          fi
-          if ! python3 -c 'from PIL import Image' >/dev/null 2>&1; then
-            missing+=(python3-pil)
-          fi
-          if (("${#missing[@]}" > 0)); then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq "${missing[@]}"
+            sudo apt-get install -y -qq ffmpeg
           fi
-          python3 -c 'from PIL import Image; print("Pillow available for offline Lanczos TGX bake")'
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
       - name: Host tests (fail fast)
