@@ -34,6 +34,16 @@ static uint8_t *make_fixture(void)
 
     for (uint32_t i = 0u; i < STRONGHOLD_TEX_OFFSET_COUNT; ++i)
         put_u32_le(bytes + (size_t)i * 4u, i * 8u);
+    for (uint16_t section = 0u;
+         section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+         ++section) {
+        const size_t offset = STRONGHOLD_TEX_HEADER_BYTES +
+                              (size_t)section * FIXTURE_SECTION_BYTES;
+        put_u16_le(bytes + offset + 0u, 0x0041u);
+        put_u16_le(bytes + offset + 2u, 0x0042u);
+        put_u16_le(bytes + offset + 4u, 0u);
+        put_u16_le(bytes + offset + 6u, 0u);
+    }
 
     /* Section 0: ЖЯ, section 1: Русь, section 2: two empty records. */
     put_u16_le(bytes + 1000u + 0u, 0x0416u);
