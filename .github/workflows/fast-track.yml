@@ -14,6 +14,7 @@ on:
       - "docs/WINTERMOD_HD_SOURCE_AUDIT.md"
       - "docs/HD_QUALITY_TARGETS.md"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_xenia_profile.py"
       - "tools/tests/make_shlc_runtime_fixture.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
