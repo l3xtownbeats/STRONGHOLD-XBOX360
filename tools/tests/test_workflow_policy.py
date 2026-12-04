@@ -13,6 +13,25 @@ expected_concurrency = (
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
 assert "cancel-in-progress: true" not in workflow, "new push must not cancel an active evidence run"
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
+assert '"tools/release/build_dual_delivery.py"' in workflow
+assert '"tools/tests/test_dual_delivery.py"' in workflow
+assert '"tools/tests/test_xverter_contract.py"' in workflow
+assert '"tools/release/create_source_manifest.py"' in workflow
+assert '"tools/tests/test_source_manifest.py"' in workflow
+assert "python3 tools/tests/test_source_manifest.py" in workflow
+assert "blank-query/xverter.git@41e4bc75977a2e864c2faca0fa1e7943de7daf28" in workflow
+assert "python3 tools/tests/test_xverter_contract.py" in workflow
+assert "python3 tools/tests/test_dual_delivery.py" in workflow
+assert "D3_USB" in Path("tools/release/build_dual_delivery.py").read_text(encoding="utf-8")
+assert "validate_fat32_payload" in Path("tools/release/build_dual_delivery.py").read_text(encoding="utf-8")
+delivery_tool = Path("tools/release/build_dual_delivery.py").read_text(encoding="utf-8")
+assert "xverter_api.convert" in delivery_tool and "verify_only=True" in delivery_tool
+assert "god_title_root" in delivery_tool and 'f"{TITLE_ID:08X}"' in delivery_tool
+assert "public_upload_allowed" in delivery_tool and "0x00007000" in delivery_tool
+assert "xbox360/title-id.cmake" in delivery_tool and "read_project_title_id" in delivery_tool
+assert "TITLE_ID = 0x53545250" not in delivery_tool, "TitleID must not be duplicated outside title-id.cmake"
+assert '"delete.ani"' in delivery_tool and '"sword.ani"' in delivery_tool
+assert '"help"' in delivery_tool and '.bik' in delivery_tool and '.wav' in delivery_tool
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
 assert "-fanalyzer -Ixbox360" in workflow

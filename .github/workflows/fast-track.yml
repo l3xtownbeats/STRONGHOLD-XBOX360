@@ -8,6 +8,12 @@ on:
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "tools/release/build_dual_delivery.py"
+      - "tools/tests/test_dual_delivery.py"
+      - "tools/tests/test_xverter_contract.py"
+      - "tools/release/create_source_manifest.py"
+      - "tools/tests/test_source_manifest.py"
+      - "docs/DUAL_DELIVERY_LOCAL.md"
       - "tools/tests/test_workflow_policy.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
@@ -166,6 +172,12 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          python3 -m py_compile tools/release/build_dual_delivery.py tools/tests/test_dual_delivery.py
+          python3 tools/tests/test_dual_delivery.py
+          timeout 300s python3 -m pip install --disable-pip-version-check --no-input --no-deps 'git+https://github.com/blank-query/xverter.git@41e4bc75977a2e864c2faca0fa1e7943de7daf28'
+          python3 tools/tests/test_xverter_contract.py
+          python3 -m py_compile tools/release/create_source_manifest.py tools/tests/test_source_manifest.py
+          python3 tools/tests/test_source_manifest.py
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
