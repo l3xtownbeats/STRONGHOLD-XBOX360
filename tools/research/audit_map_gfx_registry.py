@@ -16,6 +16,11 @@ import tempfile
 from pathlib import Path
 
 
+SOURCE_COMMIT = "71d3638a3cb9a9bb6657364efa9e4a65cb194aa9"
+EXECUTABLE_SHA256 = "28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459"
+REGISTRY_PATH = "docs/data/STRONGHOLD1_GM_REGISTRY_REV77.json"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--maps-dir", type=Path, required=True)
@@ -89,7 +94,7 @@ def main() -> int:
                 item[key] = int(value)
             raw = map_path.read_bytes()
             item["sha256"] = hashlib.sha256(raw).hexdigest()
-            item["gfx_crc_valid"] = item.pop("crc") == 1\n            item["ffff_section1033_matches"] = item.pop("ffff_section1033_matches")
+            item["gfx_crc_valid"] = item.pop("crc") == 1
             if item["bytes"] != len(raw) or item["values"] + item["zeros"] != 80400:
                 raise SystemExit(f"unexpected section-1001 dimensions: {map_path.name}")
             if not item["gfx_crc_valid"] or item["invalid"] != 0:
@@ -104,14 +109,20 @@ def main() -> int:
                 "map": item["name"],
                 "value": 65535,
                 "occurrences": item["ffff_sentinel"],
-                "status": "UNRESOLVED_SENTINEL_CANDIDATE",\n                "also_marked_0xffff_in_section_1033": item["ffff_section1033_matches"] == item["ffff_sentinel"],
+                "status": "UNRESOLVED_SENTINEL_CANDIDATE",
+                "also_marked_0xffff_in_section_1033": (
+                    item["ffff_section1033_matches"] == item["ffff_sentinel"]
+                ),
                 "serialized_tile_index": 241 if item["name"] in {
                     "mission9.map", "mission20.map"
                 } else None,
             })
 
     summary = {
-        "schema": "stronghold1-map-gfx-registry-audit-v1",\n        "source_commit": "71d3638a3cb9a9bb6657364efa9e4a65cb194aa9",\n        "executable_sha256": "28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459",\n        "gm_registry_manifest": "docs/data/STRONGHOLD1_GM_REGISTRY_REV77.json",
+        "schema": "stronghold1-map-gfx-registry-audit-v1",
+        "source_commit": SOURCE_COMMIT,
+        "executable_sha256": EXECUTABLE_SHA256,
+        "gm_registry_manifest": REGISTRY_PATH,
         "gm_registry_total_picture_entries": sum(
             int(item["entry_count"]) for item in records
         ),
@@ -125,7 +136,10 @@ def main() -> int:
         "total_gfx_values": total("values"),
         "total_zero_values": total("zeros"),
         "total_ffff_sentinel_candidates": total("ffff_sentinel"),
-        "total_unresolved_non_ffff_values": total("invalid"),\n        "ffff_candidates_also_marked_in_section_1033": total("ffff_section1033_matches"),
+        "ffff_candidates_also_marked_in_section_1033": total(
+            "ffff_section1033_matches"
+        ),
+        "total_unresolved_non_ffff_values": total("invalid"),
         "max_valid_picture_id": max(x["max_valid"] for x in results),
         "unique_picture_ids_sum_per_map": total("unique_ids"),
         "registry_slot_uses_across_maps": total("resolved_slots"),
@@ -144,7 +158,10 @@ def main() -> int:
         "map_count": summary["map_count"],
         "total_gfx_values": summary["total_gfx_values"],
         "zero_values": summary["total_zero_values"],
-        "ffff_candidates": summary["total_ffff_sentinel_candidates"],\n        "section_1033_matching_markers": summary["ffff_candidates_also_marked_in_section_1033"],
+        "ffff_candidates": summary["total_ffff_sentinel_candidates"],
+        "section_1033_matching_markers": (
+            summary["ffff_candidates_also_marked_in_section_1033"]
+        ),
         "unresolved_non_ffff_values": summary["total_unresolved_non_ffff_values"],
         "max_valid_picture_id": summary["max_valid_picture_id"],
         "output": str(args.output),
