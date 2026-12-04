@@ -171,10 +171,10 @@ static void build_overlay(
         (unsigned)assets->tex_strings,
         locale != NULL && locale->image != NULL ? "VALID" : "MISSING/INVALID",
         (unsigned)(locale != NULL ? locale->entry_count : 0u),
-        locale_preview != NULL ? locale_preview : "не загружен",
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
-        (unsigned)image->height);
+        (unsigned)image->height,
+        locale_preview != NULL ? locale_preview : "не загружен");
 }
 
 static bool upload_rgba_image(
