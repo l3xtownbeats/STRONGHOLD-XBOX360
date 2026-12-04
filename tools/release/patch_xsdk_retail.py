@@ -18,135 +18,158 @@ FORBIDDEN_CALL = re.compile(
 FORBIDDEN_PATH = re.compile(r"(?:dbgprint\.txt|net_log\.txt)", re.IGNORECASE)
 
 
-def sub_once(source: str, pattern: str, replacement: str, label: str) -> str:
-    updated, count = re.subn(pattern, replacement, source, count=1, flags=re.MULTILINE | re.DOTALL)
-    if count != 1:
-        raise ValueError(f"expected exactly one {label} region, found {count}")
-    return updated
-
-
-def replace_c_function(source: str, signature: str, replacement: str, label: str) -> str:
-    """Replace one simple C function by parsing its balanced body braces.
-
-    Do not couple the patch to the formatting of the following declaration:
-    pinned XSDK uses both same-line and next-line opening braces.
-    """
+def function_bounds(source: str, signature: str, label: str) -> tuple[int, int]:
     matches = list(re.finditer(r"(?m)^" + re.escape(signature) + r"[ \t]*$", source))
     if len(matches) != 1:
         raise ValueError(f"expected exactly one {label} declaration, found {len(matches)}")
-
     start = matches[0].start()
     opening = source.find("{", matches[0].end())
     if opening < 0 or source[matches[0].end():opening].strip():
         raise ValueError(f"{label} declaration has no function body")
-
     depth = 0
-    closing = -1
     for offset in range(opening, len(source)):
-        char = source[offset]
-        if char == "{":
+        if source[offset] == "{":
             depth += 1
-        elif char == "}":
+        elif source[offset] == "}":
             depth -= 1
             if depth == 0:
-                closing = offset
-                break
+                return start, offset + 1
             if depth < 0:
-                raise ValueError(f"{label} has unbalanced closing brace")
-    if closing < 0:
-        raise ValueError(f"{label} has an unterminated function body")
+                raise ValueError(f"{label} has an unbalanced body")
+    raise ValueError(f"{label} has an unterminated function body")
 
-    end = closing + 1
-    while source.startswith("\n", end):
-        end += 1
+
+def replace_c_function(source: str, signature: str, replacement: str, label: str) -> str:
+    start, end = function_bounds(source, signature, label)
     return source[:start] + replacement + source[end:]
 
 
+def remove_network_logger(source: str) -> str:
+    marker = "// Opens the network log where net_log.txt"
+    index = source.find(marker)
+    if index < 0:
+        raise ValueError("pinned XSDK network logger marker not found")
+    start = source.rfind("\n", 0, index) + 1
+    signature = "static void open_net_log(char *note, size_t note_bytes)"
+    _, end = function_bounds(source, signature, "UDP logger")
+    return source[:start] + source[end:]
+
+
 def patch_source(source: str) -> str:
-    if FORBIDDEN_CALL.search(source) is None and FORBIDDEN_PATH.search(source) is None:
-        if all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
-            return source
-        raise ValueError("XSDK logger already lacks optional APIs but its Nt* file logger is incomplete")
+    if "STRONGHOLD_NT_ONLY_LOGGER_V1" in source:
+        match = FORBIDDEN_CALL.search(source)
+        if match:
+            raise ValueError(f"patched XSDK logger contains forbidden call: {match.group(0)}")
+        path = FORBIDDEN_PATH.search(source)
+        if path:
+            raise ValueError(f"patched XSDK logger contains forbidden path: {path.group(0)}")
+        if re.search(r"\b(?:log_dbgprint|net_fd|net_sequence|net_failures|net_datagram|net_note|net_to)\b", source):
+            raise ValueError("patched XSDK logger still contains optional logger state")
+        if not all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
+            raise ValueError("patched XSDK logger is missing an Nt* file operation")
+        return source
 
-    for include in (
-        "#include <arpa/inet.h>\n",
-        "#include <errno.h>\n",
-        "#include <sys/socket.h>\n",
-    ):
-        if include in source:
-            if source.count(include) != 1:
-                raise ValueError(f"duplicate POSIX include: {include.strip()}")
-            source = source.replace(include, "", 1)
-
-    source = sub_once(source, r"^[ \t]*NET_SEQUENCE_BYTES = 4,\n", "", "UDP sequence constant")
-    source = sub_once(source, r"^[ \t]*NET_NOTE_BYTES = 96,\n", "", "UDP note constant")
-    source = sub_once(
-        source,
-        r"^// Each line to DbgPrint[^\n]*\n[ \t]*static bool log_dbgprint;\n",
-        "",
-        "DbgPrint switch",
+    required_source_markers = (
+        '#include <arpa/inet.h>',
+        '#include <sys/socket.h>',
+        'static bool log_dbgprint;',
+        'static int net_fd = -1;',
+        'static void log_name(char *name, size_t name_bytes)',
+        'static void write_line(const char *line, size_t length_bytes)',
+        'static void open_net_log(char *note, size_t note_bytes)',
+        'NTSTATUS xsdk_log_open(void)',
+        'bool xsdk_log_set_dbgprint(bool on)',
+        'const char *xsdk_log_path(void)',
+        'void xsdk_log_write_bytes(const char *bytes, size_t length_bytes)',
+        'void xsdk_log_close(void)',
+        'static const LogFolder log_folders[]',
     )
-    source = sub_once(
-        source,
-        r"^// The network log, on where net_log\.txt(?: beside the \.xex)? names the PC.*?^// The running \.xex's name,",
-        "// The running .xex's name,",
-        "UDP logger state",
-    )
+    missing = [marker for marker in required_source_markers if marker not in source]
+    if missing:
+        raise ValueError("pinned XSDK logger source markers missing: " + ", ".join(missing))
 
-    nt_writer = """static void write_line(const char *line, size_t length_bytes)
+    for include in ('#include <arpa/inet.h>\n', '#include <errno.h>\n', '#include <sys/socket.h>\n'):
+        if include not in source or source.count(include) != 1:
+            raise ValueError(f"expected exactly one optional POSIX include: {include.strip()}")
+        source = source.replace(include, "", 1)
+
+    # Remove optional DbgPrint and UDP globals, preserving the XEX-derived name
+    # and the existing destination order (game, HDD, USB, cache).
+    state_start = source.find("// Each line to DbgPrint as well")
+    state_end = source.find("// The running .xex's name,", state_start)
+    if state_start < 0 or state_end < 0:
+        raise ValueError("pinned XSDK optional logger state block not found")
+    source = source[:state_start] + source[state_end:]
+
+    for token in ("NET_SEQUENCE_BYTES", "NET_NOTE_BYTES"):
+        matches = list(re.finditer(r"(?m)^[ \t]*" + token + r" = [^,\n]*,\n", source))
+        if len(matches) != 1:
+            raise ValueError(f"expected exactly one optional constant {token}, found {len(matches)}")
+        source = source[:matches[0].start()] + source[matches[0].end():]
+
+    source = remove_network_logger(source)
+    source = replace_c_function(
+        source,
+        "static void write_line(const char *line, size_t length_bytes)",
+        """/* STRONGHOLD_NT_ONLY_LOGGER_V1 */
+static void write_line(const char *line, size_t length_bytes)
 {
-    if (!log_file)
+    if (log_file == 0u || line == NULL || length_bytes == 0u ||
+        length_bytes > UINT32_MAX)
         return;
+
     IO_STATUS_BLOCK io_status = { 0 };
     const NTSTATUS status = NtWriteFile(
-        log_file, 0, NULL, NULL, &io_status, line, (uint32_t)length_bytes, NULL);
+        log_file, 0u, NULL, NULL, &io_status,
+        line, (uint32_t)length_bytes, NULL);
     if (!NT_SUCCESS(status) || io_status.information != (uint32_t)length_bytes) {
-        // Do not recurse through xsdk_log_write while its critical section is held.
-        (void)NtClose(log_file);
-        log_file = 0;
+        const HANDLE failed_handle = log_file;
+        const NTSTATUS close_status = NtClose(failed_handle);
+        if (NT_SUCCESS(close_status)) {
+            log_file = 0u;
+            log_path[0] = '\\0';
+        }
     }
 }
+""",
+        "NT-only write_line",
+    )
+    source = replace_c_function(
+        source,
+        "NTSTATUS xsdk_log_open(void)",
+        """NTSTATUS xsdk_log_open(void)
+{
+    RtlInitializeCriticalSection(&log_lock);
+    char name[LOG_NAME_BYTES];
+    log_name(name, sizeof(name));
 
-"""
-    source = sub_once(
-        source,
-        r"^static void write_line\(const char \*line, size_t length_bytes\)\n\{.*?^\}\n[ \t]*\n(?=// Opens the network log where net_log\.txt names the PC;)",
-        nt_writer,
-        "write_line",
-    )
-    source = sub_once(
-        source,
-        r"^// Opens the network log where net_log\.txt names the PC;.*?(?=^NTSTATUS xsdk_log_open\((?:void)?\))",
-        "",
-        "UDP logger implementation",
-    )
+    NTSTATUS status = STATUS_NOT_IMPLEMENTED;
+    for (size_t i = 0u; i < sizeof(log_folders) / sizeof(log_folders[0]); ++i) {
+        char path[LOG_PATH_BYTES];
+        const int length = snprintf(path, sizeof(path), "%s%s",
+                                    log_folders[i].folder, name);
+        if (length <= 0 || (size_t)length >= sizeof(path)) {
+            status = STATUS_INVALID_PARAMETER;
+            continue;
+        }
 
-    source = sub_once(
-        source,
-        r"^[ \t]*// Both before the file, so they get every line, the file's failures among them\.\n"
-        r"[ \t]*FILE \*const dbgprint = fopen\(\"dbgprint\.txt\", \"r\"\);\n"
-        r"[ \t]*if \(dbgprint\) \{\n"
-        r"[ \t]*fclose\(dbgprint\);\n"
-        r"[ \t]*log_dbgprint = true;\n"
-        r"[ \t]*\}\n"
-        r"[ \t]*char net_note\[NET_NOTE_BYTES\];\n"
-        r"[ \t]*open_net_log\(net_note, sizeof net_note\);\n",
-        "",
-        "optional logger initialization",
-    )
-    source = sub_once(
-        source,
-        r"^[ \t]*xsdk_log_write\(\"%s\", net_note\);\n"
-        r"[ \t]*if \(log_dbgprint\)\n"
-        r"[ \t]*xsdk_log_write\(\"log: to DbgPrint too, as dbgprint\.txt asks\"\);\n",
-        "",
-        "optional logger success notes",
-    )
-    source = sub_once(
-        source,
-        r"^[ \t]*xsdk_log_write\(\"%s\", net_note\);\n(?=[ \t]*return status;)",
-        "",
-        "optional logger failure note",
+        HANDLE handle = 0u;
+        status = create_file(&handle, log_folders[i].root_directory, path);
+        if (NT_SUCCESS(status)) {
+            log_file = handle;
+            memcpy(log_path, path, (size_t)length + 1u);
+            xsdk_log_write("log: %s", path);
+            xsdk_log_write("log: named after %s",
+                           ExLoadedImageName ? ExLoadedImageName : "nothing");
+            return status;
+        }
+    }
+    log_file = 0u;
+    log_path[0] = '\\0';
+    return status;
+}
+""",
+        "NT-only xsdk_log_open",
     )
     source = replace_c_function(
         source,
@@ -156,18 +179,27 @@ def patch_source(source: str) -> str:
     (void)on;
     return false;
 }
-
 """,
-        "DbgPrint control",
+        "disabled DbgPrint switch",
     )
-    source = sub_once(
+    source = replace_c_function(
         source,
-        r"^[ \t]*// The socket stays open for what's logged after; the title's end closes it\.\n"
-        r"[ \t]*if \(net_failures\)\n"
-        r"[ \t]*xsdk_log_write\(\"log: %u of %u lines not sent over the network\", "
-        r"\(unsigned\)net_failures, \(unsigned\)net_sequence\);\n",
-        "",
-        "UDP close summary",
+        "void xsdk_log_close(void)",
+        """void xsdk_log_close(void)
+{
+    RtlEnterCriticalSection(&log_lock);
+    if (log_file != 0u) {
+        const HANDLE handle = log_file;
+        const NTSTATUS status = NtClose(handle);
+        if (NT_SUCCESS(status)) {
+            log_file = 0u;
+            log_path[0] = '\\0';
+        }
+    }
+    RtlLeaveCriticalSection(&log_lock);
+}
+""",
+        "NT-only xsdk_log_close",
     )
 
     match = FORBIDDEN_CALL.search(source)
@@ -176,7 +208,7 @@ def patch_source(source: str) -> str:
     path = FORBIDDEN_PATH.search(source)
     if path:
         raise ValueError(f"optional logger path remains: {path.group(0)}")
-    if re.search(r"\b(?:log_dbgprint|net_fd|net_sequence|net_failures|net_datagram|net_note)\b", source):
+    if re.search(r"\b(?:log_dbgprint|net_fd|net_sequence|net_failures|net_datagram|net_note|net_to)\b", source):
         raise ValueError("optional logger state remains after patch")
     if not all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
         raise ValueError("native NT file logger was not preserved")
