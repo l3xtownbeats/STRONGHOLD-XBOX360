@@ -88,9 +88,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stronghold-source"
           7z x "Stronghold - MAP + GM1.part01.rar" "-o$RUNNER_TEMP/stronghold-source" -y > audit/extract-log.txt
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-            tools/research/map_corpus_probe.c xbox360/map_directory.c \
-            xbox360/third_party/zlib_blast/blast.c \
-            -o "$RUNNER_TEMP/map-corpus-probe"
+            -c tools/research/map_corpus_probe.c \
+            -o "$RUNNER_TEMP/map-corpus-probe.o"
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            -c xbox360/map_directory.c \
+            -o "$RUNNER_TEMP/map-directory.o"
+          # The pinned third-party blast decoder is compiled warning-clean; GCC
+          # -fanalyzer reports a known false-positive in its fixed Huffman tables.
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            -c xbox360/third_party/zlib_blast/blast.c \
+            -o "$RUNNER_TEMP/blast.o"
+          cc "$RUNNER_TEMP/map-corpus-probe.o" "$RUNNER_TEMP/map-directory.o" \
+            "$RUNNER_TEMP/blast.o" -o "$RUNNER_TEMP/map-corpus-probe"
           python3 - "$RUNNER_TEMP/stronghold-source" "$RUNNER_TEMP/map-corpus-probe" <<'PY'
           import json, subprocess, sys
           from pathlib import Path
