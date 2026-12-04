@@ -131,6 +131,13 @@ static void build_overlay(
     const StrongholdImage *image,
     const StrongholdLocaleCatalog *locale)
 {
+    const char *locale_preview = NULL;
+    size_t locale_preview_bytes = 0u;
+    if (locale != NULL && locale->image != NULL) {
+        (void)stronghold_locale_catalog_get(
+            locale, 0x01050000u, &locale_preview, &locale_preview_bytes);
+    }
+
     (void)snprintf(
         buffer,
         buffer_size,
@@ -142,6 +149,7 @@ static void build_overlay(
         "RU CATALOG: %s (%u keys)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
+        "РУССКИЙ ПРИМЕР: %s\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -162,6 +170,7 @@ static void build_overlay(
         (unsigned)assets->tex_strings,
         locale != NULL && locale->image != NULL ? "VALID" : "MISSING/INVALID",
         (unsigned)(locale != NULL ? locale->entry_count : 0u),
+        locale_preview != NULL ? locale_preview : "не загружен",
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
         (unsigned)image->height);
