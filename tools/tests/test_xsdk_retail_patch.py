@@ -89,6 +89,7 @@ bool xsdk_log_set_dbgprint(bool on)
 
 const char *xsdk_log_path(void) { return log_path; }
 void xsdk_log_write(const char *format, ...) {}
+void xsdk_log_write_bytes(const char *bytes, size_t length_bytes) {}
 void xsdk_log_close(void)
 {
 \tRtlEnterCriticalSection(&log_lock);
@@ -104,25 +105,28 @@ void xsdk_log_close(void)
 
 
 patched = module.patch_source(FIXTURE)
-# Accept both the pinned XSDK prototype and a no-argument C prototype.
-legacy_void_patched = module.patch_source(FIXTURE.replace(
-    "NTSTATUS xsdk_log_open(void)", "NTSTATUS xsdk_log_open()"
-))
-assert "net_log.txt" not in legacy_void_patched
-assert "NtWriteFile(" in legacy_void_patched
-legacy_empty_proto_patched = module.patch_source(FIXTURE.replace(
-    "const char *xsdk_log_path(void)", "const char *xsdk_log_path()"
-))
-assert "net_log.txt" not in legacy_empty_proto_patched
+assert "STRONGHOLD_NT_ONLY_LOGGER_V1" in patched
+assert "xsdk_log_open(void)" in patched
+assert "xsdk_log_path(void)" in patched
+assert "xsdk_log_write(const char *format, ...)" in patched
+assert "xsdk_log_write_bytes(const char *bytes, size_t length_bytes)" in patched
+assert "xsdk_log_set_dbgprint(bool on)" in patched
+assert "xsdk_log_close(void)" in patched
+assert "game:\\StrongholdXbox360.log" in patched
+assert "cache:\\StrongholdXbox360.log" in patched
+assert "NtCreateFile(" in patched and "NtWriteFile(" in patched and "NtClose(" in patched
+assert module.patch_source(patched) == patched
+
 forbidden = re.compile(
     r"\b(?:fopen|freopen|fclose|fscanf|fread|fwrite|socket|sendto|inet_pton|DbgPrint)\s*\("
 )
 assert forbidden.search(patched) is None
 assert "dbgprint.txt" not in patched and "net_log.txt" not in patched
+assert "net_fd" not in patched and "log_dbgprint" not in patched
 assert "NtCreateFile(" in patched and "NtWriteFile(" in patched and "NtClose(" in patched
 assert "#include <stdio.h>" in patched
-assert "static void write_line" in patched
-assert "NtWriteFile(" in patched[patched.index("static void write_line"):]
+assert "static void write_line_locked" in patched
+assert "NtWriteFile(" in patched[patched.index("static void write_line_locked"):]
 assert module.patch_source(patched) == patched
 
 # The pinned XSDK puts the next function's opening brace on a separate line.
