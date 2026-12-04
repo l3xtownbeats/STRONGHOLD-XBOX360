@@ -112,8 +112,8 @@ static void test_build_validation(void)
         &point, &fp, NULL, &fixture, &failed) ==
         STRONGHOLD_RTS_BUILD_INVALID_ARGUMENT);
 
-    const StrongholdRtsWorldPoint edge = point_at(0u, 199u);
-    const StrongholdRtsBuildFootprint wide = {3u, 1u, 0u, 255u};
+    const StrongholdRtsWorldPoint edge = point_at(0u, 200u);
+    const StrongholdRtsBuildFootprint wide = {1u, 2u, 0u, 255u};
     assert(stronghold_rts_build_validate(
         &edge, &wide, query_cell, &fixture, &failed) ==
         STRONGHOLD_RTS_BUILD_OUTSIDE_MAP);
