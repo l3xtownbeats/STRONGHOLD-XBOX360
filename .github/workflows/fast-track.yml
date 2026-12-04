@@ -177,7 +177,11 @@ jobs:
             xbox360/graph_pathfinder.c xbox360/tests/test_graph_pathfinder.c \
             -o /tmp/test_graph_pathfinder_fast
           /tmp/test_graph_pathfinder_fast
-          echo "PASS: fast runtime, memory, aspect-fit, MAP render and full 401x401 terrain regression checks"
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
+            xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
+            -o /tmp/test_xenia_headless_present_fast
+          /tmp/test_xenia_headless_present_fast
+          echo "PASS: fast runtime, memory, aspect-fit, MAP render, terrain and Xenia offscreen regressions"
 
       - name: Verify or install HD video frame tools
         shell: bash
@@ -500,12 +504,14 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \
             -DSTRONGHOLD_BUILD_K1=ON -DSTRONGHOLD_BUILD_K2=ON -DSTRONGHOLD_BUILD_K3=ON \
-            -DSTRONGHOLD_BUILD_K4=ON -DSDL3_DIR="$HOME/SDL-xenon/build-xsdk"
+            -DSTRONGHOLD_BUILD_K4=ON -DSTRONGHOLD_BUILD_XENIA_PROFILE=ON \
+            -DSDL3_DIR="$HOME/SDL-xenon/build-xsdk"
           cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
           test -s build-xbox360/StrongholdK1.xex
           test -s build-xbox360/StrongholdK2.xex
           test -s build-xbox360/StrongholdK3.xex
           test -s build-xbox360/StrongholdK4.xex
+          test -s build-xbox360/StrongholdXeniaProfile.xex
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdK1.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -530,6 +536,12 @@ jobs:
             --output build-xbox360/xex-inspection/StrongholdK4.imports-sections.json \
             | tee build/logs/k4-retail-check.log
           echo "K4_XEX2_BUILD_PASS: SDL3/Xenos frame and four-pad controller XEX2 built and retail-import checked" | tee build/logs/k4-build.log
+          python3 tools/release/inspect_xex2.py \
+            build-xbox360/StrongholdXeniaProfile.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360/xex-inspection/StrongholdXeniaProfile.imports-sections.json \
+            | tee build/logs/xenia-profile-retail-check.log
+          echo "XENIA_PROFILE_XEX2_BUILD_PASS: offscreen Xenos telemetry title built and retail-import checked" | tee build/logs/xenia-profile-build.log
           cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
           echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
@@ -540,7 +552,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex"):
+          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -555,7 +567,8 @@ jobs:
             --xex build-xbox360/StrongholdK1.xex \
             --xex build-xbox360/StrongholdK2.xex \
             --xex build-xbox360/StrongholdK3.xex \
-            --xex build-xbox360/StrongholdK4.xex | tee build/logs/r101-xex.log
+            --xex build-xbox360/StrongholdK4.xex \
+            --xex build-xbox360/StrongholdXeniaProfile.xex | tee build/logs/r101-xex.log
 
       - name: Upload XEX2 and concise logs
         if: always()
@@ -569,6 +582,7 @@ jobs:
             build-xbox360/StrongholdK2.xex
             build-xbox360/StrongholdK3.xex
             build-xbox360/StrongholdK4.xex
+            build-xbox360/StrongholdXeniaProfile.xex
             build-xbox360/xex-inspection/
             build/logs/
           if-no-files-found: warn
@@ -620,7 +634,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          XEX="$(find build-artifact -type f -name StrongholdXbox360.xex -print -quit)"
+          XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
           test -n "$XEX" && test -s "$XEX"
           clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$XEX"
           echo "MALWARE_SCAN_PASS: pinned Xenia AppImage and generated XEX scanned before execution"
@@ -631,7 +645,7 @@ jobs:
           set -euo pipefail
           XEX="$(cat build-xenia/xex-path.txt)"
           XEX_DIR="$(dirname "$XEX")"
-          GAME_GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
+          GAME_GUEST_LOG="$XEX_DIR/StrongholdXeniaProfile.log"
           GUEST_LOG=""
           HOST_LOG="$RUNNER_TEMP/xenia-host.log"
           rm -f "$GAME_GUEST_LOG"
@@ -643,7 +657,7 @@ jobs:
           mkdir -p "$HOME" "$XDG_CONFIG_HOME"
           # XSDK's NT logger can fall back from GAME: to Xenia's cache: device.
           # Capture that real guest log anywhere under the isolated Xenia HOME.
-          find "$HOME" -type f -name StrongholdXbox360.log -delete
+          find "$HOME" -type f -name StrongholdXeniaProfile.log -delete
           set +e
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout --signal=INT --kill-after=10s 45s \
@@ -657,12 +671,12 @@ jobs:
             tail -n 120 "$HOST_LOG"
             exit "$STATUS"
           fi
-          GUEST_LOG="$(find "$HOME" -type f -name StrongholdXbox360.log -size +0c -print -quit)"
+          GUEST_LOG="$(find "$HOME" -type f -name StrongholdXeniaProfile.log -size +0c -print -quit)"
           if [[ -z "$GUEST_LOG" && -s "$GAME_GUEST_LOG" ]]; then
             GUEST_LOG="$GAME_GUEST_LOG"
           fi
           if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
-            echo "XENIA_GUEST_LOG_MISSING: XSDK log not found in GAME: or Xenia cache:"
+            echo "XENIA_GUEST_LOG_MISSING: offscreen-profile XSDK log not found in GAME: or Xenia cache:"
             find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\n' | sort
             tail -n 120 "$HOST_LOG"
             exit 1

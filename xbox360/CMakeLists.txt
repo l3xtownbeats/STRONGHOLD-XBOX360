@@ -28,6 +28,7 @@ set(STRONGHOLD_SOURCES
   pad_commands.c
   control_groups.c
   graph_pathfinder.c
+  xenia_headless_present.c
   platform_file.c
   third_party/zlib_blast/blast.c
 )
@@ -57,6 +58,24 @@ add_custom_command(TARGET StrongholdXbox360 POST_BUILD
   VERBATIM
 )
 
+
+# Xenia's Linux Vulkan backend does not emulate the Xbox display LUT/vblank path.
+# This diagnostic title runs the same Xenos renderer offscreen. The normal FreeBoot
+# XEX retains the XSDK hardware display and vblank presentation path.
+option(STRONGHOLD_BUILD_XENIA_PROFILE "Build the isolated offscreen Xenia telemetry title" OFF)
+if(STRONGHOLD_BUILD_XENIA_PROFILE)
+  add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES})
+  set_target_properties(StrongholdXeniaProfile PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+  target_compile_options(StrongholdXeniaProfile PRIVATE -Wall -Wextra -Werror)
+  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1)
+  xsdk_add_shaders(StrongholdXeniaProfile tgx.vert tgx.frag)
+  xsdk_add_xex(
+    StrongholdXeniaProfile
+    TITLE_ID ${STRONGHOLD_TITLE_ID}
+    NAME "Stronghold Xenia Offscreen Profile"
+    VERSION 0.1.0.0
+  )
+endif()
 
 # K2 displays the offline-baked GM1 atlas. Runtime GM1/TGX decoding is not linked
 # into any Xbox 360 title; source assets are decoded and SHA-256 checked on the host.

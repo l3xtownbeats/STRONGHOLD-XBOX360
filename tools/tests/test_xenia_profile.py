@@ -24,7 +24,10 @@ MEMORY = (
 
 def run(root: Path, log: str) -> subprocess.CompletedProcess[str]:
     log_path = root / "xenia.log"
-    log_path.write_text(log, encoding="utf-8")
+    log_path.write_text(
+        "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n" + log,
+        encoding="utf-8",
+    )
     xex = root / "StrongholdXbox360.xex"
     xex.write_bytes(b"XEX2-fixture")
     return subprocess.run([
@@ -41,6 +44,8 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert "XENIA_PROFILE_PASS" in passed.stdout
     report = (root / "profile.json").read_text()
     assert '"window_count": 3' in report
+    assert '"render_mode": "offscreen_xenos"' in report
+    assert '"display_output": "none"' in report
     assert '"memory_sample_count": 2' in report
     assert '"maximum_physical_growth_bytes": 0' in report
     assert '"peak_xenos_texture_bytes": 4194304' in report

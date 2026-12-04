@@ -16,6 +16,10 @@ FRAME = re.compile(
     r"max_frame_us=(\d+)\s+freezes_gt_50ms=(\d+)"
 )
 
+PROFILE_MODE = re.compile(
+    r"XENIA_PROFILE_MODE=OFFSCREEN_XENOS\s+width=(\d+)\s+height=(\d+)\s+display=none"
+)
+
 MEMORY = re.compile(
     r"PERF_MEMORY_SAMPLE\s+phase=(start|periodic)\s+"
     r"title_physical_bytes=(\d+)\s+title_heap_bytes=(\d+)\s+"
@@ -171,6 +175,9 @@ def main() -> int:
                 f"only {len(windows)} PERF_FRAME_WINDOW records; "
                 f"required {args.min_windows}; Xenia log has no valid sustained profile"
             )
+        mode_match = PROFILE_MODE.search(ANSI.sub("", log_text))
+        if mode_match is None or tuple(map(int, mode_match.groups())) != (1280, 720):
+            raise ValueError("missing or invalid OFFSCREEN_XENOS 1280x720 profile mode marker")
         memory_samples = parse_memory_samples(log_text)
         memory_metrics = validate_memory_samples(
             log_text, memory_samples,
@@ -199,6 +206,10 @@ def main() -> int:
             "status": "PASS",
             "emulator": "xenia-canary",
             "xenia_revision": args.xenia_revision,
+            "render_mode": "offscreen_xenos",
+            "render_width": 1280,
+            "render_height": 720,
+            "display_output": "none",
             "xex": str(args.xex),
             "xex_bytes": args.xex.stat().st_size,
             "xex_sha256": sha256_file(args.xex),

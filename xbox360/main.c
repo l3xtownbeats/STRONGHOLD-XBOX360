@@ -13,6 +13,8 @@
 #include "StrongholdK2_shaders.h"
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
 #include "StrongholdK3_shaders.h"
+#elif defined(STRONGHOLD_XENIA_PROFILE)
+#include "StrongholdXeniaProfile_shaders.h"
 #else
 #include "StrongholdXbox360_shaders.h"
 #endif
@@ -31,6 +33,10 @@
 #include "resource_budget.h"
 #include "shbe_decode.h"
 #include "xenos_draw.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xenia_headless_present.h"
+static StrongholdXeniaPresent xenia_present_state;
+#endif
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
@@ -949,9 +955,14 @@ int main(void)
     }
     xsdk_log_write("Stronghold Xbox 360 port: native XEX2 / Xenos renderer / XAM input.");
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    NTSTATUS status = STATUS_SUCCESS;
+    xsdk_log_write("XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none");
+#else
     NTSTATUS status = xsdk_splash_show(SPLASH_MS);
     if (!NT_SUCCESS(status))
         xsdk_log_write("probe: splash returned 0x%08X", (unsigned)status);
+#endif
 
     status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
@@ -1030,7 +1041,14 @@ int main(void)
 
     uint32_t width = 0;
     uint32_t height = 0;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    width = 1280u;
+    height = 720u;
+    status = stronghold_xenia_present_open(&xenia_present_state, width, height)
+        ? STATUS_SUCCESS : STATUS_NO_MEMORY;
+#else
     status = xsdk_present_open(XSDK_DISPLAY_720P, BUFFERS, SWAP_INTERVAL, &width, &height);
+#endif
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("probe: xsdk_present_open failed: 0x%08X", (unsigned)status);
         release_renderer(&renderer);
@@ -1343,7 +1361,13 @@ int main(void)
             break;
 
         uint32_t address = 0;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        status = stronghold_xenia_present_begin(
+            &xenia_present_state, &address, BEGIN_TIMEOUT_MS)
+            ? STATUS_SUCCESS : STATUS_IO_TIMEOUT;
+#else
         status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
+#endif
         if (!NT_SUCCESS(status)) {
             xsdk_log_write("probe: xsdk_present_begin failed: 0x%08X", (unsigned)status);
             runtime_log_line("FATAL", "xsdk_present_begin", (uint32_t)status);
@@ -1371,7 +1395,16 @@ int main(void)
         draw_frame(&renderer, active_image, &map_preview_gpu,
                    show_map_preview && map_preview_gpu_ready,
                    address, width, height, overlay, uv_rect, clear);
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        if (!stronghold_xenia_present_end(&xenia_present_state)) {
+            xsdk_log_write("probe: Xenia offscreen present end failed");
+            runtime_log_line("FATAL", "xenia_present_end", STATUS_UNSUCCESSFUL);
+            runtime_fault = true;
+            break;
+        }
+#else
         xsdk_present_end();
+#endif
 
         const uint64_t frame_now_us = gpu_time_us();
         StrongholdFrameReport frame_report;
@@ -1395,7 +1428,15 @@ int main(void)
         }
     }
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    if (!stronghold_xenia_present_close(&xenia_present_state)) {
+        xsdk_log_write("probe: Xenia offscreen present close/fence failed");
+        runtime_log_line("FATAL", "xenia_present_close", STATUS_UNSUCCESSFUL);
+        runtime_fault = true;
+    }
+#else
     xsdk_present_close();
+#endif
     const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
     if (!NT_SUCCESS(fence_status)) {
         xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
