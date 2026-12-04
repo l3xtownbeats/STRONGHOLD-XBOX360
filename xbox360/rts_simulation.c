@@ -100,6 +100,10 @@ static StrongholdRtsSimulationResult place(
         result.status = STRONGHOLD_RTS_SIM_WRONG_MODE;
         return result;
     }
+    if (blueprint->category != input->category) {
+        result.status = STRONGHOLD_RTS_SIM_WRONG_CATEGORY;
+        return result;
+    }
 
     StrongholdRtsWorldPoint point;
     if (!stronghold_rts_world_from_focus(input, &point)) {
@@ -155,8 +159,7 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_place_blueprint(
     }
     const StrongholdRtsBlueprint *blueprint =
         find_blueprint(simulation, simulation->selected_blueprint_id);
-    if (!blueprint_valid(blueprint) || input == NULL ||
-        blueprint->category != input->category) {
+    if (!blueprint_valid(blueprint) || input == NULL) {
         StrongholdRtsSimulationResult result = result_init();
         result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
         return result;
@@ -333,6 +336,7 @@ const char *stronghold_rts_simulation_status_name(
     case STRONGHOLD_RTS_SIM_OK: return "ok";
     case STRONGHOLD_RTS_SIM_INVALID_ARGUMENT: return "invalid_argument";
     case STRONGHOLD_RTS_SIM_WRONG_MODE: return "wrong_mode";
+    case STRONGHOLD_RTS_SIM_WRONG_CATEGORY: return "wrong_category";
     case STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND: return "blueprint_not_found";
     case STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_SELECTED: return "blueprint_not_selected";
     case STRONGHOLD_RTS_SIM_FOCUS_INVALID: return "focus_invalid";
