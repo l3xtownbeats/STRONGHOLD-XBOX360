@@ -116,3 +116,12 @@ Milestones may be developed in parallel where dependencies permit, but no later 
 Each milestone/gate must identify the exact source commit, toolchain revision, XEX SHA-256, asset-manifest SHA-256, scenario/mission ID, hardware setup, raw log/report and test result. Use `PASS` only when the defined evidence exists. Use `PENDING`, `BLOCKED` or `NOT TESTED` otherwise.
 
 The authoritative hardware and performance checklist remains [FIRST_BOOT_ACCEPTANCE.md](../FIRST_BOOT_ACCEPTANCE.md) and [PERFORMANCE_ACCEPTANCE_XBOX360.md](PERFORMANCE_ACCEPTANCE_XBOX360.md). GOD remains gated by [M-GOD_MILESTONE.md](../M-GOD_MILESTONE.md).
+
+
+## Owner reaffirmation — binding target (2026-12-05)
+
+The owner has reaffirmed that the product is the complete native PC-to-Xbox 360 port of **Stronghold 2001**, fully localized in Russian. The eleven deliverables and the physical-console completion rule in this document remain mandatory and unchanged. “Stronghold” in this project scope continues to mean the original 2001 game, including every original campaign, mission and mode.
+
+The binding performance requirements are the targets in [PERFORMANCE_ACCEPTANCE_XBOX360.md](PERFORMANCE_ACCEPTANCE_XBOX360.md): 1280×720 internal rendering, 60 FPS target, no critical gameplay stalls or hangs, large battles without gameplay degradation, bounded memory with no leaks/overruns, reliable transitions, 100% exact restoration of valid save test data, and acceptance on physical Xbox 360 Freeboot/RGH/JTAG hardware.
+
+A milestone or intermediate build cannot waive any final requirement. In particular, compilation, CI, Xenia execution, a map preview, one mission, or a package that merely has the correct file extension does not constitute product acceptance.
