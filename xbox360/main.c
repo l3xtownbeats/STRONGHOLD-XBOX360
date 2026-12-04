@@ -47,6 +47,9 @@ static StrongholdXeniaPresent xenia_present_state;
 #include "xsdk/splash.h"
 #include "xsdk/text.h"
 #include "xsdk/texture.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xsdk/thread.h"
+#endif
 
 enum {
     SPLASH_MS = 600,
@@ -61,7 +64,11 @@ enum {
     QUAD_VERTEX_BYTES = QUAD_VERTICES * QUAD_FLOATS * 4,
     MAX_MAP_FILE_BYTES = 8 * 1024 * 1024,
     MAX_MAP_SECTION_BYTES = 8 * 1024 * 1024,
-    MAX_BAKED_IMAGE_FILE_BYTES = 8 * 1024 * 1024
+    MAX_BAKED_IMAGE_FILE_BYTES = 8 * 1024 * 1024,
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    XENIA_PROFILE_FRAME_INTERVAL_US = 16667,
+    XENIA_PROFILE_GPU_SAMPLE_INTERVAL_US = 5000000
+#endif
 };
 
 typedef struct {
@@ -1244,6 +1251,10 @@ int main(void)
     xsdk_log_write("XENIA_PROFILE_STAGE=FRAME_LOOP_READY");
     (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = runtime_time_us();
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    uint64_t last_gpu_sample_us = last_memory_sample_us;
+    uint64_t xenia_next_frame_deadline_us = last_memory_sample_us;
+#endif
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
@@ -1513,7 +1524,35 @@ int main(void)
         xsdk_present_end();
 #endif
 
-        const uint64_t frame_now_us = runtime_time_us();
+        uint64_t frame_now_us = runtime_time_us();
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        /*
+         * The offscreen Xenia probe has no VdSwap/vblank to pace frames. Keep
+         * command production at 60 Hz; an unbounded diagnostic loop exhausts
+         * XSDK's finite GPU stream and reaches its block-reuse fence.
+         */
+        xenia_next_frame_deadline_us += XENIA_PROFILE_FRAME_INTERVAL_US;
+        while (frame_now_us < xenia_next_frame_deadline_us) {
+            (void)xsdk_thread_sleep(1u);
+            frame_now_us = runtime_time_us();
+        }
+        if (frame_now_us > xenia_next_frame_deadline_us +
+                XENIA_PROFILE_FRAME_INTERVAL_US)
+            xenia_next_frame_deadline_us = frame_now_us;
+
+        if (frame_now_us >= last_gpu_sample_us &&
+            frame_now_us - last_gpu_sample_us >= XENIA_PROFILE_GPU_SAMPLE_INTERVAL_US) {
+            XsdkGpuStats gpu_stats = { 0 };
+            xsdk_gpu_stats(&gpu_stats);
+            xsdk_log_write(
+                "XENIA_GPU_RING_SAMPLE dwords=%llu kicks=%u waits=%u waited_us=%llu",
+                (unsigned long long)gpu_stats.dwords,
+                (unsigned)gpu_stats.kicks,
+                (unsigned)gpu_stats.waits,
+                (unsigned long long)gpu_stats.waited_us);
+            last_gpu_sample_us = frame_now_us;
+        }
+#endif
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
             xsdk_log_write(
