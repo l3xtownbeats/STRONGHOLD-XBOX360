@@ -102,6 +102,7 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/frontend-main.shbe",
     "game:/data/bake/frontend-loading-hd.shbe",
     "game:/data/bake/frontend-main-alt-hd.shbe",
+    "game:/data/bake/interface-buttons-extra-atlas.shbe",
     "game:/data/bake/victory-military-small-hd.shbe",
     "game:/data/bake/victory-banquet-hd.shbe",
     "game:/data/bake/startup-screen.shbe",
