@@ -163,10 +163,7 @@ jobs:
           sparse-checkout: |
             README.md
             xbox360
-            tools/release/patch_xsdk_retail.py
-            tools/release/inspect_xex2.py
-            tools/release/scan_console_safety.py
-            tools/release/scan_runtime_contract.py
+            tools/release
           sparse-checkout-cone-mode: true
 
       - name: Verify source-level NAND/flash safety
