@@ -28,8 +28,8 @@ assert "run_map_corpus_probe.py --help" in workflow
 assert "python3 tools/tests/test_map_corpus_runner.py" in workflow
 assert '"tools/tests/test_map_corpus_runner.py"' in workflow
 runner = Path("tools/research/run_map_corpus_probe.py").read_text(encoding="utf-8")
-assert '"original63": 63' in runner and '"ed115": 115' in runner and '"ed_archive173": 173' in runner and '"ed173": 173' in runner
-assert 'choices=("original63", "ed115", "ed173", "ed_archive173")' in runner
+assert '"original63": 63' in runner and '"ed115": 115' in runner and '"ed_archive173": 173' in runner
+assert 'choices=("original63", "ed115", "ed_archive173")' in runner
 assert "probe_sha256" in runner and "map_sha256" in runner and "sqlite3" in runner
 assert "-fanalyzer -Ixbox360" in workflow
 assert "xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o" in workflow
