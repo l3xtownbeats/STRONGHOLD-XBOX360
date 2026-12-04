@@ -115,14 +115,16 @@ The user-provided [main/ARHIVE folder](https://github.com/l3xtownbeats/STRONGHOL
 
 The original Stronghold 2001 `sh.tex` was decoded using the pinned Sourcehold parser's UTF-16LE and 249-section boundary convention.
 
-| Source | Bytes | SHA-256 | Physical sections | Records | Non-empty | Empty | Cyrillic records |
-|---|---:|---|---:|---:|---:|---:|---:|
-| Original 2001 | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 | 3,178 | 2,927 | 251 | 2,825 |
-| HD Edition | 201,000 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 | 2,874 | 2,861 | 13 | 0 |
+| Source | Bytes | SHA-256 | Physical sections | Records | Non-empty | Empty | Native Unicode Cyrillic records | Cyrillic-bearing records after source decoding |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Original 2001 | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 | 3,178 | 2,927 | 251 | 2,825 | 2,825 |
+| Library HD variant | 201,000 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 | 2,874 | 2,861 | 13 | 0 | 2,759 |
 
-Cyrillic appears in 204 of the original's 249 sections and in none of the HD file's sections. This makes the original file the authoritative Russian base for the sectioned game strings. The named section index has 230 named entries from Sourcehold's MIT-licensed `TextSection` enum (commit `779cc325103148eb85f1ae16790c196d50d5059e`); the final 19 sections remain numeric-only rather than being assigned speculative names.
+The original 2001 file stores Russian text as native UTF-16LE: 2,825 records contain Unicode Cyrillic across 204 of 249 sections. The separately supplied 201,000-byte Library HD variant is **not English-only**: its Cyrillic was stored as Windows-1251 bytes widened into 16-bit code units. A full CP1251 decode identifies 2,759 Cyrillic-bearing records across 204 sections (74,707 Cyrillic code units). It also preserves Unicode punctuation above U+00FF, including U+2013, U+2014 and U+2026. Fifteen sections use a terminal-string form with only the final UTF-16 NUL WORD and no additional zero WORD; that boundary is now supported only when the NUL occupies the exact end of the section.
 
-The new native parser in `game/tex_reader.c` indexes all physical records with bounds checks, validates UTF-16LE/surrogate pairs, exposes section+record lookup, detects Cyrillic and converts text to UTF-8. It is linked into the XEX and host-tested. The current asset probe reports record counts; **binding all 249 section tables to menus, HUD, help pages, building/unit labels and actual drawing remains to be implemented and physically validated**. Preserve the original `sh.tex` in Russian builds; do not substitute the English HD file.
+Therefore both resources contain Russian text in different encodings. The original 2001 file remains the canonical base for this port; retain the 201,000-byte CP1251-widened variant as a separately hash-locked Russian source/test case, not as an English asset. The 230 named section IDs come from Sourcehold's MIT-licensed `TextSection` enum (commit `779cc325103148eb85f1ae16790c196d50d5059e`); the final 19 sections remain numeric-only.
+
+The native parser now indexes all physical records with bounds checks, detects either UTF-16LE or CP1251-widened text at file level, preserves Unicode punctuation, validates UTF-16 surrogate pairs, exposes section+record lookup, detects Cyrillic in either encoding and converts text to UTF-8. The asset probe reports the selected encoding. **Binding all 249 section tables to menus, HUD, help pages, building/unit labels and actual drawing remains to be implemented and physically validated.**
 
 A preliminary scratch count was superseded by the final aligned UTF-16LE pass; the table above is the authoritative count.
 
@@ -135,6 +137,6 @@ The privately verified original Stronghold 2001 files are:
 - `sh.tex`: 205,026 bytes, SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`.
 - `stronghold.mlb`: 56,454 bytes, SHA-256 `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114`.
 
-The private HD copies are English-only and have different sizes/hashes. A runtime status check is now built into the asset probe: `russian_ui_text_found` requires Cyrillic in the validated 249-section sh.tex, while `russian_mission_text_found` requires Cyrillic in validated MLB records. The XEX overlay shows both independently and displays the indexed `T_MAIN_MENU[5]` Russian label when available. The host asset-probe fixture deliberately tests Russian MLB plus ASCII UI text, expecting mission=YES and UI=NO.
+The HD `stronghold.mlb` remains an English mission-text table, but the Library HD `sh.tex` is Russian CP1251-widened text, not English. Its verified SHA-256 is `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`; the original 2001 Unicode-Russian `sh.tex` remains `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`. The runtime status check now recognizes native UTF-16LE Cyrillic and CP1251-widened Russian. It logs the encoding as `UTF16LE` or `CP1251_WIDENED`; `russian_ui_text_found` means the validated text resource contains Cyrillic after decoding, while `russian_mission_text_found` means validated MLB records contain Cyrillic. The XEX overlay shows both independently and displays the decoded `T_MAIN_MENU[5]` label when available.
 
-Do not claim a Russian Xenia run until CI stages the pinned private original-Russian files and logs both flags as YES. This is a separate requirement from the original MAP render profile.
+Do not claim which exact resource is running in Xenia until the staged `sh.tex` SHA-256 is logged and matched against a verified source manifest. A Cyrillic-positive runtime flag proves readable Russian text, not exact asset provenance. This remains separate from the original MAP render profile.
