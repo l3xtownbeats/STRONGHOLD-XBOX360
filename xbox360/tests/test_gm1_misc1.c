@@ -1,5 +1,7 @@
 #include "gm1_decode.h"
 
+/* Mirrors the exact seven-row-short profile found in the HD TYPE_MISC1 corpus. */
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
