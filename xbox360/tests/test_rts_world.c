@@ -77,6 +77,10 @@ static void test_build_validation(void)
     const StrongholdRtsWorldPoint point = point_at(200u, 200u);
     const StrongholdRtsBuildFootprint fp = {2u, 2u, 0u, 2u};
     Fixture fixture = {.fault_x = UINT16_MAX, .fault_y = UINT16_MAX};
+    const StrongholdRtsWorldPoint inactive = {0};
+    assert(stronghold_rts_build_validate(
+        &inactive, &fp, query_cell, &fixture, NULL) ==
+        STRONGHOLD_RTS_BUILD_FOCUS_INACTIVE);
     uint32_t failed = UINT32_MAX;
 
     assert(stronghold_rts_build_validate(
