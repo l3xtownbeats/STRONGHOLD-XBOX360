@@ -1,6 +1,6 @@
 # Stronghold 1 MAP raw-section forensic inventory
 
-**PASS:** inventoried raw sections in 115 MAP files from the staged private asset corpus. Inputs were read-only.
+**PASS:** inventoried raw sections in 115 MAP files from the staged private asset corpus. Inputs were read-only. The extracted 115 files were independently SHA-256 checked against the prior structural-audit manifest: **115/115 exact matches, 0 missing, 0 mismatches**.
 
 This report records byte-level facts only. It does not assign gameplay semantics to section IDs.
 
