@@ -44,6 +44,11 @@ int main(void)
     assert(s.category == STRONGHOLD_RTS_FOOD);
     assert((o.actions & STRONGHOLD_RTS_ACT_CATEGORY_CHANGED) != 0u);
 
+    p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_X };
+    o = tick(&s, p);
+    assert(o.auto_template == STRONGHOLD_RTS_TEMPLATE_FARM);
+    assert((o.actions & STRONGHOLD_RTS_ACT_AUTO_TEMPLATE) != 0u);
+
     p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_LB };
     o = tick(&s, p);
     assert(s.selected_group == 1u);
@@ -55,13 +60,30 @@ int main(void)
 
     p = (StrongholdRtsPadSample){ .left_trigger = 255u };
     o = tick(&s, p);
-    assert(s.order_mode == STRONGHOLD_RTS_ORDER_PATROL_HOLD);
-    assert((o.actions & STRONGHOLD_RTS_ACT_ORDER_CHANGED) != 0u);
-    o = tick(&s, p);
+    assert(s.order_mode == STRONGHOLD_RTS_ORDER_NONE);
     assert((o.actions & STRONGHOLD_RTS_ACT_ORDER_CHANGED) == 0u);
 
-    p = (StrongholdRtsPadSample){ .right_trigger = 255u };
+    p = (StrongholdRtsPadSample){
+        .buttons = STRONGHOLD_RTS_BUTTON_Y, .left_trigger = 255u
+    };
     o = tick(&s, p);
+    assert(s.mode == STRONGHOLD_RTS_COMMAND);
+
+    p = (StrongholdRtsPadSample){
+        .buttons = STRONGHOLD_RTS_BUTTON_A, .left_trigger = 255u
+    };
+    o = tick(&s, p);
+    assert(o.confirm_order_mode == STRONGHOLD_RTS_ORDER_PATROL_HOLD);
+    assert(s.order_mode == STRONGHOLD_RTS_ORDER_PATROL_HOLD);
+    assert((o.actions & STRONGHOLD_RTS_ACT_CONFIRM) != 0u);
+
+    p = (StrongholdRtsPadSample){0};
+    (void)tick(&s, p);
+    p = (StrongholdRtsPadSample){
+        .buttons = STRONGHOLD_RTS_BUTTON_A, .right_trigger = 255u
+    };
+    o = tick(&s, p);
+    assert(o.confirm_order_mode == STRONGHOLD_RTS_ORDER_ATTACK_CHASE);
     assert(s.order_mode == STRONGHOLD_RTS_ORDER_ATTACK_CHASE);
 
     p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_B };
