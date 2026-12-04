@@ -155,7 +155,11 @@ static void test_unknown_build_decision_fails_closed(void)
     const StrongholdNativeBridgeResult result =
         stronghold_rts_native_bridge_dispatch_build(&fixture.bridge);
     assert(result.status == STRONGHOLD_NATIVE_BRIDGE_UNKNOWN_DECISION);
+    assert(fixture.bridge.faulted);
     assert(stronghold_build_queue_active(&fixture.build_queue) != NULL);
+    result = stronghold_rts_native_bridge_dispatch_build(&fixture.bridge);
+    assert(result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED);
+    assert(fixture.callbacks.build_calls == 1u);
 
     uint32_t quantity = 0u, reserved = 0u;
     assert(stronghold_inventory_get(
@@ -248,6 +252,28 @@ static void test_unit_rejection_and_invalid_order(void)
     assert(fixture.unit_queue.count == 1u);
 }
 
+
+static void test_unknown_unit_decision_latches_bridge(void)
+{
+    Fixture fixture;
+    setup(&fixture);
+    push_unit_order(&fixture, 9004u, 40200u, 1u,
+                    STRONGHOLD_RTS_ORDER_MOVE);
+    fixture.callbacks.unit_decision =
+        (StrongholdNativeTransactionDecision)99;
+
+    StrongholdNativeBridgeResult result =
+        stronghold_rts_native_bridge_dispatch_unit_order(&fixture.bridge);
+    assert(result.status == STRONGHOLD_NATIVE_BRIDGE_UNKNOWN_DECISION);
+    assert(fixture.bridge.faulted);
+    assert(fixture.unit_queue.count == 1u);
+
+    result = stronghold_rts_native_bridge_dispatch_unit_order(&fixture.bridge);
+    assert(result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED);
+    assert(fixture.callbacks.unit_calls == 1u);
+}
+
+
 static void test_bounded_unit_batch(void)
 {
     Fixture fixture;
@@ -288,6 +314,7 @@ int main(void)
     test_ledger_divergence_latches_bridge();
     test_unit_retry_then_acknowledge();
     test_unit_rejection_and_invalid_order();
+    test_unknown_unit_decision_latches_bridge();
     test_bounded_unit_batch();
     test_init_rejects_missing_native_callbacks();
     puts("RTS native engine bridge tests: PASS");
