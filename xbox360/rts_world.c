@@ -60,6 +60,85 @@ bool stronghold_rts_world_from_focus_for_map_size(
     return true;
 }
 
+bool stronghold_rts_world_from_screen_for_map_size(
+    const StrongholdRtsInputState *state,
+    uint16_t map_size,
+    int32_t viewport_x, int32_t viewport_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t screen_x, int32_t screen_y,
+    uint16_t half_tile_width, uint16_t half_tile_height,
+    uint32_t zoom_q16,
+    StrongholdRtsWorldPoint *point)
+{
+    if (point == NULL)
+        return false;
+    *point = (StrongholdRtsWorldPoint){0};
+    if (state == NULL || state->mode == STRONGHOLD_RTS_IDLE ||
+        viewport_width == 0u || viewport_height == 0u ||
+        half_tile_width == 0u || half_tile_height == 0u ||
+        zoom_q16 < STRONGHOLD_CAMERA_ZOOM_MIN_Q16 ||
+        zoom_q16 > STRONGHOLD_CAMERA_ZOOM_MAX_Q16)
+        return false;
+
+    const int64_t viewport_right = (int64_t)viewport_x + viewport_width;
+    const int64_t viewport_bottom = (int64_t)viewport_y + viewport_height;
+    if ((int64_t)screen_x < viewport_x ||
+        (int64_t)screen_x >= viewport_right ||
+        (int64_t)screen_y < viewport_y ||
+        (int64_t)screen_y >= viewport_bottom)
+        return false;
+
+    const int64_t origin_x = (int64_t)viewport_x + viewport_width / 2u;
+    const int64_t origin_y = (int64_t)viewport_y + viewport_height / 2u;
+    if (origin_x < INT32_MIN || origin_x > INT32_MAX ||
+        origin_y < INT32_MIN || origin_y > INT32_MAX)
+        return false;
+
+    /* Camera state is Q16 Stronghold world units; MAP projection is Q16 cells. */
+    const int32_t camera_tile_x_q16 =
+        state->camera_x_fp / STRONGHOLD_RTS_WORLD_UNITS_PER_CELL;
+    const int32_t camera_tile_y_q16 =
+        state->camera_y_fp / STRONGHOLD_RTS_WORLD_UNITS_PER_CELL;
+    uint16_t tile_x = 0u;
+    uint16_t tile_y = 0u;
+    uint32_t serialized_tile = 0u;
+    if (!stronghold_map_unproject_pixel(
+            screen_x, screen_y,
+            half_tile_width, half_tile_height,
+            (int32_t)origin_x, (int32_t)origin_y,
+            zoom_q16, camera_tile_x_q16, camera_tile_y_q16,
+            map_size, &tile_x, &tile_y, &serialized_tile))
+        return false;
+
+    *point = (StrongholdRtsWorldPoint){
+        .world_x = (int32_t)tile_x * STRONGHOLD_RTS_WORLD_UNITS_PER_CELL,
+        .world_y = (int32_t)tile_y * STRONGHOLD_RTS_WORLD_UNITS_PER_CELL,
+        .grid_x = tile_x,
+        .grid_y = tile_y,
+        .tile_x = tile_x,
+        .tile_y = tile_y,
+        .serialized_tile = serialized_tile,
+        .valid = true
+    };
+    return true;
+}
+
+bool stronghold_rts_world_from_screen(
+    const StrongholdRtsInputState *state,
+    int32_t viewport_x, int32_t viewport_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t screen_x, int32_t screen_y,
+    uint16_t half_tile_width, uint16_t half_tile_height,
+    uint32_t zoom_q16,
+    StrongholdRtsWorldPoint *point)
+{
+    return stronghold_rts_world_from_screen_for_map_size(
+        state, STRONGHOLD_MAP_MAX_SUPPORTED_SIZE,
+        viewport_x, viewport_y, viewport_width, viewport_height,
+        screen_x, screen_y, half_tile_width, half_tile_height,
+        zoom_q16, point);
+}
+
 bool stronghold_rts_world_from_focus(
     const StrongholdRtsInputState *state,
     StrongholdRtsWorldPoint *point)
