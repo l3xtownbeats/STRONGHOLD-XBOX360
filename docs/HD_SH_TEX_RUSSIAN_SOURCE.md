@@ -48,3 +48,9 @@ Keep the user-supplied source archive and the Library original unchanged. Public
 ## Acceptance boundary
 
 The audit proves that this HD text table is structurally readable and contains the measured Russian source strings. It does not prove that every string is bound to the correct menu/HUD/help/building/unit screen, that all glyphs are present in the rendered font, or that layout is correct at 720p. Those checks and physical Xbox 360 validation remain open. This file is a major Russian localization source, not by itself proof of a completely localized game.
+
+## SHLC compatibility warning — do not deploy the original-source catalog
+
+The private `locale_ru.shlc` in the 2026-12-05 localization candidate bundle was compiled from the **original 205,026-byte / 3,178-slot** `sh.tex` corpus. It is not a runtime match for the selected HD file above, which is **201,000 bytes / 2,874 physical records**. Matching section numbers alone is insufficient: section-local record indices diverge. Do not load that SHLC binary against the HD `sh.tex` or assume its 2,927 keyed entries map safely to the HD resource.
+
+The HD port must either use the already integrated direct `sh.tex` parser/lookups or regenerate a new SHLC catalog from the exact selected HD source and a key map proven against its 2,874 physical records. The original-source SHLC remains a separate reference build only.
