@@ -260,11 +260,17 @@ static bool parse_mlb(StrongholdAssetProbe *result)
     const char *invalid_reason = "header";
 #endif
 
-    if (valid)
+    if (valid) {
         result->mlb_entries = entries;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        xsdk_log_write("ASSET_MLB_HEADER entries=%u file_bytes=%u", entries,
+                       (unsigned)(length > UINT32_MAX ? UINT32_MAX : length));
+#endif
+    }
 
     for (uint32_t i = 0u; valid && i < entries; ++i) {
 #if defined(STRONGHOLD_XENIA_PROFILE)
+        const uint64_t record_start = cursor;
         invalid_entry = i;
         invalid_offset = (uint32_t)cursor;
         invalid_reason = "record_header_seek";
@@ -290,6 +296,10 @@ static bool parse_mlb(StrongholdAssetProbe *result)
         cursor += 4u;
         invalid_length_units = length_units;
         invalid_reason = "length_units_out_of_range";
+        if (i < 8u || (i % 50u) == 0u) {
+            xsdk_log_write("ASSET_MLB_RECORD entry=%u header=0x%08x length_field=%u string_offset=0x%08x",
+                           i, (unsigned)record_start, length_units, (unsigned)cursor);
+        }
 #endif
         if (length_units > UINT16_MAX) {
             valid = false;
@@ -309,6 +319,10 @@ static bool parse_mlb(StrongholdAssetProbe *result)
         }
 #if defined(STRONGHOLD_XENIA_PROFILE)
         cursor += (uint64_t)units_read * 2u;
+        if (i < 8u || (i % 50u) == 0u) {
+            xsdk_log_write("ASSET_MLB_STRING entry=%u units_read=%u next_offset=0x%08x",
+                           i, units_read, (unsigned)cursor);
+        }
 #endif
 
         if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
