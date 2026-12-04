@@ -127,7 +127,6 @@ static bool path_workspace_valid(
     const StrongholdPathWorkspace *workspace)
 {
     return graph != NULL && workspace != NULL &&
-        workspace->capacity >= graph->node_count &&
         workspace->distance != NULL &&
         workspace->parent != NULL &&
         workspace->heap != NULL &&
@@ -154,6 +153,8 @@ StrongholdPathStatus stronghold_graph_find_path(
         (path == NULL && path_capacity != 0u) ||
         start >= graph->node_count || goal >= graph->node_count)
         return STRONGHOLD_PATH_INVALID_ARGUMENT;
+    if (workspace->capacity < graph->node_count)
+        return STRONGHOLD_PATH_WORKSPACE_TOO_SMALL;
     if (!stronghold_path_graph_validate(graph))
         return STRONGHOLD_PATH_INVALID_GRAPH;
     if (graph->node_costs[start] == 0u || graph->node_costs[goal] == 0u)
