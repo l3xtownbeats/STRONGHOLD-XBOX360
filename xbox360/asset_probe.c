@@ -5,7 +5,9 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "platform_file.h"
+#include "../game/mlb_reader.h"
 #include <string.h>
 
 enum {
@@ -243,86 +245,44 @@ static bool read_utf16(
 
 static bool parse_mlb(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/stronghold.mlb", "rb");
-    if (file == NULL)
+    size_t image_bytes = 0u;
+    uint8_t *image = stronghold_platform_read_file(
+        "game:/data/stronghold.mlb",
+        STRONGHOLD_MLB_MAX_FILE_BYTES,
+        &image_bytes);
+    if (image == NULL)
         return false;
 
-    uint64_t length = 0u;
-    uint16_t header_marker = 0u;
-    uint8_t trailing_padding[MLB_TRAILING_PADDING_BYTES];
-    uint64_t record_end = 0u;
-    bool valid = file_size(file, &length) &&
-                 length >= MLB_HEADER_BYTES + MLB_RECORD_HEADER_BYTES +
-                           MLB_TRAILING_PADDING_BYTES &&
-                 read_u16_le(file, &header_marker) &&
-                 header_marker == MLB_HEADER_MARKER;
-
-    /*
-     * The leading WORD is a format marker (1000), not the physical record
-     * count. HD MLB files end with 16 zero padding bytes. Count records by
-     * walking their 18-byte headers and UTF-16LE payload lengths instead.
-     */
+    StrongholdMlbCatalog catalog = {0};
+    bool valid = stronghold_mlb_catalog_open(
+        image, image_bytes, &catalog) == STRONGHOLD_MLB_OK;
     if (valid) {
-        record_end = length - MLB_TRAILING_PADDING_BYTES;
-        valid = seek_to(file, record_end) &&
-                probe_read(trailing_padding, 1u, sizeof(trailing_padding), file) ==
-                    sizeof(trailing_padding);
-        for (size_t i = 0u; valid && i < sizeof(trailing_padding); ++i)
-            valid = trailing_padding[i] == 0u;
+        result->mlb_entries = catalog.record_count;
+        for (uint32_t index = 0u; index < catalog.record_count; ++index) {
+            StrongholdMlbRecord record = {0};
+            if (!stronghold_mlb_catalog_get(&catalog, index, &record)) {
+                valid = false;
+                break;
+            }
+            if (record.text_units == 0u)
+                continue;
+
+            char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
+            size_t sample_bytes = 0u;
+            if (stronghold_mlb_record_to_utf8(
+                    &record, sample, sizeof(sample), &sample_bytes) &&
+                sample_bytes != 0u) {
+                (void)snprintf(
+                    result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
+                break;
+            }
+            /* Long records can exceed the preview buffer; keep catalog valid. */
+        }
     }
-
-    uint64_t cursor = MLB_HEADER_BYTES;
-    uint32_t records = 0u;
-    while (valid && cursor < record_end) {
-        if (record_end - cursor < MLB_RECORD_HEADER_BYTES) {
-            valid = false;
-            break;
-        }
-
-        // Each record is 3 DWORDs, one WORD, one DWORD UTF-16 code-unit count.
-        const uint64_t length_offset = cursor + MLB_RECORD_HEADER_BYTES - 4u;
-        if (!seek_to(file, length_offset)) {
-            valid = false;
-            break;
-        }
-
-        uint32_t length_units = 0u;
-        if (!read_u32_le(file, &length_units)) {
-            valid = false;
-            break;
-        }
-
-        const uint64_t text_offset = cursor + MLB_RECORD_HEADER_BYTES;
-        if ((uint64_t)length_units > (record_end - text_offset) / 2u) {
-            valid = false;
-            break;
-        }
-
-        char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-        uint32_t units_read = 0u;
-        if (!read_utf16(
-                file, length_units, false, record_end,
-                sample, sizeof(sample), &units_read) ||
-            units_read != length_units) {
-            valid = false;
-            break;
-        }
-
-        if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
-            (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
-
-        cursor = text_offset + (uint64_t)length_units * 2u;
-        ++records;
-    }
-
-    if (valid && (cursor != record_end || records == 0u))
-        valid = false;
-    if (valid)
-        result->mlb_entries = records;
-    else
+    if (!valid)
         result->mlb_entries = 0u;
 
-    (void)probe_close(file);
+    free(image);
     return valid;
 }
 
