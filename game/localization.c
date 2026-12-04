@@ -346,14 +346,71 @@ bool stronghold_localization_get_first_russian_mlb_utf8(
             continue;
 
         /*
-         * The diagnostic overlay has a bounded line buffer. Skip a long
-         * briefing rather than truncating UTF-8 or splitting a code point.
+         * Keep long briefings visible as a NUL-terminated UTF-8-safe preview.
+         * Full retrieval remains strict through get_mlb_utf8().
          */
-        if (!mlb_record_to_utf8(
-                &record, text_le, output, output_capacity, NULL))
+        const bool complete = mlb_record_to_utf8(
+            &record, text_le, output, output_capacity, NULL);
+        if (!complete && output[0] == '\0')
             continue;
         if (record_index != NULL)
             *record_index = index;
+        return true;
+    }
+
+    output[0] = '\0';
+    return false;
+}
+
+bool stronghold_localization_find_russian_mlb_utf8(
+    const StrongholdLocalization *localization,
+    uint32_t start_index,
+    int32_t direction,
+    char *output,
+    size_t output_capacity,
+    uint32_t *record_index)
+{
+    if (record_index != NULL)
+        *record_index = 0u;
+    if (localization == NULL || !localization->has_mlb ||
+        output == NULL || output_capacity == 0u ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    const uint32_t count = localization->mlb.record_count;
+    if (count == 0u) {
+        output[0] = '\0';
+        return false;
+    }
+    start_index %= count;
+
+    for (uint32_t step = 0u; step < count; ++step) {
+        uint32_t candidate = 0u;
+        if (direction > 0) {
+            candidate = start_index + step;
+            if (candidate >= count)
+                candidate -= count;
+        } else if (start_index >= step) {
+            candidate = start_index - step;
+        } else {
+            candidate = count - (step - start_index);
+        }
+
+        StrongholdMlbRecord record = {0};
+        const uint8_t *text_le = NULL;
+        if (!stronghold_mlb_get_record(
+                &localization->mlb, candidate, &record, &text_le))
+            return false;
+        if (record.utf16_code_units == 0u ||
+            !mlb_record_has_cyrillic(&record, text_le))
+            continue;
+
+        const bool complete = mlb_record_to_utf8(
+            &record, text_le, output, output_capacity, NULL);
+        if (!complete && output[0] == '\0')
+            continue;
+        if (record_index != NULL)
+            *record_index = candidate;
         return true;
     }
 
