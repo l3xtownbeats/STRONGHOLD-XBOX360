@@ -627,15 +627,14 @@ jobs:
           set -euo pipefail
           XEX="$(cat build-xenia/xex-path.txt)"
           XEX_DIR="$(dirname "$XEX")"
-          GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
           HOST_LOG="$RUNNER_TEMP/xenia-host.log"
-          rm -f "$GUEST_LOG"
           ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD"
           export HOME="$RUNNER_TEMP/xenia-home"
           export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-config"
-          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/xenia-cache-home"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
           set +e
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout --signal=INT --kill-after=10s 45s \
@@ -644,14 +643,19 @@ jobs:
           STATUS=$?
           set -e
           cp "$HOST_LOG" build-xenia/xenia-host.log
+          # Xenia Canary mounts game:\ read-only for loose XEX launches; the
+          # XSDK logger therefore falls through to the emulator's cache: mount.
+          # HOME/XDG roots live under RUNNER_TEMP so the guest log stays private
+          # to this CI job and never becomes game save/config persistence.
+          GUEST_LOG="$(find "$RUNNER_TEMP" -type f -name StrongholdXbox360.log -print -quit)"
           if [[ "$STATUS" -ne 0 && "$STATUS" -ne 124 ]]; then
             echo "XENIA_EXIT_FAIL: emulator returned $STATUS"
             tail -n 120 "$HOST_LOG"
             exit "$STATUS"
           fi
-          if [[ ! -s "$GUEST_LOG" ]]; then
-            echo "XENIA_GUEST_LOG_MISSING: no XSDK StrongholdXbox360.log beside the XEX"
-            find "$XEX_DIR" -maxdepth 2 -type f -printf '%p %s bytes\n' | sort
+          if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
+            echo "XENIA_GUEST_LOG_MISSING: no XSDK log found under the isolated Xenia HOME/XDG roots"
+            find "$RUNNER_TEMP/xenia-home" "$RUNNER_TEMP/xenia-cache-home" -maxdepth 6 -type f -printf '%p %s bytes\n' 2>/dev/null | sort || true
             tail -n 120 "$HOST_LOG"
             exit 1
           fi
