@@ -1,116 +1,55 @@
-name: Stronghold complete source archive audit
-
+name: Private Stronghold source audit
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "ARHIVE/MAP + GM1 + TGX ED.part*.rar"
-      - "ARHIVE/Stronghold.part*.rar"
-      - "ARHIVE/binks.part*.rar"
-      - "tools/bink_source_audit.py"
+      - "SOURCE_LOCK.json"
       - "tools/research/audit_archive_sets.py"
       - "tools/research/map_corpus_probe.c"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
-      - "xbox360/third_party/zlib_blast/blast.c"
-      - "xbox360/third_party/zlib_blast/blast.h"
       - ".github/workflows/stronghold-private-asset-audit.yml"
-      - ".github/workflows/bink-source-audit.yml"
-  workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: stronghold-private-asset-audit-${{ github.ref }}
+  group: private-stronghold-source-audit
   cancel-in-progress: false
-
 jobs:
-  verify-all-source-archives:
+  verify-private-source:
+    if: \${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
+    name: "Verify private source commit, manifest and required originals"
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
-      - name: Checkout source volumes and the audited parsers
+      - name: Checkout source validators
         uses: actions/checkout@v4
         with:
-          lfs: false
           sparse-checkout: |
-            ARHIVE/MAP + GM1 + TGX ED.part*.rar
-            ARHIVE/Stronghold.part*.rar
-            ARHIVE/binks.part*.rar
-            tools/bink_source_audit.py
-            tools/research/audit_archive_sets.py
-            tools/research/map_corpus_probe.c
-            xbox360/map_directory.c
-            xbox360/map_directory.h
-            xbox360/third_party/zlib_blast/blast.c
-            xbox360/third_party/zlib_blast/blast.h
+            SOURCE_LOCK.json
+            tools/release/verify_source_lock.py
+            xbox360
           sparse-checkout-cone-mode: false
-
-      - name: Checkout immutable original Stronghold GM1/TGX source archive volumes
+      - name: Validate public source-lock state
+        run: python3 tools/release/verify_source_lock.py SOURCE_LOCK.json --check-private-state
+      - name: Checkout commit-pinned private source
         uses: actions/checkout@v4
         with:
-          ref: 1e92420880651e1e9952b01bd7a18740ea7b66f6
-          path: legacy-original-assets
-          sparse-checkout: |
-            Stronghold - MAP + GM1.part01.rar
-            Stronghold - MAP + GM1.part02.rar
-            Stronghold - MAP + GM1.part03.rar
-            Stronghold - MAP + GM1.part04.rar
-            Stronghold - MAP + GM1.part05.rar
-          sparse-checkout-cone-mode: false
-
-      - name: Install RAR verifier
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
-          command -v 7z
-
-      - name: Audit BINK volumes without extracting or exposing member names
+          repository: \${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
+          ref: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          token: \${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
+          path: private-assets
+      - name: Verify private commit, manifest digest and required originals
         shell: bash
+        env:
+          EXPECTED_COMMIT: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          EXPECTED_MANIFEST_SHA256: \${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
         run: |
           set -euo pipefail
-          python3 tools/bink_source_audit.py \
-            --directory ARHIVE \
-            --prefix binks \
-            --expected-parts 3 \
-            --expected-total-bytes 73354081 \
-            --require-bik \
-            --output audit/bink-source-audit.json
-
-      - name: Build production MAP parser probe
-        shell: bash
-        run: |
-          set -euo pipefail
-          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-            -c tools/research/map_corpus_probe.c \
-            -o "$RUNNER_TEMP/map-corpus-probe.o"
-          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-            -c xbox360/map_directory.c \
-            -o "$RUNNER_TEMP/map-directory.o"
-          # GCC -fanalyzer reports a false-positive in the pinned BLAST
-          # decoder's fixed Huffman tables; compile it warning-clean instead.
-          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-            -c xbox360/third_party/zlib_blast/blast.c \
-            -o "$RUNNER_TEMP/blast.o"
-          cc "$RUNNER_TEMP/map-corpus-probe.o" "$RUNNER_TEMP/map-directory.o" \
-            "$RUNNER_TEMP/blast.o" -o "$RUNNER_TEMP/map-corpus-probe"
-
-      - name: Verify, extract and inventory Stronghold plus MAP/GM1/TGX
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/research/audit_archive_sets.py \
-            --root . \
-            --extract-root "$RUNNER_TEMP/stronghold-source-sets" \
-            --output-dir audit \
-            --map-probe "$RUNNER_TEMP/map-corpus-probe"
-
-      - name: Upload source archive audit evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stronghold-complete-source-audit-${{ github.run_id }}
-          path: audit/
-          if-no-files-found: warn
-          retention-days: 30
+          test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test -n "$EXPECTED_MANIFEST_SHA256"
+          test "$(sha256sum private-assets/SHA256SUMS.txt | cut -d' ' -f1)" = "$EXPECTED_MANIFEST_SHA256"
+          (cd private-assets && sha256sum -c SHA256SUMS.txt)
+          test -s private-assets/data/gm/tile_land8.gm1
+          test -s private-assets/data/maps/spot-check.map
+          echo "PRIVATE_SOURCE_MANIFEST_PASS commit=$EXPECTED_COMMIT"

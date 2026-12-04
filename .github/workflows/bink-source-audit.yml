@@ -1,63 +1,63 @@
-name: BINK source archive audit
-
+name: Private BINK source audit
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "ARHIVE/binks.part*.rar"
+      - "SOURCE_LOCK.json"
       - "tools/bink_source_audit.py"
       - ".github/workflows/bink-source-audit.yml"
-  workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: bink-source-audit
+  group: private-bink-source-audit
   cancel-in-progress: false
-
 jobs:
   audit:
-    name: "RAR integrity + BIK inventory (no extraction)"
+    if: \${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' && vars.STRONGHOLD_PRIVATE_ARCHIVE_AUDIT_READY == 'true' }}
+    name: "Private BINK archive integrity + inventory"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Checkout only the source volumes and audit tool
+      - name: Checkout audit tool
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ARHIVE/binks.part1.rar
-            ARHIVE/binks.part2.rar
-            ARHIVE/binks.part3.rar
             tools/bink_source_audit.py
           sparse-checkout-cone-mode: false
-
+      - name: Checkout commit-pinned private asset source
+        uses: actions/checkout@v4
+        with:
+          repository: \${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
+          ref: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          token: \${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
+          path: private-assets
+      - name: Verify immutable private source and manifest
+        shell: bash
+        env:
+          EXPECTED_COMMIT: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          EXPECTED_MANIFEST_SHA256: \${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test -n "$EXPECTED_MANIFEST_SHA256"
+          test "$(sha256sum private-assets/SHA256SUMS.txt | cut -d' ' -f1)" = "$EXPECTED_MANIFEST_SHA256"
+          (cd private-assets && sha256sum -c SHA256SUMS.txt)
+          test -s private-assets/ARHIVE/binks.part1.rar
       - name: Install RAR-capable 7-Zip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+      - name: Verify private BINK archive without extraction
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
-          command -v 7z
-          7z | sed -n '1,2p'
-
-      - name: Verify volume hashes, archive integrity and BIK inventory
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/bink_source_audit.py \
-            --directory ARHIVE \
-            --prefix binks \
-            --expected-parts 3 \
-            --expected-total-bytes 73354081 \
-            --require-bik \
-            --output bink-source-audit.json
-
-      - name: Upload aggregate audit report
+          python3 tools/bink_source_audit.py --directory private-assets/ARHIVE --prefix binks --expected-parts 3 --expected-total-bytes 73354081 --require-bik --output bink-source-audit.json
+      - name: Upload private audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Bink-source-audit
+          name: private-bink-source-audit-\${{ github.run_id }}
           path: bink-source-audit.json
           if-no-files-found: ignore
           retention-days: 7

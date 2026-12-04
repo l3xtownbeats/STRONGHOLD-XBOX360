@@ -1,62 +1,43 @@
-name: ARHIVE immutable source lock
-
+name: Public source metadata lock
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "ARHIVE/**"
-      - "ARHIVE_LOCK.json"
-      - ".github/CODEOWNERS"
-      - ".github/workflows/archive-lock.yml"
-      - "tools/research/verify_archive_lock.py"
-      - "tools/tests/test_verify_archive_lock.py"
   push:
     branches: [main]
     paths:
       - "ARHIVE/**"
       - "ARHIVE_LOCK.json"
-      - ".github/CODEOWNERS"
       - ".github/workflows/archive-lock.yml"
       - "tools/research/verify_archive_lock.py"
+      - "tools/tests/test_verify_archive_lock.py"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ARHIVE/**"
+      - "ARHIVE_LOCK.json"
+      - ".github/workflows/archive-lock.yml"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/tests/test_verify_archive_lock.py"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: arhive-immutable-lock-${{ github.ref }}
+  group: public-source-metadata-lock
   cancel-in-progress: false
-
 jobs:
-  archive-lock:
-    name: "ARHIVE immutable source lock"
+  public-source-lock:
+    name: "Verify metadata-only public source tree"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout lock metadata only; do not download source archives
+      - name: Checkout metadata and validator only
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          filter: blob:none
           sparse-checkout: |
+            ARHIVE
             ARHIVE_LOCK.json
             tools/research/verify_archive_lock.py
             tools/tests/test_verify_archive_lock.py
-            .github/workflows/archive-lock.yml
-            .github/CODEOWNERS
           sparse-checkout-cone-mode: false
-
-      - name: Verify exact Git tree and reject deletions/modifications
-        shell: bash
-        env:
-          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -euo pipefail
-          if [[ -n "$BASE_REF" && "$BASE_REF" != "0000000000000000000000000000000000000000" ]]; then
-            python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD --base-ref "$BASE_REF"
-          else
-            python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
-          fi
-
-      - name: Exercise deletion-protection fixtures
+      - name: Reject public proprietary payloads
+        run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+      - name: Test deny-list against RAR and GM1 fixtures
         run: python3 tools/tests/test_verify_archive_lock.py

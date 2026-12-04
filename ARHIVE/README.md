@@ -1,13 +1,18 @@
-# Source archive collection
+# Original asset source policy
 
-This directory preserves the original uploaded multi-volume RAR inputs without repacking or renaming individual volumes.
+This public directory contains metadata only. The original multi-volume archive payloads were removed from the current public tree in commit `a75a691420cabbac342d36c0d4248874913b1d4a`.
 
-| Set | Files | Expected volume numbers |
-|---|---:|---|
-| Stronghold (original installation) | 28 | `Stronghold.part01.rar` through `Stronghold.part28.rar` |
-| MAP + GM1 + TGX ED (reference assets) | 32 | `MAP + GM1 + TGX ED.part01.rar` through `part32.rar` |
-| BINK videos | 3 | `binks.part1.rar` through `binks.part3.rar` |
+Historical inventory (metadata only; not a claim that binaries remain available here):
 
-Total: **63 volumes**. The archive files are stored as source inputs for local, lawful asset verification. CI verifies each set independently; BINK inventory is performed without extracting or publishing internal member names.
+| Set | Prior volumes |
+|---|---:|
+| Stronghold original installation | 28 |
+| MAP + GM1 + TGX ED reference | 32 |
+| BINK videos | 3 |
+| **Total** | **63** |
 
-Do not unpack proprietary assets into this public repository or include them in project releases. See the root README and `tools/release/README_INSTALL.md` for the asset provenance and deployment policy.
+Original MAP/GM1/TGX/BINK/AUD assets for production bake belong in a private, immutable, commit-pinned source with `SHA256SUMS.txt`. The public repository must not contain proprietary asset payloads.
+
+The private source lock remains `awaiting_private_source` until repository, immutable commit and manifest SHA-256 are configured and verified.
+
+Removing files from the current branch does not rewrite earlier Git commits; historical Git objects remain in repository history unless history is separately rewritten.
