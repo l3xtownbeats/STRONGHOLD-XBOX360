@@ -83,7 +83,23 @@ Candidate file: 81,526 bytes. SHA-256: `704b2a6272ee38673a7c2c3cd1a9431fb5d303c7
 
 The 33 newly translated campaign/user-map descriptions are stored in a private review CSV with their English source, Russian candidate, physical record index and identity fields. They require Russian editorial proofreading and in-game context review before release.
 
-## 4. Remaining 100% localization gates
+## 4. Native Xbox runtime integration status
+
+PR #27 integration branch commit `bfc57ee7289a0a6fd7bf56d65683ad8a6536c663` adds:
+
+- `game/localization.c/.h`: bounded lookups into physical `sh.tex` section/record IDs, explicit UTF-16LE/CP1251-widened conversion to UTF-8, MLB record lookup and independent source-table audits.
+- `xbox360/localization_runtime.c/.h`: loads `game:/data/sh.tex` and `game:/data/stronghold.mlb` with size caps, parses both, audits Cyrillic coverage and releases buffers safely.
+- `xbox360/main.c`: diagnostic overlay obtains real strings from menu, buildings and unit-type sections and prints TEX/MLB Russian-record counts.
+- `game/tests/test_localization.c`: host fixtures test section/index lookup, UTF-8 output, Russian menu preview, MLB lookup, source audits and partial-resource behavior.
+- CMake links the localization modules into native/Xenia title targets; Fast Track has a strict host-test command for the new localization unit.
+
+This is a meaningful native runtime integration step, but it is still a **diagnostic overlay path**, not the actual gameplay menu/HUD. It reads `sh.tex` and `stronghold.mlb`; it does **not** yet load the generated SHLC v1 catalog. SHLC remains a private host-built source-key catalogue until a matching native SHLC reader is deliberately added.
+
+Fast Track run [47417965862](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47417965862) for commit `bfc57ee` was still pending at the audit snapshot. Do not mark this commit's host/XEX/Xenia integration as PASS until the result is complete. The more recent run [47418075733](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47418075733) was in progress for a subsequent commit at the snapshot; its result is also pending. No physical Xbox 360 run is recorded.
+
+The current runtime loader does not cryptographically enforce the two expected source hashes. A release-stage Russian data manifest must pin the exact `sh.tex` and HD-base Russian overlay MLB bytes used for the executable/package. The verified local MLB candidate has SHA-256 `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`; it has 209/209 populated records containing Cyrillic, but its 33 HD-only descriptions still require editorial proofreading before acceptance.
+
+## 5. Remaining 100% localization gates
 
 1. Implement and integrate a bounded native SHLC v1 reader with key lookup and UTF-8 output.
 2. Bind every populated section/record to its actual UI, HUD, building, unit, notification, campaign, objective, tooltip, help, save-name and error-message call site. All 249 sections must remain addressable; 19 currently have numeric-only section IDs.
