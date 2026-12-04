@@ -38,7 +38,7 @@ The audit decoded MAP section **1001** with the project's `stronghold_map_contai
 | Section 1001 decompression CRC checks | 63/63 passed |
 | Total section 1001 values | 5,065,101 |
 | Zero values | 99 |
-| Values resolved through Stronghold 1 GM1 registry | **5,065,000** |
+| Values resolved through Stronghold 1 GM1 registry | **5,065,099** |
 | `0xFFFF` candidates also marked at the same index in section 1033 | **2/2** |
 | Unresolved non-`0xFFFF` values | **0** |
 | Highest resolved 1-based picture ID | **53,132** |
@@ -69,7 +69,7 @@ No original MAP files, executable, GM1 graphics or other proprietary game payloa
 
 ## Acceptance boundary
 
-**Closed for this corpus:** structural parsing of the 63 original MAP containers, section-1001 decoding/CRC, and resolution of all 5,065,000 ordinary nonzero GFX IDs against the recovered Stronghold 1 GM1 registry.
+**Closed for this corpus:** structural parsing of the 63 original MAP containers, section-1001 decoding/CRC, and resolution of all 5,065,099 ordinary nonzero GFX IDs against the recovered Stronghold 1 GM1 registry.
 
 **Still open:** establish the exact semantics of the two `0xFFFF` values; validate other MAP sections and their runtime semantics; implement and visually compare the real terrain renderer; implement buildings, units, simulation and campaign; run GitHub Actions and test on Xbox 360 Freeboot hardware.
 
