@@ -7,7 +7,7 @@
 #include <string.h>
 
 enum { MAP_PROBE_MAX_FILE_BYTES = 8 * 1024 * 1024 };
-static const uint32_t section_ids[] = {1001u, 1036u, 1037u};
+static const uint32_t section_ids[] = {1001u, 1005u, 1036u, 1037u, 1045u};
 
 static void json_string(const char *value)
 {
@@ -37,7 +37,7 @@ static const StrongholdMapSectionInfo *find_section(
 
 static uint8_t section_element_width(uint32_t id)
 {
-    return id == 1037u ? 1u : 2u;
+    return (id == 1005u || id == 1037u || id == 1045u) ? 1u : 2u;
 }
 
 static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)

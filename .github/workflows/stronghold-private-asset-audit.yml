@@ -123,7 +123,7 @@ jobs:
               for row in rows:
                   stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
           section_summary = {}
-          for section_id in ("1001", "1036", "1037"):
+          for section_id in ("1001", "1005", "1036", "1037", "1045"):
               sections = [row["sections"][section_id] for row in rows
                           if row["sections"][section_id].get("present")
                           and row["sections"][section_id].get("decode_ok")]
