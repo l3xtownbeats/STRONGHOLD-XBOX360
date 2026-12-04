@@ -216,9 +216,14 @@ bool stronghold_localization_get_first_russian_tex_utf8(
         if (record.code_units == 0u ||
             !stronghold_tex_record_has_cyrillic(&record, text_utf16le))
             continue;
+        /*
+         * A section may start with a long paragraph. Skip a record that does
+         * not fit the caller's preview buffer and continue to the next
+         * candidate; full lookups remain strict and never truncate UTF-8.
+         */
         if (!stronghold_tex_record_to_utf8(
                 &record, text_utf16le, output, output_capacity, NULL))
-            return false;
+            continue;
         if (record_index != NULL)
             *record_index = index;
         return true;
