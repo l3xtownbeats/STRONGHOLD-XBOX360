@@ -32,7 +32,8 @@ with tempfile.TemporaryDirectory(prefix="stronghold-video-shbe-test-") as tempor
     )
     assert made.returncode == 0, made.stderr.decode("utf-8", "replace")
 
-    source_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    original_source_bytes = source.read_bytes()
+    source_sha = hashlib.sha256(original_source_bytes).hexdigest()
     manifest_raw = f"{source_sha}  {source_rel}\n".encode()
     manifest = root / "SHA256SUMS.txt"
     manifest.write_bytes(manifest_raw)
@@ -78,6 +79,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-video-shbe-test-") as tempor
     tampered = subprocess.run(command, capture_output=True, text=True, check=False)
     assert tampered.returncode == 1
     assert "source video SHA-256 mismatch" in tampered.stderr
+    source.write_bytes(original_source_bytes)
 
     # A manifest-locked still PNG uses the same scale/letterbox path.
     still_png = root / "data/binks/hd-background.png"
@@ -88,8 +90,8 @@ with tempfile.TemporaryDirectory(prefix="stronghold-video-shbe-test-") as tempor
     assert still.returncode == 0, still.stderr.decode("utf-8", "replace")
     still_sha = hashlib.sha256(still_png.read_bytes()).hexdigest()
     combined_manifest_raw = (
-        f"{source_sha}  {source_rel}\\n"
-        f"{still_sha}  data/binks/hd-background.png\\n"
+        f"{source_sha}  {source_rel}\n"
+        f"{still_sha}  data/binks/hd-background.png\n"
     ).encode()
     combined_manifest = root / "VISUAL-SHA256SUMS.txt"
     combined_manifest.write_bytes(combined_manifest_raw)
