@@ -24,24 +24,54 @@ static bool make_directory(const char *path)
     return mkdir(path, 0777) == 0;
 }
 
+static bool write_mlb_record(
+    FILE *file, const uint16_t *text, size_t length_units)
+{
+    bool ok = true;
+    for (unsigned i = 0u; ok && i < 3u; ++i)
+        ok = write_u32_le(file, 0u);
+    ok = ok && write_u16_le(file, 0u);
+    ok = ok && write_u32_le(file, (uint32_t)length_units);
+    for (size_t i = 0u; ok && i < length_units; ++i)
+        ok = write_u16_le(file, text[i]);
+    return ok;
+}
+
 static bool write_mlb(void)
 {
     static const uint16_t sample[] = {
         0x041F, 0x0440, 0x0438, 0x0432, 0x0435, 0x0442,
         0x0020, 0x043C, 0x0438, 0x0440
     };
+    static const uint8_t trailing_padding[16] = { 0u };
     FILE *file = fopen("game:/data/stronghold.mlb", "wb");
     if (file == NULL)
         return false;
 
-    bool ok = write_u16_le(file, 1);
-    for (unsigned i = 0; ok && i < 3; ++i)
-        ok = write_u32_le(file, 0);
-    ok = ok && write_u16_le(file, 0);
-    ok = ok && write_u32_le(file, (uint32_t)(sizeof(sample) / sizeof(sample[0])));
-    for (size_t i = 0; ok && i < sizeof(sample) / sizeof(sample[0]); ++i)
-        ok = write_u16_le(file, sample[i]);
+    /*
+     * HD MLB starts with the WORD marker 1000, not a physical record count.
+     * Write two physical records (one empty, one populated) and the 16-byte
+     * zero tail seen in the selected HD runtime file.
+     */
+    bool ok = write_u16_le(file, 1000u) &&
+              write_mlb_record(file, NULL, 0u) &&
+              write_mlb_record(
+                  file, sample, sizeof(sample) / sizeof(sample[0])) &&
+              fwrite(trailing_padding, 1u, sizeof(trailing_padding), file) ==
+                  sizeof(trailing_padding);
+    if (fclose(file) != 0)
+        ok = false;
+    return ok;
+}
 
+static bool corrupt_mlb_trailing_padding(void)
+{
+    FILE *file = fopen("game:/data/stronghold.mlb", "r+b");
+    if (file == NULL)
+        return false;
+    bool ok = fseek(file, -1L, SEEK_END) == 0;
+    if (ok)
+        ok = fputc(0x7Fu, file) != EOF;
     if (fclose(file) != 0)
         ok = false;
     return ok;
@@ -486,7 +516,7 @@ int main(void)
         probe.ready &&
         probe.core_dirs_found == 6 &&
         probe.mlb_found && probe.mlb_valid &&
-        probe.mlb_entries == 1 &&
+        probe.mlb_entries == 2 &&
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
         probe.tex_found && probe.tex_valid &&
         probe.tex_sections == 249 &&
@@ -502,6 +532,17 @@ int main(void)
                 probe.mlb_preview, probe.tex_found, probe.tex_valid,
                 (unsigned)probe.tex_sections, (unsigned)probe.tex_strings,
                 probe.tex_preview);
+        return 1;
+    }
+
+    if (!corrupt_mlb_trailing_padding()) {
+        fputs("FAIL: cannot corrupt synthetic MLB padding for negative test\n", stderr);
+        return 1;
+    }
+    const StrongholdAssetProbe bad_mlb_padding = stronghold_asset_probe();
+    if (bad_mlb_padding.mlb_valid || bad_mlb_padding.ready ||
+        bad_mlb_padding.mlb_entries != 0u) {
+        fputs("FAIL: MLB parser accepted nonzero trailing padding\n", stderr);
         return 1;
     }
 
