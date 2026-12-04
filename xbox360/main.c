@@ -19,6 +19,7 @@
 #include "asset_probe.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
+#include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
 #include "map_decode.h"
@@ -573,15 +574,12 @@ static void write_quad_vertices(
     uint32_t screen_width,
     uint32_t screen_height)
 {
-    const float image_aspect = (float)image_width / (float)image_height;
-    const float screen_aspect = (float)screen_width / (float)screen_height;
-    float half_width = 1.0f;
-    float half_height = 1.0f;
-
-    if (image_aspect > screen_aspect)
-        half_height = screen_aspect / image_aspect;
-    else
-        half_width = image_aspect / screen_aspect;
+    StrongholdDisplayFit fit = { 0 };
+    if (!stronghold_display_fit_compute(
+            image_width, image_height, screen_width, screen_height, &fit))
+        return;
+    const float half_width = fit.half_width;
+    const float half_height = fit.half_height;
 
     // Position x/y, then u/v; row zero of the TGX is mapped to the top of the quad.
     const float vertices[QUAD_VERTICES][QUAD_FLOATS] = {

@@ -212,6 +212,14 @@ jobs:
               -lm -o build/test_map_preview_mesh
             ./build/test_map_preview_mesh
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/display_fit.c xbox360/tests/test_display_fit.c \
+              -o build/test_display_fit
+            ./build/test_display_fit
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
+              xbox360/terrain_gpu.c xbox360/terrain_xenos.c xbox360/xenos_draw.c \
+              xbox360/tests/test_terrain_gpu.c -o build/test_terrain_gpu
+            ./build/test_terrain_gpu
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/frame_profile.c xbox360/tests/test_frame_profile.c \
               -o build/test_frame_profile
             ./build/test_frame_profile
@@ -288,6 +296,15 @@ jobs:
             xbox360/map_preview_mesh.c xbox360/tests/test_map_preview_mesh.c \
             -lm -o build/test_map_preview_mesh_analyzer
           ./build/test_map_preview_mesh_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/display_fit.c xbox360/tests/test_display_fit.c \
+            -o build/test_display_fit_analyzer
+          ./build/test_display_fit_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer \
+            -Ixbox360/tests/fakes -Ixbox360 \
+            xbox360/terrain_gpu.c xbox360/terrain_xenos.c xbox360/xenos_draw.c \
+            xbox360/tests/test_terrain_gpu.c -o build/test_terrain_gpu_analyzer
+          ./build/test_terrain_gpu_analyzer
           ./build/test_map_render_terrain_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/control_groups.c xbox360/tests/test_control_groups.c \
