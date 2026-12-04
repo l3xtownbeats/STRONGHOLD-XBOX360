@@ -914,10 +914,17 @@ static int32_t runtime_unhandled_exception_filter(
 
 int main(void)
 {
+    /*
+     * Install the process-wide exception filter independently of storage.
+     * device:/storage is only a best-effort crash-log sink, never a condition
+     * for registering the handler or starting the title.
+     */
+    (void)SetUnhandledExceptionFilter(runtime_unhandled_exception_filter);
     const bool fault_log_ready = runtime_fault_log_open();
     if (fault_log_ready) {
-        (void)SetUnhandledExceptionFilter(runtime_unhandled_exception_filter);
         runtime_log_line("INFO", "CRASH_HANDLER_REGISTERED_XAM_7D4", STATUS_SUCCESS);
+    } else {
+        xsdk_log_write("crash handler registered; persistent crash log unavailable");
     }
     xsdk_log_write("Stronghold Xbox 360 port: native XEX2 / Xenos renderer / XAM input.");
 

@@ -33,6 +33,10 @@ for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
     assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
 assert "stronghold_shbe_decode_rgba8(" in main
 assert "game:/data/bake/" in main
+# Crash handling must not depend on opening device:/storage.
+entrypoint = main[main.index("int main(void)"):]
+assert entrypoint.index("SetUnhandledExceptionFilter(runtime_unhandled_exception_filter)") < entrypoint.index("runtime_fault_log_open()")
+assert "crash handler registered; persistent crash log unavailable" in entrypoint
 assert "STRONGHOLD_BAKED_ATLAS_MAX_PAGES = 16" in atlas_pages_header
 assert '"game:/data/bake/tile_land8-atlas-%03u.shbe"' in atlas_pages
 assert "stronghold_baked_atlas_count_pages(" in main
