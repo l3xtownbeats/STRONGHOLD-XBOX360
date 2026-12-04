@@ -254,7 +254,7 @@ jobs:
           /tmp/test_rts_xam_adapter_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o /tmp/test_map_tiles_rts_fast
           /tmp/test_map_tiles_rts_fast
-          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_tiles.c xbox360/map_rts_facts.c xbox360/rts_world.c xbox360/tests/test_rts_world.c -o /tmp/test_rts_world_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_rts_facts.c xbox360/rts_world.c xbox360/tests/test_rts_world.c -o /tmp/test_rts_world_fast
           /tmp/test_rts_world_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c xbox360/control_groups.c xbox360/unit_selection.c xbox360/rts_world.c xbox360/rts_simulation.c xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_fast
           /tmp/test_rts_simulation_fast
