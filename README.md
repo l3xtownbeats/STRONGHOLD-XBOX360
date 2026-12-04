@@ -40,8 +40,10 @@ Hdd1:\\Games\\Stronghold360\\
     sh.tex
     maps\\
     bake\\
+      sh1-background-720p.shbe  (optional, original 1920x1200 SH1_Back; preferred)
       logo1.shbe
       startup-screen.shbe
+      startup-screen-hd.shbe  (optional, verified HD splash)
       frontend-main.shbe
       frontend-background-720p.shbe  (optional, preferred when present)
       interface-atlas.shbe

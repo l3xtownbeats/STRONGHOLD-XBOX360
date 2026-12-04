@@ -237,9 +237,9 @@ def main() -> int:
     parser.add_argument("--tgx-reference-dir", type=Path,
                         help="pinned MIT exporter output for the original SH1_Back.tgx")
     parser.add_argument("--tgx-converter", type=Path,
-                        default=Path("tools/bake/gm1_tgx_reference_to_shbe.py"))
+                        default=Path(__file__).with_name("gm1_tgx_reference_to_shbe.py"))
     parser.add_argument("--shbe-baker", type=Path,
-                        default=Path("tools/bake/rgba8_image_shbe.py"))
+                        default=Path(__file__).with_name("rgba8_image_shbe.py"))
     args = parser.parse_args()
 
     try:
