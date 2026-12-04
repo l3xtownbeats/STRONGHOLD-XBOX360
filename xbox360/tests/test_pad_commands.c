@@ -67,67 +67,79 @@ int main(void)
     assert((out.actions & STRONGHOLD_ACTION_ORDER_MODE_CHANGED) != 0u);
     assert(out.order_mode == STRONGHOLD_SQUAD_PATROL);
 
-    /* LT + LS-Y is fine zoom and consumes the tap gesture. */
+    /* LS motion below the 12% deadzone must not consume the LT tap. */
     tick(&commands, &pad, &sample, 11u, STRONGHOLD_PAD_LT, 0u,
+         STRONGHOLD_PAD_LT, &out);
+    sample.left_y = 3000;
+    pad.zoom_axis_y_q1000 = 0;
+    tick(&commands, &pad, &sample, 12u, 0u, 0u,
+         STRONGHOLD_PAD_LT, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ZOOM_FINE) == 0u);
+    tick(&commands, &pad, &sample, 13u, 0u, STRONGHOLD_PAD_LT, 0u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ORDER_MODE_CHANGED) != 0u);
+    assert(out.order_mode == STRONGHOLD_SQUAD_HOLD);
+
+    /* Normalized LS-Y crosses the deadzone; it consumes the LT tap. */
+    tick(&commands, &pad, &sample, 14u, STRONGHOLD_PAD_LT, 0u,
          STRONGHOLD_PAD_LT, &out);
     sample.left_y = 9000;
     pad.zoom_axis_y_q1000 = 250;
-    tick(&commands, &pad, &sample, 12u, 0u, 0u,
+    tick(&commands, &pad, &sample, 15u, 0u, 0u,
          STRONGHOLD_PAD_LT, &out);
     assert((out.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u);
     assert(out.zoom_axis_y == 250);
     sample.left_y = 0;
     pad.zoom_axis_y_q1000 = 0;
-    tick(&commands, &pad, &sample, 13u, 0u, STRONGHOLD_PAD_LT, 0u, &out);
+    tick(&commands, &pad, &sample, 16u, 0u, STRONGHOLD_PAD_LT, 0u, &out);
     assert((out.actions & STRONGHOLD_ACTION_ORDER_MODE_CHANGED) == 0u);
 
     /* Y returns to BUILD. RT cycles catalogue, then A confirms separately. */
-    tick(&commands, &pad, &sample, 14u, STRONGHOLD_PAD_Y, 0u,
+    tick(&commands, &pad, &sample, 17u, STRONGHOLD_PAD_Y, 0u,
          STRONGHOLD_PAD_Y, &out);
     assert(out.mode == STRONGHOLD_CONTROL_BUILD);
-    tick(&commands, &pad, &sample, 15u, STRONGHOLD_PAD_RT, 0u,
+    tick(&commands, &pad, &sample, 18u, STRONGHOLD_PAD_RT, 0u,
          STRONGHOLD_PAD_RT, &out);
     assert((out.actions & STRONGHOLD_ACTION_BUILD_ITEM_NEXT) != 0u);
-    tick(&commands, &pad, &sample, 16u, STRONGHOLD_PAD_A, 0u,
+    tick(&commands, &pad, &sample, 19u, STRONGHOLD_PAD_A, 0u,
          STRONGHOLD_PAD_A, &out);
     assert((out.actions & STRONGHOLD_ACTION_CONFIRM) != 0u);
 
     /* Clean B double-tap resets; an intervening input invalidates the pair. */
-    tick(&commands, &pad, &sample, 17u, STRONGHOLD_PAD_B, 0u,
+    tick(&commands, &pad, &sample, 20u, STRONGHOLD_PAD_B, 0u,
          STRONGHOLD_PAD_B, &out);
     assert((out.actions & STRONGHOLD_ACTION_CANCEL) != 0u);
-    tick(&commands, &pad, &sample, 18u, 0u, STRONGHOLD_PAD_B, 0u, &out);
-    tick(&commands, &pad, &sample, 20u, STRONGHOLD_PAD_B, 0u,
+    tick(&commands, &pad, &sample, 21u, 0u, STRONGHOLD_PAD_B, 0u, &out);
+    tick(&commands, &pad, &sample, 23u, STRONGHOLD_PAD_B, 0u,
          STRONGHOLD_PAD_B, &out);
     assert((out.actions & STRONGHOLD_ACTION_QUICK_CANCEL) != 0u);
     assert(out.mode == STRONGHOLD_CONTROL_IDLE);
 
-    tick(&commands, &pad, &sample, 21u, STRONGHOLD_PAD_B, 0u,
+    tick(&commands, &pad, &sample, 24u, STRONGHOLD_PAD_B, 0u,
          STRONGHOLD_PAD_B, &out);
-    tick(&commands, &pad, &sample, 22u, 0u, STRONGHOLD_PAD_B, 0u, &out);
-    tick(&commands, &pad, &sample, 23u, STRONGHOLD_PAD_X, 0u,
+    tick(&commands, &pad, &sample, 25u, 0u, STRONGHOLD_PAD_B, 0u, &out);
+    tick(&commands, &pad, &sample, 26u, STRONGHOLD_PAD_X, 0u,
          STRONGHOLD_PAD_X, &out);
-    tick(&commands, &pad, &sample, 24u, 0u, STRONGHOLD_PAD_X, 0u, &out);
-    tick(&commands, &pad, &sample, 25u, STRONGHOLD_PAD_B, 0u,
+    tick(&commands, &pad, &sample, 27u, 0u, STRONGHOLD_PAD_X, 0u, &out);
+    tick(&commands, &pad, &sample, 28u, STRONGHOLD_PAD_B, 0u,
          STRONGHOLD_PAD_B, &out);
     assert((out.actions & STRONGHOLD_ACTION_QUICK_CANCEL) == 0u);
 
     /* Menu owns navigation: Up+A navigates only; A on a fresh frame confirms. */
     stronghold_pad_commands_set_mode(&commands, STRONGHOLD_CONTROL_MENU);
-    tick(&commands, &pad, &sample, 26u,
+    tick(&commands, &pad, &sample, 29u,
          STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_A, 0u,
          STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_A, &out);
     assert((out.actions & STRONGHOLD_ACTION_MENU_NAVIGATE) != 0u);
     assert((out.actions & STRONGHOLD_ACTION_MENU_CONFIRM) == 0u);
-    tick(&commands, &pad, &sample, 27u, 0u,
+    tick(&commands, &pad, &sample, 30u, 0u,
          STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_A, 0u, &out);
-    tick(&commands, &pad, &sample, 28u, STRONGHOLD_PAD_A, 0u,
+    tick(&commands, &pad, &sample, 31u, STRONGHOLD_PAD_A, 0u,
          STRONGHOLD_PAD_A, &out);
     assert((out.actions & STRONGHOLD_ACTION_MENU_CONFIRM) != 0u);
-    tick(&commands, &pad, &sample, 29u, STRONGHOLD_PAD_BACK, 0u,
+    tick(&commands, &pad, &sample, 32u, STRONGHOLD_PAD_BACK, 0u,
          STRONGHOLD_PAD_BACK, &out);
     assert((out.actions & STRONGHOLD_ACTION_MENU_ROOT) != 0u);
-    tick(&commands, &pad, &sample, 30u, STRONGHOLD_PAD_START, 0u,
+    tick(&commands, &pad, &sample, 33u, STRONGHOLD_PAD_START, 0u,
          STRONGHOLD_PAD_START, &out);
     assert((out.actions & STRONGHOLD_ACTION_MENU_APPLY) != 0u);
 

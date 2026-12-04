@@ -261,13 +261,20 @@ void stronghold_pad_commands_update(
         commands->lt_fine_used = false;
         commands->lt_down_frame = simulation_frame;
     }
+    if (commands->lt_tracking &&
+        ((pad->pressed & ~STRONGHOLD_PAD_LT) != 0u ||
+         (pad->held & ~STRONGHOLD_PAD_LT) != 0u)) {
+        /* Another gameplay button cancels the tap interpretation. B is
+           handled earlier and has already returned from this frame. */
+        commands->lt_fine_used = true;
+    }
     if (commands->lt_tracking && (pad->held & STRONGHOLD_PAD_LT) != 0u) {
-        int32_t left_y = sample->left_y;
-        if (left_y < 0) left_y = -left_y;
-        if (left_y >= 2621) {
+        /* Use LS-Y after the shared 12% radial deadzone, not raw stick noise. */
+        const int16_t zoom_y = pad->zoom_axis_y_q1000;
+        if (zoom_y != 0) {
             commands->lt_fine_used = true;
             output->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
-            output->zoom_axis_y = pad->zoom_axis_y_q1000;
+            output->zoom_axis_y = zoom_y;
         }
     }
     if (commands->lt_tracking &&
