@@ -67,6 +67,23 @@ The complete metadata-only report, including each MAP's SHA-256, byte length, GF
 
 No original MAP files, executable, GM1 graphics or other proprietary game payloads were added to GitHub. The public source archives in `ARHIVE` remain untouched and public.
 
+## Section-1001 asset-type distribution (REV.81 follow-up)
+
+A per-slot aggregation across all 63 maps found **44 distinct referenced GM1 files** across five data types. Section 1001 is therefore a global picture-ID layer, not a terrain-only TYPE_TILE index.
+
+| Data type | Referenced files | Picture references |
+|---:|---:|---:|
+| 3 — TYPE_TILE | 15 | 4,905,375 |
+| 2 — animation | 15 | 140,790 |
+| 5 — uncompressed, seven-row header padding | 2 | 13,374 |
+| 6 — constant-size TGX | 9 | 5,374 |
+| 1 — interface/TGX | 3 | 186 |
+| **Total** | **44** | **5,065,099** |
+
+The per-file usage counts, map counts, hashes and embedded data types are preserved in [the REV.81 asset-use manifest](data/STRONGHOLD1_MAP_GFX_ASSET_USAGE_REV81.json). Reproduction is provided by `tools/research/audit_map_gfx_asset_usage.py` and `tools/research/map_gfx_asset_usage.c`.
+
+Renderer implication: resolve the global picture ID first, then dispatch by the target GM1 file's data type. Do not treat every section-1001 value as a ground diamond.
+
 ## Acceptance boundary
 
 **Closed for this corpus:** structural parsing of the 63 original MAP containers, section-1001 decoding/CRC, and resolution of all 5,065,099 ordinary nonzero GFX IDs against the recovered Stronghold 1 GM1 registry.
