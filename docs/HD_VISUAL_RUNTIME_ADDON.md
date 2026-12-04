@@ -24,9 +24,11 @@ The full lookup order is:
 5. `frontend-loading-hd.shbe`
 6. `frontend-main-alt-hd.shbe`
 7. `victory-military-small-hd.shbe`
-8. `victory-banquet-hd.shbe`
-9. `startup-screen.shbe` (base fallback)
-10. `logo1.shbe` (base fallback)
+7. `interface-buttons-extra-atlas.shbe` (preview-only GM1 entries 88/89)
+8. `victory-military-small-hd.shbe`
+9. `victory-banquet-hd.shbe`
+10. `startup-screen.shbe` (base fallback)
+11. `logo1.shbe` (base fallback)
 
 Existing **X** (MAP preview), **Y** (GM1 atlas), camera controls and no-HD fallback remain unchanged.
 
@@ -54,7 +56,7 @@ The archive's `gm/interface_buttons.gm1` is a TYPE_INTERFACE GM1 with 90 entries
 - Entry 88: `89c71c954a65d80ba9b4ec8c5ed00953ed470ddf0807976d80637f2e4c6f87f5`
 - Entry 89: `1cf19d8dff79f5daf6354746768c97aacb64066f355f8b86e0b17cf7bc80b7d2`
 
-The two images are packed side-by-side into `interface-buttons-extra-atlas.shbe` (183×91, 66,636 bytes), preserving source pixels with a one-pixel transparent gutter. This is a **preview-only atlas**. The exact UI action, placement, state mapping and draw-order use of these entries have not been proven; they do not replace original `interface_buttons.gm1` or wire a menu command.
+The GM1 source SHA-256 is `98fb83fa515868ff8db0edec5eda1eb56196dd67e914f64cda03a25e8619e8de`; the converted SHBE atlas SHA-256 is `2acbb359f0cfac4ebca4c5ac534205f22020b440bd04abcb2ae6ebb397ee7463` (CRC32 `7e299b69`). The two images are packed side-by-side into `interface-buttons-extra-atlas.shbe` (183×91, 66,636 bytes), preserving source pixels with a one-pixel transparent gutter. This is a **preview-only atlas**. The exact UI action, placement, state mapping and draw-order use of these entries have not been proven; they do not replace original `interface_buttons.gm1` or wire a menu command.
 
 The private add-on manifest records source hashes, decoded RGBA hashes, dimensions, output hashes and CRC32 values. Runtime validates the SHBE signature, version, dimensions, payload length and CRC32 before GPU upload.
 
