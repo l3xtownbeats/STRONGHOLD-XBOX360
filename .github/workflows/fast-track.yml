@@ -11,6 +11,7 @@ on:
       - "tools/tests/test_workflow_policy.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
+      - "xbox360/main.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
   workflow_dispatch:

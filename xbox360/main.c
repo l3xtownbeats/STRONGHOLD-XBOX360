@@ -42,6 +42,9 @@ static StrongholdXeniaPresent xenia_present_state;
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include "xsdk/xam.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xsdk/thread.h"
+#endif
 #include "xsdk/present.h"
 #include "xsdk/shader.h"
 #include "xsdk/splash.h"
@@ -1511,6 +1514,15 @@ int main(void)
         }
 #else
         xsdk_present_end();
+#endif
+
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        /*
+         * The headless Xenia profile has no vblank pacing. Keep it near the
+         * console display cadence instead of flooding XSDK's four-block
+         * text ring with thousands of diagnostic frames per second.
+         */
+        (void)xsdk_thread_sleep(16u);
 #endif
 
         const uint64_t frame_now_us = runtime_time_us();
