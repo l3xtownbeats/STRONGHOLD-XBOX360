@@ -351,3 +351,18 @@ The controller integration was built on `integration/v1-mission-xenia-fix`; `mai
 - GitHub Actions did not expose a workflow run for the current PR head `2e64ceda46012b58d41b38fa9a60cc17d126b377` when checked. Therefore no host-test PASS, XEX build PASS or Xenia runtime PASS is claimed for this milestone.
 - No physical Xbox 360 Freeboot/RGH/JTAG test has been performed.
 - The production MAP cell-facts adapter, verified blueprint catalog, live worker/unit command consumers and renderer focus overlay remain open. Gameplay control stays shadow-only.
+
+
+### Follow-up MAP layer evidence — historical Xenia capture
+
+The prior real-data Xenia profile artifact from commit `c3f67ce5752666c4f01b531818ba9470f430e156` contains a guest log for the original `mission0.map`. Its diagnostic decoder established these structural facts for that map:
+
+- Sections 1001/1002: 80,400 entries × 2 bytes.
+- Section 1003: 80,400 entries × 4 bytes; sampled centre value `0x00008000`.
+- Section 1004: 80,400 entries × 2 bytes.
+- Sections 1005/1006: 80,400 entries × 1 byte; sampled centre values `8` and `0`, respectively.
+- Section 1008: 80,400 entries × 2 bytes; sampled centre value `1020`.
+
+This is only a single-cell sample, not a semantic audit. It confirms the byte width currently used for 1005/1006 on the original mission MAP, but does not prove all meaning or valid ranges. The separate Sourcehold note for section 1005 mentions 16-bit height while the MAP schema/overview and the real Xenia decoder identify a 80,400-byte stream; that discrepancy is explicitly unresolved. Section 1006 likewise lacks a sufficiently verified movement/passability contract for the Stronghold HD target.
+
+Decision: do not populate water, blocked, occupancy, enemy-building or enemy-territory flags from these candidate streams yet. Do not activate BUILD commands. The next MAP pass must extract distributions and cross-check representative tiles against independently sourced original-map/editor evidence before publishing a production `StrongholdRtsCellQuery`.
