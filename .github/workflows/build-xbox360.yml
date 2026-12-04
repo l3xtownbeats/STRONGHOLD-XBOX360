@@ -142,6 +142,13 @@ jobs:
             build-xbox360/StrongholdXbox360.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --output build-xbox360/StrongholdXbox360.imports-sections.json
+          python3 tools/release/scan_console_safety.py \
+            --source-root xbox360 --readme README.md \
+            --sdk-imports "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --xex build-xbox360/StrongholdXbox360.xex \
+            --xex build-xbox360/default.xex \
+            | tee build-xbox360/r101-xex.log
 
       - name: Assemble Aurora folder package
         shell: bash
