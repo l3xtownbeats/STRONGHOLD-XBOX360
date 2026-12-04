@@ -140,6 +140,9 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
     const StrongholdRtsInputState *input,
     StrongholdRtsOrderMode order_mode);
 
+bool stronghold_rts_unit_order_queue_peek(
+    const StrongholdRtsUnitOrderQueue *queue,
+    StrongholdRtsUnitOrder *order);
 bool stronghold_rts_unit_order_queue_pop(
     StrongholdRtsUnitOrderQueue *queue,
     StrongholdRtsUnitOrder *order);
