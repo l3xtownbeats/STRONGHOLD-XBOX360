@@ -56,7 +56,8 @@ bool stronghold_rts_unit_order_queue_init(
     StrongholdRtsUnitOrder *storage,
     uint32_t capacity)
 {
-    if (queue == NULL || storage == NULL || capacity == 0u)
+    if (queue == NULL || storage == NULL || capacity == 0u ||
+        capacity > STRONGHOLD_RTS_UNIT_ORDER_MAX_CAPACITY)
         return false;
     memset(storage, 0, (size_t)capacity * sizeof(*storage));
     *queue = (StrongholdRtsUnitOrderQueue){
@@ -153,7 +154,8 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_place_blueprint(
     }
     const StrongholdRtsBlueprint *blueprint =
         find_blueprint(simulation, simulation->selected_blueprint_id);
-    if (!blueprint_valid(blueprint)) {
+    if (!blueprint_valid(blueprint) || input == NULL ||
+        blueprint->category != input->category) {
         StrongholdRtsSimulationResult result = result_init();
         result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
         return result;
@@ -166,8 +168,10 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_place_template(
     const StrongholdRtsInputState *input,
     StrongholdRtsAutoTemplate template_id)
 {
-    if (simulation == NULL) {
+    if (simulation == NULL || simulation->blueprints == NULL ||
+        simulation->blueprint_count == 0u) {
         StrongholdRtsSimulationResult result = result_init();
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
         return result;
     }
     if (template_id == STRONGHOLD_RTS_TEMPLATE_NONE) {
@@ -241,6 +245,7 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
 
     StrongholdRtsUnitOrderQueue *queue = simulation->unit_orders;
     if (queue->slots == NULL || queue->capacity == 0u ||
+        queue->capacity > STRONGHOLD_RTS_UNIT_ORDER_MAX_CAPACITY ||
         queue->head >= queue->capacity || queue->count > queue->capacity) {
         result.status = STRONGHOLD_RTS_SIM_INVALID_ARGUMENT;
         return result;
@@ -256,8 +261,9 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
     }
 
     for (size_t i = 0u; i < selection.count; ++i) {
-        const uint32_t tail =
-            (queue->head + queue->count) % queue->capacity;
+        uint32_t tail = queue->head + queue->count;
+        if (tail >= queue->capacity)
+            tail -= queue->capacity;
         queue->slots[tail] = (StrongholdRtsUnitOrder){
             .unit_id = selection.ids[i],
             .target_tile = point.serialized_tile,
@@ -283,7 +289,8 @@ bool stronghold_rts_unit_order_queue_pop(
         return false;
     *order = queue->slots[queue->head];
     queue->slots[queue->head] = (StrongholdRtsUnitOrder){0};
-    queue->head = (queue->head + 1u) % queue->capacity;
+    queue->head = queue->head == queue->capacity - 1u
+        ? 0u : queue->head + 1u;
     --queue->count;
     return true;
 }
