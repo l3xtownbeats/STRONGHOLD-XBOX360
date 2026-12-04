@@ -79,7 +79,7 @@ def patch_source(source: str) -> str:
     )
     source = sub_once(
         source,
-        r"^// Opens the network log where net_log\.txt names the PC;.*?(?=^NTSTATUS xsdk_log_open\(\))",
+        r"^// Opens the network log where net_log\.txt names the PC;.*?(?=^NTSTATUS xsdk_log_open\((?:void)?\))",
         "",
         "UDP logger implementation",
     )

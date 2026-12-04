@@ -102,6 +102,12 @@ void xsdk_log_close(void)
 
 
 patched = module.patch_source(FIXTURE)
+# Accept both the pinned XSDK prototype and a no-argument C prototype.
+legacy_void_patched = module.patch_source(FIXTURE.replace(
+    "NTSTATUS xsdk_log_open(void)", "NTSTATUS xsdk_log_open()"
+))
+assert "net_log.txt" not in legacy_void_patched
+assert "NtWriteFile(" in legacy_void_patched
 forbidden = re.compile(
     r"\b(?:fopen|freopen|fclose|fscanf|fread|fwrite|socket|sendto|inet_pton|DbgPrint)\s*\("
 )
