@@ -54,10 +54,10 @@ static uint8_t *make_tex_fixture(void)
     /* Main menu section 5: Выход. */
     const uint8_t menu_text[] = {
         0x12u, 0x04u, /* В */
-        0xFBu, 0x04u, /* ы */
-        0xF5u, 0x04u, /* х */
-        0xBEu, 0x04u, /* о */
-        0xE4u, 0x04u  /* д */
+        0x4Bu, 0x04u, /* ы */
+        0x45u, 0x04u, /* х */
+        0x3Eu, 0x04u, /* о */
+        0x34u, 0x04u  /* д */
     };
     memcpy(bytes + 1000u + 5u * TEX_FIXTURE_SECTION_BYTES,
            menu_text, sizeof(menu_text));
