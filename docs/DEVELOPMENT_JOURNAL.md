@@ -320,3 +320,34 @@ The controller integration was built on `integration/v1-mission-xenia-fix`; `mai
 - No Actions run for the current head was visible at the time of this entry. Therefore **no current-head CI PASS or XEX build PASS is claimed**. The C tests are committed but await current-head execution.
 - No physical Xbox 360 Freeboot/RGH/JTAG controller, gameplay or stability test has been run for this integration.
 - Current PR #27 remains draft and targets `main`; all changes remain on the active integration branch.
+
+
+## 2026-12-05 — Runtime MAP section 1050 and mission-sized RTS bounds
+
+### Source verification
+
+- The source-locked MAP parser already validates the directory and section records. The public Sourcehold MAP section overview identifies section `1050` as a four-byte integer containing the map size: `160`, `200`, `300` or `400`.
+- Tile layers remain stored against the 80,400-cell global domain. The Sourcehold coordinate translator maps serialized points into the 400×400 game-tile square and the active diamond. The runtime map-size check now additionally limits the selected mission to its centered `N×N` square in that global domain; empty positions in the diamond remain invalid.
+- The Sourcehold wiki notes that a number of section interpretations primarily reflect Crusader maps. Accordingly, section 1050 is used only for its documented size field; terrain, passability, occupancy and ownership semantics are not inferred from undocumented candidate sections.
+
+### Code changes
+
+- Added `stronghold_map_directory_get_map_size()`. It decodes section 1050 through the established raw/PKWARE section path, requires exactly four decoded bytes and accepts only the four source-documented map sizes.
+- Added `stronghold_map_tile_index_from_xy_for_size()` to validate both the centered active square and the original 80,400-cell diamond.
+- Added map-size-aware RTS variants for focus conversion, focus projection and full build-footprint validation. Existing no-size functions remain compatibility wrappers for a 400×400 map.
+- Added mandatory `StrongholdRtsSimulation.map_size`. BUILD placement and COMMAND group targets now fail closed if the focus is outside the active mission extent or the runtime size is unavailable.
+- Added main-XEX telemetry for the decoded map side and centered origin. This is diagnostic evidence only; the XEX still processes RTS input in shadow mode.
+
+### Regression coverage
+
+- `test_map_directory.c`: section 1050 decoding for 160/200/300/400 and rejection of an unsupported 250 value.
+- `test_map_tiles.c`: all prior 80,400 coordinate round trips plus the active-square bounds for each supported size.
+- `test_rts_world.c`: mission-sized focus conversion and rejection of a footprint that crosses the 200×200 boundary.
+- `test_rts_simulation.c`: 200×200 placement accepted at the centre, off-square placement rejected before the build queue changes, and missing map size rejected.
+
+### Acceptance status
+
+- The integration branch now contains the size-aware code and regression fixtures. CMake already compiles the changed modules and Fast Track already includes these test translation units.
+- GitHub Actions did not expose a workflow run for the current PR head `2e64ceda46012b58d41b38fa9a60cc17d126b377` when checked. Therefore no host-test PASS, XEX build PASS or Xenia runtime PASS is claimed for this milestone.
+- No physical Xbox 360 Freeboot/RGH/JTAG test has been performed.
+- The production MAP cell-facts adapter, verified blueprint catalog, live worker/unit command consumers and renderer focus overlay remain open. Gameplay control stays shadow-only.
