@@ -23,6 +23,8 @@ ARCHIVE_SETS = {
 }
 RESOURCE_EXTENSIONS = {
     ".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw",
+    ".bmp", ".pcx", ".jpg", ".jpeg", ".png", ".tga", ".dds",
+    ".gif", ".tif", ".tiff", ".mp4", ".avi", ".mpg", ".mpeg", ".mov",
     ".mlb", ".tex", ".sh", ".exe", ".dll", ".dat",
 }
 SECTION_IDS = ("1001", "1005", "1036", "1037", "1045")
