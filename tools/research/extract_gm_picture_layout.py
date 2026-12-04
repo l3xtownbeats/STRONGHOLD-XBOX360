@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Recover a 1000-byte-stride GM1 filename table from a Stronghold executable.
+"""Recover the Stronghold 1 GM1 filename registry from its executable.
 
-The executable is read-only. This tool deliberately derives the file order from
-repeated filename slots and never imports a Crusader-specific virtual address.
+This scanner derives the registry from original executable bytes and a local
+GM1 directory. It does not import Crusader executable addresses or the
+Crusader-specific 1000-byte registry layout.
 """
 from __future__ import annotations
 import argparse
@@ -12,7 +13,7 @@ import re
 import struct
 from pathlib import Path
 
-STRIDE = 1000
+STRIDE = 80
 NAME_BYTES = 64
 MAX_SLOTS = 256
 NULL_NAMES = {"", "null", "tile_null"}
@@ -28,7 +29,10 @@ def gm1_counts(gm_dir: Path) -> dict[str, tuple[int, str]]:
         count = struct.unpack_from("<I", raw, 12)[0]
         if count > 100_000:
             raise ValueError(f"implausible GM1 entry count: {path.name}")
-        found[path.stem.lower()] = (count, hashlib.sha256(raw).hexdigest())
+        key = path.stem.lower()
+        if key in found:
+            raise ValueError(f"duplicate case-insensitive GM1 name: {path.name}")
+        found[key] = (count, hashlib.sha256(raw).hexdigest())
     if not found:
         raise ValueError(f"no .gm1 files found in {gm_dir}")
     return found
@@ -51,28 +55,35 @@ def read_slot_name(exe: bytes, offset: int) -> str | None:
 
 
 def find_table_residue(exe: bytes, known_names: set[str]) -> tuple[int, dict[int, str]]:
+    """Find the strongest 80-byte-aligned run of known GM1 filenames."""
     candidates: dict[int, dict[int, str]] = {}
+    exe_lower = exe.lower()
     for name in known_names:
-        needle = name.encode("ascii") + b"\0"
+        needle = name.lower().encode("ascii") + b"\0"
         start = 0
         while True:
-            at = exe.find(needle, start)
+            at = exe_lower.find(needle, start)
             if at < 0:
                 break
-            if at + NAME_BYTES <= len(exe) and read_slot_name(exe, at) == name:
+            found_name = read_slot_name(exe, at)
+            if found_name is not None and found_name.lower() == name.lower():
                 residue = at % STRIDE
                 slot = at // STRIDE
-                candidates.setdefault(residue, {})[slot] = name
+                candidates.setdefault(residue, {})[slot] = found_name
             start = at + 1
-    ranked = sorted(candidates.items(), key=lambda item: (len(item[1]), len(set(item[1].values()))), reverse=True)
-    if not ranked or len(ranked[0][1]) < 4:
-        raise ValueError("could not find a repeated 1000-byte GM filename table (need at least 4 known names)")
+    ranked = sorted(
+        candidates.items(),
+        key=lambda item: (len(set(v.lower() for v in item[1].values())), len(item[1])),
+        reverse=True,
+    )
+    if not ranked or len(set(v.lower() for v in ranked[0][1].values())) < 4:
+        raise ValueError("could not find an 80-byte GM filename registry (need at least 4 known names)")
     best_residue, best_slots = ranked[0]
-    best_score = (len(best_slots), len(set(best_slots.values())))
+    best_score = (len(set(v.lower() for v in best_slots.values())), len(best_slots))
     if len(ranked) > 1:
-        second_score = (len(ranked[1][1]), len(set(ranked[1][1].values())))
+        second_score = (len(set(v.lower() for v in ranked[1][1].values())), len(ranked[1][1]))
         if second_score == best_score:
-            raise ValueError("ambiguous GM filename table: multiple 1000-byte residues have the same evidence")
+            raise ValueError("ambiguous 80-byte GM filename registry: multiple alignments have equal evidence")
     return best_residue, best_slots
 
 
@@ -83,21 +94,13 @@ def extract_layout(exe_path: Path, gm_dir: Path) -> dict[str, object]:
     min_slot = min(hits)
     max_slot = max(hits)
 
-    # Walk backward over valid records (including null placeholders) to recover
-    # names that precede the first locally available GM1 file.
+    # Extend backward only through a known GM1 name or an explicit null slot.
     start_slot = min_slot
-    empty_run = 0
     for _ in range(MAX_SLOTS):
         previous = start_slot - 1
         name = read_slot_name(exe, residue + previous * STRIDE)
-        if name is None:
+        if name is None or (name.lower() not in known and name.lower() not in NULL_NAMES):
             break
-        if name.lower() in NULL_NAMES:
-            empty_run += 1
-            if empty_run > 2:
-                break
-        else:
-            empty_run = 0
         start_slot = previous
 
     slots: list[dict[str, object]] = []
@@ -109,7 +112,7 @@ def extract_layout(exe_path: Path, gm_dir: Path) -> dict[str, object]:
         if name is None:
             if absolute_slot > max_slot:
                 break
-            continue
+            raise ValueError(f"invalid registry record inside recovered table at file offset 0x{offset:x}")
         is_null = name.lower() in NULL_NAMES
         info = known.get(name.lower())
         if info is None:
@@ -122,6 +125,7 @@ def extract_layout(exe_path: Path, gm_dir: Path) -> dict[str, object]:
         slots.append({
             "slot_index": relative_slot,
             "executable_slot": absolute_slot,
+            "file_offset": offset,
             "name": name,
             "gm1_present": present,
             "entry_count": count,
@@ -131,9 +135,20 @@ def extract_layout(exe_path: Path, gm_dir: Path) -> dict[str, object]:
             "placeholder": is_null,
         })
         total += count
+        if name.lower() == "null" and absolute_slot > max_slot:
+            break
+    else:
+        raise ValueError(f"GM1 registry exceeded {MAX_SLOTS} records")
 
     missing = [str(slot["name"]) for slot in slots if not slot["gm1_present"] and not slot["placeholder"]]
-    matched_names = sorted(set(hits.values()))
+    registered = {
+        str(slot["name"]).lower()
+        for slot in slots
+        if not slot["placeholder"] and slot["gm1_present"]
+    }
+    unregistered = sorted(name for name in known if name not in registered)
+    matched_names = sorted(set(v.lower() for v in hits.values()))
+    placeholder_count = sum(bool(slot["placeholder"]) for slot in slots)
     return {
         "status": "PASS" if slots and not missing else "INCOMPLETE",
         "executable": exe_path.name,
@@ -148,6 +163,9 @@ def extract_layout(exe_path: Path, gm_dir: Path) -> dict[str, object]:
         "matched_known_names": len(matched_names),
         "matched_name_list": matched_names,
         "slot_count_recovered": len(slots),
+        "registered_gm1_file_count": len(registered),
+        "placeholder_slot_count": placeholder_count,
+        "unregistered_gm1_files": unregistered,
         "total_registered_pictures": total,
         "missing_non_placeholder_gm1": missing,
         "complete": not missing,
@@ -165,7 +183,9 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({key: report[key] for key in (
-        "status", "executable_sha256", "matched_known_names", "slot_count_recovered",
+        "status", "executable_sha256", "table_stride", "table_residue",
+        "table_start_file_offset", "matched_known_names", "slot_count_recovered",
+        "registered_gm1_file_count", "placeholder_slot_count", "unregistered_gm1_files",
         "total_registered_pictures", "missing_non_placeholder_gm1", "complete"
     )}, indent=2))
     return 0 if report["status"] == "PASS" else 2
