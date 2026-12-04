@@ -28,6 +28,25 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 5. In Aurora, add the folder as a manual scan path or use the file manager to launch `default.xex`. In XeXMenu, browse to the same folder and launch `default.xex`. For DashLaunch Default, select `Hdd1:\\Games\\Stronghold360\\default.xex`.
 6. The release includes both XEX names; CI requires `cmp StrongholdXbox360.xex default.xex = 0`.
 
+
+### Optional 720p front-end background from a legally owned video
+
+The XEX checks for `data\\bake\\frontend-background-720p.shbe` before the original TGX-derived front-end art. This file is a single still frame baked from a user-owned HD MP4/BINK source; it is **not** video playback. Generate it locally, outside the public repository/release, with:
+
+```sh
+python3 tools/bake/video_frame_to_shbe.py \\
+  --source-root "$PRIVATE_ASSET_ROOT" \\
+  --manifest "$PRIVATE_ASSET_ROOT/SHA256SUMS.txt" \\
+  --manifest-sha256 "$EXPECTED_MANIFEST_SHA256" \\
+  --source-video "path/inside/private/source/front_end_background.mp4" \\
+  --timestamp 4.0 \\
+  --output deployment/data/bake/frontend-background-720p.shbe
+```
+
+The source video must be listed in the verified private `SHA256SUMS.txt` and be at least 1280x720. The tool does not upscale lower-resolution footage; it scales down with Lanczos when the source is larger, preserves aspect ratio with padding, writes an SHBE CRC and records the source/decoder hashes in a sidecar provenance JSON. The original video is unchanged. Keep the generated SHBE and provenance with the local deployment only; do not commit or release the original video or extracted proprietary assets.
+
+Full moving BINK/MP4 playback is not implemented in the current XEX. The imported frame is a static menu background until a separately tested video playback subsystem is implemented.
+
 ### 2.2 GOD package — awaiting source-locked reference (M-GOD)
 
 No GOD package is included in this release. M-GOD is awaiting a real, lawfully sourced GOD reference container. Its repository path, source commit/provenance and SHA-256 are currently null in `SOURCE_LOCK.json`; therefore the container-directory choice (including `00040000` versus `00070000`), STFS metadata and file table are deliberately not inferred.
