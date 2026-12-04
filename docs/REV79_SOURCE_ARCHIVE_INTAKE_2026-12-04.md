@@ -66,7 +66,9 @@ The project currently contains a native XEX2 diagnostic/runtime scaffold: Xenos 
 
 The following are not yet certified as an integrated playable Stronghold game: economy/production, workers and job dispatch, building placement/construction progress, unit orders, combat/siege, enemy AI, mission objectives/waves, campaign/menu progression, complete save/load, final native audio/FMVs and physical-console operation. An original MAP preview is not a playable mission.
 
-PR #27 remains open and draft. Integration Fast Track run `47390530042` reported Smoke, host tests, static analysis, R101 and pinned-XSDK XEX2 build PASS. G3 and real-data GATE-B were skipped because the private source was not mounted. The Xenia original-data extraction stage was still in progress at the audit snapshot, so no final Xenia result is claimed for that run.
+PR #27 remains open and draft. Integration Fast Track run `47390530042` completed **SUCCESS**. Smoke, host tests, static analysis, R101, pinned-XSDK build, XEX2 build, PREP-RELEASE, RELEASE-LOCK and Xenia Canary all completed successfully. G3 and real-data GATE-B were skipped because the private source was not mounted.
+
+The completed Xenia profile used original Stronghold `mission0.map`: `XENIA_PROFILE_PASS`, 36 one-second windows, minimum window FPS 59.970, maximum frame 17,416 µs, zero frames above 50 ms, three memory samples, heap peak 1,048,576 bytes, reported physical-memory growth 0 bytes and Xenos texture peak 262,144 bytes. XEX SHA-256: `7a69d4557a97088089a2e169e3a81c941f0942ecbbcee6bc144ad817b1879125`. This is an **emulator diagnostic**, not a physical Xbox 360 result. The maximum frame (17.416 ms) exceeds the 16.67 ms target budget.
 
 The integration branch had an earlier host-test path error (`../game/mlb_reader.c`). Commit `bc587b3f0b45b3357c989c1179c19e73e7bea7fe` changed it to repository-relative `game/mlb_reader.c`; the subsequent run's host tests and XEX2 build passed.
 
