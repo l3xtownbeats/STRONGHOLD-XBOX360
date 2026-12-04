@@ -1,4 +1,5 @@
 #include "rts_native_bridge.h"
+#include "map_tiles.h"
 
 #include <assert.h>
 #include <stdio.h>
