@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: stronghold-fast-track-v2-${{ github.ref }}
+  group: stronghold-fast-track-v3-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -183,10 +183,14 @@ jobs:
           /tmp/test_xenia_headless_present_fast
           echo "PASS: fast runtime, memory, aspect-fit, MAP render, terrain and Xenia offscreen regressions"
 
-      - name: Verify or install HD video frame tools
+      - name: Optional HD video frame tools for offline asset baking
         shell: bash
+        timeout-minutes: 2
+        continue-on-error: true
         run: |
           set -euo pipefail
+          # Media bake tools are not needed by host tests or the native XEX compile.
+          # Their optional installation must never hold the primary build lane open.
           missing=()
           if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
             missing+=(ffmpeg)
