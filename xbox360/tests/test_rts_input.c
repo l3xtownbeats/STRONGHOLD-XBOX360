@@ -8,7 +8,7 @@ static StrongholdRtsInputOutput tick(StrongholdRtsInputState *s,
                                      StrongholdRtsPadSample p)
 {
     StrongholdRtsInputOutput o;
-    stronghold_rts_input_update(s, &p, 16u, 1000 * 65536,
+    stronghold_rts_input_update(s, &p, 16667u, 1000 * 65536,
                                 512 * 65536, &o);
     return o;
 }
