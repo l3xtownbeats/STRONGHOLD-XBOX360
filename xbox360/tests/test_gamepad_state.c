@@ -12,9 +12,10 @@ int main(void)
     assert(state.cursor_x_fp == 0 && state.cursor_y_fp == 0);
     sample = (StrongholdGamepadSample){0};
     sample.right_x = -32768; sample.right_y = -32768;
+    state.cursor_y_fp = 360 * 65536;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         65536, 65536, 10 * 65536, 10 * 65536);
-    assert(state.cursor_x_fp == 0 && state.cursor_y_fp > 0);
+    assert(state.cursor_x_fp == 0 && state.cursor_y_fp < 360 * 65536);
     sample = (StrongholdGamepadSample){0};
     sample.left_x = 2000; sample.left_y = 2000;
     const int32_t camera_x = state.camera_x_fp, camera_y = state.camera_y_fp;
