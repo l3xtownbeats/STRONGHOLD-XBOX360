@@ -84,6 +84,13 @@ bool stronghold_localization_get_mlb_utf8(
     size_t output_capacity,
     size_t *written_bytes);
 
+/* Returns the first non-empty Russian MLB record that fits the output buffer. */
+bool stronghold_localization_get_first_russian_mlb_utf8(
+    const StrongholdLocalization *localization,
+    char *output,
+    size_t output_capacity,
+    uint32_t *record_index);
+
 /* Counts source-table coverage without making an unsupported translation claim. */
 bool stronghold_localization_audit(
     const StrongholdLocalization *localization,
