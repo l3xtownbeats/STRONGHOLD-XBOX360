@@ -54,6 +54,16 @@ int main(void)
     step(&c, &p, &s, 141u, 5u, &out); assert(c.selected_group == old_group);
     p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_RIGHT; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 142u, 5u, &out); assert(!(out.actions & STRONGHOLD_ACTION_SQUAD_TYPE));
+    const uint8_t group_before = c.selected_group;
+    p.pressed = STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB;
+    p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 140u, 5u, &out);
+    assert(c.selected_group == group_before);
+    p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_RIGHT | STRONGHOLD_PAD_A;
+    p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 142u, 5u, &out);
+    assert(!(out.actions & STRONGHOLD_ACTION_SQUAD_TYPE));
+    assert(!(out.actions & STRONGHOLD_ACTION_CONFIRM));
     p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 15u, 0u, &out);
     assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && (out.actions & STRONGHOLD_ACTION_OPEN_PAUSE));
@@ -70,6 +80,11 @@ int main(void)
     p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_A;
     p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 28u, 0u, &out);
+    assert(!(out.actions & STRONGHOLD_ACTION_CATEGORY) && !(out.actions & STRONGHOLD_ACTION_CONFIRM));
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD); p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_A;
+    p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 29u, 0u, &out);
     assert(!(out.actions & STRONGHOLD_ACTION_CATEGORY) && !(out.actions & STRONGHOLD_ACTION_CONFIRM));
     stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD); p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_B | STRONGHOLD_PAD_X; p.held = p.pressed; p.buffered_pressed = p.pressed;
