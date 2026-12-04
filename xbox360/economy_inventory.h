@@ -86,6 +86,29 @@ StrongholdEconomyStatus stronghold_inventory_commit_reservation(
     uint8_t resource_id,
     uint32_t amount);
 
+
+/* Batch resource amounts used by atomic build/order reservation operations. */
+typedef struct {
+    uint8_t resource_id;
+    uint32_t amount;
+} StrongholdResourceAmount;
+
+/* All resource slots are validated before any reservation is modified. */
+StrongholdEconomyStatus stronghold_inventory_reserve_many(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count);
+
+StrongholdEconomyStatus stronghold_inventory_release_many(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count);
+
+StrongholdEconomyStatus stronghold_inventory_commit_many(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count);
+
 /* Atomically validates all deltas before changing any resource slot. */
 StrongholdEconomyStatus stronghold_inventory_apply(
     StrongholdInventory *inventory,
