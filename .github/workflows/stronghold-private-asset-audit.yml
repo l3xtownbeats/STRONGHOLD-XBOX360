@@ -156,8 +156,8 @@ jobs:
               "maps": len(relations),
               "compared_tiles_total": sum(item["compared_tiles"] for item in relations),
               "equal_total": sum(item["equal"] for item in relations),
-              "render_gt_logical_total": sum(item["render_gt_logical"] for item in relations),
-              "render_lt_logical_total": sum(item["render_lt_logical"] for item in relations),
+              "section_1005_gt_1045_total": sum(item["section_1005_gt_1045"] for item in relations),
+              "section_1005_lt_1045_total": sum(item["section_1005_lt_1045"] for item in relations),
               "delta_min": min((item["delta_min"] for item in relations), default=None),
               "delta_max": max((item["delta_max"] for item in relations), default=None),
               "delta_sum_total": sum(item["delta_sum"] for item in relations),
@@ -171,7 +171,7 @@ jobs:
               "mission_maps": sum(1 for row in rows
                                   if Path(row["file"]).name.lower().startswith("mission")),
               "sections": section_summary,
-              "height_1005_vs_1045": height_relation_summary
+              "section_1005_vs_1045": height_relation_summary
           }
           with open("audit/map-corpus-summary.json", "w", encoding="utf-8") as stream:
               json.dump(summary, stream, indent=2, ensure_ascii=False)

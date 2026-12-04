@@ -134,14 +134,14 @@ static bool print_height_relation(
     size_t directory_offset,
     const StrongholdMapDirectory *directory)
 {
-    uint8_t *render_height = NULL;
-    uint8_t *logical_height = NULL;
+    uint8_t *section_1005 = NULL;
+    uint8_t *section_1045 = NULL;
     if (!decode_section_copy(file_data, file_size, directory_offset,
-                             directory, 1005u, &render_height) ||
+                             directory, 1005u, &section_1005) ||
         !decode_section_copy(file_data, file_size, directory_offset,
-                             directory, 1045u, &logical_height)) {
-        free(render_height);
-        free(logical_height);
+                             directory, 1045u, &section_1045)) {
+        free(section_1005);
+        free(section_1045);
         fputs("{\"present\":false}", stdout);
         return false;
     }
@@ -156,8 +156,8 @@ static bool print_height_relation(
     uint64_t abs_delta_sum = 0u;
 
     for (size_t i = 0u; i < 80400u; ++i) {
-        const int32_t delta = (int32_t)render_height[i] -
-                              (int32_t)logical_height[i];
+        const int32_t delta = (int32_t)section_1005[i] -
+                              (int32_t)section_1045[i];
         if (delta == 0) {
             ++equal_count;
         } else if (delta > 0) {
@@ -176,16 +176,16 @@ static bool print_height_relation(
     }
 
     printf("{\"present\":true,\"compared_tiles\":80400,"
-           "\"equal\":%" PRIu32 ",\"render_gt_logical\":%" PRIu32
-           ",\"render_lt_logical\":%" PRIu32
+           "\"equal\":%" PRIu32 ",\"section_1005_gt_1045\":%" PRIu32
+           ",\"section_1005_lt_1045\":%" PRIu32
            ",\"delta_min\":%" PRId32 ",\"delta_max\":%" PRId32
            ",\"delta_sum\":%" PRId64 ",\"abs_delta_sum\":%" PRIu64
            ",\"abs_delta_gt_one\":%" PRIu32 "}",
            equal_count, greater_count, lower_count, minimum_delta,
            maximum_delta, sum_delta, abs_delta_sum, abs_delta_gt_one);
 
-    free(render_height);
-    free(logical_height);
+    free(section_1005);
+    free(section_1045);
     return true;
 }
 
