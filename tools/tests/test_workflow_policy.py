@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Machine-check project workflow invariants that must not drift from REV.78."""
 from pathlib import Path
+import json
 
 workflow_path = Path(".github/workflows/fast-track.yml")
 workflow = workflow_path.read_text(encoding="utf-8")
@@ -29,7 +30,6 @@ assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia present
 assert 'find "$HOME" -type f -name StrongholdXeniaProfile.log' in workflow, "Xenia cache: profile guest-log fallback is not collected"
 assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
 
-print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
 
 assert "game/mlb_reader.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "game/tex_reader.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
@@ -40,3 +40,10 @@ assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in Path("xbox360/asset_probe.c").read_text
 assert "russian_ui_text_found" in Path("xbox360/asset_probe.h").read_text(encoding="utf-8")
 assert "russian_mission_text_found" in Path("xbox360/asset_probe.h").read_text(encoding="utf-8")
 assert "test_mlb_reader_fast" in workflow and "test_tex_reader_fast" in workflow
+
+assert "game" in json.loads(Path("paths.yaml").read_text(encoding="utf-8"))["checkouts"][2]["paths"]
+runtime_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "RU UI: %s" in runtime_source and "assets->tex_preview" in runtime_source
+assert "assets->mlb_preview" in runtime_source
+assert Path("docs/NATIVE_RUSSIAN_TEXT_RUNTIME.md").is_file()
+print("PASS: Fast Track gates and native Russian TEX/MLB runtime path are wired")
