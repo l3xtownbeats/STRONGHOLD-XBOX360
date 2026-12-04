@@ -9,6 +9,15 @@ on:
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/blast.c"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/original-map-corpus-audit.yml"
+      - "tools/research/map_corpus_probe.c"
+      - "tools/research/run_map_corpus_probe.py"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/third_party/zlib_blast/blast.c"
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,11 +35,11 @@ jobs:
         with:
           path: project
 
-      - name: Checkout current REV.86 probe from PR #20
+      - name: Checkout current MAP probe and diagnostics from integration branch
         uses: actions/checkout@v4
         with:
           repository: l3xtownbeats/STRONGHOLD-XBOX360
-          ref: refs/pull/20/head
+          ref: integration/map-probe-diagnostics
           token: ${{ secrets.GITHUB_TOKEN }}
           path: probe-src
           sparse-checkout: |
