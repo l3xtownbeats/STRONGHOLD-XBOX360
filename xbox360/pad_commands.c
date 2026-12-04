@@ -70,8 +70,12 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
             c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) {
             out->actions = STRONGHOLD_ACTION_MENU_BACK;
-            if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) out->actions |= STRONGHOLD_ACTION_RESUME;
-            if (c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) c->context = c->return_context;
+            if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) {
+                out->actions |= STRONGHOLD_ACTION_RESUME;
+                c->context = c->return_context;
+            }
+            if (c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS)
+                c->context = c->return_context;
         } else {
             const bool clean = non_b_events == 0u &&
                 (pad->held & ~STRONGHOLD_PAD_B) == 0u && !moving && !trigger;
