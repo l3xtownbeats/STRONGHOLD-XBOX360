@@ -101,3 +101,31 @@ Cyrillic is present in 204 of the original 249 sections and zero HD sections. Th
 An earlier scratch count said 3,178 records, 2,826 Cyrillic and 252 empty. The final byte-aligned two-byte scan, matching the Sourcehold parser's UTF-16LE step, corrected this to **2,825 Cyrillic, 251 empty and 2,927 non-empty records**. Use the table above as authoritative.
 
 The HD edition `sh.tex` is English-only according to the same byte-aligned test; preserve the original 2001 `sh.tex` in Russian configurations rather than replacing it with the HD copy.
+
+
+## 2026-12-04 — GATE-A PASS and first end-to-end Russian sh.tex display path
+
+Fast Track run [47391766604](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47391766604), commit `37f856f926d5793752a36569e17704a92d72ea7f`:
+
+- SMOKE FIRST — PASS.
+- GATE-A BUILD — PASS, including the fast portable mission tests, MLB reader test, sh.tex reader test, host asset-probe test and XSDK PowerPC/XEX2 build.
+- The GATE-A XEX2 artifact was generated and uploaded.
+- G3 private GM1 comparison and GATE-B private MAP/GM1 spot check remain SKIPPED because the private asset repository/commit is not configured in CI.
+- Xenia Canary was still in progress when this journal entry was written; no new runtime profile result is claimed here.
+
+The strict compiler found one portability issue in the TEX reader's allocation-size guard: GCC warned that a comparison against 64-bit `SIZE_MAX` is always false for a 32-bit record count on the host. It was replaced by a multiplication-and-division overflow check which also catches 32-bit `size_t` overflow without a host-only warning.
+
+### Visible Russian text path
+
+The runtime asset probe now chooses a short Cyrillic record from the original `sh.tex`, converts it from UTF-16LE to UTF-8 and stores a bounded preview. The standard XEX overlay displays:
+- total indexed `sh.tex` records,
+- count of records containing Cyrillic,
+- the actual Russian sample from the game's original resource.
+
+This is an end-to-end resource-to-text-renderer smoke path, not yet the playable game menu/HUD. The named 230 section IDs are available for subsequent menu/building/unit/help binding. The overlay change and an additional runtime-contract assertion are in the next Fast Track cycle; physical console and Xenia validation of that updated overlay are pending.
+
+## Next immediate work
+
+1. Get a green Fast Track for the updated overlay and confirm the Xenia log reports `ASSET_TEX_SUMMARY sections=249 strings=3178 cyrillic=2825 empty=251 status=OK` on original Russian assets.
+2. Move from sample-only display to section/index-driven localization calls used by frontend, HUD, buildings, units, help and campaign briefings. Audit all hard-coded strings and font/layout limits.
+3. Keep the verified original 2001 `sh.tex` and Russian `stronghold.mlb` as the authoritative Russian data; never use the English HD text containers for Russian configuration.
