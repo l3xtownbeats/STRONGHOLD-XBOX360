@@ -327,16 +327,16 @@ The controller integration was built on `integration/v1-mission-xenia-fix`; `mai
 ### Source verification
 
 - The source-locked MAP parser already validates the directory and section records. The public Sourcehold MAP section overview identifies section `1050` as a four-byte integer containing the map size: `160`, `200`, `300` or `400`.
-- Tile layers remain stored against the 80,400-cell global domain. The Sourcehold coordinate translator maps serialized points into the 400×400 game-tile square and the active diamond. The runtime map-size check now additionally limits the selected mission to its centered `N×N` square in that global domain; empty positions in the diamond remain invalid.
+- Tile layers remain stored against the 80,400-cell global domain. The Sourcehold coordinate translator maps serialized points into the 400×400 game-tile square and the active diamond. The runtime code currently models smaller missions as a centered `N×N` square inside that domain. This centered origin is an engineering inference from the global coordinate transform, not a field stored in section 1050, and remains provisional pending real-map edge samples.
 - The Sourcehold wiki notes that a number of section interpretations primarily reflect Crusader maps. Accordingly, section 1050 is used only for its documented size field; terrain, passability, occupancy and ownership semantics are not inferred from undocumented candidate sections.
 
 ### Code changes
 
 - Added `stronghold_map_directory_get_map_size()`. It decodes section 1050 through the established raw/PKWARE section path, requires exactly four decoded bytes and accepts only the four source-documented map sizes.
-- Added `stronghold_map_tile_index_from_xy_for_size()` to validate both the centered active square and the original 80,400-cell diamond.
+- Added `stronghold_map_tile_index_from_xy_for_size()` to validate the candidate centered active square and the original 80,400-cell diamond. Keep this path shadow-only until the origin model is checked against real mission edge tiles.
 - Added map-size-aware RTS variants for focus conversion, focus projection and full build-footprint validation. Existing no-size functions remain compatibility wrappers for a 400×400 map.
 - Added mandatory `StrongholdRtsSimulation.map_size`. BUILD placement and COMMAND group targets now fail closed if the focus is outside the active mission extent or the runtime size is unavailable.
-- Added main-XEX telemetry for the decoded map side and centered origin. This is diagnostic evidence only; the XEX still processes RTS input in shadow mode.
+- Added main-XEX telemetry for the verified map side and provisional centered-origin candidate. This is diagnostic evidence only; the XEX still processes RTS input in shadow mode.
 
 ### Regression coverage
 
@@ -347,7 +347,7 @@ The controller integration was built on `integration/v1-mission-xenia-fix`; `mai
 
 ### Acceptance status
 
-- The integration branch now contains the size-aware code and regression fixtures. CMake already compiles the changed modules and Fast Track already includes these test translation units.
+- The integration branch now contains the size-aware code and regression fixtures, plus Xenia-only 256-bin histograms for one-byte candidate layers (1005, 1006, 1045 and 1049). CMake compiles the changed modules and Fast Track includes these test translation units.
 - GitHub Actions did not expose a workflow run for the current PR head `2e64ceda46012b58d41b38fa9a60cc17d126b377` when checked. Therefore no host-test PASS, XEX build PASS or Xenia runtime PASS is claimed for this milestone.
 - No physical Xbox 360 Freeboot/RGH/JTAG test has been performed.
 - The production MAP cell-facts adapter, verified blueprint catalog, live worker/unit command consumers and renderer focus overlay remain open. Gameplay control stays shadow-only.
@@ -377,3 +377,6 @@ Decision: do not populate water, blocked, occupancy, enemy-building or enemy-ter
 
 
 The Xenia-only MAP layer probe also includes two source-documented candidate byte streams, sections 1045 (logical terrain height) and 1049 (building-type identifiers), alongside 1005/1006. They are still treated as raw candidate data: the probe checks whether each section exists, decodes its exact declared payload and confirms the 80,400×1-byte layout before reporting a histogram. This does not assign collision, buildability or ownership rules.
+
+
+**Geometry caveat:** MAP section 1050 establishes only the map side. It does not itself specify the origin of a smaller map in the global 400×400 coordinates. The current centered-square calculation is provisional. Before the RTS simulation can be connected, inspect actual 160/200/300 map layers at their corners and edges and compare with game/editor coordinates. If those observations disagree, revise the origin formula and its tests; do not keep the current rule merely because the synthetic boundary tests pass.
