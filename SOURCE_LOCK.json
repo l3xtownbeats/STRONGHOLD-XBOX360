@@ -93,10 +93,38 @@
       "conversion": "little-endian ARGB1555; RGB 5-bit channels shifted left 3; alpha from bit 15"
     },
     "derived_local_atlas": {
+      "status": "REJECTED_INCOMPLETE_512x576",
       "archive": "Stronghold_GM1_512_Atlas_PRIVATE.zip",
       "sha256": "256dab26a3f93ce543fc41118d96116d57775d5470f380977105ed8e50562bdc",
       "png_sha256": "c602fcd5faa63a40e91326895402ddb3c18c3f0689a7cae539cbc69582e1e022",
-      "dimensions": "512x576 RGBA8"
+      "dimensions": "512x576 RGBA8",
+      "clipped_pixels": 180,
+      "clipped_groups": [
+        504,
+        505,
+        506,
+        508,
+        509,
+        510
+      ],
+      "correction": {
+        "status": "private_bake_candidate_validated_not_runtime_integrated",
+        "file": "tile_land8-diamond-tiles.shbe",
+        "bytes": 1181720,
+        "sha256": "ba793bebac36dc25fb0caa24b0fe93963ec62e40cfef85c739c4e903aeea5d24",
+        "zip_file": "Stronghold_tile_land8_diamond_atlas_SHBE_PRIVATE.zip",
+        "zip_sha256": "05990d34a6c3fff66998a8390e8d93ee824c301c77fb5ff5ea19d36cc165ca19",
+        "width": 512,
+        "height": 577,
+        "groups": 512,
+        "pixels": 258240,
+        "pixel_mismatches": 0,
+        "source_asset_sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+        "source_manifest_sha256": "a24db92eb0057e0a544305c484087b3ff07c68022c6da40f0a2754bd0f1bcb80",
+        "decoder_commit": "5139011556901031c12a66f29cabb51c823f7f2b",
+        "runtime_integrated": false,
+        "ci_mounted": false
+      }
     },
     "limitations": [
       "Original MAP binary is not present; only audit metadata is recovered.",
@@ -104,7 +132,7 @@
       "Derived proprietary imagery is private and is not committed to this public repository.",
       "The original tile_land8.gm1 binary is now present in the verified private user-library bundle (SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7); it remains absent from the public repository and GitHub Actions mount."
     ],
-    "note": "The recovered GM1 binary is now available in the private user-library snapshot and matches the historical InstallShield extraction. This does not satisfy the private Git commit/CI mount requirement; MAP provenance is mixed, and no full original installation, BINK, audio or executable has been recovered."
+    "note": "The recovered GM1 binary is available in the verified private user-library snapshot and matches the historical InstallShield extraction. The older 512x576 atlas was rejected after detecting 180 clipped pixels in six final-row groups; a corrected private SHBE candidate (512x577, 512 groups, 258240 pixels, zero mismatches) has been generated and hash-verified, but is not yet integrated into the runtime or CI. R93 remains pending until the private source is immutably mounted; MAP provenance is mixed, and no full original installation, BINK, audio or executable has been recovered."
   },
   "historical_asset_audit": {
     "status": "metadata_and_decoded_pixel_evidence_recovered_not_original_payload",
@@ -383,6 +411,24 @@
       "classification": "help/manual web assets; not game SFX/music/Bink"
     },
     "ci_mounted": false,
-    "redistribution": "private input only; no original assets or derived proprietary imagery committed to public repository"
+    "redistribution": "private input only; no original assets or derived proprietary imagery committed to public repository",
+    "corrected_bake_candidate": {
+      "status": "private_bake_candidate_validated_not_runtime_integrated",
+      "file": "tile_land8-diamond-tiles.shbe",
+      "bytes": 1181720,
+      "sha256": "ba793bebac36dc25fb0caa24b0fe93963ec62e40cfef85c739c4e903aeea5d24",
+      "zip_file": "Stronghold_tile_land8_diamond_atlas_SHBE_PRIVATE.zip",
+      "zip_sha256": "05990d34a6c3fff66998a8390e8d93ee824c301c77fb5ff5ea19d36cc165ca19",
+      "width": 512,
+      "height": 577,
+      "groups": 512,
+      "pixels": 258240,
+      "pixel_mismatches": 0,
+      "source_asset_sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "source_manifest_sha256": "a24db92eb0057e0a544305c484087b3ff07c68022c6da40f0a2754bd0f1bcb80",
+      "decoder_commit": "5139011556901031c12a66f29cabb51c823f7f2b",
+      "runtime_integrated": false,
+      "ci_mounted": false
+    }
   }
 }

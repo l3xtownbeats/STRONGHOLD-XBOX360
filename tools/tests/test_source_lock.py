@@ -8,6 +8,9 @@ verified = subprocess.run([sys.executable, str(validator), str(lock_path), "--ch
 assert "USER_LIBRARY_SNAPSHOT_VALID assets=837" in verified.stdout
 assert "PRIVATE_SOURCE_PENDING required_files=2" in verified.stdout
 lock = json.loads(lock_path.read_text(encoding="utf-8"))
+assert lock["user_library_snapshot"]["corrected_bake_candidate"]["pixel_mismatches"] == 0
+assert lock["derived_recovery"]["derived_local_atlas"]["clipped_pixels"] == 180
+lock = json.loads(lock_path.read_text(encoding="utf-8"))
 lock["private_asset_source"]["repository"] = "public/repo"
 with tempfile.TemporaryDirectory() as directory:
     candidate = Path(directory) / "bad.json"

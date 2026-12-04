@@ -46,6 +46,18 @@ def validate_lock(lock: dict) -> dict:
             raise ValueError("source archive/ZIP content match is not complete")
         if library.get("ci_mounted") is not False:
             raise ValueError("user Library assets must remain explicitly unmounted in CI")
+        corrected = library.get("corrected_bake_candidate")
+        if corrected is not None:
+            if corrected.get("status") != "private_bake_candidate_validated_not_runtime_integrated":
+                raise ValueError("corrected private bake candidate status is invalid")
+            if not HEX64.fullmatch(corrected.get("sha256", "")) or not HEX64.fullmatch(corrected.get("zip_sha256", "")):
+                raise ValueError("corrected private bake candidate SHA-256 is invalid")
+            if (corrected.get("width"), corrected.get("height")) != (512, 577):
+                raise ValueError("corrected private bake dimensions are invalid")
+            if (corrected.get("groups"), corrected.get("pixels"), corrected.get("pixel_mismatches")) != (512, 258240, 0):
+                raise ValueError("corrected private bake pixel validation is invalid")
+            if corrected.get("runtime_integrated") is not False or corrected.get("ci_mounted") is not False:
+                raise ValueError("private bake candidate must remain explicitly unintegrated and unmounted")
     god = lock.get("pending_sources", {}).get("god_reference", {})
     if god.get("status") != "awaiting_source" or god.get("repository_path") is not None or god.get("sha256") is not None:
         raise ValueError("GOD source must remain awaiting_source until provenance and SHA-256 exist")
