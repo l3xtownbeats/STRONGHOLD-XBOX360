@@ -163,6 +163,8 @@ jobs:
             xbox360
             tools/release/patch_xsdk_retail.py
             tools/release/inspect_xex2.py
+            tools/release/scan_console_safety.py
+            tools/release/scan_runtime_contract.py
           sparse-checkout-cone-mode: true
 
       - name: Verify source-level NAND/flash safety
@@ -184,7 +186,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache/xsdk-gcc
-          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+          key: ${{ runner.os }}-xsdk-gcc-k4-${{ env.XSDK_REV }}
 
       - name: Fetch pinned XSDK
         shell: bash
@@ -201,7 +203,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          if grep -En '\\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
+          if grep -En '\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
             echo "FAIL: non-NT logger reference remains in XSDK runtime"
             exit 1
           fi
@@ -255,7 +257,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: $HOME/SDL-xenon
-          key: ${{ runner.os }}-sdl-xenon-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+          key: ${{ runner.os }}-sdl-xenon-k4-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
 
       - name: Build pinned SDL-xenon for Xbox 360
         if: steps.k4-sdl-cache.outputs.cache-hit != 'true'
