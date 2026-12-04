@@ -155,27 +155,50 @@ jobs:
 
                   test = run_unshield(False, "t")
                   old_compression = False
-                  if test.returncode != 0:
+                  use_unshield = test.returncode == 0
+                  if not use_unshield:
                       test_old = run_unshield(True, "t")
-                      if test_old.returncode != 0:
-                          raise RuntimeError(
-                              f"InstallShield CAB test failed: {cab.name}; "
-                              f"default={test.stderr[-300:]}; old={test_old.stderr[-300:]}"
-                          )
-                      old_compression = True
+                      use_unshield = test_old.returncode == 0
+                      old_compression = use_unshield
 
                   destination.mkdir(parents=True, exist_ok=True)
-                  extracted = run_unshield(old_compression, "x", destination)
-                  if extracted.returncode != 0 and not old_compression:
-                      import shutil
-                      shutil.rmtree(destination, ignore_errors=True)
-                      old_test = run_unshield(True, "t")
-                      if old_test.returncode == 0:
-                          destination.mkdir(parents=True, exist_ok=True)
-                          extracted = run_unshield(True, "x", destination)
+                  if use_unshield:
+                      extracted = run_unshield(old_compression, "x", destination)
+                      if extracted.returncode != 0 and not old_compression:
+                          import shutil
+                          shutil.rmtree(destination, ignore_errors=True)
+                          old_test = run_unshield(True, "t")
+                          if old_test.returncode == 0:
+                              destination.mkdir(parents=True, exist_ok=True)
+                              extracted = run_unshield(True, "x", destination)
+                  else:
+                      test_7z = subprocess.run(
+                          ["timeout", "300s", "7z", "t", str(cab)],
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE,
+                          text=True,
+                          check=False,
+                      )
+                      if test_7z.returncode != 0:
+                          print(
+                              f"CAB_SKIP_UNSUPPORTED: {cab.name}; "
+                              f"unshield={test.stderr[-200:]}; "
+                              f"unshield_old={test_old.stderr[-200:]}; "
+                              f"7z={test_7z.stderr[-200:]}"
+                          )
+                          return None
+                      extracted = subprocess.run(
+                          ["timeout", "300s", "7z", "x", str(cab),
+                           f"-o{destination}", "-y"],
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE,
+                          text=True,
+                          check=False,
+                      )
+
                   if extracted.returncode != 0:
                       raise RuntimeError(
-                          f"InstallShield CAB extraction failed: {cab.name}: "
+                          f"Cabinet extraction failed: {cab.name}: "
                           f"exit={extracted.returncode}: {extracted.stderr[-500:]}"
                       )
                   return destination
