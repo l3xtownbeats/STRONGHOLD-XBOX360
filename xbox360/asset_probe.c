@@ -12,6 +12,10 @@ enum {
     TEX_OFFSET_COUNT = 250,
     TEX_SECTION_COUNT = 249,
     TEX_HEADER_BYTES = 1000,
+    MLB_HEADER_MARKER = 1000,
+    MLB_HEADER_BYTES = 2,
+    MLB_RECORD_HEADER_BYTES = 18,
+    MLB_TRAILING_PADDING_BYTES = 16,
     MAX_PREVIEW_CODEPOINTS = 42,
 };
 
@@ -243,39 +247,80 @@ static bool parse_mlb(StrongholdAssetProbe *result)
     if (file == NULL)
         return false;
 
-    uint64_t length = 0;
-    uint16_t entries = 0;
+    uint64_t length = 0u;
+    uint16_t header_marker = 0u;
+    uint8_t trailing_padding[MLB_TRAILING_PADDING_BYTES];
+    uint64_t record_end = 0u;
     bool valid = file_size(file, &length) &&
-                 length >= 2u &&
-                 read_u16_le(file, &entries) &&
-                 (uint64_t)entries <= length / 18u;
+                 length >= MLB_HEADER_BYTES + MLB_RECORD_HEADER_BYTES +
+                           MLB_TRAILING_PADDING_BYTES &&
+                 read_u16_le(file, &header_marker) &&
+                 header_marker == MLB_HEADER_MARKER;
 
-    if (valid)
-        result->mlb_entries = entries;
+    /*
+     * The leading WORD is a format marker (1000), not the physical record
+     * count. HD MLB files end with 16 zero padding bytes. Count records by
+     * walking their 18-byte headers and UTF-16LE payload lengths instead.
+     */
+    if (valid) {
+        record_end = length - MLB_TRAILING_PADDING_BYTES;
+        valid = seek_to(file, record_end) &&
+                probe_read(trailing_padding, 1u, sizeof(trailing_padding), file) ==
+                    sizeof(trailing_padding);
+        for (size_t i = 0u; valid && i < sizeof(trailing_padding); ++i)
+            valid = trailing_padding[i] == 0u;
+    }
 
-    for (uint32_t i = 0; valid && i < entries; ++i) {
-        // Sourcehold's MLB record: three DWORDs, one WORD, then a DWORD length.
-        if (probe_seek(file, 14, SEEK_CUR) != 0) {
+    uint64_t cursor = MLB_HEADER_BYTES;
+    uint32_t records = 0u;
+    while (valid && cursor < record_end) {
+        if (record_end - cursor < MLB_RECORD_HEADER_BYTES) {
             valid = false;
             break;
         }
 
-        uint32_t length_units = 0;
-        if (!read_u32_le(file, &length_units) || length_units > UINT16_MAX) {
+        // Each record is 3 DWORDs, one WORD, one DWORD UTF-16 code-unit count.
+        const uint64_t length_offset = cursor + MLB_RECORD_HEADER_BYTES - 4u;
+        if (!seek_to(file, length_offset)) {
+            valid = false;
+            break;
+        }
+
+        uint32_t length_units = 0u;
+        if (!read_u32_le(file, &length_units)) {
+            valid = false;
+            break;
+        }
+
+        const uint64_t text_offset = cursor + MLB_RECORD_HEADER_BYTES;
+        if ((uint64_t)length_units > (record_end - text_offset) / 2u) {
             valid = false;
             break;
         }
 
         char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-        uint32_t units_read = 0;
-        if (!read_utf16(file, length_units, false, length, sample, sizeof(sample), &units_read)) {
+        uint32_t units_read = 0u;
+        if (!read_utf16(
+                file, length_units, false, record_end,
+                sample, sizeof(sample), &units_read) ||
+            units_read != length_units) {
             valid = false;
             break;
         }
 
         if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
             (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
+
+        cursor = text_offset + (uint64_t)length_units * 2u;
+        ++records;
     }
+
+    if (valid && (cursor != record_end || records == 0u))
+        valid = false;
+    if (valid)
+        result->mlb_entries = records;
+    else
+        result->mlb_entries = 0u;
 
     (void)probe_close(file);
     return valid;
