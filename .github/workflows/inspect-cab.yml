@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   inspect:
-    if: \${{ vars.STRONGHOLD_PRIVATE_INSTALLER_AUDIT_READY == 'true' }}
+    if: ${{ vars.STRONGHOLD_PRIVATE_INSTALLER_AUDIT_READY == 'true' && vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY != '' && vars.STRONGHOLD_PRIVATE_ASSET_COMMIT != '' && vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -18,15 +18,15 @@ jobs:
       - name: Checkout commit-pinned private source
         uses: actions/checkout@v4
         with:
-          repository: \${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
-          ref: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          token: \${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
+          repository: ${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
+          ref: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          token: ${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
           path: private-assets
       - name: Verify private source commit and manifest
         shell: bash
         env:
-          EXPECTED_COMMIT: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          EXPECTED_MANIFEST_SHA256: \${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
+          EXPECTED_COMMIT: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          EXPECTED_MANIFEST_SHA256: ${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
         run: |
           set -euo pipefail
           test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"

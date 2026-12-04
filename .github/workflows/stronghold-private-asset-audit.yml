@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify-private-source:
-    if: \${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
+    if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' && vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY != '' && vars.STRONGHOLD_PRIVATE_ASSET_COMMIT != '' && vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 != '' }}
     name: "Verify private source commit, manifest and required originals"
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -35,15 +35,15 @@ jobs:
       - name: Checkout commit-pinned private source
         uses: actions/checkout@v4
         with:
-          repository: \${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
-          ref: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          token: \${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
+          repository: ${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
+          ref: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          token: ${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
           path: private-assets
       - name: Verify private commit, manifest digest and required originals
         shell: bash
         env:
-          EXPECTED_COMMIT: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          EXPECTED_MANIFEST_SHA256: \${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
+          EXPECTED_COMMIT: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          EXPECTED_MANIFEST_SHA256: ${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
         run: |
           set -euo pipefail
           test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"

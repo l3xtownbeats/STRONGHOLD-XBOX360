@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   audit:
-    if: \${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' && vars.STRONGHOLD_PRIVATE_ARCHIVE_AUDIT_READY == 'true' }}
+    if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' && vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY != '' && vars.STRONGHOLD_PRIVATE_ASSET_COMMIT != '' && vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 != '' && vars.STRONGHOLD_PRIVATE_ARCHIVE_AUDIT_READY == 'true' }}
     name: "Private BINK archive integrity + inventory"
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -28,15 +28,15 @@ jobs:
       - name: Checkout commit-pinned private asset source
         uses: actions/checkout@v4
         with:
-          repository: \${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
-          ref: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          token: \${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
+          repository: ${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
+          ref: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          token: ${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
           path: private-assets
       - name: Verify immutable private source and manifest
         shell: bash
         env:
-          EXPECTED_COMMIT: \${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          EXPECTED_MANIFEST_SHA256: \${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
+          EXPECTED_COMMIT: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
+          EXPECTED_MANIFEST_SHA256: ${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
         run: |
           set -euo pipefail
           test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"
@@ -57,7 +57,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: private-bink-source-audit-\${{ github.run_id }}
+          name: private-bink-source-audit-${{ github.run_id }}
           path: bink-source-audit.json
           if-no-files-found: ignore
           retention-days: 7
