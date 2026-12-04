@@ -135,7 +135,7 @@ static void build_overlay(
     size_t locale_preview_bytes = 0u;
     if (locale != NULL && locale->image != NULL) {
         (void)stronghold_locale_catalog_get(
-            locale, 0x01050000u, &locale_preview, &locale_preview_bytes);
+            locale, 0x014F0002u, &locale_preview, &locale_preview_bytes);
     }
 
     (void)snprintf(
@@ -1060,12 +1060,12 @@ int main(void)
             const char *menu_sample = NULL;
             size_t menu_sample_bytes = 0u;
             if (stronghold_locale_catalog_get(
-                    &ru_locale, 0x01050000u, &menu_sample, &menu_sample_bytes)) {
+                    &ru_locale, 0x014F0002u, &menu_sample, &menu_sample_bytes)) {
                 xsdk_log_write(
-                    "RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=%u text=%s",
+                    "RU_LOCALE_LOOKUP_PASS key=0x014F0002 bytes=%u text=%s",
                     (unsigned)menu_sample_bytes, menu_sample);
             } else {
-                xsdk_log_write("RU_LOCALE_LOOKUP_MISSING key=0x01050000");
+                xsdk_log_write("RU_LOCALE_LOOKUP_MISSING key=0x014F0002");
             }
         } else {
             xsdk_log_write("RU_LOCALE_RUNTIME=INVALID status=%u bytes=%u",
