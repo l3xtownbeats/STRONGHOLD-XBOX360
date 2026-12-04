@@ -77,7 +77,16 @@ assert "0x0200u | 0x0002u" in main
 assert "russian_ui_text_found" in asset_probe
 assert "russian_mission_text_found" in asset_probe
 assert "РУССКАЯ ЛОКАЛИЗАЦИЯ" in main
-assert "МЕНЮ: %s" in main
+assert "МЕНЮ ВЫХОД: %s" in main
+assert "ТИТРЫ: %s" in main
+assert "ОБУЧЕНИЕ: %s" in main
+assert "БОЙ: %s" in main
+assert "ЭКОНОМИКА: %s" in main
+assert "РЕДАКТОР: %s" in main
+assert "ЗАГРУЗКА: %s" in main
+assert "НАСТРОЙКИ: %s" in main
+assert "stronghold_main_menu_text_get_utf8(" in main
+assert "STRONGHOLD_MAIN_MENU_ITEM_COUNT" in main
 assert "ЗДАНИЯ: %s" in main
 assert "ЮНИТЫ: %s" in main
 assert "ЭКРАН: %s (%ux%u)" in main
@@ -88,6 +97,7 @@ assert "STRONGHOLD_TEX_UNIT_TYPES" in main
 assert "localization_runtime.c" in runtime_sources
 assert "../game/localization.c" in runtime_sources
 assert "../game/campaign_text.c" in runtime_sources
+assert "../game/main_menu_text.c" in runtime_sources
 assert '#include "../game/campaign_text.h"' in main
 campaign_text = Path("game/campaign_text.c").read_text(encoding="utf-8")
 assert "stronghold_campaign_text_resolve_section(" in campaign_text
