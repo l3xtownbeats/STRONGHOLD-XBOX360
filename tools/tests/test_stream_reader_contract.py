@@ -10,7 +10,12 @@ assert "stronghold_platform_stream_close(" in header
 assert "const uint64_t byte_offset = offset;" in source
 assert "destination, (uint32_t)request, &byte_offset" in source
 assert "stream->position += (uint64_t)received;" in source
-assert "NtClose((HANDLE)stream->handle)" in source
+assert "NT_SUCCESS(NtClose(handle))" in source
+assert "const NTSTATUS close_status = NtClose(file);" in source
+assert "const NTSTATUS close_status = NtClose(directory);" in source
+assert "return NT_SUCCESS(status);" in source
+assert "bool stronghold_platform_stream_close(" in header
+assert "(void)NtClose(" not in source
 print("PASS: streaming reader uses bounded NtReadFile with explicit offsets")
 
 assert "STRONGHOLD_PLATFORM_WHOLE_READ_LIMIT_BYTES = 8 * 1024 * 1024" in source

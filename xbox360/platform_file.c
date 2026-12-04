@@ -97,7 +97,12 @@ uint8_t *stronghold_platform_read_file(
         }
     }
 
-    (void)NtClose(file);
+    const NTSTATUS close_status = NtClose(file);
+    if (!NT_SUCCESS(close_status)) {
+        free(bytes);
+        bytes = NULL;
+        *size_out = 0u;
+    }
     return bytes;
 }
 
@@ -109,8 +114,7 @@ bool stronghold_platform_path_exists(const char *path, bool directory)
         directory ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE, &handle);
     if (!NT_SUCCESS(status))
         return false;
-    (void)NtClose(handle);
-    return true;
+    return NT_SUCCESS(NtClose(handle));
 }
 
 bool stronghold_platform_stream_open(
@@ -134,7 +138,9 @@ bool stronghold_platform_stream_open(
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
     if (!NT_SUCCESS(status) || information.end_of_file > max_bytes) {
-        (void)NtClose(file);
+        const NTSTATUS close_status = NtClose(file);
+        if (!NT_SUCCESS(close_status))
+            return false;
         return false;
     }
 
@@ -200,13 +206,17 @@ bool stronghold_platform_stream_read(
     return true;
 }
 
-void stronghold_platform_stream_close(StrongholdPlatformStream *stream)
+bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
 {
     if (stream == NULL)
-        return;
-    if (stream->handle != 0u)
-        (void)NtClose((HANDLE)stream->handle);
+        return false;
+    if (stream->handle == 0u) {
+        *stream = (StrongholdPlatformStream){0};
+        return true;
+    }
+    const NTSTATUS status = NtClose((HANDLE)stream->handle);
     *stream = (StrongholdPlatformStream){0};
+    return NT_SUCCESS(status);
 }
 
 static bool utf16_ascii_name(
@@ -321,6 +331,6 @@ bool stronghold_platform_visit_maps(
             break;
     }
 
-    (void)NtClose(directory);
-    return found;
+    const NTSTATUS close_status = NtClose(directory);
+    return found && NT_SUCCESS(close_status);
 }

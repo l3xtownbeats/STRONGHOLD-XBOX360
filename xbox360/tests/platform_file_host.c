@@ -79,15 +79,17 @@ bool stronghold_platform_stream_read(
     return true;
 }
 
-void stronghold_platform_stream_close(StrongholdPlatformStream *stream)
+bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
 {
     if (stream == NULL)
-        return;
+        return false;
+    bool success = true;
     if (stream->handle != 0u && stream->handle <= HOST_STREAMS) {
         const uint32_t slot = stream->handle - 1u;
         if (host_files[slot] != NULL)
-            fclose(host_files[slot]);
+            success = fclose(host_files[slot]) == 0;
         host_files[slot] = NULL;
     }
     *stream = (StrongholdPlatformStream){0};
+    return success;
 }

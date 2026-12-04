@@ -28,7 +28,7 @@ bool stronghold_platform_stream_read_at(
 bool stronghold_platform_stream_read(
     StrongholdPlatformStream *stream,
     void *destination, size_t capacity, size_t *bytes_read);
-void stronghold_platform_stream_close(StrongholdPlatformStream *stream);
+bool stronghold_platform_stream_close(StrongholdPlatformStream *stream);
 
 /* Visits MAP files in game:/data/maps in directory order; true stops the scan. */
 bool stronghold_platform_visit_maps(
