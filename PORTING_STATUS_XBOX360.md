@@ -345,3 +345,31 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 - Full-screen SH1_Back / splash / frontend background images use Xenos bilinear filtering in hardware. GM1 tiles, terrain, atlas pages, font and UI resources retain point sampling.
 - Offline artwork conversion uses the 1280x720 RGBA8 SHBE budget: Lanczos downscale only, aspect ratio preserved, letterbox rather than crop, no runtime image decode. A 1920x1080 RGBA8 frame is 8,294,400 bytes before headers and exceeds the 8 MiB single-read budget; therefore it is not shipped as an uncompressed RGBA8 SHBE.
 - Output timing detection is instrumentation, not proof of a 1080p physical-console test. G5/G5b remain open until Xenia and FreeBoot evidence is attached.
+
+
+## REV.90 — local D1 + D2 dual-delivery pipeline
+
+- Added a fail-closed private package builder: `tools/release/build_dual_delivery.py`.
+- D2 output is standalone JTAG/RGH: `default.xex` + byte-identical `StrongholdXbox360.xex` + full `data/`.
+- D1 output is xVerter GoD/SVOD under `Content/0000000000000000/53545250/00007000/`.
+- Both are built from the same staged game tree. The builder verifies the GOD hash tree, extracts it again, and compares every file path and SHA-256 against the standalone tree before commit.
+- Requires a complete original asset tree with SHA256SUMS manifest and original resource minimums; it rejects the currently available partial MAP/GM1/TGX bundle.
+- The package is private/local only. The tool does not write NAND/flash, alter the source asset tree or publish proprietary assets.
+- CI tests cover source-manifest parsing, pinned manifest SHA, traversal rejection, asset mutation detection, and fail-closed handling of partial content.
+- Status: package tooling implemented; real GOD/D2 package generation **PENDING complete original assets**; physical Freeboot/GOD acceptance **PENDING**; M-GOD remains open; v1.0 remains unauthorized.
+
+
+## REV.90 — optional content audit
+
+- Added `docs/QUALITY_ADDONS_AUDIT.md`.
+- User-library `Stronghold HD Winter Mod 1.1.zip`: container integrity PASS (1,391 entries; 1,024 TGX, 360 GM1; SHA-256 `7de562e6335b068563abd7663bc0b7235236223497d42f2929dd023795dc1874`). Its readme explicitly targets Stronghold HD and instructs replacing GM/GFX folders. It is not accepted as a non-destructive add-on for Stronghold 2001. Malware scan not performed; it was not extracted/baked.
+- User-library `Streaming Assets.rar`: RAR5, SHA-256 `35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4`; malware scan, member inventory, license and version provenance pending. Not used.
+- Approved v1.0 add-ons: **0**. Original Stronghold 2001 remains the default base and is not replaced by mod content.
+
+
+## REV.96 — optional D3 USB/FAT32 tree
+
+- The local dual-delivery builder additionally copies the same D2 XEX+data tree to a loose USB/FAT32 Content path.
+- Full file/path SHA-256 parity is checked against D2. Single files >4 GiB-1 are rejected, not segmented.
+- D1 GOD and D2 standalone XEX remain the two required delivery formats. D3 is optional and does not imply USB console acceptance.
+- M-GOD, physical Freeboot, gameplay, and v1.0 remain pending.

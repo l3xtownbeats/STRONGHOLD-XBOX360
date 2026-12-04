@@ -60,6 +60,28 @@ Display profile: the pinned XSDK presents a 1280x720 Xenos frame and scales it t
 
 Copy MAP files from a legally owned Stronghold installation into `data/maps`. The deployment can combine original Stronghold 1 gameplay/UI assets with higher-resolution Definitive Edition splash, victory and credits artwork. Original frontend controls, fonts, icons and GM1 terrain stay from Stronghold 1; ED campaign/siege maps remain separate optional screens. Use `tools/bake/hybrid_visual_sources.py` with a locally held SHA-256 manifest to select and bake this set. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. The repository stores all 63 source-input RAR volumes in the separate top-level `ARHIVE/` folder: `ARHIVE/Stronghold.part01–28.rar`, `ARHIVE/binks.part1–3.rar`, and `ARHIVE/MAP + GM1 + TGX ED.part01–32.rar`. These are audit inputs, not release payloads: extracted proprietary game assets must not be copied into project releases or redistributed. The source-archive audit verifies volume numbering and SHA-256 for all three sets, tests and extracts the Stronghold and MAP/GM1/TGX archives into isolated CI directories, inventories and hashes their resource files, and probes all extracted MAP files with the production C parser. BINK receives a separate integrity and aggregate `.bik` inventory check without extraction or exposure of internal member names. Public archive presence alone does not satisfy R93 provenance: R93 remains pending until the original private asset repository, immutable commit and manifest digest are verified. Every production bake input must be present in that private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
 
+## Prepare both local delivery formats (GOD + standalone XEX)
+
+The fail-closed private package builder is `tools/release/build_dual_delivery.py`.
+It creates D1 GOD/SVOD and D2 standalone XEX from one complete source tree,
+validates the input SHA256SUMS manifest, verifies xVerter's full GOD hash tree,
+extracts the GOD back to a game directory, and compares every file path and
+SHA-256 against D2. The required GOD and standalone XEX formats carry one identical game tree; an optional FAT32 USB loose-file tree is checked against the same SHA-256 manifest.
+
+The packager requires the complete original 2001 data tree, including
+`stronghold.mlb`, `sh.tex`, `gm/`, `gfx/`, `gfx8/`, `fx/`, `maps/`
+and `binks/`, plus the original asset inventory and pinned manifest. The
+currently available private MAP/GM1/TGX bundle is incomplete and is rejected.
+See [DUAL_DELIVERY_LOCAL.md](docs/DUAL_DELIVERY_LOCAL.md) for the exact command.
+
+This tool produces local private candidates only. It does not publish game
+assets, does not touch NAND/flash, and does not close M-GOD. Production D1/D2
+release status remains PENDING until the source-locked reference GOD sample,
+physical Freeboot/Aurora mount+launch, extracted-XEX byte comparison, campaign
+acceptance, R101 and soak evidence are complete.
+
+Optional community content is tracked separately in [QUALITY_ADDONS_AUDIT.md](docs/QUALITY_ADDONS_AUDIT.md). No add-on is approved for the original 2001 v1.0 profile until its provenance, malware scan, format compatibility and non-destructive overlay behavior pass.
+
 ## Package a verified GM1 atlas for the console
 
 After baking the private atlas to SHBE v1, package it without copying proprietary
