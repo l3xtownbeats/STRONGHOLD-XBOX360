@@ -17,3 +17,16 @@ Status: **PENDING / NOT IMPLEMENTED**.
 ## Release policy while pending
 
 F-1 XEX2 is the only supported package format until M-GOD closes. No placeholder GOD, renamed ZIP, invented metadata, or “almost ready” GOD file may be published. Once closed, GOD can be added as a second GitHub Release asset while XEX2 remains available.
+## Independent implementation reference (source review only)
+
+A code-level reference is pinned in `SOURCE_LOCK.json`:
+
+- Repository: `blank-query/xverter`
+- Commit: `41e4bc75977a2e864c2faca0fa1e7943de7daf28`
+- License: MIT
+- Relevant sources: `xverter/formats/god.py` and `xverter/formats/stfs.py`
+- Purpose: independently compare SVOD part layout, subpart hashing, backward master-hash-table chaining, STFS/GOD metadata and read-after-write verification.
+
+The reviewed GoD implementation describes 4 KiB data blocks, 204 data blocks per subpart, up to 203 subparts per `DataNNNN` part, a 4 KiB master hash table at the start of each part, 4 KiB subpart hash tables and a master-hash chain sealed by the GOD header. Its header parser/writer also documents content type `0x00007000`, the little-endian part count at `0x3A0`, and the header/MHT digests. These are comparative source observations, not yet the project's accepted binary-format contract.
+
+**Evidence boundary remains unchanged:** xVerter source is not a real GOD container. M-GOD remains OPEN until a lawful reference container is pinned by SHA-256 and provenance, the generated output is compared against it, and actual Xbox 360 FreeBoot/Aurora mount + launch + extracted-XEX byte-identity are recorded. No GOD writer is enabled in the release pipeline before those gates pass.
