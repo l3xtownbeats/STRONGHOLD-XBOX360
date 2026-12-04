@@ -69,8 +69,9 @@ static int test_type5_uses_height_minus_seven(void)
         fixture, file_size, 0u, &image);
 
     int ok = info_ok && decode_ok;
-    if (ok) {
-        ok = info.height == HEADER_HEIGHT &&
+    if (decode_ok) {
+        ok = ok &&
+             info.height == HEADER_HEIGHT &&
              image.width == WIDTH &&
              image.height == TYPE5_STORED_HEIGHT &&
              image.rgba_bytes == (size_t)WIDTH * TYPE5_STORED_HEIGHT * 4u &&
