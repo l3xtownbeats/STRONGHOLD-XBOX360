@@ -276,7 +276,7 @@ def main() -> int:
             "tile_collection_decodes_not_ready": tile_collection_failed,
             "tgx_files_decoded": tgx_decode_pass,
             "tgx_files_not_decoded": len(tgx_results) - tgx_decode_pass,
-            "note": "TYPE_MISC1 entries are counted but not decoded; TYPE_TILE collection failures remain integration blockers."
+            "note": "TYPE_MISC1 entries are decoded through the pinned C RGB555 path; decoder success is structural evidence, not an independent pixel-oracle comparison."
         },
         "assets": source,
         "probe": probe_results,
