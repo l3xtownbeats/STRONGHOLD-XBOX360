@@ -107,9 +107,14 @@ def execute_probe(
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(f"probe timeout after {timeout}s") from error
     if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip()
+        # Preserve the diagnostic tail: the C probe emits one JSON object and
+        # section-level failures are recorded near its closing brace. Keeping
+        # only stdout's prefix hides the actual failed section in large reports.
+        stderr_tail = completed.stderr.strip()[-1200:]
+        stdout_tail = completed.stdout.strip()[-2400:]
+        detail = f"stderr_tail={stderr_tail!r}; stdout_tail={stdout_tail!r}"
         raise RuntimeError(
-            f"probe exit={completed.returncode}: {detail[:1200]}"
+            f"probe exit={completed.returncode}: {detail}"
         )
     try:
         result = json.loads(completed.stdout)
