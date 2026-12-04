@@ -6,25 +6,23 @@
 
 enum { WOOD = 0u, STONE = 1u };
 
-static StrongholdConstructionWorld make_world(void)
+static void init_world(StrongholdConstructionWorld *world)
 {
     const uint32_t capacities[STRONGHOLD_ECONOMY_RESOURCE_SLOTS] = {
         [WOOD] = 100u, [STONE] = 50u
     };
-    StrongholdConstructionWorld world;
     assert(stronghold_construction_init(
-        &world, capacities, STRONGHOLD_ECONOMY_RESOURCE_SLOTS,
+        world, capacities, STRONGHOLD_ECONOMY_RESOURCE_SLOTS,
         2u, 3u) == STRONGHOLD_CONSTRUCTION_OK);
     assert(stronghold_inventory_add(
-        &world.inventory, WOOD, 40u) == STRONGHOLD_ECONOMY_OK);
+        &world->inventory, WOOD, 40u) == STRONGHOLD_ECONOMY_OK);
     assert(stronghold_inventory_add(
-        &world.inventory, STONE, 20u) == STRONGHOLD_ECONOMY_OK);
-    return world;
+        &world->inventory, STONE, 20u) == STRONGHOLD_ECONOMY_OK);
 }
 
 static void test_reserve_build_progress_and_commit(void)
 {
-    StrongholdConstructionWorld world = make_world();
+    StrongholdConstructionWorld world;\n    init_world(&world);
     const StrongholdResourceAmount costs[] = {
         { WOOD, 10u }, { STONE, 5u }
     };
