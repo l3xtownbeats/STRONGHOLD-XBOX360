@@ -39,7 +39,7 @@ typedef struct {
     StrongholdPadContext context, return_context;
     StrongholdBuildCategory category;
     StrongholdTemplateKind template_kind;
-    bool b_pending, lt_was_down, lt_fine_used, patrol_mode;
+    bool b_pending, lt_was_down, lt_fine_used, lt_suppressed_until_release, patrol_mode;
 } StrongholdPadCommands;
 typedef struct {
     uint32_t actions;
