@@ -13,7 +13,8 @@ enum {
     STRONGHOLD_ACTION_RADIAL_OPEN  = 1u << 4,
     STRONGHOLD_ACTION_RADIAL_CHOICE = 1u << 5,
     STRONGHOLD_ACTION_RECT_SELECT = 1u << 6,
-    STRONGHOLD_ACTION_CYCLE_UNIT = 1u << 7
+    STRONGHOLD_ACTION_CYCLE_UNIT = 1u << 7,
+    STRONGHOLD_ACTION_ZOOM = 1u << 8
 };
 
 typedef struct {
@@ -32,6 +33,7 @@ typedef struct {
     uint32_t actions;
     uint8_t squad_slot;
     uint8_t radial_choice;
+    int16_t zoom_axis;
 } StrongholdPadCommandOutput;
 
 /* Timestamp arithmetic is wrap-safe; call once per input frame. */

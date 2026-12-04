@@ -5,7 +5,8 @@
 enum {
     DOUBLE_TAP_MS = 300u,
     SQUAD_HOLD_MS = 450u,
-    RADIAL_HOLD_MS = 250u
+    RADIAL_HOLD_MS = 250u,
+    ZOOM_DEADZONE = 5000
 };
 
 static const uint32_t squad_buttons[4] = {
@@ -14,6 +15,18 @@ static const uint32_t squad_buttons[4] = {
     STRONGHOLD_PAD_DPAD_DOWN,
     STRONGHOLD_PAD_DPAD_LEFT
 };
+
+static int16_t normalize_zoom_axis(int16_t raw_axis)
+{
+    const int32_t axis = raw_axis;
+    const int32_t magnitude = axis < 0 ? -axis : axis;
+    if (magnitude <= ZOOM_DEADZONE)
+        return 0;
+
+    const int32_t scaled =
+        ((magnitude - ZOOM_DEADZONE) * 1000) / (32767 - ZOOM_DEADZONE);
+    return (int16_t)(axis < 0 ? -scaled : scaled);
+}
 
 void stronghold_pad_commands_update(
     StrongholdPadCommands *commands,
@@ -28,6 +41,7 @@ void stronghold_pad_commands_update(
     output->actions = 0u;
     output->squad_slot = 0u;
     output->radial_choice = 0u;
+    output->zoom_axis = 0;
     if (commands == NULL || pad == NULL || sample == NULL)
         return;
 
@@ -51,6 +65,11 @@ void stronghold_pad_commands_update(
     /* RT advances the focused/selected unit command target on a rising edge. */
     if ((pad->pressed & STRONGHOLD_PAD_RT) != 0u && selected_unit_count != 0u)
         output->actions |= STRONGHOLD_ACTION_CYCLE_UNIT;
+
+    /* Right-stick vertical axis gives continuous, dead-zoned camera zoom. */
+    output->zoom_axis = normalize_zoom_axis(sample->right_y);
+    if (output->zoom_axis != 0)
+        output->actions |= STRONGHOLD_ACTION_ZOOM;
 
     if ((pad->pressed & STRONGHOLD_PAD_Y) != 0u) {
         commands->y_held = true;

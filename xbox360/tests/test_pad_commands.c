@@ -83,6 +83,22 @@ int main(void)
     stronghold_pad_commands_update(&commands, &pad, 1680u, 0u, &pad_sample, &out);
     assert(out.actions == 0u);
 
-    puts("PASS: confirm/double-tap, LT+A rectangle select, RT cycle, four squads and radial menu");
+    /* Continuous zoom is dead-zoned, signed, and reaches exact full scale. */
+    pad.pressed = 0u;
+    pad.held = 0u;
+    pad_sample.right_y = 4000;
+    stronghold_pad_commands_update(&commands, &pad, 1720u, 0u, &pad_sample, &out);
+    assert(out.zoom_axis == 0);
+    assert(out.actions == 0u);
+    pad_sample.right_y = 32767;
+    stronghold_pad_commands_update(&commands, &pad, 1760u, 0u, &pad_sample, &out);
+    assert(out.zoom_axis == 1000);
+    assert(out.actions == STRONGHOLD_ACTION_ZOOM);
+    pad_sample.right_y = -32768;
+    stronghold_pad_commands_update(&commands, &pad, 1800u, 0u, &pad_sample, &out);
+    assert(out.zoom_axis == -1000);
+    assert(out.actions == STRONGHOLD_ACTION_ZOOM);
+
+    puts("PASS: LT+A, RT cycle, squads, radial menu and continuous dead-zoned zoom");
     return 0;
 }
