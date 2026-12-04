@@ -90,8 +90,9 @@ static void test_template_placement_reserves_stock(void)
     const StrongholdBuildOrder *order =
         stronghold_build_queue_find(&queue, 100u);
     assert(order != NULL && order->blueprint_id == 77u);
-    assert(order->target_tile == result.failed_tile ||
-           result.failed_tile == UINT32_MAX);
+    StrongholdRtsWorldPoint placed;
+    assert(stronghold_rts_world_from_focus(&input, &placed));
+    assert(order->target_tile == placed.serialized_tile);
 
     uint32_t quantity = 0u, reserved = 0u, available = 0u;
     assert(stronghold_inventory_get(
