@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "Stronghold - MAP + GM1.part*.rar"
+      - "Stronghold - MAP + GM1 DE.part*.rar"
       - ".github/workflows/stronghold-private-asset-audit.yml"
   workflow_dispatch:
 
@@ -242,5 +243,100 @@ jobs:
         with:
           name: stronghold-private-asset-audit-${{ github.run_id }}
           path: audit/
+          if-no-files-found: warn
+          retention-days: 30
+
+  verify-de-source-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout DE candidate volumes only
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: |
+            Stronghold - MAP + GM1 DE.part01.rar
+            Stronghold - MAP + GM1 DE.part02.rar
+            Stronghold - MAP + GM1 DE.part03.rar
+          sparse-checkout-cone-mode: false
+
+      - name: Install RAR verifier
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Verify DE candidate without mixing it into the original corpus
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p de-audit
+          python3 - <<'PY'
+          import glob, hashlib, json, os, re
+          files = sorted(glob.glob("Stronghold - MAP + GM1 DE.part*.rar"))
+          rows = []
+          for path in files:
+              match = re.search(r"part(\d+)\.rar$", path)
+              if not match:
+                  raise SystemExit(f"unexpected DE volume name: {path}")
+              digest = hashlib.sha256()
+              with open(path, "rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(block)
+              rows.append({"path": path, "part": int(match.group(1)),
+                           "bytes": os.path.getsize(path), "sha256": digest.hexdigest()})
+          parts = [row["part"] for row in rows]
+          report = {"schema": 1, "source_priority": "DE fallback; never merged with original SH1",
+                    "volume_count": len(rows), "parts": parts,
+                    "contiguous_from_1": bool(rows) and parts == list(range(1, len(parts) + 1)),
+                    "stored_bytes": sum(row["bytes"] for row in rows), "volumes": rows}
+          with open("de-audit/volume-manifest.json", "w") as stream:
+              json.dump(report, stream, indent=2)
+              stream.write("\n")
+          print(json.dumps(report, indent=2))
+          if not rows or not report["contiguous_from_1"]:
+              raise SystemExit("DE candidate has no volumes or a numbering gap")
+          PY
+          sha256sum "Stronghold - MAP + GM1 DE.part"*.rar | tee de-audit/volume-sha256.txt
+          7z l -slt "Stronghold - MAP + GM1 DE.part01.rar" > de-audit/archive-list-slt.txt 2>&1 || true
+          if 7z t "Stronghold - MAP + GM1 DE.part01.rar" > de-audit/7z-test.txt 2>&1; then
+            echo "DE_CONTAINER_TEST_PASS" | tee de-audit/status.txt
+            mkdir -p "$RUNNER_TEMP/stronghold-de-source"
+            7z x "Stronghold - MAP + GM1 DE.part01.rar" "-o$RUNNER_TEMP/stronghold-de-source" -y > de-audit/extract-log.txt
+            python3 - "$RUNNER_TEMP/stronghold-de-source" <<'PY'
+          import collections, hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1]).resolve()
+          extensions = {".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw"}
+          rows = []
+          counts = collections.Counter()
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.suffix.lower() not in extensions:
+                  continue
+              digest = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(block)
+              rows.append({"path": path.relative_to(root).as_posix(),
+                           "bytes": path.stat().st_size, "sha256": digest.hexdigest()})
+              counts[path.suffix.lower()] += 1
+          report = {"asset_count": len(rows), "extension_counts": dict(sorted(counts.items())),
+                    "assets": rows}
+          with open("de-audit/source-assets-sha256.json", "w") as stream:
+              json.dump(report, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+          print(json.dumps({k: v for k, v in report.items() if k != "assets"}, indent=2))
+          PY
+          else
+            echo "DE_CONTAINER_INCOMPLETE_OR_INVALID" | tee de-audit/status.txt
+            grep -E "Volumes =|Unexpected end|Missing volume|Everything is Ok" \
+              de-audit/archive-list-slt.txt de-audit/7z-test.txt || true
+          fi
+
+      - name: Upload DE candidate audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stronghold-de-candidate-audit-\${{ github.run_id }}
+          path: de-audit/
           if-no-files-found: warn
           retention-days: 30
