@@ -46,6 +46,9 @@ typedef struct {
     uint32_t record_count;
     StrongholdTexEncoding encoding;
     StrongholdTexSectionRange sections[STRONGHOLD_TEX_FILE_SECTION_COUNT];
+    StrongholdTexStatus failure_status;
+    uint16_t failure_section;
+    uint32_t failure_byte_offset;
 } StrongholdTexFile;
 
 /*
@@ -61,6 +64,7 @@ typedef struct {
  */
 StrongholdTexStatus stronghold_tex_open(
     const uint8_t *bytes, size_t byte_count, StrongholdTexFile *file);
+const char *stronghold_tex_status_name(StrongholdTexStatus status);
 void stronghold_tex_close(StrongholdTexFile *file);
 
 bool stronghold_tex_get_record(
