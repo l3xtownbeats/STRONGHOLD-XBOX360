@@ -38,4 +38,8 @@ bool stronghold_map_tile_layer_get(
 bool stronghold_map_tile_position(
     uint32_t serialized_index, StrongholdMapTilePosition *position);
 
+/* Inverse of stronghold_map_tile_position for the active 80,400-cell diamond. */
+bool stronghold_map_tile_index_from_xy(
+    uint16_t tile_x, uint16_t tile_y, uint32_t *serialized_index);
+
 #endif
