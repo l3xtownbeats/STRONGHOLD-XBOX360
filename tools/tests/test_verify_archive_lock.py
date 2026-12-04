@@ -8,6 +8,8 @@ import tempfile
 from pathlib import Path
 
 SCRIPT = Path("tools/research/verify_archive_lock.py").resolve()
+WORKFLOW = Path(".github/workflows/archive-lock.yml").read_text(encoding="utf-8")
+assert "if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}" in WORKFLOW
 LOCK = {
     "schema": 2,
     "policy": "PUBLIC_SOURCE_METADATA_ONLY",
