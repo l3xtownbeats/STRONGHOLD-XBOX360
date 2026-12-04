@@ -830,9 +830,11 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             { 1002u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
             { 1003u, 4u }, /* candidate 4-byte stream; meaning pending G2 */
             { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1005u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1006u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1008u, 2u }  /* candidate 2-byte stream; meaning pending G2 */
+            { 1005u, 1u }, /* candidate byte stream; semantic audit pending */
+            { 1006u, 1u }, /* candidate byte stream; semantic audit pending */
+            { 1008u, 2u }, /* candidate 2-byte stream; meaning pending */
+            { 1045u, 1u }, /* Sourcehold overview: byte tile data; runtime confirm pending */
+            { 1049u, 1u }  /* Sourcehold overview: byte building-type map; runtime confirm pending */
         };
 
         xsdk_log_write(
