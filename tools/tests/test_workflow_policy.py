@@ -28,5 +28,9 @@ assert "buffers[2]" in present_header and "fence_pending[2]" in present_header
 assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia presenter regression must run in Fast Track"
 assert 'find "$HOME" -type f -name StrongholdXeniaProfile.log' in workflow, "Xenia cache: profile guest-log fallback is not collected"
 assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
+assert "tools/tests/make_shlc_runtime_fixture.py" in workflow, "Xenia must stage the synthetic Russian SHLC fixture"
+assert "--require-locale-fixture" in workflow, "Xenia verifier must require a runtime Russian-key lookup"
+main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "РУССКИЙ ПРИМЕР: %s" in main_source, "runtime catalog sample must enter the rendered diagnostic text layer"
 
-print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
+print("PASS: Fast Track preserves active runs and verifies native SHLC load, lookup and overlay integration")
