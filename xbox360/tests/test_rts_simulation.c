@@ -79,7 +79,30 @@ static StrongholdRtsSimulationResult arm_preview(
     return result;
 }
 
-static void test_template_placement_reserves_stock(void)
+static void stabilize_valid_preview(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input)
+{
+    StrongholdRtsSimulationResult result =
+        stronghold_rts_simulation_update_build_preview(
+            simulation, input, 16667u);
+    assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
+    assert(simulation->build_preview_tracking);
+    assert(!simulation->build_confirm_armed);
+    assert(simulation->build_preview_stable_us == 0u);
+
+    /* First tick establishes the preview; the next 18 ticks arm 300 ms. */
+    for (uint32_t tick = 0u; tick < 18u; ++tick) {
+        result = stronghold_rts_simulation_update_build_preview(
+            simulation, input, 16667u);
+    }
+    assert(result.status == STRONGHOLD_RTS_SIM_OK);
+    assert(simulation->build_confirm_armed);
+    assert(simulation->build_preview_stable_us ==
+           STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US);
+}
+
+static void test_template_preview_requires_stable_confirmation(void)
 {
     StrongholdRtsSimulation simulation;
     StrongholdBuildOrderQueue queue;
@@ -95,24 +118,38 @@ static void test_template_placement_reserves_stock(void)
     stronghold_rts_input_init(&input, 0, 0,
         200 * 32 * 65536, 200 * 32 * 65536);
     input.mode = STRONGHOLD_RTS_BUILD;
+    input.category = STRONGHOLD_RTS_FOOD;
 
-    StrongholdRtsInputOutput input_output = {
+    StrongholdRtsInputOutput output = {
         .actions = STRONGHOLD_RTS_ACT_AUTO_TEMPLATE,
         .auto_template = STRONGHOLD_RTS_TEMPLATE_FARM
     };
     StrongholdRtsSimulationResult result =
         stronghold_rts_simulation_dispatch_input(
-            &simulation, &input, &input_output);
+            &simulation, &input, &output);
     assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    assert(stronghold_build_queue_find(&queue, 100u) == NULL);
     assert(simulation.selected_blueprint_valid);
-    result = arm_preview(&simulation, &input);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    input_output = (StrongholdRtsInputOutput){
+    assert(simulation.selected_blueprint_id == 77u);
+    assert(queue.count == 0u);
+    assert(simulation.next_build_order_id == 100u);
+
+    /* A on the first preview frame is not enough to queue a building. */
+    output = (StrongholdRtsInputOutput){
         .actions = STRONGHOLD_RTS_ACT_CONFIRM
     };
     result = stronghold_rts_simulation_dispatch_input(
-        &simulation, &input, &input_output);
+        &simulation, &input, &output);
+    assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
+    assert(queue.count == 0u);
+
+    uint32_t quantity = 0u, reserved = 0u, available = 0u;
+    assert(stronghold_inventory_get(
+        &inventory, 0u, &quantity, &reserved, &available, NULL));
+    assert(quantity == 40u && reserved == 0u && available == 40u);
+
+    stabilize_valid_preview(&simulation, &input);
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &output);
     assert(result.status == STRONGHOLD_RTS_SIM_OK);
     assert(result.order_id == 100u);
     const StrongholdBuildOrder *order =
@@ -121,60 +158,59 @@ static void test_template_placement_reserves_stock(void)
     StrongholdRtsWorldPoint placed;
     assert(stronghold_rts_world_from_focus(&input, &placed));
     assert(order->target_tile == placed.serialized_tile);
+    assert(!simulation.build_preview_tracking);
+    assert(!simulation.build_confirm_armed);
 
-    uint32_t quantity = 0u, reserved = 0u, available = 0u;
     assert(stronghold_inventory_get(
         &inventory, 0u, &quantity, &reserved, &available, NULL));
     assert(quantity == 40u && reserved == 5u && available == 35u);
 
+    /* Category drift invalidates the preview and must not spend more stock. */
     input.category = STRONGHOLD_RTS_DEFENCE;
+    result = stronghold_rts_simulation_update_build_preview(
+        &simulation, &input, 16667u);
+    assert(result.status == STRONGHOLD_RTS_SIM_WRONG_CATEGORY);
+    assert(!simulation.build_preview_tracking);
     result = stronghold_rts_simulation_dispatch_input(
-        &simulation, &input, &input_output);
+        &simulation, &input, &output);
     assert(result.status == STRONGHOLD_RTS_SIM_WRONG_CATEGORY);
     assert(simulation.next_build_order_id == 101u);
+    assert(stronghold_build_queue_find(&queue, 101u) == NULL);
     assert(stronghold_inventory_get(
         &inventory, 0u, &quantity, &reserved, &available, NULL));
-    assert(reserved == 5u);
+    assert(reserved == 5u && available == 35u);
 
+    /* A blocked/wet tile resets preview and remains unbuildable. */
     input.category = STRONGHOLD_RTS_FOOD;
-    assert(stronghold_rts_simulation_select_blueprint(&simulation, 77u));
-    result = arm_preview(&simulation, &input);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    input_output = (StrongholdRtsInputOutput){
-        .actions = STRONGHOLD_RTS_ACT_CONFIRM
-    };
-    result = stronghold_rts_simulation_dispatch_input(
-        &simulation, &input, &input_output);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    assert(result.order_id == 101u);
-    assert(stronghold_build_queue_find(&queue, 101u) != NULL);
-    assert(stronghold_inventory_get(
-        &inventory, 0u, &quantity, &reserved, &available, NULL));
-    assert(reserved == 10u && available == 30u);
-
-    map.reject_x = 200u; map.reject_y = 200u;
+    map.reject_x = 200u;
+    map.reject_y = 200u;
     map.reject_flag = STRONGHOLD_RTS_CELL_WATER;
     result = stronghold_rts_simulation_update_build_preview(
         &simulation, &input, 16667u);
     assert(result.status == STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED);
     assert(result.validation == STRONGHOLD_RTS_BUILD_WATER);
-    result = stronghold_rts_simulation_place_template(
-        &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+    assert(!simulation.build_confirm_armed);
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &output);
     assert(result.status == STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED);
     assert(result.validation == STRONGHOLD_RTS_BUILD_WATER);
-    assert(simulation.next_build_order_id == 102u);
-    assert(stronghold_build_queue_find(&queue, 102u) == NULL);
+    assert(simulation.next_build_order_id == 101u);
+    assert(stronghold_build_queue_find(&queue, 101u) == NULL);
     assert(stronghold_inventory_get(
         &inventory, 0u, &quantity, &reserved, &available, NULL));
-    assert(reserved == 10u);
+    assert(reserved == 5u && available == 35u);
 
     input.mode = STRONGHOLD_RTS_COMMAND;
+    result = stronghold_rts_simulation_update_build_preview(
+        &simulation, &input, 16667u);
+    assert(result.status == STRONGHOLD_RTS_SIM_WRONG_MODE);
+    assert(!simulation.build_preview_tracking);
     result = stronghold_rts_simulation_place_template(
         &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
     assert(result.status == STRONGHOLD_RTS_SIM_WRONG_MODE);
 }
 
-static void test_build_preview_requires_300ms_and_explicit_confirm(void)
+static void test_build_preview_restarts_on_focus_change(void)
 {
     StrongholdRtsSimulation simulation;
     StrongholdBuildOrderQueue queue;
@@ -190,57 +226,36 @@ static void test_build_preview_requires_300ms_and_explicit_confirm(void)
     stronghold_rts_input_init(&input, 0, 0,
         200 * 32 * 65536, 200 * 32 * 65536);
     input.mode = STRONGHOLD_RTS_BUILD;
-    assert(stronghold_rts_simulation_select_template(
-        &simulation, STRONGHOLD_RTS_TEMPLATE_FARM));
+    input.category = STRONGHOLD_RTS_FOOD;
+    assert(stronghold_rts_simulation_select_blueprint(&simulation, 77u));
 
+    stabilize_valid_preview(&simulation, &input);
+    const uint32_t previous_tile = simulation.build_preview_target_tile;
+
+    input.focus_x_fp = 201 * 32 * 65536;
     StrongholdRtsSimulationResult result =
         stronghold_rts_simulation_update_build_preview(
-            &simulation, &input, 0u);
-    assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
-    for (unsigned i = 0u; i < 17u; ++i) {
-        result = stronghold_rts_simulation_update_build_preview(
             &simulation, &input, 16667u);
-    }
     assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
-    assert(simulation.build_preview_stable_us == 283339u);
+    assert(simulation.build_preview_tracking);
+    assert(simulation.build_preview_target_tile != previous_tile);
+    assert(simulation.build_preview_stable_us == 0u);
+    assert(!simulation.build_confirm_armed);
 
-    StrongholdRtsInputOutput confirm = {
+    const StrongholdRtsInputOutput confirm = {
         .actions = STRONGHOLD_RTS_ACT_CONFIRM
     };
     result = stronghold_rts_simulation_dispatch_input(
         &simulation, &input, &confirm);
     assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
-    assert(stronghold_build_queue_find(&queue, 100u) == NULL);
-    uint32_t quantity = 0u, reserved = 0u, available = 0u;
-    assert(stronghold_inventory_get(
-        &inventory, 0u, &quantity, &reserved, &available, NULL));
-    assert(quantity == 40u && reserved == 0u && available == 40u);
+    assert(queue.count == 0u && simulation.next_build_order_id == 100u);
 
+    input.mode = STRONGHOLD_RTS_COMMAND;
     result = stronghold_rts_simulation_update_build_preview(
         &simulation, &input, 16667u);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    assert(simulation.build_confirm_armed);
-    assert(simulation.build_preview_stable_us ==
-           STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US);
-
-    /* Moving one complete Stronghold cell disarms the preview immediately. */
-    input.focus_x_fp += 32 * 65536;
-    result = stronghold_rts_simulation_update_build_preview(
-        &simulation, &input, 16667u);
-    assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
-    assert(simulation.build_preview_stable_us == 0u);
-    result = stronghold_rts_simulation_dispatch_input(
-        &simulation, &input, &confirm);
-    assert(result.status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED);
-    assert(stronghold_build_queue_find(&queue, 100u) == NULL);
-
-    result = arm_preview(&simulation, &input);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    result = stronghold_rts_simulation_dispatch_input(
-        &simulation, &input, &confirm);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    assert(result.order_id == 100u);
-    assert(stronghold_build_queue_find(&queue, 100u) != NULL);
+    assert(result.status == STRONGHOLD_RTS_SIM_WRONG_MODE);
+    assert(!simulation.build_preview_tracking);
+    assert(!simulation.build_confirm_armed);
 }
 
 static void test_group_orders_are_atomic_and_owner_filtered(void)
@@ -337,33 +352,46 @@ static void test_small_map_bounds_gate_build_and_group_orders(void)
     stronghold_rts_input_init(&input, 0, 0,
         200 * 32 * 65536, 200 * 32 * 65536);
     input.mode = STRONGHOLD_RTS_BUILD;
-    assert(stronghold_rts_simulation_select_template(
-        &simulation, STRONGHOLD_RTS_TEMPLATE_FARM));
-    StrongholdRtsSimulationResult result = arm_preview(&simulation, &input);
+    input.category = STRONGHOLD_RTS_FOOD;
+    assert(stronghold_rts_simulation_select_blueprint(&simulation, 77u));
+    stabilize_valid_preview(&simulation, &input);
+
+    StrongholdRtsInputOutput confirm = {
+        .actions = STRONGHOLD_RTS_ACT_CONFIRM
+    };
+    StrongholdRtsSimulationResult result =
+        stronghold_rts_simulation_dispatch_input(
+            &simulation, &input, &confirm);
     assert(result.status == STRONGHOLD_RTS_SIM_OK);
-    result = stronghold_rts_simulation_place_template(
-        &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
-    assert(result.status == STRONGHOLD_RTS_SIM_OK);
+    assert(result.order_id == 100u);
     assert(stronghold_build_queue_find(&queue, 100u) != NULL);
 
-    /* A focus inside the 400-square but outside this mission's 200-square
-     * must never turn into a build order or reserve another resource. */
+    /* A focus inside the global 400-square but outside this mission's
+     * candidate 200-square must not arm or enqueue another building. */
     stronghold_rts_input_init(&input, 0, 0,
         99 * 32 * 65536, 200 * 32 * 65536);
     input.mode = STRONGHOLD_RTS_BUILD;
+    input.category = STRONGHOLD_RTS_FOOD;
     result = stronghold_rts_simulation_update_build_preview(
         &simulation, &input, 16667u);
     assert(result.status == STRONGHOLD_RTS_SIM_FOCUS_INVALID);
-    result = stronghold_rts_simulation_place_template(
-        &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+    assert(!simulation.build_preview_tracking);
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &confirm);
     assert(result.status == STRONGHOLD_RTS_SIM_FOCUS_INVALID);
     assert(simulation.next_build_order_id == 101u);
     assert(stronghold_build_queue_find(&queue, 101u) == NULL);
 
     simulation.map_size = 0u;
-    result = stronghold_rts_simulation_place_template(
-        &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+    result = stronghold_rts_simulation_update_build_preview(
+        &simulation, &input, 16667u);
     assert(result.status == STRONGHOLD_RTS_SIM_INVALID_ARGUMENT);
+    assert(!simulation.build_preview_tracking);
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &confirm);
+    assert(result.status == STRONGHOLD_RTS_SIM_INVALID_ARGUMENT);
+    assert(simulation.next_build_order_id == 101u);
+    assert(stronghold_build_queue_find(&queue, 101u) == NULL);
 }
 
 int main(void)
