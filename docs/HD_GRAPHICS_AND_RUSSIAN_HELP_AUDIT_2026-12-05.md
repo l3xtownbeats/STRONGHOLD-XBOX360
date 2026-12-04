@@ -18,15 +18,17 @@ The extracted tile_land8.gm1 contains 512 30×16 RGB555 diamond tiles. A visual 
 ### Non-tile GM1 files
 
 - 152/156 non-tile files decoded all entries successfully: 40,025 entries across interface, animation, font and constant-size categories.
-- Four real HD TYPE_MISC1 files were safely rejected by the current strict RGB555 decoder:
-  - tile_chevrons.gm1 — 512 entries
-  - tile_cliffs.gm1 — 49 entries
-  - tile_rocks_chevrons.gm1 — 64 entries
-  - tile_walls.gm1 — 72 entries
-- Across all 697 entries in these four files, the stored payload length is exactly width * (height - 7) * 2, not width * height * 2. The current decode_555 path requires the latter and therefore returns false rather than reading past the entry boundary.
-- This is an unresolved 7-row layout/cropping rule. Do not reinterpret the seven rows as transparent top or bottom padding until the source format is confirmed. The public Sourcehold implementation loops over the declared width×height without checking each entry's stored size, so copying it literally could read into the next entry.
+- Four real HD TYPE_MISC1 files use a consistent short payload:
+  - tile_chevrons.gm1 — 512 entries, declared height 23, stored height 16
+  - tile_cliffs.gm1 — 48 entries at 167→160 rows and one at 23→16
+  - tile_rocks_chevrons.gm1 — 64 entries at 25→18 rows
+  - tile_walls.gm1 — 63 entries at 186→179, eight at 87→80 and one at 75→68 rows
+- Across all 697 entries in these four files, every stored payload is exactly width * (height - 7) * 2; offsets are sequential/tightly packed and the entry sizes sum exactly to the complete data block. No entry relies on bytes from the next image.
+- Offline contact sheets decoded from these exact stored rows produce coherent ground/chevron, cliff, rock and wall imagery. This confirms the stored pixel height, not the final draw origin/height.
+- The native GM1 decoder now accepts only the exact seven-row-short profile for TYPE_MISC1, decodes height - 7 rows, and preserves the original header value separately as declared_height. Full-height payloads continue to decode at the declared height; all other short sizes are rejected.
+- The seven omitted rows are not fabricated as transparent padding. Final runtime placement/anchor semantics remain open pending comparison with the original PC renderer or in-game reference screenshots.
 
-The decoder remains bounds-safe: these four entries are not silently over-read or presented as correctly rendered.
+A regression test now covers exact seven-row-short payloads, full-height payloads and rejection of unknown short sizes. A contact-sheet audit bundle is available as Stronghold_HD_MISC1_7row_Audit.zip (SHA-256 7d847644ccf32d1af38203305e0d4917d6aa8d8088e422edce1db78b599243b4).
 
 ## Selected HD tile_land8.gm1 quick visual
 
