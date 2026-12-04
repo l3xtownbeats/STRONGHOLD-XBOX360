@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: stronghold-fast-track-${{ github.ref }}
+  group: stronghold-fast-track-v2-${{ github.ref }}
   cancel-in-progress: true
 
 env:
