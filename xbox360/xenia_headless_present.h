@@ -24,7 +24,8 @@ bool stronghold_xenia_present_open(
 bool stronghold_xenia_present_begin(
     StrongholdXeniaPresent *present,
     uint32_t *address,
-    uint32_t timeout_ms);
+    uint32_t timeout_ms,
+    uint32_t *failure_status);
 bool stronghold_xenia_present_end(StrongholdXeniaPresent *present);
 bool stronghold_xenia_present_close(StrongholdXeniaPresent *present);
 
