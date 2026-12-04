@@ -1,6 +1,6 @@
 # Stronghold C17 gamepad comfort slice — V6
 
-Branch: \`integration/gamepad-comfort-v6\`
+Branch: `integration/gamepad-comfort-v6`
 
 The patch aligns the existing C17 input primitives with the approved Xbox 360 RTS layout without introducing a second controller framework.
 
@@ -27,7 +27,7 @@ The patch aligns the existing C17 input primitives with the approved Xbox 360 RT
 
 ## Test command
 
-\`\`\`sh
+```sh
 gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \\
   xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \\
   -o /tmp/test_gamepad_state && /tmp/test_gamepad_state
@@ -36,17 +36,17 @@ gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \\
   xbox360/gamepad_state.c xbox360/pad_commands.c \\
   xbox360/tests/test_pad_commands.c -o /tmp/test_pad_commands \\
   && /tmp/test_pad_commands
-\`\`\`
+```
 
 The two host tests also pass separate AddressSanitizer + UndefinedBehaviorSanitizer builds.
 
 ## Integration boundary — still open
 
-This commit changes the reusable input/command core and its host tests. It does **not** wire these functions into \`main.c\`: the current XEX remains the diagnostic asset/map renderer and keeps its renderer-only XAM bindings. The existing source tree does not yet have the Stronghold gameplay simulation loop, world projection callback, native placement transaction, squad command commit or game HUD to consume these outputs. A future gameplay-loop adapter must:
+This commit changes the reusable input/command core and its host tests. It does **not** wire these functions into `main.c`: the current XEX remains the diagnostic asset/map renderer and keeps its renderer-only XAM bindings. The existing source tree does not yet have the Stronghold gameplay simulation loop, world projection callback, native placement transaction, squad command commit or game HUD to consume these outputs. A future gameplay-loop adapter must:
 
-1. Poll XAM/XInput once per fixed simulation tick and populate \`StrongholdGamepadSample\`.
-2. Run \`stronghold_gamepad_update\` and \`stronghold_pad_commands_update\` exactly once for the same frame ID.
-3. Apply \`output.mode\` through \`stronghold_gamepad_set_mode\`.
+1. Poll XAM/XInput once per fixed simulation tick and populate `StrongholdGamepadSample`.
+2. Run `stronghold_gamepad_update` and `stronghold_pad_commands_update` exactly once for the same frame ID.
+3. Apply `output.mode` through `stronghold_gamepad_set_mode`.
 4. Convert the screen-relative focus cursor through the real camera/projection into the original world tile and 32×32 grid.
 5. Route build/order actions through the original game's detailed validators and commit callbacks.
 
