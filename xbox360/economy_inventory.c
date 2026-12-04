@@ -160,6 +160,12 @@ StrongholdEconomyStatus stronghold_inventory_apply(
         return STRONGHOLD_ECONOMY_INVALID_ARGUMENT;
 
     bool seen[STRONGHOLD_ECONOMY_RESOURCE_SLOTS] = { false };
+
+    /*
+     * Resolve transaction structure before evaluating resource sufficiency.
+     * This makes duplicate-ID rejection deterministic and independent of
+     * the current stock level or ordering of otherwise-invalid deltas.
+     */
     for (size_t index = 0u; index < delta_count; ++index) {
         const uint8_t resource_id = deltas[index].resource_id;
         if (!valid_resource_id(resource_id))
@@ -167,7 +173,11 @@ StrongholdEconomyStatus stronghold_inventory_apply(
         if (seen[resource_id])
             return STRONGHOLD_ECONOMY_DUPLICATE_RESOURCE;
         seen[resource_id] = true;
+    }
 
+    /* Validate every arithmetic and capacity result before committing any. */
+    for (size_t index = 0u; index < delta_count; ++index) {
+        const uint8_t resource_id = deltas[index].resource_id;
         const uint32_t quantity = inventory->quantity[resource_id];
         const uint32_t reserved = inventory->reserved[resource_id];
         const uint32_t available = quantity - reserved;

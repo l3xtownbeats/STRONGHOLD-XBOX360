@@ -13,7 +13,9 @@ typedef struct {
 } XsdkVertexElement;
 typedef int32_t NTSTATUS;
 #define STATUS_SUCCESS ((NTSTATUS)0)
+#ifndef NT_SUCCESS
 #define NT_SUCCESS(s) ((NTSTATUS)(s) >= 0)
+#endif
 NTSTATUS xsdk_shader_set_vertex_layout(
     XsdkShader *, const XsdkVertexElement *, uint32_t, const uint32_t *);
 #endif
