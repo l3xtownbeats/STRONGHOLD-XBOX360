@@ -31,7 +31,7 @@ bool stronghold_locale_open_owned(
             }
             if (record.code_units == 0u)
                 ++empty_records;
-            if (stronghold_tex_record_has_cyrillic(&record, text))
+            if (stronghold_tex_record_has_cyrillic(&file, &record, text))
                 ++cyrillic_records;
         }
     }
@@ -97,7 +97,7 @@ bool stronghold_locale_get_utf8(
             &runtime->tex, section, index, &record, &text))
         return false;
     return stronghold_tex_record_to_utf8(
-        &record, text, output, output_capacity, written_bytes);
+        &runtime->tex, &record, text, output, output_capacity, written_bytes);
 }
 
 bool stronghold_locale_has_cyrillic(
@@ -111,5 +111,5 @@ bool stronghold_locale_has_cyrillic(
     const uint8_t *text = NULL;
     return stronghold_tex_get_record(
                &runtime->tex, section, index, &record, &text) &&
-           stronghold_tex_record_has_cyrillic(&record, text);
+           stronghold_tex_record_has_cyrillic(&runtime->tex, &record, text);
 }
