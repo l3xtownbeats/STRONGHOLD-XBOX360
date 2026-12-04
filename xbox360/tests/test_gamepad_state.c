@@ -12,7 +12,7 @@ int main(void)
     state.cursor_x_fp = 640 * 65536;
     state.cursor_y_fp = 360 * 65536;
     sample.left_x = 32767;
-    sample.right_y = -32768;
+    sample.right_y = 32767;
     sample.buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_DPAD_UP;
     sample.right_trigger = 255;
     stronghold_gamepad_update(

@@ -146,12 +146,12 @@ void stronghold_gamepad_update(
     const bool boost = camera_boost_allowed &&
         (held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
     const int32_t boost_q1000 = boost ? 1300 : 1000;
-    const int32_t camera_y = lt_down ? 0 : left.y;
+    const int32_t camera_y = lt_down ? 0 : -left.y;
 
     state->camera_axis_x_q1000 = (int16_t)left.x;
     state->camera_axis_y_q1000 = (int16_t)camera_y;
     state->focus_axis_x_q1000 = (int16_t)right.x;
-    state->focus_axis_y_q1000 = (int16_t)right.y;
+    state->focus_axis_y_q1000 = (int16_t)-right.y;
     state->zoom_axis_y_q1000 = lt_down ? (int16_t)left.y : 0;
 
     state->camera_x_fp = clamp_fp(
@@ -169,6 +169,6 @@ void stronghold_gamepad_update(
         viewport_max_fp(viewport_width));
     state->cursor_y_fp = clamp_fp(
         (int64_t)state->cursor_y_fp +
-            ((int64_t)right.y * focus_speed_fp) / Q1000_ONE,
+            ((int64_t)-right.y * focus_speed_fp) / Q1000_ONE,
         viewport_max_fp(viewport_height));
 }
