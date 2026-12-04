@@ -62,3 +62,7 @@ Until that executable-side order is recovered:
 ## Result
 
 This research narrows the MAP-to-GM1 blocker from an unknown mapping problem to a specific, testable requirement: **extract the original Stronghold 1 GM registration table and implement its cumulative picture counter**. It does not claim that the real terrain renderer, buildings, vegetation, simulation, or campaign are complete.
+
+## Executable-table extraction tool
+
+A read-only scanner is now included at `tools/research/extract_gm_picture_layout.py`. It searches the supplied Stronghold executable for repeated 1,000-byte filename slots using the actual local GM1 filenames as anchors, rather than assuming Crusader's `0x00B601C0` virtual address. It then builds cumulative picture ranges from the recovered order and the actual GM1 header counts. The synthetic fixture in `tools/tests/test_extract_gm_picture_layout.py` passes locally. The scanner must still be run against the original Stronghold 1 executable before its output can be accepted as the title's authoritative layout.
