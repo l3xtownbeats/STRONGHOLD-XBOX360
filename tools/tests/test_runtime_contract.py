@@ -49,6 +49,15 @@ assert "localization->audit.tex_cyrillic_records" in main
 assert "localization->audit.mlb_cyrillic_records" in main
 assert "stronghold_localization_get_first_russian_tex_utf8(" in main
 assert "stronghold_localization_get_first_russian_mlb_utf8(" in main
+assert "stronghold_localization_find_russian_mlb_utf8(" in localization
+assert "mlb_cursor_select(" in main
+assert "mlb_cursor_step(" in main
+assert "StrongholdMlbCursor" in main
+assert "HD_RUSSIAN_MLB_CURSOR record=%u" in main
+assert "HD_RUSSIAN_BROWSER_SOURCE=%s" in main
+assert "RB+Y: SH.TEX / MLB" in main
+assert "RB+D-PAD: НАВИГАЦИЯ" in main
+assert "localization_y_down" in main
 assert "stronghold_localization_find_russian_tex_utf8(" in main
 assert "complete = stronghold_localization_get_tex_utf8(" in main
 assert "sizeof(selected_text) - 4u" in main
@@ -56,7 +65,7 @@ assert 'memcpy(selected_text + used, "\\xE2\\x80\\xA6"' in main
 assert "Accept that preview instead of hiding long mission briefings" in localization
 assert "localization_cursor_step_section(" in main
 assert "localization_cursor_step_record(" in main
-assert "RB+D-PAD: РУССКИЙ ТЕКСТ" in main
+assert "RB+D-PAD: НАВИГАЦИЯ" in main
 assert "0x0200u | 0x0004u" in main
 assert "0x0200u | 0x0008u" in main
 assert "0x0200u | 0x0001u" in main
