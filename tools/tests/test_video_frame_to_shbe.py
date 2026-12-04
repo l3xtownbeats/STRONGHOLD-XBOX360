@@ -79,6 +79,34 @@ with tempfile.TemporaryDirectory(prefix="stronghold-video-shbe-test-") as tempor
     assert tampered.returncode == 1
     assert "source video SHA-256 mismatch" in tampered.stderr
 
+    # A manifest-locked still PNG uses the same scale/letterbox path.
+    still_png = root / "data/binks/hd-background.png"
+    still = subprocess.run(
+        [FFMPEG, "-v", "error", "-i", str(source), "-frames:v", "1", str(still_png)],
+        capture_output=True, check=False,
+    )
+    assert still.returncode == 0, still.stderr.decode("utf-8", "replace")
+    still_sha = hashlib.sha256(still_png.read_bytes()).hexdigest()
+    combined_manifest_raw = (
+        f"{source_sha}  {source_rel}\\n"
+        f"{still_sha}  data/binks/hd-background.png\\n"
+    ).encode()
+    combined_manifest = root / "VISUAL-SHA256SUMS.txt"
+    combined_manifest.write_bytes(combined_manifest_raw)
+    still_command = command.copy()
+    still_command[still_command.index("--manifest") + 1] = str(combined_manifest)
+    still_command[still_command.index("--manifest-sha256") + 1] = hashlib.sha256(combined_manifest_raw).hexdigest()
+    still_command[still_command.index("--source-video")] = "--source-image"
+    still_command[still_command.index("--source-image") + 1] = "data/binks/hd-background.png"
+    still_command[still_command.index("--output") + 1] = str(root / "bake" / "image-background.shbe")
+    still_result = subprocess.run(still_command, capture_output=True, text=True, check=False)
+    assert still_result.returncode == 0, still_result.stdout + still_result.stderr
+    still_meta = json.loads(
+        (root / "bake" / "image-background.shbe.provenance.json").read_text()
+    )
+    assert still_meta["source_asset"] == "data/binks/hd-background.png"
+    assert still_meta["source_asset_sha256"] == still_sha
+
     # Low-resolution sources must never be silently enlarged.
     low_source = root / "data/binks/low.avi"
     low = subprocess.run(
