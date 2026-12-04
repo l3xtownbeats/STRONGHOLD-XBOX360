@@ -30,9 +30,16 @@ static int32_t clamp_i64(int64_t v)
 static int32_t snap_grid(int32_t value_fp)
 {
     const int64_t half = GRID_FP / 2;
-    int64_t v = value_fp;
-    if (v >= 0) return clamp_i64(((v + half) / GRID_FP) * GRID_FP);
-    return clamp_i64(-(((-v + half) / GRID_FP) * GRID_FP));
+    const int64_t value = value_fp;
+    int64_t grid = value >= 0
+        ? (value + half) / GRID_FP
+        : -((-value + half) / GRID_FP);
+    /* Keep every representable focus coordinate exactly on the 32-unit grid. */
+    if (grid > 1023)
+        grid = 1023;
+    else if (grid < -1024)
+        grid = -1024;
+    return (int32_t)(grid * GRID_FP);
 }
 
 void stronghold_rts_input_init(StrongholdRtsInputState *s,
@@ -103,7 +110,7 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
         }
     }
     if ((o->pressed & STRONGHOLD_RTS_BUTTON_X) != 0u &&
-        s->mode != STRONGHOLD_RTS_IDLE) {
+        s->mode == STRONGHOLD_RTS_BUILD) {
         switch (s->category) {
         case STRONGHOLD_RTS_DEFENCE:
             o->auto_template = STRONGHOLD_RTS_TEMPLATE_TOWER;
