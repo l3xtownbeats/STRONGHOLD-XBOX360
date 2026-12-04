@@ -109,10 +109,10 @@ jobs:
                          "extension_counts": dict(sorted(counts.items())),
                          "tile_land8_candidates": tile_land8, "assets": rows},
                         stream, indent=2, sort_keys=True)
-              stream.write("\\n")
+              stream.write("\n")
           with open("audit/source-assets-sha256.txt", "w") as stream:
               for item in rows:
-                  stream.write(f"{item['sha256']}  {item['path']}\\n")
+                  stream.write(f"{item['sha256']}  {item['path']}\n")
           summary = {"asset_count": len(rows),
                      "extension_counts": dict(sorted(counts.items())),
                      "tile_land8_count": len(tile_land8),
@@ -133,7 +133,7 @@ jobs:
           report = {"listed_paths": len(names), "extension_counts": dict(sorted(counts.items()))}
           with open("audit/archive-inventory.json", "w") as f:
               json.dump(report, f, indent=2)
-              f.write("\\n")
+              f.write("\n")
           print(json.dumps(report, indent=2))
           PY
 
