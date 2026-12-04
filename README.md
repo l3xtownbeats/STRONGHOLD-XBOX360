@@ -8,7 +8,7 @@ The mandatory acceptance matrix is [docs/PERFORMANCE_ACCEPTANCE_XBOX360.md](docs
 
 ## Final product objective
 
-The required final product is the **complete native Stronghold (2001) PC-to-Xbox 360 port**, not a one-mission demo: a project-owned PowerPC/Xenon `default.xex`, the complete original game, every original campaign/mission/game mode, full Russian localization, complete Xbox 360 controller support, save/load, stable physical Freeboot/RGH/JTAG operation, a verified GOD package, a separate JTAG/RGH XEX package, SHA-256 manifests and technical documentation. Apply quality improvements with verified HD-or-better assets where provenance, format, rendering and console memory/performance budgets permit; preserve original game content and mechanics.
+The required final product is the **complete native Stronghold (2001) PC-to-Xbox 360 port**, not a one-mission demo: a project-owned PowerPC/Xenon `default.xex`, the complete original game, every original campaign/mission/game mode, full Russian localization, complete Xbox 360 controller support, save/load, stable physical Freeboot/RGH/JTAG operation, a verified GOD package, a separate JTAG/RGH XEX package, SHA-256 manifests and technical documentation. Apply quality improvements with verified HD-or-better assets where provenance, format, rendering and console memory/performance budgets permit; preserve original game content and mechanics. See [docs/FULL_PRODUCT_SCOPE.md](docs/FULL_PRODUCT_SCOPE.md) for the complete deliverables and acceptance checklist.
 
 ## First playable milestone (engineering gate only)
 
@@ -16,12 +16,14 @@ The one-mission economy/build/combat/waves/victory loop described in [docs/V1_PL
 
 ## Current build state
 
-- XEX2 probe build: CI PASS on pinned XSDK; this remains a diagnostic/native port scaffold, not a complete playable game.
-- Xenia Canary offscreen Xenos diagnostic: PASS on integration commit `0634c73ebba1c10d0444e13ba5cf5b45f51d3842`; 37 one-second windows, minimum 59.944 FPS, maximum frame 17.591 ms, zero >50 ms freezes. That run still used the generated checkerboard and is not map/gameplay acceptance. The next integration commit stages original `mission0.map` and base metadata from the immutable installer archive and makes CRC-valid original MAP + mesh submission mandatory; its fresh CI run is pending.
-- The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
+- **Current code state:** native XEX2 diagnostic/renderer scaffold, not a complete playable Stronghold port. The portable mission lifecycle module is present but is not an integrated campaign/gameplay loop. Campaign systems, full UI/gameplay binding, complete asset resolver, all mission modes, persistence, audio and final Russian UI are not accepted.
+- **Fast Track / Xenia:** run [47393994867](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47393994867) passed on branch commit `d5aaf11aaa7f272212f4417efbb4f95547b66fc4`. The Xenia Canary profile is explicitly `original_map_preview`, not gameplay: 43 windows, minimum 59.952 FPS, maximum frame 17.732 ms, zero frames >50 ms, title heap peak 1 MiB, physical-memory growth 0, Xenos texture peak 256 KiB. It rendered the CRC-valid original `mission0.map` mesh at 1280×720 offscreen; display output is none. This is emulator diagnostic evidence, not a physical-console benchmark.
+- **Runtime asset status in that Xenia run:** `stronghold.mlb` was accepted as 359 physically bounded records (header word 1000, four zero-padding bytes); 176 mission-description strings contained Cyrillic. The staged `sh.tex` was 201,000 bytes and the runtime probe reported FAIL with zero indexed sections/strings; Russian UI status was NO. The verified private original Russian `sh.tex` is a distinct 205,026-byte source and is not the same CI-staged file. Do not claim complete Russian UI localization from the mission-text result.
+- Xenia MAP directory enumeration still returned zero matches; the test succeeded through the logged direct-path fallback to `game:/data/maps/mission0.map`.
+- In run #473939, G3 Reference and GATE-B were skipped because the private source/manifest is not mounted in CI. The v1.0 publisher was skipped by the release lock.
 - Current deployment target: `Hdd1:\\Games\\Stronghold360\\`.
-- `default.xex` is intentionally a byte-for-byte copy of `StrongholdXbox360.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
-- The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
+- The current diagnostic `default.xex` is copied byte-for-byte from `StrongholdXbox360.xex`; this is a packaging alias for the probe build, not proof that the final project-owned game executable exists.
+- **Physical Xbox 360:** not tested. No full mission, campaign, save/load, GOD mount/launch or hardware performance acceptance is claimed. PR #27 remains unmerged; `main` is not changed by this development branch.
 
 ## Private asset intake snapshot
 
