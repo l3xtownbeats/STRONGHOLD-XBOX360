@@ -39,7 +39,9 @@ int main(void)
     step(&c, &p, &s, 7u, 5u, &out);
     assert((out.actions & STRONGHOLD_ACTION_SQUAD_TYPE) && out.squad_type_slot == 4u);
     s.left_trigger = 255u; step(&c, &p, &s, 8u, 5u, &out);
-    s.left_trigger = 0u; step(&c, &p, &s, 10u, 5u, &out);
+    s.left_y = -12000;
+    assert(stronghold_pad_commands_will_consume_left_y(&c, 17u, &s));
+    s.left_y = 0; s.left_trigger = 0u; step(&c, &p, &s, 10u, 5u, &out);
     assert(out.actions & STRONGHOLD_ACTION_PATROL_HOLD);
     p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 11u, 5u, &out); assert(out.actions & STRONGHOLD_ACTION_ATTACK);
