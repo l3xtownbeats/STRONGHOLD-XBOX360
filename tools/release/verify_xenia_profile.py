@@ -216,7 +216,7 @@ def main() -> int:
             locale_lookup = LOCALE_LOOKUP.search(clean_log)
             if locale_ready is None or int(locale_ready.group(1)) != 1:
                 raise ValueError("synthetic Russian SHLC fixture did not load as a one-entry catalog")
-            if locale_lookup is None or int(locale_lookup.group(1)) != len("Главное меню".encode("utf-8")):
+            if locale_lookup is None or int(locale_lookup.group(1)) != len("ТЕСТОВАЯ СТРОКА".encode("utf-8")):
                 raise ValueError("synthetic Russian SHLC main-menu key lookup did not return the expected UTF-8 string")
             locale_fixture_validated = True
         memory_samples = parse_memory_samples(log_text)
