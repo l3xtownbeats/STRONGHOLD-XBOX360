@@ -33,6 +33,7 @@ set(STRONGHOLD_SOURCES
   economy_inventory.c
   build_order_queue.c
   unit_movement.c
+  unit_selection.c
   xenia_headless_present.c
   platform_file.c
   third_party/zlib_blast/blast.c
