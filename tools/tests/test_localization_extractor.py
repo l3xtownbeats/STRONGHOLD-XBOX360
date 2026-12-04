@@ -80,7 +80,7 @@ def test_known_brand_labels_are_not_auto_translated() -> None:
 def test_full_extraction_fails_closed_on_translator_note() -> None:
     strings = [
         "Главное меню", "Январь", "Февраль", "Март",
-        "Апрель", "Июнь", "Июль",
+        "Апрель", "Июнь", "Июль", "Сентябрь",
         "(Extra drunk messages) - translator note could just replace all the drunk 32 terms below with just 'drunk'",
     ]
     with tempfile.TemporaryDirectory() as temporary:
@@ -110,7 +110,7 @@ def test_full_extraction_fails_closed_on_translator_note() -> None:
         except extractor.ExtractError as error:
             message = str(error)
             assert "unresolved_translator_note" in message
-            assert "section=0 index=7" in message
+            assert "section=0 index=8" in message
         else:
             raise AssertionError("translator note must block locale catalog generation")
 
