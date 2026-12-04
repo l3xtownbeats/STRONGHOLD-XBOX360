@@ -33,16 +33,22 @@ def run(
     root: Path,
     log: str,
     profile_header: str = PROFILE_HEADER,
+    require_locale_fixture: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     log_path = root / "xenia.log"
     log_path.write_text(profile_header + log, encoding="utf-8")
     xex = root / "StrongholdXbox360.xex"
     xex.write_bytes(b"XEX2-fixture")
-    return subprocess.run([
+    command = [
         sys.executable, str(SCRIPT), "--log", str(log_path),
         "--xex", str(xex), "--xenia-revision", "60622f4",
         "--output", str(root / "profile.json"),
-    ], cwd=Path.cwd(), capture_output=True, text=True, check=False)
+    ]
+    if require_locale_fixture:
+        command.append("--require-locale-fixture")
+    return subprocess.run(
+        command, cwd=Path.cwd(), capture_output=True, text=True, check=False
+    )
 
 
 with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as directory:
@@ -72,6 +78,21 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     original = run(root, (WINDOW * 3) + MEMORY, original_map_header)
     assert original.returncode == 0, original.stdout + original.stderr
     assert "XENIA_PROFILE_PASS scope=original_map_preview" in original.stdout
+    locale_log = (
+        "RU_LOCALE_RUNTIME=READY entries=1 bytes=69\n"
+        "RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=24 text=Главное меню\n"
+    )
+    locale_pass = run(root, (WINDOW * 3) + MEMORY + locale_log, require_locale_fixture=True)
+    assert locale_pass.returncode == 0, locale_pass.stdout + locale_pass.stderr
+    assert "locale_fixture=PASS" in locale_pass.stdout
+    locale_report = (root / "profile.json").read_text()
+    assert '"runtime_locale_fixture": "PASS"' in locale_report
+    assert '"runtime_locale_scope": "synthetic_shlc_reader_and_key_lookup_only"' in locale_report
+
+    missing_locale = run(root, (WINDOW * 3) + MEMORY, require_locale_fixture=True)
+    assert missing_locale.returncode == 1
+    assert "did not load as a one-entry catalog" in missing_locale.stderr
+
     original_report = (root / "profile.json").read_text()
     assert '"status": "PASS"' in original_report
     assert '"acceptance_scope": "original_map_preview"' in original_report
