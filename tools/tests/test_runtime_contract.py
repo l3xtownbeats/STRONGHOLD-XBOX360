@@ -44,7 +44,10 @@ assert "tex_cyrillic_strings" in asset_probe
 assert "STRONGHOLD_TEX_MAIN_MENU" in main
 assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in asset_probe
 assert "T_MAIN_MENU record 5" in asset_probe
-assert "tex_cyrillic_strings" in main
+assert "localization->audit.tex_cyrillic_records" in main
+assert "localization->audit.mlb_cyrillic_records" in main
+assert "stronghold_localization_get_first_russian_tex_utf8(" in main
+assert "stronghold_localization_get_first_russian_mlb_utf8(" in main
 assert "russian_ui_text_found" in asset_probe
 assert "russian_mission_text_found" in asset_probe
 assert "РУССКАЯ ЛОКАЛИЗАЦИЯ" in main
