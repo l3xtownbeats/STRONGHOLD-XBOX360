@@ -1215,3 +1215,65 @@ jobs:
             release-assets/SHA256SUMS.txt
             release-assets/RELEASE_ASSET_SHA256.txt
 
+  gamepad-core:
+    name: "GAMEPAD CORE V6 — C17 input and command verification"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout controller sources
+        uses: actions/checkout@v4
+
+      - name: Compile and run deterministic host tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build-test-gamepad-state
+          ./build-test-gamepad-state
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build-test-pad-commands
+          ./build-test-pad-commands
+
+      - name: Run GCC static analyzer
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build-test-gamepad-state-analyzer
+          ./build-test-gamepad-state-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build-test-pad-commands-analyzer
+          ./build-test-pad-commands-analyzer
+
+      - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
+        shell: bash
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build-test-gamepad-state-sanitize
+          ./build-test-gamepad-state-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build-test-pad-commands-sanitize
+          ./build-test-pad-commands-sanitize
+
+      - name: Emit gamepad-specific summary
+        if: success()
+        run: |
+          echo "GAMEPAD_CORE_V6_PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- C17 strict compile: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- GCC -fanalyzer: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ASan + UBSan: PASS" >> "$GITHUB_STEP_SUMMARY"
