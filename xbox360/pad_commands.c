@@ -170,7 +170,8 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             if (d & STRONGHOLD_PAD_DPAD_LEFT) out->actions |= STRONGHOLD_ACTION_MENU_LEFT;
             if (d & STRONGHOLD_PAD_DPAD_RIGHT) out->actions |= STRONGHOLD_ACTION_MENU_RIGHT;
         }
-        if ((events & STRONGHOLD_PAD_A) && (d == 0u || single_bit(d)))
+        /* Navigation and confirm are separate actions, never one ambiguous chord. */
+        if ((events & STRONGHOLD_PAD_A) && d == 0u)
             out->actions |= STRONGHOLD_ACTION_CONFIRM;
         suppress_lt_transition(c, sample);
         fill_output(c, out); return;
