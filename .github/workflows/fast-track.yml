@@ -200,6 +200,11 @@ jobs:
             game/main_menu_text.c game/tests/test_main_menu_text.c \
             -o /tmp/test_main_menu_text_fast
           /tmp/test_main_menu_text_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/dialog_text.c game/tests/test_dialog_text.c \
+            -o /tmp/test_dialog_text_fast
+          /tmp/test_dialog_text_fast
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \

@@ -66,6 +66,13 @@ assert "RU_MAIN_MENU_BINDINGS=%u/%u" in main
 assert "MAIN MENU EXIT: %s" in main
 assert "MAIN MENU SETTINGS: %s" in main
 assert "main_menu_labels" in main
+dialog_source = Path("game/dialog_text.c").read_text(encoding="utf-8")
+dialog_header = Path("game/dialog_text.h").read_text(encoding="utf-8")
+assert "../game/dialog_text.c" in runtime_sources
+assert "stronghold_dialog_text_get_utf8" in dialog_source
+assert "stronghold_military_mission_name_get_utf8" in dialog_source
+assert "STRONGHOLD_DIALOG_TEXT_COUNT" in dialog_header
+assert "RU_MILITARY_MISSION_NAMES=%u/21" in main
 
 assert "../game/campaign_text.c" in runtime_sources
 campaign_source = Path("game/campaign_text.c").read_text(encoding="utf-8")

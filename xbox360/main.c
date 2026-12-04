@@ -21,6 +21,7 @@
 #include "asset_probe.h"
 #include "../game/campaign_text.h"
 #include "../game/main_menu_text.h"
+#include "../game/dialog_text.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -133,6 +134,8 @@ static void build_overlay(
     const StrongholdImage *image,
     const char *mission_text_preview,
     const char *const main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT],
+    const char *const dialog_labels[STRONGHOLD_DIALOG_TEXT_COUNT],
+    const char *campaign_mission_name,
     const char *campaign_brief,
     const char *campaign_objective,
     const char *campaign_hint)
@@ -152,6 +155,10 @@ static void build_overlay(
         "MAIN MENU EDITOR: %s\n"
         "MAIN MENU LOAD: %s\n"
         "MAIN MENU SETTINGS: %s\n"
+        "QUIT DIALOG: %s / %s / %s\n"
+        "LOAD DIALOG: %s | %s | %s\n"
+        "CAMPAIGN MENU: %s\n"
+        "CAMPAIGN MISSION 01 NAME: %s\n"
         "CAMPAIGN 01 BRIEF: %s\n"
         "CAMPAIGN 01 OBJECTIVE: %s\n"
         "CAMPAIGN 01 HINT: %s\n"
@@ -184,6 +191,22 @@ static void build_overlay(
         main_menu_labels[5] != NULL ? main_menu_labels[5] : "(none)",
         main_menu_labels[6] != NULL ? main_menu_labels[6] : "(none)",
         main_menu_labels[7] != NULL ? main_menu_labels[7] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_TITLE] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_TITLE] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_YES] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_YES] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_NO] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_NO] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_TITLE] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_TITLE] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_SAVE_COLUMN] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_SAVE_COLUMN] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_DATE_COLUMN] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_DATE_COLUMN] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_COMBAT_CAMPAIGN_TITLE] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_COMBAT_CAMPAIGN_TITLE] : "(none)",
+        campaign_mission_name != NULL && campaign_mission_name[0] != '\0'
+            ? campaign_mission_name : "(none)",
         campaign_brief != NULL && campaign_brief[0] != '\0'
             ? campaign_brief : "(none)",
         campaign_objective != NULL && campaign_objective[0] != '\0'
@@ -1122,6 +1145,12 @@ int main(void)
         [STRONGHOLD_ASSET_PREVIEW_BYTES] = {{0}};
     const char *main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {0};
     uint32_t main_menu_bound_count = 0u;
+    char dialog_text_buffers[STRONGHOLD_DIALOG_TEXT_COUNT]
+        [STRONGHOLD_ASSET_PREVIEW_BYTES] = {{0}};
+    const char *dialog_labels[STRONGHOLD_DIALOG_TEXT_COUNT] = {0};
+    uint32_t dialog_bound_count = 0u;
+    char campaign_mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    uint32_t campaign_mission_names_bound_count = 0u;
     char campaign_brief[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     char campaign_objective[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     char campaign_hint[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
@@ -1162,6 +1191,34 @@ int main(void)
     xsdk_log_write("RU_MAIN_MENU_BINDINGS=%u/%u source=game:/data/sh.tex",
                    (unsigned)main_menu_bound_count,
                    (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT);
+    for (unsigned id = 0u;
+         id < (unsigned)STRONGHOLD_DIALOG_TEXT_COUNT;
+         ++id) {
+        if (stronghold_dialog_text_get_utf8(
+                &locale_runtime, (StrongholdDialogTextId)id,
+                dialog_text_buffers[id],
+                sizeof(dialog_text_buffers[id]), NULL)) {
+            dialog_labels[id] = dialog_text_buffers[id];
+            ++dialog_bound_count;
+        } else {
+            dialog_labels[id] = "(unavailable)";
+        }
+    }
+    xsdk_log_write("RU_DIALOG_BINDINGS=%u/%u source=game:/data/sh.tex",
+                   (unsigned)dialog_bound_count,
+                   (unsigned)STRONGHOLD_DIALOG_TEXT_COUNT);
+    for (uint32_t mission = 1u; mission <= 21u; ++mission) {
+        char mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+        if (stronghold_military_mission_name_get_utf8(
+                &locale_runtime, mission,
+                mission_name, sizeof(mission_name), NULL)) {
+            ++campaign_mission_names_bound_count;
+            if (mission == 1u)
+                memcpy(campaign_mission_name, mission_name, sizeof(mission_name));
+        }
+    }
+    xsdk_log_write("RU_MILITARY_MISSION_NAMES=%u/21 source=game:/data/sh.tex",
+                   (unsigned)campaign_mission_names_bound_count);
     char mission_text_preview[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     const char *mission_text_display = assets.mlb_preview;
     uint32_t mission_text_preview_index = 0u;
@@ -1352,10 +1409,12 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[1536];
+    char overlay[2048];
     build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
                           main_menu_labels,
+                          dialog_labels,
+                          campaign_mission_name,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
@@ -1510,6 +1569,8 @@ int main(void)
                     build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
                           main_menu_labels,
+                          dialog_labels,
+                          campaign_mission_name,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);
@@ -1560,6 +1621,8 @@ int main(void)
                         build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
                           main_menu_labels,
+                          dialog_labels,
+                          campaign_mission_name,
                           campaign_brief_display,
                           campaign_objective_display,
                           campaign_hint_display);

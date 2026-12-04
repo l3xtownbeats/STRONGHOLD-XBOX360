@@ -27,3 +27,23 @@ The mapping was cross-checked against the eight entries in the `MAIN_MENU` porti
 ## Acceptance boundary
 
 This closes the first main-menu **text-key binding** slice only. It does not implement the original TGX/GM1 main-menu art, hit regions, button animation, controller focus, click/selection actions, load dialog, credits, settings screen or transitions to campaign modes. Those require separate native front-end state/rendering work and must be tested with the actual HD assets on hardware. A green synthetic host test does not verify the private game file is mounted in CI.
+
+
+## Dialog and campaign-list text bindings
+
+The same Sourcehold reference revision's `src/GUI/MenuUtils.cpp` supplies the key consumers for three more native UI groups:
+
+| UI consumer | Section | Record |
+|---|---:|---:|
+| Quit dialog title | Main Menu (5) | 5 |
+| Quit dialog Yes | Game Options (74) | 22 |
+| Quit dialog No | Game Options (74) | 23 |
+| Load dialog title | Game Options (74) | 2 |
+| Load dialog save-name column | Game Options (74) | 27 |
+| Load dialog date column | Game Options (74) | 28 |
+| Combat campaign list title | Main Menu (5) | 15 |
+| Military mission names | Mission Names (197) | 1–21 |
+
+`game/dialog_text.c/.h` resolves these keys through the retained HD locale runtime. Host tests verify every dialog binding and all 21 1-based mission-name indices using synthetic UTF-16LE records. The XEX diagnostic text layer reports the number of successful lookups and previews the first mission name.
+
+This does not implement modal-dialog layout, load-slot enumeration, campaign selection/navigation, or mission start actions. Those remain separate runtime/UI work.
