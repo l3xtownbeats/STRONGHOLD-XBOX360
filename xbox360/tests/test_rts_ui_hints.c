@@ -27,9 +27,17 @@ static void test_build_hint_states(void)
 {
     StrongholdRtsInputState input = {.mode = STRONGHOLD_RTS_BUILD};
     StrongholdRtsSimulation simulation = {
+        .selected_blueprint_id = 77u,
+        .selected_blueprint_valid = true,
+        .build_preview_target_tile = 1234u,
+        .build_preview_blueprint_id = 77u,
         .build_preview_tracking = true,
         .build_preview_stable_us = 150000u,
         .build_confirm_armed = false
+    };
+    StrongholdRtsWorldPoint focus = {
+        .serialized_tile = 1234u,
+        .valid = true
     };
     StrongholdRtsSimulationResult preview = {
         .status = STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED,
@@ -39,7 +47,7 @@ static void test_build_hint_states(void)
     StrongholdRtsHintState hint;
 
     stronghold_rts_ui_hints_update(
-        &input, NULL, &preview, &simulation, &hint);
+        &input, &focus, &preview, &simulation, &hint);
     assert(hint.visible);
     assert(hint.color == STRONGHOLD_RTS_HINT_YELLOW);
     assert(hint.message == STRONGHOLD_RTS_HINT_HOLD_STEADY);
@@ -53,29 +61,38 @@ static void test_build_hint_states(void)
     simulation.build_confirm_armed = true;
     preview.status = STRONGHOLD_RTS_SIM_OK;
     stronghold_rts_ui_hints_update(
-        &input, NULL, &preview, &simulation, &hint);
+        &input, &focus, &preview, &simulation, &hint);
     assert(hint.color == STRONGHOLD_RTS_HINT_GREEN);
     assert(hint.message == STRONGHOLD_RTS_HINT_BUILD_READY);
     assert(hint.confirm_enabled && hint.preview_armed);
+
+    /* A stale green result cannot survive a focus move to another tile. */
+    focus.serialized_tile = 1235u;
+    stronghold_rts_ui_hints_update(
+        &input, &focus, &preview, &simulation, &hint);
+    assert(hint.color == STRONGHOLD_RTS_HINT_YELLOW);
+    assert(hint.message == STRONGHOLD_RTS_HINT_HOLD_STEADY);
+    assert(!hint.confirm_enabled && !hint.preview_armed);
+    focus.serialized_tile = 1234u;
 
     preview.status = STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED;
     preview.validation = STRONGHOLD_RTS_BUILD_WATER;
     preview.failed_tile = 456u;
     stronghold_rts_ui_hints_update(
-        &input, NULL, &preview, &simulation, &hint);
+        &input, &focus, &preview, &simulation, &hint);
     assert(hint.color == STRONGHOLD_RTS_HINT_RED);
     assert(hint.message == STRONGHOLD_RTS_HINT_WATER);
     assert(!hint.confirm_enabled && hint.failed_tile == 456u);
 
     preview.validation = STRONGHOLD_RTS_BUILD_MAP_DATA_UNKNOWN;
     stronghold_rts_ui_hints_update(
-        &input, NULL, &preview, &simulation, &hint);
+        &input, &focus, &preview, &simulation, &hint);
     assert(hint.color == STRONGHOLD_RTS_HINT_YELLOW);
     assert(hint.message == STRONGHOLD_RTS_HINT_MAP_DATA_UNKNOWN);
 
     preview.validation = STRONGHOLD_RTS_BUILD_UNKNOWN_FLAGS;
     stronghold_rts_ui_hints_update(
-        &input, NULL, &preview, &simulation, &hint);
+        &input, &focus, &preview, &simulation, &hint);
     assert(hint.color == STRONGHOLD_RTS_HINT_YELLOW);
     assert(hint.message == STRONGHOLD_RTS_HINT_UNKNOWN_FLAGS);
 }
