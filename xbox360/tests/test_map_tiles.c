@@ -88,6 +88,37 @@ static void test_runtime_map_size_bounds(void)
     assert(index == 0u);
 }
 
+static void test_centered_map_size_serialized_cell_counts(void)
+{
+    static const uint16_t sizes[] = {160u, 200u, 300u, 400u};
+    static const uint16_t origins[] = {120u, 100u, 50u, 0u};
+    static const uint32_t expected_cells[] = {25600u, 40000u, 70200u, 80400u};
+
+    for (size_t i = 0u; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
+        const uint32_t origin = origins[i];
+        const uint32_t limit = origin + sizes[i];
+        uint32_t count = 0u;
+        for (uint32_t serialized = 0u;
+             serialized < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
+             ++serialized) {
+            StrongholdMapTilePosition position;
+            assert(stronghold_map_tile_position(serialized, &position));
+            const bool inside =
+                position.tile_x >= origin && position.tile_x < limit &&
+                position.tile_y >= origin && position.tile_y < limit;
+            uint32_t inverse = UINT32_MAX;
+            const bool accepted = stronghold_map_tile_index_from_xy_for_size(
+                position.tile_x, position.tile_y, sizes[i], &inverse);
+            assert(accepted == inside);
+            if (inside) {
+                assert(inverse == serialized);
+                ++count;
+            }
+        }
+        assert(count == expected_cells[i]);
+    }
+}
+
 static void test_byte_layer_histogram(void)
 {
     uint8_t *raw = (uint8_t *)calloc(
@@ -225,6 +256,7 @@ int main(void)
     test_exhaustive_sourcehold_coordinate_oracle();
     test_row_and_tile_coordinates();
     test_runtime_map_size_bounds();
+    test_centered_map_size_serialized_cell_counts();
     test_byte_layer_histogram();
     test_typed_layer_read();
     puts("PASS: 80,400 MAP tiles; unique coordinates in [0,399]^2");

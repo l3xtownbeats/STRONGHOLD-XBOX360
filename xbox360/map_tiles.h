@@ -58,9 +58,11 @@ bool stronghold_map_tile_index_from_xy(
     uint16_t tile_x, uint16_t tile_y, uint32_t *serialized_index);
 
 /*
- * Restrict a global 400x400 game-tile coordinate to the candidate centered
- * square derived from MAP section 1050 (160, 200, 300 or 400).
- * Confirm the centered origin against real MAP edge tiles before gameplay.
+ * Restrict a global 400x400 game-tile coordinate to the centred map window
+ * specified by MAP section 1050 (160, 200, 300 or 400). The published
+ * Sourcehold map-coordinate model documents that smaller maps use the centre
+ * of the common 400x400 game-coordinate domain. The window is intersected
+ * with the 80,400-cell serialized diamond; it is not a dense square array.
  */
 bool stronghold_map_tile_index_from_xy_for_size(
     uint16_t tile_x, uint16_t tile_y, uint16_t map_size,

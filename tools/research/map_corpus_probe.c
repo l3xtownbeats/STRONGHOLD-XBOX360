@@ -1,4 +1,5 @@
 #include "map_directory.h"
+#include "map_tiles.h"
 
 #include <inttypes.h>
 #include <limits.h>
@@ -7,7 +8,7 @@
 #include <string.h>
 
 enum { MAP_PROBE_MAX_FILE_BYTES = 8 * 1024 * 1024 };
-static const uint32_t section_ids[] = {1001u, 1005u, 1036u, 1037u, 1045u, 1049u};
+static const uint32_t section_ids[] = {1001u, 1005u, 1006u, 1036u, 1037u, 1045u, 1049u};
 
 static void json_string(const char *value)
 {
@@ -37,7 +38,8 @@ static const StrongholdMapSectionInfo *find_section(
 
 static uint8_t section_element_width(uint32_t id)
 {
-    return (id == 1005u || id == 1037u || id == 1045u || id == 1049u) ? 1u : 2u;
+    return (id == 1005u || id == 1006u || id == 1037u ||
+            id == 1045u || id == 1049u) ? 1u : 2u;
 }
 
 static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)
@@ -189,6 +191,141 @@ static bool print_height_relation(
     return true;
 }
 
+static uint32_t expected_centered_domain_cells(uint16_t map_size)
+{
+    switch (map_size) {
+    case 160u: return 25600u;
+    case 200u: return 40000u;
+    case 300u: return 70200u;
+    case 400u: return 80400u;
+    default: return 0u;
+    }
+}
+
+/* Profile raw payloads against section-1050 bounds. Outside values are
+ * reported as evidence, not rejected or translated into gameplay semantics. */
+static bool print_centered_bounds_profile(
+    const uint8_t *file_data,
+    size_t file_size,
+    size_t directory_offset,
+    const StrongholdMapDirectory *directory,
+    uint16_t map_size)
+{
+    static const uint32_t profile_ids[] = {1005u, 1006u, 1049u};
+    const uint32_t origin =
+        (STRONGHOLD_MAP_TILE_SIDE - (uint32_t)map_size) / 2u;
+    const uint32_t limit = origin + map_size;
+    const uint32_t expected = expected_centered_domain_cells(map_size);
+    if (expected == 0u)
+        return false;
+
+    uint32_t domain_cells = 0u;
+    for (uint32_t i = 0u; i < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++i) {
+        StrongholdMapTilePosition position;
+        if (!stronghold_map_tile_position(i, &position))
+            return false;
+        if (position.tile_x >= origin && position.tile_x < limit &&
+            position.tile_y >= origin && position.tile_y < limit)
+            ++domain_cells;
+    }
+
+    printf("{\"origin\":%" PRIu32 ",\"limit_exclusive\":%" PRIu32
+           ",\"centered_square_area\":%" PRIu32
+           ",\"serialized_diamond_cells_in_bounds\":%" PRIu32
+           ",\"expected_diamond_cells\":%" PRIu32
+           ",\"geometry_count_matches\":%s,\"sections\":{",
+           origin, limit, (uint32_t)map_size * (uint32_t)map_size,
+           domain_cells, expected, domain_cells == expected ? "true" : "false");
+
+    bool all_valid = domain_cells == expected;
+    for (size_t layer_index = 0u;
+         layer_index < sizeof(profile_ids) / sizeof(profile_ids[0]);
+         ++layer_index) {
+        const uint32_t id = profile_ids[layer_index];
+        const StrongholdMapSectionInfo *entry = find_section(directory, id);
+        uint8_t *decoded = NULL;
+        if (layer_index != 0u)
+            putchar(',');
+        printf("\"%" PRIu32 "\":", id);
+
+        if (entry == NULL) {
+            fputs("{\"present\":false}", stdout);
+            continue;
+        }
+        if (!decode_section_copy(file_data, file_size, directory_offset,
+                                 directory, id, &decoded)) {
+            fputs("{\"present\":true,\"decode_ok\":false}", stdout);
+            all_valid = false;
+            continue;
+        }
+
+        uint32_t nonzero_inside = 0u;
+        uint32_t nonzero_outside = 0u;
+        uint32_t edge_x_min = 0u;
+        uint32_t edge_x_max = 0u;
+        uint32_t edge_y_min = 0u;
+        uint32_t edge_y_max = 0u;
+        uint32_t example_count = 0u;
+        uint16_t examples_x[6] = {0u};
+        uint16_t examples_y[6] = {0u};
+        uint8_t examples_value[6] = {0u};
+
+        for (uint32_t i = 0u; i < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++i) {
+            StrongholdMapTilePosition position;
+            if (!stronghold_map_tile_position(i, &position)) {
+                free(decoded);
+                return false;
+            }
+            const uint8_t value = decoded[i];
+            const bool inside =
+                position.tile_x >= origin && position.tile_x < limit &&
+                position.tile_y >= origin && position.tile_y < limit;
+            if (inside) {
+                if (value != 0u) {
+                    ++nonzero_inside;
+                    if (position.tile_x == origin)
+                        ++edge_x_min;
+                    if ((uint32_t)position.tile_x + 1u == limit)
+                        ++edge_x_max;
+                    if (position.tile_y == origin)
+                        ++edge_y_min;
+                    if ((uint32_t)position.tile_y + 1u == limit)
+                        ++edge_y_max;
+                }
+            } else if (value != 0u) {
+                ++nonzero_outside;
+                if (example_count < 6u) {
+                    examples_x[example_count] = position.tile_x;
+                    examples_y[example_count] = position.tile_y;
+                    examples_value[example_count] = value;
+                    ++example_count;
+                }
+            }
+        }
+
+        printf("{\"present\":true,\"decode_ok\":true,"
+               "\"nonzero_inside\":%" PRIu32
+               ",\"nonzero_outside\":%" PRIu32
+               ",\"edge_nonzero\":{\"x_min\":%" PRIu32
+               ",\"x_max\":%" PRIu32
+               ",\"y_min\":%" PRIu32
+               ",\"y_max\":%" PRIu32
+               "},\"outside_examples\":[",
+               nonzero_inside, nonzero_outside,
+               edge_x_min, edge_x_max, edge_y_min, edge_y_max);
+        for (uint32_t i = 0u; i < example_count; ++i) {
+            if (i != 0u)
+                putchar(',');
+            printf("[%u,%u,%u]", (unsigned)examples_x[i],
+                   (unsigned)examples_y[i], (unsigned)examples_value[i]);
+        }
+        fputs("]}", stdout);
+        free(decoded);
+    }
+    fputs("}", stdout);
+    return all_valid;
+}
+
 static bool probe_section(
     const uint8_t *file_data,
     size_t file_size,
@@ -306,6 +443,12 @@ int main(int argc, char **argv)
     fputs("},\"height_relation\":", stdout);
     if (!print_height_relation(file_data, file_size, container.directory_offset,
                                &container.directory))
+        all_valid = false;
+    fputs(",\"centered_bounds\":", stdout);
+    if (!map_size_valid ||
+        !print_centered_bounds_profile(
+            file_data, file_size, container.directory_offset,
+            &container.directory, map_size))
         all_valid = false;
     fputs("}\n", stdout);
     free(file_data);

@@ -212,10 +212,13 @@ bool stronghold_map_tile_index_from_xy_for_size(
          map_size != 300u && map_size != 400u))
         return false;
 
-    /* Stronghold layers use the 400x400 global domain. The centred
-     * map_size square is the current candidate bound derived from the global
-     * coordinate transform; verify edge tiles in real MAP data before
-     * enabling gameplay commands with this bound. */
+    /*
+     * Section 1050 stores the map side. The published Sourcehold coordinate
+     * model documents that smaller maps occupy the centre of the shared
+     * 400x400 game-coordinate domain. Intersect that centred half-open square
+     * with the serialized 80,400-cell diamond; never assume map_size^2
+     * serialized cells (a 300 map intersects the diamond in 70,200 cells).
+     */
     const uint32_t origin =
         (STRONGHOLD_MAP_TILE_SIDE - (uint32_t)map_size) / 2u;
     const uint32_t limit = origin + map_size;
