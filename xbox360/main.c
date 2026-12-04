@@ -832,9 +832,11 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
             { 1005u, 1u }, /* candidate byte stream; semantic audit pending */
             { 1006u, 1u }, /* candidate byte stream; semantic audit pending */
-            { 1008u, 2u }, /* candidate 2-byte stream; meaning pending */
-            { 1045u, 1u }, /* Sourcehold overview: byte tile data; runtime confirm pending */
-            { 1049u, 1u }  /* Sourcehold overview: byte building-type map; runtime confirm pending */
+            { 1008u, 2u }  /* candidate 2-byte stream; meaning pending */
+#if defined(STRONGHOLD_XENIA_PROFILE)
+            , { 1045u, 1u } /* candidate logical-height byte stream; verify on runtime MAP */
+            , { 1049u, 1u } /* candidate building-type byte stream; verify on runtime MAP */
+#endif
         };
 
         xsdk_log_write(
