@@ -48,6 +48,7 @@ assert "tex_cyrillic_strings" in main
 assert "russian_ui_text_found" in asset_probe
 assert "russian_mission_text_found" in asset_probe
 assert "RU DATA: UI %s / MISSIONS %s" in main
+assert "IMAGE: %s (%ux%u)" in main
 assert "tex_empty_strings" in asset_probe
 assert "for (uint32_t i = 0u; valid && i < entries; ++i)" not in asset_probe
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
