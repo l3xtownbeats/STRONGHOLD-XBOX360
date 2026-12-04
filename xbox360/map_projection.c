@@ -69,8 +69,11 @@ bool stronghold_map_unproject_pixel(
         (projected_y_q16 - projected_x_q16) / 2 +
         camera_tile_y_q16;
     if (!round_q16_to_tile(grid_x_q16, tile_x) ||
-        !round_q16_to_tile(grid_y_q16, tile_y))
+        !round_q16_to_tile(grid_y_q16, tile_y)) {
+        *tile_x = 0u;
+        *tile_y = 0u;
         return false;
+    }
 
     if (!stronghold_map_tile_index_from_xy_for_size(
             *tile_x, *tile_y, map_size, serialized_index)) {
