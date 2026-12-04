@@ -329,7 +329,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          if grep -En '\\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\\(|dbgprint\\.txt|net_log\\.txt' "$HOME/xsdk/src/log.c"; then
+          if grep -En '\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\(|dbgprint\\.txt|net_log\\.txt' "$HOME/xsdk/src/log.c"; then
             echo "FAIL: POSIX, UDP or DbgPrint logger reference remains in XSDK runtime"
             exit 1
           fi
@@ -543,7 +543,7 @@ jobs:
           mkdir -p emulator build-xenia
           curl --fail --location --retry 3 --retry-all-errors \
             "$XENIA_APPIMAGE_URL" -o emulator/xenia_canary_linux.AppImage
-          printf '%s  %s\\n' "$XENIA_APPIMAGE_SHA256" emulator/xenia_canary_linux.AppImage | sha256sum --check
+          printf '%s  %s\n' "$XENIA_APPIMAGE_SHA256" emulator/xenia_canary_linux.AppImage | sha256sum --check
           chmod 0755 emulator/xenia_canary_linux.AppImage
           file emulator/xenia_canary_linux.AppImage
       - name: Scan Xenia and Stronghold XEX before execution
@@ -585,7 +585,7 @@ jobs:
           fi
           if [[ ! -s "$GUEST_LOG" ]]; then
             echo "XENIA_GUEST_LOG_MISSING: no XSDK StrongholdXbox360.log beside the XEX"
-            find "$XEX_DIR" -maxdepth 2 -type f -printf '%p %s bytes\\n' | sort
+            find "$XEX_DIR" -maxdepth 2 -type f -printf '%p %s bytes\n' | sort
             tail -n 120 "$HOST_LOG"
             exit 1
           fi
