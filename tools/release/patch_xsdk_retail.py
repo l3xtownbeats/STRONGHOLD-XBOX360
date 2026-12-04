@@ -148,13 +148,44 @@ def patch_source(source: str) -> str:
     return source
 
 
+XAM_EXCEPTION_IMPORT = "xam.xex 0x7D4 SetUnhandledExceptionFilter"
+
+
+def patch_import_catalogue(source: str) -> str:
+    found = False
+    for line_number, raw in enumerate(source.splitlines(), 1):
+        fields = raw.split("#", 1)[0].split()
+        if len(fields) < 3:
+            continue
+        library, ordinal_text, name = fields[:3]
+        try:
+            ordinal = int(ordinal_text, 0)
+        except ValueError as error:
+            raise ValueError(
+                f"invalid SDK import ordinal on line {line_number}: {ordinal_text}"
+            ) from error
+        if name == "SetUnhandledExceptionFilter":
+            if library != "xam.xex" or ordinal != 0x7D4:
+                raise ValueError("SetUnhandledExceptionFilter conflicts with XAM xam.xex ordinal 0x7D4")
+            if found:
+                raise ValueError("duplicate SetUnhandledExceptionFilter import")
+            found = True
+        if library == "xam.xex" and ordinal == 0x7D4 and name != "SetUnhandledExceptionFilter":
+            raise ValueError("XAM ordinal 0x7D4 is already assigned to another import")
+    if found:
+        return source
+    separator = "" if not source or source.endswith("\\n") else "\\n"
+    return source + separator + XAM_EXCEPTION_IMPORT + "\\n"
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} XSDK_CHECKOUT", file=sys.stderr)
         return 2
     root = Path(sys.argv[1]).resolve()
     source = root / "src/log.c"
-    if not source.is_file():
+    imports_file = root / "imports/imports.txt"
+    if not source.is_file() or not imports_file.is_file():
         print(f"XSDK_NT_LOG_PATCH_FAIL: source not found: {source}", file=sys.stderr)
         return 1
     revision = subprocess.run(
@@ -167,12 +198,16 @@ def main() -> int:
     try:
         original = source.read_text(encoding="utf-8")
         patched = patch_source(original)
+        imports_original = imports_file.read_text(encoding="utf-8")
+        imports_patched = patch_import_catalogue(imports_original)
     except (OSError, UnicodeDecodeError, ValueError) as error:
         print(f"XSDK_NT_LOG_PATCH_FAIL: {error}", file=sys.stderr)
         return 1
     if patched != original:
         source.write_text(patched, encoding="utf-8")
-    print("XSDK_NT_LOG_PATCH_PASS: NtCreateFile/NtWriteFile/NtClose only; optional POSIX/UDP/DbgPrint logger removed")
+    if imports_patched != imports_original:
+        imports_file.write_text(imports_patched, encoding="utf-8")
+    print("XSDK_NT_LOG_PATCH_PASS: Nt* file logger; POSIX/UDP/DbgPrint removed; XAM SetUnhandledExceptionFilter 0x7D4 pinned")
     return 0
 
 

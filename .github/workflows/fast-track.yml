@@ -249,6 +249,9 @@ jobs:
             python3 tools/tests/test_r101_safety.py
             python3 tools/tests/test_xsdk_retail_patch.py
             python3 tools/tests/test_xenia_profile.py
+            python3 tools/tests/test_xsdk_exception_import.py
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_crash_handler_abi.c -o build/test_crash_handler_abi
+            ./build/test_crash_handler_abi
             python3 tools/tests/test_manual_build_workflow.py
             python3 tools/tests/test_source_lock.py
             python3 tools/tests/test_bake_be.py

@@ -19,6 +19,7 @@
 #include "asset_probe.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
+#include "crash_handler.h"
 #include "frame_profile.h"
 #include "map_decode.h"
 #include "map_gpu.h"
@@ -782,9 +783,83 @@ static bool runtime_fault_log_close(void)
     return true;
 }
 
+static bool runtime_fault_log_write_record(const char *record, uint32_t length)
+{
+    if (runtime_fault_log_handle == 0u || record == NULL || length == 0u)
+        return false;
+    IO_STATUS_BLOCK io_status = { 0 };
+    const NTSTATUS status = NtWriteFile(
+        runtime_fault_log_handle, 0u, NULL, NULL, &io_status,
+        record, length, NULL);
+    return NT_SUCCESS(status) && io_status.information == length;
+}
+
+/* Exception path bypasses the normal logger and its critical section. */
+static void runtime_crash_log_line(const char *operation, uint32_t value)
+{
+    char record[192];
+    const int length = snprintf(
+        record, sizeof(record),
+        "STRONGHOLD CRASH operation=%s status=0x%08X\r\n",
+        operation != NULL ? operation : "(null)", (unsigned)value);
+    if (length <= 0 || (size_t)length >= sizeof(record))
+        return;
+    (void)runtime_fault_log_write_record(record, (uint32_t)length);
+}
+
+static int32_t runtime_unhandled_exception_filter(
+    StrongholdExceptionPointers *exception_info)
+{
+    if (exception_info == NULL ||
+        exception_info->exception_record == 0u ||
+        exception_info->context_record == 0u) {
+        runtime_crash_log_line("EXCEPTION_CONTEXT_INVALID", STATUS_UNSUCCESSFUL);
+        return STRONGHOLD_EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    const StrongholdExceptionRecord *record =
+        (const StrongholdExceptionRecord *)(uintptr_t)exception_info->exception_record;
+    const StrongholdPpcContextPrefix *context =
+        (const StrongholdPpcContextPrefix *)(uintptr_t)exception_info->context_record;
+
+    runtime_crash_log_line("UNHANDLED_EXCEPTION", record->exception_code);
+    runtime_crash_log_line("EXCEPTION_ADDRESS", record->exception_address);
+    runtime_crash_log_line("IAR", context->iar);
+    runtime_crash_log_line("LR", context->lr);
+    runtime_crash_log_line("SP", (uint32_t)context->gpr[1]);
+    runtime_crash_log_line("GPR3", (uint32_t)context->gpr[3]);
+    runtime_crash_log_line("GPR4", (uint32_t)context->gpr[4]);
+    runtime_crash_log_line("GPR5", (uint32_t)context->gpr[5]);
+    runtime_crash_log_line("GPR31", (uint32_t)context->gpr[31]);
+
+    uint32_t parameter_count = record->number_parameters;
+    if (parameter_count > 4u)
+        parameter_count = 4u;
+    for (uint32_t i = 0u; i < parameter_count; ++i) {
+        char operation[32];
+        const int length = snprintf(
+            operation, sizeof(operation), "EXCEPTION_INFO_%u", (unsigned)i);
+        if (length > 0 && (size_t)length < sizeof(operation))
+            runtime_crash_log_line(operation, record->exception_information[i]);
+    }
+
+    if (runtime_fault_log_handle != 0u) {
+        IO_STATUS_BLOCK io_status = { 0 };
+        const NTSTATUS flush_status =
+            NtFlushBuffersFile(runtime_fault_log_handle, &io_status);
+        if (!NT_SUCCESS(flush_status))
+            runtime_crash_log_line("CRASH_LOG_FLUSH_FAILED", (uint32_t)flush_status);
+    }
+    return STRONGHOLD_EXCEPTION_CONTINUE_SEARCH;
+}
+
 int main(void)
 {
-    (void)runtime_fault_log_open();
+    const bool fault_log_ready = runtime_fault_log_open();
+    if (fault_log_ready) {
+        (void)SetUnhandledExceptionFilter(runtime_unhandled_exception_filter);
+        runtime_log_line("INFO", "CRASH_HANDLER_REGISTERED_XAM_7D4", STATUS_SUCCESS);
+    }
     xsdk_log_write("Stronghold Xbox 360 port: native XEX2 / Xenos renderer / XAM input.");
 
     NTSTATUS status = xsdk_splash_show(SPLASH_MS);
