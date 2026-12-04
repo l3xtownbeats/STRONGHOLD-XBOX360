@@ -1,5 +1,7 @@
 #include "graph_pathfinder.h"
 
+#include <stddef.h>
+
 enum {
     PATH_NODE_UNSEEN = 0u,
     PATH_NODE_OPEN = 1u,
