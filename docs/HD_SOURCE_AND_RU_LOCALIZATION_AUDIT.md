@@ -125,3 +125,16 @@ Cyrillic appears in 204 of the original's 249 sections and in none of the HD fil
 The new native parser in `game/tex_reader.c` indexes all physical records with bounds checks, validates UTF-16LE/surrogate pairs, exposes section+record lookup, detects Cyrillic and converts text to UTF-8. It is linked into the XEX and host-tested. The current asset probe reports record counts; **binding all 249 section tables to menus, HUD, help pages, building/unit labels and actual drawing remains to be implemented and physically validated**. Preserve the original `sh.tex` in Russian builds; do not substitute the English HD file.
 
 A preliminary scratch count was superseded by the final aligned UTF-16LE pass; the table above is the authoritative count.
+
+
+## 8. Russian-vs-English source identity at runtime
+
+The public CI Xenia job currently stages the original installer from the historical `ARHIVE/Stronghold.partNN.rar` set. Its extracted `sh.tex` is 201,000 bytes, not the verified private original-Russian 205,026-byte file. Treat the CI result only as MAP/renderer evidence; it does not establish Russian text loading.
+
+The privately verified original Stronghold 2001 files are:
+- `sh.tex`: 205,026 bytes, SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`.
+- `stronghold.mlb`: 56,454 bytes, SHA-256 `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114`.
+
+The private HD copies are English-only and have different sizes/hashes. A runtime status check is now built into the asset probe: `russian_ui_text_found` requires Cyrillic in the validated 249-section sh.tex, while `russian_mission_text_found` requires Cyrillic in validated MLB records. The XEX overlay shows both independently and displays the indexed `T_MAIN_MENU[5]` Russian label when available. The host asset-probe fixture deliberately tests Russian MLB plus ASCII UI text, expecting mission=YES and UI=NO.
+
+Do not claim a Russian Xenia run until CI stages the pinned private original-Russian files and logs both flags as YES. This is a separate requirement from the original MAP render profile.
