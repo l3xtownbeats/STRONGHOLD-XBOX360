@@ -254,6 +254,46 @@ bool stronghold_localization_get_mlb_utf8(
         &record, text_le, output, output_capacity, written_bytes);
 }
 
+bool stronghold_localization_get_first_russian_mlb_utf8(
+    const StrongholdLocalization *localization,
+    char *output,
+    size_t output_capacity,
+    uint32_t *record_index)
+{
+    if (record_index != NULL)
+        *record_index = 0u;
+    if (localization == NULL || !localization->has_mlb ||
+        output == NULL || output_capacity == 0u)
+        return false;
+
+    for (uint32_t index = 0u;
+         index < localization->mlb.record_count;
+         ++index) {
+        StrongholdMlbRecord record = {0};
+        const uint8_t *text_le = NULL;
+        if (!stronghold_mlb_get_record(
+                &localization->mlb, index, &record, &text_le))
+            return false;
+        if (record.utf16_code_units == 0u ||
+            !mlb_record_has_cyrillic(&record, text_le))
+            continue;
+
+        /*
+         * The diagnostic overlay has a bounded line buffer. Skip a long
+         * briefing rather than truncating UTF-8 or splitting a code point.
+         */
+        if (!mlb_record_to_utf8(
+                &record, text_le, output, output_capacity, NULL))
+            continue;
+        if (record_index != NULL)
+            *record_index = index;
+        return true;
+    }
+
+    output[0] = '\0';
+    return false;
+}
+
 bool stronghold_localization_audit(
     const StrongholdLocalization *localization,
     StrongholdLocalizationAudit *audit)
