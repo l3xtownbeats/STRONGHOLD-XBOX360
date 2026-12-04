@@ -14,7 +14,7 @@ The final product objective remains the owner's full specification: a native Xen
 
 - Main was inspected at commit `3b55841807231756b48300f5f056792bac8e77a2`.
 - PR #27 (`integration/v1-mission-xenia-fix`) is a draft integration branch. It combines a portable mission-lifecycle stub, renderer/Xenia fixes, and an original MAP preview path. The PR description explicitly says the result is a map-preview/render-pipeline milestone, not a playable mission.
-- Fast Track run `47388606809` (#779) was in progress when checked. Smoke-first passed; host tests, static analysis and the source-level R101 gate passed; the XSDK/SDL-xenon build stage was still running. Private G3 and MAP/GM1 gates were skipped because the private source was not mounted into CI. Do not treat an in-progress workflow as a completed XEX build.
+- Fast Track run `47393994867` (#825) completed successfully on PR #27 head `d5aaf11aaa7f272212f4417efbb4f95547b66fc4`: smoke, host tests, static analysis, R101, XSDK/XEX2 build, Xenia original-map preview, release-lock and diagnostic-artifact publication passed. Private G3 GM1 comparison and Gate-B real MAP/full GM1 spot-check were SKIPPED because private inputs were not mounted. The v1.0 publication job was correctly SKIPPED because the playable-mission release gates are not met.
 - A prior Fast Track run `47385909754` (#749) passed host tests, static analysis, R101, pinned XSDK, XEX2 build and retail import inspection. Its exact XEX pair was 532,480 bytes with SHA-256 `ec4fe0ca154a2969da7b2d6d97aed9d4e8b4f0484ce7394abb8f77bab4783c56`. This hash identifies that specific diagnostic build, not a playable release or a hardware-tested binary.
 - An earlier original-`mission0.map` Xenia profile passed 41 one-second windows, minimum 59.936 FPS, maximum frame 17.587 ms, no >50 ms freezes and no reported physical-memory growth. This is emulator/host evidence only. It is not Xbox 360 frame pacing, thermal/soak, memory, or compatibility acceptance.
 - `default.xex` is documented in the current README/CMake path as a byte-for-byte post-build copy of `StrongholdXbox360.xex` for dashboard discovery. It is a packaging alias, not a separate executable or separately compiled entry point.
@@ -52,7 +52,7 @@ Crusader-derived OpenSHC rules are not proof of Stronghold 2001 behavior. Every 
 
 ## Outstanding asset/parser blockers
 
-- The PR's real-data diagnostic reports `stronghold.mlb` parsing stops at entry 359, file offset `0x0000DC82`, reason `record_header_seek`; extracted text is partial (1,000 entries). The recent Xenia-only record-boundary telemetry is diagnostic, not a parser fix. Resolve this with a reproducible host fixture and regression test before depending on the full resource catalog.
+- The PR #27 run #825 Xenia guest log now confirms `stronghold.mlb` parsing succeeds on the original installer data: header word 1000, 359 physical records, exactly 4 zero-padding bytes, 56,454 file bytes, status OK. The asset probe counted 176 Cyrillic mission strings. `sh.tex` is still INVALID (`sections=0`, `strings=0`) and the same log reports `ui=0`, `ui_cyrillic=0`; Russian mission text is present, Russian UI is not yet established.
 - Private MAP/GM1 comparison gates are skipped in public CI because the private source mount/manifest variables are not available to the workflow. Keep proprietary source files out of public release artifacts and verify every bake input against a private SHA-256 manifest.
 - Current public `ARHIVE/` contains 23 `Stronghold HD.partNN.rar` volumes, while `ARHIVE_LOCK.json` permits only `ARHIVE/README.md`. The public-source metadata-lock workflow failed at its proprietary-payload exclusion step. This is a repository-policy mismatch and a potential redistribution-rights risk. Do not delete, rename, move or overwrite these source volumes automatically; keep them unchanged until the owner deliberately decides on a private storage location and migration.
 - The corrected private GM1 atlas result (512 groups, 258,240 pixels, zero pixel mismatches, 512x577 SHBE) is an offline pixel-validation result; it is not proof that the original map's terrain IDs select the correct tile/overlay groups in the runtime.
@@ -67,7 +67,7 @@ The retained Xenia guest log from diagnostic run `47353831476` gives:
 - Entry 359 starts at `0x0000DC82`. Since `56,454 = 0x0000DC86`, only four bytes remain from that offset.
 - The log does not record the four tail-byte values. Therefore the exact tail contents are not yet proven, but this is consistent with a file containing 359 complete records and a 4-byte trailer/padding region rather than 1,000 physical records.
 
-The current PR #27 head `d0744e428d685a268a747681cfdaee8d88c5946b` includes `game/mlb_reader.c`. It treats the first WORD as upper-bound metadata, walks validated physical record boundaries, and permits up to 17 zero padding bytes. Its host fixture checks the same *shape class* (declared count 1,000, two physical records, four zero padding bytes) and malformed/truncated cases. This is a sounder contract than blindly looping 1,000 times, but it remains a **candidate fix** until a new Xenia run with the original binary reports `ASSET_MLB_SUMMARY` with a successful parse and the expected physical record count/padding. Workflow run `47389146931` was pending when checked; no result is claimed here.
+The current PR #27 head `d5aaf11aaa7f272212f4417efbb4f95547b66fc4` includes `game/mlb_reader.c`. It treats the first WORD as upper-bound metadata, walks validated physical record boundaries, and permits up to 17 zero padding bytes. Its host fixture covers a declared count of 1,000, two physical records, four zero-padding bytes, and malformed/truncated cases. This parser contract is now confirmed against the original `stronghold.mlb` by run #825: `ASSET_MLB_SUMMARY header_word=1000 records=359 zero_padding=4 file_bytes=56454 status=OK`. The real-data parse blocker is closed for this source file; broader resource-catalog validation is still open.
 
 ## Hardware optimization audit
 
@@ -79,7 +79,7 @@ The current PR #27 head `d0744e428d685a268a747681cfdaee8d88c5946b` includes `gam
 
 ## Required next engineering sequence
 
-1. **Close the original data foundation:** fix the MLB entry-boundary/parser defect with tests; validate required indexes/resources against the original installer; mount the private, hash-locked MAP/GM1 source for CI without publishing proprietary payloads.
+1. **Close the remaining original-data foundation:** investigate and repair the `sh.tex` reader using the original 201,000-byte file and independently verified format evidence; validate all runtime-required indexes/resources; resolve the two missing MAP section-1091 cases; mount private, hash-locked MAP/GM1 inputs into CI without publishing proprietary payloads.
 2. **Create the portable simulation core:** deterministic fixed-step host/Xbox shared code for Stronghold 1 resource production/consumption, building placement/footprints/construction progress, worker dispatch, unit state/orders, combat and mission scripting. Every rules table must cite an original Stronghold 1 source or remain explicitly provisional.
 3. **Finish a PC-hosted playable vertical slice:** the same `game/` source must run with keyboard/mouse and complete the selected mission to victory or defeat. Host tests must cover economy transactions, placement, job queues, worker assignment, navigation, combat and mission outcomes.
 4. **Integrate that same simulation into the native Xbox runtime:** connect controller commands to selection/orders/building, connect simulation state to the Xenos renderer and HUD, then prove the same mission loop on Xenia as a diagnostic.
@@ -168,3 +168,34 @@ These values identify the three Library container files in this audit; they are 
 ### Source handling
 
 All three source archives remain unchanged in Library. Do not upload their proprietary payloads to the public GitHub repository. For production asset baking, use a private immutable source location with a manifest of per-file SHA-256 values and pinned source revision. Public CI should receive only non-proprietary fixtures or securely mounted private inputs, and must report unavailable private gates as SKIPPED/BLOCKED rather than PASS.
+
+
+## Verified CI update — 2026-12-05
+
+This section supersedes the older pending/in-progress run references and the pre-fix MLB status above.
+
+### Fast Track #825 / Xenia run
+
+- Workflow run: `47393994867`, PR #27 head `d5aaf11aaa7f272212f4417efbb4f95547b66fc4`; all applicable public CI/build steps and Xenia diagnostic completed successfully.
+- The Xenia Canary job checked out the immutable original installer source at `71d3638a3cb9a9bb6657364efa9e4a65cb194aa9`, tested/extracted the pinned original archive volumes and staged original `gm/`, `gfx/`, `gfx8/`, `fx/`, `help/`, `stronghold.mlb`, `sh.tex`, and `Maps/mission0.map` into the disposable runner.
+- Guest log confirms `stronghold.mlb`: `header_word=1000 records=359 zero_padding=4 file_bytes=56454 status=OK`. It reports 176 Cyrillic mission strings. This closes the earlier MLB physical-record boundary blocker for this original file.
+- Same guest log reports `sh.tex=INVALID sections=0 strings=0` and `ASSET_RUSSIAN_STATUS ui=0 ui_cyrillic=0 mission=1 mission_cyrillic=176`. Do not claim a Russian UI or full localization from the mission strings alone.
+- Original `mission0.map` direct-path load succeeded after Xenia directory enumeration returned no matches. The map is 200×200; container CRC expected/actual both `B7109A02`; sections 1001/1002/1003/1004/1005/1006/1008 validated; preview mesh built with 40,000 tiles, 160,000 vertices, 240,000 indices and four draws. This remains a preview, not Stronghold gameplay.
+- Xenia diagnostic profile: 43 one-second windows, minimum 59.952 FPS, maximum individual frame 17,732 µs, zero frames above 50 ms, three memory samples, title heap peak 1 MiB, title physical pages 16 MiB with no growth, Xenos texture peak 256 KiB. Render target is 1280×720 offscreen; display output is none. One 17.732 ms frame exceeds the nominal 16.667 ms 60-FPS frame budget. These results are emulator diagnostics only; they do not demonstrate Xenon CPU performance, Xenos physical hardware pacing, full-game load, thermal soak or physical-console acceptance.
+- XEX2 diagnostic build: `StrongholdXbox360.xex` and `default.xex` each 536,576 bytes, both SHA-256 `e9bdf7878e3f6d73deeaa7a30d956d898c0b32aa41e6e2a132f642212e0dec31`. They are byte-identical because CMake still copies the first to the second; this is not an independently built `default.xex` or a distinct ported-game executable.
+- Private G3 and Gate-B checks were SKIPPED; v1.0 release publication was SKIPPED. No physical console evidence is present.
+
+### MAP corpus run #31
+
+- Workflow run: `47357322510`; artifact `Stronghold-REV86-MAP-corpus-audit` was downloaded and the JSON reports inspected.
+- Original corpus: 63/63 unique files executed, zero probe-level failures, no cache hits.
+- Additional corpus: 173/173 unique files executed, zero probe-level failures, no cache hits.
+- In both corpora, CRC checks reported no mismatches. All present core sections (1001, 1002, 1003, 1004, 1005, 1006, 1007, 1014, 1036, 1037 and 1045) decoded across all files.
+- Section 1091 is missing in two files in each set: `mission0.map` and `mission1.map`. These are not counted as probe process failures, but they remain absent/semantically unresolved; do not interpret the headline zero failures as proof that every optional/opaque section exists or is understood.
+- Section 1014 has 312,000 decoded bytes per map (2,000 × 156 bytes); this is size arithmetic only. Record layout and semantics remain unproven. Structural decoding is not map passability, gameplay, campaign-script or rendering acceptance.
+
+### Remaining implementation facts
+
+- `xbox360/main.c` still describes itself as an asset probe and first SHBE/MAP renderer; it does not include/call `stronghold_mission_flow`. `game/mission_flow.c` remains a standalone lifecycle primitive, not a mission system.
+- Economy inventory, build queue, pathfinding, unit movement and selection modules are compiled in the title source list but are not wired together into a deterministic simulation loop. No real construction, worker assignment, unit AI, combat, scripted waves, objective evaluator or completed mission loop is evidenced.
+- `default.xex` remains a byte-identical build alias. GOD packaging, controller-driven mission acceptance, Russian UI localization and physical Freeboot testing remain open.
