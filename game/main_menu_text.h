@@ -1,0 +1,36 @@
+#ifndef STRONGHOLD_MAIN_MENU_TEXT_H
+#define STRONGHOLD_MAIN_MENU_TEXT_H
+
+#include "localization.h"
+
+typedef enum {
+    STRONGHOLD_MAIN_MENU_EXIT = 0,
+    STRONGHOLD_MAIN_MENU_CREDITS,
+    STRONGHOLD_MAIN_MENU_TUTORIAL,
+    STRONGHOLD_MAIN_MENU_COMBAT,
+    STRONGHOLD_MAIN_MENU_ECONOMY,
+    STRONGHOLD_MAIN_MENU_MAP_EDITOR,
+    STRONGHOLD_MAIN_MENU_LOAD_GAME,
+    STRONGHOLD_MAIN_MENU_SETTINGS,
+    STRONGHOLD_MAIN_MENU_ITEM_COUNT
+} StrongholdMainMenuItem;
+
+/*
+ * Semantic keys for the eight original Stronghold 2001 front-end buttons.
+ * The section/index pairs were cross-checked against Sourcehold's MIT-licensed
+ * src/GUI/MainMenu.cpp. This maps text only; it does not implement hit regions,
+ * focus/selection or button actions.
+ */
+bool stronghold_main_menu_text_key(
+    StrongholdMainMenuItem item,
+    uint16_t *section,
+    uint32_t *index);
+
+bool stronghold_main_menu_text_get_utf8(
+    const StrongholdLocalization *localization,
+    StrongholdMainMenuItem item,
+    char *output,
+    size_t output_capacity,
+    size_t *written_bytes);
+
+#endif
