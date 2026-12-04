@@ -12,3 +12,12 @@
 - Provenance: this is a Crusader-derived fallback. Replace it with Stronghold 2001 semantics when an original-source reference is verified under R93.
 
 This project incorporates and adapts code from OpenSHC and is distributed under GPL-3.0.
+
+## Sourcehold / TexEdit — Stronghold resource-format reference
+
+- Projects: https://github.com/sourcehold/Sourcehold and https://github.com/sourcehold/TexEdit
+- Reference revision: `sourcehold/Sourcehold` commit `779cc325103148eb85f1ae16790c196d50d5059e` for the named `sh.tex` section enum and UTF-16LE format conventions.
+- License: MIT (upstream repository LICENSE).
+- Local implementation: `game/tex_reader.c`, `game/tex_reader.h`, `game/tex_sections.h`, `game/mlb_reader.c`, `game/mlb_reader.h`.
+- Scope: bounded physical-section and record indexing, UTF-16LE validation, Cyrillic detection, UTF-8 conversion, and physical MLB record-boundary parsing. The upstream project is a format reference, not a complete or fidelity-certified game engine.
+- No proprietary Stronghold resource bytes or extracted source strings are copied into this repository.
