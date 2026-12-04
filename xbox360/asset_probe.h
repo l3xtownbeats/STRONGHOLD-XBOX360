@@ -19,6 +19,8 @@ typedef struct {
     uint32_t mlb_entries;
     uint32_t tex_sections;
     uint32_t tex_strings;
+    uint32_t tex_cyrillic_strings;
+    uint32_t tex_empty_strings;
     char mlb_preview[STRONGHOLD_ASSET_PREVIEW_BYTES];
     char tex_preview[STRONGHOLD_ASSET_PREVIEW_BYTES];
     bool ready;
