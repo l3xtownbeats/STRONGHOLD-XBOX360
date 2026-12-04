@@ -16,10 +16,11 @@ static int16_t normalize_zoom_axis(int16_t raw)
 }
 static bool stick_active(const StrongholdGamepadSample *s)
 {
+    /* Match the real movement deadzones: LS=12%, RS=8%. */
     return s->left_x > 3932 || s->left_x < -3932 ||
         s->left_y > 3932 || s->left_y < -3932 ||
-        s->right_x > 3932 || s->right_x < -3932 ||
-        s->right_y > 3932 || s->right_y < -3932;
+        s->right_x > 2621 || s->right_x < -2621 ||
+        s->right_y > 2621 || s->right_y < -2621;
 }
 static bool single_bit(uint32_t value) { return value != 0u && (value & (value - 1u)) == 0u; }
 static void fill_output(const StrongholdPadCommands *c, StrongholdPadCommandOutput *o)
