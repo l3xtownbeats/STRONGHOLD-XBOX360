@@ -126,6 +126,8 @@ def main() -> int:
     selected = {}
     for section_id, rows in sorted(section_rows.items()):
         histogram: Counter[int] = Counter()
+        if not all(row["crc_valid"] for row in rows):
+            raise SystemExit(f"section {section_id} has a CRC mismatch")
         for row in rows:
             histogram.update(row.pop("_histogram"))
         summary = {
