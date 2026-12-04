@@ -4,6 +4,21 @@
 #include "localization.h"
 
 typedef enum {
+    STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END = 0,
+    STRONGHOLD_MAIN_MENU_ATLAS_INTERFACE_BUTTONS = 1
+} StrongholdMainMenuAtlas;
+
+typedef struct {
+    uint16_t x;
+    uint16_t y;
+    StrongholdMainMenuAtlas atlas;
+    uint8_t inactive_frame;
+    uint8_t glare_first_frame;
+    uint8_t glare_order;
+    bool has_glare;
+} StrongholdMainMenuButtonLayout;
+
+typedef enum {
     STRONGHOLD_MAIN_MENU_EXIT = 0,
     STRONGHOLD_MAIN_MENU_CREDITS,
     STRONGHOLD_MAIN_MENU_TUTORIAL,
@@ -21,6 +36,11 @@ typedef enum {
  * src/GUI/MainMenu.cpp. This maps text only; it does not implement hit regions,
  * focus/selection or button actions.
  */
+/* Returns the source-backed reference-canvas coordinates and GM1 frame metadata. */
+bool stronghold_main_menu_button_layout(
+    StrongholdMainMenuItem item,
+    StrongholdMainMenuButtonLayout *layout);
+
 /* Move one item in the eight-button focus ring; direction must be +/-1. */
 StrongholdMainMenuItem stronghold_main_menu_focus_step(
     StrongholdMainMenuItem current,
