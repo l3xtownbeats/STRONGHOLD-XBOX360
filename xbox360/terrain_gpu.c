@@ -7,7 +7,6 @@
 #include "terrain_xenos.h"
 #include "xenos_draw.h"
 #include "xsdk/gpu.h"
-#include "xsdk/kernel.h"
 
 enum {
     STRONGHOLD_TERRAIN_GPU_VERTEX_STRIDE = 20u,
@@ -181,8 +180,8 @@ bool stronghold_terrain_gpu_prepare_shader(
         STRONGHOLD_TERRAIN_GPU_VERTEX_STRIDE
     };
 
-    if (!NT_SUCCESS(xsdk_shader_set_vertex_layout(
-            vertex_shader, elements, 2u, stream_strides)))
+    if (xsdk_shader_set_vertex_layout(
+            vertex_shader, elements, 2u, stream_strides) < 0)
         return false;
 
     gpu->vertex_layout_ready = true;
