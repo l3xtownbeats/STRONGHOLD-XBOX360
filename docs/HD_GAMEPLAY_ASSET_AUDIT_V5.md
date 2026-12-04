@@ -37,8 +37,8 @@ Source inventory and same-path SHA-256 comparison:
 |---|---:|---:|
 | GM1 files | 199 | 180 |
 | Common relative paths | 180 | 180 |
-| Common files with identical SHA-256 | multicolumn{2}{c}{179 / 180} |
-| Changed common files | multicolumn{2}{c}{1} |
+| Identical shared GM1 files | 179 / 180 | 179 / 180 |
+| Changed shared GM1 files | 1 | 1 |
 | TYPE_TILE files | 20 | 20 |
 | TYPE_TILE source records | 13,264 | 13,264 |
 
