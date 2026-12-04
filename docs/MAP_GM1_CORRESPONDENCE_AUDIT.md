@@ -63,8 +63,18 @@ Private GM1 inventory:
 4. The GM1 atlas placement and exact UV rectangle for any MAP tile value.
 5. Correct pixel output in Xenia or on physical Xbox 360 hardware.
 
-## 4. Next evidence gate
 
-Do not populate `StrongholdMapTileUv[]` from these statistics. First recover the original GM1 resource lookup/order (for example, from a verified game resource index or executable-side lookup table), then correlate controlled MAP edits or known reference renderings against sections 1001/1002/1036/1037. A candidate mapping must reproduce the same resource selection across multiple MAPs and pass pixel-level comparison before it is promoted into the bake manifest.
 
-**Current decision:** MAP→GM1 correspondence remains OPEN; no speculative UV table and no `main.c` integration.
+## 5. Additional private GM1 evidence: `tile_data.gm1`
+
+A direct header/table inspection of the original private `data/gm/tile_data.gm1` found:
+- SHA-256: `6fa4612e23c312f284fff8f5561c8f4748ffa8355cd3b0ec01bc08544eaa11cd`.
+- File size: 182,452 bytes; GM1 type 3 (TYPE_TILE); 321 entries.
+- Every entry header declares 30×16 pixels; payload sizes are 528–536 bytes.
+- Entry metadata contains nontrivial `offset_x`, `offset_y`, `part`, `parts`, `tile_offset_y`, `direction`, `horizontal_offset`, and `part_width` fields. The first entry, for example, has `offset_x=2`, `offset_y=2`, `part=256`, `parts=0`, `tile_offset_y=1`, `direction=30`, `horizontal_offset=30`, `part_width=0`.
+
+This confirms that `tile_data.gm1` is not a generic flat list of 321 interchangeable atlas tiles: the entry metadata encodes placement/part semantics and must be interpreted before using it as a lookup. It does **not** yet prove that MAP section 1002 or 1037 indexes this file. No mapping is inferred from its filename or record count.
+
+## 6. Next evidence gate
+
+Recover the original game's GM1 resource registration/lookup order (from a verified resource index or executable-side references), then trace the selected section fields through that order. A candidate mapping must be corroborated against multiple maps and the GM1 entry metadata/pixels before generating UVs. Until then, leave the runtime lookup and `StrongholdMapTileUv[]` unpopulated.
