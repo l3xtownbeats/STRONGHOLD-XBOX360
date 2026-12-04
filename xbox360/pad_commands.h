@@ -56,6 +56,10 @@ void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,
     uint32_t selected_unit_count, const StrongholdGamepadSample *sample,
     StrongholdPadCommandOutput *output);
+/* Query before camera update so LT+LS-Y zoom does not also pan the camera. */
+bool stronghold_pad_commands_will_consume_left_y(
+    const StrongholdPadCommands *commands, uint32_t frame_number,
+    const StrongholdGamepadSample *sample);
 /* A template leaves TEMPLATE only after the native build transaction commits. */
 void stronghold_pad_commands_build_result(StrongholdPadCommands *commands, bool committed);
 #endif
