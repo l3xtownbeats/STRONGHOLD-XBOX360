@@ -120,7 +120,7 @@ def archive_volume_rows(root: Path, pattern: str, expected_count: int) -> list[d
         if not match:
             raise ValueError(f"unexpected volume filename: {path.name}")
         rows.append({
-            "path": path.name,
+            "path": path.relative_to(root).as_posix(),
             "part": int(match.group(1)),
             "bytes": path.stat().st_size,
             "sha256": sha256_file(path),
