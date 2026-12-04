@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "binks.part*.rar"
+      - "ARHIVE/binks.part*.rar"
       - "tools/bink_source_audit.py"
       - ".github/workflows/bink-source-audit.yml"
   workflow_dispatch:
@@ -26,9 +26,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            binks.part1.rar
-            binks.part2.rar
-            binks.part3.rar
+            ARHIVE/binks.part1.rar
+            ARHIVE/binks.part2.rar
+            ARHIVE/binks.part3.rar
             tools/bink_source_audit.py
           sparse-checkout-cone-mode: false
 
@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/bink_source_audit.py \
-            --directory . \
+            --directory ARHIVE \
             --prefix binks \
             --expected-parts 3 \
             --expected-total-bytes 73354081 \

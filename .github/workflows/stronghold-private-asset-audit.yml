@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "MAP + GM1 + TGX ED.part*.rar"
-      - "Stronghold.part*.rar"
-      - "binks.part*.rar"
+      - "ARHIVE/MAP + GM1 + TGX ED.part*.rar"
+      - "ARHIVE/Stronghold.part*.rar"
+      - "ARHIVE/binks.part*.rar"
       - "tools/bink_source_audit.py"
       - "tools/research/audit_archive_sets.py"
       - "tools/research/map_corpus_probe.c"
@@ -35,9 +35,9 @@ jobs:
         with:
           lfs: false
           sparse-checkout: |
-            MAP + GM1 + TGX ED.part*.rar
-            Stronghold.part*.rar
-            binks.part*.rar
+            ARHIVE/MAP + GM1 + TGX ED.part*.rar
+            ARHIVE/Stronghold.part*.rar
+            ARHIVE/binks.part*.rar
             tools/bink_source_audit.py
             tools/research/audit_archive_sets.py
             tools/research/map_corpus_probe.c
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/bink_source_audit.py \
-            --directory . \
+            --directory ARHIVE \
             --prefix binks \
             --expected-parts 3 \
             --expected-total-bytes 73354081 \
@@ -100,7 +100,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp legacy-original-assets/"Stronghold - MAP + GM1.part"*.rar .
           python3 tools/research/audit_archive_sets.py \
             --root . \
             --extract-root "$RUNNER_TEMP/stronghold-source-sets" \

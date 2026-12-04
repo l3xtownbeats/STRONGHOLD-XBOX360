@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 ARCHIVE_SETS = {
-    "stronghold_install": ("Stronghold.part*.rar", 28),
-    "original_stronghold_gm1_tgx": ("Stronghold - MAP + GM1.part*.rar", 5),
-    "map_gm1_tgx_ed_reference_only": ("MAP + GM1 + TGX ED.part*.rar", 32),
+    "stronghold_install": ("ARHIVE/Stronghold.part*.rar", 28),
+    "original_stronghold_gm1_tgx": ("legacy-original-assets/Stronghold - MAP + GM1.part*.rar", 5),
+    "map_gm1_tgx_ed_reference_only": ("ARHIVE/MAP + GM1 + TGX ED.part*.rar", 32),
 }
 RESOURCE_EXTENSIONS = {
     ".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw",
