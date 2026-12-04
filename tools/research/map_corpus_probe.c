@@ -7,7 +7,7 @@
 #include <string.h>
 
 enum { MAP_PROBE_MAX_FILE_BYTES = 8 * 1024 * 1024 };
-static const uint32_t section_ids[] = {1001u, 1005u, 1036u, 1037u, 1045u};
+static const uint32_t section_ids[] = {1001u, 1005u, 1036u, 1037u, 1045u, 1049u};
 
 static void json_string(const char *value)
 {
@@ -37,7 +37,7 @@ static const StrongholdMapSectionInfo *find_section(
 
 static uint8_t section_element_width(uint32_t id)
 {
-    return (id == 1005u || id == 1037u || id == 1045u) ? 1u : 2u;
+    return (id == 1005u || id == 1037u || id == 1045u || id == 1049u) ? 1u : 2u;
 }
 
 static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)
@@ -283,12 +283,19 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    uint16_t map_size = 0u;
+    const bool map_size_valid = stronghold_map_directory_get_map_size(
+        file_data, file_size, container.directory_offset,
+        &container.directory, &map_size);
+
     fputs("{\"file\":", stdout);
     json_string(argv[1]);
-    printf(",\"file_bytes\":%zu,\"section_count\":%" PRIu32 ",\"sections\":{",
-           file_size, container.directory.section_count);
+    printf(",\"file_bytes\":%zu,\"map_size_valid\":%s,\"map_size\":%u,"
+           "\"section_count\":%" PRIu32 ",\"sections\":{",
+           file_size, map_size_valid ? "true" : "false",
+           (unsigned)map_size, container.directory.section_count);
 
-    bool all_valid = true;
+    bool all_valid = map_size_valid;
     for (size_t i = 0u; i < sizeof(section_ids) / sizeof(section_ids[0]); ++i) {
         if (i != 0u)
             putchar(',');

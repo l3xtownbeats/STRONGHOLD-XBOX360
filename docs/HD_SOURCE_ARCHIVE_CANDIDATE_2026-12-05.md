@@ -72,13 +72,35 @@ Reproduce the structural audit after extraction:
     python3 tools/research/audit_map_corpus_structure.py /path/to/extracted/maps --summary-only --json-out map-structural-report.json
     python3 tools/tests/test_map_corpus_structure.py
 
-## 5. Explicit limits — what this does not prove
+## 5. MAP size and building-type layer coverage
+
+A second read-only pass over the extracted original and current HD candidate inventories confirms that both corpora contain section 1049 (80,400 uncompressed bytes, compressed) and section 1050 (four raw bytes) in every map:
+
+| Corpus | Section 1049 | Section 1050 |
+|---|---:|---:|
+| Original 2001 | 63/63 | 63/63 |
+| Current HD candidate | 179/179 | 179/179 |
+
+The raw section-1050 values were read directly from the validated directory data region and decoded as little-endian 32-bit integers. No decompression is involved for this uncompressed section.
+
+| Map size | Original 2001 | Current HD candidate |
+|---:|---:|---:|
+| 160 | 5 | 7 |
+| 200 | 17 | 39 |
+| 300 | 25 | 63 |
+| 400 | 16 | 70 |
+
+The pinned runtime MAP parser already exposes `stronghold_map_directory_get_map_size()`, which validates section 1050 and accepts only 160, 200, 300 or 400. The corpus C probe is extended to record that validated map size for every file, and to decode section 1049 with its exact declared 80,400-byte one-byte layout and CRC before emitting a 256-value histogram.
+
+The Sourcehold community map-section overview labels 1049 as a tile map of building-type identifiers and 1050 as map size. Its overview notes that much of its data reflects Crusader and that cross-edition differences can exist. We therefore retain 1049 as a **candidate building-type layer**, not as proof of collision, occupancy, ownership, or buildability semantics. It is diagnostic evidence for later cross-checking against Stronghold 2001 map/editor observations, not yet a production `StrongholdRtsCellQuery`.
+
+## 6. Explicit limits — what this does not prove
 
 This pass reads MAP headers and directory metadata. It does not decompress section payloads, verify their CRCs, interpret their fields as terrain/water/height/occupancy/ownership, validate GM1 resource references, or show that any map can be played in the Xbox runtime. It is not a substitute for the existing C map_corpus_probe payload/CRC checks or source-based section-semantic work.
 
 The map inventory is not mission acceptance. The current main.c still feeds RTS controls in XAM shadow mode; it does not dispatch those actions into the RTS simulation. Production MAP-to-cell-facts, verified building blueprints, live unit roster/order consumers, the complete mission loop, save/load and physical-console acceptance remain open.
 
-## 6. Next gates
+## 7. Next gates
 
 1. Run the existing C map_corpus_probe against the original and current-HD MAP corpus, retaining per-map decompression and CRC results.
 2. Correlate verified section IDs with the pinned Stronghold 2001 reference and actual game behavior; do not infer section semantics from sizes or names.
