@@ -91,6 +91,24 @@ C17 `-Wall -Wextra -Werror -fsyntax-only`. This catches source/contract
 mistakes but does not replace the pinned SDL-xenon/XSDK K4 XEX build or
 Xenia/physical-console acceptance.
 
+## V6 hardening rules
+
+- Quick-cancel movement arbitration uses the same separate radial thresholds as movement:
+  LS 12%, RS 8%. Focus movement above the RS threshold invalidates a pending
+  double-B; the previous 12% threshold for both sticks was incorrect.
+- LT state is suppressed across B/Back/Start/Y and menu-context transitions.
+  A trigger held through pause/settings must be fully released before it can
+  start a new zoom/patrol gesture. The pre-camera query also returns false
+  while the gesture is suppressed, so LS-Y remains camera input.
+- Squad stance is persistent and explicit in the command output:
+  RT selects ATTACK; LT tap toggles PATROL/HOLD; A confirms the order using
+  the selected stance. Exiting SQUAD or universal reset restores HOLD.
+- K4 HUD/logs now print the squad stance (ATTACK, PATROL, or HOLD).
+
+The isolated K4 build job uses cone-compatible sparse paths
+(README.md, xbox360, tools/release); paths.yaml is checked against
+all workflow sparse-checkout blocks as a single source of truth.
+
 ## Verification boundary
 
 Host C17 Release and ASan/UBSan tests were run locally for the V6 controller slice. The current game `main.c` remains an incremental asset/MAP renderer diagnostic scaffold; these modules are not yet wired into a playable RTS simulation loop. XDK/Xenia runtime behavior and physical FreeBoot hardware acceptance must be recorded separately from host CI.
