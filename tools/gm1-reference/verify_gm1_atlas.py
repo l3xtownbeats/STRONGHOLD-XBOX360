@@ -67,7 +67,7 @@ def verify(manifest_path: Path, atlas_path: Path, group_dir: Path) -> dict:
             pixel_start = (y + row) * width + x
             if any(occupied[pixel_start:pixel_start + w]):
                 raise ValueError(f"GM1 group {group} overlaps another atlas record")
-            occupied[pixel_start:pixel_start + w] = b"\\x01" * w
+            occupied[pixel_start:pixel_start + w] = bytes([1]) * w
 
             atlas_start = pixel_start * 4
             atlas_end = atlas_start + w * 4
