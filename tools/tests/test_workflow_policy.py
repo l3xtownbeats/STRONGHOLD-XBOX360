@@ -7,7 +7,7 @@ workflow = workflow_path.read_text(encoding="utf-8")
 
 expected_concurrency = (
     "concurrency:\n"
-    "  group: stronghold-fast-track-v2-${{ github.ref }}\n"
+    "  group: stronghold-fast-track-v3-${{ github.ref }}\n"
     "  cancel-in-progress: false\n"
 )
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
