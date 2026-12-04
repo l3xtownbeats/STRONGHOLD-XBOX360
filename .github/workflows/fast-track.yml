@@ -9,6 +9,7 @@ on:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
       - "docs/HD_SOURCE_ARCHIVE_CANDIDATE_2026-12-05.md"
+      - "docs/RTS_NATIVE_GAMEPLAY_BRIDGE.md"
       - "tools/tests/test_map_corpus_structure.py"
       - "tools/research/audit_map_corpus_structure.py"
       - "tools/research/tex_source_probe.c"
