@@ -393,7 +393,7 @@ def main() -> int:
     summary = {
         key: audit[key] for key in (
             "tex_string_slots", "tex_strings_nonempty", "tex_strings_with_cyrillic",
-            "tex_latin_only_entries", "tex_curated_entries", "translation_coverage",
+            "tex_source_encoding", "tex_latin_only_entries", "tex_curated_entries", "translation_coverage",
             "source_text_manifest_sha256",
         )
     }
