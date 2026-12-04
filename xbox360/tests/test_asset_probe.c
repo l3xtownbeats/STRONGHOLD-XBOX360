@@ -484,7 +484,8 @@ int main(void)
         return 1;
     }
 
-    const StrongholdAssetProbe probe = stronghold_asset_probe();
+    StrongholdLocaleRuntime locale = {0};
+    const StrongholdAssetProbe probe = stronghold_asset_probe(&locale);
     const bool pass =
         probe.data_dir_found &&
         probe.ready &&
