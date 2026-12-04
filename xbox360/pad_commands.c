@@ -1,107 +1,236 @@
 #include "pad_commands.h"
-
-#include <stddef.h>
-
-enum {
-    DOUBLE_TAP_MS = 300u,
-    SQUAD_HOLD_MS = 450u,
-    RADIAL_HOLD_MS = 250u
-};
-
-static const uint32_t squad_buttons[4] = {
-    STRONGHOLD_PAD_DPAD_UP,
-    STRONGHOLD_PAD_DPAD_RIGHT,
-    STRONGHOLD_PAD_DPAD_DOWN,
-    STRONGHOLD_PAD_DPAD_LEFT
-};
-
-void stronghold_pad_commands_update(
-    StrongholdPadCommands *commands,
-    const StrongholdGamepadState *pad,
-    uint32_t now_ms,
-    uint32_t selected_unit_count,
-    const StrongholdGamepadSample *sample,
-    StrongholdPadCommandOutput *output)
+#include <string.h>
+#define DOUBLE_B_WINDOW_FRAMES 12u
+#define LT_TAP_MAX_FRAMES 8u
+#define LT_FINE_DEADZONE_RAW 3932u
+#define PAD_EVENT_MASK ((1u << STRONGHOLD_PAD_BUTTON_COUNT) - 1u)
+static int16_t normalize_zoom_axis(int16_t raw)
 {
-    if (output == NULL)
-        return;
-    output->actions = 0u;
-    output->squad_slot = 0u;
-    output->radial_choice = 0u;
-    if (commands == NULL || pad == NULL || sample == NULL)
-        return;
-
-    if ((pad->pressed & STRONGHOLD_PAD_A) != 0u) {
-        output->actions |= STRONGHOLD_ACTION_CONFIRM;
-        if (commands->a_seen &&
-            (uint32_t)(now_ms - commands->last_a_ms) <= DOUBLE_TAP_MS)
-            output->actions |= STRONGHOLD_ACTION_SELECT_TYPE;
-        commands->last_a_ms = now_ms;
-        commands->a_seen = true;
+    int32_t value = raw, sign = value < 0 ? -1 : 1;
+    if (value < 0) value = -value;
+    if ((uint32_t)value <= LT_FINE_DEADZONE_RAW) return 0;
+    int32_t scaled = ((value - (int32_t)LT_FINE_DEADZONE_RAW) * 1000) /
+        (32767 - (int32_t)LT_FINE_DEADZONE_RAW);
+    if (scaled > 1000) scaled = 1000;
+    return (int16_t)(sign * scaled);
+}
+static bool stick_active(const StrongholdGamepadSample *s)
+{
+    return s->left_x > 3932 || s->left_x < -3932 ||
+        s->left_y > 3932 || s->left_y < -3932 ||
+        s->right_x > 3932 || s->right_x < -3932 ||
+        s->right_y > 3932 || s->right_y < -3932;
+}
+static bool single_bit(uint32_t value) { return value != 0u && (value & (value - 1u)) == 0u; }
+static void fill_output(const StrongholdPadCommands *c, StrongholdPadCommandOutput *o)
+{
+    o->context = c->context; o->category = c->category;
+    o->template_kind = c->template_kind; o->selected_group = c->selected_group;
+    o->zoom_level = c->zoom_level; o->squad_type_slot = c->squad_type_slot;
+}
+void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext initial)
+{
+    if (c == NULL) return;
+    memset(c, 0, sizeof(*c)); c->context = initial; c->return_context = initial;
+    c->selected_group = 1u; c->zoom_level = 1u;
+}
+static StrongholdBuildCategory category_from_dpad(uint32_t e)
+{
+    if (e & STRONGHOLD_PAD_DPAD_UP) return STRONGHOLD_BUILD_CATEGORY_DEFENSE;
+    if (e & STRONGHOLD_PAD_DPAD_DOWN) return STRONGHOLD_BUILD_CATEGORY_FOOD;
+    if (e & STRONGHOLD_PAD_DPAD_LEFT) return STRONGHOLD_BUILD_CATEGORY_MILITARY;
+    if (e & STRONGHOLD_PAD_DPAD_RIGHT) return STRONGHOLD_BUILD_CATEGORY_SUPPORT;
+    return STRONGHOLD_BUILD_CATEGORY_NONE;
+}
+static StrongholdTemplateKind template_for_category(StrongholdBuildCategory c)
+{
+    switch (c) {
+    case STRONGHOLD_BUILD_CATEGORY_DEFENSE: return STRONGHOLD_TEMPLATE_TOWER;
+    case STRONGHOLD_BUILD_CATEGORY_FOOD: return STRONGHOLD_TEMPLATE_FARM;
+    case STRONGHOLD_BUILD_CATEGORY_MILITARY: return STRONGHOLD_TEMPLATE_BARRACKS;
+    case STRONGHOLD_BUILD_CATEGORY_SUPPORT: return STRONGHOLD_TEMPLATE_WORKSHOP;
+    default: return STRONGHOLD_TEMPLATE_NONE;
     }
+}
+void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadState *pad,
+    uint32_t frame, uint32_t selected_units, const StrongholdGamepadSample *sample,
+    StrongholdPadCommandOutput *out)
+{
+    if (out == NULL) return;
+    memset(out, 0, sizeof(*out));
+    if (c == NULL || pad == NULL || sample == NULL) return;
+    const uint32_t events = stronghold_gamepad_take_pressed(pad, PAD_EVENT_MASK);
+    const uint32_t non_b_events = events & ~STRONGHOLD_PAD_B;
+    const bool moving = stick_active(sample);
+    const bool trigger = sample->left_trigger >= 30u || sample->right_trigger >= 30u;
 
-    if ((pad->pressed & STRONGHOLD_PAD_Y) != 0u) {
-        commands->y_held = true;
-        commands->y_down_ms = now_ms;
-    }
-    if ((pad->released & STRONGHOLD_PAD_Y) != 0u)
-        commands->y_held = false;
-
-    commands->radial_open =
-        commands->y_held && (pad->held & STRONGHOLD_PAD_Y) != 0u &&
-        (uint32_t)(now_ms - commands->y_down_ms) >= RADIAL_HOLD_MS;
-    if (commands->radial_open) {
-        output->actions |= STRONGHOLD_ACTION_RADIAL_OPEN;
-        const int32_t x = sample->left_x;
-        const int32_t y = sample->left_y;
-        const int32_t ax = x < 0 ? -x : x;
-        const int32_t ay = y < 0 ? -y : y;
-        if (ax >= 12000 || ay >= 12000) {
-            uint8_t choice;
-            if (ax > ay * 2)
-                choice = x > 0 ? 3u : 7u;
-            else if (ay > ax * 2)
-                choice = y > 0 ? 1u : 5u;
-            else if (x > 0)
-                choice = y > 0 ? 2u : 4u;
-            else
-                choice = y > 0 ? 8u : 6u;
-            output->radial_choice = choice;
-            output->actions |= STRONGHOLD_ACTION_RADIAL_CHOICE;
-        }
-    }
-
-    for (uint8_t slot = 0u; slot < 4u; ++slot) {
-        const uint32_t button = squad_buttons[slot];
-        const bool held = (pad->held & button) != 0u;
-        if ((pad->pressed & button) != 0u) {
-            commands->dpad_held[slot] = true;
-            commands->dpad_assigned[slot] = false;
-            commands->dpad_down_ms[slot] = now_ms;
-        }
-
-        if (held && commands->dpad_held[slot] &&
-            !commands->dpad_assigned[slot] &&
-            (uint32_t)(now_ms - commands->dpad_down_ms[slot]) >= SQUAD_HOLD_MS) {
-            commands->dpad_assigned[slot] = true;
-            if (selected_unit_count != 0u) {
-                output->actions |= STRONGHOLD_ACTION_SQUAD_ASSIGN;
-                output->squad_slot = (uint8_t)(slot + 1u);
+    /* B cancel has priority; a clean double-B is the only universal reset gesture. */
+    if (events & STRONGHOLD_PAD_B) {
+        if (c->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+            c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+            c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) {
+            out->actions = STRONGHOLD_ACTION_MENU_BACK;
+            if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) out->actions |= STRONGHOLD_ACTION_RESUME;
+            if (c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) c->context = c->return_context;
+        } else {
+            const bool clean = non_b_events == 0u &&
+                (pad->held & ~STRONGHOLD_PAD_B) == 0u && !moving && !trigger;
+            const bool second = clean && c->b_pending &&
+                (uint32_t)(frame - c->last_b_frame) <= DOUBLE_B_WINDOW_FRAMES;
+            out->actions = STRONGHOLD_ACTION_CANCEL;
+            if (second) {
+                out->actions |= STRONGHOLD_ACTION_RESET;
+                c->context = STRONGHOLD_PAD_CONTEXT_IDLE;
+                c->category = STRONGHOLD_BUILD_CATEGORY_NONE;
+                c->template_kind = STRONGHOLD_TEMPLATE_NONE;
+                c->selected_group = 1u; c->b_pending = false; c->patrol_mode = false;
+            } else {
+                c->b_pending = clean; c->last_b_frame = frame;
+                if (c->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE) {
+                    c->context = STRONGHOLD_PAD_CONTEXT_BUILD;
+                    c->template_kind = STRONGHOLD_TEMPLATE_NONE;
+                } else c->context = STRONGHOLD_PAD_CONTEXT_IDLE;
             }
         }
+        fill_output(c, out); return;
+    }
+    if (c->b_pending && (non_b_events != 0u ||
+        (pad->held & ~STRONGHOLD_PAD_B) != 0u || moving || trigger ||
+        (uint32_t)(frame - c->last_b_frame) > DOUBLE_B_WINDOW_FRAMES))
+        c->b_pending = false;
 
-        if ((pad->released & button) != 0u) {
-            if (commands->dpad_held[slot] &&
-                !commands->dpad_assigned[slot] &&
-                (uint32_t)(now_ms - commands->dpad_down_ms[slot]) < SQUAD_HOLD_MS) {
-                output->actions |= STRONGHOLD_ACTION_SQUAD_SELECT;
-                output->squad_slot = (uint8_t)(slot + 1u);
+    /* Screen transitions consume the full frame to avoid cross-context input leakage. */
+    if (events & STRONGHOLD_PAD_BACK) {
+        if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) {
+            c->context = c->return_context; out->actions = STRONGHOLD_ACTION_RESUME;
+        } else if (c->context == STRONGHOLD_PAD_CONTEXT_MENU) out->actions = STRONGHOLD_ACTION_MENU_HOME;
+        else if (c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) {
+            c->context = c->return_context; out->actions = STRONGHOLD_ACTION_MENU_BACK;
+        } else {
+            c->return_context = c->context; c->context = STRONGHOLD_PAD_CONTEXT_PAUSE;
+            out->actions = STRONGHOLD_ACTION_OPEN_PAUSE;
+        }
+        fill_output(c, out); return;
+    }
+    if (events & STRONGHOLD_PAD_START) {
+        if (c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) {
+            c->context = c->return_context; out->actions = STRONGHOLD_ACTION_APPLY_SETTINGS;
+        } else if (c->context == STRONGHOLD_PAD_CONTEXT_MENU) out->actions = STRONGHOLD_ACTION_CONFIRM;
+        else if (c->context != STRONGHOLD_PAD_CONTEXT_PAUSE) {
+            c->return_context = c->context; c->context = STRONGHOLD_PAD_CONTEXT_SETTINGS;
+            out->actions = STRONGHOLD_ACTION_OPEN_SETTINGS;
+        }
+        fill_output(c, out); return;
+    }
+    if ((events & STRONGHOLD_PAD_Y) &&
+        c->context != STRONGHOLD_PAD_CONTEXT_MENU &&
+        c->context != STRONGHOLD_PAD_CONTEXT_PAUSE &&
+        c->context != STRONGHOLD_PAD_CONTEXT_SETTINGS) {
+        c->context = c->context == STRONGHOLD_PAD_CONTEXT_SQUAD
+            ? STRONGHOLD_PAD_CONTEXT_BUILD : STRONGHOLD_PAD_CONTEXT_SQUAD;
+        c->template_kind = STRONGHOLD_TEMPLATE_NONE; c->b_pending = false;
+        out->actions = STRONGHOLD_ACTION_TOGGLE_MODE; fill_output(c, out); return;
+    }
+    if (c->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+        c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+        c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS) {
+        const uint32_t d = events & (STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
+            STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT);
+        if (single_bit(d)) {
+            if (d & STRONGHOLD_PAD_DPAD_UP) out->actions |= STRONGHOLD_ACTION_MENU_UP;
+            if (d & STRONGHOLD_PAD_DPAD_DOWN) out->actions |= STRONGHOLD_ACTION_MENU_DOWN;
+            if (d & STRONGHOLD_PAD_DPAD_LEFT) out->actions |= STRONGHOLD_ACTION_MENU_LEFT;
+            if (d & STRONGHOLD_PAD_DPAD_RIGHT) out->actions |= STRONGHOLD_ACTION_MENU_RIGHT;
+        }
+        if (events & STRONGHOLD_PAD_A) out->actions |= STRONGHOLD_ACTION_CONFIRM;
+        fill_output(c, out); return;
+    }
+
+    if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
+        const uint32_t groups = events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
+        const bool group_changed = single_bit(groups);
+        if (group_changed && (groups & STRONGHOLD_PAD_LB)) {
+            c->selected_group = (uint8_t)(c->selected_group % 4u + 1u);
+            out->actions |= STRONGHOLD_ACTION_GROUP_NEXT;
+        } else if (group_changed && (groups & STRONGHOLD_PAD_RB)) {
+            c->selected_group = c->selected_group == 1u ? 4u : (uint8_t)(c->selected_group - 1u);
+            out->actions |= STRONGHOLD_ACTION_GROUP_PREV;
+        }
+        const uint32_t d = events & (STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
+            STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT);
+        const bool type_changed = single_bit(d);
+        if (type_changed) {
+            if (d & STRONGHOLD_PAD_DPAD_UP) c->squad_type_slot = 1u;
+            if (d & STRONGHOLD_PAD_DPAD_RIGHT) c->squad_type_slot = 2u;
+            if (d & STRONGHOLD_PAD_DPAD_DOWN) c->squad_type_slot = 3u;
+            if (d & STRONGHOLD_PAD_DPAD_LEFT) c->squad_type_slot = 4u;
+            out->actions |= STRONGHOLD_ACTION_SQUAD_TYPE;
+        }
+        const bool attack = (events & STRONGHOLD_PAD_RT) != 0u;
+        if (attack) out->actions |= STRONGHOLD_ACTION_ATTACK;
+        if (!group_changed && !type_changed && !attack &&
+            (events & STRONGHOLD_PAD_A) && selected_units != 0u)
+            out->actions |= STRONGHOLD_ACTION_CONFIRM;
+    } else {
+        const uint32_t d = events & (STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
+            STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT);
+        const StrongholdBuildCategory category = single_bit(d)
+            ? category_from_dpad(d) : STRONGHOLD_BUILD_CATEGORY_NONE;
+        if (category != STRONGHOLD_BUILD_CATEGORY_NONE) {
+            c->category = category; c->context = STRONGHOLD_PAD_CONTEXT_BUILD;
+            c->template_kind = STRONGHOLD_TEMPLATE_NONE;
+            out->actions |= STRONGHOLD_ACTION_CATEGORY;
+        } else if (d != 0u) {
+            fill_output(c, out); return; /* Reject ambiguous D-pad diagonals. */
+        } else if ((events & STRONGHOLD_PAD_X) && c->context == STRONGHOLD_PAD_CONTEXT_BUILD) {
+            const StrongholdTemplateKind kind = template_for_category(c->category);
+            if (kind != STRONGHOLD_TEMPLATE_NONE) {
+                c->template_kind = kind; c->context = STRONGHOLD_PAD_CONTEXT_TEMPLATE;
+                out->actions |= STRONGHOLD_ACTION_TEMPLATE;
             }
-            commands->dpad_held[slot] = false;
-            commands->dpad_assigned[slot] = false;
+        } else if ((events & STRONGHOLD_PAD_RT) && c->context == STRONGHOLD_PAD_CONTEXT_BUILD) {
+            out->actions |= STRONGHOLD_ACTION_NEXT_BUILDING;
+        } else if ((events & STRONGHOLD_PAD_A) &&
+            (c->context == STRONGHOLD_PAD_CONTEXT_BUILD ||
+             c->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE)) {
+            out->actions |= STRONGHOLD_ACTION_CONFIRM;
         }
     }
 
-    if (output->squad_slot != 0u)
-        commands->squad_slot = output->squad_slot;
+    /* LT tap: zoom preset outside SQUAD, Patrol/Hold inside SQUAD.
+       LT hold + LS-Y: fine zoom; host must exclude LS-Y from camera pan. */
+    const bool lt_down = sample->left_trigger >= 30u;
+    if (lt_down && !c->lt_was_down) {
+        c->lt_down_frame = frame; c->lt_fine_used = false;
+    }
+    if (lt_down && (uint32_t)(frame - c->lt_down_frame) > LT_TAP_MAX_FRAMES) {
+        const int16_t axis = normalize_zoom_axis(sample->left_y);
+        if (axis != 0) {
+            out->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
+            out->zoom_axis_q1000 = (int16_t)-axis;
+            out->consume_left_y_for_zoom = true; c->lt_fine_used = true;
+        }
+    }
+    if (!lt_down && c->lt_was_down && !c->lt_fine_used &&
+        (uint32_t)(frame - c->lt_down_frame) <= LT_TAP_MAX_FRAMES) {
+        if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
+            c->patrol_mode = !c->patrol_mode; out->actions |= STRONGHOLD_ACTION_PATROL_HOLD;
+        } else {
+            c->zoom_level = (uint8_t)((c->zoom_level + 1u) % 3u);
+            out->actions |= STRONGHOLD_ACTION_ZOOM_CYCLE;
+        }
+        out->actions &= ~STRONGHOLD_ACTION_CONFIRM;
+    }
+    c->lt_was_down = lt_down;
+    if (c->context != STRONGHOLD_PAD_CONTEXT_SQUAD &&
+        c->context != STRONGHOLD_PAD_CONTEXT_MENU &&
+        c->context != STRONGHOLD_PAD_CONTEXT_PAUSE &&
+        c->context != STRONGHOLD_PAD_CONTEXT_SETTINGS)
+        out->camera_boost = (pad->held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
+    fill_output(c, out);
+}
+void stronghold_pad_commands_build_result(StrongholdPadCommands *c, bool committed)
+{
+    if (c == NULL || !committed || c->context != STRONGHOLD_PAD_CONTEXT_TEMPLATE) return;
+    c->context = STRONGHOLD_PAD_CONTEXT_BUILD; c->template_kind = STRONGHOLD_TEMPLATE_NONE;
 }
