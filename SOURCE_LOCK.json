@@ -254,7 +254,24 @@
             "sum_total": 246783832
           }
         },
-        "interpretation": "All five sections 1001/1005/1036/1037/1045 are present and DCL-CRC verified in all 115 maps. 1001 is not a direct 0..511 GM1 index stream. 1037 is empirically bitfield-like, but bit meanings are not assigned. 1005 and 1045 are distinct byte arrays with different value distributions; their per-tile relationship is pending the dedicated comparison probe. No gameplay semantics are inferred."
+        "interpretation": "All five sections 1001/1005/1036/1037/1045 are present and DCL-CRC verified in all 115 maps. 1001 is not a direct 0..511 GM1 index stream. 1037 is empirically bitfield-like, but bit meanings are not assigned. 1005 and 1045 are distinct byte arrays with different value distributions; their per-tile relationship is pending the dedicated comparison probe. No gameplay semantics are inferred.",
+        "section_1005_vs_1045": {
+          "workflow_run_id": 47236312198,
+          "source_commit": "9d7c3b109b39f7a6af9ca2de30581ef0bbead2bd",
+          "result": "PASS",
+          "maps": 115,
+          "compared_tiles_total": 9246000,
+          "equal_total": 5299578,
+          "section_1005_gt_1045_total": 99153,
+          "section_1005_lt_1045_total": 3847269,
+          "delta_min": -23,
+          "delta_max": 230,
+          "delta_sum_total": -24068742,
+          "abs_delta_sum_total": 37901704,
+          "abs_delta_gt_one_total": 3932909,
+          "maps_with_any_difference": 115,
+          "interpretation": "Sections 1005 and 1045 differ in 3,932,909 of 9,246,000 compared tile positions. They are distinct data layers and must not be aliased or substituted. No semantic labels are assigned."
+        }
       }
     },
     "volumes": [
