@@ -93,6 +93,59 @@ static void test_sourcehold_semantic_keys(void)
         STRONGHOLD_MAIN_MENU_EXIT, &section, NULL));
 }
 
+static void test_original_frontend_button_layouts(void)
+{
+    static const uint16_t expected_x[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        123u, 433u, 708u, 186u, 345u, 504u, 663u, 750u
+    };
+    static const uint16_t expected_y[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        515u, 594u, 528u, 212u, 212u, 212u, 212u, 415u
+    };
+    static const uint8_t expected_frame[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        68u, 77u, 72u, 15u, 32u, 49u, 66u, 88u
+    };
+    static const uint8_t expected_glare[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        0u, 0u, 0u, 1u, 18u, 35u, 52u, 0u
+    };
+    static const uint8_t expected_order[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        0u, 0u, 0u, 0u, 1u, 2u, 3u, 0u
+    };
+    static const bool expected_has_glare[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        false, false, false, true, true, true, true, false
+    };
+    static const StrongholdMainMenuAtlas expected_atlas[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
+        STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END,
+        STRONGHOLD_MAIN_MENU_ATLAS_INTERFACE_BUTTONS,
+        STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END,
+        STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END,
+        STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END,
+        STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END,
+        STRONGHOLD_MAIN_MENU_ATLAS_FRONT_END,
+        STRONGHOLD_MAIN_MENU_ATLAS_INTERFACE_BUTTONS
+    };
+
+    for (unsigned item = 0u;
+         item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+         ++item) {
+        StrongholdMainMenuButtonLayout layout = {0};
+        assert(stronghold_main_menu_button_layout(
+            (StrongholdMainMenuItem)item, &layout));
+        assert(layout.x == expected_x[item]);
+        assert(layout.y == expected_y[item]);
+        assert(layout.atlas == expected_atlas[item]);
+        assert(layout.inactive_frame == expected_frame[item]);
+        assert(layout.glare_first_frame == expected_glare[item]);
+        assert(layout.glare_order == expected_order[item]);
+        assert(layout.has_glare == expected_has_glare[item]);
+    }
+
+    StrongholdMainMenuButtonLayout layout = {0};
+    assert(!stronghold_main_menu_button_layout(
+        STRONGHOLD_MAIN_MENU_ITEM_COUNT, &layout));
+    assert(!stronghold_main_menu_button_layout(
+        STRONGHOLD_MAIN_MENU_EXIT, NULL));
+}
+
 static void test_focus_ring_navigation_and_wraparound(void)
 {
     assert(stronghold_main_menu_focus_step(
@@ -142,6 +195,7 @@ static void test_runtime_lookup_routes_every_item_to_its_record(void)
 int main(void)
 {
     test_sourcehold_semantic_keys();
+    test_original_frontend_button_layouts();
     test_focus_ring_navigation_and_wraparound();
     test_runtime_lookup_routes_every_item_to_its_record();
     puts("PASS: all eight Stronghold main-menu labels resolve through HD TEX section/index keys");
