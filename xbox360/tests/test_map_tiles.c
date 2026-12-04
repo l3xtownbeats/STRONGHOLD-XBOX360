@@ -56,6 +56,36 @@ static void test_row_and_tile_coordinates(void)
     free(visited);
 }
 
+static void test_runtime_map_size_bounds(void)
+{
+    static const uint16_t sizes[] = {160u, 200u, 300u, 400u};
+    static const uint16_t origins[] = {120u, 100u, 50u, 0u};
+
+    for (size_t i = 0u; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
+        const uint16_t size = sizes[i];
+        const uint16_t origin = origins[i];
+        uint32_t index = UINT32_MAX;
+
+        /* The world centre remains available in all supported map sizes. */
+        assert(stronghold_map_tile_index_from_xy_for_size(
+            200u, 200u, size, &index));
+        assert(index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT);
+
+        /* The active map is a centred square, not the entire 400x400 domain. */
+        assert(!stronghold_map_tile_index_from_xy_for_size(
+            (uint16_t)(origin - (origin != 0u)), 200u, size, &index));
+        assert(!stronghold_map_tile_index_from_xy_for_size(
+            (uint16_t)(origin + size), 200u, size, &index));
+        assert(!stronghold_map_tile_index_from_xy_for_size(
+            200u, (uint16_t)(origin + size), size, &index));
+    }
+
+    uint32_t index = UINT32_MAX;
+    assert(!stronghold_map_tile_index_from_xy_for_size(
+        200u, 200u, 250u, &index));
+    assert(index == 0u);
+}
+
 static void test_typed_layer_read(void)
 {
     const size_t bytes = (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 2u;
@@ -164,6 +194,7 @@ int main(void)
 {
     test_exhaustive_sourcehold_coordinate_oracle();
     test_row_and_tile_coordinates();
+    test_runtime_map_size_bounds();
     test_typed_layer_read();
     puts("PASS: 80,400 MAP tiles; unique coordinates in [0,399]^2");
     return 0;
