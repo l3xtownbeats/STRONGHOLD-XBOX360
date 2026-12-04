@@ -66,6 +66,13 @@ enum {
     STRONGHOLD_RTS_ACT_CATEGORY_CHANGED = 1u << 8
 };
 
+typedef enum {
+    STRONGHOLD_RTS_TEMPLATE_NONE = 0,
+    STRONGHOLD_RTS_TEMPLATE_TOWER,
+    STRONGHOLD_RTS_TEMPLATE_FARM,
+    STRONGHOLD_RTS_TEMPLATE_BARRACKS
+} StrongholdRtsAutoTemplate;
+
 typedef struct {
     uint32_t actions;
     uint32_t pressed;
@@ -73,6 +80,7 @@ typedef struct {
     int32_t focus_dx_fp, focus_dy_fp;
     int32_t focus_grid_x, focus_grid_y;
     bool focus_active;
+    StrongholdRtsAutoTemplate auto_template;
 } StrongholdRtsInputOutput;
 
 void stronghold_rts_input_init(StrongholdRtsInputState *state,
