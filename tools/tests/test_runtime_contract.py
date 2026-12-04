@@ -106,6 +106,7 @@ for name in (
     assert f'"game:/data/bake/{name}"' in main, f"missing HD artwork runtime path: {name}"
 assert "load_adjacent_startup_image(" in main
 assert "HD_VISUAL_SELECTED index=%u path=%s" in main
-assert "LB+B: PREVIOUS HD ART" in main
+assert "LB+B: ПРЕДЫДУЩИЙ" in main
+assert "atlas_previous_pressed" in main
 assert "release_image(&image);" in main
 print("PASS: Xbox runtime uses SHBE images; optional HD art cycling; bounded atlas pages; GM1/TGX decoders excluded")
