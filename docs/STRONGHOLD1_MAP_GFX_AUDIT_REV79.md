@@ -9,6 +9,16 @@
 
 This pass uses all 63 original `.map` files extracted from the original Stronghold InstallShield payload under `App_Executables/Maps`. The 28 source RAR5 volumes were downloaded from the pinned public commit and every volume's byte length and Git blob SHA-1 was verified.
 
+The repeatable audit is implemented in `tools/research/audit_map_gfx_registry.py` and `tools/research/map_gfx_registry_audit.c`. The Python driver generates a temporary C fixture from the committed 190-slot registry JSON, compiles the project's parser/decompressor and resolver with strict C17 warnings, then scans each MAP. Example invocation from a repository checkout:
+
+```sh
+python3 tools/research/audit_map_gfx_registry.py \\
+  --maps-dir /path/to/App_Executables/Maps \\
+  --registry-json docs/data/STRONGHOLD1_GM_REGISTRY_REV77.json \\
+  --repo-root . \\
+  --output /tmp/stronghold1-map-gfx-audit.json
+```
+
 The parser and decompressor were compiled from the current project sources:
 - `xbox360/map_directory.c`
 - `xbox360/third_party/zlib_blast/blast.c`
@@ -29,6 +39,7 @@ The audit decoded MAP section **1001** with the project's `stronghold_map_contai
 | Total section 1001 values | 5,065,101 |
 | Zero values | 99 |
 | Values resolved through Stronghold 1 GM1 registry | **5,065,000** |
+| `0xFFFF` candidates also marked at the same index in section 1033 | **2/2** |
 | Unresolved non-`0xFFFF` values | **0** |
 | Highest resolved 1-based picture ID | **53,132** |
 | Registry picture entries available | 53,509 |
@@ -44,7 +55,7 @@ Exactly two section-1001 values are `0xFFFF`:
 | `mission9.map` | 241 | `e3f53981785ec25451c4e4c86da98cfdab59094f677a113766c0cd5f1f3ce9cb` |
 | `mission20.map` | 241 | `cd76a9ed8c82e88c188ad92f4af2d6c1dbc55f1c5d6c57f83bbc0a23fa314441` |
 
-Both maps also contain `0xFFFF` in section 1033 at the same serialized tile index. Neighboring values and other decoded layers were inspected. This is strong evidence of a deliberately encoded exceptional marker, but its exact game-engine meaning has **not** yet been proven from executable behavior or a definitive Stronghold 1 format specification.
+Both maps also contain `0xFFFF` in section 1033 at the same serialized tile index; the committed repeatable utility now decodes section 1033 and verifies this match for both occurrences. Neighboring values and other decoded layers were inspected. This is strong evidence of a deliberately encoded exceptional marker, but its exact game-engine meaning has **not** yet been proven from executable behavior or a definitive Stronghold 1 format specification.
 
 Therefore the audit reports these two values as **unresolved sentinel candidates**. They are not passed to the picture resolver and are not treated as valid picture IDs. The runtime resolver remains strict and unchanged.
 
