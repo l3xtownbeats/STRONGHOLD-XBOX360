@@ -185,3 +185,21 @@ Host tests and Xenia can catch regressions and verify deterministic logic. They 
 | Physical-console soak | No 8-hour console evidence | Not tested |
 
 **Current verdict:** all targets in this document are acceptance requirements, not claims about the current build. Xenia preview PASS, SHBE decoder PASS or XEX2 build PASS cannot be substituted for a measured physical-console performance PASS.
+
+
+## Owner reaffirmation — required performance outcomes (2026-12-05)
+
+The owner has explicitly reaffirmed these project-wide targets. They are binding acceptance criteria for the complete Stronghold 2001 port, not optional optimization goals:
+
+| Owner requirement | Measurable acceptance basis |
+|---|---|
+| 720p | 1280×720 progressive internal render target, measured separately from display output scaling |
+| 60 FPS | 16,667 μs frame budget; section 2 rolling-window and P95/P99 thresholds must pass |
+| No critical drops or hangs | Zero gameplay frames above 50,000 μs in the specified loaded-gameplay run; zero hangs/deadlocks |
+| Large battles without gameplay degradation | All declared unit tiers and a maximum-density real campaign battle preserve simulation ticks, orders, AI, movement, combat and outcomes |
+| No memory leaks or overflows | Zero invalid memory events; bounded pools; residency and fragmentation limits in section 6 |
+| No transition hangs | 100 map load/unload cycles complete without hangs, crashes or stale GPU references and restore transient memory within 1 MiB |
+| 100% save recovery | 1,000/1,000 exact round trips plus fault-injected recovery of the previous known-good save |
+| Physical compatibility | Final production XEX is tested on physical Xbox 360 Freeboot/RGH/JTAG; Xenia is not a substitute |
+
+The full test protocol and thresholds in the numbered sections below remain authoritative where they are more specific. No target is considered achieved until raw measurements and reproducible evidence from the defined physical-console tests are retained.
