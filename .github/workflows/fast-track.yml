@@ -329,7 +329,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          if grep -En '\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\(|dbgprint\\.txt|net_log\\.txt' "$HOME/xsdk/src/log.c"; then
+          if grep -En '\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
             echo "FAIL: POSIX, UDP or DbgPrint logger reference remains in XSDK runtime"
             exit 1
           fi
