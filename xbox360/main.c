@@ -1048,6 +1048,16 @@ int main(void)
         if (locale_status == STRONGHOLD_SHLC_OK) {
             xsdk_log_write("RU_LOCALE_RUNTIME=READY entries=%u bytes=%u",
                 (unsigned)ru_locale.entry_count, (unsigned)ru_locale_image_bytes);
+            const char *menu_sample = NULL;
+            size_t menu_sample_bytes = 0u;
+            if (stronghold_locale_catalog_get(
+                    &ru_locale, 0x01050000u, &menu_sample, &menu_sample_bytes)) {
+                xsdk_log_write(
+                    "RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=%u text=%s",
+                    (unsigned)menu_sample_bytes, menu_sample);
+            } else {
+                xsdk_log_write("RU_LOCALE_LOOKUP_MISSING key=0x01050000");
+            }
         } else {
             xsdk_log_write("RU_LOCALE_RUNTIME=INVALID status=%u bytes=%u",
                 (unsigned)locale_status, (unsigned)ru_locale_image_bytes);
