@@ -48,7 +48,7 @@ assert "test_mlb_reader_fast" in workflow and "test_tex_reader_fast" in workflow
 assert "game" in json.loads(Path("paths.yaml").read_text(encoding="utf-8"))["checkouts"][2]["paths"]
 runtime_source = Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "RU UI: %s" in runtime_source and "assets->tex_preview" in runtime_source
-assert "assets->mlb_preview" in runtime_source
+assert "assets.mlb_preview" in runtime_source
 assert "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u" in runtime_source
 assert Path("docs/NATIVE_RUSSIAN_TEXT_RUNTIME.md").is_file()
 print("PASS: Fast Track gates and native Russian TEX/MLB runtime path are wired")
