@@ -847,7 +847,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
                 file_data, file_size, container.directory_offset,
                 &container.directory, &runtime_map_size)) {
             xsdk_log_write(
-                "map: section 1050 verified active map size=%u origin=%u",
+                "map: section 1050 verified side=%u; centred origin candidate=%u (edge check pending)",
                 (unsigned)runtime_map_size,
                 (unsigned)((STRONGHOLD_MAP_TILE_SIDE - runtime_map_size) / 2u));
         } else {
