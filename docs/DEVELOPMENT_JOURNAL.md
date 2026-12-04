@@ -192,3 +192,88 @@ The independently hash-verified Library HD `sh.tex` (201,000 bytes; SHA-256 `d1a
 The native TEX reader on PR #27 now supports both encodings using file-wide evidence, retains Unicode punctuation above U+00FF, and limits the no-second-WORD exception to exact section-terminal strings. Host tests cover both native UTF-16 and CP1251 `Январь—`, plus malformed UTF-16 and boundary checks. The asset probe logs the selected encoding. The workflow now records SHA-256 for the actual staged `sh.tex` and `stronghold.mlb` so these same-size files cannot be conflated.
 
 The CP1251-aware host/XEX/Xenia Fast Track result is pending; do not mark that commit PASS until its checks finish. The original 2001 Unicode TEX remains the canonical release source; retain the CP1251-widened Library variant as a separate test/source option.
+
+
+## 2026-12-05 — HD-RU runtime V3, campaign bindings and main-menu frontend groundwork
+
+Active integration: PR #27, branch `integration/v1-mission-xenia-fix`. Journal records the work completed in this development slice; the PR remains draft/open.
+
+### Selected HD Russian runtime resources
+
+The selected game-data base remains **Stronghold HD**. The HD `sh.tex` and the HD-layout Russian `stronghold.mlb` are separate resources and are not interchangeable with the original-edition files.
+
+| Resource | Runtime size | SHA-256 | Validation / coverage |
+|---|---:|---|---|
+| HD `sh.tex` source | 201,000 bytes | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 sections; 2,874 physical records; 2,861 non-empty; 2,759 Cyrillic-bearing records |
+| HD-RU V3 `sh.tex` | 201,022 bytes | `f5aead3ae23b6e167af0ddfa1a22abeaa5d5ba57162ae6487701121084ab02ae` | 249 sections; 2,874 records; 2,804 Cyrillic-bearing records; 57 invariant/brand/value records |
+| Selected HD-RU `stronghold.mlb` | 81,526 bytes | `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55` | 384 physical records; 209 populated Russian records; 175 empty; 16 zero-padding bytes |
+
+HD-RU V3 `sh.tex` changes only the reviewed text entries: 44 indexed `Free text line` placeholders, one translator note, and the matching unindexed fallback string. Section order and record identity/counts are preserved; the offset table is rebuilt for the changed text lengths. The remaining 57 non-Cyrillic populated values are retained as brands, numeric/punctuation values and reserved placeholders. Build and verification scripts are committed as `tools/localization/build_hd_ru_sh_tex.py` and `tools/localization/verify_hd_ru_sh_tex.py`.
+
+The 81,526-byte MLB supersedes the earlier 80,842-byte candidate for runtime staging. Both have 384 physical record identities in the same order, but 31 text records differ. The older candidate verifier is retained as `verify_hd_ru_mlb_80842_legacy.py`; do not stage that legacy candidate by default. The 33 HD-only MLB translations remain flagged for editorial proofreading; structural runtime acceptance is not final editorial sign-off.
+
+The unrelated `locale_ru.shlc` found in a broader localization bundle remains excluded: it was generated for the original `sh.tex` corpus (3,178 slots), not the selected HD corpus (2,874 records). Section numbers alone do not make those lookup indices compatible.
+
+### Campaign text-section mapping
+
+Added `game/campaign_text.c/.h`, based on the named Sourcehold `TextSection` definitions at MIT reference revision `779cc325103148eb85f1ae16790c196d50d5059e`. It resolves the selected HD `sh.tex` sections for:
+- 21 military missions: available narrative/dialogue sections, briefing, objectives and hints.
+- Five economic missions: their individual hint sections and the shared economic briefing section 196.
+
+The economic briefings are physically stored together: section 196 record 0 is a common heading, records 1–5 are missions 1–5. Runtime lookup now selects the requested physical record exactly and fails closed rather than wrapping to another mission's briefing.
+
+A source audit established that all 21 mapped military objective sections contain a parenthesized caption only; there is no objective-body text in those sections. The runtime preview skips captions and reports no objective text when a section is caption-only. Objective conditions and player-facing objective text must therefore be derived from mission scripts/MAP/gameplay logic; no objective text is fabricated from a caption. Mission 1's briefing and hint sections do contain Russian body entries.
+
+Host coverage was added for all 21×4 military mappings, all five economic brief/hint mappings, invalid keys, caption skipping, caption-only sections, UTF-8-safe previews and economic mission 5 resolving to its own record. See `docs/HD_CAMPAIGN_TEXT_SECTION_AUDIT.md`.
+
+### Main-menu semantic text bindings and controller focus
+
+Added `game/main_menu_text.c/.h` with eight semantic bindings to the selected HD `sh.tex`, cross-checked against Sourcehold's MIT-licensed `src/GUI/MainMenu.cpp` at revision `779cc325103148eb85f1ae16790c196d50d5059e`:
+
+| Root-menu item | HD section | Record |
+|---|---:|---:|
+| Exit | 5 | 5 |
+| Credits | 8 | 301 |
+| Tutorial | 8 | 286 |
+| Combat | 8 | 226 |
+| Economy | 8 | 227 |
+| Map editor | 8 | 228 |
+| Load game | 8 | 229 |
+| Settings | 74 | 24 |
+
+The diagnostic XEX overlay now retrieves and displays each label using its specific section/record key. It also has a diagnostic eight-item focus ring: `LB + D-pad Up/Down` moves focus with wraparound; `LB + A` logs `MAIN_MENU_ACTION_REQUESTED` for the focused item. This is a focus/selection-request path only. It does not yet invoke credits, tutorial, campaign, map-editor, load-game or settings screen handlers.
+
+The same semantic menu module records source-authored 1024×768 reference-canvas positions and GM1 frame IDs for the eight buttons. Both inactive and active frames are represented by exact rectangles in the offline-baked atlas; host tests pin all 16 rectangles and all eight layout entries.
+
+### Private GM1 root-menu atlas extraction
+
+The two HD GM1 inputs were checked against the pinned private HD archive and SHA-256:
+- `gm/icons_front_end.gm1`: 1,599,644 bytes; SHA-256 `f6950a69ce2acea56b3c1479133201eb0846074d4d56453ed625e658e91010d1`.
+- `gm/interface_buttons.gm1`: 865,320 bytes; SHA-256 `98fb83fa515868ff8db0edec5eda1eb56196dd67e914f64cda03a25e8619e8de`.
+
+`tools/bake/gm1_frontend_buttons_to_shbe.py` was added to decode the 16 inactive/active root-menu frames using the pinned MIT GM1/TGX reference decoder semantics (revision `8402c8ddd232739052ef1de059a031a7b59fdc90`) and pack a private SHBE atlas. The audited private result is 1001×544 RGBA8, 2,178,200 bytes, SHA-256 `9ef05580fe415561932f93857ad15f91800f4a45e48ffa36c88c765db0d2eeb7`. The derived atlas and its frame manifest are private and were not committed to the public repository.
+
+The bake test covers literal/repeated/transparent/newline RLE behavior, malformed input, GM1 table bounds and SHBE CRC. The XEX does **not yet load or draw this new main-menu atlas**; it continues to use the existing diagnostic/atlas display path. The GM1 work closes source identification, frame decoding and offline baking only.
+
+### Main-menu quad geometry — code added, not yet linked
+
+Added `xbox360/main_menu_mesh.c/.h` and `xbox360/tests/test_main_menu_mesh.c`. The portable quad builder emits six vertices, converts the 1024×768 source canvas to NDC using a uniform aspect-preserving fit, letterboxes 16:9 output, and calculates atlas UVs with bounds checks. Tests cover 1024×768 placement, 1280×720 letterboxing and invalid source/atlas bounds.
+
+At this journal revision these three files are **not yet added to `STRONGHOLD_SOURCES` or the Fast Track host-test commands**, and the quad builder is not called by the Xenos draw path. It is groundwork, not a rendered menu implementation. Alpha blending, texture upload of the private menu atlas, eight sprite draws, selected/inactive switching, glare animation, hit testing and actual menu actions remain open.
+
+### CI and acceptance boundary
+
+- Active PR #27 head at the time of this entry: `dc60d8d39ed5f25dfd76d1f69304f63bb040b831`.
+- Latest observed Fast Track run: [47433029106](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47433029106), on that HEAD; status **pending**, no conclusion recorded at journal time.
+- Earlier runs against intermediate commits were cancelled or failed on compile/integration issues that were subsequently fixed; they do not certify the current HEAD.
+- The previous Xenia Canary baseline [47428479502](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47428479502) is documented in `docs/XENIA_CANARY_ORIGINAL_SOURCE_BASELINE_2026-12-05.md`. It ran the original-source MAP preview staging set, not the selected HD-RU V3 `sh.tex` plus 81,526-byte HD-RU MLB. Do not claim it validates the V3 private resources or the new menu.
+- No physical Xbox 360 Freeboot/RGH/JTAG test is recorded for these changes.
+- The project remains an incomplete native port/diagnostic build. Full frontend transitions, complete campaign/gameplay systems, real objective evaluation, save/load, audio, extended soak, final performance matrix and console acceptance remain open. Release lock remains fail-closed; no v1.0 or GOD release is claimed.
+
+### Immediate follow-up
+
+1. Add `xbox360/main_menu_mesh.c` to the XEX source list and its test to Fast Track, then verify the geometry tests on CI.
+2. Extend the XSDK renderer with a separately tested alpha-blended SHBE sprite path; upload the exact private 1001×544 atlas and draw inactive/active root-menu frames using the semantic layout and atlas rectangles.
+3. Verify text and sprite rendering together against the exact HD-RU V3 private resources in Xenia, logging both mounted SHA-256 values. This must be a new private-data test; the earlier original-source Xenia Canary cannot substitute for it.
+4. Connect focus and selected-item requests to actual frontend states only as each destination screen and handler becomes functional.
+5. Continue gameplay/objective systems and perform physical-console Freeboot/RGH/JTAG acceptance before claiming playable-port completion.
