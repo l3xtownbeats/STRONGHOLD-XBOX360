@@ -9,8 +9,8 @@ enum {
     TEST_ENTRY_COUNT = 2,
     TEST_DIRECTORY_OFFSET = 32,
     TEST_PAYLOAD_OFFSET = 32 + TEST_ENTRY_COUNT * 12,
-    TEST_TEXT_A_BYTES = 8,  /* "Меню" */
-    TEST_TEXT_B_BYTES = 18, /* "Сохранить" */
+    TEST_TEXT_A_BYTES = 8,  /* synthetic UTF-8 fixture */
+    TEST_TEXT_B_BYTES = 16, /* synthetic UTF-8 fixture */
     TEST_PAYLOAD_BYTES = TEST_TEXT_A_BYTES + 1 + TEST_TEXT_B_BYTES + 1,
     TEST_IMAGE_BYTES = TEST_PAYLOAD_OFFSET + TEST_PAYLOAD_BYTES
 };
@@ -50,11 +50,11 @@ static void init_fixture(uint8_t image[TEST_IMAGE_BYTES])
     put_u32_be(image + 52u, TEST_TEXT_B_BYTES);
 
     static const uint8_t menu[] = {
-        0xD0, 0x9C, 0xD0, 0xB5, 0xD0, 0xBD, 0xD1, 0x8E
+        0xD0, 0xA2, 0xD0, 0xB5, 0xD1, 0x81, 0xD1, 0x82
     };
     static const uint8_t save[] = {
-        0xD0, 0xA1, 0xD0, 0xBE, 0xD1, 0x85, 0xD1, 0x80, 0xD0,
-        0xB0, 0xD0, 0xBD, 0xD0, 0xB8, 0xD1, 0x82, 0xD1, 0x8C
+        0xD0, 0xA2, 0xD0, 0xB5, 0xD1, 0x81, 0xD1, 0x82,
+        0xD0, 0xBE, 0xD0, 0xB2, 0xD0, 0xB0, 0xD1, 0x8F
     };
     memcpy(image + TEST_PAYLOAD_OFFSET, menu, sizeof(menu));
     memcpy(image + TEST_PAYLOAD_OFFSET + TEST_TEXT_A_BYTES + 1u, save, sizeof(save));
@@ -79,12 +79,12 @@ static void test_open_and_lookup(void)
     assert(stronghold_locale_catalog_get(
         &catalog, 0x01050000u, &text, &text_bytes));
     assert(text_bytes == TEST_TEXT_A_BYTES);
-    assert(strcmp(text, "Меню") == 0);
+    assert(strcmp(text, "Тест") == 0);
 
     assert(stronghold_locale_catalog_get(
         &catalog, 0x01050001u, &text, &text_bytes));
     assert(text_bytes == TEST_TEXT_B_BYTES);
-    assert(strcmp(text, "Сохранить") == 0);
+    assert(strcmp(text, "Тестовая") == 0);
     assert(!stronghold_locale_catalog_get(
         &catalog, 0x01050002u, &text, &text_bytes));
 }
