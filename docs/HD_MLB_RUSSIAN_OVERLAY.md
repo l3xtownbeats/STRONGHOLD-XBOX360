@@ -47,8 +47,24 @@ The binary and its full machine-readable audit remain private working artifacts 
 - Every one of the 209 non-empty output records contains Cyrillic text; no non-empty record was left in English-only form.
 - A C17 host harness compiled with `-Wall -Wextra -Werror` and reported: `PASS header=1000 records=384 nonempty=209 cyrillic=209 empty=175 padding=16 bytes=80842`.
 
+## Native XEX diagnostic sample path
+
+The active integration branch links `game/mlb_reader.c` and `game/localization.c` into the XEX target. `xbox360/localization_runtime.c` loads `game:/data/stronghold.mlb`, validates the table and audits Cyrillic coverage. The diagnostic overlay obtains and displays the first non-empty Russian MLB record that fits its bounded UTF-8 preview buffer. Host tests cover the lookup API and the too-small-buffer case.
+
+This is a bounded native text-retrieval/display check, not complete in-game localization: all mission IDs still need to be bound to their actual briefing/objective screens, and text wrapping, font glyph coverage and physical-console rendering remain to be checked.
+
+## Repeatable local artifact verification
+
+The proprietary HD-RU binary remains private and is not committed to this public repository. Verify a local copy with:
+
+```sh
+python3 tools/localization/verify_hd_ru_mlb.py /path/to/stronghold.mlb
+```
+
+The verifier pins the approved 80,842-byte output SHA-256 and checks its 384 physical records, UTF-16LE, 175 empty slots, 209 non-empty Cyrillic records, 36,956 text code units and 16-byte zero tail. The exact output hash also binds the final record bytes; the generator audit is the evidence for preservation of the HD record identities/order during overlay creation.
+
 ## Remaining acceptance boundary
 
-This is a data-format and localization-overlay validation only. The runtime reader still needs to be integrated and exercised by the XEX with this HD-based file. No claim is made here about in-game display, complete localization outside `stronghold.mlb`, physical Xbox 360 launch, campaign playability, or console acceptance. The 33 newly translated HD map descriptions require editorial proofreading before release.
+Still pending: run this exact HD-RU file through the built XEX and retain the real-data runtime log and screenshot; bind every mission-text key to the correct game screen; validate glyph coverage and text layout; editor-proof the 33 newly translated HD-only descriptions; and test on physical Freeboot/RGH/JTAG hardware. No claim is made here about complete Russian localization, campaign playability or console acceptance.
 
-Installation target when integrated: `Hdd1:\\Games\\Stronghold360\\data\\stronghold.mlb`.
+Installation target: `Hdd1:\\Games\\Stronghold360\\data\\stronghold.mlb`.
