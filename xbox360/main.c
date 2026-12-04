@@ -693,8 +693,8 @@ static bool init_map_preview_mesh(
         (unsigned)result.tile_count,
         (unsigned)result.vertex_count,
         (unsigned)result.index_count,
-        (double)result.half_tile_width,
-        (double)result.half_tile_height);
+        result.half_tile_width,
+        result.half_tile_height);
     return true;
 }
 #endif
