@@ -1,73 +1,134 @@
 #include "pad_commands.h"
+
 #include <assert.h>
 #include <stdio.h>
 
+static void tick(
+    StrongholdPadCommands *commands,
+    StrongholdGamepadState *pad,
+    StrongholdGamepadSample *sample,
+    uint64_t frame,
+    uint32_t pressed,
+    uint32_t released,
+    uint32_t held,
+    StrongholdPadCommandOutput *out)
+{
+    pad->pressed = pressed;
+    pad->released = released;
+    pad->held = held;
+    stronghold_pad_commands_update(commands, pad, frame, sample, out);
+}
+
 int main(void)
 {
-    StrongholdPadCommands commands = {0};
+    StrongholdPadCommands commands;
     StrongholdGamepadState pad = {0};
-    StrongholdPadCommandOutput out = {0};
-    StrongholdGamepadSample pad_sample = {0};
+    StrongholdGamepadSample sample = {0};
+    StrongholdPadCommandOutput out;
+    stronghold_pad_commands_init(&commands);
 
-    pad.pressed = STRONGHOLD_PAD_A;
-    pad.held = STRONGHOLD_PAD_A;
-    stronghold_pad_commands_update(&commands, &pad, 100u, 5u, &pad_sample, &out);
-    assert(out.actions == STRONGHOLD_ACTION_CONFIRM);
+    /* D-pad selects category and enters BUILD; same-frame A is not confirmed. */
+    tick(&commands, &pad, &sample, 1u,
+         STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CATEGORY_CHANGED) != 0u);
+    assert((out.actions & STRONGHOLD_ACTION_CONFIRM) == 0u);
+    assert(out.category == STRONGHOLD_BUILD_FOOD);
+    assert(out.mode == STRONGHOLD_CONTROL_BUILD);
 
-    pad.pressed = 0u;
-    pad.released = STRONGHOLD_PAD_A;
-    pad.held = 0u;
-    stronghold_pad_commands_update(&commands, &pad, 140u, 5u, &pad_sample, &out);
-    assert(out.actions == 0u);
+    /* X starts template placement; A confirms on a fresh frame. */
+    tick(&commands, &pad, &sample, 2u, STRONGHOLD_PAD_X, 0u,
+         STRONGHOLD_PAD_X, &out);
+    assert((out.actions & STRONGHOLD_ACTION_AUTO_TEMPLATE) != 0u);
+    assert(out.mode == STRONGHOLD_CONTROL_TEMPLATE);
+    tick(&commands, &pad, &sample, 3u, 0u, STRONGHOLD_PAD_X, 0u, &out);
+    tick(&commands, &pad, &sample, 4u, STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CONFIRM) != 0u);
+    assert(out.mode == STRONGHOLD_CONTROL_BUILD);
 
-    pad.pressed = STRONGHOLD_PAD_A;
-    pad.released = 0u;
-    pad.held = STRONGHOLD_PAD_A;
-    stronghold_pad_commands_update(&commands, &pad, 350u, 5u, &pad_sample, &out);
-    assert((out.actions & STRONGHOLD_ACTION_SELECT_TYPE) != 0u);
+    /* Y toggles to squad; LB/RB cycle groups, RT selects attack/chase. */
+    tick(&commands, &pad, &sample, 5u, STRONGHOLD_PAD_Y, 0u,
+         STRONGHOLD_PAD_Y, &out);
+    assert(out.mode == STRONGHOLD_CONTROL_SQUAD);
+    tick(&commands, &pad, &sample, 6u, STRONGHOLD_PAD_LB, 0u,
+         STRONGHOLD_PAD_LB, &out);
+    assert((out.actions & STRONGHOLD_ACTION_NEXT_GROUP) != 0u);
+    assert(out.squad_slot == 2u);
+    tick(&commands, &pad, &sample, 7u, STRONGHOLD_PAD_RT, 0u,
+         STRONGHOLD_PAD_RT, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ATTACK_MODE) != 0u);
+    assert(out.order_mode == STRONGHOLD_SQUAD_ATTACK_CHASE);
 
-    pad.pressed = STRONGHOLD_PAD_DPAD_UP;
-    pad.held = STRONGHOLD_PAD_DPAD_UP;
-    stronghold_pad_commands_update(&commands, &pad, 500u, 5u, &pad_sample, &out);
-    assert(out.actions == 0u);
+    /* LT short tap toggles Patrol/Hold in SQUAD. */
+    tick(&commands, &pad, &sample, 8u, STRONGHOLD_PAD_LT, 0u,
+         STRONGHOLD_PAD_LT, &out);
+    tick(&commands, &pad, &sample, 10u, 0u, STRONGHOLD_PAD_LT, 0u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ORDER_MODE_CHANGED) != 0u);
+    assert(out.order_mode == STRONGHOLD_SQUAD_PATROL);
 
-    pad.pressed = 0u;
-    stronghold_pad_commands_update(&commands, &pad, 950u, 5u, &pad_sample, &out);
-    assert(out.actions == STRONGHOLD_ACTION_SQUAD_ASSIGN);
-    assert(out.squad_slot == 1u);
+    /* LT + LS-Y is fine zoom and consumes the tap gesture. */
+    tick(&commands, &pad, &sample, 11u, STRONGHOLD_PAD_LT, 0u,
+         STRONGHOLD_PAD_LT, &out);
+    sample.left_y = 9000;
+    tick(&commands, &pad, &sample, 12u, 0u, 0u,
+         STRONGHOLD_PAD_LT, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u);
+    assert(out.zoom_axis_y == 9000);
+    sample.left_y = 0;
+    tick(&commands, &pad, &sample, 13u, 0u, STRONGHOLD_PAD_LT, 0u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ORDER_MODE_CHANGED) == 0u);
 
-    pad.held = 0u;
-    pad.released = STRONGHOLD_PAD_DPAD_UP;
-    stronghold_pad_commands_update(&commands, &pad, 970u, 5u, &pad_sample, &out);
-    assert(out.actions == 0u);
+    /* Y returns to BUILD. RT cycles catalogue, then A confirms separately. */
+    tick(&commands, &pad, &sample, 14u, STRONGHOLD_PAD_Y, 0u,
+         STRONGHOLD_PAD_Y, &out);
+    assert(out.mode == STRONGHOLD_CONTROL_BUILD);
+    tick(&commands, &pad, &sample, 15u, STRONGHOLD_PAD_RT, 0u,
+         STRONGHOLD_PAD_RT, &out);
+    assert((out.actions & STRONGHOLD_ACTION_BUILD_ITEM_NEXT) != 0u);
+    tick(&commands, &pad, &sample, 16u, STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CONFIRM) != 0u);
 
-    pad.pressed = STRONGHOLD_PAD_DPAD_LEFT;
-    pad.released = 0u;
-    pad.held = STRONGHOLD_PAD_DPAD_LEFT;
-    stronghold_pad_commands_update(&commands, &pad, 1000u, 5u, &pad_sample, &out);
-    pad.pressed = 0u;
-    pad.held = 0u;
-    pad.released = STRONGHOLD_PAD_DPAD_LEFT;
-    stronghold_pad_commands_update(&commands, &pad, 1200u, 5u, &pad_sample, &out);
-    assert(out.actions == STRONGHOLD_ACTION_SQUAD_SELECT);
-    assert(out.squad_slot == 4u);
+    /* Clean B double-tap resets; an intervening input invalidates the pair. */
+    tick(&commands, &pad, &sample, 17u, STRONGHOLD_PAD_B, 0u,
+         STRONGHOLD_PAD_B, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CANCEL) != 0u);
+    tick(&commands, &pad, &sample, 18u, 0u, STRONGHOLD_PAD_B, 0u, &out);
+    tick(&commands, &pad, &sample, 20u, STRONGHOLD_PAD_B, 0u,
+         STRONGHOLD_PAD_B, &out);
+    assert((out.actions & STRONGHOLD_ACTION_QUICK_CANCEL) != 0u);
+    assert(out.mode == STRONGHOLD_CONTROL_IDLE);
 
-    pad.pressed = STRONGHOLD_PAD_Y;
-    pad.released = 0u;
-    pad.held = STRONGHOLD_PAD_Y;
-    stronghold_pad_commands_update(&commands, &pad, 1300u, 5u, &pad_sample, &out);
-    assert(out.actions == 0u);
-    pad.pressed = 0u;
-    pad_sample.left_x = 20000;
-    stronghold_pad_commands_update(&commands, &pad, 1550u, 5u, &pad_sample, &out);
-    assert((out.actions & STRONGHOLD_ACTION_RADIAL_OPEN) != 0u);
-    assert((out.actions & STRONGHOLD_ACTION_RADIAL_CHOICE) != 0u);
-    assert(out.radial_choice == 3u);
-    pad.released = STRONGHOLD_PAD_Y;
-    pad.held = 0u;
-    stronghold_pad_commands_update(&commands, &pad, 1560u, 5u, &pad_sample, &out);
-    assert(out.actions == 0u);
+    tick(&commands, &pad, &sample, 21u, STRONGHOLD_PAD_B, 0u,
+         STRONGHOLD_PAD_B, &out);
+    tick(&commands, &pad, &sample, 22u, 0u, STRONGHOLD_PAD_B, 0u, &out);
+    tick(&commands, &pad, &sample, 23u, STRONGHOLD_PAD_X, 0u,
+         STRONGHOLD_PAD_X, &out);
+    tick(&commands, &pad, &sample, 24u, 0u, STRONGHOLD_PAD_X, 0u, &out);
+    tick(&commands, &pad, &sample, 25u, STRONGHOLD_PAD_B, 0u,
+         STRONGHOLD_PAD_B, &out);
+    assert((out.actions & STRONGHOLD_ACTION_QUICK_CANCEL) == 0u);
 
-    puts("PASS: A double-tap, four squads and timed radial menu");
+    /* Menu owns navigation: Up+A navigates only; A on a fresh frame confirms. */
+    stronghold_pad_commands_set_mode(&commands, STRONGHOLD_CONTROL_MENU);
+    tick(&commands, &pad, &sample, 26u,
+         STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_NAVIGATE) != 0u);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_CONFIRM) == 0u);
+    tick(&commands, &pad, &sample, 27u, 0u,
+         STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_A, 0u, &out);
+    tick(&commands, &pad, &sample, 28u, STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_CONFIRM) != 0u);
+    tick(&commands, &pad, &sample, 29u, STRONGHOLD_PAD_BACK, 0u,
+         STRONGHOLD_PAD_BACK, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_ROOT) != 0u);
+    tick(&commands, &pad, &sample, 30u, STRONGHOLD_PAD_START, 0u,
+         STRONGHOLD_PAD_START, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_APPLY) != 0u);
+
+    puts("PASS: contextual categories, template, squads, LT/RT, quick-cancel, menu isolation");
     return 0;
 }

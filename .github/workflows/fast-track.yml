@@ -422,6 +422,14 @@ jobs:
             -o build/test_monotonic_clock_analyzer
           ./build/test_monotonic_clock_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build/test_gamepad_state_analyzer
+          ./build/test_gamepad_state_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build/test_pad_commands_analyzer
+          ./build/test_pad_commands_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
             xbox360/tests/test_build_order_queue.c -o build/test_build_order_queue_analyzer
           ./build/test_build_order_queue_analyzer

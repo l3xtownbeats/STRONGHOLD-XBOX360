@@ -3,21 +3,74 @@
 #include <limits.h>
 #include <stddef.h>
 
-static int32_t shape_axis(int16_t raw)
-{
-    const int32_t dead_zone = 7849;
-    int32_t value = raw;
-    const int32_t sign = value < 0 ? -1 : 1;
-    if (value < 0)
-        value = -value;
-    if (value <= dead_zone)
-        return 0;
+#define Q1000_ONE 1000
+#define LEFT_DEAD_ZONE_Q1000 120
+#define RIGHT_DEAD_ZONE_Q1000 80
+#define LT_THRESHOLD 30u
 
-    const int32_t scaled =
-        ((value - dead_zone) * 1000) / (32767 - dead_zone);
-    const int32_t squared = (scaled * scaled) / 1000;
-    const int32_t cubed = (squared * scaled) / 1000;
-    return sign * ((35 * scaled + 65 * cubed) / 100);
+typedef struct {
+    int32_t x;
+    int32_t y;
+} Axis2Q1000;
+
+static uint32_t isqrt_u32(uint32_t value)
+{
+    uint32_t result = 0u;
+    uint32_t bit = 1u << 30;
+    while (bit > value)
+        bit >>= 2;
+    while (bit != 0u) {
+        if (value >= result + bit) {
+            value -= result + bit;
+            result = (result >> 1) + bit;
+        } else {
+            result >>= 1;
+        }
+        bit >>= 2;
+    }
+    return result;
+}
+
+static int32_t raw_axis_q1000(int16_t raw)
+{
+    if (raw < 0)
+        return ((int32_t)raw * Q1000_ONE) / 32768;
+    return ((int32_t)raw * Q1000_ONE) / 32767;
+}
+
+static Axis2Q1000 shape_radial(
+    int16_t raw_x,
+    int16_t raw_y,
+    int32_t dead_zone,
+    bool cubic)
+{
+    int32_t x = raw_axis_q1000(raw_x);
+    int32_t y = raw_axis_q1000(raw_y);
+    uint32_t magnitude = isqrt_u32((uint32_t)(x * x + y * y));
+
+    if (magnitude <= (uint32_t)dead_zone)
+        return (Axis2Q1000){0, 0};
+
+    /* Clamp diagonal gate values to the physical unit circle. */
+    if (magnitude > Q1000_ONE) {
+        x = (x * Q1000_ONE) / (int32_t)magnitude;
+        y = (y * Q1000_ONE) / (int32_t)magnitude;
+        magnitude = Q1000_ONE;
+    }
+
+    int32_t scaled =
+        (((int32_t)magnitude - dead_zone) * Q1000_ONE) /
+        (Q1000_ONE - dead_zone);
+    if (scaled > Q1000_ONE)
+        scaled = Q1000_ONE;
+
+    const int32_t response = cubic
+        ? (scaled * scaled * scaled) / 1000000
+        : scaled;
+    return (Axis2Q1000){
+        (x * response) / (int32_t)magnitude,
+        (y * response) / (int32_t)magnitude
+    };
 }
 
 static int32_t clamp_fp(int64_t value, int32_t maximum)
@@ -29,12 +82,32 @@ static int32_t clamp_fp(int64_t value, int32_t maximum)
     return (int32_t)value;
 }
 
+static int32_t viewport_max_fp(uint32_t extent)
+{
+    if (extent == 0u)
+        return 0;
+    if (extent - 1u > (uint32_t)(INT32_MAX >> 16))
+        return INT32_MAX;
+    return (int32_t)((extent - 1u) << 16);
+}
+
+void stronghold_gamepad_set_mode(
+    StrongholdGamepadState *state,
+    StrongholdControlMode mode)
+{
+    if (state == NULL)
+        return;
+    if (mode < STRONGHOLD_CONTROL_IDLE || mode > STRONGHOLD_CONTROL_MENU)
+        mode = STRONGHOLD_CONTROL_IDLE;
+    state->mode = mode;
+}
+
 void stronghold_gamepad_update(
     StrongholdGamepadState *state,
     const StrongholdGamepadSample *sample,
     uint32_t viewport_width,
     uint32_t viewport_height,
-    int32_t cursor_speed_fp,
+    int32_t focus_speed_fp,
     int32_t camera_speed_fp,
     int32_t camera_max_x_fp,
     int32_t camera_max_y_fp)
@@ -43,8 +116,8 @@ void stronghold_gamepad_update(
         viewport_width == 0u || viewport_height == 0u)
         return;
 
-    if (cursor_speed_fp < 0)
-        cursor_speed_fp = 0;
+    if (focus_speed_fp < 0)
+        focus_speed_fp = 0;
     if (camera_speed_fp < 0)
         camera_speed_fp = 0;
     if (camera_max_x_fp < 0)
@@ -53,41 +126,49 @@ void stronghold_gamepad_update(
         camera_max_y_fp = 0;
 
     uint32_t held = sample->buttons;
-    if (sample->left_trigger >= 30u)
+    if (sample->left_trigger >= LT_THRESHOLD)
         held |= STRONGHOLD_PAD_LT;
-    if (sample->right_trigger >= 30u)
+    if (sample->right_trigger >= LT_THRESHOLD)
         held |= STRONGHOLD_PAD_RT;
 
     state->pressed = held & ~state->held;
     state->released = state->held & ~held;
     state->held = held;
 
-    const int32_t lx = shape_axis(sample->left_x);
-    const int32_t ly = shape_axis(sample->left_y);
-    const int32_t rx = shape_axis(sample->right_x);
-    const int32_t ry = shape_axis(sample->right_y);
+    const Axis2Q1000 left = shape_radial(
+        sample->left_x, sample->left_y, LEFT_DEAD_ZONE_Q1000, true);
+    const Axis2Q1000 right = shape_radial(
+        sample->right_x, sample->right_y, RIGHT_DEAD_ZONE_Q1000, false);
+    const bool lt_down = (held & STRONGHOLD_PAD_LT) != 0u;
+    const bool camera_boost_allowed =
+        state->mode != STRONGHOLD_CONTROL_SQUAD &&
+        state->mode != STRONGHOLD_CONTROL_MENU;
+    const bool boost = camera_boost_allowed &&
+        (held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
+    const int32_t boost_q1000 = boost ? 1300 : 1000;
+    const int32_t camera_y = lt_down ? 0 : left.y;
 
-    const int32_t cursor_max_x =
-        viewport_width - 1u > (uint32_t)(INT32_MAX >> 16)
-            ? INT32_MAX : (int32_t)((viewport_width - 1u) << 16);
-    const int32_t cursor_max_y =
-        viewport_height - 1u > (uint32_t)(INT32_MAX >> 16)
-            ? INT32_MAX : (int32_t)((viewport_height - 1u) << 16);
+    state->camera_axis_x_q1000 = (int16_t)left.x;
+    state->camera_axis_y_q1000 = (int16_t)camera_y;
+    state->focus_axis_x_q1000 = (int16_t)right.x;
+    state->focus_axis_y_q1000 = (int16_t)right.y;
+    state->zoom_axis_y_q1000 = lt_down ? (int16_t)left.y : 0;
 
-    state->cursor_x_fp = clamp_fp(
-        (int64_t)state->cursor_x_fp +
-            ((int64_t)lx * cursor_speed_fp) / 1000,
-        cursor_max_x);
-    state->cursor_y_fp = clamp_fp(
-        (int64_t)state->cursor_y_fp +
-            ((int64_t)ly * cursor_speed_fp) / 1000,
-        cursor_max_y);
     state->camera_x_fp = clamp_fp(
         (int64_t)state->camera_x_fp +
-            ((int64_t)rx * camera_speed_fp) / 1000,
+            ((int64_t)left.x * camera_speed_fp * boost_q1000) / 1000000,
         camera_max_x_fp);
     state->camera_y_fp = clamp_fp(
         (int64_t)state->camera_y_fp +
-            ((int64_t)ry * camera_speed_fp) / 1000,
+            ((int64_t)camera_y * camera_speed_fp * boost_q1000) / 1000000,
         camera_max_y_fp);
+
+    state->cursor_x_fp = clamp_fp(
+        (int64_t)state->cursor_x_fp +
+            ((int64_t)right.x * focus_speed_fp) / Q1000_ONE,
+        viewport_max_fp(viewport_width));
+    state->cursor_y_fp = clamp_fp(
+        (int64_t)state->cursor_y_fp +
+            ((int64_t)right.y * focus_speed_fp) / Q1000_ONE,
+        viewport_max_fp(viewport_height));
 }

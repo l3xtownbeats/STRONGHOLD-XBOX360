@@ -1,0 +1,53 @@
+# Stronghold C17 gamepad comfort slice — V6
+
+Branch: \`integration/gamepad-comfort-v6\`
+
+The patch aligns the existing C17 input primitives with the approved Xbox 360 RTS layout without introducing a second controller framework.
+
+## Slice A — normalized stick and trigger state
+
+- LS drives camera translation; RS drives the focus cursor.
+- Radial deadzones are 12% for LS and 8% for RS.
+- LS uses a cubic response curve; RS remains linear for precise pointing.
+- LT + LS-Y routes vertical LS input to fine zoom and suppresses camera-Y movement.
+- LB/RB boost camera speed by 1.3x outside SQUAD and MENU. They remain available to squad/menu routing in those contexts.
+- Input edges and normalized axes are exposed in one C POD state. Call once per fixed 60 Hz simulation frame.
+
+## Slice B — contextual command router
+
+- D-pad selects Defence/Food/Troops/Support and enters BUILD.
+- Y toggles BUILD/SQUAD; X enters TEMPLATE in BUILD.
+- LB/RB select the next/previous squad group in SQUAD.
+- RT sets Attack/Chase in SQUAD and advances the build catalogue in BUILD.
+- LT tap cycles zoom presets in IDLE/BUILD/TEMPLATE; in SQUAD it toggles Patrol/Hold. LT + LS-Y is fine zoom and consumes the tap.
+- B cancels; a clean second B within 12 simulation frames performs the universal reset. Any intervening button, trigger or stick movement invalidates the double-tap.
+- Back opens the pause/menu context; Start opens quick settings or applies settings in MENU.
+- MENU owns D-pad/A/B/Back/Start. Navigation plus A in the same frame performs navigation only.
+- A is suppressed on the same frame as a context change to prevent accidental commits.
+
+## Test command
+
+\`\`\`sh
+gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \\
+  xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \\
+  -o /tmp/test_gamepad_state && /tmp/test_gamepad_state
+
+gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \\
+  xbox360/gamepad_state.c xbox360/pad_commands.c \\
+  xbox360/tests/test_pad_commands.c -o /tmp/test_pad_commands \\
+  && /tmp/test_pad_commands
+\`\`\`
+
+The two host tests also pass separate AddressSanitizer + UndefinedBehaviorSanitizer builds.
+
+## Integration boundary — still open
+
+This commit changes the reusable input/command core and its host tests. It does **not** wire these functions into \`main.c\`: the current XEX remains the diagnostic asset/map renderer and keeps its renderer-only XAM bindings. The existing source tree does not yet have the Stronghold gameplay simulation loop, world projection callback, native placement transaction, squad command commit or game HUD to consume these outputs. A future gameplay-loop adapter must:
+
+1. Poll XAM/XInput once per fixed simulation tick and populate \`StrongholdGamepadSample\`.
+2. Run \`stronghold_gamepad_update\` and \`stronghold_pad_commands_update\` exactly once for the same frame ID.
+3. Apply \`output.mode\` through \`stronghold_gamepad_set_mode\`.
+4. Convert the screen-relative focus cursor through the real camera/projection into the original world tile and 32×32 grid.
+5. Route build/order actions through the original game's detailed validators and commit callbacks.
+
+No fake map APIs, guessed game symbols, NAND access, or replacement economy/pathfinding are added.
