@@ -102,3 +102,16 @@ Current XEX diagnostics attempt sections 1002 (2-byte values), 1003 (4-byte valu
 The native MAP diagnostic now probes sections 1001 (16-bit render/cache tile data), 1004 (16-bit tree/rock IDs) and 1006 (8-bit movement-direction flags), in addition to 1002, 1003, 1005 and 1008. Sourcehold declares section 1001 as an unsigned 16-bit tile section, so the loader validates it as an 80,400-entry stream.
 
 The section interpretations and element widths are based on the Sourcehold reverse-engineering catalogue. They remain provisional for Stronghold 1 until exercised against the original game's MAP files. The loader only accepts a typed tile layer if the decoded size exactly matches 80,400 values at the specified width.
+
+## Bidirectional serialized-tile addressing — 2026-12-05
+
+`map_tiles.c/.h` now expose both directions of the serialized coordinate mapping:
+
+- `stronghold_map_tile_position(index, &position)` resolves a serialized entry to its `(tile_x, tile_y)` address.
+- `stronghold_map_tile_index_from_position(tile_x, tile_y, &index)` performs the exact inverse and rejects coordinates in the triangular-grid holes.
+
+For upper rows (`tile_x < 200`), the row begins at `tile_y = 199 - tile_x`, has `2 * (tile_x + 1)` entries, and its serialized base is `tile_x * (tile_x + 1)`. For lower rows, the implementation mirrors the row from the end of the serialized stream. Arithmetic is integer-only and bounded to the 400×400 coordinate square.
+
+The host regression exhaustively checks all 80,400 serialized indices, round-trips every valid address, enumerates all 160,000 possible `(tile_x, tile_y)` pairs, and verifies that exactly 80,400 are accepted. Invalid coordinates return false and zero the output index.
+
+**Scope boundary:** this is an address-conversion primitive only. It does not interpret MAP section values as terrain, occupancy, building IDs, water, slope, ownership, or path passability. The coordinate equations still derive from Sourcehold's documented tile ordering and remain subject to the original Stronghold 1 MAP validation caveat above. No placement or economy behavior is inferred.

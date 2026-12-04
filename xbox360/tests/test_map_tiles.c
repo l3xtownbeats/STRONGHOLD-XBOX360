@@ -150,11 +150,59 @@ static void test_exhaustive_sourcehold_coordinate_oracle(void)
     }
 }
 
+static void test_bidirectional_coordinate_mapping(void)
+{
+    /* Every serialized entry must round-trip through its 2D tile address. */
+    for (uint32_t index = 0u;
+         index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
+        StrongholdMapTilePosition position;
+        uint32_t recovered = UINT32_MAX;
+        assert(stronghold_map_tile_position(index, &position));
+        assert(stronghold_map_tile_index_from_position(
+            position.tile_x, position.tile_y, &recovered));
+        assert(recovered == index);
+    }
+
+    /* Enumerate all 160,000 coordinates: precisely 80,400 are in the
+     * Sourcehold serialized tile domain; the rest are rejected holes. */
+    uint32_t valid_coordinates = 0u;
+    for (uint16_t tile_x = 0u; tile_x < STRONGHOLD_MAP_TILE_SIDE; ++tile_x) {
+        for (uint16_t tile_y = 0u; tile_y < STRONGHOLD_MAP_TILE_SIDE; ++tile_y) {
+            uint32_t index = UINT32_MAX;
+            const bool valid = stronghold_map_tile_index_from_position(
+                tile_x, tile_y, &index);
+            if (!valid) {
+                assert(index == 0u);
+                continue;
+            }
+
+            StrongholdMapTilePosition position;
+            assert(index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT);
+            assert(stronghold_map_tile_position(index, &position));
+            assert(position.tile_x == tile_x);
+            assert(position.tile_y == tile_y);
+            ++valid_coordinates;
+        }
+    }
+    assert(valid_coordinates == STRONGHOLD_MAP_SERIALIZED_TILE_COUNT);
+
+    uint32_t index = 0xFFFFFFFFu;
+    assert(!stronghold_map_tile_index_from_position(0u, 0u, &index));
+    assert(index == 0u);
+    assert(!stronghold_map_tile_index_from_position(0u, 198u, &index));
+    assert(!stronghold_map_tile_index_from_position(0u, 201u, &index));
+    assert(!stronghold_map_tile_index_from_position(399u, 198u, &index));
+    assert(!stronghold_map_tile_index_from_position(399u, 201u, &index));
+    assert(!stronghold_map_tile_index_from_position(400u, 0u, &index));
+    assert(!stronghold_map_tile_index_from_position(0u, 400u, &index));
+    assert(!stronghold_map_tile_index_from_position(0u, 199u, NULL));
+}
 int main(void)
 {
     test_exhaustive_sourcehold_coordinate_oracle();
+    test_bidirectional_coordinate_mapping();
     test_row_and_tile_coordinates();
     test_typed_layer_read();
-    puts("PASS: 80,400 MAP tiles; unique coordinates in [0,399]^2");
+    puts("PASS: 80,400 MAP tiles; bidirectional coordinates and strict hole rejection");
     return 0;
 }
