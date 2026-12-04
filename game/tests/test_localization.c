@@ -112,6 +112,15 @@ static void test_lookup_and_audit(void)
         &localization, 0u, utf8, sizeof(utf8), &written));
     assert(strcmp(utf8, "ЖЯ") == 0 && written == 4u);
 
+    uint32_t mlb_index = UINT32_MAX;
+    assert(stronghold_localization_get_first_russian_mlb_utf8(
+        &localization, utf8, sizeof(utf8), &mlb_index));
+    assert(strcmp(utf8, "ЖЯ") == 0 && mlb_index == 0u);
+    char too_small[4] = {0};
+    assert(!stronghold_localization_get_first_russian_mlb_utf8(
+        &localization, too_small, sizeof(too_small), NULL));
+    assert(too_small[0] == '\0');
+
     StrongholdLocalizationAudit audit = {0};
     assert(stronghold_localization_audit(&localization, &audit));
     assert(audit.tex_records == localization.tex.record_count);
