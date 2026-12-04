@@ -68,10 +68,16 @@ static const uint16_t economic_hints[5] = {
     STRONGHOLD_TEX_ECO_MISSION_FIVE_HINTS
 };
 
+static bool localization_has_tex(
+    const StrongholdLocalization *localization)
+{
+    return localization != NULL && localization->has_tex;
+}
+
 static bool section_is_available(
     const StrongholdLocalization *localization, uint16_t section)
 {
-    return localization != NULL && localization->has_tex &&
+    return localization_has_tex(localization) &&
            section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
 }
 
@@ -136,19 +142,12 @@ uint32_t stronghold_campaign_text_count(
     StrongholdCampaignTextKind text_kind)
 {
     uint16_t section = NO_SECTION;
-    if (!section_is_available(localization, section) &&
-        localization != NULL && localization->has_tex) {
-        if (!stronghold_campaign_text_resolve_section(
-                campaign, mission_number, text_kind, &section))
-            return 0u;
-        return section_is_available(localization, section)
-            ? localization->tex.sections[section].record_count : 0u;
-    }
-    if (!stronghold_campaign_text_resolve_section(
-            campaign, mission_number, text_kind, &section))
+    if (!localization_has_tex(localization) ||
+        !stronghold_campaign_text_resolve_section(
+            campaign, mission_number, text_kind, &section) ||
+        !section_is_available(localization, section))
         return 0u;
-    return section_is_available(localization, section)
-        ? localization->tex.sections[section].record_count : 0u;
+    return localization->tex.sections[section].record_count;
 }
 
 bool stronghold_campaign_text_get_utf8(
@@ -166,7 +165,7 @@ bool stronghold_campaign_text_get_utf8(
     if (output != NULL && output_capacity != 0u)
         output[0] = '\0';
     uint16_t section = NO_SECTION;
-    if (!section_is_available(localization, 0u) ||
+    if (!localization_has_tex(localization) ||
         !stronghold_campaign_text_resolve_section(
             campaign, mission_number, text_kind, &section) ||
         text_index >= localization->tex.sections[section].record_count)
@@ -191,7 +190,7 @@ bool stronghold_campaign_text_get_preview_utf8(
         *truncated = false;
     if (output != NULL && output_capacity != 0u)
         output[0] = '\0';
-    if (!section_is_available(localization, 0u) ||
+    if (!localization_has_tex(localization) ||
         output == NULL || output_capacity == 0u)
         return false;
 
@@ -200,8 +199,6 @@ bool stronghold_campaign_text_get_preview_utf8(
             campaign, mission_number, text_kind, &section))
         return false;
     uint32_t selected_record = 0u;
-    char preview[1];
-    (void)preview;
     if (!stronghold_localization_find_russian_tex_utf8(
             localization, section, 0u, 1,
             output, output_capacity, &selected_record))
