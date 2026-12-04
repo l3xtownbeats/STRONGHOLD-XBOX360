@@ -9,6 +9,12 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 - `default.xex` is intentionally a byte-for-byte copy of `StrongholdXbox360.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
 - The XEX has not been confirmed on a physical Freeboot console. Xenia runtime is also unconfirmed.
 
+## Immutable archive protection
+
+All 63 RAR source volumes and the archive index under `ARHIVE/` are pinned in `ARHIVE_LOCK.json` by Git blob SHA-1, file mode and byte size. The `ARHIVE immutable source lock` workflow checks the complete Git tree without downloading the 1.57 GiB archive blobs. It fails on any deletion, rename, replacement, added file or modified byte. Changes to `ARHIVE/`, the lock or the guard require repository-owner review through `.github/CODEOWNERS`.
+
+**Hard merge blocking** requires a GitHub ruleset on `main` with required status check `ARHIVE immutable source lock` and required Code Owner review. No repository ruleset is currently configured, and the connected GitHub integration cannot administer branch-protection settings; until that rule is enabled in repository settings, the CI guard detects and fails unsafe changes but cannot prevent a repository administrator from bypassing it.
+
 ## Build
 
 Requires the pinned XSDK checkout at `$HOME/xsdk` and `$XSDK_PREFIX`:

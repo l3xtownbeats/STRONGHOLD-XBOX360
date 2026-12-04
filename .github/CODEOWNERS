@@ -1,0 +1,6 @@
+# Archive source files and lock policy require repository-owner review.
+/ARHIVE/ @l3xtownbeats
+/ARHIVE_LOCK.json @l3xtownbeats
+/.github/CODEOWNERS @l3xtownbeats
+/.github/workflows/archive-lock.yml @l3xtownbeats
+/tools/research/verify_archive_lock.py @l3xtownbeats
