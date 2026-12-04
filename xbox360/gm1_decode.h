@@ -33,15 +33,20 @@ bool stronghold_gm1_get_entry_info(
 
 typedef struct {
     uint32_t width;
+    /* Decoded pixel height; may be seven rows shorter than declared_height. */
     uint32_t height;
+    /* Original GM1 image-header height, preserved for placement/layout. */
+    uint32_t declared_height;
     size_t rgba_bytes;
     uint8_t *rgba;
 } StrongholdGm1Image;
 
 // Decodes one non-tile GM1 entry into tightly packed RGBA8.
 // Supported image types: TGX interface/font/constant-size, palette animation,
-// and uncompressed RGB555 miscellaneous images. Tile collections need a
-// separate atlas/tileset pass and are intentionally rejected here.
+// and uncompressed RGB555 miscellaneous images. For TYPE_MISC1 only, an
+// exact width*(header_height-7)*2 payload is decoded at its stored pixel
+// height; declared_height preserves the GM1 header value. Tile collections
+// need a separate atlas/tileset pass and are intentionally rejected here.
 bool stronghold_gm1_decode_image(
     const uint8_t *file_data,
     size_t file_size,
