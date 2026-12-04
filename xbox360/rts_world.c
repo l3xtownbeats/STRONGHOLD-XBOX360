@@ -132,13 +132,15 @@ StrongholdRtsBuildValidation stronghold_rts_build_validate(
 {
     if (failed_tile != NULL)
         *failed_tile = UINT32_MAX;
-    if (point == NULL || !point->valid || footprint == NULL ||
-        query == NULL || footprint->footprint_width == 0u ||
+    if (point == NULL || footprint == NULL || query == NULL ||
+        footprint->footprint_width == 0u ||
         footprint->footprint_height == 0u ||
         footprint->footprint_width > STRONGHOLD_RTS_BUILD_MAX_FOOTPRINT_SIDE ||
         footprint->footprint_height > STRONGHOLD_RTS_BUILD_MAX_FOOTPRINT_SIDE ||
         footprint->rotation > 3u)
         return STRONGHOLD_RTS_BUILD_INVALID_ARGUMENT;
+    if (!point->valid)
+        return STRONGHOLD_RTS_BUILD_FOCUS_INACTIVE;
 
     uint32_t point_index = 0u;
     if (!stronghold_map_tile_index_from_xy(
