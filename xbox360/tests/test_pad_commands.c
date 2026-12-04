@@ -49,6 +49,7 @@ int main(void)
     assert(out.attack_mode && !out.patrol_mode);
     p.pressed = STRONGHOLD_PAD_Y; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 12u, 5u, &out); assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
+    assert(!out.patrol_mode && !out.attack_mode);
     p.held = STRONGHOLD_PAD_RB; step(&c, &p, &s, 13u, 5u, &out);
     assert(out.camera_boost && !(out.actions & STRONGHOLD_ACTION_GROUP_PREV));
     p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
