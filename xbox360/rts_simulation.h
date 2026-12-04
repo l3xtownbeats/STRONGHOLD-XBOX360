@@ -13,7 +13,9 @@
 enum {
     STRONGHOLD_RTS_UNIT_ORDER_MAX_BATCH = STRONGHOLD_CONTROL_GROUP_MAX_UNITS,
     STRONGHOLD_RTS_UNIT_ORDER_MAX_CAPACITY =
-        STRONGHOLD_CONTROL_GROUP_COUNT * STRONGHOLD_CONTROL_GROUP_MAX_UNITS
+        STRONGHOLD_CONTROL_GROUP_COUNT * STRONGHOLD_CONTROL_GROUP_MAX_UNITS,
+    STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US = 300000u,
+    STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US = 16667u
 };
 
 typedef struct {
@@ -40,6 +42,7 @@ typedef enum {
     STRONGHOLD_RTS_SIM_NO_LIVE_UNITS,
     STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL,
     STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED,
+    STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED,
     STRONGHOLD_RTS_SIM_NO_ACTION
 } StrongholdRtsSimulationStatus;
 
@@ -82,6 +85,14 @@ typedef struct {
     uint16_t selected_blueprint_id;
     bool selected_blueprint_valid;
 
+    /* Confirmation is armed only after the same valid preview remains stable. */
+    uint32_t build_preview_target_tile;
+    uint32_t build_preview_stable_us;
+    uint16_t build_preview_blueprint_id;
+    uint8_t build_preview_rotation;
+    bool build_preview_tracking;
+    bool build_confirm_armed;
+
     const StrongholdControlGroups *control_groups;
     const StrongholdUnitRoster *unit_roster;
     uint8_t player_owner;
@@ -98,6 +109,16 @@ bool stronghold_rts_unit_order_queue_init(
 bool stronghold_rts_simulation_select_blueprint(
     StrongholdRtsSimulation *simulation,
     uint16_t blueprint_id);
+
+bool stronghold_rts_simulation_select_template(
+    StrongholdRtsSimulation *simulation,
+    StrongholdRtsAutoTemplate template_id);
+
+/* Call once per fixed simulation tick while a build preview is active. */
+StrongholdRtsSimulationResult stronghold_rts_simulation_update_build_preview(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    uint32_t dt_us);
 
 StrongholdRtsSimulationResult stronghold_rts_simulation_place_blueprint(
     StrongholdRtsSimulation *simulation,
