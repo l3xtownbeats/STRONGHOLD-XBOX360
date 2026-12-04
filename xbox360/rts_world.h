@@ -76,6 +76,11 @@ bool stronghold_rts_world_from_focus(
     const StrongholdRtsInputState *state,
     StrongholdRtsWorldPoint *point);
 
+bool stronghold_rts_world_from_focus_for_map_size(
+    const StrongholdRtsInputState *state,
+    uint16_t map_size,
+    StrongholdRtsWorldPoint *point);
+
 bool stronghold_rts_focus_project(
     const StrongholdRtsInputState *state,
     int32_t viewport_x, int32_t viewport_y,
@@ -84,8 +89,25 @@ bool stronghold_rts_focus_project(
     uint32_t zoom_q16,
     StrongholdRtsFocusRect *rect);
 
+bool stronghold_rts_focus_project_for_map_size(
+    const StrongholdRtsInputState *state,
+    uint16_t map_size,
+    int32_t viewport_x, int32_t viewport_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    uint16_t half_tile_width, uint16_t half_tile_height,
+    uint32_t zoom_q16,
+    StrongholdRtsFocusRect *rect);
+
 StrongholdRtsBuildValidation stronghold_rts_build_validate(
     const StrongholdRtsWorldPoint *point,
+    const StrongholdRtsBuildFootprint *footprint,
+    StrongholdRtsCellQuery query,
+    void *query_context,
+    uint32_t *failed_tile);
+
+StrongholdRtsBuildValidation stronghold_rts_build_validate_for_map_size(
+    const StrongholdRtsWorldPoint *point,
+    uint16_t map_size,
     const StrongholdRtsBuildFootprint *footprint,
     StrongholdRtsCellQuery query,
     void *query_context,
