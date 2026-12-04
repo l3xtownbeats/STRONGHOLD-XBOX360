@@ -33,6 +33,9 @@ assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not 
 
 assert "game/mlb_reader.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "game/tex_reader.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "game/locale_runtime.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "test_locale_runtime_fast" in workflow
+assert "stronghold_locale_open_owned" in Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
 assert "../game/mlb_reader.h" in Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
 assert "../game/tex_reader.h" in Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
 assert "stronghold_tex_get_record" in Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
