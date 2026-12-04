@@ -487,6 +487,9 @@ int main(void)
         probe.core_dirs_found == 6 &&
         probe.mlb_found && probe.mlb_valid &&
         probe.mlb_entries == 1 &&
+        probe.mlb_cyrillic_strings == 1 &&
+        probe.russian_mission_text_found &&
+        !probe.russian_ui_text_found &&
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
         probe.tex_found && probe.tex_valid &&
         probe.tex_sections == 249 &&
