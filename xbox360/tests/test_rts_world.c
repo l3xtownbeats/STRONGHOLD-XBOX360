@@ -63,6 +63,8 @@ static void test_focus_world_and_projection(void)
     assert(rect.left == 624 && rect.right == 656);
     assert(rect.top == 352 && rect.bottom == 368);
     assert(rect.visible);
+    assert(!stronghold_rts_focus_project(
+        &state, 0, 0, 1280u, 720u, 16u, 8u, 0xFFFFFFFFu, &rect));
 
     state.mode = STRONGHOLD_RTS_IDLE;
     assert(!stronghold_rts_world_from_focus(&state, &point));
