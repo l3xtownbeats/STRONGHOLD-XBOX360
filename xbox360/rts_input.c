@@ -107,7 +107,7 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
     const int32_t ry = axis_shape(p->right_y, 2621, false);
     const int32_t boost = (held & (STRONGHOLD_RTS_BUTTON_LB |
                                    STRONGHOLD_RTS_BUTTON_RB)) ? 1300 : 1000;
-    const int64_t camera_scale = (int64_t)camera_speed * dt_ms * boost / 1000000;
+    const int64_t camera_scale = (int64_t)camera_speed * dt_ms * boost / 1000000000;
     const int64_t focus_scale = (int64_t)focus_speed * dt_ms / 1000000;
     o->camera_dx_fp = clamp_i64((int64_t)lx * camera_scale);
     o->camera_dy_fp = clamp_i64((int64_t)ly * camera_scale);
