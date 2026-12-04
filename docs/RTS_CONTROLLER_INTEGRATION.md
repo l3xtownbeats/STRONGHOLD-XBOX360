@@ -30,7 +30,8 @@
 - `xbox360/map_tiles.c` now exposes `stronghold_map_tile_index_from_xy()`, the tested inverse of `stronghold_map_tile_position()`.
 - The fixed MAP tile arrays contain 80,400 serialized cells in a 400×400 global game-tile coordinate square; the inverse lookup rejects empty cells outside the diamond.
 - Runtime map size comes from MAP section `1050`: a four-byte little-endian integer restricted to `160`, `200`, `300` or `400`. The implementation currently models smaller maps as a centered square within the 400×400 global coordinate domain, intersected with the legal diamond. This origin is a derived candidate, not yet proven against edge tiles from a real 160/200/300 MAP.
-- `xbox360/map_directory.c` decodes section 1050 with the existing raw/PKWARE section reader and rejects absent, wrong-sized or unsupported values. The main XEX emits the verified side length and a provisional centered-origin candidate as MAP telemetry.
+- `xbox360/map_directory.c` decodes section 1050 with the existing raw/PKWARE section reader and rejects absent, wrong-sized or unsupported values. The main XEX emits the decoded side length and a provisional centered-origin candidate as MAP telemetry.
+- The Xenia-only profile computes exact 256-bin histograms for candidate one-byte MAP sections 1005/1006 and exploratory 1045/1049 when present. This is raw-data evidence only; it does not assign terrain, movement, water or building rules.
 - `xbox360/rts_world.h/.c` converts a snapped focus into 32-unit world coordinates, tile coordinates and the verified serialized MAP tile ID, now with map-size-aware variants.
 - `stronghold_rts_focus_project()` computes an isometric screen-space diamond using the viewport, zoom and camera Q16 offset. This math is host-testable.
 - The current preview renderer uses a separate 200×200 palette preview. No cursor quad is drawn over it because that preview has not been proven to share the live 400×400 gameplay coordinate transform.
