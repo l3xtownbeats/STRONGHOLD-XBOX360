@@ -36,6 +36,8 @@ assert "stronghold_mlb_open(" in asset_probe
 assert "stronghold_mlb_get_record(" in asset_probe
 assert "stronghold_tex_open(" in asset_probe
 assert "stronghold_tex_get_record(" in asset_probe
+assert "stronghold_tex_record_has_cyrillic(" in asset_probe
+assert "stronghold_platform_read_file(" not in asset_probe
 assert "for (uint32_t i = 0u; valid && i < entries; ++i)" not in asset_probe
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
     assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
