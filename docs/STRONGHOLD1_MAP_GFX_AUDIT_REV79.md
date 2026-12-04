@@ -1,0 +1,65 @@
+# REV.79 — Original Stronghold 1 MAP GFX-to-GM1 validation
+
+**Verified:** 2026-12-04  
+**Source commit:** `71d3638a3cb9a9bb6657364efa9e4a65cb194aa9`  
+**Executable SHA-256:** `28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459`  
+**GM1 registry:** [190-slot executable-derived manifest](data/STRONGHOLD1_GM_REGISTRY_REV77.json)
+
+## Scope and method
+
+This pass uses all 63 original `.map` files extracted from the original Stronghold InstallShield payload under `App_Executables/Maps`. The 28 source RAR5 volumes were downloaded from the pinned public commit and every volume's byte length and Git blob SHA-1 was verified.
+
+The parser and decompressor were compiled from the current project sources:
+- `xbox360/map_directory.c`
+- `xbox360/third_party/zlib_blast/blast.c`
+
+The audit decoded MAP section **1001** with the project's `stronghold_map_container_parse` and `stronghold_map_directory_decode_section`, then resolved each nonzero value using the project's production `stronghold_gm1_picture_registry_build` and `stronghold_gm1_picture_registry_resolve` implementation, populated from the 190-record Stronghold 1 executable-derived registry. No alphabetical ordering, masking, clamping, or substituted Crusader table was used.
+
+## Results
+
+| Check | Result |
+|---|---:|
+| Original MAP files | **63** |
+| Total MAP file bytes | 38,598,761 |
+| MAP containers parsed | 63/63 |
+| Section 1001 present | 63/63 |
+| Section 1001 decoded size | 160,800 bytes per map |
+| 16-bit GFX values per map | 80,400 |
+| Section 1001 decompression CRC checks | 63/63 passed |
+| Total section 1001 values | 5,065,101 |
+| Zero values | 99 |
+| Values resolved through Stronghold 1 GM1 registry | **5,065,000** |
+| Unresolved non-`0xFFFF` values | **0** |
+| Highest resolved 1-based picture ID | **53,132** |
+| Registry picture entries available | 53,509 |
+
+Every nonzero GFX ID except the two explicit `0xFFFF` values resolved to an actual registered GM1 slot and a zero-based entry index within that slot's declared entry count. The maximum ordinary picture ID, 53,132, is within the 53,509-picture registry.
+
+## Two unresolved 0xFFFF values
+
+Exactly two section-1001 values are `0xFFFF`:
+
+| MAP | Serialized tile index | SHA-256 |
+|---|---:|---|
+| `mission9.map` | 241 | `e3f53981785ec25451c4e4c86da98cfdab59094f677a113766c0cd5f1f3ce9cb` |
+| `mission20.map` | 241 | `cd76a9ed8c82e88c188ad92f4af2d6c1dbc55f1c5d6c57f83bbc0a23fa314441` |
+
+Both maps also contain `0xFFFF` in section 1033 at the same serialized tile index. Neighboring values and other decoded layers were inspected. This is strong evidence of a deliberately encoded exceptional marker, but its exact game-engine meaning has **not** yet been proven from executable behavior or a definitive Stronghold 1 format specification.
+
+Therefore the audit reports these two values as **unresolved sentinel candidates**. They are not passed to the picture resolver and are not treated as valid picture IDs. The runtime resolver remains strict and unchanged.
+
+## Per-file manifest
+
+The complete metadata-only report, including each MAP's SHA-256, byte length, GFX counts, maximum valid ID, unique-ID count, number of registry slots used, CRC result and exception count, is stored in:
+
+`docs/data/STRONGHOLD1_MAP_GFX_AUDIT_REV79.json`
+
+No original MAP files, executable, GM1 graphics or other proprietary game payloads were added to GitHub. The public source archives in `ARHIVE` remain untouched and public.
+
+## Acceptance boundary
+
+**Closed for this corpus:** structural parsing of the 63 original MAP containers, section-1001 decoding/CRC, and resolution of all 5,065,000 ordinary nonzero GFX IDs against the recovered Stronghold 1 GM1 registry.
+
+**Still open:** establish the exact semantics of the two `0xFFFF` values; validate other MAP sections and their runtime semantics; implement and visually compare the real terrain renderer; implement buildings, units, simulation and campaign; run GitHub Actions and test on Xbox 360 Freeboot hardware.
+
+This is a strong data-integrity milestone, not a claim that the game port is complete or console-tested.
