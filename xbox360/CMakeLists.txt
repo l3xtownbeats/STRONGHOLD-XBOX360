@@ -20,6 +20,7 @@ set(STRONGHOLD_SOURCES
   terrain_xenos.c
   xenos_draw.c
   frame_profile.c
+  resource_budget.c
   camera.c
   gamepad_state.c
   pad_commands.c

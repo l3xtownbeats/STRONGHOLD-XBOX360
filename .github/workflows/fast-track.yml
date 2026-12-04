@@ -216,6 +216,10 @@ jobs:
               -o build/test_frame_profile
             ./build/test_frame_profile
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
+              -o build/test_resource_budget
+            ./build/test_resource_budget
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
               -o build/test_gamepad_state
             ./build/test_gamepad_state
@@ -276,6 +280,10 @@ jobs:
             xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
             xbox360/tests/test_map_mesh.c -o build/test_map_mesh_analyzer
           ./build/test_map_mesh_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
+            -o build/test_resource_budget_analyzer
+          ./build/test_resource_budget_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/map_preview_mesh.c xbox360/tests/test_map_preview_mesh.c \
             -lm -o build/test_map_preview_mesh_analyzer

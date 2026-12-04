@@ -27,6 +27,7 @@
 #include "map_directory.h"
 #include "map_tiles.h"
 #include "platform_file.h"
+#include "resource_budget.h"
 #include "shbe_decode.h"
 #include "xenos_draw.h"
 #include "xsdk/gpu.h"
@@ -59,9 +60,12 @@ typedef struct {
     XsdkSamplerState sampler;
     uint32_t width;
     uint32_t height;
+    uint32_t budget_bytes;
     char path[256];
     bool loaded;
 } StrongholdImage;
+
+static StrongholdTextureBudget runtime_texture_budget;
 
 typedef struct {
     XsdkShader vertex;
@@ -193,6 +197,19 @@ static bool upload_rgba_image(
         return false;
     }
 
+    /* Count the actual tiled Xenos allocation, not just the source RGBA bytes. */
+    if (!stronghold_texture_budget_reserve(
+            &runtime_texture_budget, image->texture.size_bytes)) {
+        xsdk_log_write(
+            "%s: texture budget exceeded request=%u used=%u limit=%u; rejecting image",
+            format_name, (unsigned)image->texture.size_bytes,
+            (unsigned)runtime_texture_budget.used_bytes,
+            (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
+        xsdk_texture_free(&image->texture);
+        return false;
+    }
+    image->budget_bytes = image->texture.size_bytes;
+
     xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
     xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
 
@@ -219,8 +236,12 @@ static bool upload_rgba_image(
     (void)snprintf(image->path, sizeof(image->path), "%s", path);
     image->loaded = true;
 
-    xsdk_log_write("%s: validated SHBE and uploaded %s (%ux%u, %u bytes RGBA)",
-                   format_name, path, (unsigned)width, (unsigned)height, (unsigned)rgba_bytes);
+    xsdk_log_write(
+        "%s: uploaded %s (%ux%u rgba=%u gpu=%u budget_used=%u/%u)",
+        format_name, path, (unsigned)width, (unsigned)height,
+        (unsigned)rgba_bytes, (unsigned)image->budget_bytes,
+        (unsigned)runtime_texture_budget.used_bytes,
+        (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
     return true;
 }
 
@@ -700,6 +721,14 @@ static void release_image(StrongholdImage *image)
 {
     if (image->loaded) {
         xsdk_texture_free(&image->texture);
+        if (!stronghold_texture_budget_release(
+                &runtime_texture_budget, image->budget_bytes)) {
+            xsdk_log_write(
+                "texture budget accounting error: release=%u used=%u",
+                (unsigned)image->budget_bytes,
+                (unsigned)runtime_texture_budget.used_bytes);
+        }
+        image->budget_bytes = 0u;
         image->loaded = false;
     }
 }
@@ -1306,9 +1335,13 @@ int main(void)
             const NTSTATUS memory_status = MmQueryStatistics(&memory);
             if (NT_SUCCESS(memory_status)) {
                 xsdk_log_write(
-                    "PERF_MEMORY title_physical_bytes=%llu title_heap_bytes=%llu",
+                    "PERF_MEMORY title_physical_bytes=%llu title_heap_bytes=%llu "
+                    "xenos_texture_bytes=%u xenos_texture_peak_bytes=%u texture_budget_bytes=%u",
                     (unsigned long long)memory.title.physical_pages * 4096u,
-                    (unsigned long long)memory.title.heap_pages * 4096u);
+                    (unsigned long long)memory.title.heap_pages * 4096u,
+                    (unsigned)runtime_texture_budget.used_bytes,
+                    (unsigned)runtime_texture_budget.peak_bytes,
+                    (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
             } else {
                 xsdk_log_write("PERF_MEMORY_QUERY_FAIL status=0x%08X",
                                (unsigned)memory_status);
