@@ -6,9 +6,13 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 
 The mandatory acceptance matrix is [docs/PERFORMANCE_ACCEPTANCE_XBOX360.md](docs/PERFORMANCE_ACCEPTANCE_XBOX360.md): 1280×720 internal rendering, 60 FPS target, frame-time percentiles, large-battle load, Xenon/VMX128 CPU use, Xenos/eDRAM, memory/streaming budgets, save recovery, audio and physical-console soak. These are targets; current XEX/Xenia diagnostics do not count as physical Xbox 360 acceptance.
 
-## First playable release contract
+## Final product objective
 
-The authoritative v1.0 target is **one complete playable campaign mission**: menu, pause, economy, construction, workers, army, combat, scripted attack waves and victory/defeat on physical Freeboot hardware. HD content itself is deferred until after GOD acceptance; only HD-ready renderer/resource architecture is required before then. See [docs/V1_PLAYABLE_SCOPE.md](docs/V1_PLAYABLE_SCOPE.md) for the exact scope, milestone exit criteria, architecture boundaries, HD overlay contract and acceptance gates. Earlier broader feature lists do not override this v1.0 scope.
+The required final product is the **complete native Stronghold (2001) PC-to-Xbox 360 port**, not a one-mission demo: a project-owned PowerPC/Xenon `default.xex`, the complete original game, every original campaign/mission/game mode, full Russian localization, complete Xbox 360 controller support, save/load, stable physical Freeboot/RGH/JTAG operation, a verified GOD package, a separate JTAG/RGH XEX package, SHA-256 manifests and technical documentation. Apply quality improvements with verified HD-or-better assets where provenance, format, rendering and console memory/performance budgets permit; preserve original game content and mechanics.
+
+## First playable milestone (engineering gate only)
+
+The one-mission economy/build/combat/waves/victory loop described in [docs/V1_PLAYABLE_SCOPE.md](docs/V1_PLAYABLE_SCOPE.md) is an intermediate vertical slice used to prove the engine and simulation architecture. It does **not** reduce or replace the final product scope above. Save/load, remaining campaigns/missions/modes, complete Russian UI/localization, final asset-quality activation and packaging may be staged after the first loop, but they remain mandatory final deliverables. A compiled XEX, map preview, renderer demo, host test or Xenia-only execution is never final acceptance.
 
 ## Current build state
 
