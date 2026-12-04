@@ -82,6 +82,10 @@ The K4 page explicitly labels squad commands as input-only because the
 diagnostic has no original RTS unit host attached. It does not attempt to build
 a farm, issue a real order, or modify the Stronghold economy.
 
+K4 now draws a white focus marker at the RS cursor and prints the current
+Q16 zoom value. It explicitly labels the world validator as not attached, so
+the diagnostic never implies a valid/invalid placement result from a fake map.
+
 Host syntax validation uses test-only SDL3/XSDK declarations and strict
 C17 `-Wall -Wextra -Werror -fsyntax-only`. This catches source/contract
 mistakes but does not replace the pinned SDL-xenon/XSDK K4 XEX build or
