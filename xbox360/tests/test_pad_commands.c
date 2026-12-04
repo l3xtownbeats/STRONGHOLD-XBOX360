@@ -77,7 +77,18 @@ int main(void)
     step(&c, &p, &s, 20u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_CANCEL) && !(out.actions & STRONGHOLD_ACTION_RESET));
     p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 25u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_RESET) && out.context == STRONGHOLD_PAD_CONTEXT_IDLE);
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD); p = (StrongholdGamepadState){0};
+    /* RS movement above its 8% deadzone must invalidate a pending double-B. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 26u, 0u, &out);
+    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
+    s.right_x = 3000;
+    step(&c, &p, &s, 29u, 0u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CANCEL) &&
+           !(out.actions & STRONGHOLD_ACTION_RESET));
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    p = (StrongholdGamepadState){0}; s = (StrongholdGamepadSample){0};
     p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_A;
     p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 28u, 0u, &out);
