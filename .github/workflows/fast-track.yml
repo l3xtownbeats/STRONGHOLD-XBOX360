@@ -15,6 +15,7 @@ on:
       - "xbox360/third_party/zlib_blast/**"
       - "xbox360/CMakeLists.txt"
       - "game/**"
+      - "paths.yaml"
   workflow_dispatch:
 
 permissions:
