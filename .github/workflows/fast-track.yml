@@ -627,15 +627,19 @@ jobs:
           set -euo pipefail
           XEX="$(cat build-xenia/xex-path.txt)"
           XEX_DIR="$(dirname "$XEX")"
-          GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
+          GAME_GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
+          GUEST_LOG=""
           HOST_LOG="$RUNNER_TEMP/xenia-host.log"
-          rm -f "$GUEST_LOG"
+          rm -f "$GAME_GUEST_LOG"
           ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD"
           export HOME="$RUNNER_TEMP/xenia-home"
           export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-config"
           mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          # XSDK's NT logger can fall back from GAME: to Xenia's cache: device.
+          # Capture that real guest log anywhere under the isolated Xenia HOME.
+          find "$HOME" -type f -name StrongholdXbox360.log -delete
           set +e
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout --signal=INT --kill-after=10s 45s \
@@ -649,12 +653,17 @@ jobs:
             tail -n 120 "$HOST_LOG"
             exit "$STATUS"
           fi
-          if [[ ! -s "$GUEST_LOG" ]]; then
-            echo "XENIA_GUEST_LOG_MISSING: no XSDK StrongholdXbox360.log beside the XEX"
-            find "$XEX_DIR" -maxdepth 2 -type f -printf '%p %s bytes\n' | sort
+          GUEST_LOG="$(find "$HOME" -type f -name StrongholdXbox360.log -size +0c -print -quit)"
+          if [[ -z "$GUEST_LOG" && -s "$GAME_GUEST_LOG" ]]; then
+            GUEST_LOG="$GAME_GUEST_LOG"
+          fi
+          if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
+            echo "XENIA_GUEST_LOG_MISSING: XSDK log not found in GAME: or Xenia cache:"
+            find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\n' | sort
             tail -n 120 "$HOST_LOG"
             exit 1
           fi
+          echo "XENIA_GUEST_LOG_FOUND: $GUEST_LOG"
           cp "$GUEST_LOG" build-xenia/xenia-guest.log
           python3 tools/release/verify_xenia_profile.py \
             --log "$GUEST_LOG" --xex "$XEX" --xenia-revision "$XENIA_REV" \
