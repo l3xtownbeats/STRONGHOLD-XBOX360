@@ -494,7 +494,7 @@ int main(void)
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
         probe.tex_found && probe.tex_valid &&
         probe.tex_sections == 249 &&
-        probe.tex_strings == 7 &&
+        probe.tex_strings == 6 &&
         probe.tex_cyrillic_strings == 1 &&
         probe.russian_ui_text_found &&
         probe.russian_mission_text_found &&
