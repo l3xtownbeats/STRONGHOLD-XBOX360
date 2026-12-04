@@ -233,6 +233,18 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         out->camera_boost = (pad->held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
     fill_output(c, out);
 }
+bool stronghold_pad_commands_will_consume_left_y(
+    const StrongholdPadCommands *commands, uint32_t frame_number,
+    const StrongholdGamepadSample *sample)
+{
+    if (commands == NULL || sample == NULL || sample->left_trigger < 30u ||
+        !commands->lt_was_down ||
+        (uint32_t)(frame_number - commands->lt_down_frame) <= LT_TAP_MAX_FRAMES)
+        return false;
+    const int32_t y = sample->left_y;
+    return y > (int32_t)LT_FINE_DEADZONE_RAW ||
+           y < -(int32_t)LT_FINE_DEADZONE_RAW;
+}
 void stronghold_pad_commands_build_result(StrongholdPadCommands *c, bool committed)
 {
     if (c == NULL || !committed || c->context != STRONGHOLD_PAD_CONTEXT_TEMPLATE) return;
