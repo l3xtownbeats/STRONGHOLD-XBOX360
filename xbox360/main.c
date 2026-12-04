@@ -275,10 +275,23 @@ static void build_overlay(
         (void)stronghold_localization_get_first_russian_mlb_utf8(
             &localization->localization,
             mlb_text, sizeof(mlb_text), NULL);
-        if (cursor != NULL && cursor->valid)
-            (void)stronghold_localization_get_tex_utf8(
+        if (cursor != NULL && cursor->valid) {
+            /*
+             * Reserve four bytes for a UTF-8 ellipsis plus NUL. The full-text
+             * API remains strict; this overlay is an explicitly marked preview.
+             */
+            const bool complete = stronghold_localization_get_tex_utf8(
                 &localization->localization, cursor->section, cursor->record,
-                selected_text, sizeof(selected_text), NULL);
+                selected_text, sizeof(selected_text) - 4u, NULL);
+            if (selected_text[0] == '\0') {
+                (void)snprintf(selected_text, sizeof(selected_text), "НЕТ");
+            } else if (!complete) {
+                const size_t used = strlen(selected_text);
+                if (used + sizeof("\xE2\x80\xA6") <= sizeof(selected_text)) {
+                    memcpy(selected_text + used, "\xE2\x80\xA6", sizeof("\xE2\x80\xA6"));
+                }
+            }
+        }
     }
 
     const unsigned tex_ru = russian_ready
