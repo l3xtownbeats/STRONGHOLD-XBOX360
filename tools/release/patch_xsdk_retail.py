@@ -71,13 +71,17 @@ def patch_source(source: str) -> str:
         'void xsdk_log_close(void)',
         'static const LogFolder log_folders[]',
     )
-    if "STRONGHOLD_NT_ONLY_LOGGER_V1" in source and "static void write_line(" not in source:
+    if "STRONGHOLD_NT_ONLY_LOGGER_V1" in source:
         match = FORBIDDEN_CALL.search(source)
         if match:
             raise ValueError(f"patched XSDK logger contains forbidden call: {match.group(0)}")
         path = FORBIDDEN_PATH.search(source)
         if path:
             raise ValueError(f"patched XSDK logger contains forbidden path: {path.group(0)}")
+        if re.search(r"\\b(?:log_dbgprint|net_fd|net_sequence|net_failures|net_datagram|net_note|net_to)\\b", source):
+            raise ValueError("patched XSDK logger still contains optional logger state")
+        if not all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
+            raise ValueError("patched XSDK logger is missing an Nt* file operation")
         return source
 
     missing = [marker for marker in required_source_markers if marker not in source]
