@@ -70,5 +70,7 @@ StrongholdBuildQueueStatus stronghold_build_queue_cancel(
     uint32_t order_id, StrongholdEconomyStatus *economy_status);
 const StrongholdBuildOrder *stronghold_build_queue_find(
     const StrongholdBuildOrderQueue *queue, uint32_t order_id);
+const StrongholdBuildOrder *stronghold_build_queue_active(
+    const StrongholdBuildOrderQueue *queue);
 
 #endif
