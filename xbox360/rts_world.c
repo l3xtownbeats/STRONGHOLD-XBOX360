@@ -138,6 +138,16 @@ StrongholdRtsBuildValidation stronghold_rts_build_validate(
         footprint->rotation > 3u)
         return STRONGHOLD_RTS_BUILD_INVALID_ARGUMENT;
 
+    uint32_t point_index = 0u;
+    if (!stronghold_map_tile_index_from_xy(
+            point->tile_x, point->tile_y, &point_index) ||
+        point_index != point->serialized_tile ||
+        point->world_x != (int32_t)point->tile_x *
+            STRONGHOLD_RTS_WORLD_UNITS_PER_CELL ||
+        point->world_y != (int32_t)point->tile_y *
+            STRONGHOLD_RTS_WORLD_UNITS_PER_CELL)
+        return STRONGHOLD_RTS_BUILD_INVALID_ARGUMENT;
+
     uint32_t width = footprint->footprint_width;
     uint32_t height = footprint->footprint_height;
     if ((footprint->rotation & 1u) != 0u) {
