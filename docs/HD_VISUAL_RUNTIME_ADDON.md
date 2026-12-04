@@ -1,0 +1,68 @@
+# Optional HD visual resources — Xbox 360 runtime integration
+
+**Status:** development add-on; not a v1.0 release dependency and not physical-console accepted.  
+**Source archive:** `Stronghold HD.rar`  
+**Archive size:** 102,000,652 bytes  
+**Archive SHA-256:** `0307d70549c3dd84aa90d0dc28cf0d7536d77daa69d65dda016b1313845aa54e`
+
+## Runtime integration
+
+The XEX reads validated SHBE v1 RGBA8 images from `game:/data/bake/`. The optional image list is browseable:
+
+- Default priority starts with `sh1-background-720p.shbe`.
+- Press **B** to advance to the next available image.
+- Press **LB+B** to move to the previous available image.
+- The previous texture is released after a successful GPU fence; the list is probed lazily and the runtime retains one startup-art texture at a time.
+- Missing or invalid SHBE files are skipped; the XEX can boot with no optional HD files.
+
+The full lookup order is:
+
+1. `sh1-background-720p.shbe`
+2. `startup-screen-hd.shbe`
+3. `frontend-background-720p.shbe`
+4. `frontend-main.shbe`
+5. `frontend-loading-hd.shbe`
+6. `frontend-main-alt-hd.shbe`
+7. `victory-military-small-hd.shbe`
+8. `victory-banquet-hd.shbe`
+9. `startup-screen.shbe` (base fallback)
+10. `logo1.shbe` (base fallback)
+
+Existing **X** (MAP preview), **Y** (GM1 atlas), camera controls and no-HD fallback remain unchanged.
+
+## Baked assets
+
+Eight selected TGX images from `Stronghold HD/gfx/` were decoded offline using the same RLE semantics as `xbox360/tgx_decode.c`. The decoder was cross-checked against the recorded decoded-RGBA SHA-256 values for the previous six-image bake: all six matched exactly. The two additional images were decoded by that verified implementation.
+
+All outputs are SHBE v1 RGBA8 at 1280×720 (3,686,424 bytes each). Resizing is Lanczos downscale-only; aspect ratio is preserved and the 0x101820 background fills letterbox regions. The raw TGX decoder is not linked into the Xbox runtime.
+
+| Source TGX | Source dimensions | Runtime SHBE | Output SHA-256 |
+|---|---:|---|---|
+| `SH1_Back.tgx` | 1920×1200 | `sh1-background-720p.shbe` | `91200cc71abb193204d56d3e41a5069359efd20c54b6c4424406db642d41b749` |
+| `startup screen.tgx` | 1024×768 | `startup-screen-hd.shbe` | `63cb628be8cf3bd52db0e01fd75d15e1d18324e42ef2f356205490e382a71569` |
+| `briefing_screen_background.tgx` | 1024×768 | `frontend-background-720p.shbe` | `dacb0de79adf1275361bdf0c79cde2b5a5aafe0112602277e2c311825392cecb` |
+| `frontend_main2.tgx` | 1024×768 | `frontend-main.shbe` | `4bd76a806343e47140f2661aa5bf68a01f8d1d53474013b52213f5d8178f7ab9` |
+| `frontend_loading.tgx` | 1024×768 | `frontend-loading-hd.shbe` | `32dbba701c798622725c271ef93384b8bd1e758497c978cc885cb94efaac9479` |
+| `frontend_main.tgx` | 1024×768 | `frontend-main-alt-hd.shbe` | `78c681a510a1b26734d52e781ff114e083962eddae53c56741289519e51ff910` |
+| `victory_military_small.tgx` | 1024×768 | `victory-military-small-hd.shbe` | `e20e311ed65ef48298945b9ec63a879549f2541c0d57fbb6ec0c81367098eb07` |
+| `victory_banquet.tgx` | 1024×768 | `victory-banquet-hd.shbe` | `08cf6923f319fcab894c98d3f7eb1a79cbfc0d6ddbba5c19f4afc28ff0307256` |
+
+The private add-on manifest records source hashes, decoded RGBA hashes, dimensions, output hashes and CRC32 values. Runtime validates the SHBE signature, version, dimensions, payload length and CRC32 before GPU upload.
+
+## Installation
+
+Extract the add-on's `data/bake/` directory into the title root:
+
+```
+Hdd1:\\Games\\Stronghold360\\data\\bake\\sh1-background-720p.shbe
+Hdd1:\\Games\\Stronghold360\\data\\bake\\frontend-loading-hd.shbe
+...
+```
+
+Do not overwrite `data/gm/`, `data/gfx/`, `data/gfx8/` or `data/maps/`. This add-on supplies converted artwork only; it does not replace original game resources.
+
+## Scope and limits
+
+The images are static artwork samples in the current diagnostic renderer. This does **not** provide an interactive front-end, campaign menu, mission-state presentation, victory/defeat event wiring, an HD terrain/sprite overlay, or a proven MAP-to-GM1 resource lookup. The menu-looking image is not a working menu. The victory pictures are not connected to mission outcome state.
+
+The private source archive and proprietary artwork are not committed to the public repository or its public release artifacts. Keep the generated add-on private and user-local. Production HD overlay activation remains gated by the project's GOD and physical-console acceptance criteria.
