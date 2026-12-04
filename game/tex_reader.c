@@ -122,13 +122,19 @@ static StrongholdTexStatus scan_section(
     size_t raw_end,
     uint32_t *record_count,
     StrongholdTexRecord *records,
-    uint32_t record_capacity)
+    uint32_t record_capacity,
+    size_t *failure_offset)
 {
+    if (failure_offset != NULL)
+        *failure_offset = start;
     if (bytes == NULL || record_count == NULL)
         return STRONGHOLD_TEX_INVALID_ARGUMENT;
     *record_count = 0u;
-    if (start > raw_end || raw_end > byte_count)
+    if (start > raw_end || raw_end > byte_count) {
+        if (failure_offset != NULL)
+            *failure_offset = start;
         return STRONGHOLD_TEX_INVALID_OFFSETS;
+    }
 
     const size_t section_end = raw_end >= 9u ? raw_end - 9u : 0u;
     size_t cursor = start;
@@ -144,16 +150,25 @@ static StrongholdTexStatus scan_section(
                 break;
             terminator += 2u;
         }
-        if (!found_terminator)
+        if (!found_terminator) {
+            if (failure_offset != NULL)
+                *failure_offset = cursor;
             return STRONGHOLD_TEX_TRUNCATED_STRING;
+        }
 
         const size_t text_bytes = terminator - cursor;
         if ((text_bytes & 1u) != 0u ||
-            text_bytes > (size_t)UINT32_MAX * 2u)
+            text_bytes > (size_t)UINT32_MAX * 2u) {
+            if (failure_offset != NULL)
+                *failure_offset = cursor;
             return STRONGHOLD_TEX_TRUNCATED_STRING;
+        }
         const uint32_t code_units = (uint32_t)(text_bytes / 2u);
-        if (!utf16le_valid(bytes + cursor, code_units))
+        if (!utf16le_valid(bytes + cursor, code_units)) {
+            if (failure_offset != NULL)
+                *failure_offset = cursor;
             return STRONGHOLD_TEX_INVALID_UTF16;
+        }
 
         /*
          * Most records have a two-WORD terminator (the UTF-16 NUL plus a
@@ -169,15 +184,26 @@ static StrongholdTexStatus scan_section(
         } else if (bytes_after_terminator >= 4u) {
             next = terminator + 4u;
         } else {
+            if (failure_offset != NULL)
+                *failure_offset = terminator;
             return STRONGHOLD_TEX_TRUNCATED_STRING;
         }
-        if (next <= cursor)
+        if (next <= cursor) {
+            if (failure_offset != NULL)
+                *failure_offset = cursor;
             return STRONGHOLD_TEX_TRUNCATED_STRING;
-        if (*record_count == UINT32_MAX)
+        }
+        if (*record_count == UINT32_MAX) {
+            if (failure_offset != NULL)
+                *failure_offset = cursor;
             return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
+        }
         if (records != NULL) {
-            if (*record_count >= record_capacity)
+            if (*record_count >= record_capacity) {
+                if (failure_offset != NULL)
+                    *failure_offset = cursor;
                 return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
+            }
             records[*record_count].byte_offset = (uint32_t)cursor;
             records[*record_count].code_units = code_units;
         }
@@ -193,16 +219,24 @@ StrongholdTexStatus stronghold_tex_open(
     if (bytes == NULL || file == NULL)
         return STRONGHOLD_TEX_INVALID_ARGUMENT;
     *file = (StrongholdTexFile){0};
-    if (byte_count < STRONGHOLD_TEX_HEADER_BYTES)
+    file->failure_status = STRONGHOLD_TEX_INVALID_ARGUMENT;
+    file->failure_section = UINT16_MAX;
+    if (byte_count < STRONGHOLD_TEX_HEADER_BYTES) {
+        file->failure_status = STRONGHOLD_TEX_TRUNCATED_HEADER;
+        file->failure_byte_offset = (uint32_t)byte_count;
         return STRONGHOLD_TEX_TRUNCATED_HEADER;
+    }
 
     uint32_t offsets[STRONGHOLD_TEX_OFFSET_COUNT];
     const size_t max_units = (byte_count - STRONGHOLD_TEX_HEADER_BYTES) / 2u;
     for (uint32_t i = 0u; i < STRONGHOLD_TEX_OFFSET_COUNT; ++i) {
         offsets[i] = read_u32_le(bytes + (size_t)i * 4u);
         if ((size_t)offsets[i] > max_units ||
-            (i != 0u && offsets[i] < offsets[i - 1u]))
+            (i != 0u && offsets[i] < offsets[i - 1u])) {
+            file->failure_status = STRONGHOLD_TEX_INVALID_OFFSETS;
+            file->failure_byte_offset = i * 4u;
             return STRONGHOLD_TEX_INVALID_OFFSETS;
+        }
     }
 
     uint32_t total_records = 0u;
@@ -214,10 +248,17 @@ StrongholdTexStatus stronghold_tex_open(
         const size_t raw_end = STRONGHOLD_TEX_HEADER_BYTES +
                                (size_t)offsets[section + 1u] * 2u;
         uint32_t count = 0u;
+        size_t failure_offset = start;
         const StrongholdTexStatus status = scan_section(
-            bytes, byte_count, start, raw_end, &count, NULL, 0u);
-        if (status != STRONGHOLD_TEX_OK)
+            bytes, byte_count, start, raw_end, &count, NULL, 0u,
+            &failure_offset);
+        if (status != STRONGHOLD_TEX_OK) {
+            file->failure_status = status;
+            file->failure_section = section;
+            file->failure_byte_offset = failure_offset > UINT32_MAX
+                ? UINT32_MAX : (uint32_t)failure_offset;
             return status;
+        }
         if (count > UINT32_MAX - total_records)
             return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
         total_records += count;
@@ -230,8 +271,10 @@ StrongholdTexStatus stronghold_tex_open(
             (size_t)total_records)
             return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
         file->records = (StrongholdTexRecord *)calloc(1u, allocation_bytes);
-        if (file->records == NULL)
+        if (file->records == NULL) {
+            file->failure_status = STRONGHOLD_TEX_OUT_OF_MEMORY;
             return STRONGHOLD_TEX_OUT_OF_MEMORY;
+        }
     }
 
     uint32_t record_cursor = 0u;
@@ -243,13 +286,19 @@ StrongholdTexStatus stronghold_tex_open(
         const size_t raw_end = STRONGHOLD_TEX_HEADER_BYTES +
                                (size_t)offsets[section + 1u] * 2u;
         uint32_t count = 0u;
+        size_t failure_offset = start;
         const StrongholdTexStatus status = scan_section(
             bytes, byte_count, start, raw_end, &count,
             file->records == NULL ? NULL : file->records + record_cursor,
-            total_records - record_cursor);
+            total_records - record_cursor, &failure_offset);
         if (status != STRONGHOLD_TEX_OK) {
+            file->failure_status = status;
+            file->failure_section = section;
+            file->failure_byte_offset = failure_offset > UINT32_MAX
+                ? UINT32_MAX : (uint32_t)failure_offset;
             free(file->records);
-            *file = (StrongholdTexFile){0};
+            file->records = NULL;
+            file->record_count = 0u;
             return status;
         }
         file->sections[section].first_record = record_cursor;
@@ -261,9 +310,28 @@ StrongholdTexStatus stronghold_tex_open(
     file->byte_count = byte_count;
     file->record_count = total_records;
     file->encoding = detect_encoding(bytes, file->records, file->record_count);
+    file->failure_status = STRONGHOLD_TEX_OK;
+    file->failure_section = UINT16_MAX;
+    file->failure_byte_offset = 0u;
     for (uint32_t index = 0u; index < file->record_count; ++index)
         file->records[index].encoding = file->encoding;
     return STRONGHOLD_TEX_OK;
+}
+
+const char *stronghold_tex_status_name(StrongholdTexStatus status)
+{
+    static const char *const names[] = {
+        "OK",
+        "INVALID_ARGUMENT",
+        "TRUNCATED_HEADER",
+        "INVALID_OFFSETS",
+        "TRUNCATED_STRING",
+        "INVALID_UTF16",
+        "RECORD_LIMIT_EXCEEDED",
+        "OUT_OF_MEMORY"
+    };
+    const size_t count = sizeof(names) / sizeof(names[0]);
+    return (unsigned)status < count ? names[(unsigned)status] : "UNKNOWN";
 }
 
 void stronghold_tex_close(StrongholdTexFile *file)
