@@ -18,7 +18,8 @@ static bool query_cell(void *context, uint16_t x, uint16_t y,
     *facts = (StrongholdRtsCellFacts){
         .terrain_height = 5u,
         .flags = (x == map->reject_x && y == map->reject_y)
-            ? map->reject_flag : 0u
+            ? map->reject_flag : 0u,
+        .known_mask = STRONGHOLD_RTS_CELL_FACT_REQUIRED
     };
     return true;
 }

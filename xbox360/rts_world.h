@@ -35,6 +35,16 @@ enum {
     STRONGHOLD_RTS_CELL_KNOWN_FLAGS = (1u << 5) - 1u
 };
 
+/* Zero values do not prove that the corresponding field was decoded. */
+enum {
+    STRONGHOLD_RTS_CELL_FACT_TERRAIN_HEIGHT = 1u << 0,
+    STRONGHOLD_RTS_CELL_FACT_FLAGS = 1u << 1,
+    STRONGHOLD_RTS_CELL_FACT_REQUIRED =
+        STRONGHOLD_RTS_CELL_FACT_TERRAIN_HEIGHT |
+        STRONGHOLD_RTS_CELL_FACT_FLAGS,
+    STRONGHOLD_RTS_CELL_FACT_KNOWN_MASK = STRONGHOLD_RTS_CELL_FACT_REQUIRED
+};
+
 typedef struct {
     int32_t world_x;
     int32_t world_y;
@@ -59,6 +69,7 @@ typedef struct {
 typedef struct {
     uint16_t terrain_height;
     uint32_t flags;
+    uint32_t known_mask;
 } StrongholdRtsCellFacts;
 
 typedef bool (*StrongholdRtsCellQuery)(

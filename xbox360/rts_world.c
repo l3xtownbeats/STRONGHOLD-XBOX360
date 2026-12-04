@@ -208,6 +208,13 @@ StrongholdRtsBuildValidation stronghold_rts_build_validate_for_map_size(
                     *failed_tile = serialized;
                 return STRONGHOLD_RTS_BUILD_MAP_DATA_UNKNOWN;
             }
+            if ((facts.known_mask & ~STRONGHOLD_RTS_CELL_FACT_KNOWN_MASK) != 0u ||
+                (facts.known_mask & STRONGHOLD_RTS_CELL_FACT_REQUIRED) !=
+                    STRONGHOLD_RTS_CELL_FACT_REQUIRED) {
+                if (failed_tile != NULL)
+                    *failed_tile = serialized;
+                return STRONGHOLD_RTS_BUILD_MAP_DATA_UNKNOWN;
+            }
             if ((facts.flags & ~STRONGHOLD_RTS_CELL_KNOWN_FLAGS) != 0u) {
                 if (failed_tile != NULL)
                     *failed_tile = serialized;

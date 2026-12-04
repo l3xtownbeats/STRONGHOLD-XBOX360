@@ -1,13 +1,16 @@
 #include "rts_world.h"
+#include "map_rts_facts.h"
 
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef struct {
     uint16_t fault_x;
     uint16_t fault_y;
     uint32_t fault_flag;
     uint16_t height_delta;
+    uint32_t known_mask;
     bool fail_query;
 } Fixture;
 
@@ -22,6 +25,7 @@ static bool query_cell(void *context, uint16_t x, uint16_t y,
             ? fixture->height_delta : 10u;
     facts->flags = (x == fixture->fault_x && y == fixture->fault_y)
         ? fixture->fault_flag : 0u;
+    facts->known_mask = fixture->known_mask;
     return true;
 }
 
@@ -46,7 +50,8 @@ static void test_focus_world_and_projection(void)
     ++forged.serialized_tile;
     const StrongholdRtsBuildFootprint one_cell = {1u, 1u, 0u, 0u};
     Fixture forged_fixture = {
-        .fault_x = UINT16_MAX, .fault_y = UINT16_MAX
+        .fault_x = UINT16_MAX, .fault_y = UINT16_MAX,
+        .known_mask = STRONGHOLD_RTS_CELL_FACT_REQUIRED
     };
     assert(stronghold_rts_build_validate(
         &forged, &one_cell, query_cell, &forged_fixture, NULL) ==
@@ -76,7 +81,8 @@ static void test_build_validation(void)
 {
     const StrongholdRtsWorldPoint point = point_at(200u, 200u);
     const StrongholdRtsBuildFootprint fp = {2u, 2u, 0u, 2u};
-    Fixture fixture = {.fault_x = UINT16_MAX, .fault_y = UINT16_MAX};
+    Fixture fixture = {.fault_x = UINT16_MAX, .fault_y = UINT16_MAX,
+        .known_mask = STRONGHOLD_RTS_CELL_FACT_REQUIRED};
     const StrongholdRtsWorldPoint inactive = {0};
     assert(stronghold_rts_build_validate(
         &inactive, &fp, query_cell, &fixture, NULL) ==
@@ -111,6 +117,12 @@ static void test_build_validation(void)
         &point, &fp, query_cell, &fixture, &failed) ==
         STRONGHOLD_RTS_BUILD_ENEMY_TERRITORY);
 
+    fixture.known_mask = STRONGHOLD_RTS_CELL_FACT_TERRAIN_HEIGHT;
+    assert(stronghold_rts_build_validate(
+        &point, &fp, query_cell, &fixture, &failed) ==
+        STRONGHOLD_RTS_BUILD_MAP_DATA_UNKNOWN);
+    fixture.known_mask = STRONGHOLD_RTS_CELL_FACT_REQUIRED;
+
     fixture.fault_flag = 0u;
     fixture.height_delta = 20u;
     assert(stronghold_rts_build_validate(
@@ -132,6 +144,36 @@ static void test_build_validation(void)
     assert(stronghold_rts_build_validate(
         &edge, &wide, query_cell, &fixture, &failed) ==
         STRONGHOLD_RTS_BUILD_OUTSIDE_MAP);
+}
+
+static void test_height_only_map_facts_fail_closed(void)
+{
+    uint8_t height_layer[STRONGHOLD_MAP_SERIALIZED_TILE_COUNT];
+    memset(height_layer, 7, sizeof(height_layer));
+    StrongholdMapRtsFacts map_facts = {0};
+    assert(stronghold_map_rts_facts_init(
+        &map_facts, STRONGHOLD_MAP_RTS_HEIGHT_SECTION_ID,
+        height_layer, sizeof(height_layer), 200u));
+
+    StrongholdRtsCellFacts facts = {0};
+    assert(stronghold_map_rts_facts_query(&map_facts, 200u, 200u, &facts));
+    assert(facts.terrain_height == 7u);
+    assert(facts.flags == 0u);
+    assert(facts.known_mask == STRONGHOLD_RTS_CELL_FACT_TERRAIN_HEIGHT);
+
+    const StrongholdRtsWorldPoint point = point_at(200u, 200u);
+    const StrongholdRtsBuildFootprint one_cell = {1u, 1u, 0u, 255u};
+    uint32_t failed = UINT32_MAX;
+    assert(stronghold_rts_build_validate_for_map_size(
+        &point, 200u, &one_cell, stronghold_map_rts_facts_query,
+        &map_facts, &failed) == STRONGHOLD_RTS_BUILD_MAP_DATA_UNKNOWN);
+    assert(failed != UINT32_MAX);
+    assert(!stronghold_map_rts_facts_query(&map_facts, 99u, 200u, &facts));
+    assert(!stronghold_map_rts_facts_init(
+        &map_facts, 1005u, height_layer, sizeof(height_layer), 200u));
+    assert(!stronghold_map_rts_facts_init(
+        &map_facts, STRONGHOLD_MAP_RTS_HEIGHT_SECTION_ID,
+        height_layer, sizeof(height_layer), 250u));
 }
 
 static void test_map_size_aware_focus_and_footprint(void)
@@ -157,7 +199,8 @@ static void test_map_size_aware_focus_and_footprint(void)
     assert(stronghold_rts_world_from_focus_for_map_size(
         &state, 200u, &point));
     const StrongholdRtsBuildFootprint two_wide = {2u, 1u, 0u, 255u};
-    Fixture fixture = {.fault_x = UINT16_MAX, .fault_y = UINT16_MAX};
+    Fixture fixture = {.fault_x = UINT16_MAX, .fault_y = UINT16_MAX,
+        .known_mask = STRONGHOLD_RTS_CELL_FACT_REQUIRED};
     uint32_t failed = UINT32_MAX;
     assert(stronghold_rts_build_validate_for_map_size(
         &point, 200u, &two_wide, query_cell, &fixture, &failed) ==
@@ -171,6 +214,7 @@ static void test_map_size_aware_focus_and_footprint(void)
 int main(void)
 {
     test_focus_world_and_projection();
+    test_height_only_map_facts_fail_closed();
     test_map_size_aware_focus_and_footprint();
     test_build_validation();
     puts("RTS world focus/projection/build validation tests: PASS");
