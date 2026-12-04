@@ -362,8 +362,7 @@ bool stronghold_tex_record_to_utf8(
     for (uint32_t i = 0u; i < record->code_units; ++i) {
         const uint16_t first = read_u16_le(text_utf16le + (size_t)i * 2u);
         uint32_t codepoint = record_codepoint(record, first);
-        if (record->encoding == STRONGHOLD_TEX_ENCODING_UTF16LE &&
-            first >= 0xD800u && first <= 0xDBFFu) {
+        if (first >= 0xD800u && first <= 0xDBFFu) {
             const uint16_t second =
                 read_u16_le(text_utf16le + (size_t)(i + 1u) * 2u);
             codepoint = 0x10000u +
