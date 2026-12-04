@@ -215,6 +215,12 @@ bool stronghold_campaign_text_get_preview_utf8(
             localization, section, start_record, 1,
             output, output_capacity, &selected_record))
         return false;
+    if (campaign == STRONGHOLD_CAMPAIGN_ECONOMIC &&
+        text_kind == STRONGHOLD_CAMPAIGN_TEXT_BRIEF &&
+        selected_record != mission_number) {
+        output[0] = '\0';
+        return false;
+    }
 
     /*
      * Other campaign sections commonly begin with a parenthesized caption
