@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: stronghold-fast-track-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
