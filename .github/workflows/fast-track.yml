@@ -148,6 +148,175 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  k4-diagnostic:
+    needs: [smoke]
+    name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout K4 sources only (no source archives or game payloads)
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            README.md
+            xbox360
+            tools/release/patch_xsdk_retail.py
+            tools/release/inspect_xex2.py
+          sparse-checkout-cone-mode: true
+
+      - name: Verify source-level NAND/flash safety
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
+          python3 tools/release/scan_runtime_contract.py --source-root xbox360
+
+      - name: Install pinned XSDK dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
+
+      - name: Restore pinned XSDK compiler cache
+        id: k4-xsdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Fetch pinned XSDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/xsdk"
+          git -C "$HOME/xsdk" remote add origin https://github.com/xenosworks/xsdk.git
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
+          git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+
+      - name: Apply pinned NT-only XSDK logger patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
+          if grep -En '\\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
+            echo "FAIL: non-NT logger reference remains in XSDK runtime"
+            exit 1
+          fi
+          grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
+
+      - name: Build C-only XSDK compiler on cache miss
+        if: steps.k4-xsdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$HOME/xsdk"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path.home() / "xsdk/tools/toolchain/build.sh"
+          script = source.with_name("build-c-only.sh")
+          text = source.read_text()
+          final_cpp_stage = 'configure_and_make gcc "$WORK/src/$GCC" all install -- "${GCC_COMMON[@]}" --enable-languages=c,c++ --enable-threads=posix'
+          if final_cpp_stage not in text:
+              raise SystemExit("Pinned XSDK toolchain script changed; refusing an unverified edit")
+          script.write_text(text.replace(final_cpp_stage, "# C-only title: skip GCC C++/libstdc++ stage."))
+          script.chmod(0o755)
+          PY
+          PREFIX="$XSDK_PREFIX" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build-c-only.sh
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+
+      - name: Verify and cache XSDK compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      - name: Save pinned XSDK compiler cache
+        if: steps.k4-xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Build required XSDK libraries and C-only toolchain file
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a build/host/libxsc.so
+          sed 's/-lstdc++ //' "$HOME/xsdk/cmake/xsdk.cmake" > "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          test -s "$HOME/xsdk/tools/elf2xex.py"
+
+      - name: Restore pinned SDL-xenon cache
+        id: k4-sdl-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: $HOME/SDL-xenon
+          key: ${{ runner.os }}-sdl-xenon-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+
+      - name: Build pinned SDL-xenon for Xbox 360
+        if: steps.k4-sdl-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/SDL-xenon"
+          git -C "$HOME/SDL-xenon" remote add origin https://github.com/xenosworks/SDL-xenon.git
+          git -C "$HOME/SDL-xenon" fetch --depth 1 origin "$SDL_XENON_REV"
+          git -C "$HOME/SDL-xenon" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
+          cmake -S "$HOME/SDL-xenon" -B "$HOME/SDL-xenon/build-xsdk" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$HOME/SDL-xenon/build-xsdk" --parallel "$(nproc)"
+          test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
+
+      - name: Save pinned SDL-xenon cache
+        if: steps.k4-sdl-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: $HOME/SDL-xenon
+          key: ${{ runner.os }}-sdl-xenon-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+
+      - name: Verify SDL-xenon revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
+          test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
+
+      - name: Configure and build K4 controller XEX only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S xbox360 -B build-k4 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_BUILD_K4=ON \
+            -DSDL3_DIR="$HOME/SDL-xenon/build-xsdk"
+          cmake --build build-k4 --target StrongholdK4 --parallel "$(nproc)" 2>&1 | tee k4-build.log
+          test -s build-k4/StrongholdK4.xex
+          python3 tools/release/inspect_xex2.py build-k4/StrongholdK4.xex \
+            "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output k4-imports-sections.json
+
+      - name: Upload K4 diagnostic XEX and build evidence (not a release)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-K4-Diagnostic-${{ github.sha }}
+          path: |
+            build-k4/StrongholdK4.xex
+            k4-build.log
+            k4-imports-sections.json
+          if-no-files-found: warn
+          retention-days: 7
+
   build:
     needs: [smoke]
     name: "GATE-A BUILD — host tests then XEX2"
