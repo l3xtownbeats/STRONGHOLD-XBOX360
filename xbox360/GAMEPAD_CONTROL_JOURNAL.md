@@ -58,3 +58,12 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - It validates `StrongholdK4.xex` through `inspect_xex2.py` and uploads it as a short-retention CI diagnostic artifact only. It does not create a GitHub Release, alter source archives or change the release-lock ledger.
 - The XSDK and SDL cache keys use a K4-specific namespace to avoid concurrent cache-save races with the main GATE-A job.
 - PR head at lane creation: `8391d19070bec8941870565d9827c5a9286d61ff`; Fast Track run `47446062422` was queued at journal update time. Do not claim a K4 XEX build until that job reports success and an artifact is present.
+
+### V6 hardening — quick-cancel, LT transition and squad stance
+
+- Corrected quick-cancel stick invalidation to match each stick's actual radial deadzone: LS 12% / RS 8%. A 9% RS movement now cancels a pending double-B sequence; added a regression.
+- Added lt_suppressed_until_release. LT gestures are synchronized/suppressed when B/Back/Start/Y or a menu state consumes the frame. Holding LT into/out of Pause cannot create a delayed zoom or Patrol/Hold tap. Fine-zoom pre-query also refuses to take LS-Y while suppressed.
+- Squad output now reports persistent patrol_mode and attack_mode. RT selects ATTACK, LT tap toggles PATROL/HOLD, and A can submit the selected stance through the native host. Leaving SQUAD or universal reset restores HOLD. K4 diagnostic overlay/log includes the stance.
+- Added regression coverage for LT held through pause (release in pause and release after resume) and squad stance changes/exit.
+- Workflow sparse-checkout manifest is kept exact: 9 workflow blocks now match 9 paths.yaml records. The K4-only job uses cone-compatible directories README.md, xbox360, tools/release; the policy test asserts this isolation and the XEX target/import inspection.
+- Latest PR head at this journal entry: 117a08c9f19e273909fbca109332e2fa94893282; Fast Track run 47447299794 is pending. No result is claimed yet.
