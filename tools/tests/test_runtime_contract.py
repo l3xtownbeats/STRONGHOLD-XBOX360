@@ -48,6 +48,14 @@ assert "localization->audit.tex_cyrillic_records" in main
 assert "localization->audit.mlb_cyrillic_records" in main
 assert "stronghold_localization_get_first_russian_tex_utf8(" in main
 assert "stronghold_localization_get_first_russian_mlb_utf8(" in main
+assert "stronghold_localization_find_russian_tex_utf8(" in main
+assert "localization_cursor_step_section(" in main
+assert "localization_cursor_step_record(" in main
+assert "RB+D-PAD: РУССКИЙ ТЕКСТ" in main
+assert "0x0200u | 0x0004u" in main
+assert "0x0200u | 0x0008u" in main
+assert "0x0200u | 0x0001u" in main
+assert "0x0200u | 0x0002u" in main
 assert "russian_ui_text_found" in asset_probe
 assert "russian_mission_text_found" in asset_probe
 assert "РУССКАЯ ЛОКАЛИЗАЦИЯ" in main
