@@ -12,7 +12,7 @@ No original game assets are included in this report or committed to the public r
 
 The directory was located by validating its declared directory size, section count, five section arrays, contiguous section offsets, compressed flags, and total section payload size. For each selected MAP, sections 1001, 1002, 1003, 1036 and 1037 were decoded from their 12-byte section headers and PKWARE DCL payloads. Every decoded section matched both the directory-declared uncompressed size and the section CRC-32.
 
-This is a private-source host analysis, not a change to the Xbox runtime parser and not a claim that all 115 MAP files have been fully audited.
+This is a private-source host analysis, not a change to the Xbox runtime parser. Directory-table structure was checked for all 115 MAP files; full DCL decompression and CRC verification of the five named sections was performed on the five sample maps listed below.
 
 | MAP file | Source SHA-256 | Directory offset | 1001 CRC | 1002 CRC | 1003 CRC | 1036 CRC | 1037 CRC |
 |---|---|---:|---|---|---|---|---|
@@ -22,7 +22,7 @@ This is a private-source host analysis, not a change to the Xbox runtime parser 
 | `mission21.map` | `cacd61509b456a203e699dae6dbf7095c38d4d5ccbd4e3913e67e398884a9a73` | 25784 | PASS | PASS | PASS | PASS | PASS |
 | `Wall to Wall.map` | `99d95c4add960fa6b5b65147cf1fbd60b8569a88ffe13e5843c81b4a3d6dbe54` | 14273 | PASS | PASS | PASS | PASS | PASS |
 
-All five maps contain the expected tile-domain payload sizes in the inspected sections:
+All **115/115 MAP files** passed directory-table structural validation: the directory size and count are plausible, section IDs are nonzero and unique within the parsed range, section offsets are contiguous, compressed flags are valid, total section bytes match the directory, and all five required sections (1001, 1002, 1003, 1036, 1037) declare the expected uncompressed lengths. Directory versions in this corpus use 2,036-byte tables; section counts range from 78 to 89. This is a structural check only, not a decompression/CRC check for all 115 files.\n\nAll five deeply inspected maps contain the expected tile-domain payload sizes in the inspected sections:
 - 1001: 80,400 little-endian uint16 values (160,800 bytes).
 - 1002: 80,400 little-endian uint16 values (160,800 bytes).
 - 1003: 80,400 little-endian uint32 values (321,600 bytes).
