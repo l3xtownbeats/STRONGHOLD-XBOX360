@@ -29,6 +29,7 @@
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "locale_catalog.h"
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
@@ -127,8 +128,12 @@ static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
+    const StrongholdLocaleCatalog *locale,
     const StrongholdImage *image)
 {
+    const char *const main_menu_text = locale != NULL
+        ? stronghold_locale_catalog_get(locale, stronghold_locale_tex_key(5u, 0u))
+        : NULL;
     (void)snprintf(
         buffer,
         buffer_size,
@@ -139,6 +144,7 @@ static void build_overlay(
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
+        "RU TEX SAMPLE: %s\\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -159,7 +165,8 @@ static void build_overlay(
         (unsigned)assets->tex_strings,
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
-        (unsigned)image->height);
+        (unsigned)image->height,
+        main_menu_text != NULL ? main_menu_text : "Локализация не установлена");
 }
 
 static bool upload_rgba_image(
@@ -1136,6 +1143,28 @@ int main(void)
         return 1;
     }
 
+    size_t locale_file_bytes = 0u;
+    uint8_t *locale_file_data = read_asset_file(
+        "game:/data/bake/stronghold-ru.loc1",
+        STRONGHOLD_LOCALE_MAX_FILE_BYTES,
+        &locale_file_bytes);
+    StrongholdLocaleCatalog locale_catalog = { 0 };
+    if (locale_file_data != NULL) {
+        if (stronghold_locale_catalog_open(
+                &locale_catalog, locale_file_data, locale_file_bytes)) {
+            xsdk_log_write("RU_LOCALE_READY entries=%u bytes=%u",
+                           (unsigned)stronghold_locale_catalog_count(&locale_catalog),
+                           (unsigned)locale_file_bytes);
+        } else {
+            xsdk_log_write("RU_LOCALE_REJECTED: SHLC header, CRC, directory or UTF-8 invalid");
+            free(locale_file_data);
+            locale_file_data = NULL;
+            locale_file_bytes = 0u;
+        }
+    } else {
+        xsdk_log_write("RU_LOCALE_MISSING: using original UI text source");
+    }
+
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
     if (map_preview_image.loaded) {
         const uint64_t map_mesh_start_us = runtime_time_us();
@@ -1205,8 +1234,8 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[512];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    char overlay[1024];
+    build_overlay(overlay, sizeof(overlay), &assets, &locale_catalog, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1556,6 +1585,8 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+    stronghold_locale_catalog_close(&locale_catalog);
+    free(locale_file_data);
     xsdk_text_close();
 
     status = xsdk_gpu_close();
