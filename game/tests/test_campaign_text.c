@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdlib.h>
 
 static const uint16_t expected_military[21][4] = {
     { UINT16_MAX, 100u, 101u, 102u },
@@ -116,11 +118,104 @@ static void test_invalid_and_unsupported_sections(void)
         STRONGHOLD_CAMPAIGN_TEXT_BRIEF) == 0u);
 }
 
+enum {
+    CAMPAIGN_FIXTURE_SECTION_BYTES = 128u,
+    CAMPAIGN_FIXTURE_BYTES = STRONGHOLD_TEX_HEADER_BYTES +
+        STRONGHOLD_TEX_FILE_SECTION_COUNT * CAMPAIGN_FIXTURE_SECTION_BYTES
+};
+
+static void put_u16_le(uint8_t *bytes, uint16_t value)
+{
+    bytes[0] = (uint8_t)value;
+    bytes[1] = (uint8_t)(value >> 8);
+}
+
+static void put_u32_le(uint8_t *bytes, uint32_t value)
+{
+    bytes[0] = (uint8_t)value;
+    bytes[1] = (uint8_t)(value >> 8);
+    bytes[2] = (uint8_t)(value >> 16);
+    bytes[3] = (uint8_t)(value >> 24);
+}
+
+static uint8_t *make_campaign_fixture(void)
+{
+    uint8_t *bytes = (uint8_t *)calloc(1u, CAMPAIGN_FIXTURE_BYTES);
+    if (bytes == NULL)
+        return NULL;
+
+    const uint32_t units_per_section =
+        CAMPAIGN_FIXTURE_SECTION_BYTES / 2u;
+    for (uint32_t i = 0u; i < STRONGHOLD_TEX_OFFSET_COUNT; ++i)
+        put_u32_le(bytes + (size_t)i * 4u, i * units_per_section);
+
+    for (uint16_t section = 0u;
+         section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+         ++section) {
+        const size_t start = STRONGHOLD_TEX_HEADER_BYTES +
+            (size_t)section * CAMPAIGN_FIXTURE_SECTION_BYTES;
+        put_u16_le(bytes + start + 0u, (uint16_t)'A');
+        put_u16_le(bytes + start + 2u, (uint16_t)'B');
+        put_u16_le(bytes + start + 4u, 0u);
+        put_u16_le(bytes + start + 6u, 0u);
+    }
+
+    /* Mission 1 brief section 100: Брифинг. */
+    static const uint16_t brief[] = {
+        0x0411u, 0x0440u, 0x0438u, 0x0444u,
+        0x0438u, 0x043Du, 0x0433u
+    };
+    const size_t brief_start = STRONGHOLD_TEX_HEADER_BYTES +
+        (size_t)STRONGHOLD_TEX_MISSION_ONE_BRIEF *
+        CAMPAIGN_FIXTURE_SECTION_BYTES;
+    for (size_t i = 0u; i < sizeof(brief) / sizeof(brief[0]); ++i)
+        put_u16_le(bytes + brief_start + i * 2u, brief[i]);
+    put_u16_le(bytes + brief_start + sizeof(brief), 0u);
+    put_u16_le(bytes + brief_start + sizeof(brief) + 2u, 0u);
+    return bytes;
+}
+
+static void test_campaign_text_lookup_and_safe_preview(void)
+{
+    uint8_t *bytes = make_campaign_fixture();
+    assert(bytes != NULL);
+    StrongholdLocalization localization = {0};
+    assert(stronghold_localization_open(
+        bytes, CAMPAIGN_FIXTURE_BYTES, NULL, 0u,
+        &localization) == STRONGHOLD_LOCALIZATION_OK);
+
+    assert(stronghold_campaign_text_count(
+        &localization, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF) > 0u);
+
+    char full[32];
+    size_t written = 0u;
+    assert(stronghold_campaign_text_get_utf8(
+        &localization, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u,
+        full, sizeof(full), &written));
+    assert(strcmp(full, "Брифинг") == 0 && written == 14u);
+
+    char preview[8] = {0};
+    uint32_t record_index = UINT32_MAX;
+    bool truncated = false;
+    assert(stronghold_campaign_text_get_preview_utf8(
+        &localization, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
+        preview, sizeof(preview), &record_index, &truncated));
+    assert(strcmp(preview, "Бри") == 0);
+    assert(record_index == 0u && truncated);
+
+    stronghold_localization_close(&localization);
+    free(bytes);
+}
+
 int main(void)
 {
     test_all_military_sections();
     test_economic_sections();
     test_invalid_and_unsupported_sections();
-    puts("PASS: 21 military + 5 economic campaign text section mappings");
+    test_campaign_text_lookup_and_safe_preview();
+    puts("PASS: 21 military + 5 economic campaign mappings and mission-1 preview");
     return 0;
 }
