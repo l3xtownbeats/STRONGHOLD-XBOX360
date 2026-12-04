@@ -1807,15 +1807,12 @@ int main(void)
             if (!show_baked_atlas && !browsing_mlb) {
                 bool menu_focus_changed = false;
                 if (menu_focus_up_pressed) {
-                    main_menu_focus =
-                        main_menu_focus == STRONGHOLD_MAIN_MENU_EXIT
-                            ? (StrongholdMainMenuItem)(STRONGHOLD_MAIN_MENU_ITEM_COUNT - 1)
-                            : (StrongholdMainMenuItem)(main_menu_focus - 1);
+                    main_menu_focus = stronghold_main_menu_focus_step(
+                        main_menu_focus, -1);
                     menu_focus_changed = true;
                 } else if (menu_focus_down_pressed) {
-                    main_menu_focus = (StrongholdMainMenuItem)(
-                        ((unsigned)main_menu_focus + 1u) %
-                        (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT);
+                    main_menu_focus = stronghold_main_menu_focus_step(
+                        main_menu_focus, 1);
                     menu_focus_changed = true;
                 }
                 if (menu_confirm_pressed) {
