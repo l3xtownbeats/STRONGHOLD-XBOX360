@@ -113,9 +113,69 @@ assert "xsdk_log_write_bytes(const char *bytes, size_t length_bytes)" in patched
 assert "xsdk_log_set_dbgprint(bool on)" in patched
 assert "xsdk_log_close(void)" in patched
 assert "game:\\StrongholdXbox360.log" in patched
-assert "cache:\\StrongholdXbox360.log" in patched
+assert "cache:" not in patched
 assert "NtCreateFile(" in patched and "NtWriteFile(" in patched and "NtClose(" in patched
 assert module.patch_source(patched) == patched
+
+# Compile the generated target logger against a deliberately small NT API shim.
+# This catches C syntax, signedness, prototypes and -Werror regressions on every host run.
+import tempfile
+
+with tempfile.TemporaryDirectory() as temporary:
+    root = Path(temporary)
+    (root / "xsdk").mkdir()
+    (root / "xsdk" / "log.h").write_text(
+        '#pragma once\n#include "kernel.h"\n#include <stdbool.h>\n#include <stddef.h>\n'
+        'NTSTATUS xsdk_log_open(void);\nconst char *xsdk_log_path(void);\n'
+        'void xsdk_log_write(const char *, ...);\n'
+        'void xsdk_log_write_bytes(const char *, size_t);\n'
+        'bool xsdk_log_set_dbgprint(bool);\nvoid xsdk_log_close(void);\n',
+        encoding="utf-8",
+    )
+    (root / "xsdk" / "kernel.h").write_text(
+        r'''#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+typedef int32_t NTSTATUS;
+typedef uint32_t HANDLE;
+typedef struct { uint16_t length, maximum_length; const char *pointer; } ANSI_STRING;
+typedef struct { HANDLE root_directory; const ANSI_STRING *name; uint32_t attributes; } OBJECT_ATTRIBUTES;
+typedef struct { NTSTATUS status; uint32_t information; } IO_STATUS_BLOCK;
+typedef struct { uint32_t opaque[7]; } RTL_CRITICAL_SECTION;
+#define OB_DOS_DEVICES ((HANDLE)0xFFFFFFFDu)
+#define GENERIC_WRITE 0x40000000u
+#define SYNCHRONIZE 0x00100000u
+#define FILE_ATTRIBUTE_NORMAL 0x80u
+#define FILE_SHARE_READ 1u
+#define FILE_OVERWRITE_IF 5u
+#define FILE_SYNCHRONOUS_IO_NONALERT 0x20u
+#define FILE_NON_DIRECTORY_FILE 0x40u
+#define STATUS_SUCCESS 0
+#define STATUS_UNSUCCESSFUL ((NTSTATUS)0xC0000001u)
+#define STATUS_INVALID_PARAMETER ((NTSTATUS)0xC000000Du)
+#define NT_SUCCESS(status) ((NTSTATUS)(status) >= 0)
+NTSTATUS NtCreateFile(HANDLE *, uint32_t, const OBJECT_ATTRIBUTES *, IO_STATUS_BLOCK *,
+                      const uint64_t *, uint32_t, uint32_t, uint32_t, uint32_t);
+NTSTATUS NtWriteFile(HANDLE, HANDLE, void *, void *, IO_STATUS_BLOCK *,
+                     const void *, uint32_t, const uint64_t *);
+NTSTATUS NtClose(HANDLE);
+void RtlInitializeCriticalSection(RTL_CRITICAL_SECTION *);
+void RtlEnterCriticalSection(RTL_CRITICAL_SECTION *);
+void RtlLeaveCriticalSection(RTL_CRITICAL_SECTION *);
+''',
+        encoding="utf-8",
+    )
+    source = root / "logger.c"
+    source.write_text(module.NT_ONLY_LOGGER_SOURCE, encoding="utf-8")
+    built = subprocess.run(
+        ["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror",
+         "-I", str(root), "-fsyntax-only", str(source)],
+        capture_output=True, text=True,
+    )
+    assert built.returncode == 0, built.stderr
+    assert "game:\\\\StrongholdXbox360.log" in module.NT_ONLY_LOGGER_SOURCE
+    assert "cache:" not in module.NT_ONLY_LOGGER_SOURCE
 
 forbidden = re.compile(
     r"\b(?:fopen|freopen|fclose|fscanf|fread|fwrite|socket|sendto|inet_pton|DbgPrint)\s*\("
