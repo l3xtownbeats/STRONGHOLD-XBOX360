@@ -37,7 +37,6 @@ set(STRONGHOLD_SOURCES
   gamepad_state.c
   rts_input.c
   rts_xam_adapter.c
-  rts_xam_adapter.c
   rts_world.c
   rts_simulation.c
   pad_commands.c
