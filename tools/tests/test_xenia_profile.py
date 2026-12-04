@@ -76,6 +76,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"status": "PASS"' in original_report
     assert '"acceptance_scope": "original_map_preview"' in original_report
 
+    run(root, (WINDOW * 3) + MEMORY)
     diagnostic_required = subprocess.run([
         sys.executable, str(SCRIPT), "--log", str(root / "xenia.log"),
         "--xex", str(root / "StrongholdXbox360.xex"), "--xenia-revision", "60622f4",
