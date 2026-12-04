@@ -192,6 +192,13 @@ static const char *k4_zoom_name(uint8_t level)
     }
 }
 
+static const char *k4_order_name(bool patrol_mode, bool attack_mode)
+{
+    if (attack_mode) return "ATTACK";
+    if (patrol_mode) return "PATROL";
+    return "HOLD";
+}
+
 static void k4_set_zoom_preset(StrongholdCamera *camera, uint8_t level)
 {
     if (camera == NULL)
@@ -255,12 +262,13 @@ static void k4_update_controller(uint32_t width, uint32_t height)
     if (controller_output.actions != 0u) {
         char record[256];
         (void)snprintf(record, sizeof(record),
-            "K4_INPUT frame=%u state=%s actions=0x%08X category=%s group=%u zoom=%s focus=%d,%d camera=%d,%d",
+            "K4_INPUT frame=%u state=%s actions=0x%08X category=%s group=%u order=%s zoom=%s focus=%d,%d camera=%d,%d",
             (unsigned)simulation_frame,
             k4_context_name(controller_output.context),
             (unsigned)controller_output.actions,
             k4_category_name(controller_output.category),
             (unsigned)controller_output.selected_group,
+            k4_order_name(controller_output.patrol_mode, controller_output.attack_mode),
             k4_zoom_name(controller_output.zoom_level),
             (int)(controller_state.cursor_x_fp >> 16),
             (int)(controller_state.cursor_y_fp >> 16),
@@ -276,7 +284,7 @@ static void k4_draw_overlay(void)
     char overlay[640];
     (void)snprintf(overlay, sizeof(overlay),
         "STRONGHOLD XBOX 360 / K4 CONTROLLER DIAGNOSTIC\n"
-        "STATE: %s  CATEGORY: %s  GROUP: %u  ZOOM: %s\n"
+        "STATE: %s  CATEGORY: %s  GROUP: %u  ORDER: %s  ZOOM: %s\n"
         "CAMERA: %d,%d  FOCUS: %d,%d  BOOST: %u\n"
         "ZOOM Q16: %d   WORLD VALIDATOR: NOT ATTACHED (NEUTRAL CUE)\n"
         "D-PAD: CATEGORY / MENU   A: CONFIRM   B: CANCEL / Bx2 RESET\n"
@@ -287,6 +295,7 @@ static void k4_draw_overlay(void)
         k4_context_name(controller_output.context),
         k4_category_name(controller_output.category),
         (unsigned)controller_output.selected_group,
+        k4_order_name(controller_output.patrol_mode, controller_output.attack_mode),
         k4_zoom_name(controller_output.zoom_level),
         (int)(controller_state.camera_x_fp >> 16),
         (int)(controller_state.camera_y_fp >> 16),
