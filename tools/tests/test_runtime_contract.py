@@ -32,7 +32,7 @@ assert "shbe_decode.c" in runtime_sources
 assert "../game/locale_catalog.c" in runtime_sources
 assert "#include \"../game/locale_catalog.h\"" in main
 assert "stronghold_locale_catalog_open(" in main
-assert \"game:/data/bake/locale-ru.shlc\" in main
+assert '"game:/data/bake/locale-ru.shlc"' in main
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
     assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
 assert "stronghold_shbe_decode_rgba8(" in main
