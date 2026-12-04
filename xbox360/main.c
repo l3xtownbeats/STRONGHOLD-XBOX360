@@ -1367,6 +1367,7 @@ int main(void)
         stronghold_runtime_localization_open(&localization_runtime);
     StrongholdLocalizationCursor localization_cursor = {0};
     StrongholdMlbCursor mlb_cursor = {0};
+    bool browsing_mlb = false;
     if (localization_ready) {
         (void)localization_cursor_select_section(
             &localization_runtime, &localization_cursor,
@@ -1631,7 +1632,6 @@ int main(void)
     bool localization_record_previous_was_down = false;
     bool localization_record_next_was_down = false;
     bool localization_source_toggle_was_down = false;
-    bool browsing_mlb = false;
     bool a_was_down = false;
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
