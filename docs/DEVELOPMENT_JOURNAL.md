@@ -366,3 +366,11 @@ The prior real-data Xenia profile artifact from commit `c3f67ce5752666c4f01b5318
 This is only a single-cell sample, not a semantic audit. It confirms the byte width currently used for 1005/1006 on the original mission MAP, but does not prove all meaning or valid ranges. The separate Sourcehold note for section 1005 mentions 16-bit height while the MAP schema/overview and the real Xenia decoder identify a 80,400-byte stream; that discrepancy is explicitly unresolved. Section 1006 likewise lacks a sufficiently verified movement/passability contract for the Stronghold HD target.
 
 Decision: do not populate water, blocked, occupancy, enemy-building or enemy-territory flags from these candidate streams yet. Do not activate BUILD commands. The next MAP pass must extract distributions and cross-check representative tiles against independently sourced original-map/editor evidence before publishing a production `StrongholdRtsCellQuery`.
+
+
+### Xenia-only byte-layer distribution probe
+
+- Added `stronghold_map_tile_layer_histogram_u8()`, which requires a validated 80,400-entry one-byte layer and calculates an exact 256-bin histogram, min/max, unique-value count and zero count.
+- Added host regression coverage with known zero/8/255 frequencies.
+- `main.c` now emits `XENIA_MAP_U8_HIST` for one-byte candidate layers during the `STRONGHOLD_XENIA_PROFILE` path only. It reports counts for zero, nonzero, value 8 and value 255, plus min/max and unique count. Retail title startup does not perform this extra full-layer pass.
+- No histogram from the newly added Xenia probe has been captured yet. The historical guest log remains a single-value sample; this change is intended to gather the full distribution on the next current-head Xenia run. No terrain/water/passability semantics are assigned from the counts.
