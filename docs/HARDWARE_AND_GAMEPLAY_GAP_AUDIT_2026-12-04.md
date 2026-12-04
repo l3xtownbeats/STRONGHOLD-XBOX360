@@ -98,3 +98,73 @@ Use only these states in the journal:
 - **PHYSICAL CONSOLE PASS** — only when the corresponding action was actually observed on a real Xbox 360 and evidence is retained.
 
 A successful compile, XEX container, static test or Xenia session must never be described as a complete game.
+
+
+## Owner-confirmed product and performance acceptance requirements
+
+The following is the authoritative final scope. The one-mission vertical slice is an intermediate engineering gate and cannot replace any item below.
+
+### Required final deliverables
+
+1. A project-owned native `default.xex` containing the actual ported game executable for Xenon/PowerPC. A post-build byte copy/rename of another XEX is not a separate executable and is not sufficient evidence by itself.
+2. The complete original Stronghold 2001 game loop and content.
+3. Every original campaign.
+4. Every original mission and game mode.
+5. Complete Russian localization of all player-facing text and relevant UI/help content.
+6. Full Xbox 360 gamepad control, including selection, camera, building, orders, menus and text entry where required.
+7. Robust save/load with versioning, validation and recovery tests.
+8. Stable launch and play on physical Xbox 360 Freeboot/RGH.
+9. A complete, mountable GOD package.
+10. A separate JTAG/RGH XEX folder package.
+11. SHA-256 manifests, reproducible build instructions, asset provenance, known limitations and test reports.
+
+### Performance acceptance targets
+
+| Metric | Target | Required evidence |
+|---|---|---|
+| Internal render resolution | 1280x720 | Runtime configuration/log plus framebuffer verification |
+| Frame rate | Target 60 FPS | Physical-console frame-time capture, not CI/Xenia FPS |
+| Frame pacing | 16.67 ms budget per frame | Average and P50/P95/P99/max frame time by test scenario |
+| Stability | No critical drops, hangs or crashes | Repeatable 30-minute minimum soak per representative stress scenario, then extended soak before release |
+| Large battles | No gameplay degradation | Maximum-population/multi-unit stress maps; orders, combat and AI remain responsive |
+| Memory | No leaks, overruns or uncontrolled fragmentation | High-water marks for every allocator/pool, allocation-failure tests, repeated map/load cycles |
+| Loading/transitions | No hangs | Repeated cold launch, campaign/map transitions and asset streaming with timeout logs |
+| Save/load | 100% recovery of valid test saves | Round-trip tests, interrupted-write/corrupt-save tests and campaign-state comparisons |
+| Compatibility | Physical Xbox 360 Freeboot/RGH | Console model, dashboard/kernel, launch method, storage path, build SHA-256 and retained test log |
+
+The 60 FPS and 16.67 ms values are targets, not claimed achievements. If any worst-case original-game scenario cannot sustain the target on actual hardware, profile the bottleneck and document the measured result before selecting a controlled fallback; do not hide it behind average FPS.
+
+### Hardware-aware implementation rules
+
+- Target Xbox 360 Xenon (three cores / six hardware threads), Xenos GPU, 512 MiB unified system memory and 10 MiB eDRAM. Respect the actual runtime/system reservations; do not assume all 512 MiB is available to the title.
+- Keep CPU simulation deterministic. Profile the main thread and worker threads before parallelizing economy, pathfinding, unit AI or rendering preparation.
+- Treat VMX128 as an optimization option only after a correct scalar implementation and measurable hot path exist.
+- Budget all allocations, not only textures: executable/runtime, CPU heaps, map data, unit state, pathfinding, audio, GPU resources, render targets, command buffers, stacks and fragmentation.
+- Use eDRAM for appropriate render/depth/MSAA targets according to the Xenos render path; do not treat it as general-purpose texture memory.
+- Keep the 720p internal render target as the baseline. Higher output modes may use console scaling; do not call that native 1080p rendering.
+- HD assets must be selected by per-resource comparison and profiled memory/streaming cost. Do not wholesale replace original game data with an unrelated edition's files.
+- Optimize actual Stronghold workloads: dense settlements, large armies, simultaneous combat, siege equipment, fire/smoke, map transitions, long simulation sessions and save/load.
+
+## Newly audited Library source archives (2026-12-04)
+
+The three visible Library archives were materialized read-only and their container SHA-256 values calculated. RAR directory metadata was parsed without extracting or modifying source files.
+
+| Archive | Bytes | SHA-256 | RAR file entries | Total uncompressed bytes |
+|---|---:|---|---:|---:|
+| `Stronghold 2001.rar` | 91,185,404 | `8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95` | 859 | 171,999,740 |
+| `Stronghold DE.rar` | 166,014,178 | `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3` | 794 | 223,897,650 |
+| `Stronghold HD.rar` | 102,000,652 | `0307d70549c3dd84aa90d0dc28cf0d7536d77daa69d65dda016b1313845aa54e` | 837 | 196,148,918 |
+
+These values identify the three Library container files in this audit; they are not yet a complete per-member CRC/SHA extraction audit. Archive CRC validation and extraction-to-staging remain separate tasks.
+
+### Archive comparison results
+
+- Original vs HD: 694 relative-path matches; 687 match both uncompressed size and RAR CRC; 7 same-path files differ; 165 original-only files; 143 HD-only files.
+- The seven changed same-path entries are `sh.tex`, `stronghold.cfg`, `Stronghold.exe`, `gfx/startup screen.tgx`, `gfx/edge_military_1280r.tgx`, `gm/interface_buttons.gm1` and `stronghold.mlb`.
+- The original `Stronghold.exe` is 2,352,416 bytes; the HD archive's `Stronghold.exe` is 2,787,616 bytes. Neither executable is an Xbox 360 binary. Do not substitute the HD PC executable into the native XEX. The original PC executable remains the primary behavioral/reference target until source-level semantics and binary provenance are established.
+- The original and HD archives share most common asset paths, but the HD archive also contains additional resolution-specific graphics. This is the strongest candidate set for controlled HD asset upgrades; every replacement still needs format, palette/alpha, dimensions, runtime memory and visual checks.
+- The DE archive has no relative-path overlap with either original or HD archive in this inventory. Its structure is a separate `Images/` and `Streaming Assets/` content layout. Treat it as a visual/reference source only after individual asset provenance, licensing and technical compatibility checks; it is not a drop-in Stronghold 2001 resource archive.
+
+### Source handling
+
+All three source archives remain unchanged in Library. Do not upload their proprietary payloads to the public GitHub repository. For production asset baking, use a private immutable source location with a manifest of per-file SHA-256 values and pinned source revision. Public CI should receive only non-proprietary fixtures or securely mounted private inputs, and must report unavailable private gates as SKIPPED/BLOCKED rather than PASS.
