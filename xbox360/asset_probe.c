@@ -1,8 +1,9 @@
 /*
  * Hash-locked original Stronghold text readers.
  *
- * sh.tex and stronghold.mlb are little-endian UTF-16LE containers. Parse
- * their bytes explicitly; Xenon is PowerPC big-endian. XSDK text draw accepts
+ * sh.tex and stronghold.mlb use little-endian record containers. sh.tex text
+ * may be native UTF-16LE or CP1251 widened into 16-bit words; parse bytes
+ * explicitly because Xenon is PowerPC big-endian. XSDK text draw accepts
  * UTF-8 and its bundled public-domain 10x20 font includes Cyrillic glyphs.
  */
 #include "asset_probe.h"
