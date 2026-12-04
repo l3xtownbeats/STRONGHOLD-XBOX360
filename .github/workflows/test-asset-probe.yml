@@ -16,7 +16,9 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             xbox360
-          sparse-checkout-cone-mode: true
+            tools/research/extract_gm_picture_layout.py
+            tools/tests/test_extract_gm_picture_layout.py
+          sparse-checkout-cone-mode: false
 
       - name: Compile strict native parser tests
         run: |
@@ -31,6 +33,9 @@ jobs:
             xbox360/tests/test_map_directory.c -o build/test_map_directory
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o build/test_map_tiles
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_registry.c xbox360/tests/test_gm1_registry.c \
+            -o build/test_gm1_registry
 
       - name: Run generated MLB and TEX fixtures
         working-directory: build/asset-probe-fixture
@@ -41,3 +46,12 @@ jobs:
 
       - name: Run serialized tile-grid fixtures
         run: ./build/test_map_tiles
+
+      - name: Run GM1 picture-registry fixtures
+        run: ./build/test_gm1_registry
+
+      - name: Run GM1 type-5 height-padding fixtures
+        run: ./build/test_gm1_decode
+
+      - name: Run executable GM registration-table scanner fixture
+        run: python3 tools/tests/test_extract_gm_picture_layout.py
