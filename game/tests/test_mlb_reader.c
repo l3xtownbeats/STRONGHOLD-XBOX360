@@ -92,9 +92,9 @@ static void test_declared_limit_is_enforced(void)
 
 
 /*
- * Synthetic boundary fixture matching the audited localized Stronghold HD MLB:
+ * Synthetic boundary fixture matching the latest audited localized Stronghold HD MLB:
  * 384 physical records, 209 populated Cyrillic records, 175 empty records,
- * 36,956 UTF-16 code units, and 16 preserved zero-padding bytes.
+ * 37,298 UTF-16 code units, and 16 preserved zero-padding bytes.
  *
  * This reproduces the real file's structural profile and byte length without
  * embedding proprietary game text or claiming byte-for-byte source validation.
@@ -106,10 +106,10 @@ static void test_hd_localized_runtime_shape(void)
         PHYSICAL_RECORDS = 384,
         POPULATED_RECORDS = 209,
         EMPTY_RECORDS = 175,
-        LONG_RECORDS = 172,
-        SHORT_TEXT_UNITS = 176,
-        LONG_TEXT_UNITS = 177,
-        TOTAL_TEXT_UNITS = 36956,
+        LONG_RECORDS = 161,
+        SHORT_TEXT_UNITS = 180,
+        LONG_TEXT_UNITS = 178,
+        TOTAL_TEXT_UNITS = 37298,
         HD_PADDING_BYTES = 16
     };
     uint8_t bytes[
@@ -152,7 +152,7 @@ static void test_hd_localized_runtime_shape(void)
     assert(empty == EMPTY_RECORDS);
     assert(text_units_total == TOTAL_TEXT_UNITS);
     assert(offset == sizeof(bytes) - HD_PADDING_BYTES);
-    assert(sizeof(bytes) == 80842u);
+    assert(sizeof(bytes) == 81526u);
 
     StrongholdMlbFile file = {0};
     assert(stronghold_mlb_open(bytes, sizeof(bytes), &file) == STRONGHOLD_MLB_OK);
