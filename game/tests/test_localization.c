@@ -113,6 +113,14 @@ static void test_lookup_and_audit(void)
         &localization, STRONGHOLD_TEX_MAIN_MENU, 0u, 1,
         utf8, sizeof(utf8), &selected_record));
     assert(strcmp(utf8, "Выход") == 0 && selected_record == 0u);
+
+    /* A bounded preview may end only after a complete UTF-8 code point. */
+    char short_preview[6] = {0};
+    assert(stronghold_localization_find_russian_tex_utf8(
+        &localization, STRONGHOLD_TEX_MAIN_MENU, 0u, 1,
+        short_preview, sizeof(short_preview), &selected_record));
+    assert(strcmp(short_preview, "Вы") == 0 && selected_record == 0u);
+
     assert(stronghold_localization_find_russian_tex_utf8(
         &localization, STRONGHOLD_TEX_MAIN_MENU, 0u, -1,
         utf8, sizeof(utf8), &selected_record));
