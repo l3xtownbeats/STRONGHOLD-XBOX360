@@ -37,3 +37,12 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - The host/gameplay loop still needs to connect category/template outputs to the original building catalogue and placement/economy transaction, and squad outputs to the original unit roster/path/order systems.
 - The host must apply the 1.3x camera multiplier from `camera_boost` and consume `zoom_axis_q1000` from the fine-zoom request.
 - No NAND, flash, XeKeys or firmware operations are performed.
+
+### K4 Xenos controller diagnostic integration
+
+- Integrated SDL3 pad sampling into the existing `xbox360/k4_frame.c`; it now reads face buttons, Back/Start/Guide, D-pad, stick clicks, LB/RB, both stick axes and LT/RT.
+- K4 samples are normalized into `StrongholdGamepadSample` and passed through the shared native C17 input state + context router. The overlay displays the current context, category, group, zoom preset, camera/focus coordinates and camera boost request.
+- K4 writes action/state records through XSDK logging and the existing Nt* file log. The diagnostic deliberately states that squad actions are input-only because no real RTS unit host is attached.
+- `StrongholdK4` now compiles `k4_frame.c`, `gamepad_state.c`, `pad_commands.c` and `camera.c`.
+- Added SDL3/XSDK test-only fake declarations and `tools/tests/test_k4_controller_syntax.sh`. Fast Track runs this strict C17 syntax check with `-Wall -Wextra -Werror` before the broader host suite.
+- Remote Fast Track run `47445429144` completed the **Fast regression checks** job step successfully after the K4 syntax check was added. The full host job was still in progress at journal update time; do not interpret the early syntax step as a full Gate-A or XEX2 pass.
