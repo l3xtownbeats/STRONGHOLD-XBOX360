@@ -87,6 +87,26 @@ bool stronghold_rts_world_from_focus(
     const StrongholdRtsInputState *state,
     StrongholdRtsWorldPoint *point);
 
+/* Convert an on-screen cursor position to the exact Stronghold MAP tile. */
+bool stronghold_rts_world_from_screen_for_map_size(
+    const StrongholdRtsInputState *state,
+    uint16_t map_size,
+    int32_t viewport_x, int32_t viewport_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t screen_x, int32_t screen_y,
+    uint16_t half_tile_width, uint16_t half_tile_height,
+    uint32_t zoom_q16,
+    StrongholdRtsWorldPoint *point);
+
+bool stronghold_rts_world_from_screen(
+    const StrongholdRtsInputState *state,
+    int32_t viewport_x, int32_t viewport_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t screen_x, int32_t screen_y,
+    uint16_t half_tile_width, uint16_t half_tile_height,
+    uint32_t zoom_q16,
+    StrongholdRtsWorldPoint *point);
+
 bool stronghold_rts_world_from_focus_for_map_size(
     const StrongholdRtsInputState *state,
     uint16_t map_size,
