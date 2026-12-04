@@ -30,6 +30,11 @@ jobs:
             Stronghold - MAP + GM1.part03.rar
             Stronghold - MAP + GM1.part04.rar
             Stronghold - MAP + GM1.part05.rar
+            tools/research/map_corpus_probe.c
+            xbox360/map_directory.c
+            xbox360/map_directory.h
+            xbox360/third_party/zlib_blast/blast.c
+            xbox360/third_party/zlib_blast/blast.h
           sparse-checkout-cone-mode: false
 
       - name: Install RAR verifier
@@ -82,6 +87,42 @@ jobs:
           7z t "Stronghold - MAP + GM1.part01.rar" | tee audit/7z-test.txt
           mkdir -p "$RUNNER_TEMP/stronghold-source"
           7z x "Stronghold - MAP + GM1.part01.rar" "-o$RUNNER_TEMP/stronghold-source" -y > audit/extract-log.txt
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            tools/research/map_corpus_probe.c xbox360/map_directory.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            -o "$RUNNER_TEMP/map-corpus-probe"
+          python3 - "$RUNNER_TEMP/stronghold-source" "$RUNNER_TEMP/map-corpus-probe" <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          root, probe = Path(sys.argv[1]), sys.argv[2]
+          maps = sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.lower() == ".map"),
+                        key=lambda p: p.as_posix().casefold())
+          rows = []
+          failures = []
+          for path in maps:
+              result = subprocess.run([probe, str(path)], capture_output=True, text=True, check=False)
+              if result.stdout.strip():
+                  try:
+                      row = json.loads(result.stdout)
+                  except json.JSONDecodeError as error:
+                      failures.append({"file": str(path), "error": f"invalid probe JSON: {error}"})
+                      continue
+                  rows.append(row)
+              if result.returncode != 0:
+                  failures.append({"file": str(path), "error": result.stderr.strip() or f"exit={result.returncode}"})
+          with open("audit/map-corpus.jsonl", "w", encoding="utf-8") as stream:
+              for row in rows:
+                  stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+          summary = {"maps_found": len(maps), "maps_parsed": len(rows),
+                     "probe_failures": len(failures), "failures": failures}
+          with open("audit/map-corpus-summary.json", "w", encoding="utf-8") as stream:
+              json.dump(summary, stream, indent=2, ensure_ascii=False)
+              stream.write("\\n")
+          print(json.dumps(summary, indent=2, ensure_ascii=False))
+          if failures or len(rows) != len(maps):
+              raise SystemExit("FAIL: one or more real MAP files failed the production C parser/section CRC probe")
+          print(f"MAP_CORPUS_PROBE_PASS maps={len(rows)}")
+          PY
           python3 - "$RUNNER_TEMP/stronghold-source" <<'PY'
           import collections, hashlib, json, os, sys
           from pathlib import Path
