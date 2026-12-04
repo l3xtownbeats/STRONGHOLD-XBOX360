@@ -338,16 +338,27 @@ jobs:
                   pass
           missing_from_logs = [int(value) for value in
                                re.findall(r"Missing volume : .*part(\d+)\.rar", logs)]
+          volume_match = re.search(r"^Volumes = (\d+)$", logs, re.M)
+          expected = int(volume_match.group(1)) if volume_match else None
           parts = report["parts"]
-          gaps = [value for value in range(1, max(parts) + 1) if value not in parts] if parts else []
+          gaps = ([value for value in range(1, expected + 1) if value not in parts]
+                  if expected is not None else
+                  [value for value in range(1, max(parts) + 1) if value not in parts] if parts else [])
+          report["expected_volume_count"] = expected
           report["missing_parts"] = sorted(set(gaps + missing_from_logs))
-          report["contiguous_from_1"] = bool(parts) and not report["missing_parts"] and parts == list(range(1, max(parts) + 1))
+          report["unexpected_parts"] = ([value for value in parts if value > expected]
+                                        if expected is not None else [])
+          report["contiguous_from_1"] = (
+              expected is not None and parts == list(range(1, expected + 1)) and
+              not report["missing_parts"] and not report["unexpected_parts"]
+          )
           report["container_test_pass"] = open("de-audit/status.txt", encoding="utf-8").read().strip() == "DE_CONTAINER_TEST_PASS"
           with open(path, "w", encoding="utf-8") as stream:
               json.dump(report, stream, indent=2)
               stream.write("\n")
           print(json.dumps({k: report[k] for k in
-                            ("volume_count", "parts", "missing_parts", "contiguous_from_1", "container_test_pass")}, indent=2))
+                            ("volume_count", "expected_volume_count", "parts", "missing_parts",
+                             "unexpected_parts", "contiguous_from_1", "container_test_pass")}, indent=2))
           PY
 
       - name: Upload DE candidate audit evidence
