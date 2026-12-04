@@ -31,14 +31,26 @@ void stronghold_pad_commands_update(
     if (commands == NULL || pad == NULL || sample == NULL)
         return;
 
+    const bool left_trigger_held =
+        (pad->held & STRONGHOLD_PAD_LT) != 0u || sample->left_trigger >= 30u;
     if ((pad->pressed & STRONGHOLD_PAD_A) != 0u) {
-        output->actions |= STRONGHOLD_ACTION_CONFIRM;
-        if (commands->a_seen &&
-            (uint32_t)(now_ms - commands->last_a_ms) <= DOUBLE_TAP_MS)
-            output->actions |= STRONGHOLD_ACTION_SELECT_TYPE;
-        commands->last_a_ms = now_ms;
-        commands->a_seen = true;
+        if (left_trigger_held) {
+            /* LT+A is a native RTS drag-selection gesture, not a confirm. */
+            output->actions |= STRONGHOLD_ACTION_RECT_SELECT;
+            commands->a_seen = false;
+        } else {
+            output->actions |= STRONGHOLD_ACTION_CONFIRM;
+            if (commands->a_seen &&
+                (uint32_t)(now_ms - commands->last_a_ms) <= DOUBLE_TAP_MS)
+                output->actions |= STRONGHOLD_ACTION_SELECT_TYPE;
+            commands->last_a_ms = now_ms;
+            commands->a_seen = true;
+        }
     }
+
+    /* RT advances the focused/selected unit command target on a rising edge. */
+    if ((pad->pressed & STRONGHOLD_PAD_RT) != 0u && selected_unit_count != 0u)
+        output->actions |= STRONGHOLD_ACTION_CYCLE_UNIT;
 
     if ((pad->pressed & STRONGHOLD_PAD_Y) != 0u) {
         commands->y_held = true;

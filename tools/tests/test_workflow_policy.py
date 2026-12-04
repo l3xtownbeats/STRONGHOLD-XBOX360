@@ -15,6 +15,11 @@ assert "cancel-in-progress: true" not in workflow, "new push must not cancel an 
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
+assert '"xbox360/pad_commands.c"' in workflow
+assert '"xbox360/pad_commands.h"' in workflow
+assert '"xbox360/tests/test_pad_commands.c"' in workflow
+assert "xbox360/tests/test_pad_commands.c -o build/test_pad_commands" in workflow
+assert "./build/test_pad_commands" in workflow
 assert "-fanalyzer -Ixbox360" in workflow
 assert "xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o" in workflow
 assert "map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o" in workflow
