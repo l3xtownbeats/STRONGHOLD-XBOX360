@@ -38,7 +38,8 @@ typedef enum {
     STRONGHOLD_RTS_SIM_GROUP_NOT_FOUND,
     STRONGHOLD_RTS_SIM_NO_LIVE_UNITS,
     STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL,
-    STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED
+    STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED,
+    STRONGHOLD_RTS_SIM_NO_ACTION
 } StrongholdRtsSimulationStatus;
 
 typedef struct {
@@ -98,6 +99,12 @@ bool stronghold_rts_simulation_select_blueprint(
 StrongholdRtsSimulationResult stronghold_rts_simulation_place_blueprint(
     StrongholdRtsSimulation *simulation,
     const StrongholdRtsInputState *input);
+
+/* Dispatches one tick's controller output; A wins over simultaneous X. */
+StrongholdRtsSimulationResult stronghold_rts_simulation_dispatch_input(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    const StrongholdRtsInputOutput *output);
 
 StrongholdRtsSimulationResult stronghold_rts_simulation_place_template(
     StrongholdRtsSimulation *simulation,
