@@ -236,7 +236,7 @@ static bool append_utf8(
         bytes[3] = (uint8_t)(0x80u | (codepoint & 0x3Fu));
         count = 4u;
     }
-    if (*used > capacity || count > capacity - *used - 1u)
+    if (*used >= capacity || count > capacity - *used - 1u)
         return false;
     memcpy(output + *used, bytes, count);
     *used += count;
