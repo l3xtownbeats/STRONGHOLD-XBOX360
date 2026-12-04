@@ -8,6 +8,9 @@ on:
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "docs/HD_SOURCE_ARCHIVE_CANDIDATE_2026-12-05.md"
+      - "tools/tests/test_map_corpus_structure.py"
+      - "tools/research/audit_map_corpus_structure.py"
       - "tools/research/tex_source_probe.c"
       - "tools/tests/test_workflow_policy.py"
       - "tools/tests/test_runtime_contract.py"
@@ -439,6 +442,7 @@ jobs:
             python3 tools/gm1-reference/test_tgx_differential.py
             python3 tools/tests/test_stream_reader_contract.py
             python3 tools/tests/test_runtime_contract.py
+            python3 tools/tests/test_map_corpus_structure.py
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py
