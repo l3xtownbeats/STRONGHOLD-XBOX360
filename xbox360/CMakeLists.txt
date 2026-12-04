@@ -39,6 +39,7 @@ set(STRONGHOLD_SOURCES
   rts_xam_adapter.c
   rts_world.c
   rts_simulation.c
+  rts_ui_hints.c
   pad_commands.c
   control_groups.c
   graph_pathfinder.c
