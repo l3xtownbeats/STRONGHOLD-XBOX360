@@ -13,6 +13,9 @@ on:
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
+      - "xbox360/CMakeLists.txt"
+      - "game/**"
+      - "paths.yaml"
   workflow_dispatch:
 
 permissions:
@@ -151,6 +154,7 @@ jobs:
             .github
             paths.yaml
             xbox360
+            game
             tools/tests
             tools/gm1-reference
             tools/bake
@@ -163,6 +167,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/tests/test_xenia_profile.py
+          gcc -std=c17 -Wall -Wextra -Werror -Igame \
+            game/mission_flow.c game/tests/test_mission_flow.c \
+            -o /tmp/test_mission_flow_fast
+          /tmp/test_mission_flow_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 -Igame game/construction_sim.c xbox360/economy_inventory.c xbox360/build_order_queue.c xbox360/map_tiles.c game/tests/test_construction_sim.c -o /tmp/test_construction_sim_fast
+          /tmp/test_construction_sim_fast
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
