@@ -35,6 +35,8 @@
 #include "localization_runtime.h"
 #include "platform_file.h"
 #include "resource_budget.h"
+#include "rts_input.h"
+#include "rts_xam_adapter.h"
 #include "shbe_decode.h"
 #include "xenos_draw.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
@@ -1680,6 +1682,16 @@ int main(void)
     xsdk_log_write("XAM_SYSTEM_UI_LISTENER_READY open=%u", (unsigned)system_ui_open);
     bool running = true;
     bool runtime_fault = false;
+
+    /*
+     * XAM shadow feed: captures the final RTS mapping without stealing any
+     * legacy diagnostic viewer buttons. Gameplay command dispatch is enabled
+     * only when map semantics, blueprint catalog and live unit roster are bound.
+     */
+    StrongholdRtsInputState rts_input_state;
+    stronghold_rts_input_init(
+        &rts_input_state, 0, 0, 200 * 32 * 65536, 200 * 32 * 65536);
+    uint64_t rts_last_input_us = runtime_time_us();
 #if defined(STRONGHOLD_XENIA_PROFILE)
     bool xenia_first_begin_logged = false;
     bool xenia_first_draw_logged = false;
@@ -1693,6 +1705,40 @@ int main(void)
         system_ui_open = xsdk_system_ui_open();
         if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             input_seen = true;
+
+            const uint64_t rts_now_us = runtime_time_us();
+            uint32_t rts_dt_ms = 16u;
+            if (rts_now_us >= rts_last_input_us) {
+                const uint64_t elapsed_ms =
+                    (rts_now_us - rts_last_input_us) / 1000u;
+                rts_dt_ms = elapsed_ms > 100u ? 100u : (uint32_t)elapsed_ms;
+            }
+            rts_last_input_us = rts_now_us;
+
+            StrongholdRtsPadSample rts_sample;
+            stronghold_rts_xam_sample_build(
+                &rts_sample,
+                input.gamepad.buttons,
+                input.gamepad.thumb_lx, input.gamepad.thumb_ly,
+                input.gamepad.thumb_rx, input.gamepad.thumb_ry,
+                input.gamepad.left_trigger, input.gamepad.right_trigger);
+            StrongholdRtsInputOutput rts_output;
+            stronghold_rts_input_update(
+                &rts_input_state, &rts_sample, rts_dt_ms,
+                640 * 65536, 512 * 65536, &rts_output);
+            if (rts_output.actions != 0u) {
+                xsdk_log_write(
+                    "RTS_XAM_SHADOW mode=%u category=%u group=%u actions=0x%08X "
+                    "focus_grid=%d,%d order=%u dt_ms=%u",
+                    (unsigned)rts_input_state.mode,
+                    (unsigned)rts_input_state.category,
+                    (unsigned)rts_input_state.selected_group + 1u,
+                    (unsigned)rts_output.actions,
+                    (int)rts_output.focus_grid_x,
+                    (int)rts_output.focus_grid_y,
+                    (unsigned)rts_output.confirm_order_mode,
+                    (unsigned)rts_dt_ms);
+            }
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
             const bool localization_y_down =
