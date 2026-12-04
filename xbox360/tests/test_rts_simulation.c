@@ -103,6 +103,15 @@ static void test_template_placement_reserves_stock(void)
         &inventory, 0u, &quantity, &reserved, &available, NULL));
     assert(quantity == 40u && reserved == 5u && available == 35u);
 
+    input.category = STRONGHOLD_RTS_DEFENCE;
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &input_output);
+    assert(result.status == STRONGHOLD_RTS_SIM_WRONG_CATEGORY);
+    assert(simulation.next_build_order_id == 101u);
+    assert(stronghold_inventory_get(
+        &inventory, 0u, &quantity, &reserved, &available, NULL));
+    assert(reserved == 5u);
+
     input.category = STRONGHOLD_RTS_FOOD;
     assert(stronghold_rts_simulation_select_blueprint(&simulation, 77u));
     input_output = (StrongholdRtsInputOutput){
