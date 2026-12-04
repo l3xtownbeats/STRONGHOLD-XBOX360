@@ -247,6 +247,7 @@ jobs:
             python3 tools/tests/test_asset_manifest.py
             python3 tools/tests/test_public_asset_exclusion.py
             python3 tools/tests/test_r101_safety.py
+            python3 tools/tests/test_xsdk_retail_patch.py
             python3 tools/tests/test_xenia_profile.py
             python3 tools/tests/test_manual_build_workflow.py
             python3 tools/tests/test_source_lock.py
@@ -323,12 +324,17 @@ jobs:
           git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
           test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
 
-      - name: Apply pinned XSDK retail-safe import patch
+      - name: Apply pinned XSDK NT-only file logger patch
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          ! grep -nF 'DbgPrint(' "$HOME/xsdk/src/log.c"
+          if grep -En '\\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\\(|dbgprint\\.txt|net_log\\.txt' "$HOME/xsdk/src/log.c"; then
+            echo "FAIL: POSIX, UDP or DbgPrint logger reference remains in XSDK runtime"
+            exit 1
+          fi
+          grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
 
       - name: Build C-only compiler on cache miss
         if: steps.xsdk-cache.outputs.cache-hit != 'true'
@@ -554,7 +560,10 @@ jobs:
         run: |
           set -euo pipefail
           XEX="$(cat build-xenia/xex-path.txt)"
-          LOG="$RUNNER_TEMP/xenia-stronghold.log"
+          XEX_DIR="$(dirname "$XEX")"
+          GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
+          HOST_LOG="$RUNNER_TEMP/xenia-host.log"
+          rm -f "$GUEST_LOG"
           ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD"
@@ -565,17 +574,24 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout --signal=INT --kill-after=10s 45s \
             emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
-            --log_file=stdout --log_level=3 "$XEX" > "$LOG" 2>&1
+            --log_file=stdout --log_level=3 "$XEX" > "$HOST_LOG" 2>&1
           STATUS=$?
           set -e
-          cp "$LOG" build-xenia/xenia-guest.log
+          cp "$HOST_LOG" build-xenia/xenia-host.log
           if [[ "$STATUS" -ne 0 && "$STATUS" -ne 124 ]]; then
             echo "XENIA_EXIT_FAIL: emulator returned $STATUS"
-            tail -n 120 "$LOG"
+            tail -n 120 "$HOST_LOG"
             exit "$STATUS"
           fi
+          if [[ ! -s "$GUEST_LOG" ]]; then
+            echo "XENIA_GUEST_LOG_MISSING: no XSDK StrongholdXbox360.log beside the XEX"
+            find "$XEX_DIR" -maxdepth 2 -type f -printf '%p %s bytes\\n' | sort
+            tail -n 120 "$HOST_LOG"
+            exit 1
+          fi
+          cp "$GUEST_LOG" build-xenia/xenia-guest.log
           python3 tools/release/verify_xenia_profile.py \
-            --log "$LOG" --xex "$XEX" --xenia-revision "$XENIA_REV" \
+            --log "$GUEST_LOG" --xex "$XEX" --xenia-revision "$XENIA_REV" \
             --min-windows 3 --min-fps-milli 30000 --max-freezes 0 \
             --output build-xenia/xenia-profile.json
       - name: Upload Xenia logs and performance report
@@ -585,7 +601,7 @@ jobs:
           name: Stronghold360-Xenia-profile-${{ github.sha }}
           path: |
             build-xenia/
-            ${{ runner.temp }}/xenia-stronghold.log
+            ${{ runner.temp }}/xenia-host.log
           if-no-files-found: warn
           retention-days: 30
 
