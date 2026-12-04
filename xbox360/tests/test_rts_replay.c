@@ -52,7 +52,7 @@ static uint64_t run_fixed_seed_replay(void)
         };
         StrongholdRtsInputOutput output;
         stronghold_rts_input_update(
-            &state, &sample, 16u, 640 * 65536, 512 * 65536, &output);
+            &state, &sample, 16667u, 640 * 65536, 512 * 65536, &output);
 
         hash_u32(&hash, output.actions);
         hash_u32(&hash, output.pressed);
