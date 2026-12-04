@@ -56,14 +56,14 @@ void stronghold_rts_input_init(StrongholdRtsInputState *s,
 
 void stronghold_rts_input_update(StrongholdRtsInputState *s,
                                  const StrongholdRtsPadSample *p,
-                                 uint32_t dt_ms, int32_t camera_speed,
+                                 uint32_t dt_us, int32_t camera_speed,
                                  int32_t focus_speed,
                                  StrongholdRtsInputOutput *o)
 {
     if (!o) return;
     *o = (StrongholdRtsInputOutput){0};
     if (!s || !p) return;
-    if (dt_ms > 100u) dt_ms = 100u; /* deterministic hitch clamp */
+    if (dt_us > 100000u) dt_us = 100000u; /* deterministic hitch clamp */
     const uint32_t held = p->buttons |
         (p->left_trigger >= 30u ? (1u << 15) : 0u) |
         (p->right_trigger >= 30u ? (1u << 16) : 0u);
@@ -137,8 +137,8 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
     const int32_t ry = axis_shape(p->right_y, 2621, false);
     const int32_t boost = (held & (STRONGHOLD_RTS_BUTTON_LB |
                                    STRONGHOLD_RTS_BUTTON_RB)) ? 1300 : 1000;
-    const int64_t camera_scale = (int64_t)camera_speed * dt_ms * boost / 1000000000;
-    const int64_t focus_scale = (int64_t)focus_speed * dt_ms / 1000000;
+    const int64_t camera_scale = (int64_t)camera_speed * dt_us * boost / 1000000000000;
+    const int64_t focus_scale = (int64_t)focus_speed * dt_us / 1000000000;
     o->camera_dx_fp = clamp_i64((int64_t)lx * camera_scale);
     o->camera_dy_fp = clamp_i64((int64_t)ly * camera_scale);
     s->camera_x_fp = clamp_i64((int64_t)s->camera_x_fp + o->camera_dx_fp);
