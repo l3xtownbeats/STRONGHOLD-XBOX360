@@ -36,5 +36,8 @@ assert "stronghold_ui_text_get" in main_source, "runtime must use the semantic U
 cmake_source = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "../game/ui_text.c" in cmake_source, "semantic UI text registry must be linked into the native XEX"
 assert "game/tests/test_ui_text.c" in workflow, "semantic UI text key registry requires a CI host test"
+assert "game/tests/test_mlb_reader.c" in workflow, "HD MLB reader requires a CI host test"
+assert "../game/mlb_reader.c" in cmake_source, "HD MLB reader must be linked into native XEX"
+
 
 print("PASS: Fast Track preserves active runs and verifies native SHLC lookup plus semantic UI text integration")
