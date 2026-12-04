@@ -50,7 +50,8 @@
     {
       "index": 5,
       "paths": [
-        "tools/release/verify_xenia_profile.py"
+        "tools/release/verify_xenia_profile.py",
+        "tools/tests/make_shlc_runtime_fixture.py"
       ]
     },
     {
