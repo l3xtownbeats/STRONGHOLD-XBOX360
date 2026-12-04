@@ -174,10 +174,10 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
-          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \\
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
             game/mlb_reader.c game/tests/test_mlb_reader.c -o /tmp/test_mlb_reader_fast
           /tmp/test_mlb_reader_fast
-          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \\
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
             game/tex_reader.c game/tests/test_tex_reader.c -o /tmp/test_tex_reader_fast
           /tmp/test_tex_reader_fast
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
