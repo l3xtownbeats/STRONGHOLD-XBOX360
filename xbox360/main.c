@@ -135,10 +135,11 @@ static void build_overlay(
         "STRONGHOLD / XBOX 360\n"
         "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
         "DATA: %s  FOLDERS: %u/6\n"
-        "MLB: %s (%u entries)\n"
-        "TEX: %s (%u strings)\n"
+        "RU UI: %s (%u strings)  RU MISSION: %s (%u strings)\n"
+        "MENU: %s\n"
+        "MISSION: %s\n"
+        "MLB: %s (%u entries)  TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -153,6 +154,12 @@ static void build_overlay(
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
+        assets->russian_ui_text_found ? "YES" : "NO",
+        (unsigned)assets->tex_cyrillic_strings,
+        assets->russian_mission_text_found ? "YES" : "NO",
+        (unsigned)assets->mlb_cyrillic_strings,
+        assets->tex_preview[0] != '\0' ? assets->tex_preview : "(none)",
+        assets->mlb_preview[0] != '\0' ? assets->mlb_preview : "(none)",
         asset_status(assets->mlb_found, assets->mlb_valid),
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
