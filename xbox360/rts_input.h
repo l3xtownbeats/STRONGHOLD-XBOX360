@@ -34,6 +34,7 @@ typedef enum {
 
 typedef enum {
     STRONGHOLD_RTS_ORDER_NONE = 0,
+    STRONGHOLD_RTS_ORDER_MOVE,
     STRONGHOLD_RTS_ORDER_PATROL_HOLD,
     STRONGHOLD_RTS_ORDER_ATTACK_CHASE
 } StrongholdRtsOrderMode;
@@ -81,6 +82,7 @@ typedef struct {
     int32_t focus_grid_x, focus_grid_y;
     bool focus_active;
     StrongholdRtsAutoTemplate auto_template;
+    StrongholdRtsOrderMode confirm_order_mode;
 } StrongholdRtsInputOutput;
 
 void stronghold_rts_input_init(StrongholdRtsInputState *state,
