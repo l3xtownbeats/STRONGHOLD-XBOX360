@@ -78,25 +78,33 @@ static void test_double_buffering_reuses_only_completed_gpu_buffers(void)
     assert(allocations == 2u && present.open);
 
     uint32_t address = 0u;
-    assert(stronghold_xenia_present_begin(&present, &address, 100u));
+    uint32_t failure_status = 0u;
+    assert(stronghold_xenia_present_begin(&present, &address, 100u, &failure_status));
+    assert(failure_status == (uint32_t)STATUS_SUCCESS);
     assert(address == 0x10000u);
     assert(stronghold_xenia_present_end(&present));
 
     /* The second buffer permits one frame in flight without forcing a CPU stall. */
-    assert(stronghold_xenia_present_begin(&present, &address, 100u));
+    assert(stronghold_xenia_present_begin(&present, &address, 100u, &failure_status));
+    assert(failure_status == (uint32_t)STATUS_SUCCESS);
     assert(address == 0x11000u && waits == 0u);
     assert(stronghold_xenia_present_end(&present));
 
-    /* Reuse of buffer zero is fenced; timeout is propagated without advancing state. */
+    /* A fence timeout is propagated without advancing or opening the frame. */
     wait_status = STATUS_IO_TIMEOUT;
-    assert(!stronghold_xenia_present_begin(&present, &address, 100u));
+    assert(!stronghold_xenia_present_begin(&present, &address, 100u, &failure_status));
+    assert(failure_status == (uint32_t)STATUS_IO_TIMEOUT);
     assert(waits == 1u && last_wait_fence == 1u);
+    assert(!present.frame_open && present.next_frame == 2u);
     wait_status = STATUS_SUCCESS;
-    assert(stronghold_xenia_present_begin(&present, &address, 100u));
+
+    assert(stronghold_xenia_present_begin(&present, &address, 100u, &failure_status));
+    assert(failure_status == (uint32_t)STATUS_SUCCESS);
     assert(address == 0x10000u && waits == 2u);
     assert(stronghold_xenia_present_end(&present));
 
-    assert(stronghold_xenia_present_begin(&present, &address, 100u));
+    assert(stronghold_xenia_present_begin(&present, &address, 100u, &failure_status));
+    assert(failure_status == (uint32_t)STATUS_SUCCESS);
     assert(address == 0x11000u && waits == 3u && last_wait_fence == 2u);
     assert(stronghold_xenia_present_end(&present));
 
@@ -117,10 +125,20 @@ static void test_rejects_invalid_shape_and_failed_allocation(void)
     assert(allocations == 1u && frees == 1u && !present.open);
 }
 
+static void test_failure_status_is_initialized_for_invalid_state(void)
+{
+    reset_mocks();
+    uint32_t address = 0u;
+    uint32_t failure_status = (uint32_t)STATUS_SUCCESS;
+    assert(!stronghold_xenia_present_begin(NULL, &address, 100u, &failure_status));
+    assert(failure_status == (uint32_t)STATUS_UNSUCCESSFUL);
+}
+
 int main(void)
 {
     test_double_buffering_reuses_only_completed_gpu_buffers();
     test_rejects_invalid_shape_and_failed_allocation();
-    puts("PASS: Xenia offscreen presenter uses two GPU buffers and fences before reuse");
+    test_failure_status_is_initialized_for_invalid_state();
+    puts("PASS: Xenia offscreen presenter propagates fence status and fences before buffer reuse");
     return 0;
 }
