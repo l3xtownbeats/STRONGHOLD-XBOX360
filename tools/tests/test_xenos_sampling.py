@@ -6,12 +6,12 @@ start = source.index("const XsdkSampler sampler = {")
 end = source.index("};", start)
 sampler = source[start:end]
 
-assert '.mag_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT' in sampler
-assert '.min_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT' in sampler
+assert '.mag_filter = XSDK_FILTER_POINT' in sampler
+assert '.min_filter = XSDK_FILTER_POINT' in sampler
 assert '.mip_filter = XSDK_FILTER_POINT' in sampler
-assert 'strstr(path, "frontend-background-720p.shbe")' in source
-assert 'strstr(path, "sh1-background-720p.shbe")' in source
-assert 'strstr(path, "startup-screen-hd.shbe")' in source
-assert "Nearest-neighbour sampling" in source
+assert "smooth_background" not in sampler
+assert "XSDK_FILTER_LINEAR" not in sampler
+assert '"game:/data/bake/sh1-background-720p.shbe"' in source
+assert '"game:/data/bake/startup-screen-hd.shbe"' in source
 
-print("XENOS_SAMPLING_POLICY_PASS HD_background=BILINEAR pixel_art_and_atlas=POINT")
+print("XENOS_SAMPLING_POLICY_PASS all_runtime_textures=POINT")

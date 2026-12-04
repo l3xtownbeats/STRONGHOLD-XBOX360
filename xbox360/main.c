@@ -196,16 +196,11 @@ static bool upload_rgba_image(
     xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
     xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
 
-    // Use bilinear filtering only for the 720p photographic/video-derived
-    // front-end background. Keep pixel art, glyphs, icons and terrain atlases
-    // on nearest-neighbour sampling to avoid blur.
-    const bool smooth_background =
-        strstr(path, "sh1-background-720p.shbe") != NULL ||
-        strstr(path, "frontend-background-720p.shbe") != NULL ||
-        strstr(path, "startup-screen-hd.shbe") != NULL;
+    // SSOT: every runtime texture uses point sampling, including the
+    // original SH1_Back background; all image resampling happens offline.
     const XsdkSampler sampler = {
-        .mag_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT,
-        .min_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT,
+        .mag_filter = XSDK_FILTER_POINT,
+        .min_filter = XSDK_FILTER_POINT,
         .mip_filter = XSDK_FILTER_POINT,
         .address_u = XSDK_ADDRESS_CLAMP,
         .address_v = XSDK_ADDRESS_CLAMP
