@@ -199,3 +199,12 @@ This section supersedes the older pending/in-progress run references and the pre
 - `xbox360/main.c` still describes itself as an asset probe and first SHBE/MAP renderer; it does not include/call `stronghold_mission_flow`. `game/mission_flow.c` remains a standalone lifecycle primitive, not a mission system.
 - Economy inventory, build queue, pathfinding, unit movement and selection modules are compiled in the title source list but are not wired together into a deterministic simulation loop. No real construction, worker assignment, unit AI, combat, scripted waves, objective evaluator or completed mission loop is evidenced.
 - `default.xex` remains a byte-identical build alias. GOD packaging, controller-driven mission acceptance, Russian UI localization and physical Freeboot testing remain open.
+
+
+## Owner reaffirmation — full native-port scope (2026-12-05)
+
+The owner has explicitly reaffirmed that the project is a **native PC-to-Xbox 360 port of the complete Stronghold (2001)**. The mandatory final acceptance remains: a project-owned native PowerPC/Xenon `default.xex`; the complete original game; all campaigns, missions and modes; complete Russian localization; full Xbox 360 controller support; save/load; stable physical Freeboot/RGH/JTAG operation; a verified GOD package; a separate JTAG/RGH XEX package; SHA-256 hashes and technical documentation. HD-or-better asset improvements are part of the quality goal when individual assets pass provenance, format, compatibility, memory and performance checks.
+
+The one-mission economy/build/combat/waves/victory slice is **only an intermediate engineering milestone**. It must not replace the complete final scope, and features temporarily deferred until that gate passes remain mandatory where specified above. The README and `docs/V1_PLAYABLE_SCOPE.md` on the integration branch were updated to remove wording that could be read as reducing the final deliverable to one mission.
+
+The acceptance rule remains physical: compile/CI, host tests, parser results, Xenia runs, renderer previews and package creation are diagnostic evidence only. No complete-game, physical-console, full-Russian, GOD or final-release PASS is claimed at this point.
