@@ -23,12 +23,18 @@ The full lookup order is:
 4. `frontend-main.shbe`
 5. `frontend-loading-hd.shbe`
 6. `frontend-main-alt-hd.shbe`
-7. `victory-military-small-hd.shbe`
 7. `interface-buttons-extra-atlas.shbe` (preview-only GM1 entries 88/89)
 8. `victory-military-small-hd.shbe`
 9. `victory-banquet-hd.shbe`
-10. `startup-screen.shbe` (base fallback)
-11. `logo1.shbe` (base fallback)
+10. `de-campaign-map-1080p.shbe`
+11. `de-siege-trail-map-1080p.shbe`
+12. `de-siege-trail-map2-1080p.shbe`
+13. `de-victory-military-small-1080p.shbe`
+14. `de-victory-banquet-1080p.shbe`
+15. `de-firefly-logo-1080p.shbe`
+16. `de-stronghold-sh-logo-720p.shbe` (classic Stronghold logo, source-native 1280×404)
+17. `startup-screen.shbe` (base fallback)
+18. `logo1.shbe` (base fallback)
 
 Existing **X** (MAP preview), **Y** (GM1 atlas), camera controls and no-HD fallback remain unchanged.
 
@@ -52,6 +58,25 @@ All outputs are SHBE v1 RGBA8 at 1280×720 (3,686,424 bytes each). Resizing is L
 ### Terrain tile status
 
 The selected `gm/tile_land8.gm1` from this HD archive has SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`, matching the project's existing G3-locked terrain atlas input. It is therefore not a new HD terrain replacement. This add-on deliberately does not claim higher-resolution terrain tiles or change the established terrain atlas.
+
+### High-resolution Stronghold DE source images
+
+The DE archive contains six full-screen static images at **3840×2160**. These are the preferred high-quality sources for optional splash/visual previews; older 1280×720 derivatives of the same DE images were dropped from the updated add-on. Each 4K PNG is downscaled exactly 2:1 with Lanczos to **1920×1080** (no upscaling, no aspect-ratio change). Embedded ICC profiles are converted to sRGB; sources without an embedded profile are treated as sRGB. Source alpha, where present, is composited onto the renderer's existing `#101820` clear colour.
+
+Every 1080p SHBE is **8,294,424 bytes**, below the current XEX whole-file limit of 8 MiB (`8,388,608` bytes). The 4K originals are never modified or copied over game files.
+
+| Stronghold DE source PNG | Source SHA-256 | Runtime SHBE | SHBE SHA-256 | CRC32 |
+|---|---|---|---|---|
+| `CampaignMap.png` | `f745e65aa3b323b8339d9902efb5523c748c7bb94b68c5f64bcf72878f7358c5` | `de-campaign-map-1080p.shbe` | `5ef92d32288b7c4344dcfc4a48a2700739f29f74771bbee3923452cf0019d14e` | `5203b8fb` |
+| `SiegeTrailMap.png` | `132db1140f38ce9492aaaec4f0923d50d57e7662960bc98d2daadb40442248bc` | `de-siege-trail-map-1080p.shbe` | `25cdca26f808705aa2af8844ef998987ef37944f50c460038b86848d54a02a83` | `e7114380` |
+| `SiegeTrailMap2.png` | `c72f0388820a456182b5628aded2953638261aca500edb91e6477f85cd0daa18` | `de-siege-trail-map2-1080p.shbe` | `1b521a6881d4ca3586b1fb8c6b92d401f3f87ef19bc6fe0daa72768b00093398` | `0aba0925` |
+| `victory_military_small.png` | `08d9c1d595074ecd6ad89892908fea5027e90facd682c49216002686e3089ad5` | `de-victory-military-small-1080p.shbe` | `f2d3d05772957391741ba0a0b9f332339d3521eb409432255e78911e22172b14` | `7446707e` |
+| `victory_banquet.png` | `aba45af21d3b610b65f47295223e2e5bb3feb8eb5c3517a876bd8a79499fbff8` | `de-victory-banquet-1080p.shbe` | `551872689fb9629100832b1841a16eebce8ffbbc3118333442023e2295b6878f` | `f5bee4f6` |
+| `logo1.png` (Firefly splash) | `258b4a4e01b2d9a7a385ccf995636e906d0953c9273f52ca4c385dd7489b16e4` | `de-firefly-logo-1080p.shbe` | `745a69821ec32a9c803640b6ece09f8b84c29bd66f225dbcd3eb715a318ffba7` | `84dd159e` |
+
+The matching Stronghold 2001 wordmark is available as `StrongholdSH_Logo.png` (1280×404 RGBA). Its preview is kept at source-native resolution inside a 1280×720 canvas as `de-stronghold-sh-logo-720p.shbe`; it is not upscaled. The DE-specific logo containing the “Definitive Edition” branding is intentionally excluded from the classic Stronghold runtime cycle.
+
+The images are **static visual previews**, not decoded game video, interactive campaign-map layers, or exact substitutions for the legacy 2001 backgrounds. The DE archive contains no BIK/MP4/AVI/WMV/MOV video files, GM1, TGX, MLB, EXE or XEX. Its 405 HTML pages and 212 PNG files are separate reference material; no sprite-sheet PNG is injected into the runtime as an atlas without its frame/UV metadata.
 
 ### Additional GM1 interface entries
 
