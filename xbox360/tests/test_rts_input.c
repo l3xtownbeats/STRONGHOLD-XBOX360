@@ -1,6 +1,7 @@
 #include "rts_input.h"
 
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
 
 static StrongholdRtsInputOutput tick(StrongholdRtsInputState *s,
@@ -48,6 +49,13 @@ int main(void)
     o = tick(&s, p);
     assert(o.auto_template == STRONGHOLD_RTS_TEMPLATE_FARM);
     assert((o.actions & STRONGHOLD_RTS_ACT_AUTO_TEMPLATE) != 0u);
+
+    p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_Y };
+    o = tick(&s, p);
+    assert(s.mode == STRONGHOLD_RTS_COMMAND);
+    p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_X };
+    o = tick(&s, p);
+    assert((o.actions & STRONGHOLD_RTS_ACT_AUTO_TEMPLATE) == 0u);
 
     p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_LB };
     o = tick(&s, p);
@@ -99,6 +107,12 @@ int main(void)
     p = (StrongholdRtsPadSample){ .buttons = STRONGHOLD_RTS_BUTTON_START };
     o = tick(&s, p);
     assert((o.actions & STRONGHOLD_RTS_ACT_QUICK_SETTINGS) != 0u);
+
+    stronghold_rts_input_init(&s, 0, 0, INT32_MAX, INT32_MIN);
+    assert(s.focus_x_fp == 1023 * 32 * 65536);
+    assert(s.focus_y_fp == -1024 * 32 * 65536);
+    assert((s.focus_x_fp % (32 * 65536)) == 0);
+    assert((s.focus_y_fp % (32 * 65536)) == 0);
 
     puts("RTS controller mapping tests: PASS");
     return 0;
