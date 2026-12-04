@@ -56,3 +56,19 @@ This reader currently validates and exposes the catalog API; complete in-game me
 8. Physical console test: 1080p progressive output mode, average/max frame times, 60 FPS target, memory/eDRAM high-water marks, controller operation and an 8-hour soak.
 
 Archive protection and public-history cleanup remain deferred until release preparation, as agreed. No source archive was changed by this work.
+## 2026-12-05 — Winter Mod v1.1 source discovery
+
+Located the full author-published source repository `RazanCo/StrongholdHD-WinterMod`, pinned at `09c47a4a674b3d82d681e521fe81f3b9cc9d20ee`. Its LICENSE is MIT (Copyright 2025 RazanCo); the README credits the author for hand-made in-game textures using Krita. The upstream source has a backup tree and a Winter v1.1 tree.
+
+Exact same-path Git blob comparison against the author's backup tree:
+- GM1: 180 backup / 180 winter; 125 unchanged, 55 changed.
+- TGX: 511 backup / 11 winter; 9 changed same-path and 2 additional winter TGX.
+- Winter source payload: 67,116,279 bytes GM1 and 11,467,392 bytes TGX.
+
+Changed GM1 names include `tile_buildings1/2`, castle, churches, cliffs, farmland, flat tiles, goods, land, rocks, sea, walls, workshops, trees/shrubs, body sprites for workers/animals/siege/combat units, and animation groups. This is a real gameplay-world winter art source, not just the previous preview-only GM1 catalog ZIP. It is a themed winter retexture, not proof of higher pixel resolution for every asset.
+
+Added `tools/research/wintermod_gm1_probe.c` and `tools/research/wintermod_corpus_audit.py`, plus the `wintermod-hd-audit` Fast Track job. CI checks the upstream commit, MIT license/attribution, author backup deltas, GM1 structure and source SHA-256s, then runs the project's C GM1/TGX decoder over all 180 GM1 and 11 TGX files. It uploads only a metadata JSON report, never the proprietary/raw image payloads.
+
+At journal time the audit workflow is queued/being re-triggered after correcting the source-root path and native tile-record counters; actual decode counts are not yet claimed. TYPE_MISC1 and any unsupported collection/TGX decode cases must remain explicitly listed as unresolved. No candidate asset is installed into the live game runtime by this audit.
+
+Next: inspect the report per GM1 type and compare winter/base collection counts, parts, offsets, dimensions, RLE status and frame semantics. Only then select terrain/building/tree/unit resources for SHBE baking and full-scene renderer integration.
