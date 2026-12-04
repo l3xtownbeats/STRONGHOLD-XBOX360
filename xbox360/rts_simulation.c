@@ -133,7 +133,9 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_update_build_preview(
 {
     StrongholdRtsSimulationResult result = result_init();
     if (simulation == NULL || input == NULL ||
-        simulation->map_size == 0u || simulation->cell_query == NULL) {
+        simulation->map_size == 0u ||
+        simulation->build_queue == NULL || simulation->inventory == NULL ||
+        simulation->cell_query == NULL) {
         reset_build_preview(simulation);
         return result;
     }
@@ -158,6 +160,12 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_update_build_preview(
     if (blueprint->category != input->category) {
         reset_build_preview(simulation);
         result.status = STRONGHOLD_RTS_SIM_WRONG_CATEGORY;
+        return result;
+    }
+    if (simulation->next_build_order_id == 0u ||
+        simulation->next_build_order_id == UINT32_MAX) {
+        reset_build_preview(simulation);
+        result.status = STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED;
         return result;
     }
 
@@ -193,16 +201,24 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_update_build_preview(
         simulation->build_preview_stable_us = 0u;
         simulation->build_confirm_armed = false;
     } else if (!simulation->build_confirm_armed) {
-        const uint32_t tick_us = dt_us > STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US
-            ? STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US : dt_us;
-        const uint32_t remaining =
-            STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US -
-            simulation->build_preview_stable_us;
-        simulation->build_preview_stable_us +=
-            tick_us > remaining ? remaining : tick_us;
         if (simulation->build_preview_stable_us >=
-            STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US)
+            STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US) {
+            simulation->build_preview_stable_us =
+                STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US;
             simulation->build_confirm_armed = true;
+        } else {
+            const uint32_t tick_us =
+                dt_us > STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US
+                    ? STRONGHOLD_RTS_BUILD_CONFIRM_MAX_TICK_US : dt_us;
+            const uint32_t remaining =
+                STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US -
+                simulation->build_preview_stable_us;
+            simulation->build_preview_stable_us +=
+                tick_us > remaining ? remaining : tick_us;
+            if (simulation->build_preview_stable_us >=
+                STRONGHOLD_RTS_BUILD_CONFIRM_REQUIRED_US)
+                simulation->build_confirm_armed = true;
+        }
     }
 
     result.status = simulation->build_confirm_armed
