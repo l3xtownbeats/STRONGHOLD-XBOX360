@@ -4,7 +4,9 @@ import json, subprocess, sys, tempfile
 from pathlib import Path
 validator = Path("tools/release/verify_source_lock.py")
 lock_path = Path("SOURCE_LOCK.json")
-subprocess.run([sys.executable, str(validator), str(lock_path), "--check-private-state"], check=True)
+verified = subprocess.run([sys.executable, str(validator), str(lock_path), "--check-private-state"], capture_output=True, text=True, check=True)
+assert "USER_LIBRARY_SNAPSHOT_VALID assets=837" in verified.stdout
+assert "PRIVATE_SOURCE_PENDING required_files=2" in verified.stdout
 lock = json.loads(lock_path.read_text(encoding="utf-8"))
 lock["private_asset_source"]["repository"] = "public/repo"
 with tempfile.TemporaryDirectory() as directory:

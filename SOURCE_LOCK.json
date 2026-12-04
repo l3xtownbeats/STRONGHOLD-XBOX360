@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "l3xtownbeats/STRONGHOLD-XBOX360",
-  "notes": "Public repository contains only source code, decoders, format documentation, deterministic host fixtures and build tooling. Original Stronghold assets are held in a private, commit-pinned bake source and are never checked into this repository or releases.",
+  "notes": "Public repository contains only source code, decoders, format documentation, deterministic host fixtures and build tooling. Private user-provided asset bundles are verified by SHA-256 but are not checked into this repository or CI; R93 remains open until the private source is immutably mounted for real-asset CI.",
   "private_asset_source": {
     "status": "awaiting_private_source",
     "repository": null,
@@ -10,9 +10,9 @@
     "manifest_sha256": null,
     "required_files": [
       "data/gm/tile_land8.gm1",
-      "data/maps/spot-check.map"
+      "data/maps/mission0.map"
     ],
-    "note": "R93 remains pending. Real-asset G3 and GATE-B jobs are skipped until private repository, immutable commit and SHA-256 manifest are verified."
+    "note": "A user-provided private Library snapshot is now verified: the HD MAP+GM1 archive, extracted 837-file ZIP and SHA256SUMS.txt match exactly. R93 is still pending because this source is not pinned in a private Git repository/commit and is not mounted into GitHub Actions. Original audio/video/executable payloads and per-map campaign provenance remain open."
   },
   "external_references": [
     {
@@ -42,7 +42,7 @@
       "repository": "sourcehold/OpenSHC",
       "commit": "40cbb1cb78a5d1631d2d971ae26f32fe813688e8",
       "path": "/",
-      "purpose": "Comparative research reference only; not Stronghold 1 semantic proof."
+      "purpose": "GPL-3.0 Crusader fallback for unit terrain movement rules, adapted in xbox360/unit_movement.c; not Stronghold 1 semantic proof. The source path and local changes are recorded in THIRD_PARTY_NOTICES.md."
     },
     {
       "id": "xsdk",
@@ -79,7 +79,7 @@
       "installshield_inventory": 15700180135
     },
     "original_gm1": {
-      "path": "format-inputs/tile_land8.gm1",
+      "path": "stronghold_private_asset_source/data/gm/tile_land8.gm1",
       "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
       "bytes": 366384,
       "records": 512
@@ -99,12 +99,12 @@
       "dimensions": "512x576 RGBA8"
     },
     "limitations": [
-      "Original tile_land8.gm1 binary is not present in the recovered artifacts.",
       "Original MAP binary is not present; only audit metadata is recovered.",
       "No full original installation tree, BINK, audio or executable recovered.",
-      "Derived proprietary imagery is private and is not committed to this public repository."
+      "Derived proprietary imagery is private and is not committed to this public repository.",
+      "The original tile_land8.gm1 binary is now present in the verified private user-library bundle (SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7); it remains absent from the public repository and GitHub Actions mount."
     ],
-    "note": "This recovery improves local GM1 atlas work but does not satisfy R93 private source lock; original binaries and SHA256SUMS.txt are still required for real-asset CI."
+    "note": "The recovered GM1 binary is now available in the private user-library snapshot and matches the historical InstallShield extraction. This does not satisfy the private Git commit/CI mount requirement; MAP provenance is mixed, and no full original installation, BINK, audio or executable has been recovered."
   },
   "historical_asset_audit": {
     "status": "metadata_and_decoded_pixel_evidence_recovered_not_original_payload",
@@ -321,5 +321,68 @@
       "MAP provenance is mixed; mission and user-created maps must be classified individually before campaign use.",
       "No extracted game assets are committed to the source repository or CI artifacts."
     ]
+  },
+  "user_library_snapshot": {
+    "status": "verified_user_library_snapshot_not_ci_mounted",
+    "source_archive": {
+      "name": "Stronghold - MAP + GM1 HD.rar",
+      "bytes": 116917734,
+      "sha256": "c9841a39bbaf3f214d8a0cb1aa157b9a6f48247c29b3d47a6904c2e869d9a047",
+      "extracted_files": 837,
+      "extracted_bytes": 213385784,
+      "rar_crc_errors": 0
+    },
+    "private_package_zip": {
+      "name": "stronghold_REV76_private_asset_source.zip",
+      "bytes": 147060725,
+      "sha256": "06caab59997e5a06a8ca05428a2377413908b307bbc4beb1d906ce38b7a015b7",
+      "manifest_path": "stronghold_private_asset_source/SHA256SUMS.txt",
+      "manifest_entries": 837,
+      "manifest_sha256": "a24db92eb0057e0a544305c484087b3ff07c68022c6da40f0a2754bd0f1bcb80",
+      "manifest_check": "837/837 PASS",
+      "source_archive_to_zip_content_match": "837/837 PASS"
+    },
+    "inventory": {
+      "map_files": 115,
+      "gm1_files": 180,
+      "gm1_entries": 53986,
+      "tgx_files": 532,
+      "act_files": 7,
+      "bmp_files": 1,
+      "manual_pdfs": 2
+    },
+    "confirmed_original_asset": {
+      "path": "data/gm/tile_land8.gm1",
+      "bytes": 366384,
+      "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "matches_historical_installshield_extraction": true
+    },
+    "tgx_decoder_host_audit": {
+      "files": 532,
+      "passed": 532,
+      "failed": 0,
+      "tokens": 4730794,
+      "legacy_or_unknown_token_occurrences": 8778,
+      "note": "Local host audit of the zero-offset C decoder core against the private TGX corpus; not a GitHub Actions or Xenia acceptance result."
+    },
+    "map_provenance": {
+      "classification": "mixed_and_unresolved",
+      "campaign_use": "blocked_until_per_map_provenance",
+      "note": "The archive includes custom Stronghold Crusader HD maps; do not treat all 115 MAP files as official Stronghold 2001 campaign data."
+    },
+    "separate_streaming_assets": {
+      "name": "Streaming Assets.rar",
+      "bytes": 8254261,
+      "sha256": "35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4",
+      "contents": {
+        "html": 270,
+        "png": 96,
+        "css": 1,
+        "ttf": 1
+      },
+      "classification": "help/manual web assets; not game SFX/music/Bink"
+    },
+    "ci_mounted": false,
+    "redistribution": "private input only; no original assets or derived proprietary imagery committed to public repository"
   }
 }
