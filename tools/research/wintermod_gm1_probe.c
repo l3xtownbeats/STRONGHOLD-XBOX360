@@ -78,7 +78,7 @@ static int probe_gm1(const char *path, const uint8_t *data, size_t size)
         StrongholdGm1Tileset tiles = {0};
         if (stronghold_gm1_decode_tiles(data, size, &tiles)) {
             tile_records = tiles.tile_count;
-            ++decoded_entries;
+            decoded_entries += tiles.tile_count;
         } else {
             ++decode_failures;
         }
