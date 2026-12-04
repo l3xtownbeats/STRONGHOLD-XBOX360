@@ -52,6 +52,8 @@ int main(void)
     p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 14u, 0u, &out); assert(out.actions & STRONGHOLD_ACTION_NEXT_BUILDING);
     const uint8_t group_before = c.selected_group;
+    /* In SQUAD, LB/RB are group commands and a simultaneous A is rejected. */
+    c.context = STRONGHOLD_PAD_CONTEXT_SQUAD;
     p.pressed = STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB | STRONGHOLD_PAD_A;
     p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 15u, 5u, &out);
@@ -62,6 +64,7 @@ int main(void)
     step(&c, &p, &s, 16u, 5u, &out);
     assert(!(out.actions & STRONGHOLD_ACTION_SQUAD_TYPE));
     assert(!(out.actions & STRONGHOLD_ACTION_CONFIRM));
+    c.context = STRONGHOLD_PAD_CONTEXT_BUILD;
     p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 17u, 0u, &out);
     assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && (out.actions & STRONGHOLD_ACTION_OPEN_PAUSE));
