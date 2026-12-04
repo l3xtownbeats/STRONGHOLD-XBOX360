@@ -49,6 +49,17 @@ bool stronghold_map_directory_parse(
     size_t directory_offset,
     StrongholdMapDirectory *directory);
 
+/*
+ * Decode and validate MAP section 1050. Its four-byte little-endian value is
+ * the actual active map side: 160, 200, 300 or 400.
+ */
+bool stronghold_map_directory_get_map_size(
+    const uint8_t *file_data,
+    size_t file_size,
+    size_t directory_offset,
+    const StrongholdMapDirectory *directory,
+    uint16_t *map_size);
+
 /* Return a checked pointer/length for a section's stored bytes. */
 bool stronghold_map_directory_get_section(
     const uint8_t *file_data,
