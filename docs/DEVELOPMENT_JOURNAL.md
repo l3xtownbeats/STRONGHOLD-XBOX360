@@ -380,3 +380,14 @@ The Xenia-only MAP layer probe also includes two source-documented candidate byt
 
 
 **Geometry caveat:** MAP section 1050 establishes only the map side. It does not itself specify the origin of a smaller map in the global 400×400 coordinates. The current centered-square calculation is provisional. Before the RTS simulation can be connected, inspect actual 160/200/300 map layers at their corners and edges and compare with game/editor coordinates. If those observations disagree, revise the origin formula and its tests; do not keep the current rule merely because the synthetic boundary tests pass.
+
+
+## 2026-12-05 — Native Integration V1: screen cursor to MAP
+
+- Added stronghold_map_unproject_pixel() to the existing C17 map_projection module. It reverses the same isometric Q16 transform used for focus rendering and accounts for camera offset and zoom.
+- Added stronghold_rts_world_from_screen_for_map_size() / stronghold_rts_world_from_screen() adapters. A screen point becomes a StrongholdRtsWorldPoint only after viewport, zoom, active mission bounds and the serialized 80,400-cell MAP index validate.
+- Kept arithmetic in signed 64-bit integers. Pixel deltas are bounded before Q16-squared multiplication; no floating point or compiler-specific 128-bit extension is required.
+- Extended test_rts_world.c with a full 80,400-cell forward/inverse round-trip, plus asymmetric camera offset, zoom 1.25x and invalid-context tests.
+- Added the actual map_projection.c and rts_input.c objects to Fast Track world/simulation host link commands. This closes missing link dependencies introduced by the new inverse projection and existing input-init calls.
+- A standalone local C17 ASan/UBSan harness passed the 80,400-cell round-trip and asymmetric-camera/zoom case. GitHub Actions status for the updated PR head has not yet been returned; Fast Track is not marked green based on this local run.
+- Scope remains fail-closed: the height-only MAP adapter still does not provide placement flags, so this work enables correct cursor-to-MAP addressing but does not enable actual gameplay construction or bypass the native transaction callback.
