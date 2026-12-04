@@ -70,6 +70,8 @@ typedef struct {
 } StrongholdRtsUnitOrderQueue;
 
 typedef struct {
+    /* Read from MAP section 1050; zero/unsupported values fail closed. */
+    uint16_t map_size;
     StrongholdBuildOrderQueue *build_queue;
     StrongholdInventory *inventory;
     const StrongholdRtsBlueprint *blueprints;
