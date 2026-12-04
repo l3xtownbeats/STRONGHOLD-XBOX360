@@ -22,7 +22,8 @@ static void init_world(StrongholdConstructionWorld *world)
 
 static void test_reserve_build_progress_and_commit(void)
 {
-    StrongholdConstructionWorld world;\n    init_world(&world);
+    StrongholdConstructionWorld world;
+    init_world(&world);
     const StrongholdResourceAmount costs[] = {
         { WOOD, 10u }, { STONE, 5u }
     };
@@ -64,7 +65,8 @@ static void test_reserve_build_progress_and_commit(void)
 
 static void test_queue_reservation_and_tile_exclusion(void)
 {
-    StrongholdConstructionWorld world;\n    init_world(&world);
+    StrongholdConstructionWorld world;
+    init_world(&world);
     const StrongholdResourceAmount costs[] = {{ WOOD, 7u }};
     const StrongholdConstructionSpec first = {
         .order_id = 10u, .blueprint_id = 1u, .target_tile = 500u,
@@ -89,7 +91,8 @@ static void test_queue_reservation_and_tile_exclusion(void)
 
 static void test_no_builders_and_insufficient_resources(void)
 {
-    StrongholdConstructionWorld world;\n    init_world(&world);
+    StrongholdConstructionWorld world;
+    init_world(&world);
     const StrongholdResourceAmount costs[] = {{ WOOD, 100u }};
     const StrongholdConstructionSpec unaffordable = {
         .order_id = 20u, .blueprint_id = 1u, .target_tile = 900u,
