@@ -19,7 +19,7 @@ The three source archives were checked as separate read-only inputs:
 V5 package:
 - `Stronghold360_HD_Visual_Addon_V5.zip` — 54,771,477 bytes
 - SHA-256: `27528b34b5983f11a5342f117d98d42f7c610ab3a32f738dc62fb119684de282`
-- ZIP integrity: PASS; internal 89-entry SHA-256 manifest: 89/89 PASS.
+- ZIP CRC: PASS. Package-root `SHA256SUMS.txt`: 40/40 PASS; `data/bake/DE_1080P_SHA256SUMS.txt`: 12/12 PASS; `data/bake/SHA256SUMS.txt`: 37/37 PASS. All 16 SHBE independently pass signature, version, kind, dimensions, pixel-count, payload-size and CRC32 checks.
 - SHBE v1 RGBA8 images: 16/16 passed signature, version, dimensions, pixel-count, exact payload-length and CRC32 validation.
 
 Quick Test:
@@ -27,7 +27,7 @@ Quick Test:
 - SHA-256: `2017584bc1c83bff8e36b7bd00862b04656548056b9d49d6edc00e8172609c01`
 - `StrongholdXbox360.xex` and `default.xex`: 532,480 bytes each; SHA-256 `ec4fe0ca154a2969da7b2d6d97aed9d4e8b4f0484ce7394abb8f77bab4783c56`; byte comparison: `cmp=0`.
 
-The Quick Test's nested preview checksum lists include preview PNG/contact-sheet entries intentionally omitted from the reduced runtime ZIP. The package-root checksum inventory is the authoritative inventory for files actually shipped in Quick Test; future Quick Test packaging should generate a separate runtime-only nested checksum list.
+The Quick Test ZIP CRC passes and its package-root `SHA256SUMS.txt` verifies all 25/25 listed files. Its nested `DE_1080P_SHA256SUMS.txt` verifies the six SHBE files but also lists six preview PNGs absent from the reduced runtime ZIP; its nested `data/bake/SHA256SUMS.txt` verifies 20 shipped files but also lists 17 absent preview/contact-sheet PNG/JPG files. This is a manifest-scope mismatch, not a ZIP CRC or runtime SHBE failure. Future Quick Test packaging should generate runtime-only nested checksum lists, or include the referenced preview files.
 
 ## 2. GM1 comparison — no HD replacements for world tiles
 
@@ -35,7 +35,7 @@ Source inventory and same-path SHA-256 comparison:
 
 | Metric | Stronghold 2001 | Stronghold HD |
 |---|---:|---:|
-| GM1 files | 199 | 180 |
+| GM1 files (`*.gm1`) | 180 | 180 |
 | Common relative paths | 180 | 180 |
 | Identical shared GM1 files | 179 / 180 | 179 / 180 |
 | Changed shared GM1 files | 1 | 1 |
@@ -45,7 +45,7 @@ Source inventory and same-path SHA-256 comparison:
 The only changed common GM1 is `gm/interface_buttons.gm1`:
 - Original: 833,808 bytes; 88 entries.
 - HD: 865,320 bytes; 90 entries.
-- Original entries 0–87 retain identical entry dimensions, offsets, sizes and compressed-payload SHA-256 values.
+- Original entries 0–87 are identical in all 16-byte image-header fields, entry offsets, entry sizes and compressed payload bytes. HD appends entries 88 and 89.
 - HD appends entries 88 and 89, each 91×91 pixels. These are additional interface artwork records, not building/unit/terrain records.
 - All 20 TYPE_TILE GM1 files are byte-identical across the two archives. In particular, `gm/tile_land8.gm1` is unchanged (SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`).
 
@@ -55,10 +55,10 @@ The only changed common GM1 is `gm/interface_buttons.gm1`:
 
 | Metric | Result |
 |---|---:|
-| Original TGX files | 503 |
-| HD TGX files | 527 |
-| Common relative paths | 502 |
-| Common files with identical SHA-256 | 500 / 502 |
+| Original TGX files (`gfx/*.tgx`) | 482 |
+| HD TGX files (`gfx/*.tgx`) | 506 |
+| Common relative paths | 481 |
+| Common files with identical SHA-256 | 479 / 481 |
 | Changed common files | 2 |
 | HD-only files | 25 |
 | Original-only files | 1 |
@@ -69,7 +69,7 @@ The only changed common TGX files are:
 
 The 25 HD-only TGX files consist of `gfx/SH1_Back.tgx` plus multi-resolution screen-edge and military-edge overlays (1366, 1440, 1600, 1680, 1920 and 2560 width variants). The one original-only common-layout file is `gfx/logo2.tgx`.
 
-The shared `chimp*`, `ST*`, animal, unit and building TGX payloads are among the 500 byte-identical common files. No replacement unit/building animation set was found in this HD TGX delta.
+The shared `chimp*`, `ST*`, animal, unit and building TGX payloads are among the 479 byte-identical common files. No replacement unit/building animation set was found in this HD TGX delta.
 
 **Conclusion:** HD TGX additions primarily expand full-screen artwork and screen-edge variants. They do not provide a new higher-resolution set of gameplay unit/building sprites in the inspected archive.
 
