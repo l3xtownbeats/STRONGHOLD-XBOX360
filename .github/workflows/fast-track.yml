@@ -15,6 +15,8 @@ on:
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
       - "xbox360/main.c"
+      - "xbox360/localization_runtime.c"
+      - "xbox360/localization_runtime.h"
       - "xbox360/xenia_headless_present.c"
       - "xbox360/xenia_headless_present.h"
       - "xbox360/tests/test_xenia_headless_present.c"
@@ -181,6 +183,10 @@ jobs:
           /tmp/test_mlb_reader_fast
           gcc -std=c17 -Wall -Wextra -Werror -Igame game/tex_reader.c game/tests/test_tex_reader.c -o /tmp/test_tex_reader_fast
           /tmp/test_tex_reader_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Igame \
+            game/localization.c game/mlb_reader.c game/tex_reader.c \
+            game/tests/test_localization.c -o /tmp/test_localization_fast
+          /tmp/test_localization_fast
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py

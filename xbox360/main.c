@@ -30,6 +30,7 @@
 #include "map_preview_mesh.h"
 #include "map_directory.h"
 #include "map_tiles.h"
+#include "localization_runtime.h"
 #include "platform_file.h"
 #include "resource_budget.h"
 #include "shbe_decode.h"
@@ -146,43 +147,61 @@ static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
+    const StrongholdRuntimeLocalization *localization,
     const StrongholdImage *image)
 {
+    char menu_text[96] = "НЕТ";
+    char building_text[96] = "НЕТ";
+    char unit_text[96] = "НЕТ";
+    const bool russian_ready = localization != NULL && localization->ready;
+    if (russian_ready) {
+        (void)stronghold_localization_get_first_russian_tex_utf8(
+            &localization->localization, STRONGHOLD_TEX_MAIN_MENU,
+            menu_text, sizeof(menu_text), NULL);
+        (void)stronghold_localization_get_first_russian_tex_utf8(
+            &localization->localization, STRONGHOLD_TEX_BUILDINGS,
+            building_text, sizeof(building_text), NULL);
+        (void)stronghold_localization_get_first_russian_tex_utf8(
+            &localization->localization, STRONGHOLD_TEX_UNIT_TYPES,
+            unit_text, sizeof(unit_text), NULL);
+    }
+
+    const unsigned tex_ru = russian_ready
+        ? (unsigned)localization->audit.tex_cyrillic_records : 0u;
+    const unsigned tex_total = russian_ready
+        ? (unsigned)localization->audit.tex_nonempty_records : 0u;
+    const unsigned mlb_ru = russian_ready
+        ? (unsigned)localization->audit.mlb_cyrillic_records : 0u;
+    const unsigned mlb_total = russian_ready
+        ? (unsigned)localization->audit.mlb_nonempty_records : 0u;
+
     (void)snprintf(
         buffer,
         buffer_size,
-        "STRONGHOLD / XBOX 360\n"
-        "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
-        "DATA: %s  FOLDERS: %u/6\n"
-        "MLB: %s (%u entries, %u RU)\n"
-        "TEX: %s (%u strings, %u RU)\n"
-        "RU DATA: UI %s / MISSIONS %s\n"
-        "RU SAMPLE: %s\n"
-        "IMAGE: %s (%ux%u)\n"
+        "ЦИТАДЕЛЬ / XBOX 360\n"
+        "РУССКАЯ ЛОКАЛИЗАЦИЯ — ПРОВЕРКА\n"
+        "ДАННЫЕ: %s  ПАПКИ: %u/6\n"
+        "TEX: %u/%u РУССКИХ СТРОК\n"
+        "MLB: %u/%u РУССКИХ СТРОК\n"
+        "МЕНЮ: %s\n"
+        "ЗДАНИЯ: %s\n"
+        "ЮНИТЫ: %s\n"
+        "ЭКРАН: %s (%ux%u)\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
-        "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
-        "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
-        "LT: SPEED  A: CENTER  BACK: EXIT",
+        "АТЛАС: ПРОКРУТКА  LB+D-PAD: СТРАНИЦА\n"
+        "LT: СКОРОСТЬ  A: ЦЕНТР  BACK: ВЫХОД",
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
-        "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
-        "BACK: EXIT",
+        "ПРОСМОТР КАРТЫ — ИГРОВЫЕ СЛОИ НЕ ИНТЕРПРЕТИРУЮТСЯ\n"
+        "BACK: ВЫХОД",
 #else
-        "Y: GM1 ATLAS  X: MAP PREVIEW  B: NEXT HD ART\n"
-        "LB+B: PREVIOUS HD ART  L STICK / D-PAD: PAN\n"
-        "LB+D-PAD: ATLAS PAGE  LT/RT: SPEED  A: CENTER  BACK: EXIT",
+        "Y: АТЛАС GM1  X: КАРТА  B: СЛЕДУЮЩИЙ ЭКРАН\n"
+        "LB+B: ПРЕДЫДУЩИЙ  LT/RT: СКОРОСТЬ  A: ЦЕНТР  BACK: ВЫХОД",
 #endif
-        assets->ready ? "READY" : "CHECK DATA",
+        russian_ready ? "ГОТОВО" : "НЕТ ДАННЫХ",
         (unsigned)assets->core_dirs_found,
-        asset_status(assets->mlb_found, assets->mlb_valid),
-        (unsigned)assets->mlb_entries,
-        (unsigned)assets->mlb_cyrillic_strings,
-        asset_status(assets->tex_found, assets->tex_valid),
-        (unsigned)assets->tex_strings,
-        (unsigned)assets->tex_cyrillic_strings,
-        assets->russian_ui_text_found ? "YES" : "NO",
-        assets->russian_mission_text_found ? "YES" : "NO",
-        assets->tex_preview[0] != '\0' ? assets->tex_preview : "(no Cyrillic text)",
-        image->loaded ? "RENDERED" : "NOT FOUND",
+        tex_ru, tex_total, mlb_ru, mlb_total,
+        menu_text, building_text, unit_text,
+        image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
         (unsigned)image->height);
 }
@@ -1095,6 +1114,26 @@ int main(void)
     }
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
+    StrongholdRuntimeLocalization localization_runtime = {0};
+    const bool localization_ready =
+        stronghold_runtime_localization_open(&localization_runtime);
+    if (localization_ready) {
+        xsdk_log_write(
+            "RUSSIAN_LOCALIZATION_READY tex_encoding=%s tex_ru=%u/%u "
+            "tex_sections_ru=%u/%u mlb_ru=%u/%u",
+            localization_runtime.localization.tex.encoding ==
+                STRONGHOLD_TEX_ENCODING_CP1251_WIDENED
+                ? "CP1251_WIDENED" : "UTF16LE",
+            (unsigned)localization_runtime.audit.tex_cyrillic_records,
+            (unsigned)localization_runtime.audit.tex_nonempty_records,
+            (unsigned)localization_runtime.audit.tex_sections_with_cyrillic,
+            (unsigned)STRONGHOLD_TEX_FILE_SECTION_COUNT,
+            (unsigned)localization_runtime.audit.mlb_cyrillic_records,
+            (unsigned)localization_runtime.audit.mlb_nonempty_records);
+    } else {
+        xsdk_log_write(
+            "RUSSIAN_LOCALIZATION_UNAVAILABLE: sh.tex/stronghold.mlb missing or invalid");
+    }
     StrongholdImage image = { 0 };
     size_t startup_art_index = 0u;
     StrongholdImage map_preview_image = { 0 };
@@ -1282,8 +1321,8 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[512];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    char overlay[1024];
+    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1446,7 +1485,7 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, active_image);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1491,7 +1530,7 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, active_image);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);
@@ -1701,6 +1740,7 @@ int main(void)
         runtime_fault = true;
     }
 #endif
+    stronghold_runtime_localization_close(&localization_runtime);
 
     xsdk_log_write("probe: controller state %s; finished", input_seen ? "received" : "not received");
     runtime_log_line(runtime_fault ? "ERROR" : "INFO",

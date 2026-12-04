@@ -8,7 +8,9 @@ set(STRONGHOLD_SOURCES
   ../game/mission_flow.c
   ../game/mlb_reader.c
   ../game/tex_reader.c
+  ../game/localization.c
   asset_probe.c
+  localization_runtime.c
   shbe_decode.c
   baked_atlas_pages.c
   map_decode.c
