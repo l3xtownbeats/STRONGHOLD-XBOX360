@@ -129,3 +129,28 @@ This is an end-to-end resource-to-text-renderer smoke path, not yet the playable
 1. Get a green Fast Track for the updated overlay and confirm the Xenia log reports `ASSET_TEX_SUMMARY sections=249 strings=3178 cyrillic=2825 empty=251 status=OK` on original Russian assets.
 2. Move from sample-only display to section/index-driven localization calls used by frontend, HUD, buildings, units, help and campaign briefings. Audit all hard-coded strings and font/layout limits.
 3. Keep the verified original 2001 `sh.tex` and Russian `stronghold.mlb` as the authoritative Russian data; never use the English HD text containers for Russian configuration.
+
+
+## 2026-12-04 — explicit runtime Russian-source detection
+
+A source-provenance check found that the current Xenia CI checkout uses the historical public installer volumes under `ARHIVE/Stronghold.partNN.rar`, and its staged `sh.tex` is 201,000 bytes. This is not the verified private original-Russian `sh.tex` (205,026 bytes); its exact SHA-256 is not asserted to be the same as the separately inspected private HD file. The CI run therefore remains an original-MAP/Xenos renderer profile, not proof that the XEX is running Russian text.
+
+The verified local private source files are:
+- Original Russian `sh.tex`: 205,026 bytes, SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`.
+- Original Russian `stronghold.mlb`: 56,454 bytes, SHA-256 `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114`.
+
+The HD equivalents are English-only:
+- HD `sh.tex`: 201,000 bytes, SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`.
+- HD `stronghold.mlb`: 86,206 bytes, SHA-256 `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401`.
+
+### Runtime source flags and visible status
+
+The native asset probe now counts Cyrillic-bearing MLB records as well as sh.tex strings, and exposes two independent booleans:
+- `russian_ui_text_found`: validated `sh.tex` has Cyrillic records.
+- `russian_mission_text_found`: validated `stronghold.mlb` has Cyrillic records.
+
+The diagnostic XEX overlay displays **RU DATA: UI YES/NO / MISSIONS YES/NO**, plus the actual sample from `T_MAIN_MENU[5]` when that Russian string is present. Host asset-probe tests use a Russian MLB fixture and an ASCII sh.tex fixture and require `mission=YES`, `ui=NO`, preventing the two resource classes from being conflated. The runtime-contract test also requires both status fields and the overlay line.
+
+This deliberately does not reject an English source tree at parser startup: English/diagnostic asset sets remain usable for map/render tests, but the overlay cannot silently represent them as a Russian build. A future Russian release build must stage the verified original `sh.tex` and `stronghold.mlb` into `game:/data`, and the XEX must show both flags as YES. The CI still needs a private, commit-pinned source mount to make that Russian runtime test repeatable; public archive payloads remain untouched until release cleanup.
+
+**Verification status at journal update:** the previous completed run `47391766604` is GATE-A and Xenia renderer PASS on an English text source. The newest commit with the explicit status overlay has a separate Fast Track run in progress/pending; do not mark that newer run complete until its host tests and XEX build finish.
