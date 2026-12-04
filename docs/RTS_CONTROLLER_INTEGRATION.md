@@ -64,7 +64,7 @@ Fast Track contains dedicated builds for:
 
 - `test_rts_input.c` — dead zones, mode transitions, group cycling, build-only X template and trigger-at-confirm semantics.
 - `test_rts_xam_adapter.c` — XAM masks, sticks and triggers.
-- `test_map_tiles.c` — exhaustive inverse round-trip for all 80,400 MAP cells plus 160/200/300/400 active-square bounds.
+- `test_map_tiles.c` — exhaustive inverse round-trip for all 80,400 MAP cells, 160/200/300/400 active-square bounds and exact 256-bin one-byte-layer histograms.
 - `test_map_directory.c` — section-1050 decoding and allowed-size validation.
 - `test_rts_world.c` — focus conversion, isometric projection, map-size-aware focus and build-footprint rejection.
 - `test_rts_simulation.c` — template/build confirmation, inventory reservation, invalid-zone rejection, group ownership filtering, atomic order batches and command dispatch.
