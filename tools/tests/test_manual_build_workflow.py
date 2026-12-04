@@ -8,6 +8,10 @@ required = (
     "scan_console_safety.py --source-root xbox360 --readme README.md",
     "scan_runtime_contract.py --source-root xbox360",
     "inspect_xex2.py",
+    "scan_console_safety.py",
+    "--sdk-imports \"$HOME/xsdk/imports/imports.txt\"",
+    "--xex build-xbox360/StrongholdXbox360.xex",
+    "--xex build-xbox360/default.xex",
     "StrongholdXbox360.xex",
     "--title-id-cmake xbox360/title-id.cmake",
 )
