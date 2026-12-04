@@ -7,6 +7,13 @@ import struct
 import tempfile
 from argparse import Namespace
 from pathlib import Path
+import sys
+
+# When invoked as a script, Python places tools/tests rather than the repository
+# root on sys.path. Make the package import deterministic for CI and local runs.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from tools.localization import extract_source_strings as extractor
 
