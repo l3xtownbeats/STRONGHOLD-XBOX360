@@ -23,6 +23,15 @@ static bool stick_active(const StrongholdGamepadSample *s)
         s->right_y > 2621 || s->right_y < -2621;
 }
 static bool single_bit(uint32_t value) { return value != 0u && (value & (value - 1u)) == 0u; }
+static void suppress_lt_transition(StrongholdPadCommands *commands,
+    const StrongholdGamepadSample *sample)
+{
+    const bool down = sample->left_trigger >= 30u;
+    commands->lt_was_down = down;
+    commands->lt_suppressed_until_release = down;
+    if (down)
+        commands->lt_fine_used = true;
+}
 static void fill_output(const StrongholdPadCommands *c, StrongholdPadCommandOutput *o)
 {
     o->context = c->context; o->category = c->category;
@@ -97,6 +106,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
                 } else c->context = STRONGHOLD_PAD_CONTEXT_IDLE;
             }
         }
+        suppress_lt_transition(c, sample);
         fill_output(c, out); return;
     }
     if (c->b_pending && (non_b_events != 0u ||
@@ -115,6 +125,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             c->return_context = c->context; c->context = STRONGHOLD_PAD_CONTEXT_PAUSE;
             out->actions = STRONGHOLD_ACTION_OPEN_PAUSE;
         }
+        suppress_lt_transition(c, sample);
         fill_output(c, out); return;
     }
     if (events & STRONGHOLD_PAD_START) {
@@ -125,6 +136,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             c->return_context = c->context; c->context = STRONGHOLD_PAD_CONTEXT_SETTINGS;
             out->actions = STRONGHOLD_ACTION_OPEN_SETTINGS;
         }
+        suppress_lt_transition(c, sample);
         fill_output(c, out); return;
     }
     if ((events & STRONGHOLD_PAD_Y) &&
@@ -134,7 +146,9 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         c->context = c->context == STRONGHOLD_PAD_CONTEXT_SQUAD
             ? STRONGHOLD_PAD_CONTEXT_BUILD : STRONGHOLD_PAD_CONTEXT_SQUAD;
         c->template_kind = STRONGHOLD_TEMPLATE_NONE; c->b_pending = false;
-        out->actions = STRONGHOLD_ACTION_TOGGLE_MODE; fill_output(c, out); return;
+        out->actions = STRONGHOLD_ACTION_TOGGLE_MODE;
+        suppress_lt_transition(c, sample);
+        fill_output(c, out); return;
     }
     if (c->context == STRONGHOLD_PAD_CONTEXT_MENU ||
         c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
@@ -149,6 +163,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         }
         if ((events & STRONGHOLD_PAD_A) && (d == 0u || single_bit(d)))
             out->actions |= STRONGHOLD_ACTION_CONFIRM;
+        suppress_lt_transition(c, sample);
         fill_output(c, out); return;
     }
 
@@ -190,6 +205,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             c->template_kind = STRONGHOLD_TEMPLATE_NONE;
             out->actions |= STRONGHOLD_ACTION_CATEGORY;
         } else if (d != 0u) {
+            suppress_lt_transition(c, sample);
             fill_output(c, out); return; /* Reject ambiguous D-pad diagonals. */
         } else if ((events & STRONGHOLD_PAD_X) && c->context == STRONGHOLD_PAD_CONTEXT_BUILD) {
             const StrongholdTemplateKind kind = template_for_category(c->category);
@@ -206,32 +222,43 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         }
     }
 
-    /* LT tap: zoom preset outside SQUAD, Patrol/Hold inside SQUAD.
-       LT hold + LS-Y: fine zoom; host must exclude LS-Y from camera pan. */
     const bool lt_down = sample->left_trigger >= 30u;
-    if (lt_down && !c->lt_was_down) {
-        c->lt_down_frame = frame; c->lt_fine_used = false;
-    }
-    if (lt_down && (uint32_t)(frame - c->lt_down_frame) > LT_TAP_MAX_FRAMES) {
-        const int16_t axis = normalize_zoom_axis(sample->left_y);
-        if (axis != 0) {
-            out->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
+    if (c->lt_suppressed_until_release) {
+        /* The trigger crossed a global transition; require a full release. */
+        c->lt_was_down = lt_down;
+        if (!lt_down) {
+            c->lt_suppressed_until_release = false;
+            c->lt_fine_used = false;
+            c->lt_down_frame = frame;
+        }
+    } else {
+        /* LT tap: zoom preset outside SQUAD, Patrol/Hold inside SQUAD.
+           LT hold + LS-Y: fine zoom; host excludes LS-Y from camera pan. */
+        if (lt_down && !c->lt_was_down) {
+            c->lt_down_frame = frame; c->lt_fine_used = false;
+        }
+        if (lt_down && (uint32_t)(frame - c->lt_down_frame) > LT_TAP_MAX_FRAMES) {
+            const int16_t axis = normalize_zoom_axis(sample->left_y);
+            if (axis != 0) {
+                out->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
+                out->actions &= ~STRONGHOLD_ACTION_CONFIRM;
+                out->zoom_axis_q1000 = (int16_t)-axis;
+                out->consume_left_y_for_zoom = true; c->lt_fine_used = true;
+            }
+        }
+        if (!lt_down && c->lt_was_down && !c->lt_fine_used &&
+            (uint32_t)(frame - c->lt_down_frame) <= LT_TAP_MAX_FRAMES) {
+            if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
+                c->patrol_mode = !c->patrol_mode;
+                out->actions |= STRONGHOLD_ACTION_PATROL_HOLD;
+            } else {
+                c->zoom_level = (uint8_t)((c->zoom_level + 1u) % 3u);
+                out->actions |= STRONGHOLD_ACTION_ZOOM_CYCLE;
+            }
             out->actions &= ~STRONGHOLD_ACTION_CONFIRM;
-            out->zoom_axis_q1000 = (int16_t)-axis;
-            out->consume_left_y_for_zoom = true; c->lt_fine_used = true;
         }
+        c->lt_was_down = lt_down;
     }
-    if (!lt_down && c->lt_was_down && !c->lt_fine_used &&
-        (uint32_t)(frame - c->lt_down_frame) <= LT_TAP_MAX_FRAMES) {
-        if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
-            c->patrol_mode = !c->patrol_mode; out->actions |= STRONGHOLD_ACTION_PATROL_HOLD;
-        } else {
-            c->zoom_level = (uint8_t)((c->zoom_level + 1u) % 3u);
-            out->actions |= STRONGHOLD_ACTION_ZOOM_CYCLE;
-        }
-        out->actions &= ~STRONGHOLD_ACTION_CONFIRM;
-    }
-    c->lt_was_down = lt_down;
     if (c->context != STRONGHOLD_PAD_CONTEXT_SQUAD &&
         c->context != STRONGHOLD_PAD_CONTEXT_MENU &&
         c->context != STRONGHOLD_PAD_CONTEXT_PAUSE &&
