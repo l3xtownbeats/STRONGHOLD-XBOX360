@@ -47,6 +47,19 @@ jobs:
             xbox360/third_party/zlib_blast/blast.h
           sparse-checkout-cone-mode: false
 
+      - name: Checkout immutable original Stronghold GM1/TGX source archive volumes
+        uses: actions/checkout@v4
+        with:
+          ref: 1e92420880651e1e9952b01bd7a18740ea7b66f6
+          path: legacy-original-assets
+          sparse-checkout: |
+            Stronghold - MAP + GM1.part01.rar
+            Stronghold - MAP + GM1.part02.rar
+            Stronghold - MAP + GM1.part03.rar
+            Stronghold - MAP + GM1.part04.rar
+            Stronghold - MAP + GM1.part05.rar
+          sparse-checkout-cone-mode: false
+
       - name: Install RAR verifier
         run: |
           sudo apt-get update
@@ -87,6 +100,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cp legacy-original-assets/"Stronghold - MAP + GM1.part"*.rar .
           python3 tools/research/audit_archive_sets.py \
             --root . \
             --extract-root "$RUNNER_TEMP/stronghold-source-sets" \
