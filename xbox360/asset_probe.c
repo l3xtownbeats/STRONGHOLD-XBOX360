@@ -283,10 +283,8 @@ static bool parse_tex(StrongholdAssetProbe *result)
         valid = false;
 
     StrongholdTexFile tex = {0};
-    bool parser_attempted = false;
     StrongholdTexStatus tex_status = STRONGHOLD_TEX_INVALID_ARGUMENT;
     if (valid) {
-        parser_attempted = true;
         tex_status = stronghold_tex_open(bytes, file_bytes, &tex);
         valid = tex_status == STRONGHOLD_TEX_OK;
     }
@@ -368,14 +366,14 @@ static bool parse_tex(StrongholdAssetProbe *result)
 #if defined(STRONGHOLD_XENIA_PROFILE)
     xsdk_log_write(
         "ASSET_TEX_SUMMARY sections=%u strings=%u cyrillic=%u empty=%u "
-        "encoding=%s file_bytes=%u parser_attempted=%u "
-        "parse_status=%s(%u) failed_section=%u failed_byte_offset=%u status=%s",
+        "encoding=%s file_bytes=%u parse_status=%s(%u) "
+        "failed_section=%u failed_byte_offset=%u status=%s",
         (unsigned)result->tex_sections, (unsigned)result->tex_strings,
         (unsigned)result->tex_cyrillic_strings,
         (unsigned)result->tex_empty_strings,
         valid && tex.encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED
             ? "CP1251_WIDENED" : (valid ? "UTF16LE" : "UNKNOWN"),
-        (unsigned)file_bytes, parser_attempted ? 1u : 0u,
+        (unsigned)file_bytes,
         stronghold_tex_status_name(tex_status), (unsigned)tex_status,
         (unsigned)tex.failure_section, (unsigned)tex.failure_byte_offset,
         valid ? "OK" : "FAIL");
