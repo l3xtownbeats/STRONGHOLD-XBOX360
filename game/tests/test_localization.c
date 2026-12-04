@@ -137,10 +137,24 @@ static void test_lookup_and_audit(void)
     assert(stronghold_localization_get_first_russian_mlb_utf8(
         &localization, utf8, sizeof(utf8), &mlb_index));
     assert(strcmp(utf8, "ЖЯ") == 0 && mlb_index == 0u);
+
+    assert(stronghold_localization_find_russian_mlb_utf8(
+        &localization, 0u, 1, utf8, sizeof(utf8), &mlb_index));
+    assert(strcmp(utf8, "ЖЯ") == 0 && mlb_index == 0u);
+    assert(stronghold_localization_find_russian_mlb_utf8(
+        &localization, 1u, -1, utf8, sizeof(utf8), &mlb_index));
+    assert(strcmp(utf8, "ЖЯ") == 0 && mlb_index == 0u);
+
+    /* Long MLB strings remain discoverable; previews stop at UTF-8 boundaries. */
+    char short_mlb_preview[3] = {0};
+    assert(stronghold_localization_find_russian_mlb_utf8(
+        &localization, 0u, 1,
+        short_mlb_preview, sizeof(short_mlb_preview), &mlb_index));
+    assert(strcmp(short_mlb_preview, "Ж") == 0 && mlb_index == 0u);
     char too_small[4] = {0};
-    assert(!stronghold_localization_get_first_russian_mlb_utf8(
+    assert(stronghold_localization_get_first_russian_mlb_utf8(
         &localization, too_small, sizeof(too_small), NULL));
-    assert(too_small[0] == '\0');
+    assert(strcmp(too_small, "Ж") == 0);
 
     StrongholdLocalizationAudit audit = {0};
     assert(stronghold_localization_audit(&localization, &audit));
