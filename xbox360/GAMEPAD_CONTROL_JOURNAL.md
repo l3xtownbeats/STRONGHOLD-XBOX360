@@ -99,3 +99,10 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - PR is open, draft and mergeable.
 - Fast Track run `47447888220` is pending/queued at this journal update; it must run the newest LT transition, stance, quick-cancel and 80,400-cell projection regressions.
 - Earlier K4 run `47446216313` is PASS but predates these latest changes; a fresh K4 build is still required for the current head.
+
+### Inverse projection edge-case tests and latest CI run
+
+- The inverse projection API rejects aliased `tile_x`/`tile_y` output pointers.
+- Added an exact half-cell test: a focus point halfway between cells rounds deterministically away from zero to the nearest MAP tile.
+- Latest PR head: `688e534a7c5895359a4efb3470626853fb4a6a52`.
+- Fast Track run `47448364929` has been queued for this head; no test result is claimed until its jobs finish.
