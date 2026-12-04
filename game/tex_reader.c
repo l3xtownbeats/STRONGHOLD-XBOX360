@@ -74,8 +74,23 @@ static StrongholdTexStatus scan_section(
         if (!utf16le_valid(bytes + cursor, code_units))
             return STRONGHOLD_TEX_INVALID_UTF16;
 
-        const size_t next = terminator + 4u;
-        if (next <= cursor || next > raw_end)
+        /*
+         * Most records have a two-WORD terminator (the UTF-16 NUL plus a
+         * second zero WORD). A verified original sh.tex variant ends the
+         * final record in selected sections with only the UTF-16 NUL WORD:
+         * it occupies the exact last two bytes of that section. Accept that
+         * form only at the section boundary; never relax interior records.
+         */
+        size_t next = 0u;
+        const size_t bytes_after_terminator = raw_end - terminator;
+        if (bytes_after_terminator == 2u) {
+            next = raw_end;
+        } else if (bytes_after_terminator >= 4u) {
+            next = terminator + 4u;
+        } else {
+            return STRONGHOLD_TEX_TRUNCATED_STRING;
+        }
+        if (next <= cursor)
             return STRONGHOLD_TEX_TRUNCATED_STRING;
         if (*record_count == UINT32_MAX)
             return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
