@@ -85,6 +85,19 @@ Controller diagnostic navigation: `RB + D-pad Left/Right` changes the section; `
 Installation resource: `Hdd1:\\Games\\Stronghold360\\data\\sh.tex`.
 The paired HD-RU MLB runtime candidate remains 81,526 bytes with SHA-256 `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`; stage it beside this file as `data/stronghold.mlb`.
 
+
+## Campaign-to-HD-text section mapping
+
+`game/campaign_text.c` now provides a typed lookup from the Stronghold 2001 campaign/milestone key to the selected HD `sh.tex` physical section. It covers:
+- 21 military campaign missions: narrative (where a source section exists), briefing, objectives and hints.
+- Five economic missions: shared brief plus the mission-specific economic hints.
+
+The mapping follows the named Sourcehold `TextSection` ordinals at the MIT reference revision listed in `THIRD_PARTY_NOTICES.md`. Missing narrative/objective keys are returned as unavailable; the code does not synthesize or reuse another mission's text. The native XEX diagnostic overlay now previews the first Russian record from military mission 1 briefing, objectives and hints using the selected HD parser.
+
+This is a source-backed section mapping and diagnostic render preview. It does not yet connect the text to mission progression, in-world objective state, campaign selection, or actual playable mission screens. The mapping must still be checked against the HD game at runtime, including the exact physical console font and 720p layout.
+
+Host test coverage resolves all 21×4 military key combinations and all five economic brief/hint combinations, tests invalid mission numbers and absent source sections, and exercises a bounded UTF-8 preview against a synthetic HD-style TEX fixture.
+
 ## SHLC compatibility warning — do not deploy the original-source catalog
 
 The private `locale_ru.shlc` in the 2026-12-05 localization candidate bundle was compiled from the **original 205,026-byte / 3,178-slot** `sh.tex` corpus. It is not a runtime match for the selected HD file above, which is **201,000 bytes / 2,874 physical records**. Matching section numbers alone is insufficient: section-local record indices diverge. Do not load that SHLC binary against the HD `sh.tex` or assume its 2,927 keyed entries map safely to the HD resource.
