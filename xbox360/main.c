@@ -37,6 +37,7 @@
 #include "resource_budget.h"
 #include "rts_input.h"
 #include "rts_xam_adapter.h"
+#include "rts_world.h"
 #include "shbe_decode.h"
 #include "xenos_draw.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
@@ -1109,6 +1110,55 @@ static bool init_map_preview_mesh(
 }
 #endif
 
+static const char *rts_mode_label(StrongholdRtsMode mode)
+{
+    switch (mode) {
+    case STRONGHOLD_RTS_BUILD: return "СТРОЙКА";
+    case STRONGHOLD_RTS_COMMAND: return "ОТРЯДЫ";
+    case STRONGHOLD_RTS_IDLE:
+    default: return "ОЖИДАНИЕ";
+    }
+}
+
+static const char *rts_category_label(StrongholdRtsBuildCategory category)
+{
+    switch (category) {
+    case STRONGHOLD_RTS_DEFENCE: return "ЗАЩИТА";
+    case STRONGHOLD_RTS_FOOD: return "ЕДА";
+    case STRONGHOLD_RTS_TROOPS: return "ВОЙСКА";
+    case STRONGHOLD_RTS_SUPPORT: return "ПОДДЕРЖКА";
+    default: return "—";
+    }
+}
+
+static void build_rts_status_line(
+    const StrongholdRtsInputState *state,
+    char *buffer,
+    size_t capacity)
+{
+    if (buffer == NULL || capacity == 0u)
+        return;
+    buffer[0] = '\0';
+    if (state == NULL)
+        return;
+
+    StrongholdRtsWorldPoint focus;
+    if (stronghold_rts_world_from_focus(state, &focus)) {
+        (void)snprintf(buffer, capacity,
+            "RTS: %s | %s | ГРУППА %u | СЕТКА %d,%d",
+            rts_mode_label(state->mode),
+            rts_category_label(state->category),
+            (unsigned)state->selected_group + 1u,
+            (int)focus.grid_x, (int)focus.grid_y);
+    } else {
+        (void)snprintf(buffer, capacity,
+            "RTS: %s | %s | ГРУППА %u | ФОКУС НЕТ",
+            rts_mode_label(state->mode),
+            rts_category_label(state->category),
+            (unsigned)state->selected_group + 1u);
+    }
+}
+
 static void draw_frame(
     const TgxRenderer *renderer,
     const StrongholdImage *image,
@@ -1118,6 +1168,7 @@ static void draw_frame(
     uint32_t width,
     uint32_t height,
     const char *overlay,
+    const char *rts_status,
     const float uv_rect[4],
     uint32_t clear_argb)
 {
@@ -1144,6 +1195,11 @@ static void draw_frame(
 
     // One colour per frame: this also exercises XSDK's Cyrillic-capable text atlas.
     xsdk_text_draw(24, 24, 1, TEXT_ARGB, overlay);
+    if (rts_status != NULL && rts_status[0] != '\0') {
+        const int32_t status_y =
+            height > 40u ? (int32_t)(height - 40u) : 0;
+        xsdk_text_draw(24, status_y, 1, TEXT_ARGB, rts_status);
+    }
     xsdk_gpu_resolve(address, width, height, clear_argb);
 }
 
@@ -2117,9 +2173,11 @@ int main(void)
             uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
             uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
+        char rts_status[160];
+        build_rts_status_line(&rts_input_state, rts_status, sizeof(rts_status));
         draw_frame(&renderer, active_image, &map_preview_gpu,
                    show_map_preview && map_preview_gpu_ready,
-                   address, width, height, overlay, uv_rect, clear);
+                   address, width, height, overlay, rts_status, uv_rect, clear);
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
