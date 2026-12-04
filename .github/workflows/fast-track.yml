@@ -147,6 +147,26 @@ jobs:
             tools/release
           sparse-checkout-cone-mode: true
 
+      - name: Fast regression checks before optional image-tool provisioning
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_xenia_profile.py
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
+            -o /tmp/test_resource_budget_fast
+          /tmp/test_resource_budget_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/display_fit.c xbox360/tests/test_display_fit.c \
+            -o /tmp/test_display_fit_fast
+          /tmp/test_display_fit_fast
+          gcc -std=c17 -Wall -Wextra -Werror \
+            -Ixbox360/tests/fakes -Ixbox360 \
+            xbox360/terrain_gpu.c xbox360/terrain_xenos.c xbox360/xenos_draw.c \
+            xbox360/tests/test_terrain_gpu.c -o /tmp/test_terrain_gpu_fast
+          /tmp/test_terrain_gpu_fast
+          echo "PASS: fast runtime, memory, aspect-fit and full 401x401 terrain regression checks"
+
       - name: Install HD video frame tools
         shell: bash
         run: |
