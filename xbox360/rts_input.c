@@ -3,9 +3,7 @@
 #include <limits.h>
 #include <stddef.h>
 
-#define FP_ONE 65536
-#define GRID_UNITS 32
-#define GRID_FP (GRID_UNITS * FP_ONE)
+#define GRID_FP (32 * 65536)
 
 static int32_t axis_shape(int16_t raw, int32_t dead_zone, bool cubic)
 {
