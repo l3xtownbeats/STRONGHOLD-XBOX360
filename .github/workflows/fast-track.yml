@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: stronghold-fast-track-v2-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
@@ -153,6 +153,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/tests/test_xenia_profile.py
+          python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
