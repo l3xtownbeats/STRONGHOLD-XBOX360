@@ -13,6 +13,8 @@ typedef struct {
     uint32_t last_build_id;
     uint32_t last_unit_id;
     uint64_t last_unit_sequence;
+    StrongholdInventory *inventory_to_corrupt;
+    bool corrupt_reservation_on_accept;
 } CallbackFixture;
 
 static StrongholdNativeTransactionDecision commit_build(
@@ -22,6 +24,11 @@ static StrongholdNativeTransactionDecision commit_build(
     assert(fixture != NULL && order != NULL);
     ++fixture->build_calls;
     fixture->last_build_id = order->order_id;
+    if (fixture->build_decision == STRONGHOLD_NATIVE_TX_ACCEPTED &&
+        fixture->corrupt_reservation_on_accept &&
+        fixture->inventory_to_corrupt != NULL) {
+        fixture->inventory_to_corrupt->reserved[0] = 0u;
+    }
     return fixture->build_decision;
 }
 
@@ -64,6 +71,7 @@ static void setup(Fixture *fixture)
         &fixture->unit_queue, fixture->unit_storage, 16u));
     fixture->callbacks.build_decision = STRONGHOLD_NATIVE_TX_RETRY;
     fixture->callbacks.unit_decision = STRONGHOLD_NATIVE_TX_RETRY;
+    fixture->callbacks.inventory_to_corrupt = &fixture->inventory;
     assert(stronghold_rts_native_bridge_init(
         &fixture->bridge, &fixture->build_queue, &fixture->inventory,
         &fixture->unit_queue, commit_build, commit_unit,
@@ -185,6 +193,26 @@ static void test_ledger_divergence_latches_bridge(void)
     result = stronghold_rts_native_bridge_dispatch_build(&fixture.bridge);
     assert(result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED);
     assert(fixture.callbacks.build_calls == 0u);
+}
+
+
+
+static void test_post_commit_ledger_failure_latches_bridge(void)
+{
+    Fixture fixture;
+    setup(&fixture);
+    enqueue_build(&fixture, 104u);
+    fixture.callbacks.build_decision = STRONGHOLD_NATIVE_TX_ACCEPTED;
+    fixture.callbacks.corrupt_reservation_on_accept = true;
+
+    const StrongholdNativeBridgeResult result =
+        stronghold_rts_native_bridge_dispatch_build(&fixture.bridge);
+    assert(result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED);
+    assert(fixture.bridge.faulted);
+    assert(fixture.callbacks.build_calls == 1u);
+    /* Native transaction may already be committed: never call it twice. */
+    assert(stronghold_build_queue_active(&fixture.build_queue) != NULL);
+    assert(fixture.build_queue.slots[0].state == STRONGHOLD_BUILD_ORDER_ACTIVE);
 }
 
 
@@ -312,6 +340,7 @@ int main(void)
     test_rejected_build_releases_reservation();
     test_unknown_build_decision_fails_closed();
     test_ledger_divergence_latches_bridge();
+    test_post_commit_ledger_failure_latches_bridge();
     test_unit_retry_then_acknowledge();
     test_unit_rejection_and_invalid_order();
     test_unknown_unit_decision_latches_bridge();
