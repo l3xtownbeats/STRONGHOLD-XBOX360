@@ -1,0 +1,99 @@
+name: Stronghold private asset archive audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Stronghold - MAP + GM1.part*.rar"
+      - ".github/workflows/stronghold-private-asset-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-private-asset-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-source-volumes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source volume set
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Install RAR verifier
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Inventory and verify all RAR volumes
+        id: audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          python3 - <<'PY'
+          import glob, hashlib, json, os, re, sys
+          files = sorted(glob.glob("Stronghold - MAP + GM1.part*.rar"))
+          rows = []
+          for path in files:
+              m = re.search(r"part(\\d+)\\.rar$", path)
+              if not m:
+                  raise SystemExit(f"unexpected volume name: {path}")
+              data_hash = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for block in iter(lambda: f.read(1024 * 1024), b""):
+                      data_hash.update(block)
+              rows.append({
+                  "path": path,
+                  "part": int(m.group(1)),
+                  "bytes": os.path.getsize(path),
+                  "sha256": data_hash.hexdigest()
+              })
+          parts = [r["part"] for r in rows]
+          expected = list(range(1, len(parts) + 1))
+          report = {
+              "schema": 1,
+              "volume_count": len(rows),
+              "volume_parts": parts,
+              "contiguous_from_1": parts == expected,
+              "total_stored_bytes": sum(r["bytes"] for r in rows),
+              "volumes": rows
+          }
+          with open("audit/volume-manifest.json", "w") as f:
+              json.dump(report, f, indent=2)
+              f.write("\\n")
+          print(json.dumps(report, indent=2))
+          if not rows or parts != expected:
+              raise SystemExit("FAIL: no volumes or non-contiguous volume numbering")
+          PY
+          sha256sum "Stronghold - MAP + GM1.part"*.rar | tee audit/volume-sha256.txt
+          7z t "Stronghold - MAP + GM1.part01.rar" | tee audit/7z-test.txt
+          7z l -slt "Stronghold - MAP + GM1.part01.rar" > audit/archive-list-slt.txt
+          python3 - <<'PY'
+          import collections, json, re
+          text = open("audit/archive-list-slt.txt", errors="replace").read()
+          names = re.findall(r"^Path = (.+)$", text, re.M)
+          counts = collections.Counter()
+          for name in names:
+              if "." in name:
+                  counts[name.rsplit(".", 1)[-1].lower()] += 1
+          report = {"listed_paths": len(names), "extension_counts": dict(sorted(counts.items()))}
+          with open("audit/archive-inventory.json", "w") as f:
+              json.dump(report, f, indent=2)
+              f.write("\\n")
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stronghold-private-asset-audit-${{ github.run_id }}
+          path: audit/
+          if-no-files-found: warn
+          retention-days: 30
