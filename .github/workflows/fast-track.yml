@@ -230,6 +230,7 @@ jobs:
             python3 tools/tests/test_gm1_tgx_reference_to_shbe.py
             python3 tools/tests/test_xenos_sampling.py
             python3 tools/tests/test_asset_manifest.py
+            python3 tools/tests/test_public_asset_exclusion.py
             python3 tools/tests/test_r101_safety.py
             python3 tools/tests/test_manual_build_workflow.py
             python3 tools/tests/test_source_lock.py
