@@ -700,7 +700,7 @@ jobs:
     needs: [build]
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 40
     env:
       XENIA_REV: 60622f4
       XENIA_APPIMAGE_URL: https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage
@@ -712,6 +712,16 @@ jobs:
           sparse-checkout: |
             tools/release/verify_xenia_profile.py
           sparse-checkout-cone-mode: false
+      - name: Checkout immutable original Stronghold installer archives
+        uses: actions/checkout@v4
+        with:
+          repository: l3xtownbeats/STRONGHOLD-XBOX360
+          ref: 71d3638a3cb9a9bb6657364efa9e4a65cb194aa9
+          token: ${{ secrets.GITHUB_TOKEN }}
+          path: original-source
+          sparse-checkout: |
+            ARHIVE/Stronghold.part*.rar
+          sparse-checkout-cone-mode: false
       - name: Download the exact XEX2 build artifact
         uses: actions/download-artifact@v4
         with:
@@ -722,7 +732,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth clamav clamav-freshclam curl
+          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth clamav clamav-freshclam curl p7zip-full unshield
           sudo systemctl stop clamav-freshclam.service || true
           sudo freshclam --quiet
           command -v clamscan
@@ -746,6 +756,56 @@ jobs:
           clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$XEX"
           echo "MALWARE_SCAN_PASS: pinned Xenia AppImage and generated XEX scanned before execution"
           echo "$XEX" > build-xenia/xex-path.txt
+
+      - name: Extract original base data and stage mission0 MAP for Xenia
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE_ROOT="original-source/ARHIVE"
+          test "$(git -C original-source rev-parse HEAD)" = "71d3638a3cb9a9bb6657364efa9e4a65cb194aa9"
+          test "$(find "$ARCHIVE_ROOT" -maxdepth 1 -type f -name 'Stronghold.part*.rar' | wc -l)" -eq 28
+          timeout 900s clamscan --recursive --infected --no-summary \
+            --max-filesize=2G --max-scansize=4G --max-recursion=20 "$ARCHIVE_ROOT"
+          mkdir -p original-install/extracted original-install/unshield
+          timeout 900s 7z t "$ARCHIVE_ROOT/Stronghold.part01.rar" > original-install/rar-test.txt
+          timeout 900s 7z x "$ARCHIVE_ROOT/Stronghold.part01.rar" \
+            -ooriginal-install/extracted -y > original-install/rar-extract.txt
+          CAB="$(find original-install/extracted -type f -iname data1.cab -print -quit)"
+          test -n "$CAB" && test -s "$CAB"
+          if timeout 900s unshield t "$CAB"; then
+            OLD_COMPRESSION=0
+          else
+            timeout 900s unshield -O t "$CAB"
+            OLD_COMPRESSION=1
+          fi
+          if [[ "$OLD_COMPRESSION" -eq 1 ]]; then
+            timeout 900s unshield -O -d original-install/unshield x "$CAB"
+          else
+            timeout 900s unshield -d original-install/unshield x "$CAB"
+          fi
+          APP_ROOT="$(find original-install/unshield -type d -name App_Executables -print -quit)"
+          test -n "$APP_ROOT"
+          XEX="$(cat build-xenia/xex-path.txt)"
+          XEX_DIR="$(dirname "$XEX")"
+          DATA_DIR="$XEX_DIR/data"
+          mkdir -p "$DATA_DIR/maps"
+          for directory in gm gfx gfx8 fx help; do
+            test -d "$APP_ROOT/$directory"
+            cp -a "$APP_ROOT/$directory" "$DATA_DIR/$directory"
+          done
+          test -s "$APP_ROOT/stronghold.mlb"
+          test -s "$APP_ROOT/sh.tex"
+          cp -a "$APP_ROOT/stronghold.mlb" "$DATA_DIR/stronghold.mlb"
+          cp -a "$APP_ROOT/sh.tex" "$DATA_DIR/sh.tex"
+          test -s "$APP_ROOT/Maps/mission0.map"
+          cp -a "$APP_ROOT/Maps/mission0.map" "$DATA_DIR/maps/mission0.map"
+          for directory in gm gfx gfx8 fx help maps; do test -d "$DATA_DIR/$directory"; done
+          test -s "$DATA_DIR/stronghold.mlb" && test -s "$DATA_DIR/sh.tex"
+          timeout 900s clamscan --recursive --infected --no-summary \
+            --alert-broken --alert-encrypted --max-filesize=2G --max-scansize=4G \
+            --max-recursion=20 "$DATA_DIR"
+          echo "XENIA_REAL_ASSETS_STAGED mission=mission0.map core_folders=6/6"
+          find "$DATA_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort | head -n 40
       - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
         shell: bash
         run: |
@@ -792,7 +852,7 @@ jobs:
           cp "$GUEST_LOG" build-xenia/xenia-guest.log
           python3 tools/release/verify_xenia_profile.py \
             --log "$GUEST_LOG" --xex "$XEX" --xenia-revision "$XENIA_REV" \
-            --min-windows 3 --min-fps-milli 30000 --max-freezes 0 \
+            --require-original-map --min-windows 3 --min-fps-milli 30000 --max-freezes 0 \
             --output build-xenia/xenia-profile.json
       - name: Upload Xenia logs and performance report
         if: always()
