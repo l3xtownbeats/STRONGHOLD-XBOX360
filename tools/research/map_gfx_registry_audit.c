@@ -70,7 +70,7 @@ int main(int argc, char **argv)
         return 9;
     }
 
-    uint8_t *decoded = (uint8_t *)malloc(gfx->uncompressed_size);
+    const StrongholdMapSectionInfo *aux = NULL;\n    for (uint32_t i = 0u; i < container.directory.section_count; ++i) {\n        if (container.directory.sections[i].id == 1033u) {\n            aux = &container.directory.sections[i];\n            break;\n        }\n    }\n\n    uint8_t *decoded = (uint8_t *)malloc(gfx->uncompressed_size);
     if (decoded == NULL) {
         free(file_data);
         return 10;
@@ -93,9 +93,9 @@ int main(int argc, char **argv)
     uint32_t max_valid_id = 0u;
     uint32_t unique_ids = 0u;
     uint32_t ffff_sentinel_candidates = 0u;
-    uint32_t unresolved_ids = 0u;
+    uint32_t unresolved_ids = 0u;\n    uint32_t ffff_section1033_matches = 0u;
     uint8_t seen[65536] = {0};
-    uint32_t *slot_hits =
+    uint8_t *aux_decoded = NULL;\n    if (aux != NULL && aux->uncompressed_size == 160800u) {\n        aux_decoded = (uint8_t *)malloc(aux->uncompressed_size);\n        size_t aux_size = 0u;\n        bool aux_crc = false;\n        if (aux_decoded == NULL || !stronghold_map_directory_decode_section(\n                file_data, file_size, container.directory_offset,\n                &container.directory, 1033u, aux_decoded,\n                aux->uncompressed_size, &aux_size, &aux_crc) ||\n            aux_size != 160800u || !aux_crc) {\n            free(aux_decoded);\n            free(decoded);\n            free(file_data);\n            return 14;\n        }\n    }\n\n    uint32_t *slot_hits =
         (uint32_t *)calloc(REGISTRY_COUNT, sizeof(uint32_t));
     if (slot_hits == NULL) {
         free(decoded);
@@ -150,7 +150,7 @@ int main(int argc, char **argv)
            "\tinvalid=%u\tcrc=%u\n",
            argv[1], file_size, nonzero_values, zero_values,
            max_valid_id, unique_ids, ffff_sentinel_candidates,
-           resolved_slots, unresolved_ids, crc_valid ? 1u : 0u);
+           resolved_slots, unresolved_ids, ffff_section1033_matches,\n           crc_valid ? 1u : 0u);
 
     free(slot_hits);
     free(decoded);
