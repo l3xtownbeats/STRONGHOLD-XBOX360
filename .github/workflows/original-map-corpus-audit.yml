@@ -297,9 +297,9 @@ jobs:
           }
 
           ORIGINAL_MAP_ROOT="$(find_map_root 63 project/work/original project/work/cab-extract)"
-          ED_MAP_ROOT="$(find_map_root 115 project/work/ed project/work/cab-extract)"
+          ED_MAP_ROOT="$(find_map_root 173 project/work/ed project/work/cab-extract)"
           echo "ORIGINAL_MAP_ROOT=$ORIGINAL_MAP_ROOT"
-          echo "ED_MAP_ROOT=$ED_MAP_ROOT"
+          echo "ED_ARCHIVE_MAP_ROOT=$ED_MAP_ROOT"
 
           python3 probe-src/tools/research/run_map_corpus_probe.py \
             --maps "$ORIGINAL_MAP_ROOT" --probe /tmp/map_corpus_probe \
@@ -308,9 +308,9 @@ jobs:
             --report project/reports/original63-map-probe-report.json
           python3 probe-src/tools/research/run_map_corpus_probe.py \
             --maps "$ED_MAP_ROOT" --probe /tmp/map_corpus_probe \
-            --source-set ed115 --jobs 8 --timeout 30 \
+            --source-set ed_archive173 --jobs 8 --timeout 30 \
             --cache project/work/map-probe-cache.sqlite3 \
-            --report project/reports/ed115-map-probe-report.json
+            --report project/reports/ed-archive173-map-probe-report.json
 
           {
             echo "SOURCE_ARCHIVE_COMMIT=71d3638a3cb9a9bb6657364efa9e4a65cb194aa9"
