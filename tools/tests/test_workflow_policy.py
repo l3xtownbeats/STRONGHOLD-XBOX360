@@ -8,10 +8,10 @@ workflow = workflow_path.read_text(encoding="utf-8")
 expected_concurrency = (
     "concurrency:\n"
     "  group: stronghold-fast-track-v2-${{ github.ref }}\n"
-    "  cancel-in-progress: true\n"
+    "  cancel-in-progress: false\n"
 )
-assert expected_concurrency in workflow, "REV.78 superseded-run cancellation policy missing"
-assert "cancel-in-progress: false" not in workflow
+assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
+assert "cancel-in-progress: true" not in workflow, "new push must not cancel an active evidence run"
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
@@ -19,4 +19,4 @@ assert "XENIA Canary — real XEX runtime profile" in workflow
 assert 'find "$HOME" -type f -name StrongholdXbox360.log' in workflow, "Xenia cache: guest-log fallback is not collected"
 assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
 
-print("PASS: Fast Track concurrency, R101, retail-import and Xenia gates are wired")
+print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
