@@ -116,11 +116,20 @@ StrongholdPlacementCommitStatus stronghold_placement_try_commit(
 {
     if (reason_id != NULL)
         *reason_id = 0u;
-    if (gate == NULL || !candidate_valid(candidate) ||
-        !gate->has_candidate || !gate->has_last_frame ||
-        gate->stable_frames < STRONGHOLD_PLACEMENT_READY_FRAMES ||
-        gate->last_frame != simulation_frame ||
-        !candidate_equal(&gate->candidate, candidate))
+    if (gate == NULL)
+        return STRONGHOLD_COMMIT_NOT_READY;
+    if (!candidate_valid(candidate)) {
+        stronghold_placement_gate_reset(gate);
+        return STRONGHOLD_COMMIT_NOT_READY;
+    }
+    if (!gate->has_candidate || !gate->has_last_frame)
+        return STRONGHOLD_COMMIT_NOT_READY;
+    if (!candidate_equal(&gate->candidate, candidate)) {
+        stronghold_placement_gate_reset(gate);
+        return STRONGHOLD_COMMIT_NOT_READY;
+    }
+    if (gate->stable_frames < STRONGHOLD_PLACEMENT_READY_FRAMES ||
+        gate->last_frame != simulation_frame)
         return STRONGHOLD_COMMIT_NOT_READY;
 
     if (ops == NULL || ops->validate == NULL || ops->commit == NULL) {

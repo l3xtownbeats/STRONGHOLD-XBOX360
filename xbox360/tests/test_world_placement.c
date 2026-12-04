@@ -174,6 +174,28 @@ static void test_candidate_revision_frame_and_validation_resets(void)
     assert(preview.stable_frames == 1u);
 }
 
+static void test_commit_candidate_mismatch_clears_ready_state(void)
+{
+    StrongholdPlacementGate gate = {0};
+    FakeEngine engine = {0u, 0u, true, true, 0u, {0}};
+    const StrongholdPlacementOps ops = make_ops(&engine);
+    StrongholdPlacementCandidate candidate = make_candidate();
+    feed_valid_frames(&gate, &candidate, &ops, 200u);
+
+    StrongholdPlacementCandidate changed = candidate;
+    ++changed.serialized_tile;
+    uint16_t reason = 0u;
+    assert(stronghold_placement_try_commit(
+        &gate, 217u, &changed, &ops, &reason) == STRONGHOLD_COMMIT_NOT_READY);
+    assert(!gate.has_candidate && gate.stable_frames == 0u);
+    assert(engine.commit_calls == 0u);
+
+    /* The prior candidate cannot reuse the stale READY state on the same frame. */
+    assert(stronghold_placement_try_commit(
+        &gate, 217u, &candidate, &ops, &reason) == STRONGHOLD_COMMIT_NOT_READY);
+    assert(engine.commit_calls == 0u);
+}
+
 static void test_fail_closed_and_fresh_commit_validation(void)
 {
     StrongholdPlacementGate gate = {0};
@@ -214,7 +236,8 @@ int main(void)
     test_map_cursor_centres_and_offsets();
     test_18_frame_gate_and_commit();
     test_candidate_revision_frame_and_validation_resets();
+    test_commit_candidate_mismatch_clears_ready_state();
     test_fail_closed_and_fresh_commit_validation();
-    puts("world placement: 5 test groups PASS; 80,400 tile round-trips PASS");
+    puts("world placement: 6 test groups PASS; 80,400 tile round-trips PASS");
     return 0;
 }
