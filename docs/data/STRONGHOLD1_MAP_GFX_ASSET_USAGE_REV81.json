@@ -1,0 +1,478 @@
+{
+  "schema": "stronghold1-map-gfx-asset-usage-v1",
+  "source_commit": "71d3638a3cb9a9bb6657364efa9e4a65cb194aa9",
+  "executable_sha256": "28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459",
+  "map_audit": "docs/data/STRONGHOLD1_MAP_GFX_AUDIT_REV79.json",
+  "gm_registry": "docs/data/STRONGHOLD1_GM_REGISTRY_REV77.json",
+  "map_count": 63,
+  "section_1001_nonzero_values_including_sentinels": 5065101,
+  "zero_values": 99,
+  "unresolved_0xffff_sentinel_candidates": 2,
+  "ordinary_picture_references_resolved": 5065099,
+  "distinct_gm1_assets_referenced": 44,
+  "interpretation": "Section 1001 is a global executable-ordered GM1 picture-ID layer, not a terrain-only TYPE_TILE index. It references multiple GM1 data types; runtime rendering must dispatch by the resolved GM1 file/data type.",
+  "by_data_type": {
+    "1": {
+      "distinct_assets": 3,
+      "picture_references": 186
+    },
+    "2": {
+      "distinct_assets": 15,
+      "picture_references": 140790
+    },
+    "3": {
+      "distinct_assets": 15,
+      "picture_references": 4905375
+    },
+    "5": {
+      "distinct_assets": 2,
+      "picture_references": 13374
+    },
+    "6": {
+      "distinct_assets": 9,
+      "picture_references": 5374
+    }
+  },
+  "assets": [
+    {
+      "registry_slot": 1,
+      "name": "tile_land8.gm1",
+      "data_type": 3,
+      "entry_count": 512,
+      "map_count_referencing_asset": 63,
+      "section_1001_picture_references": 3288437,
+      "bytes": 366384,
+      "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7"
+    },
+    {
+      "registry_slot": 4,
+      "name": "tile_sea8.gm1",
+      "data_type": 3,
+      "entry_count": 1060,
+      "map_count_referencing_asset": 24,
+      "section_1001_picture_references": 69791,
+      "bytes": 662276,
+      "sha256": "383689979c4b3cdb036d6370a0c900257a83047e47df8ea71022fb53f3cc6dad"
+    },
+    {
+      "registry_slot": 5,
+      "name": "tile_buildings1.gm1",
+      "data_type": 3,
+      "entry_count": 442,
+      "map_count_referencing_asset": 39,
+      "section_1001_picture_references": 29093,
+      "bytes": 354892,
+      "sha256": "c33ab557a355364e9ae2e894273ef585100890116a20cfb294655ebf5bd51be0"
+    },
+    {
+      "registry_slot": 6,
+      "name": "tile_buildings2.gm1",
+      "data_type": 3,
+      "entry_count": 1175,
+      "map_count_referencing_asset": 45,
+      "section_1001_picture_references": 6789,
+      "bytes": 1350916,
+      "sha256": "999fe5c65f0e12e57f5c6c349dcfdb7bb3c4929401d5e04ae9ab3d3d6752ca11"
+    },
+    {
+      "registry_slot": 7,
+      "name": "tile_workshops.gm1",
+      "data_type": 3,
+      "entry_count": 2016,
+      "map_count_referencing_asset": 18,
+      "section_1001_picture_references": 3348,
+      "bytes": 3064800,
+      "sha256": "0a97c55ab3eb2acf8059186c1642fd725d0a8ef6e30dbca4cd5408dc2e474cbc"
+    },
+    {
+      "registry_slot": 9,
+      "name": "tile_walls.gm1",
+      "data_type": 5,
+      "entry_count": 72,
+      "map_count_referencing_asset": 2,
+      "section_1001_picture_references": 32,
+      "bytes": 726036,
+      "sha256": "ab53956fae9f18bc9b58cd4dbcca9b80735234a5c33232d16967318aff2918cc"
+    },
+    {
+      "registry_slot": 11,
+      "name": "tile_land3.gm1",
+      "data_type": 3,
+      "entry_count": 315,
+      "map_count_referencing_asset": 26,
+      "section_1001_picture_references": 28243,
+      "bytes": 334244,
+      "sha256": "a35f3385045ff20af9e2cd9ecc9a0477e085bb45c4c8109051bbeb5e186a969d"
+    },
+    {
+      "registry_slot": 13,
+      "name": "tile_farmland.gm1",
+      "data_type": 3,
+      "entry_count": 62,
+      "map_count_referencing_asset": 5,
+      "section_1001_picture_references": 245,
+      "bytes": 74552,
+      "sha256": "347bf4206ef14cd14df3d3eb3a5722bf0c0f49a80c8c011db2376359c76c6203"
+    },
+    {
+      "registry_slot": 14,
+      "name": "tile_goods.gm1",
+      "data_type": 3,
+      "entry_count": 1032,
+      "map_count_referencing_asset": 58,
+      "section_1001_picture_references": 35666,
+      "bytes": 1053252,
+      "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7"
+    },
+    {
+      "registry_slot": 15,
+      "name": "floats.gm1",
+      "data_type": 1,
+      "entry_count": 238,
+      "map_count_referencing_asset": 11,
+      "section_1001_picture_references": 72,
+      "bytes": 130660,
+      "sha256": "631bc9522059a2d701411c083845e9a519387ad737857e39d724ae3bd29638cf"
+    },
+    {
+      "registry_slot": 16,
+      "name": "body_peasant.gm1",
+      "data_type": 2,
+      "entry_count": 464,
+      "map_count_referencing_asset": 8,
+      "section_1001_picture_references": 64,
+      "bytes": 291324,
+      "sha256": "055c6eee8709e09d105e53f70533e62ee9a13ab00d2894fe40a01d70a7d765bf"
+    },
+    {
+      "registry_slot": 48,
+      "name": "tile_churches.gm1",
+      "data_type": 3,
+      "entry_count": 286,
+      "map_count_referencing_asset": 2,
+      "section_1001_picture_references": 241,
+      "bytes": 359344,
+      "sha256": "f2bb0df7cfe7a9f60ccd03f3dca0a3cef296cda2d083a8420790b11b07cf8da4"
+    },
+    {
+      "registry_slot": 51,
+      "name": "tile_castle.gm1",
+      "data_type": 3,
+      "entry_count": 1569,
+      "map_count_referencing_asset": 41,
+      "section_1001_picture_references": 119771,
+      "bytes": 2317448,
+      "sha256": "294e234b2507c2122d5332c7e1b929decc16119c7fc4a21cbc6b4c4a828833ec"
+    },
+    {
+      "registry_slot": 52,
+      "name": "body_brewer.gm1",
+      "data_type": 2,
+      "entry_count": 448,
+      "map_count_referencing_asset": 20,
+      "section_1001_picture_references": 1229,
+      "bytes": 357780,
+      "sha256": "de1f2434393235b42d6da18810b9cdf7c0dc1d672e6a96f5632227eca06d1877"
+    },
+    {
+      "registry_slot": 53,
+      "name": "anim_castle.gm1",
+      "data_type": 1,
+      "entry_count": 121,
+      "map_count_referencing_asset": 13,
+      "section_1001_picture_references": 80,
+      "bytes": 733680,
+      "sha256": "98ec0be94fc3180dd74fc0411357eb6d995a792d8ac7ff849e6862db31692063"
+    },
+    {
+      "registry_slot": 54,
+      "name": "tile_land_macros.gm1",
+      "data_type": 3,
+      "entry_count": 1648,
+      "map_count_referencing_asset": 63,
+      "section_1001_picture_references": 1096244,
+      "bytes": 988536,
+      "sha256": "057ec5ca31702d78b11002b23f220f0911fd2ab56e98c85a1def4082363baea5"
+    },
+    {
+      "registry_slot": 55,
+      "name": "tile_rocks8.gm1",
+      "data_type": 3,
+      "entry_count": 544,
+      "map_count_referencing_asset": 61,
+      "section_1001_picture_references": 76943,
+      "bytes": 652420,
+      "sha256": "a6bce669368543c26c93a79f3c036c9808ea9cf436490aaa6ff7c29497b6cc09"
+    },
+    {
+      "registry_slot": 56,
+      "name": "tile_rocks_chevrons.gm1",
+      "data_type": 5,
+      "entry_count": 64,
+      "map_count_referencing_asset": 24,
+      "section_1001_picture_references": 13342,
+      "bytes": 75864,
+      "sha256": "a2d542c9af8562d570af9ee1a37642c7c7761c1211a0d655ac63513bc9486d5b"
+    },
+    {
+      "registry_slot": 57,
+      "name": "anim_blacksmith.gm1",
+      "data_type": 2,
+      "entry_count": 199,
+      "map_count_referencing_asset": 36,
+      "section_1001_picture_references": 28094,
+      "bytes": 208240,
+      "sha256": "f8fad7e6449075caa20e38e49246755955f5221125085406bc62c0d99fd46fcd"
+    },
+    {
+      "registry_slot": 58,
+      "name": "body_blacksmith.gm1",
+      "data_type": 2,
+      "entry_count": 712,
+      "map_count_referencing_asset": 38,
+      "section_1001_picture_references": 28198,
+      "bytes": 494484,
+      "sha256": "432677c9fc105e7b3bd6275c16eca6698aa340ee4ad86921dd2abd154db2ff08"
+    },
+    {
+      "registry_slot": 59,
+      "name": "tile_land_and_stones.gm1",
+      "data_type": 3,
+      "entry_count": 512,
+      "map_count_referencing_asset": 29,
+      "section_1001_picture_references": 33551,
+      "bytes": 366448,
+      "sha256": "ba981be80184492b5ba36799d05d91cff5db80bfe1d39ae04b1ad2e89032cb97"
+    },
+    {
+      "registry_slot": 60,
+      "name": "body_iron_miner.gm1",
+      "data_type": 2,
+      "entry_count": 304,
+      "map_count_referencing_asset": 39,
+      "section_1001_picture_references": 17358,
+      "bytes": 208168,
+      "sha256": "c972617b02953c6c68f1c571896a37d67eddfd07a465f6a756fbc2c6309beeea"
+    },
+    {
+      "registry_slot": 61,
+      "name": "body_catapult.gm1",
+      "data_type": 2,
+      "entry_count": 712,
+      "map_count_referencing_asset": 38,
+      "section_1001_picture_references": 32526,
+      "bytes": 1762316,
+      "sha256": "e30c45df056bf89dfb8841231e527ede06b7d42fed9b460f512c19c957981a8a"
+    },
+    {
+      "registry_slot": 139,
+      "name": "pitch_ditches.gm1",
+      "data_type": 3,
+      "entry_count": 8,
+      "map_count_referencing_asset": 1,
+      "section_1001_picture_references": 70,
+      "bytes": 10848,
+      "sha256": "26a0c2b6542e727722b3b756b5d9ffd0b8c8a6bd8e33ac91fd881247147d2b82"
+    },
+    {
+      "registry_slot": 146,
+      "name": "body_innkeeper.gm1",
+      "data_type": 2,
+      "entry_count": 360,
+      "map_count_referencing_asset": 8,
+      "section_1001_picture_references": 4812,
+      "bytes": 276860,
+      "sha256": "e03395bae80d8082414132ff5111bd5293f44212eef2d03da896c27a56dfcea4"
+    },
+    {
+      "registry_slot": 151,
+      "name": "icons_front_end_builder.gm1",
+      "data_type": 6,
+      "entry_count": 72,
+      "map_count_referencing_asset": 1,
+      "section_1001_picture_references": 41,
+      "bytes": 1450164,
+      "sha256": "097dfd3fa3e6c4594938186537841a3c1c3a62bb7f70f8183d63686c9dbcf906"
+    },
+    {
+      "registry_slot": 153,
+      "name": "body_chicken_brown.gm1",
+      "data_type": 2,
+      "entry_count": 334,
+      "map_count_referencing_asset": 10,
+      "section_1001_picture_references": 3944,
+      "bytes": 98804,
+      "sha256": "a22e42fa56457d6c97a11204f655d88a195298272bdf4c65a7839a1605df32ef"
+    },
+    {
+      "registry_slot": 165,
+      "name": "tile_sea_new_01.gm1",
+      "data_type": 3,
+      "entry_count": 1536,
+      "map_count_referencing_asset": 23,
+      "section_1001_picture_references": 116943,
+      "bytes": 927360,
+      "sha256": "7340133f500f6b376738f361f8c6558f9fad9fbc5a55f9900b2805d0b9507957"
+    },
+    {
+      "registry_slot": 166,
+      "name": "body_seagull.gm1",
+      "data_type": 2,
+      "entry_count": 144,
+      "map_count_referencing_asset": 16,
+      "section_1001_picture_references": 1878,
+      "bytes": 36756,
+      "sha256": "7f499b98114c9d1f89650b44ff9bee96f5b03f92e3c897870a4a96443eb446cf"
+    },
+    {
+      "registry_slot": 167,
+      "name": "body_crow.gm1",
+      "data_type": 2,
+      "entry_count": 208,
+      "map_count_referencing_asset": 15,
+      "section_1001_picture_references": 3590,
+      "bytes": 50812,
+      "sha256": "1e40c6f6d2783bfe0775025cd7cca4b3381729a0b7d6bfaf967d0a9e12dfe930"
+    },
+    {
+      "registry_slot": 168,
+      "name": "puff of smoke.gm1",
+      "data_type": 6,
+      "entry_count": 16,
+      "map_count_referencing_asset": 7,
+      "section_1001_picture_references": 161,
+      "bytes": 44000,
+      "sha256": "9a6365d623c7e5b98565311cd15155476b9e3febb7da5eb8e851282ef99bd0e3"
+    },
+    {
+      "registry_slot": 169,
+      "name": "body_splash.gm1",
+      "data_type": 2,
+      "entry_count": 24,
+      "map_count_referencing_asset": 4,
+      "section_1001_picture_references": 2030,
+      "bytes": 10036,
+      "sha256": "066e863c98d5bcc4be7706dfca4879be6220828cdbc27b1068df45c8c9d2505f"
+    },
+    {
+      "registry_slot": 170,
+      "name": "anim_inn.gm1",
+      "data_type": 2,
+      "entry_count": 87,
+      "map_count_referencing_asset": 15,
+      "section_1001_picture_references": 7367,
+      "bytes": 190636,
+      "sha256": "115589f9458e69d5922d212379207e2f65bd2a2bd49d0f065dd867816a5a9478"
+    },
+    {
+      "registry_slot": 171,
+      "name": "floats_new.gm1",
+      "data_type": 6,
+      "entry_count": 312,
+      "map_count_referencing_asset": 10,
+      "section_1001_picture_references": 2757,
+      "bytes": 608116,
+      "sha256": "9746d979293ec893bddf422f68f3f981bdfe12a3c3fb89e57ca9f7216e4e559c"
+    },
+    {
+      "registry_slot": 172,
+      "name": "anim_whitecaps.gm1",
+      "data_type": 6,
+      "entry_count": 32,
+      "map_count_referencing_asset": 8,
+      "section_1001_picture_references": 205,
+      "bytes": 25348,
+      "sha256": "712e90059e495a0877d55c238b100b99990dfc7555d932fa11de6a8e74492524"
+    },
+    {
+      "registry_slot": 173,
+      "name": "army_units.gm1",
+      "data_type": 6,
+      "entry_count": 16,
+      "map_count_referencing_asset": 5,
+      "section_1001_picture_references": 92,
+      "bytes": 33180,
+      "sha256": "2376f582ebe5e40c0785cb368205896f5c49c15abad65afb688ffc76b2f8a9b0"
+    },
+    {
+      "registry_slot": 174,
+      "name": "anim_stake.gm1",
+      "data_type": 2,
+      "entry_count": 20,
+      "map_count_referencing_asset": 7,
+      "section_1001_picture_references": 448,
+      "bytes": 46600,
+      "sha256": "b623e9b624affaab74ed237576e15feef5fd6df63daf4365e0b35337ed69e867"
+    },
+    {
+      "registry_slot": 175,
+      "name": "anim_killing_pits.gm1",
+      "data_type": 6,
+      "entry_count": 32,
+      "map_count_referencing_asset": 3,
+      "section_1001_picture_references": 530,
+      "bytes": 33460,
+      "sha256": "76134ce340a326d39c6521c3baa8129ea302bdd91a997be5b4d3ec5d2485ef2f"
+    },
+    {
+      "registry_slot": 176,
+      "name": "enemy_faces.gm1",
+      "data_type": 1,
+      "entry_count": 4,
+      "map_count_referencing_asset": 3,
+      "section_1001_picture_references": 34,
+      "bytes": 37700,
+      "sha256": "486558b73e8debfd514e03d23aa308265fc776a1dc2bdbac285ae52793f0c555"
+    },
+    {
+      "registry_slot": 177,
+      "name": "anim_rack.gm1",
+      "data_type": 6,
+      "entry_count": 21,
+      "map_count_referencing_asset": 3,
+      "section_1001_picture_references": 40,
+      "bytes": 119308,
+      "sha256": "7787ec2a1e24a62f36d104c7833e9c1b7e564d85372a8e1cb18002225c1f10e6"
+    },
+    {
+      "registry_slot": 178,
+      "name": "anim_dog_cage.gm1",
+      "data_type": 6,
+      "entry_count": 21,
+      "map_count_referencing_asset": 7,
+      "section_1001_picture_references": 1373,
+      "bytes": 97160,
+      "sha256": "3e9fb4a3f869758e461f9d2535d397ec9b0b0de5a54c013b4208e30cba1a2857"
+    },
+    {
+      "registry_slot": 179,
+      "name": "anim_dancing_bear.gm1",
+      "data_type": 6,
+      "entry_count": 55,
+      "map_count_referencing_asset": 7,
+      "section_1001_picture_references": 175,
+      "bytes": 375320,
+      "sha256": "6612c41283b6bf356edf7666feb62903301fdf61b52000c4668a00f25a4ef1db"
+    },
+    {
+      "registry_slot": 180,
+      "name": "anim_chopping_block.gm1",
+      "data_type": 2,
+      "entry_count": 21,
+      "map_count_referencing_asset": 1,
+      "section_1001_picture_references": 61,
+      "bytes": 63724,
+      "sha256": "d04f09b2467048f4779058a9fb5dafde6c02d7c66f46e284e6d7936edf52cab5"
+    },
+    {
+      "registry_slot": 181,
+      "name": "body_fireman.gm1",
+      "data_type": 2,
+      "entry_count": 476,
+      "map_count_referencing_asset": 11,
+      "section_1001_picture_references": 9191,
+      "bytes": 352648,
+      "sha256": "fd1345afbc801a09b33290230dcebbd55a046b0acec04f9f098f12457a3f513a"
+    }
+  ]
+}
