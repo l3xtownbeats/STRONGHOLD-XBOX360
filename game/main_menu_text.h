@@ -21,6 +21,11 @@ typedef enum {
  * src/GUI/MainMenu.cpp. This maps text only; it does not implement hit regions,
  * focus/selection or button actions.
  */
+/* Move one item in the eight-button focus ring; direction must be +/-1. */
+StrongholdMainMenuItem stronghold_main_menu_focus_step(
+    StrongholdMainMenuItem current,
+    int32_t direction);
+
 bool stronghold_main_menu_text_key(
     StrongholdMainMenuItem item,
     uint16_t *section,
