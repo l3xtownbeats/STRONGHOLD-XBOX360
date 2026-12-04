@@ -69,6 +69,24 @@ The repository Fast Track host-test job already compiles:
 
 The workflow path filter now includes these source/header/test paths so pull requests changing controller behavior actually run the tests.
 
+## K4 diagnostic integration
+
+The standalone K4 Xenos diagnostic now consumes SDL3 controller samples through
+the same `StrongholdGamepadSample`, `stronghold_gamepad_update_masked()` and
+`stronghold_pad_commands_update()` path. It displays the context/category/group,
+zoom preset, camera/focus coordinates and boost state, and records action edges
+to XSDK plus the Nt* diagnostic log. K4 is linked to `gamepad_state.c`,
+`pad_commands.c` and `camera.c` from `xbox360/CMakeLists.txt`.
+
+The K4 page explicitly labels squad commands as input-only because the
+diagnostic has no original RTS unit host attached. It does not attempt to build
+a farm, issue a real order, or modify the Stronghold economy.
+
+Host syntax validation uses test-only SDL3/XSDK declarations and strict
+C17 `-Wall -Wextra -Werror -fsyntax-only`. This catches source/contract
+mistakes but does not replace the pinned SDL-xenon/XSDK K4 XEX build or
+Xenia/physical-console acceptance.
+
 ## Verification boundary
 
 Host C17 Release and ASan/UBSan tests were run locally for the V6 controller slice. The current game `main.c` remains an incremental asset/MAP renderer diagnostic scaffold; these modules are not yet wired into a playable RTS simulation loop. XDK/Xenia runtime behavior and physical FreeBoot hardware acceptance must be recorded separately from host CI.
