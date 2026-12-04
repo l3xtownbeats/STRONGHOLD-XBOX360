@@ -3,6 +3,16 @@ name: Stronghold Xbox 360 Fast Track
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/fast-track.yml"
+      - "tools/research/map_corpus_probe.c"
+      - "tools/tests/test_workflow_policy.py"
+      - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/third_party/zlib_blast/**"
   workflow_dispatch:
 
 permissions:
@@ -156,6 +166,9 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            tools/research/map_corpus_probe.c xbox360/map_directory.c \
+            xbox360/third_party/zlib_blast/blast.c -o /tmp/map_corpus_probe_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o /tmp/test_resource_budget_fast
