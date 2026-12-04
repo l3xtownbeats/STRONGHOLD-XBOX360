@@ -145,6 +145,7 @@ jobs:
             tools/gm1-reference
             tools/bake
             tools/release
+            tools/research
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning

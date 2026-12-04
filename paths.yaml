@@ -31,7 +31,8 @@
         "tools/tests",
         "tools/gm1-reference",
         "tools/bake",
-        "tools/release"
+        "tools/release",
+        "tools/research"
       ]
     },
     {
