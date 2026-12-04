@@ -40,6 +40,7 @@ set(STRONGHOLD_SOURCES
   rts_world.c
   rts_simulation.c
   rts_ui_hints.c
+  rts_frame_trace.c
   pad_commands.c
   control_groups.c
   graph_pathfinder.c
