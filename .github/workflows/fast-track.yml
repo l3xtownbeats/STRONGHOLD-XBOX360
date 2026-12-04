@@ -36,6 +36,11 @@ on:
       - "xbox360/rts_world.h"
       - "xbox360/rts_simulation.c"
       - "xbox360/rts_simulation.h"
+      - "xbox360/rts_native_bridge.c"
+      - "xbox360/rts_native_bridge.h"
+      - "xbox360/build_order_queue.c"
+      - "xbox360/build_order_queue.h"
+      - "xbox360/tests/test_rts_native_bridge.c"
       - "xbox360/rts_ui_hints.c"
       - "xbox360/rts_ui_hints.h"
       - "xbox360/tests/test_rts_ui_hints.c"
@@ -264,6 +269,13 @@ jobs:
           /tmp/test_rts_world_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_tiles.c xbox360/map_projection.c xbox360/economy_inventory.c xbox360/build_order_queue.c xbox360/control_groups.c xbox360/unit_selection.c xbox360/rts_input.c xbox360/rts_world.c xbox360/rts_simulation.c xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_fast
           /tmp/test_rts_simulation_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_projection.c xbox360/economy_inventory.c \
+            xbox360/build_order_queue.c xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input.c xbox360/rts_world.c xbox360/rts_simulation.c \
+            xbox360/rts_native_bridge.c xbox360/tests/test_rts_native_bridge.c \
+            -o /tmp/test_rts_native_bridge_fast
+          /tmp/test_rts_native_bridge_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/rts_ui_hints.c xbox360/tests/test_rts_ui_hints.c -o /tmp/test_rts_ui_hints_fast
           /tmp/test_rts_ui_hints_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/rts_frame_trace.c xbox360/tests/test_rts_frame_trace.c -o /tmp/test_rts_frame_trace_fast
