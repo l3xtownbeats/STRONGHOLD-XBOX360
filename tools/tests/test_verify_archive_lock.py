@@ -93,11 +93,11 @@ with tempfile.TemporaryDirectory(prefix="stronghold-archive-lock-") as temporary
     baseline2=git(root2,"rev-parse","HEAD")
     lock_path=root2/"ARHIVE_LOCK.json"
     data=json.loads(lock_path.read_text())
-    data["total_archive_bytes"]+=1
+    data["created_from_commit"]="weakened-lock-marker"
     lock_path.write_text(json.dumps(data)+"\n")
     git(root2,"add","ARHIVE_LOCK.json")
     git(root2,"commit","-qm","weaken archive lock")
     changed=run(root2,"--base-ref",baseline2)
-    assert changed.returncode==1 and "total RAR byte count" in changed.stderr
+    assert changed.returncode==1 and "ARHIVE_LOCK.json must never be weakened" in changed.stderr
 
 print("PASS: deletion and weakened archive lock are rejected")
