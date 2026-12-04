@@ -1,6 +1,10 @@
 name: Audit ED MAP GM1 TGX archive candidate
 
 on:
+  pull_request:
+    paths:
+      - "MAP + GM1 + TGX ED.part*.rar"
+      - ".github/workflows/audit-ed-map-gm1-tgx.yml"
   push:
     branches: [main]
     paths:
