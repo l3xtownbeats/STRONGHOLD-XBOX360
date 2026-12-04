@@ -87,6 +87,12 @@ const StrongholdBuildOrder *stronghold_build_queue_active(
     return NULL;
 }
 
+bool stronghold_build_queue_validate(
+    const StrongholdBuildOrderQueue *queue)
+{
+    return queue_is_valid(queue);
+}
+
 StrongholdBuildQueueStatus stronghold_build_queue_init(
     StrongholdBuildOrderQueue *queue, StrongholdBuildOrder *storage,
     uint32_t capacity)
