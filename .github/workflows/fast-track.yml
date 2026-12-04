@@ -167,7 +167,12 @@ jobs:
             xbox360/terrain_gpu.c xbox360/terrain_xenos.c xbox360/xenos_draw.c \
             xbox360/tests/test_terrain_gpu.c -o /tmp/test_terrain_gpu_fast
           /tmp/test_terrain_gpu_fast
-          echo "PASS: fast runtime, memory, aspect-fit and full 401x401 terrain regression checks"
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_render.c \
+            xbox360/map_mesh.c xbox360/terrain_mesh.c xbox360/terrain_xenos.c \
+            xbox360/tests/test_map_render_terrain.c -o /tmp/test_map_render_terrain_fast
+          /tmp/test_map_render_terrain_fast
+          echo "PASS: fast runtime, memory, aspect-fit, MAP render and full 401x401 terrain regression checks"
 
       - name: Verify or install HD video frame tools
         shell: bash
