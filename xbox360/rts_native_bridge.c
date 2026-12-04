@@ -31,9 +31,11 @@ static bool build_reservation_is_valid(
     return true;
 }
 
-static bool valid_unit_order(const StrongholdRtsUnitOrder *order)
+static bool valid_unit_order(
+    const StrongholdRtsUnitOrder *order, uint64_t next_sequence)
 {
     if (order == NULL || order->unit_id == 0u || order->sequence == 0u ||
+        next_sequence == 0u || order->sequence >= next_sequence ||
         order->group_slot >= STRONGHOLD_CONTROL_GROUP_COUNT ||
         (order->order_mode != STRONGHOLD_RTS_ORDER_MOVE &&
          order->order_mode != STRONGHOLD_RTS_ORDER_PATROL_HOLD &&
@@ -179,7 +181,8 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_unit_order(
     }
     result.unit_id = order.unit_id;
     result.sequence = order.sequence;
-    if (!valid_unit_order(&order)) {
+    if (!valid_unit_order(
+            &order, bridge->unit_orders->next_sequence)) {
         result.status = STRONGHOLD_NATIVE_BRIDGE_INVALID_ORDER;
         return result;
     }
