@@ -6,9 +6,9 @@ workflow_path = Path(".github/workflows/fast-track.yml")
 workflow = workflow_path.read_text(encoding="utf-8")
 
 expected_concurrency = (
-    "concurrency:\\n"
-    "  group: stronghold-fast-track-v2-${{ github.ref }}\\n"
-    "  cancel-in-progress: true\\n"
+    "concurrency:\n"
+    "  group: stronghold-fast-track-v2-${{ github.ref }}\n"
+    "  cancel-in-progress: true\n"
 )
 assert expected_concurrency in workflow, "REV.78 superseded-run cancellation policy missing"
 assert "cancel-in-progress: false" not in workflow
