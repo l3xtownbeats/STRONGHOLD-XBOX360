@@ -36,6 +36,40 @@ static const StrongholdMainMenuButtonLayout MAIN_MENU_BUTTON_LAYOUTS[
     }
 };
 
+typedef struct {
+    StrongholdMainMenuSpriteRect inactive;
+    StrongholdMainMenuSpriteRect active;
+} StrongholdMainMenuSpritePair;
+
+static const StrongholdMainMenuSpritePair MAIN_MENU_SPRITE_RECTS[
+    STRONGHOLD_MAIN_MENU_ITEM_COUNT
+] = {
+    [STRONGHOLD_MAIN_MENU_EXIT] = {
+        { 1u, 1u, 180u, 180u, 68u }, { 182u, 1u, 180u, 180u, 69u }
+    },
+    [STRONGHOLD_MAIN_MENU_CREDITS] = {
+        { 363u, 1u, 137u, 76u, 77u }, { 501u, 1u, 137u, 76u, 78u }
+    },
+    [STRONGHOLD_MAIN_MENU_TUTORIAL] = {
+        { 639u, 1u, 180u, 180u, 72u }, { 820u, 1u, 180u, 180u, 73u }
+    },
+    [STRONGHOLD_MAIN_MENU_COMBAT] = {
+        { 1u, 182u, 180u, 180u, 15u }, { 182u, 182u, 180u, 180u, 16u }
+    },
+    [STRONGHOLD_MAIN_MENU_ECONOMY] = {
+        { 363u, 182u, 180u, 180u, 32u }, { 544u, 182u, 180u, 180u, 33u }
+    },
+    [STRONGHOLD_MAIN_MENU_MAP_EDITOR] = {
+        { 725u, 182u, 180u, 180u, 49u }, { 1u, 363u, 180u, 180u, 50u }
+    },
+    [STRONGHOLD_MAIN_MENU_LOAD_GAME] = {
+        { 182u, 363u, 180u, 180u, 66u }, { 363u, 363u, 180u, 180u, 67u }
+    },
+    [STRONGHOLD_MAIN_MENU_SETTINGS] = {
+        { 544u, 363u, 91u, 91u, 88u }, { 636u, 363u, 91u, 91u, 89u }
+    }
+};
+
 static const StrongholdMainMenuTextKey MAIN_MENU_TEXT_KEYS[
     STRONGHOLD_MAIN_MENU_ITEM_COUNT
 ] = {
@@ -57,6 +91,20 @@ bool stronghold_main_menu_button_layout(
         layout == NULL)
         return false;
     *layout = MAIN_MENU_BUTTON_LAYOUTS[(unsigned)item];
+    return true;
+}
+
+bool stronghold_main_menu_sprite_rect(
+    StrongholdMainMenuItem item,
+    bool active,
+    StrongholdMainMenuSpriteRect *rect)
+{
+    if ((unsigned)item >= (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT ||
+        rect == NULL)
+        return false;
+    *rect = active
+        ? MAIN_MENU_SPRITE_RECTS[(unsigned)item].active
+        : MAIN_MENU_SPRITE_RECTS[(unsigned)item].inactive;
     return true;
 }
 
