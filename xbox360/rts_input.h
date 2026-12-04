@@ -89,10 +89,10 @@ void stronghold_rts_input_init(StrongholdRtsInputState *state,
                                int32_t camera_x_fp, int32_t camera_y_fp,
                                int32_t focus_x_fp, int32_t focus_y_fp);
 
-/* Call exactly once per simulation tick; dt_ms and sample sequence define replay. */
+/* Call once per fixed simulation tick; dt_us and sample sequence define replay. */
 void stronghold_rts_input_update(StrongholdRtsInputState *state,
                                  const StrongholdRtsPadSample *sample,
-                                 uint32_t dt_ms,
+                                 uint32_t dt_us,
                                  int32_t camera_speed_fp_per_second,
                                  int32_t focus_speed_fp_per_second,
                                  StrongholdRtsInputOutput *output);
