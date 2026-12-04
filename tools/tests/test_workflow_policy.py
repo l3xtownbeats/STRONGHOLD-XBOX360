@@ -72,3 +72,8 @@ assert "MISSION_TEXT_RUNTIME=%s" in Path("xbox360/main.c").read_text(encoding="u
 assert "stronghold_mission_text_first_nonempty_record" in Path("game/mission_text_runtime.c").read_text(encoding="utf-8")
 assert "stronghold_mission_text_get_utf8" in Path("xbox360/main.c").read_text(encoding="utf-8")
 assert '"MLB TEXT: %s\\n"' in Path("xbox360/main.c").read_text(encoding="utf-8")
+
+assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "STRONGHOLD_TEX_MAIN_MENU, 15u" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "MAIN MENU[5]: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "MAIN MENU[15]: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")

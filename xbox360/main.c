@@ -129,7 +129,9 @@ static void build_overlay(
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
     const StrongholdImage *image,
-    const char *mission_text_preview)
+    const char *mission_text_preview,
+    const char *main_menu_text_05,
+    const char *main_menu_text_15)
 {
     (void)snprintf(
         buffer,
@@ -138,7 +140,8 @@ static void build_overlay(
         "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
         "DATA: %s  FOLDERS: %u/6\n"
         "RU UI: %s (%u strings)  RU MISSION: %s (%u strings)\n"
-        "MENU: %s\n"
+        "MAIN MENU[5]: %s\n"
+        "MAIN MENU[15]: %s\n"
         "MLB TEXT: %s\n"
         "MLB: %s (%u entries)  TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
@@ -160,7 +163,10 @@ static void build_overlay(
         (unsigned)assets->tex_cyrillic_strings,
         assets->russian_mission_text_found ? "YES" : "NO",
         (unsigned)assets->mlb_cyrillic_strings,
-        assets->tex_preview[0] != '\0' ? assets->tex_preview : "(none)",
+        main_menu_text_05 != NULL && main_menu_text_05[0] != '\0'
+            ? main_menu_text_05 : "(none)",
+        main_menu_text_15 != NULL && main_menu_text_15[0] != '\0'
+            ? main_menu_text_15 : "(none)",
         mission_text_preview != NULL && mission_text_preview[0] != '\0'
             ? mission_text_preview : "(none)",
         asset_status(assets->mlb_found, assets->mlb_valid),
@@ -1089,6 +1095,20 @@ int main(void)
     StrongholdMissionTextRuntime mission_text_runtime = {0};
     const StrongholdAssetProbe assets =
         stronghold_asset_probe(&locale_runtime, &mission_text_runtime);
+    char main_menu_text_05[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    char main_menu_text_15[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    const char *main_menu_text_05_display = "(unavailable)";
+    const char *main_menu_text_15_display = "(unavailable)";
+    if (stronghold_locale_get_utf8(
+            &locale_runtime, STRONGHOLD_TEX_MAIN_MENU, 5u,
+            main_menu_text_05, sizeof(main_menu_text_05), NULL)) {
+        main_menu_text_05_display = main_menu_text_05;
+    }
+    if (stronghold_locale_get_utf8(
+            &locale_runtime, STRONGHOLD_TEX_MAIN_MENU, 15u,
+            main_menu_text_15, sizeof(main_menu_text_15), NULL)) {
+        main_menu_text_15_display = main_menu_text_15;
+    }
     char mission_text_preview[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     const char *mission_text_display = assets.mlb_preview;
     uint32_t mission_text_preview_index = 0u;
@@ -1280,7 +1300,10 @@ int main(void)
     }
 
     char overlay[1536];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image, mission_text_display);
+    build_overlay(overlay, sizeof(overlay), &assets, active_image,
+                          mission_text_display,
+                          main_menu_text_05_display,
+                          main_menu_text_15_display);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1429,7 +1452,10 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, active_image, mission_text_display);
+                    build_overlay(overlay, sizeof(overlay), &assets, active_image,
+                          mission_text_display,
+                          main_menu_text_05_display,
+                          main_menu_text_15_display);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1474,7 +1500,10 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, active_image, mission_text_display);
+                        build_overlay(overlay, sizeof(overlay), &assets, active_image,
+                          mission_text_display,
+                          main_menu_text_05_display,
+                          main_menu_text_15_display);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);

@@ -45,3 +45,11 @@ The source readers explicitly decode little-endian bytes. They do not cast file 
 
 
 The diagnostic startup overlay reads its displayed MLB text sample through `stronghold_mission_text_first_nonempty_record` + `stronghold_mission_text_get_utf8`. The sample is labelled `MLB TEXT`, not a mission objective: record-to-campaign semantics remain unproven until mapped against the original executable's consumers.
+
+
+## Runtime-driven Stronghold main-menu string keys
+
+- The XEX now looks up `sh.tex` section `STRONGHOLD_TEX_MAIN_MENU` (section ordinal 5) at physical string indices 5 and 15 through the retained locale runtime.
+- Those two keys are explicitly used by the MIT Sourcehold reference's `MainMenu.cpp` / `MenuUtils.cpp`; their original bytes remain in the user-installed source file and are converted UTF-16LE → UTF-8 at startup.
+- The diagnostic renderer displays the two exact keys as `MAIN MENU[5]` and `MAIN MENU[15]`. It does not invent or hardcode Russian strings.
+- This is source-backed UI text lookup/rendering; it is not yet an interactive full front end or proof that every button/mission/HUD string is connected.
