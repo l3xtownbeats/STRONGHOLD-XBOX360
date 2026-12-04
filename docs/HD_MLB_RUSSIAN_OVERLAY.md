@@ -47,6 +47,24 @@ The binary and its full machine-readable audit remain private working artifacts 
 - Every one of the 209 non-empty output records contains Cyrillic text; no non-empty record was left in English-only form.
 - A C17 host harness compiled with `-Wall -Wextra -Werror` and reported: `PASS header=1000 records=384 nonempty=209 cyrillic=209 empty=175 padding=16 bytes=80842`.
 
+## Separate private 81,526-byte candidate
+
+A second independently generated HD-structure candidate exists in the private working package. It is deliberately tracked separately from the 80,842-byte output above:
+
+- Output: 81,526 bytes.
+- SHA-256: `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`.
+- 384 physical records: 175 empty and 209 non-empty; all 209 non-empty records contain Cyrillic.
+- 37,298 UTF-16 code units and 16 zero padding bytes.
+- Its standalone private-file validation passes strict UTF-16LE decoding, record-boundary checks and exact hash/size/count checks.
+
+Verify a local copy with:
+
+```sh
+python3 tools/localization/verify_hd_ru_mlb_candidate_81526.py /path/to/stronghold.mlb
+```
+
+This validator pins the 81,526-byte candidate and is not interchangeable with `verify_hd_ru_mlb.py`, which pins the separate 80,842-byte file. The two candidates must not be renamed, mixed or overwritten. The exact output hash validates one binary, while preservation of source record identities/order is supported by the private generation audit. A single canonical runtime file still needs to be selected and then exercised by the XEX; neither candidate is staged by the current Xenia original-source workflow.
+
 ## Native XEX diagnostic sample path
 
 The active integration branch links `game/mlb_reader.c` and `game/localization.c` into the XEX target. `xbox360/localization_runtime.c` loads `game:/data/stronghold.mlb`, validates the table and audits Cyrillic coverage. The diagnostic overlay obtains and displays the first non-empty Russian MLB record that fits its bounded UTF-8 preview buffer. Host tests cover the lookup API and the too-small-buffer case.
