@@ -45,6 +45,24 @@ python3 tools/bake/video_frame_to_shbe.py \\
 
 The source video must be listed in the verified private `SHA256SUMS.txt` and be at least 1280x720. The tool does not upscale lower-resolution footage; it scales down with Lanczos when the source is larger, preserves aspect ratio with padding, writes an SHBE CRC and records the source/decoder hashes in a sidecar provenance JSON. The original video is unchanged. Keep the generated SHBE and provenance with the local deployment only; do not commit or release the original video or extracted proprietary assets.
 
+### Hybrid original + Definitive Edition artwork (recommended selection)
+
+The source audit found original Stronghold 1 frontend and victory TGX assets at 1024×768, while like-for-like ED splash, two victory screens and four credits illustrations are available at 3840×2160 (credits at 2082×1496). ED art is used only for these full-screen background/illustration roles. Original frontend panels, GM1 tiles, fonts, icons, buttons, cursors and gameplay art remain authoritative. ED CampaignMap and SiegeTrailMap images are recorded separately; they are not silently substituted into unrelated original screens.
+
+With both source archives extracted under one private source root and all selected files listed in its SHA256SUMS.txt, run:
+
+```sh
+python3 tools/bake/hybrid_visual_sources.py \\
+  --source-root "$PRIVATE_ASSET_ROOT" \\
+  --manifest "$PRIVATE_ASSET_ROOT/SHA256SUMS.txt" \\
+  --manifest-sha256 "$EXPECTED_MANIFEST_SHA256" \\
+  --output "$PRIVATE_ASSET_ROOT/hybrid-visual-selection.json" \\
+  --bake \\
+  --bake-dir "$DEPLOYMENT_DIR/data/bake"
+```
+
+Add `--bake-optional-ed` only when separately preparing ED CampaignMap/SiegeTrailMap files for screens with their own renderer. The selector verifies each source hash and dimensions; a replacement is accepted only if it is at least 1280×720 and contains at least 1.5× the original pixel count. The tool records each decision. HD sources are downscaled with Lanczos to 1280×720; aspect ratio is preserved with letterboxing and no upscaling. The selected HD splash is loaded before the original frontend fallback. Victory and credits SHBE files are prepared separately and are not falsely represented as already wired to unfinished game screens.
+
 Full moving BINK/MP4 playback is not implemented in the current XEX. The imported frame is a static menu background until a separately tested video playback subsystem is implemented.
 
 ### 2.2 GOD package — awaiting source-locked reference (M-GOD)

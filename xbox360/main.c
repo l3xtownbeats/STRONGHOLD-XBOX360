@@ -73,6 +73,7 @@ static const XsdkVertexElement vertex_layout[] = {
 };
 
 static const char *const startup_baked_images[] = {
+    "game:/data/bake/startup-screen-hd.shbe",
     "game:/data/bake/frontend-background-720p.shbe",
     "game:/data/bake/frontend-main.shbe",
     "game:/data/bake/startup-screen.shbe",
@@ -195,7 +196,8 @@ static bool upload_rgba_image(
     // front-end background. Keep pixel art, glyphs, icons and terrain atlases
     // on nearest-neighbour sampling to avoid blur.
     const bool smooth_background =
-        strstr(path, "frontend-background-720p.shbe") != NULL;
+        strstr(path, "frontend-background-720p.shbe") != NULL ||
+        strstr(path, "startup-screen-hd.shbe") != NULL;
     const XsdkSampler sampler = {
         .mag_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT,
         .min_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT,
