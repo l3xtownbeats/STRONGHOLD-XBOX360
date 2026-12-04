@@ -260,7 +260,7 @@ static void test_small_map_bounds_gate_build_and_group_orders(void)
     simulation.map_size = 0u;
     result = stronghold_rts_simulation_place_template(
         &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
-    assert(result.status == STRONGHOLD_RTS_SIM_FOCUS_INVALID);
+    assert(result.status == STRONGHOLD_RTS_SIM_INVALID_ARGUMENT);
 }
 
 int main(void)
