@@ -86,6 +86,13 @@ assert "STRONGHOLD_TEX_BUILDINGS" in main
 assert "STRONGHOLD_TEX_UNIT_TYPES" in main
 assert "localization_runtime.c" in runtime_sources
 assert "../game/localization.c" in runtime_sources
+assert "../game/campaign_text.c" in runtime_sources
+campaign_text = Path("game/campaign_text.c").read_text(encoding="utf-8")
+assert "stronghold_campaign_text_resolve_section(" in campaign_text
+assert "stronghold_campaign_text_get_preview_utf8(" in main
+assert "КАМП.1 БРИФ: %s" in main
+assert "ЦЕЛЬ: %s" in main
+assert "ПОДСКАЗКА: %s" in main
 assert "tex_empty_strings" in asset_probe
 assert "for (uint32_t i = 0u; valid && i < entries; ++i)" not in asset_probe
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
