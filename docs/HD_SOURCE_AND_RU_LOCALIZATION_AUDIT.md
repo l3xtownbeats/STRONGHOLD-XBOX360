@@ -109,3 +109,19 @@ No physical Xbox 360 mission acceptance is claimed. Xenia preview success is dia
 ## 7. Public Git source-location clarification
 
 The user-provided [main/ARHIVE folder](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main/ARHIVE) currently contains 23 public `Stronghold HD.partNN.rar` volumes totaling 561,339,346 bytes, despite the existing README/lock metadata saying payloads were removed. The separate private Library `Stronghold HD.rar` is 102,000,652 bytes and is not assumed to be the same archive set. During development these public base files are treated as immutable and unchanged by PR #27. The draft PR guard rejects changes to protected source payloads; the archive-lock workflow must be reconciled before ready/merge/release. Per user instruction, preserve the archives during development; handle Git tree/history/artifact cleanup during release preparation.
+
+
+## 7. Original Russian `sh.tex` — full sectioned text source
+
+The original Stronghold 2001 `sh.tex` was decoded using the pinned Sourcehold parser's UTF-16LE and 249-section boundary convention.
+
+| Source | Bytes | SHA-256 | Physical sections | Records | Non-empty | Empty | Cyrillic records |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Original 2001 | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 | 3,178 | 2,927 | 251 | 2,825 |
+| HD Edition | 201,000 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 | 2,874 | 2,861 | 13 | 0 |
+
+Cyrillic appears in 204 of the original's 249 sections and in none of the HD file's sections. This makes the original file the authoritative Russian base for the sectioned game strings. The named section index has 230 named entries from Sourcehold's MIT-licensed `TextSection` enum (commit `779cc325103148eb85f1ae16790c196d50d5059e`); the final 19 sections remain numeric-only rather than being assigned speculative names.
+
+The new native parser in `game/tex_reader.c` indexes all physical records with bounds checks, validates UTF-16LE/surrogate pairs, exposes section+record lookup, detects Cyrillic and converts text to UTF-8. It is linked into the XEX and host-tested. The current asset probe reports record counts; **binding all 249 section tables to menus, HUD, help pages, building/unit labels and actual drawing remains to be implemented and physically validated**. Preserve the original `sh.tex` in Russian builds; do not substitute the English HD file.
+
+A preliminary scratch count was superseded by the final aligned UTF-16LE pass; the table above is the authoritative count.
