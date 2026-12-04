@@ -276,7 +276,26 @@ static bool parse_mlb(StrongholdAssetProbe *result)
         invalid_reason = "record_header_seek";
 #endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
-        if (i >= 190u && i <= 205u) {
+        if (i == 0u) {
+            uint8_t raw_header[32];
+            char header_hex[32u * 3u + 1u];
+            size_t used = 0u;
+            const long saved_position = probe_tell(file);
+            if (saved_position >= 0 && probe_seek(file, 0, SEEK_SET) == 0) {
+                const size_t got = probe_read(raw_header, 1u, sizeof(raw_header), file);
+                for (size_t byte = 0u; byte < got && used + 4u < sizeof(header_hex); ++byte) {
+                    const int written = snprintf(header_hex + used, sizeof(header_hex) - used,
+                                                 "%02x%s", raw_header[byte],
+                                                 byte + 1u == got ? "" : " ");
+                    if (written > 0)
+                        used += (size_t)written;
+                }
+                header_hex[used] = '\0';
+                xsdk_log_write("ASSET_MLB_FILE_HEADER bytes=%s", header_hex);
+                (void)probe_seek(file, saved_position, SEEK_SET);
+            }
+        }
+        if (i >= 180u && i <= 205u) {
             uint8_t raw[18];
             const long saved_position = probe_tell(file);
             char hex[18u * 3u + 1u];
