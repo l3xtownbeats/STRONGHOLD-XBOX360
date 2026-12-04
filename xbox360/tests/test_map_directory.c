@@ -7,6 +7,7 @@
 
 enum {
     TEST_SECTION_ID = 1005,
+    TEST_MAP_SIZE_SECTION_ID = 1050,
     TEST_DATA_BYTES = 4,
     TEST_PREVIEW_BYTES = 13
 };
@@ -28,6 +29,7 @@ static size_t write_directory(
     uint8_t *buffer,
     size_t offset,
     uint32_t slots,
+    uint32_t section_id,
     const uint8_t *section_data,
     uint32_t section_size)
 {
@@ -50,7 +52,7 @@ static size_t write_directory(
 
     write_u32_le(buffer + uncompressed_array, section_size);
     write_u32_le(buffer + stored_array, section_size);
-    write_u32_le(buffer + id_array, TEST_SECTION_ID);
+    write_u32_le(buffer + id_array, section_id);
     write_u32_le(buffer + compression_array, 0u);
     write_u32_le(buffer + offset_array, 0u);
     write_u32_le(buffer + trailing, 0u);
@@ -189,7 +191,8 @@ static void test_directory_variants(void)
         const size_t total = dir_size + sizeof(payload);
         uint8_t *file = (uint8_t *)calloc(total, 1u);
         assert(file != NULL);
-        (void)write_directory(file, 0u, slot_counts[n], payload, sizeof(payload));
+        (void)write_directory(file, 0u, slot_counts[n], TEST_SECTION_ID,
+                              payload, sizeof(payload));
 
         StrongholdMapDirectory directory;
         assert(stronghold_map_directory_parse(file, total, 0u, &directory));
@@ -217,6 +220,47 @@ static void test_directory_variants(void)
     }
 }
 
+static void test_map_size_section_1050(void)
+{
+    static const uint32_t valid_sizes[] = {160u, 200u, 300u, 400u};
+    const size_t directory_size = directory_size_for_slots(100u);
+
+    for (size_t i = 0u; i < sizeof(valid_sizes) / sizeof(valid_sizes[0]); ++i) {
+        uint8_t payload[4] = {0u, 0u, 0u, 0u};
+        write_u32_le(payload, valid_sizes[i]);
+        const size_t total = directory_size + sizeof(payload);
+        uint8_t *file = (uint8_t *)calloc(total, 1u);
+        assert(file != NULL);
+        (void)write_directory(file, 0u, 100u, TEST_MAP_SIZE_SECTION_ID,
+                              payload, sizeof(payload));
+
+        StrongholdMapDirectory directory;
+        assert(stronghold_map_directory_parse(file, total, 0u, &directory));
+        uint16_t actual_size = 0u;
+        assert(stronghold_map_directory_get_map_size(
+            file, total, 0u, &directory, &actual_size));
+        assert(actual_size == valid_sizes[i]);
+        free(file);
+    }
+
+    {
+        uint8_t payload[4] = {0u, 0u, 0u, 0u};
+        write_u32_le(payload, 250u);
+        const size_t total = directory_size + sizeof(payload);
+        uint8_t *file = (uint8_t *)calloc(total, 1u);
+        assert(file != NULL);
+        (void)write_directory(file, 0u, 100u, TEST_MAP_SIZE_SECTION_ID,
+                              payload, sizeof(payload));
+        StrongholdMapDirectory directory;
+        assert(stronghold_map_directory_parse(file, total, 0u, &directory));
+        uint16_t actual_size = UINT16_MAX;
+        assert(!stronghold_map_directory_get_map_size(
+            file, total, 0u, &directory, &actual_size));
+        assert(actual_size == 0u);
+        free(file);
+    }
+}
+
 static void test_rejects_bad_ranges_and_duplicates(void)
 {
     const uint8_t payload[8] = { 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u };
@@ -224,7 +268,8 @@ static void test_rejects_bad_ranges_and_duplicates(void)
     const size_t total = dir_size + sizeof(payload);
     uint8_t *file = (uint8_t *)calloc(total, 1u);
     assert(file != NULL);
-    (void)write_directory(file, 0u, 100u, payload, sizeof(payload));
+    (void)write_directory(file, 0u, 100u, TEST_SECTION_ID,
+                          payload, sizeof(payload));
 
     /* A truncated section-data region must fail. */
     StrongholdMapDirectory directory;
@@ -353,6 +398,7 @@ int main(void)
 {
     test_directory_variants();
     test_compressed_section_decode();
+    test_map_size_section_1050();
     test_rejects_bad_ranges_and_duplicates();
     test_container_walk();
     puts("PASS: MAP directory, bounds, section extraction and container fixtures");
