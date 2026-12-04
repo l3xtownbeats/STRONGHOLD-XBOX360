@@ -20,6 +20,25 @@ static const StrongholdMainMenuTextKey MAIN_MENU_TEXT_KEYS[
     [STRONGHOLD_MAIN_MENU_SETTINGS] = { 74u, 24u }
 };
 
+StrongholdMainMenuItem stronghold_main_menu_focus_step(
+    StrongholdMainMenuItem current,
+    int32_t direction)
+{
+    if ((unsigned)current >= (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT ||
+        (direction != 1 && direction != -1))
+        return STRONGHOLD_MAIN_MENU_EXIT;
+
+    if (direction > 0) {
+        return (StrongholdMainMenuItem)(
+            ((unsigned)current + 1u) %
+            (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT);
+    }
+
+    return current == STRONGHOLD_MAIN_MENU_EXIT
+        ? (StrongholdMainMenuItem)(STRONGHOLD_MAIN_MENU_ITEM_COUNT - 1)
+        : (StrongholdMainMenuItem)(current - 1);
+}
+
 bool stronghold_main_menu_text_key(
     StrongholdMainMenuItem item,
     uint16_t *section,
