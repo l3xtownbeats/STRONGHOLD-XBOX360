@@ -1,0 +1,310 @@
+{
+  "schema": "stronghold-ed-map-and-visual-source-audit-v1",
+  "source_commit": "71d3638a3cb9a9bb6657364efa9e4a65cb194aa9",
+  "archive_integrity": {
+    "original_install": {
+      "volumes": 28,
+      "bytes": 697230395,
+      "git_blob_sha1_verified": "28/28"
+    },
+    "definitive_edition_reference": {
+      "volumes": 32,
+      "bytes": 802117477,
+      "git_blob_sha1_verified": "32/32"
+    },
+    "original_bink_video": {
+      "volumes": 3,
+      "bytes": 73354081,
+      "git_blob_sha1_verified": "3/3"
+    }
+  },
+  "map_audit": {
+    "original_stronghold1_maps": 63,
+    "definitive_edition_maps": 173,
+    "container_parse_pass": 173,
+    "container_parse_fail": 0,
+    "selected_section_decode_records": 4106,
+    "selected_section_crc_pass": 4106,
+    "selected_section_crc_fail": 0,
+    "definitive_edition_distinct_section_ids": 97,
+    "byte_identical_to_original_maps": 54,
+    "new_definitive_edition_maps": 119,
+    "new_maps_using_only_original_section_ids": 9,
+    "new_maps_with_definitive_edition_only_section_ids": 110,
+    "original_maps_not_present_in_definitive_edition_set": 9,
+    "definitive_edition_only_section_presence": {
+      "1096": 78,
+      "1099": 110,
+      "1101": 67,
+      "2013": 73,
+      "2015": 73,
+      "2016": 73,
+      "2025": 73,
+      "2099": 73
+    },
+    "selected_crc_scope": "Current production audit decodes sections 1001-1008, 1014, 1027, 1033, 1036, 1037, 1045 and 1084-1095. The eight ED-only section IDs are not included in this CRC result."
+  },
+  "lowest_risk_new_map_candidates": [
+    {
+      "name": "Mordred's Fortress.map",
+      "bytes": 454427,
+      "sha256": "b776f7e3c863918d1f80a78ab3230f458037c2a3523021e1002ab2df4afae212",
+      "section_count": 88
+    },
+    {
+      "name": "The four castles.map",
+      "bytes": 623441,
+      "sha256": "700e7160141414c74bd949a78722443bafaf66b8e4773083b4acac7d13ef9e52",
+      "section_count": 88
+    },
+    {
+      "name": "Tower of London.map",
+      "bytes": 628121,
+      "sha256": "8b0ace617062eb36e4b66d88c73abd369fe65ba8d779c8a714c3822f4790c898",
+      "section_count": 88
+    },
+    {
+      "name": "Camelot.map",
+      "bytes": 781081,
+      "sha256": "f95736c763f0e60cda76ef6393b2d46c4a83ada351467024a6053a0444b721c8",
+      "section_count": 88
+    },
+    {
+      "name": "Edinburgh.map",
+      "bytes": 756961,
+      "sha256": "57fc73731a58531a05c6906e101eed5893117cf8697e400258244f1a2007753f",
+      "section_count": 88
+    },
+    {
+      "name": "Harlech.map",
+      "bytes": 546639,
+      "sha256": "62792c70512e487b94ad7415760c78b8f3596367b6423756f50cc97eea51e606",
+      "section_count": 88
+    },
+    {
+      "name": "Haut-Koenigsbourg.map",
+      "bytes": 482078,
+      "sha256": "35a00995ccaba8bbfc74cb9e9a3556e34383578c01aa08e279012dce55fe65a6",
+      "section_count": 88
+    },
+    {
+      "name": "Koblenz Stolzanfels.map",
+      "bytes": 671993,
+      "sha256": "e0c3995068d8f09ee80c5f86c28b291e16ca5608e89bc4cee62a25fbf351faec",
+      "section_count": 88
+    },
+    {
+      "name": "Tintagel.map",
+      "bytes": 580789,
+      "sha256": "d0208a38ff4d9d3e186b8aed1be604d409e7e8aeb759f454e82abfc006255411",
+      "section_count": 88
+    }
+  ],
+  "siege_map_candidates_requiring_extra_section_review": [
+    {
+      "name": "Siege That Easy.map",
+      "bytes": 705687,
+      "sha256": "c8af86f0d644f2d804f40c39cbdea99b11a3b4b7e145255efe46fb3ee6182ac5",
+      "section_count": 96,
+      "extra_section_ids": [
+        1096,
+        1099,
+        1101,
+        2013,
+        2015,
+        2016,
+        2025,
+        2099
+      ]
+    },
+    {
+      "name": "Siege That Hard.map",
+      "bytes": 699806,
+      "sha256": "d7a792c76232191f58adfe78e497dcbc4572813334d24a8a5f48583d87d316be",
+      "section_count": 96,
+      "extra_section_ids": [
+        1096,
+        1099,
+        1101,
+        2013,
+        2015,
+        2016,
+        2025,
+        2099
+      ]
+    },
+    {
+      "name": "User Created Map - Castillo de Loarre Siege.map",
+      "bytes": 906219,
+      "sha256": "44d915d8ac26d80b51a979417baec753cefae1626ac78c30fc36fb52d73444c6",
+      "section_count": 89,
+      "extra_section_ids": [
+        1099
+      ]
+    },
+    {
+      "name": "User Created Map - Fougeres Castle Siege.map",
+      "bytes": 853676,
+      "sha256": "54595099e709ccb181149326f0e66c3e20a078c968f4163158e19916a1f2e82e",
+      "section_count": 89,
+      "extra_section_ids": [
+        1099
+      ]
+    },
+    {
+      "name": "User Created Map - Hohenzollern Siege.map",
+      "bytes": 818612,
+      "sha256": "fa9c4778af303b437b47292d6d68bbbfdf0a929c296a6582c76a9f691ce915f0",
+      "section_count": 89,
+      "extra_section_ids": [
+        1099
+      ]
+    }
+  ],
+  "visual_assets": [
+    {
+      "role": "authentic_main_background",
+      "path": "Stronghold - MAP + GM1/gfx/SH1_Back.tgx",
+      "bytes": 3415200,
+      "sha256": "9edc33c0dd0086c904ede608dcf4cfc87dfe000a8526f5750427862b43ce071a",
+      "width": 1920,
+      "height": 1200,
+      "use": "Primary original Stronghold 1 main background; preserve as first choice."
+    },
+    {
+      "role": "startup_splash",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/Splash.png",
+      "bytes": 13073302,
+      "sha256": "bdbb628f2ad0ee517acd071acf6c66e627cb5e269dbf0896c27ef98b1183b07d",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "role": "victory_banquet",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/victory_banquet.png",
+      "bytes": 8224127,
+      "sha256": "aba45af21d3b610b65f47295223e2e5bb3feb8eb5c3517a876bd8a79499fbff8",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "role": "victory_military_small",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/victory_military_small.png",
+      "bytes": 7508537,
+      "sha256": "08d9c1d595074ecd6ad89892908fea5027e90facd682c49216002686e3089ad5",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "role": "credits_01",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/credits1.png",
+      "bytes": 3587819,
+      "sha256": "2f317a5befccbd8f53d6e4c811e57b81ce8a1b3a9c141c5c848236633d26f450",
+      "width": 2082,
+      "height": 1496
+    },
+    {
+      "role": "credits_02",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/credits2.png",
+      "bytes": 3488316,
+      "sha256": "c5e0b69e799c37c925c66ebf96f67f5692dfe6125c53b1524121ad16a0919ec5",
+      "width": 2082,
+      "height": 1496
+    },
+    {
+      "role": "credits_03",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/credits3.png",
+      "bytes": 5057316,
+      "sha256": "da961b9b35a326c8afff7cc31a7b08798cd0b56ce1935eaf199ac6584886f4e9",
+      "width": 2082,
+      "height": 1496
+    },
+    {
+      "role": "credits_04",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/credits4.png",
+      "bytes": 3715234,
+      "sha256": "fc4ef690da68f5bd7ff457fa154b4eb4d58cda466cf52a093e6cc2bc7f68783a",
+      "width": 2082,
+      "height": 1496
+    },
+    {
+      "role": "campaign_map_separate_screen",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/CampaignMap.png",
+      "bytes": 12272063,
+      "sha256": "f745e65aa3b323b8339d9902efb5523c748c7bb94b68c5f64bcf72878f7358c5",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "role": "siege_trail_map_separate_screen",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/SiegeTrailMap.png",
+      "bytes": 12673316,
+      "sha256": "132db1140f38ce9492aaaec4f0923d50d57e7662960bc98d2daadb40442248bc",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "role": "siege_trail_map_2_separate_screen",
+      "path": "MAP + GM1 + TGX ED/Assets/GUI/Images/SiegeTrailMap2.png",
+      "bytes": 12747998,
+      "sha256": "c72f0388820a456182b5628aded2953638261aca500edb91e6477f85cd0daa18",
+      "width": 3840,
+      "height": 2160
+    }
+  ],
+  "video_assets": [
+    {
+      "role": "front_end_background_frame_source",
+      "path": "MAP + GM1 + TGX ED/Video/front_end_background.webm",
+      "bytes": 17240936,
+      "sha256": "db2d57f2b737f1378020979db24338ec1bdaa075035afc5d9b48cc6ba084f747",
+      "codec": "VP8",
+      "width": 3840,
+      "height": 2160,
+      "fps": "30/1",
+      "duration_seconds": 15.967,
+      "compatible_with_current_xex": "Still-frame bake only; no WebM playback."
+    },
+    {
+      "role": "intro_reference",
+      "path": "MAP + GM1 + TGX ED/Video/intro.webm",
+      "bytes": 252838846,
+      "sha256": "d3a623a498c690f94f0c843b580a8af5dbccbbef17518b1a0ed83dea26fe8428",
+      "codec": "VP8 + Vorbis",
+      "width": 2560,
+      "height": 1168,
+      "fps": "30/1",
+      "duration_seconds": 107.907,
+      "compatible_with_current_xex": "Not directly playable; frame extraction only."
+    },
+    {
+      "role": "victory_video_reference",
+      "path": "MAP + GM1 + TGX ED/Video/victory_win_game.webm",
+      "bytes": 3341324,
+      "sha256": "bd0f6dbd848e3f3547e0ee7028179b83d9cca84c6da9cc92ac61829a1f9feac3",
+      "codec": "VP8 + Opus",
+      "width": 2367,
+      "height": 1080,
+      "fps": "30/1",
+      "duration_seconds": 10.02,
+      "compatible_with_current_xex": "Not directly playable; frame extraction only."
+    }
+  ],
+  "original_bink_video_inventory": {
+    "files": 95,
+    "ffprobe_success": 95,
+    "resolution_counts": {
+      "128x128": 91,
+      "640x292": 3,
+      "280x200": 1
+    },
+    "intro_bik": {
+      "width": 640,
+      "height": 292,
+      "fps": "30/1",
+      "duration_seconds": 107.9,
+      "sha256": "4424fcfcbdfbe8cfc38ecca114f3be06e5989542791c575718246b373e10d3cf"
+    }
+  },
+  "interpretation_boundary": "The 54 exact map matches are safe to reuse as unchanged original data. Nine additional ED maps use only section IDs already present in Stronghold 1, but their semantics still need visual/gameplay testing. The other 110 new maps use one or more of eight ED-only sections; do not deploy them until those sections are understood. Only the current selected-section set has CRC coverage. No proprietary asset payload is committed. The current XEX has no WebM or BINK playback."
+}
