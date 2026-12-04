@@ -758,6 +758,25 @@ static void inspect_map_tile_layer(
     StrongholdMapTileLayer layer = { 0 };
     if (decoded_ok &&
         stronghold_map_tile_layer_init(decoded, decoded_size, element_width, &layer)) {
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        if (layer.element_width == 1u) {
+            StrongholdMapByteHistogram histogram;
+            if (stronghold_map_tile_layer_histogram_u8(&layer, &histogram)) {
+                xsdk_log_write(
+                    "XENIA_MAP_U8_HIST section=%u count=%u min=%u max=%u "
+                    "unique=%u zero=%u nonzero=%u value8=%u value255=%u",
+                    (unsigned)section_id,
+                    (unsigned)layer.element_count,
+                    (unsigned)histogram.minimum,
+                    (unsigned)histogram.maximum,
+                    (unsigned)histogram.unique_count,
+                    (unsigned)histogram.zero_count,
+                    (unsigned)(layer.element_count - histogram.zero_count),
+                    (unsigned)histogram.counts[8u],
+                    (unsigned)histogram.counts[255u]);
+            }
+        }
+#endif
         uint32_t sample_value = 0u;
         StrongholdMapTilePosition sample_position;
         const bool sample_ok =
