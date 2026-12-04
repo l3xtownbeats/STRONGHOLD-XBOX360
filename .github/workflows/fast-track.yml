@@ -185,6 +185,10 @@ jobs:
             xbox360/economy_inventory.c xbox360/tests/test_economy_inventory.c \
             -o /tmp/test_economy_inventory_fast
           /tmp/test_economy_inventory_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+            xbox360/tests/test_build_order_queue.c -o /tmp/test_build_order_queue_fast
+          /tmp/test_build_order_queue_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
@@ -325,6 +329,10 @@ jobs:
             ./build/test_control_groups
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
             ./build/test_map_projection_camera
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+              xbox360/tests/test_build_order_queue.c -o build/test_build_order_queue
+            ./build/test_build_order_queue
             ./build/test_gm1_collections
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
             python3 tools/tests/test_console_file_io.py
@@ -381,6 +389,10 @@ jobs:
             xbox360/monotonic_clock.c xbox360/tests/test_monotonic_clock.c \
             -o build/test_monotonic_clock_analyzer
           ./build/test_monotonic_clock_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+            xbox360/tests/test_build_order_queue.c -o build/test_build_order_queue_analyzer
+          ./build/test_build_order_queue_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o build/test_resource_budget_analyzer
