@@ -10,6 +10,7 @@ assert '.mag_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT
 assert '.min_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT' in sampler
 assert '.mip_filter = XSDK_FILTER_POINT' in sampler
 assert 'strstr(path, "frontend-background-720p.shbe")' in source
+assert 'strstr(path, "startup-screen-hd.shbe")' in source
 assert "Nearest-neighbour sampling" in source
 
 print("XENOS_SAMPLING_POLICY_PASS HD_background=BILINEAR pixel_art_and_atlas=POINT")
