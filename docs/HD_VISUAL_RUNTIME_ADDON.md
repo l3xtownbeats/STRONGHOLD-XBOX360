@@ -12,7 +12,7 @@ The XEX reads validated SHBE v1 RGBA8 images from `game:/data/bake/`. The option
 - Default priority starts with `sh1-background-720p.shbe`.
 - Press **B** to advance to the next available image.
 - Press **LB+B** to move to the previous available image.
-- The previous texture is released after a successful GPU fence; the list is probed lazily and the runtime retains one startup-art texture at a time.
+- The renderer probes files lazily and keeps one selected startup-art texture resident during normal frames. During a successful switch, the old and replacement textures briefly coexist so a failed replacement leaves the current image intact; the old texture is released after the already-completed GPU fence.
 - Missing or invalid SHBE files are skipped; the XEX can boot with no optional HD files.
 
 The full lookup order is:
@@ -48,6 +48,10 @@ All outputs are SHBE v1 RGBA8 at 1280×720 (3,686,424 bytes each). Resizing is L
 | `frontend_main.tgx` | 1024×768 | `frontend-main-alt-hd.shbe` | `78c681a510a1b26734d52e781ff114e083962eddae53c56741289519e51ff910` |
 | `victory_military_small.tgx` | 1024×768 | `victory-military-small-hd.shbe` | `e20e311ed65ef48298945b9ec63a879549f2541c0d57fbb6ec0c81367098eb07` |
 | `victory_banquet.tgx` | 1024×768 | `victory-banquet-hd.shbe` | `08cf6923f319fcab894c98d3f7eb1a79cbfc0d6ddbba5c19f4afc28ff0307256` |
+
+### Terrain tile status
+
+The selected `gm/tile_land8.gm1` from this HD archive has SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`, matching the project's existing G3-locked terrain atlas input. It is therefore not a new HD terrain replacement. This add-on deliberately does not claim higher-resolution terrain tiles or change the established terrain atlas.
 
 ### Additional GM1 interface entries
 
