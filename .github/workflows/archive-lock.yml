@@ -41,6 +41,7 @@ jobs:
           sparse-checkout: |
             ARHIVE_LOCK.json
             tools/research/verify_archive_lock.py
+            tools/tests/test_verify_archive_lock.py
             .github/workflows/archive-lock.yml
             .github/CODEOWNERS
           sparse-checkout-cone-mode: false
