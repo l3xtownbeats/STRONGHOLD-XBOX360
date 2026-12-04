@@ -72,3 +72,15 @@ The workflow path filter now includes these source/header/test paths so pull req
 ## Verification boundary
 
 Host C17 Release and ASan/UBSan tests were run locally for the V6 controller slice. The current game `main.c` remains an incremental asset/MAP renderer diagnostic scaffold; these modules are not yet wired into a playable RTS simulation loop. XDK/Xenia runtime behavior and physical FreeBoot hardware acceptance must be recorded separately from host CI.
+
+
+## Remote Fast Track evidence (2026-12-05)
+
+- PR #36 head: `fff93fd786469162242f382d73fd74725d1a9a40`.
+- Fast Track run `47444625336`: SMOKE FIRST PASS. GATE-A executed both controller executables with strict C17 flags and logged:
+  - `PASS: left-camera/right-focus, radial deadzones and 2-frame edge buffer`
+  - `PASS: contextual Stronghold pad routing, menu, squads, zoom, template and cancel`
+- GATE-A later stopped at the pre-existing `tools/tests/test_public_asset_exclusion.py` check because it flags the public `ARHIVE/Stronghold HD*.rar` audit source archives. The same failure is present on base `main` commit `3b5e0d5243aa1e34af8f9196c2b583ddf82ab8f6` in Fast Track run `47442847081`; this controller PR does not modify `ARHIVE/`, `ARHIVE_LOCK.json` or CODEOWNERS.
+- The archive gate is intentionally not bypassed here: do not delete, replace, whitelist, or alter protected source archives as part of controller work. Resolve the repository's public/private source-archive policy separately with owner review.
+- Because GATE-A is fail-fast, pinned XSDK fetch/build and XEX2 build did not run in these two workflows. No XDK, Xenia gameplay, or physical-console PASS is claimed.
+- Local standalone controller slice: C17 Release 2/2 and ASan/UBSan 2/2 passed. This supplements, but does not replace, repository Fast Track or hardware verification.
