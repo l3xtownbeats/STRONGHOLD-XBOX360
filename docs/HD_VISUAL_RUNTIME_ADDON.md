@@ -76,6 +76,8 @@ Every 1080p SHBE is **8,294,424 bytes**, below the current XEX whole-file limit 
 
 The matching Stronghold 2001 wordmark is available as `StrongholdSH_Logo.png` (1280×404 RGBA). Its preview is kept at source-native resolution inside a 1280×720 canvas as `de-stronghold-sh-logo-720p.shbe`; it is not upscaled. The DE-specific logo containing the “Definitive Edition” branding is intentionally excluded from the classic Stronghold runtime cycle.
 
+The classic `StrongholdSH_Logo.png` is retained separately as a 1280×404 RGBA source-native logo in a 1280×720 preview frame. It is not upscaled. The `StrongholdDE_Logo.png` with “Definitive Edition” branding is intentionally excluded from the classic Stronghold cycle. The lower-resolution DE 720p duplicates of the six 4K full-screen images were removed from V5 in favour of the 1920×1080 derivatives.
+
 The images are **static visual previews**, not decoded game video, interactive campaign-map layers, or exact substitutions for the legacy 2001 backgrounds. The DE archive contains no BIK/MP4/AVI/WMV/MOV video files, GM1, TGX, MLB, EXE or XEX. Its 405 HTML pages and 212 PNG files are separate reference material; no sprite-sheet PNG is injected into the runtime as an atlas without its frame/UV metadata.
 
 ### Additional GM1 interface entries
