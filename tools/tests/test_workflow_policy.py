@@ -21,7 +21,8 @@ assert "xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o" in workflo
 assert "map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o" in workflow
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
-assert "XENIA Canary — real XEX runtime profile" in workflow
+assert "XENIA Canary — offscreen diagnostic-profile XEX only" in workflow
+assert "XENIA Canary — real XEX runtime profile" not in workflow, "Xenia diagnostic-only scope must not be mislabeled as a real game runtime"
 present_source = Path("xbox360/xenia_headless_present.c").read_text(encoding="utf-8")
 present_header = Path("xbox360/xenia_headless_present.h").read_text(encoding="utf-8")
 assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
