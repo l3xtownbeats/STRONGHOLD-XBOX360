@@ -152,6 +152,94 @@ static void test_invalid_state_and_arguments(void)
         STRONGHOLD_ECONOMY_INVALID_ARGUMENT);
 }
 
+
+static void test_atomic_batch_reservations(void)
+{
+    StrongholdInventory inventory = make_inventory();
+    uint32_t quantity, reserved, available, capacity;
+    const StrongholdResourceAmount build_cost[] = {
+        { WOOD, 25u }, { STONE, 12u }, { GOLD, 7u }
+    };
+    const StrongholdResourceAmount excessive[] = {
+        { WOOD, 10u }, { STONE, 51u }
+    };
+    const StrongholdResourceAmount duplicate[] = {
+        { WOOD, 1u }, { WOOD, 2u }
+    };
+
+    assert(stronghold_inventory_add(&inventory, WOOD, 40u) ==
+           STRONGHOLD_ECONOMY_OK);
+    assert(stronghold_inventory_add(&inventory, STONE, 20u) ==
+           STRONGHOLD_ECONOMY_OK);
+    assert(stronghold_inventory_add(&inventory, GOLD, 50u) ==
+           STRONGHOLD_ECONOMY_OK);
+
+    assert(stronghold_inventory_reserve_many(
+        &inventory, excessive, 2u) ==
+        STRONGHOLD_ECONOMY_INSUFFICIENT_AVAILABLE);
+    assert(inventory.reserved[WOOD] == 0u);
+    assert(inventory.reserved[STONE] == 0u);
+
+    assert(stronghold_inventory_reserve_many(
+        &inventory, duplicate, 2u) ==
+        STRONGHOLD_ECONOMY_DUPLICATE_RESOURCE);
+    assert(inventory.reserved[WOOD] == 0u);
+
+    assert(stronghold_inventory_reserve_many(
+        &inventory, build_cost, 3u) == STRONGHOLD_ECONOMY_OK);
+    assert(stronghold_inventory_get(
+        &inventory, WOOD, &quantity, &reserved, &available, &capacity));
+    assert(quantity == 40u && reserved == 25u && available == 15u);
+
+    const StrongholdResourceAmount too_much_to_commit[] = {
+        { WOOD, 25u }, { STONE, 13u }
+    };
+    assert(stronghold_inventory_commit_many(
+        &inventory, too_much_to_commit, 2u) ==
+        STRONGHOLD_ECONOMY_INSUFFICIENT_AVAILABLE);
+    assert(inventory.quantity[WOOD] == 40u);
+    assert(inventory.quantity[STONE] == 20u);
+    assert(inventory.reserved[WOOD] == 25u);
+    assert(inventory.reserved[STONE] == 12u);
+
+    const StrongholdResourceAmount partial_release[] = {
+        { WOOD, 5u }, { STONE, 2u }, { GOLD, 1u }
+    };
+    assert(stronghold_inventory_release_many(
+        &inventory, partial_release, 3u) == STRONGHOLD_ECONOMY_OK);
+    assert(inventory.reserved[WOOD] == 20u);
+    assert(inventory.reserved[STONE] == 10u);
+    assert(inventory.reserved[GOLD] == 6u);
+
+    const StrongholdResourceAmount final_commit[] = {
+        { WOOD, 20u }, { STONE, 10u }, { GOLD, 6u }
+    };
+    assert(stronghold_inventory_commit_many(
+        &inventory, final_commit, 3u) == STRONGHOLD_ECONOMY_OK);
+    assert(inventory.quantity[WOOD] == 20u);
+    assert(inventory.quantity[STONE] == 10u);
+    assert(inventory.quantity[GOLD] == 44u);
+    assert(stronghold_inventory_validate(&inventory));
+}
+
+static void test_empty_and_invalid_batches(void)
+{
+    StrongholdInventory inventory = make_inventory();
+    assert(stronghold_inventory_reserve_many(&inventory, NULL, 0u) ==
+           STRONGHOLD_ECONOMY_OK);
+    assert(stronghold_inventory_release_many(&inventory, NULL, 0u) ==
+           STRONGHOLD_ECONOMY_OK);
+    assert(stronghold_inventory_commit_many(&inventory, NULL, 0u) ==
+           STRONGHOLD_ECONOMY_OK);
+    assert(stronghold_inventory_reserve_many(&inventory, NULL, 1u) ==
+           STRONGHOLD_ECONOMY_INVALID_ARGUMENT);
+    const StrongholdResourceAmount invalid[] = {
+        { STRONGHOLD_ECONOMY_RESOURCE_SLOTS, 1u }
+    };
+    assert(stronghold_inventory_reserve_many(&inventory, invalid, 1u) ==
+           STRONGHOLD_ECONOMY_INVALID_RESOURCE);
+}
+
 int main(void)
 {
     test_basic_stock_and_capacity();
@@ -160,6 +248,8 @@ int main(void)
     test_production_capacity_and_overflow();
     test_duplicate_and_invalid_ids();
     test_invalid_state_and_arguments();
+    test_atomic_batch_reservations();
+    test_empty_and_invalid_batches();
     puts("PASS: deterministic transactional resource inventory");
     return 0;
 }
