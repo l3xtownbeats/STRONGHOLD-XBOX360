@@ -83,6 +83,10 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
     if (bridge == NULL || bridge->build_queue == NULL ||
         bridge->inventory == NULL || bridge->commit_build == NULL)
         return result;
+    if (bridge->faulted) {
+        result.status = STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED;
+        return result;
+    }
 
     const StrongholdBuildOrder *order =
         stronghold_build_queue_active(bridge->build_queue);
@@ -112,6 +116,7 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
     result.order_id = order->order_id;
 
     if (!build_reservation_is_valid(order, bridge->inventory)) {
+        bridge->faulted = true;
         result.status = STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED;
         return result;
     }
@@ -130,6 +135,8 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
         result.status = result.build_queue_status == STRONGHOLD_BUILD_QUEUE_OK
             ? STRONGHOLD_NATIVE_BRIDGE_REJECTED
             : STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED;
+        if (result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED)
+            bridge->faulted = true;
         return result;
     }
     if (decision != STRONGHOLD_NATIVE_TX_ACCEPTED) {
@@ -143,6 +150,8 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
     result.status = result.build_queue_status == STRONGHOLD_BUILD_QUEUE_OK
         ? STRONGHOLD_NATIVE_BRIDGE_COMMITTED
         : STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED;
+    if (result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED)
+        bridge->faulted = true;
     return result;
 }
 
@@ -153,6 +162,10 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_unit_order(
     if (bridge == NULL || bridge->unit_orders == NULL ||
         bridge->commit_unit_order == NULL)
         return result;
+    if (bridge->faulted) {
+        result.status = STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED;
+        return result;
+    }
 
     StrongholdRtsUnitOrder order = {0};
     if (!stronghold_rts_unit_order_queue_peek(bridge->unit_orders, &order)) {
@@ -188,6 +201,7 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_unit_order(
             bridge->unit_orders, &acknowledged) ||
         acknowledged.sequence != order.sequence ||
         acknowledged.unit_id != order.unit_id) {
+        bridge->faulted = true;
         result.status = STRONGHOLD_NATIVE_BRIDGE_QUEUE_FAILURE;
         return result;
     }
@@ -208,6 +222,11 @@ stronghold_rts_native_bridge_dispatch_unit_batch(
     if (bridge == NULL || bridge->unit_orders == NULL ||
         bridge->commit_unit_order == NULL) {
         batch.stop_status = STRONGHOLD_NATIVE_BRIDGE_INVALID_ARGUMENT;
+        return batch;
+    }
+    if (bridge->faulted) {
+        batch.stop_status = STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED;
+        batch.remaining = bridge->unit_orders->count;
         return batch;
     }
 
