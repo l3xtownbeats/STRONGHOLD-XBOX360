@@ -7,6 +7,7 @@ import sys
 scanner = Path("tools/release/scan_runtime_contract.py").resolve()
 cmake = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 main = Path("xbox360/main.c").read_text(encoding="utf-8")
+asset_probe = Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
 atlas_pages = Path("xbox360/baked_atlas_pages.c").read_text(encoding="utf-8")
 atlas_pages_header = Path("xbox360/baked_atlas_pages.h").read_text(encoding="utf-8")
 with tempfile.TemporaryDirectory() as temporary:
@@ -29,6 +30,10 @@ runtime_sources = cmake.split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
 for forbidden in ("gm1_decode.c", "tgx_decode.c"):
     assert forbidden not in runtime_sources, f"runtime links forbidden asset decoder: {forbidden}"
 assert "shbe_decode.c" in runtime_sources
+assert "mlb_reader.c" in runtime_sources
+assert "stronghold_mlb_open(" in asset_probe
+assert "stronghold_mlb_get_record(" in asset_probe
+assert "for (uint32_t i = 0u; valid && i < entries; ++i)" not in asset_probe
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
     assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
 assert "stronghold_shbe_decode_rgba8(" in main
