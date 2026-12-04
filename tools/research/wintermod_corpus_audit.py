@@ -220,6 +220,14 @@ def audit_misc1_spans(path: str, raw: bytes) -> dict[str, object]:
             "entry_size": size,
             "width": width,
             "height": height,
+            "offset_y": int.from_bytes(h[6:8], "little"),
+            "tile_offset_y": int.from_bytes(h[10:12], "little"),
+            "part": h[8],
+            "parts": h[9],
+            "direction": h[12],
+            "horizontal_offset": h[13],
+            "part_width": h[14],
+            "color": h[15],
             "required_rgb555_bytes": required,
         })
         starts.append(off)
@@ -245,6 +253,9 @@ def audit_misc1_spans(path: str, raw: bytes) -> dict[str, object]:
         span = next_start[off] - off
         safe_by_file = required <= data_bytes - off
         safe_by_next = safe_by_file and span >= required
+        row_bytes = item["width"] * 2
+        stored_rows, row_remainder = divmod(size, row_bytes)
+        visible_rows = item["height"] - item["tile_offset_y"]
         if size >= required:
             size_sufficient += 1
         if safe_by_next:
@@ -260,6 +271,9 @@ def audit_misc1_spans(path: str, raw: bytes) -> dict[str, object]:
                 **item,
                 "next_offset_span": span,
                 "next_offset_rgb555_safe": int(safe_by_next),
+                "stored_rows": stored_rows,
+                "row_remainder": row_remainder,
+                "height_minus_tile_offset_y": visible_rows,
             })
 
     return {
@@ -272,6 +286,19 @@ def audit_misc1_spans(path: str, raw: bytes) -> dict[str, object]:
         "entry_size_short_but_next_span_sufficient": size_short_span_sufficient,
         "next_offset_span_insufficient_or_out_of_bounds": span_insufficient,
         "duplicate_offset_records": duplicate_start_records,
+        "entry_size_is_whole_rows": sum(
+            1 for item in records if item["entry_size"] % (item["width"] * 2) == 0
+        ),
+        "entry_size_rows_match_height_minus_tile_offset_y": sum(
+            1 for item in records
+            if item["entry_size"] // (item["width"] * 2) ==
+               item["height"] - item["tile_offset_y"]
+        ),
+        "entry_size_rows_match_height_minus_offset_y": sum(
+            1 for item in records
+            if item["entry_size"] // (item["width"] * 2) ==
+               item["height"] - item["offset_y"]
+        ),
         "first_records_needing_review": samples,
         "note": "next-offset span is diagnostic only; runtime reads remain bounded by the declared entry size until semantics are proven.",
     }
