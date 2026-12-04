@@ -93,6 +93,7 @@ static StrongholdRtsSimulationResult place(
 {
     StrongholdRtsSimulationResult result = result_init();
     if (simulation == NULL || input == NULL ||
+        simulation->map_size == 0u ||
         simulation->build_queue == NULL || simulation->inventory == NULL ||
         simulation->cell_query == NULL || !blueprint_valid(blueprint))
         return result;
@@ -106,14 +107,16 @@ static StrongholdRtsSimulationResult place(
     }
 
     StrongholdRtsWorldPoint point;
-    if (!stronghold_rts_world_from_focus(input, &point)) {
+    if (!stronghold_rts_world_from_focus_for_map_size(
+            input, simulation->map_size, &point)) {
         result.status = STRONGHOLD_RTS_SIM_FOCUS_INVALID;
         result.validation = STRONGHOLD_RTS_BUILD_OUTSIDE_MAP;
         return result;
     }
 
-    result.validation = stronghold_rts_build_validate(
-        &point, &blueprint->footprint, simulation->cell_query,
+    result.validation = stronghold_rts_build_validate_for_map_size(
+        &point, simulation->map_size, &blueprint->footprint,
+        simulation->cell_query,
         simulation->cell_query_context, &result.failed_tile);
     if (result.validation != STRONGHOLD_RTS_BUILD_VALID) {
         result.status = STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED;
@@ -240,6 +243,7 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
 {
     StrongholdRtsSimulationResult result = result_init();
     if (simulation == NULL || input == NULL ||
+        simulation->map_size == 0u ||
         simulation->control_groups == NULL ||
         simulation->unit_roster == NULL ||
         simulation->unit_orders == NULL ||
@@ -255,7 +259,8 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
         return result;
 
     StrongholdRtsWorldPoint point;
-    if (!stronghold_rts_world_from_focus(input, &point)) {
+    if (!stronghold_rts_world_from_focus_for_map_size(
+            input, simulation->map_size, &point)) {
         result.status = STRONGHOLD_RTS_SIM_FOCUS_INVALID;
         return result;
     }
