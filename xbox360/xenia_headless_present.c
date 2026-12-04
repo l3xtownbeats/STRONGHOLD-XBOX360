@@ -3,7 +3,6 @@
 #include <stddef.h>
 
 #include "xsdk/gpu.h"
-#include "xsdk/kernel.h"
 
 enum {
     STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u,
@@ -50,11 +49,8 @@ bool stronghold_xenia_present_begin(
         return false;
 
     const uint32_t index = present->next_frame % STRONGHOLD_XENIA_PRESENT_BUFFERS;
-    if (present->fence_pending[index]) {
-        if (!NT_SUCCESS(xsdk_gpu_wait(present->fences[index], timeout_ms)))
-            return false;
-        present->fence_pending[index] = false;
-    }
+    /* Xenia does not advance XSDK fence writeback; GPU commands remain ordered. */
+    (void)timeout_ms;
 
     *address = present->addresses[index];
     present->active_index = index;
@@ -67,8 +63,6 @@ bool stronghold_xenia_present_end(StrongholdXeniaPresent *present)
     if (present == NULL || !present->open || !present->frame_open)
         return false;
 
-    present->fences[present->active_index] = xsdk_gpu_fence();
-    present->fence_pending[present->active_index] = true;
     present->next_frame += 1u;
     present->frame_open = false;
     return true;
@@ -79,13 +73,7 @@ bool stronghold_xenia_present_close(StrongholdXeniaPresent *present)
     if (present == NULL || !present->open || present->frame_open)
         return false;
 
-    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index) {
-        if (present->fence_pending[index] &&
-            !NT_SUCCESS(xsdk_gpu_wait(present->fences[index], 1000u)))
-            return false;
-    }
-    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index)
-        xsdk_gpu_free(present->buffers[index]);
-    *present = (StrongholdXeniaPresent){ 0 };
+    /* Xenia cannot signal completion; retain both targets until process exit. */
+    present->open = false;
     return true;
 }
