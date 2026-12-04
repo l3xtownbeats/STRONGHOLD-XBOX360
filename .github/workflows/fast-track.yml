@@ -151,6 +151,8 @@ jobs:
   k4-diagnostic:
     needs: [smoke]
     name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
