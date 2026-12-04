@@ -54,6 +54,7 @@ for name in (
     "frontend-main.shbe",
     "frontend-loading-hd.shbe",
     "frontend-main-alt-hd.shbe",
+    "interface-buttons-extra-atlas.shbe",
     "victory-military-small-hd.shbe",
     "victory-banquet-hd.shbe",
 ):
