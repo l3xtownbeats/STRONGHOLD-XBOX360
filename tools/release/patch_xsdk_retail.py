@@ -25,6 +25,43 @@ def sub_once(source: str, pattern: str, replacement: str, label: str) -> str:
     return updated
 
 
+def replace_c_function(source: str, signature: str, replacement: str, label: str) -> str:
+    """Replace one simple C function by parsing its balanced body braces.
+
+    Do not couple the patch to the formatting of the following declaration:
+    pinned XSDK uses both same-line and next-line opening braces.
+    """
+    matches = list(re.finditer(r"(?m)^" + re.escape(signature) + r"[ \t]*$", source))
+    if len(matches) != 1:
+        raise ValueError(f"expected exactly one {label} declaration, found {len(matches)}")
+
+    start = matches[0].start()
+    opening = source.find("{", matches[0].end())
+    if opening < 0 or source[matches[0].end():opening].strip():
+        raise ValueError(f"{label} declaration has no function body")
+
+    depth = 0
+    closing = -1
+    for offset in range(opening, len(source)):
+        char = source[offset]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                closing = offset
+                break
+            if depth < 0:
+                raise ValueError(f"{label} has unbalanced closing brace")
+    if closing < 0:
+        raise ValueError(f"{label} has an unterminated function body")
+
+    end = closing + 1
+    while source.startswith("\n", end):
+        end += 1
+    return source[:start] + replacement + source[end:]
+
+
 def patch_source(source: str) -> str:
     if FORBIDDEN_CALL.search(source) is None and FORBIDDEN_PATH.search(source) is None:
         if all(token in source for token in ("NtCreateFile(", "NtWriteFile(", "NtClose(")):
@@ -111,9 +148,9 @@ def patch_source(source: str) -> str:
         "",
         "optional logger failure note",
     )
-    source = sub_once(
+    source = replace_c_function(
         source,
-        r"^bool xsdk_log_set_dbgprint\(bool on\)\n\{.*?^\}\n[ \t]*\n(?=const char \*xsdk_log_path\((?:void)?\))",
+        "bool xsdk_log_set_dbgprint(bool on)",
         """bool xsdk_log_set_dbgprint(bool on)
 {
     (void)on;
