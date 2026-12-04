@@ -82,11 +82,20 @@ Add `--bake-optional-ed` only when separately preparing ED CampaignMap/SiegeTrai
 
 Full moving BINK/MP4 playback is not implemented in the current XEX. The imported frame is a static menu background until a separately tested video playback subsystem is implemented.
 
-### 2.2 GOD package — awaiting source-locked reference (M-GOD)
+### 2.2 GOD package — approved install path; builder awaiting source-locked reference (M-GOD)
 
-No GOD package is included in this release. M-GOD is awaiting a real, lawfully sourced GOD reference container. Its repository path, source commit/provenance and SHA-256 are currently null in `SOURCE_LOCK.json`; therefore the container-directory choice (including `00040000` versus `00070000`), STFS metadata and file table are deliberately not inferred.
+The project-owned install destination is approved as:
 
-Once a source-locked reference exists, the builder must be compared against that exact structure. Console deployment requires FreeBoot/DashLaunch with `contpatch=true`. Closure requires the package to appear in the NXE/Aurora game list, launch successfully with a recorded console log, and contain a `default.xex` byte-identical to F-1 (`cmp=0`). Until then F-1 XEX2 is the only supported package format; do not rename a ZIP or treat it as GOD.
+```text
+Content/
+└── 0000000000000000/
+    └── 53545250/       # STRP — from xbox360/title-id.cmake
+        └── 00007000/   # Games on Demand (GOD), content type 0x00007000
+```
+
+No GOD package is included in this release. The destination path is fixed, but the real GOD reference repository path, source commit/provenance and SHA-256 remain null in `SOURCE_LOCK.json`. The internal package format is not fabricated: a GOD directory normally contains a Content ID header file and a matching `.data/` directory with `DataNNNN` payload files/hash structures. Exact naming, header metadata, file counts, block map and hash-tree layout must be verified against a real, lawfully sourced sample before implementing the builder. Do not put a loose `default.xex` directly in `00007000/` or publish a placeholder package. Format references: https://consolemods.org/wiki/Xbox_360:Playing_Game_Backups and https://rrock.dev/posts/2026/09/xbox360_god_to_xex_converter/.
+
+Once a source-locked reference exists, compare the builder output against that exact structure. Console deployment requires FreeBoot/DashLaunch with `contpatch=true`. Closure requires the package to appear in the NXE/Aurora game list, launch successfully with a recorded console log, and extraction of a `default.xex` byte-identical to F-1 (`cmp=0`). Until then F-1 XEX2 is the only supported package format; do not rename a ZIP or treat it as GOD.
 
 ## 3. What works / what does not
 
