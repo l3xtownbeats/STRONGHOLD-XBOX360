@@ -237,7 +237,7 @@ static void test_full_map_screen_cursor_roundtrip(void)
             &state, 400u, 0, 0,
             (uint32_t)viewport_width, (uint32_t)viewport_height,
             half_tile_width, half_tile_height,
-            STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &projected));
+            65536u, &projected));
         assert(projected.screen_x >= 0 &&
                projected.screen_x < viewport_width);
         assert(projected.screen_y >= 0 &&
@@ -249,7 +249,7 @@ static void test_full_map_screen_cursor_roundtrip(void)
             (uint32_t)viewport_width, (uint32_t)viewport_height,
             projected.screen_x, projected.screen_y,
             half_tile_width, half_tile_height,
-            STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &picked));
+            65536u, &picked));
         assert(picked.valid);
         assert(picked.serialized_tile == serialized);
         assert(picked.tile_x == map_position.tile_x);
@@ -269,7 +269,7 @@ static void test_screen_cursor_rejects_invalid_context(void)
 
     assert(!stronghold_rts_world_from_screen_for_map_size(
         &state, 200u, 0, 0, 1280u, 720u,
-        -1, 360, 16u, 8u, STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &point));
+        -1, 360, 16u, 8u, 65536u, &point));
     assert(!point.valid);
 
     assert(!stronghold_rts_world_from_screen_for_map_size(
@@ -279,13 +279,13 @@ static void test_screen_cursor_rejects_invalid_context(void)
 
     assert(!stronghold_rts_world_from_screen_for_map_size(
         &state, 250u, 0, 0, 1280u, 720u,
-        640, 360, 16u, 8u, STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &point));
+        640, 360, 16u, 8u, 65536u, &point));
     assert(!point.valid);
 
     state.mode = STRONGHOLD_RTS_IDLE;
     assert(!stronghold_rts_world_from_screen_for_map_size(
         &state, 400u, 0, 0, 1280u, 720u,
-        640, 360, 16u, 8u, STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &point));
+        640, 360, 16u, 8u, 65536u, &point));
     assert(!point.valid);
 }
 
