@@ -42,6 +42,15 @@ static void test_focus_world_and_projection(void)
     assert(point.valid);
     assert(point.world_x == 6400 && point.world_y == 6400);
     assert(point.serialized_tile < 80400u);
+    StrongholdRtsWorldPoint forged = point;
+    ++forged.serialized_tile;
+    const StrongholdRtsBuildFootprint one_cell = {1u, 1u, 0u, 0u};
+    Fixture forged_fixture = {
+        .fault_x = UINT16_MAX, .fault_y = UINT16_MAX
+    };
+    assert(stronghold_rts_build_validate(
+        &forged, &one_cell, query_cell, &forged_fixture, NULL) ==
+        STRONGHOLD_RTS_BUILD_INVALID_ARGUMENT);
 
     StrongholdRtsInputState state;
     stronghold_rts_input_init(&state, 200 * 32 * 65536, 200 * 32 * 65536,
