@@ -73,6 +73,47 @@ jobs:
           PY
           sha256sum "Stronghold - MAP + GM1.part"*.rar | tee audit/volume-sha256.txt
           7z t "Stronghold - MAP + GM1.part01.rar" | tee audit/7z-test.txt
+          mkdir -p "$RUNNER_TEMP/stronghold-source"
+          7z x "Stronghold - MAP + GM1.part01.rar" "-o$RUNNER_TEMP/stronghold-source" -y > audit/extract-log.txt
+          python3 - "$RUNNER_TEMP/stronghold-source" <<'PY'
+          import collections, hashlib, json, os, sys
+          from pathlib import Path
+          root = Path(sys.argv[1]).resolve()
+          extensions = {".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw"}
+          rows = []
+          counts = collections.Counter()
+          tile_land8 = []
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.suffix.lower() not in extensions:
+                  continue
+              rel = path.relative_to(root).as_posix()
+              digest = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(block)
+              item = {"path": rel, "bytes": path.stat().st_size,
+                      "sha256": digest.hexdigest()}
+              rows.append(item)
+              counts[path.suffix.lower()] += 1
+              if path.name.lower() == "tile_land8.gm1":
+                  tile_land8.append(item)
+          with open("audit/source-assets-sha256.json", "w") as stream:
+              json.dump({"schema": 1, "asset_count": len(rows),
+                         "extension_counts": dict(sorted(counts.items())),
+                         "tile_land8_candidates": tile_land8, "assets": rows},
+                        stream, indent=2, sort_keys=True)
+              stream.write("\\n")
+          with open("audit/source-assets-sha256.txt", "w") as stream:
+              for item in rows:
+                  stream.write(f"{item['sha256']}  {item['path']}\\n")
+          summary = {"asset_count": len(rows),
+                     "extension_counts": dict(sorted(counts.items())),
+                     "tile_land8_count": len(tile_land8),
+                     "tile_land8_sha256": tile_land8[0]["sha256"] if len(tile_land8) == 1 else None}
+          print(json.dumps(summary, indent=2))
+          if len(tile_land8) != 1:
+              raise SystemExit("FAIL: expected exactly one tile_land8.gm1")
+          PY
           7z l -slt "Stronghold - MAP + GM1.part01.rar" > audit/archive-list-slt.txt
           python3 - <<'PY'
           import collections, json, re
