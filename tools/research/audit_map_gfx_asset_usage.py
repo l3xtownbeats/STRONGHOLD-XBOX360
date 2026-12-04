@@ -46,7 +46,7 @@ def main() -> int:
     gm_metadata = []
     for record in records:
         name = str(record["name"])
-        if record.get("placeholder"):
+        if int(record["entry_count"]) == 0 or record.get("sha256") is None:
             types.append(0)
             gm_metadata.append(None)
             continue
