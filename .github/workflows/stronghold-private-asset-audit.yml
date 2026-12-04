@@ -6,6 +6,7 @@ on:
     paths:
       - "Stronghold - MAP + GM1.part*.rar"
       - "Stronghold - MAP + GM1 DE.part*.rar"
+      - "*.rar"
       - ".github/workflows/stronghold-private-asset-audit.yml"
   workflow_dispatch:
 
