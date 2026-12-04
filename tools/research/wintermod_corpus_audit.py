@@ -178,6 +178,104 @@ def inspect_source_file(source_root: Path, path: str, expected_blob_sha: str) ->
     return result
 
 
+
+def audit_misc1_spans(path: str, raw: bytes) -> dict[str, object]:
+    """Compare TYPE_MISC1 entry sizes with pixel bytes and the next-offset span.
+
+    This is a bounds/provenance diagnostic, not permission to read beyond
+    entry_size in the runtime decoder.
+    """
+    if len(raw) < 88 + 5120:
+        raise AuditError(f"TYPE_MISC1 source too short: {path}")
+    count = int.from_bytes(raw[12:16], "little")
+    data_type = int.from_bytes(raw[20:24], "little")
+    if data_type != 5 or not 1 <= count <= 2048:
+        raise AuditError(f"expected TYPE_MISC1 GM1: {path}")
+    offsets_start = 88 + 5120
+    sizes_start = offsets_start + count * 4
+    headers_start = sizes_start + count * 4
+    data_start = headers_start + count * 16
+    if data_start > len(raw):
+        raise AuditError(f"TYPE_MISC1 table out of bounds: {path}")
+    data_bytes = len(raw) - data_start
+
+    records: list[dict[str, int]] = []
+    starts: list[int] = []
+    for index in range(count):
+        off = int.from_bytes(
+            raw[offsets_start + index * 4:offsets_start + index * 4 + 4], "little")
+        size = int.from_bytes(
+            raw[sizes_start + index * 4:sizes_start + index * 4 + 4], "little")
+        h = raw[headers_start + index * 16:headers_start + (index + 1) * 16]
+        width = int.from_bytes(h[0:2], "little")
+        height = int.from_bytes(h[2:4], "little")
+        if width == 0 or height == 0:
+            raise AuditError(f"TYPE_MISC1 zero geometry: {path} record {index}")
+        if off > data_bytes or size > data_bytes - off:
+            raise AuditError(f"TYPE_MISC1 declared entry range OOB: {path} record {index}")
+        required = width * height * 2
+        records.append({
+            "index": index,
+            "offset": off,
+            "entry_size": size,
+            "width": width,
+            "height": height,
+            "required_rgb555_bytes": required,
+        })
+        starts.append(off)
+
+    unique_starts = sorted(set(starts))
+    next_start: dict[int, int] = {}
+    for position, start in enumerate(unique_starts):
+        next_start[start] = (
+            unique_starts[position + 1]
+            if position + 1 < len(unique_starts) else data_bytes
+        )
+
+    size_sufficient = 0
+    span_sufficient = 0
+    size_short_span_sufficient = 0
+    span_insufficient = 0
+    duplicate_start_records = 0
+    samples: list[dict[str, int]] = []
+    for item in records:
+        off = item["offset"]
+        required = item["required_rgb555_bytes"]
+        size = item["entry_size"]
+        span = next_start[off] - off
+        safe_by_file = required <= data_bytes - off
+        safe_by_next = safe_by_file and span >= required
+        if size >= required:
+            size_sufficient += 1
+        if safe_by_next:
+            span_sufficient += 1
+            if size < required:
+                size_short_span_sufficient += 1
+        else:
+            span_insufficient += 1
+        if starts.count(off) > 1:
+            duplicate_start_records += 1
+        if len(samples) < 5 and (size < required or not safe_by_next):
+            samples.append({
+                **item,
+                "next_offset_span": span,
+                "next_offset_rgb555_safe": int(safe_by_next),
+            })
+
+    return {
+        "path": path,
+        "bytes": len(raw),
+        "entries": count,
+        "data_bytes": data_bytes,
+        "entry_size_at_least_rgb555_required": size_sufficient,
+        "next_offset_span_at_least_rgb555_required": span_sufficient,
+        "entry_size_short_but_next_span_sufficient": size_short_span_sufficient,
+        "next_offset_span_insufficient_or_out_of_bounds": span_insufficient,
+        "duplicate_offset_records": duplicate_start_records,
+        "first_records_needing_review": samples,
+        "note": "next-offset span is diagnostic only; runtime reads remain bounded by the declared entry size until semantics are proven.",
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
@@ -236,6 +334,55 @@ def main() -> int:
     if len(probe_results) != len(source) or any(x.get("metadata_ok") is not True for x in probe_results):
         raise AuditError("native C probe did not validate every selected source asset")
 
+    misc1_names = (
+        "tile_chevrons.gm1",
+        "tile_cliffs.gm1",
+        "tile_rocks_chevrons.gm1",
+        "tile_walls.gm1",
+    )
+    misc1_comparison: list[dict[str, object]] = []
+    for name in misc1_names:
+        winter_path = f"Winter mod files/gm/{name}"
+        backup_path = f"Backup files/gm/{name}"
+        winter_meta = entries.get(winter_path)
+        backup_meta = entries.get(backup_path)
+        if winter_meta is None or backup_meta is None:
+            raise AuditError(f"missing TYPE_MISC1 winter/base pair: {name}")
+        winter_report = audit_misc1_spans(
+            winter_path, (root / winter_path).read_bytes())
+        backup_report = audit_misc1_spans(
+            backup_path, (root / backup_path).read_bytes())
+        misc1_comparison.append({
+            "name": name,
+            "backup_git_blob_sha1": backup_meta["blob_sha1"],
+            "winter_git_blob_sha1": winter_meta["blob_sha1"],
+            "backup": backup_report,
+            "winter": winter_report,
+        })
+
+    backup_probe_paths = [
+        str(root / f"Backup files/gm/{name}") for name in misc1_names
+    ]
+    backup_probe = subprocess.run(
+        [str(args.probe.resolve(strict=True)), *backup_probe_paths],
+        check=False, capture_output=True, text=True
+    )
+    if backup_probe.returncode != 0:
+        raise AuditError(
+            "native C probe could not inspect author backup TYPE_MISC1 files: "
+            + backup_probe.stderr[-4000:]
+        )
+    backup_probe_results = [
+        json.loads(line) for line in backup_probe.stdout.splitlines() if line.strip()
+    ]
+    if len(backup_probe_results) != len(misc1_names) or any(
+        x.get("metadata_ok") is not True for x in backup_probe_results
+    ):
+        raise AuditError("native C probe did not validate all author backup TYPE_MISC1 files")
+
+    for pair, base_probe in zip(misc1_comparison, backup_probe_results):
+        pair["backup_native_probe"] = base_probe
+
     by_type = Counter(str(x["data_type"]) for x in gm1_files)
     decode_failures = sum(int(x.get("decode_failures", 0)) for x in probe_results)
     decode_passes = sum(int(x.get("decoded_entries", 0)) for x in probe_results)
@@ -266,6 +413,8 @@ def main() -> int:
             "winter_mod_files": len(source),
         },
         "comparison_to_author_backup_tree": comparison,
+        "type5_backup_vs_winter_span_audit": misc1_comparison,
+        "type5_backup_native_probe": backup_probe_results,
         "native_decoder_audit": {
             "files_probed": len(probe_results),
             "gm1_entries_decoded": decode_passes,
