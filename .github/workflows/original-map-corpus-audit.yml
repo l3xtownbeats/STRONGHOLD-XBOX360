@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout 180s sudo apt-get update -qq
-          timeout 240s sudo apt-get install -y -qq clamav clamav-freshclam p7zip-full
+          timeout 240s sudo apt-get install -y -qq clamav clamav-freshclam p7zip-full unshield
           sudo systemctl stop clamav-freshclam || true
           for attempt in 1 2 3; do
             if timeout 180s sudo freshclam --quiet; then
@@ -70,6 +70,7 @@ jobs:
           done
           clamscan --version | tee project/clamav-version.txt
           7z | sed -n '1,2p' | tee project/7z-version.txt
+          unshield -V | tee project/unshield-version.txt
 
       - name: Hash and virus-scan every pinned source volume before extraction
         shell: bash
@@ -103,7 +104,7 @@ jobs:
           timeout 900s 7z x "archive-source/ARHIVE/MAP + GM1 + TGX ED.part01.rar" \
             -oproject/work/ed -y > project/reports/ed-rar-extract.txt
 
-      - name: Scan extracted files and nested CABs before use
+      - name: Scan extracted files and unpack InstallShield CABs with unshield
         shell: bash
         run: |
           set -euo pipefail
@@ -136,19 +137,46 @@ jobs:
                           digest_builder.update(chunk)
                   digest = digest_builder.hexdigest()
                   destination = output_root / digest
+
+                  def run_unshield(old_compression: bool, command: str, target: Path | None = None):
+                      args = ["timeout", "300s", "unshield"]
+                      if old_compression:
+                          args.append("-O")
+                      if target is not None:
+                          args.extend(["-d", str(target)])
+                      args.extend([command, str(cab)])
+                      return subprocess.run(
+                          args,
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE,
+                          text=True,
+                          check=False,
+                      )
+
+                  test = run_unshield(False, "t")
+                  old_compression = False
+                  if test.returncode != 0:
+                      test_old = run_unshield(True, "t")
+                      if test_old.returncode != 0:
+                          raise RuntimeError(
+                              f"InstallShield CAB test failed: {cab.name}; "
+                              f"default={test.stderr[-300:]}; old={test_old.stderr[-300:]}"
+                          )
+                      old_compression = True
+
                   destination.mkdir(parents=True, exist_ok=True)
-                  result = subprocess.run(
-                      ["timeout", "300s", "7z", "x", str(cab),
-                       f"-o{destination}", "-y"],
-                      stdout=subprocess.DEVNULL,
-                      stderr=subprocess.PIPE,
-                      text=True,
-                      check=False,
-                  )
-                  if result.returncode != 0:
+                  extracted = run_unshield(old_compression, "x", destination)
+                  if extracted.returncode != 0 and not old_compression:
+                      import shutil
+                      shutil.rmtree(destination, ignore_errors=True)
+                      old_test = run_unshield(True, "t")
+                      if old_test.returncode == 0:
+                          destination.mkdir(parents=True, exist_ok=True)
+                          extracted = run_unshield(True, "x", destination)
+                  if extracted.returncode != 0:
                       raise RuntimeError(
-                          f"CAB extraction failed: {cab.name}: "
-                          f"exit={result.returncode}: {result.stderr[-500:]}"
+                          f"InstallShield CAB extraction failed: {cab.name}: "
+                          f"exit={extracted.returncode}: {extracted.stderr[-500:]}"
                       )
                   return destination
 
