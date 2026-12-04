@@ -15,7 +15,9 @@ assert "cancel-in-progress: true" not in workflow, "new push must not cancel an 
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
-assert "map_corpus_probe.c xbox360/map_directory.c" in workflow
+assert "-fanalyzer -Ixbox360" in workflow
+assert "xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o" in workflow
+assert "map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o" in workflow
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
 assert "XENIA Canary — real XEX runtime profile" in workflow
