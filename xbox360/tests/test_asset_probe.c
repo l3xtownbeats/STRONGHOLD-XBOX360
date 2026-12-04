@@ -500,6 +500,7 @@ int main(void)
         probe.russian_mission_text_found &&
         strcmp(probe.tex_preview, "ЖЯ") == 0;
 
+    stronghold_locale_close(&locale);
     if (!pass) {
         fprintf(stderr,
                 "FAIL: data=%d ready=%d dirs=%u mlb=%d/%d entries=%u sample='%s' "
