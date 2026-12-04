@@ -41,15 +41,23 @@ bool stronghold_map_gpu_create(
         return false;
     }
 
+    const uint32_t vertex_address = xsdk_gpu_address(vertices);
+    const uint32_t index_address = xsdk_gpu_address(indices);
+    if (vertex_address == 0u || index_address == 0u) {
+        xsdk_gpu_free(indices);
+        xsdk_gpu_free(vertices);
+        return false;
+    }
+
     gpu->vertices = vertices;
     gpu->indices = indices;
-    gpu->vertex_address = xsdk_gpu_address(vertices);
-    gpu->index_address = xsdk_gpu_address(indices);
+    gpu->vertex_address = vertex_address;
+    gpu->index_address = index_address;
     gpu->vertex_capacity = vertex_capacity;
     gpu->index_capacity = index_capacity;
     gpu->vertex_count = 0u;
     gpu->index_count = 0u;
-    return gpu->vertex_address != 0u && gpu->index_address != 0u;
+    return true;
 }
 
 bool stronghold_map_gpu_upload(
