@@ -136,7 +136,7 @@ def read_manifest(root: Path, manifest: Path, expected_sha: str) -> tuple[dict[s
     return result, actual
 
 
-def dimensions(path: Path, relative: str) -> tuple[int, int]:
+def dimensions(path: Path, relative: str) -> tuple[int, int] | None:
     with path.open("rb") as stream:
         head = stream.read(32)
         suffix = PurePosixPath(relative).suffix.lower()
@@ -162,7 +162,7 @@ def dimensions(path: Path, relative: str) -> tuple[int, int]:
             width, height = int.from_bytes(head[16:20], "little"), int.from_bytes(head[12:16], "little")
             if width and height:
                 return width, height
-    raise ValueError(f"cannot read image dimensions: {relative}")
+    return None
 
 
 def verified_asset(root: Path, manifest: dict[str, str], relative: str) -> dict[str, Any]:
@@ -173,9 +173,11 @@ def verified_asset(root: Path, manifest: dict[str, str], relative: str) -> dict[
     actual = sha256_file(path)
     if actual != expected:
         raise ValueError(f"source SHA-256 mismatch: {relative}")
-    width, height = dimensions(path, relative)
+    image_size = dimensions(path, relative)
+    width, height = image_size if image_size is not None else (None, None)
+    pixels = width * height if width is not None and height is not None else None
     return {"path": relative, "bytes": path.stat().st_size, "sha256": actual,
-            "width": width, "height": height, "pixels": width * height}
+            "width": width, "height": height, "pixels": pixels}
 
 
 def run_bake(root: Path, manifest: Path, manifest_sha: str, relative: str,
