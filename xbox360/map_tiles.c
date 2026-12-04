@@ -167,3 +167,27 @@ bool stronghold_map_tile_index_from_xy(
     *serialized_index = index;
     return true;
 }
+
+bool stronghold_map_tile_index_from_xy_for_size(
+    uint16_t tile_x, uint16_t tile_y, uint16_t map_size,
+    uint32_t *serialized_index)
+{
+    if (serialized_index != NULL)
+        *serialized_index = 0u;
+    if (serialized_index == NULL ||
+        (map_size != 160u && map_size != 200u &&
+         map_size != 300u && map_size != 400u))
+        return false;
+
+    /* Stronghold stores every layer in the 400x400 world domain. Smaller
+     * maps occupy the centered map_size x map_size square in that domain. */
+    const uint32_t origin =
+        (STRONGHOLD_MAP_TILE_SIDE - (uint32_t)map_size) / 2u;
+    const uint32_t limit = origin + map_size;
+    if (tile_x < origin || tile_y < origin ||
+        tile_x >= limit || tile_y >= limit)
+        return false;
+
+    return stronghold_map_tile_index_from_xy(
+        tile_x, tile_y, serialized_index);
+}
