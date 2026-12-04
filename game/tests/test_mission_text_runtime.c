@@ -54,6 +54,9 @@ static void test_persistent_mission_text_lookup(void)
     assert(stronghold_mission_text_cyrillic_record_count(&runtime) == 1u);
     assert(stronghold_mission_text_empty_record_count(&runtime) == 0u);
     assert(stronghold_mission_text_has_cyrillic(&runtime, 0u));
+    uint32_t first_nonempty = UINT32_MAX;
+    assert(stronghold_mission_text_first_nonempty_record(&runtime, &first_nonempty));
+    assert(first_nonempty == 0u);
 
     char output[64];
     size_t written = 0u;

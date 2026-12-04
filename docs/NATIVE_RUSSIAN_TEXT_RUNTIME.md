@@ -42,3 +42,6 @@ The source readers explicitly decode little-endian bytes. They do not cast file 
 5. Run a real-data Xenia test, then repeat the acceptance path on a physical Xbox 360 Freeboot/RGH console.
 
 **Acceptance boundary:** this change establishes source-reader and diagnostic-preview plumbing only. It does not establish complete Russian localization, complete gameplay, all campaigns, save/load, physical-console acceptance, GOD packaging or v1.0 readiness.
+
+
+The diagnostic startup overlay reads its displayed MLB text sample through `stronghold_mission_text_first_nonempty_record` + `stronghold_mission_text_get_utf8`. The sample is labelled `MLB TEXT`, not a mission objective: record-to-campaign semantics remain unproven until mapped against the original executable's consumers.

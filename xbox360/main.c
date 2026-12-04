@@ -128,7 +128,8 @@ static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
-    const StrongholdImage *image)
+    const StrongholdImage *image,
+    const char *mission_text_preview)
 {
     (void)snprintf(
         buffer,
@@ -138,7 +139,7 @@ static void build_overlay(
         "DATA: %s  FOLDERS: %u/6\n"
         "RU UI: %s (%u strings)  RU MISSION: %s (%u strings)\n"
         "MENU: %s\n"
-        "MISSION: %s\n"
+        "MLB TEXT: %s\n"
         "MLB: %s (%u entries)  TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -160,7 +161,8 @@ static void build_overlay(
         assets->russian_mission_text_found ? "YES" : "NO",
         (unsigned)assets->mlb_cyrillic_strings,
         assets->tex_preview[0] != '\0' ? assets->tex_preview : "(none)",
-        assets->mlb_preview[0] != '\0' ? assets->mlb_preview : "(none)",
+        mission_text_preview != NULL && mission_text_preview[0] != '\0'
+            ? mission_text_preview : "(none)",
         asset_status(assets->mlb_found, assets->mlb_valid),
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
@@ -1087,6 +1089,16 @@ int main(void)
     StrongholdMissionTextRuntime mission_text_runtime = {0};
     const StrongholdAssetProbe assets =
         stronghold_asset_probe(&locale_runtime, &mission_text_runtime);
+    char mission_text_preview[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    const char *mission_text_display = assets.mlb_preview;
+    uint32_t mission_text_preview_index = 0u;
+    if (stronghold_mission_text_first_nonempty_record(
+            &mission_text_runtime, &mission_text_preview_index) &&
+        stronghold_mission_text_get_utf8(
+            &mission_text_runtime, mission_text_preview_index,
+            mission_text_preview, sizeof(mission_text_preview), NULL)) {
+        mission_text_display = mission_text_preview;
+    }
     xsdk_log_write(
         "MISSION_TEXT_RUNTIME=%s records=%u cyrillic=%u",
         mission_text_runtime.open ? "READY" : "UNAVAILABLE",
@@ -1268,7 +1280,7 @@ int main(void)
     }
 
     char overlay[1536];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    build_overlay(overlay, sizeof(overlay), &assets, active_image, mission_text_display);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1417,7 +1429,7 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, active_image, mission_text_display);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1462,7 +1474,7 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, active_image, mission_text_display);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);

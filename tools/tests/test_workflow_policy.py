@@ -67,3 +67,7 @@ assert "stronghold_utf16le_to_utf8" in encoding_source
 assert "StrongholdMissionTextRuntime *mission" in Path("xbox360/asset_probe.h").read_text(encoding="utf-8")
 assert "stronghold_mission_text_get_utf8" in mission_runtime_header
 assert "MISSION_TEXT_RUNTIME=%s" in Path("xbox360/main.c").read_text(encoding="utf-8")
+
+assert "stronghold_mission_text_first_nonempty_record" in Path("game/mission_text_runtime.c").read_text(encoding="utf-8")
+assert "stronghold_mission_text_get_utf8" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert '"MLB TEXT: %s\\n"' in Path("xbox360/main.c").read_text(encoding="utf-8")

@@ -34,14 +34,20 @@ bool stronghold_mission_text_open_owned(
 
     uint32_t cyrillic_records = 0u;
     uint32_t empty_records = 0u;
+    uint32_t first_nonempty_record = 0u;
+    bool has_nonempty_record = false;
     for (uint32_t index = 0u; index < file.record_count; ++index) {
         const uint8_t *text = NULL;
         if (!stronghold_mlb_get_record(&file, index, &records[index], &text)) {
             free(records);
             return false;
         }
-        if (records[index].utf16_code_units == 0u)
+        if (records[index].utf16_code_units == 0u) {
             ++empty_records;
+        } else if (!has_nonempty_record) {
+            first_nonempty_record = index;
+            has_nonempty_record = true;
+        }
         if (stronghold_utf16le_has_cyrillic(
                 text, records[index].utf16_code_units))
             ++cyrillic_records;
@@ -53,6 +59,8 @@ bool stronghold_mission_text_open_owned(
     runtime->records = records;
     runtime->cyrillic_records = cyrillic_records;
     runtime->empty_records = empty_records;
+    runtime->first_nonempty_record = first_nonempty_record;
+    runtime->has_nonempty_record = has_nonempty_record;
     runtime->open = true;
     return true;
 }
@@ -82,6 +90,17 @@ uint32_t stronghold_mission_text_empty_record_count(
     const StrongholdMissionTextRuntime *runtime)
 {
     return runtime != NULL && runtime->open ? runtime->empty_records : 0u;
+}
+
+bool stronghold_mission_text_first_nonempty_record(
+    const StrongholdMissionTextRuntime *runtime,
+    uint32_t *record_index)
+{
+    if (runtime == NULL || !runtime->open ||
+        !runtime->has_nonempty_record || record_index == NULL)
+        return false;
+    *record_index = runtime->first_nonempty_record;
+    return true;
 }
 
 bool stronghold_mission_text_has_cyrillic(

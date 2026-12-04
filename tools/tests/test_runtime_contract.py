@@ -52,3 +52,6 @@ mission_runtime = Path("game/mission_text_runtime.c").read_text(encoding="utf-8"
 assert "stronghold_mission_text_get_utf8" in mission_runtime
 assert "stronghold_mission_text_close(&mission_text_runtime)" in main
 assert "stronghold_asset_probe(&locale_runtime, &mission_text_runtime)" in main
+
+assert "stronghold_mission_text_first_nonempty_record" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "mission_text_display" in Path("xbox360/main.c").read_text(encoding="utf-8")
