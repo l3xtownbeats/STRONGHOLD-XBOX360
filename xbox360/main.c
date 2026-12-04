@@ -90,6 +90,7 @@ static const XsdkVertexElement vertex_layout[] = {
 };
 
 static const char *const startup_baked_images[] = {
+    "game:/data/bake/sh1-background-1080p.shbe",
     "game:/data/bake/sh1-background-720p.shbe",
     "game:/data/bake/startup-screen-hd.shbe",
     "game:/data/bake/frontend-background-720p.shbe",
@@ -263,6 +264,7 @@ static bool upload_rgba_image(
      * point sampling so original pixel edges and palette colours stay exact.
      */
     const bool smooth_background =
+        strstr(path, "sh1-background-1080p.shbe") != NULL ||
         strstr(path, "sh1-background-720p.shbe") != NULL ||
         strstr(path, "startup-screen-hd.shbe") != NULL ||
         strstr(path, "frontend-background-720p.shbe") != NULL;
