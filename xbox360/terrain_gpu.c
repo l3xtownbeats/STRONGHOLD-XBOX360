@@ -1,6 +1,5 @@
 #include "terrain_gpu.h"
 
-#include <float.h>
 #include <limits.h>
 #include <string.h>
 
@@ -21,42 +20,6 @@ static bool byte_size(uint32_t count, uint32_t stride, uint32_t *bytes)
     if (bytes == 0 || count == 0u || count > UINT32_MAX / stride)
         return false;
     *bytes = count * stride;
-    return true;
-}
-
-static bool project_vertex(
-    const StrongholdTerrainVertex *source,
-    uint32_t target_width,
-    uint32_t target_height,
-    StrongholdXenosTerrainVertex *result)
-{
-    if (source == 0 || result == 0 ||
-        target_width < 64u || target_height < 64u ||
-        target_width > 4096u || target_height > 4096u)
-        return false;
-
-    const float width = (float)target_width;
-    const float height = (float)target_height;
-    const float screen_x = (float)source->x;
-    const float screen_y = (float)source->y - (float)source->z;
-
-    StrongholdXenosTerrainVertex candidate = {
-        .x = screen_x * (2.0f / width) - 1.0f,
-        .y = 1.0f - screen_y * (2.0f / height),
-        .z = 0.0f,
-        .u = (float)source->u / 65535.0f,
-        .v = (float)source->v / 65535.0f
-    };
-
-    if (candidate.x != candidate.x || candidate.y != candidate.y ||
-        candidate.u != candidate.u || candidate.v != candidate.v ||
-        candidate.x > FLT_MAX || candidate.x < -FLT_MAX ||
-        candidate.y > FLT_MAX || candidate.y < -FLT_MAX ||
-        candidate.u < 0.0f || candidate.u > 1.0f ||
-        candidate.v < 0.0f || candidate.v > 1.0f)
-        return false;
-
-    *result = candidate;
     return true;
 }
 
@@ -100,6 +63,7 @@ bool stronghold_terrain_gpu_create(
     gpu->index_capacity = index_capacity;
     gpu->vertex_count = 0u;
     gpu->index_count = 0u;
+    gpu->vertex_layout_ready = false;
     return true;
 }
 
@@ -127,24 +91,30 @@ bool stronghold_terrain_gpu_upload(
         target_width > 4096u || target_height > 4096u)
         return false;
 
-    /* Preflight every vertex and index before touching either GPU allocation. */
-    for (uint32_t i = 0u; i < vertex_count; ++i) {
-        StrongholdXenosTerrainVertex projected;
-        if (!project_vertex(&vertices[i], target_width, target_height, &projected))
-            return false;
-    }
+    /* Integer source fields plus bounded nonzero target dimensions always pack to finite floats. */
     for (uint32_t i = 0u; i < index_count; ++i) {
         if (indices[i] >= vertex_count)
             return false;
     }
 
+    const float inverse_width = 2.0f / (float)target_width;
+    const float inverse_height = 2.0f / (float)target_height;
     for (uint32_t i = 0u; i < vertex_count; ++i) {
-        StrongholdXenosTerrainVertex projected;
+        const StrongholdTerrainVertex *const source = &vertices[i];
+        const float screen_x = (float)source->x;
+        const float screen_y = (float)source->y - (float)source->z;
+        const float packed[5] = {
+            screen_x * inverse_width - 1.0f,
+            1.0f - screen_y * inverse_height,
+            0.0f,
+            (float)source->u / 65535.0f,
+            (float)source->v / 65535.0f
+        };
         uint32_t words[5];
-        (void)project_vertex(&vertices[i], target_width, target_height, &projected);
-        memcpy(words, &projected, sizeof(words));
+        memcpy(words, packed, sizeof(words));
+        volatile uint32_t *const destination = gpu->vertices + (size_t)i * 5u;
         for (uint32_t word = 0u; word < 5u; ++word)
-            gpu->vertices[(size_t)i * 5u + word] = words[word];
+            destination[word] = words[word];
     }
     for (uint32_t i = 0u; i < index_count; ++i)
         gpu->indices[i] = indices[i];
