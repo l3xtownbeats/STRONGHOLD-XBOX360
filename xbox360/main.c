@@ -1053,6 +1053,16 @@ int main(void)
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #elif defined(STRONGHOLD_XENIA_PROFILE)
+    /*
+     * Keep the shared production asset loaders referenced in this diagnostic
+     * build without opening game data or replacing the diagnostic fixture.
+     * This mirrors the K2/K3 link-retention paths and remains runtime-inert.
+     */
+    if (false) {
+        load_startup_image(&image);
+        (void)load_first_map_preview_profiled(&map_preview_image);
+        (void)load_baked_tile_atlas(&baked_atlas_image);
+    }
     const bool fixture_ready = load_xenia_profile_fixture(&image);
     xsdk_log_write(
         "XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY status=%s",
