@@ -114,7 +114,7 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
     s->camera_x_fp = clamp_i64((int64_t)s->camera_x_fp + o->camera_dx_fp);
     s->camera_y_fp = clamp_i64((int64_t)s->camera_y_fp + o->camera_dy_fp);
 
-    if (s->mode == STRONGHOLD_RTS_BUILD) {
+    if (s->mode != STRONGHOLD_RTS_IDLE) {
         o->focus_dx_fp = clamp_i64((int64_t)rx * focus_scale);
         o->focus_dy_fp = clamp_i64((int64_t)ry * focus_scale);
         s->focus_x_fp = snap_grid(clamp_i64((int64_t)s->focus_x_fp + o->focus_dx_fp));
