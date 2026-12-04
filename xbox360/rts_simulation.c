@@ -1,0 +1,300 @@
+#include "rts_simulation.h"
+
+#include <limits.h>
+#include <string.h>
+
+static StrongholdRtsSimulationResult result_init(void)
+{
+    return (StrongholdRtsSimulationResult){
+        .status = STRONGHOLD_RTS_SIM_INVALID_ARGUMENT,
+        .validation = STRONGHOLD_RTS_BUILD_INVALID_ARGUMENT,
+        .build_queue_status = STRONGHOLD_BUILD_QUEUE_INVALID_ARGUMENT,
+        .economy_status = STRONGHOLD_ECONOMY_INVALID_ARGUMENT,
+        .failed_tile = UINT32_MAX
+    };
+}
+
+static const StrongholdRtsBlueprint *find_blueprint(
+    const StrongholdRtsSimulation *simulation,
+    uint16_t blueprint_id)
+{
+    if (simulation == NULL || simulation->blueprints == NULL)
+        return NULL;
+    for (size_t i = 0u; i < simulation->blueprint_count; ++i) {
+        if (simulation->blueprints[i].blueprint_id == blueprint_id)
+            return &simulation->blueprints[i];
+    }
+    return NULL;
+}
+
+static bool blueprint_valid(const StrongholdRtsBlueprint *blueprint)
+{
+    return blueprint != NULL && blueprint->blueprint_id != 0u &&
+        blueprint->category <= STRONGHOLD_RTS_SUPPORT &&
+        blueprint->footprint.footprint_width != 0u &&
+        blueprint->footprint.footprint_height != 0u &&
+        blueprint->footprint.footprint_width <=
+            STRONGHOLD_RTS_BUILD_MAX_FOOTPRINT_SIDE &&
+        blueprint->footprint.footprint_height <=
+            STRONGHOLD_RTS_BUILD_MAX_FOOTPRINT_SIDE &&
+        blueprint->rotation <= 3u &&
+        (blueprint->costs != NULL || blueprint->cost_count == 0u) &&
+        blueprint->cost_count <= STRONGHOLD_ECONOMY_RESOURCE_SLOTS;
+}
+
+bool stronghold_rts_unit_order_queue_init(
+    StrongholdRtsUnitOrderQueue *queue,
+    StrongholdRtsUnitOrder *storage,
+    uint32_t capacity)
+{
+    if (queue == NULL || storage == NULL || capacity == 0u)
+        return false;
+    memset(storage, 0, (size_t)capacity * sizeof(*storage));
+    *queue = (StrongholdRtsUnitOrderQueue){
+        .slots = storage,
+        .capacity = capacity,
+        .head = 0u,
+        .count = 0u,
+        .next_sequence = 1u
+    };
+    return true;
+}
+
+bool stronghold_rts_simulation_select_blueprint(
+    StrongholdRtsSimulation *simulation,
+    uint16_t blueprint_id)
+{
+    if (simulation == NULL)
+        return false;
+    const StrongholdRtsBlueprint *blueprint =
+        find_blueprint(simulation, blueprint_id);
+    if (!blueprint_valid(blueprint))
+        return false;
+    simulation->selected_blueprint_id = blueprint_id;
+    simulation->selected_blueprint_valid = true;
+    return true;
+}
+
+static StrongholdRtsSimulationResult place(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    const StrongholdRtsBlueprint *blueprint)
+{
+    StrongholdRtsSimulationResult result = result_init();
+    if (simulation == NULL || input == NULL ||
+        simulation->build_queue == NULL || simulation->inventory == NULL ||
+        simulation->cell_query == NULL || !blueprint_valid(blueprint))
+        return result;
+    if (input->mode != STRONGHOLD_RTS_BUILD) {
+        result.status = STRONGHOLD_RTS_SIM_WRONG_MODE;
+        return result;
+    }
+
+    StrongholdRtsWorldPoint point;
+    if (!stronghold_rts_world_from_focus(input, &point)) {
+        result.status = STRONGHOLD_RTS_SIM_FOCUS_INVALID;
+        result.validation = STRONGHOLD_RTS_BUILD_OUTSIDE_MAP;
+        return result;
+    }
+
+    result.validation = stronghold_rts_build_validate(
+        &point, &blueprint->footprint, simulation->cell_query,
+        simulation->cell_query_context, &result.failed_tile);
+    if (result.validation != STRONGHOLD_RTS_BUILD_VALID) {
+        result.status = STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED;
+        return result;
+    }
+
+    if (simulation->next_build_order_id == 0u ||
+        simulation->next_build_order_id == UINT32_MAX) {
+        result.status = STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED;
+        return result;
+    }
+
+    const StrongholdBuildOrderSpec spec = {
+        .order_id = simulation->next_build_order_id,
+        .blueprint_id = blueprint->blueprint_id,
+        .target_tile = point.serialized_tile,
+        .rotation = blueprint->rotation,
+        .costs = blueprint->costs,
+        .cost_count = blueprint->cost_count
+    };
+    result.build_queue_status = stronghold_build_queue_enqueue(
+        simulation->build_queue, simulation->inventory, &spec,
+        &result.economy_status);
+    if (result.build_queue_status != STRONGHOLD_BUILD_QUEUE_OK) {
+        result.status = STRONGHOLD_RTS_SIM_BUILD_QUEUE_FAILED;
+        return result;
+    }
+
+    result.order_id = simulation->next_build_order_id;
+    ++simulation->next_build_order_id;
+    result.status = STRONGHOLD_RTS_SIM_OK;
+    return result;
+}
+
+StrongholdRtsSimulationResult stronghold_rts_simulation_place_blueprint(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input)
+{
+    if (simulation == NULL || !simulation->selected_blueprint_valid) {
+        StrongholdRtsSimulationResult result = result_init();
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_SELECTED;
+        return result;
+    }
+    const StrongholdRtsBlueprint *blueprint =
+        find_blueprint(simulation, simulation->selected_blueprint_id);
+    if (!blueprint_valid(blueprint)) {
+        StrongholdRtsSimulationResult result = result_init();
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
+        return result;
+    }
+    return place(simulation, input, blueprint);
+}
+
+StrongholdRtsSimulationResult stronghold_rts_simulation_place_template(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    StrongholdRtsAutoTemplate template_id)
+{
+    if (simulation == NULL) {
+        StrongholdRtsSimulationResult result = result_init();
+        return result;
+    }
+    if (template_id == STRONGHOLD_RTS_TEMPLATE_NONE) {
+        StrongholdRtsSimulationResult result = result_init();
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
+        return result;
+    }
+    const StrongholdRtsBlueprint *match = NULL;
+    for (size_t i = 0u; i < simulation->blueprint_count; ++i) {
+        const StrongholdRtsBlueprint *candidate = &simulation->blueprints[i];
+        if (candidate->template_id == template_id) {
+            if (match != NULL) {
+                StrongholdRtsSimulationResult result = result_init();
+                result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
+                return result;
+            }
+            match = candidate;
+        }
+    }
+    if (!blueprint_valid(match)) {
+        StrongholdRtsSimulationResult result = result_init();
+        result.status = STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND;
+        return result;
+    }
+    return place(simulation, input, match);
+}
+
+StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    StrongholdRtsOrderMode order_mode)
+{
+    StrongholdRtsSimulationResult result = result_init();
+    if (simulation == NULL || input == NULL ||
+        simulation->control_groups == NULL ||
+        simulation->unit_roster == NULL ||
+        simulation->unit_orders == NULL ||
+        simulation->selection_scratch == NULL)
+        return result;
+    if (input->mode != STRONGHOLD_RTS_COMMAND) {
+        result.status = STRONGHOLD_RTS_SIM_WRONG_MODE;
+        return result;
+    }
+    if (order_mode != STRONGHOLD_RTS_ORDER_MOVE &&
+        order_mode != STRONGHOLD_RTS_ORDER_PATROL_HOLD &&
+        order_mode != STRONGHOLD_RTS_ORDER_ATTACK_CHASE)
+        return result;
+
+    StrongholdRtsWorldPoint point;
+    if (!stronghold_rts_world_from_focus(input, &point)) {
+        result.status = STRONGHOLD_RTS_SIM_FOCUS_INVALID;
+        return result;
+    }
+
+    StrongholdRtsUnitSelection selection = {
+        .ids = simulation->selection_scratch,
+        .capacity = simulation->selection_scratch_capacity,
+        .count = 0u
+    };
+    if (!stronghold_unit_selection_select_group(
+            &selection, simulation->control_groups,
+            simulation->unit_roster, input->selected_group,
+            simulation->player_owner)) {
+        result.status = STRONGHOLD_RTS_SIM_GROUP_NOT_FOUND;
+        return result;
+    }
+    if (selection.count == 0u) {
+        result.status = STRONGHOLD_RTS_SIM_NO_LIVE_UNITS;
+        return result;
+    }
+
+    StrongholdRtsUnitOrderQueue *queue = simulation->unit_orders;
+    if (queue->slots == NULL || queue->capacity == 0u ||
+        queue->head >= queue->capacity || queue->count > queue->capacity) {
+        result.status = STRONGHOLD_RTS_SIM_INVALID_ARGUMENT;
+        return result;
+    }
+    if (selection.count > (size_t)(queue->capacity - queue->count)) {
+        result.status = STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL;
+        return result;
+    }
+    if (queue->next_sequence == 0u ||
+        selection.count > (size_t)(UINT64_MAX - queue->next_sequence)) {
+        result.status = STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED;
+        return result;
+    }
+
+    for (size_t i = 0u; i < selection.count; ++i) {
+        const uint32_t tail =
+            (queue->head + queue->count) % queue->capacity;
+        queue->slots[tail] = (StrongholdRtsUnitOrder){
+            .unit_id = selection.ids[i],
+            .target_tile = point.serialized_tile,
+            .sequence = queue->next_sequence++,
+            .group_slot = input->selected_group,
+            .order_mode = order_mode
+        };
+        ++queue->count;
+    }
+
+    result.status = STRONGHOLD_RTS_SIM_OK;
+    result.affected_units = (uint32_t)selection.count;
+    return result;
+}
+
+bool stronghold_rts_unit_order_queue_pop(
+    StrongholdRtsUnitOrderQueue *queue,
+    StrongholdRtsUnitOrder *order)
+{
+    if (queue == NULL || order == NULL || queue->slots == NULL ||
+        queue->capacity == 0u || queue->head >= queue->capacity ||
+        queue->count == 0u || queue->count > queue->capacity)
+        return false;
+    *order = queue->slots[queue->head];
+    queue->slots[queue->head] = (StrongholdRtsUnitOrder){0};
+    queue->head = (queue->head + 1u) % queue->capacity;
+    --queue->count;
+    return true;
+}
+
+const char *stronghold_rts_simulation_status_name(
+    StrongholdRtsSimulationStatus status)
+{
+    switch (status) {
+    case STRONGHOLD_RTS_SIM_OK: return "ok";
+    case STRONGHOLD_RTS_SIM_INVALID_ARGUMENT: return "invalid_argument";
+    case STRONGHOLD_RTS_SIM_WRONG_MODE: return "wrong_mode";
+    case STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_FOUND: return "blueprint_not_found";
+    case STRONGHOLD_RTS_SIM_BLUEPRINT_NOT_SELECTED: return "blueprint_not_selected";
+    case STRONGHOLD_RTS_SIM_FOCUS_INVALID: return "focus_invalid";
+    case STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED: return "build_validation_failed";
+    case STRONGHOLD_RTS_SIM_BUILD_QUEUE_FAILED: return "build_queue_failed";
+    case STRONGHOLD_RTS_SIM_GROUP_NOT_FOUND: return "group_not_found";
+    case STRONGHOLD_RTS_SIM_NO_LIVE_UNITS: return "no_live_units";
+    case STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL: return "order_queue_full";
+    case STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED: return "sequence_exhausted";
+    default: return "unknown_status";
+    }
+}
