@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 typedef struct {
@@ -16,9 +17,15 @@ static bool fixture_exists(const char *path, void *context)
     char expected[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
 
     for (uint32_t page = 1u;
-         page < STRONGHOLD_BAKED_ATLAS_MAX_PAGES;
+         page <= STRONGHOLD_BAKED_ATLAS_MAX_PAGES;
          ++page) {
-        assert(stronghold_baked_atlas_path(page, expected, sizeof(expected)));
+        if (page < STRONGHOLD_BAKED_ATLAS_MAX_PAGES) {
+            assert(stronghold_baked_atlas_path(page, expected, sizeof(expected)));
+        } else {
+            assert(snprintf(expected, sizeof(expected),
+                            "game:/data/bake/tile_land8-atlas-%03u.shbe",
+                            (unsigned)page) > 0);
+        }
         if (strcmp(path, expected) == 0)
             return fixture->present[page];
     }
@@ -56,6 +63,11 @@ int main(void)
         fixture.present[page] = true;
     assert(stronghold_baked_atlas_count_pages(fixture_exists, &fixture, &count));
     assert(count == STRONGHOLD_BAKED_ATLAS_MAX_PAGES);
+
+    memset(&fixture, 0, sizeof(fixture));
+    fixture.present[STRONGHOLD_BAKED_ATLAS_MAX_PAGES] = true;
+    assert(!stronghold_baked_atlas_count_pages(fixture_exists, &fixture, &count));
+    assert(count == 0u);
 
     memset(&fixture, 0, sizeof(fixture));
     fixture.present[1] = true;
