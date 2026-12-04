@@ -20,9 +20,11 @@ PROFILE_MODE = re.compile(
     r"XENIA_PROFILE_MODE=OFFSCREEN_XENOS\s+width=(\d+)\s+height=(\d+)\s+display=none"
 )
 PROFILE_FIXTURE = re.compile(
-    r"XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY\s+status=READY"
+    r"XENIA_PROFILE_FIXTURE=(GENERATED_DIAGNOSTIC_ONLY|ORIGINAL_MAP_PREVIEW)\\s+status=READY"
 )
 PROFILE_RENDERER = re.compile(r"XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY")
+MAP_PREVIEW_CRC = re.compile(r"map: preview .* CRC valid")
+MAP_MESH_DRAW = re.compile(r"XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE")
 
 MEMORY = re.compile(
     r"PERF_MEMORY_SAMPLE\s+phase=(start|periodic)\s+"
@@ -161,6 +163,10 @@ def main() -> int:
     parser.add_argument("--max-texture-bytes", type=int, default=96 * 1024 * 1024)
     parser.add_argument("--max-physical-growth-bytes", type=int, default=0)
     parser.add_argument("--max-heap-growth-bytes", type=int, default=0)
+    parser.add_argument(
+        "--require-original-map", action="store_true",
+        help="reject the diagnostic checkerboard fallback; require a CRC-valid original MAP preview draw",
+    )
     args = parser.parse_args()
 
     try:
@@ -183,8 +189,17 @@ def main() -> int:
         mode_match = PROFILE_MODE.search(clean_log)
         if mode_match is None or tuple(map(int, mode_match.groups())) != (1280, 720):
             raise ValueError("missing or invalid OFFSCREEN_XENOS 1280x720 profile mode marker")
-        if PROFILE_FIXTURE.search(clean_log) is None:
-            raise ValueError("diagnostic-only checkerboard texture was not uploaded")
+        fixture_match = PROFILE_FIXTURE.search(clean_log)
+        if fixture_match is None:
+            raise ValueError("neither original MAP preview nor diagnostic fixture was uploaded")
+        fixture_kind = fixture_match.group(1)
+        if fixture_kind == "ORIGINAL_MAP_PREVIEW":
+            if MAP_PREVIEW_CRC.search(clean_log) is None:
+                raise ValueError("original MAP preview did not report a valid CRC")
+            if MAP_MESH_DRAW.search(clean_log) is None:
+                raise ValueError("original MAP preview diamond mesh was not submitted")
+        elif args.require_original_map:
+            raise ValueError("original MAP required, but only diagnostic checkerboard was uploaded")
         if PROFILE_RENDERER.search(clean_log) is None:
             raise ValueError("shared Xenos textured-quad renderer did not initialise")
         memory_samples = parse_memory_samples(log_text)
@@ -210,16 +225,24 @@ def main() -> int:
             raise ValueError("Stronghold runtime reported a fatal fault/crash in Xenia log")
 
         fps_values = [item["fps_milli"] for item in windows]
+        acceptance_scope = (
+            "original_map_preview" if fixture_kind == "ORIGINAL_MAP_PREVIEW"
+            else "diagnostic_only"
+        )
         report = {
             "schema": 1,
-            "status": "PASS",
+            "status": "PASS" if acceptance_scope == "original_map_preview" else "DIAGNOSTIC_PASS",
+            "acceptance_scope": acceptance_scope,
             "emulator": "xenia-canary",
             "xenia_revision": args.xenia_revision,
             "render_mode": "offscreen_xenos",
             "render_width": 1280,
             "render_height": 720,
             "display_output": "none",
-            "profile_fixture": "generated_diagnostic_only_checkerboard",
+            "profile_fixture": (
+                "original_map_preview" if fixture_kind == "ORIGINAL_MAP_PREVIEW"
+                else "generated_diagnostic_only_checkerboard"
+            ),
             "renderer": "shared_tgx_textured_quad",
             "xex": str(args.xex),
             "xex_bytes": args.xex.stat().st_size,
@@ -248,8 +271,12 @@ def main() -> int:
         print(f"XENIA_PROFILE_FAIL: {error}", file=sys.stderr)
         return 1
 
+    marker = (
+        "XENIA_PROFILE_PASS" if report["acceptance_scope"] == "original_map_preview"
+        else "XENIA_DIAGNOSTIC_PASS"
+    )
     print(
-        f"XENIA_PROFILE_PASS revision={args.xenia_revision} windows={len(windows)} "
+        f"{marker} scope={report['acceptance_scope']} revision={args.xenia_revision} windows={len(windows)} "
         f"min_fps={min(fps_values) / 1000:.3f} "
         f"max_frame_us={report['maximum_frame_us']} "
         f"freezes_gt_50ms={report['total_freezes_gt_50ms']} "

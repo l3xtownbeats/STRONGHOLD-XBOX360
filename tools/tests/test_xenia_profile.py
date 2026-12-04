@@ -49,9 +49,11 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     root = Path(directory)
     passed = run(root, (WINDOW * 3) + MEMORY)
     assert passed.returncode == 0, passed.stdout + passed.stderr
-    assert "XENIA_PROFILE_PASS" in passed.stdout
+    assert "XENIA_DIAGNOSTIC_PASS scope=diagnostic_only" in passed.stdout
     report = (root / "profile.json").read_text()
     assert '"window_count": 3' in report
+    assert '"status": "DIAGNOSTIC_PASS"' in report
+    assert '"acceptance_scope": "diagnostic_only"' in report
     assert '"render_mode": "offscreen_xenos"' in report
     assert '"display_output": "none"' in report
     assert '"profile_fixture": "generated_diagnostic_only_checkerboard"' in report
@@ -59,6 +61,28 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"memory_sample_count": 2' in report
     assert '"maximum_physical_growth_bytes": 0' in report
     assert '"peak_xenos_texture_bytes": 4194304' in report
+
+    original_map_header = (
+        "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\\n"
+        "XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY\\n"
+        "XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY\\n"
+        "map: preview game:/data/maps/test.map is 200x200; CRC valid\\n"
+        "XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE\\n"
+    )
+    original = run(root, (WINDOW * 3) + MEMORY, original_map_header)
+    assert original.returncode == 0, original.stdout + original.stderr
+    assert "XENIA_PROFILE_PASS scope=original_map_preview" in original.stdout
+    original_report = (root / "profile.json").read_text()
+    assert '"status": "PASS"' in original_report
+    assert '"acceptance_scope": "original_map_preview"' in original_report
+
+    diagnostic_required = subprocess.run([
+        sys.executable, str(SCRIPT), "--log", str(root / "xenia.log"),
+        "--xex", str(root / "StrongholdXbox360.xex"), "--xenia-revision", "60622f4",
+        "--output", str(root / "profile-required.json"), "--require-original-map",
+    ], cwd=Path.cwd(), capture_output=True, text=True, check=False)
+    assert diagnostic_required.returncode == 1
+    assert "only diagnostic checkerboard" in diagnostic_required.stderr
 
     missing_fixture = run(
         root, (WINDOW * 3) + MEMORY,

@@ -755,6 +755,13 @@ static void draw_frame(
 
     const bool map_drawn = draw_map_mesh &&
         draw_map_preview_mesh(renderer, image, map_mesh);
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    static bool xenia_map_draw_logged;
+    if (map_drawn && !xenia_map_draw_logged) {
+        xsdk_log_write("XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE");
+        xenia_map_draw_logged = true;
+    }
+#endif
     if (!map_drawn && image->loaded && renderer->ready) {
         xsdk_gpu_set_shaders(&renderer->vertex, &renderer->pixel);
         xsdk_built_shader_set_literals(&tgx_vert);
@@ -1055,19 +1062,24 @@ int main(void)
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #elif defined(STRONGHOLD_XENIA_PROFILE)
     /*
-     * Keep the shared production asset loaders referenced in this diagnostic
-     * build without opening game data or replacing the diagnostic fixture.
-     * This mirrors the K2/K3 link-retention paths and remains runtime-inert.
+     * Prefer an actual Stronghold MAP preview whenever the original data tree
+     * is mounted. The generated checkerboard is a telemetry-only fallback and
+     * is never reported as gameplay/map acceptance.
      */
     if (false) {
         load_startup_image(&image);
-        (void)load_first_map_preview_profiled(&map_preview_image);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
-    const bool fixture_ready = load_xenia_profile_fixture(&image);
-    xsdk_log_write(
-        "XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY status=%s",
-        fixture_ready ? "READY" : "FAILED");
+    const bool original_map_ready =
+        load_first_map_preview_profiled(&map_preview_image);
+    if (original_map_ready) {
+        xsdk_log_write("XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY");
+    } else {
+        const bool fixture_ready = load_xenia_profile_fixture(&image);
+        xsdk_log_write(
+            "XENIA_PROFILE_FIXTURE=GENERATED_DIAGNOSTIC_ONLY status=%s",
+            fixture_ready ? "READY" : "FAILED");
+    }
 #else
     load_startup_image(&image);
     (void)load_first_map_preview_profiled(&map_preview_image);
@@ -1097,7 +1109,8 @@ int main(void)
 #if defined(STRONGHOLD_XENIA_PROFILE)
     xsdk_log_write(
         "XENIA_PROFILE_RENDERER=%s",
-        renderer.ready && image.loaded ? "TEXTURED_QUAD_READY" : "TEXTURED_QUAD_UNAVAILABLE");
+        renderer.ready && (image.loaded || map_preview_image.loaded)
+            ? "TEXTURED_QUAD_READY" : "TEXTURED_QUAD_UNAVAILABLE");
 #endif
 
     uint32_t width = 0;
