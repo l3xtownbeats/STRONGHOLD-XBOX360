@@ -128,10 +128,12 @@ StrongholdTexStatus stronghold_tex_open(
     }
 
     if (total_records != 0u) {
-        if ((size_t)total_records > SIZE_MAX / sizeof(StrongholdTexRecord))
+        const size_t allocation_bytes =
+            (size_t)total_records * sizeof(StrongholdTexRecord);
+        if (allocation_bytes / sizeof(StrongholdTexRecord) !=
+            (size_t)total_records)
             return STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED;
-        file->records = (StrongholdTexRecord *)calloc(
-            total_records, sizeof(StrongholdTexRecord));
+        file->records = (StrongholdTexRecord *)calloc(1u, allocation_bytes);
         if (file->records == NULL)
             return STRONGHOLD_TEX_OUT_OF_MEMORY;
     }
