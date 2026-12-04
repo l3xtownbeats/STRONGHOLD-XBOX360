@@ -1341,6 +1341,7 @@ int main(void)
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+            const bool left_shoulder_down = false;
 #else
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
