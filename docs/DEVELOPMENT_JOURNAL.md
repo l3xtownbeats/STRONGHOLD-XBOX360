@@ -277,3 +277,46 @@ At this journal revision these three files are **not yet added to `STRONGHOLD_SO
 3. Verify text and sprite rendering together against the exact HD-RU V3 private resources in Xenia, logging both mounted SHA-256 values. This must be a new private-data test; the earlier original-source Xenia Canary cannot substitute for it.
 4. Connect focus and selected-item requests to actual frontend states only as each destination screen and handler becomes functional.
 5. Continue gameplay/objective systems and perform physical-console Freeboot/RGH/JTAG acceptance before claiming playable-port completion.
+
+
+## 2026-12-05 — RTS controller, focus and command-bridge foundation
+
+The controller integration was built on `integration/v1-mission-xenia-fix`; `main` and NAND/Flash were not touched.
+
+### XAM input and deterministic state machine
+
+- Added `xbox360/rts_xam_adapter.h/.c`: translates the native XAM `INPUT_STATE.gamepad` button masks, both stick axes and LT/RT values into `StrongholdRtsPadSample`. The main XEX uses XAM directly; SDL3 remains isolated in the K4 diagnostic.
+- Added `xbox360/rts_input.h/.c`: IDLE/BUILD/COMMAND, four fixed D-pad categories, four cyclic groups, action outputs, left-stick 12% dead zone with 35/65 linear/cubic curve, right-stick 8% dead zone and linear response, and 32-world-unit Q16 snapping.
+- LB/RB both cycle groups and apply the requested held 1.3x camera multiplier.
+- A samples LT/RT in the same confirmation frame in COMMAND. RT wins if both triggers are held; otherwise LT is PATROL/HOLD and no trigger is MOVE.
+- X emits the tower/farm/barracks template only in BUILD. A emits confirmation only outside IDLE. B returns to IDLE.
+- Controller time is now a fixed `16,667 us` per XAM sample (60 Hz title tick), not a measured wall-clock delta. This prevents scheduler jitter from changing movement for an identical input sequence. Q16 arithmetic uses integer operations only. Focus saturation is clamped to the largest representable grid-aligned Q16 coordinate.
+
+### MAP diamond and focus conversion
+
+- Added the inverse `stronghold_map_tile_index_from_xy()` in `xbox360/map_tiles.c/.h`. Its domain is the original 80,400-cell MAP diamond, not the full 400×400 square.
+- `xbox360/rts_world.h/.c` converts a snapped focus into the 32-unit world point and serialized MAP tile index, projects the point through an isometric viewport/camera/zoom transform, and validates full rectangular build footprints up to 8×8 cells.
+- Validation is callback-driven and deterministic: each cell returns height and flags for water, blocked terrain, occupancy, enemy buildings and enemy territory. Out-of-domain, unknown map facts, unknown flags and conflicting cells fail closed. The zoom input is bounded to the existing camera Q16 range.
+- The production MAP-to-cell-facts adapter is **not yet implemented**. Current preview decoding has not established live gameplay height, water, occupancy or ownership semantics. No production build placement is enabled using guessed MAP meanings.
+
+### Simulation command bridge
+
+- Added `xbox360/rts_simulation.h/.c`. The one-tick dispatcher routes A in BUILD to a selected, category-matched blueprint, X in BUILD to a uniquely configured template, and A in COMMAND to the group order mode captured in that confirmation frame. A has priority over X if both action bits appear in one frame.
+- Valid construction requests pass full-footprint validation and enter the existing `StrongholdBuildOrderQueue`, which atomically reserves resources through `StrongholdInventory`.
+- Group commands use the existing control-group and unit-selection modules, filter dead and non-player units, validate FIFO capacity for the complete group before any write, and enqueue per-unit MOVE/PATROL-HOLD/ATTACK-CHASE orders. The pending queue is bounded to four complete 200-unit groups.
+- This is command ingestion, **not yet construction worker execution or unit AI**. Workers, pathfinding, combat, patrol behavior and attack pursuit still need consumers in the live mission simulation. Blueprint IDs, footprints and costs must come from a source-verified catalogue; no placeholder building IDs were added.
+
+### Main XEX and tests
+
+- `xbox360/main.c` now passes actual XAM samples through the RTS input module in shadow mode and draws a Russian status line for mode, category, group and grid focus. Existing diagnostic controls remain untouched. The RTS events are logged as `RTS_XAM_SHADOW`.
+- A focus rectangle is not drawn over the current 200×200 preview: that preview is not proven to use the live 400×400 gameplay coordinate transform. The tested isometric projection helper is ready for the real map renderer.
+- Added tests: `test_rts_xam_adapter.c`, `test_rts_world.c`, `test_rts_simulation.c` and `test_rts_replay.c`; expanded `test_map_tiles.c` with exhaustive inverse round-trips across all 80,400 active cells, and `test_rts_input.c` with trigger-at-confirm, X-only-in-BUILD and saturation-grid checks.
+- Fixed-seed replay uses xorshift seed 12345 for 512 fixed 16,667-us ticks, checks grid invariants and compares two independent runs by hash. Fast Track also runs the replay twice as separate processes and compares their output logs.
+- Registered `rts_xam_adapter.c`, `rts_world.c` and `rts_simulation.c` in `xbox360/CMakeLists.txt`. Fast Track uses single-line GCC test commands to avoid the earlier doubled-backslash linker failure. `docs/RTS_CONTROLLER_INTEGRATION.md` records the interfaces, constraints and remaining gates.
+
+### Verification boundary
+
+- The last observed Fast Track run is [47434990155](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47434990155), on earlier commit `987f9864058a8736990698f2eadf45b5303e0940`. It failed in the host-test step before the new adapter/world/simulation tests ran: Bash passed a literal backslash to the linker from the old multi-line command. The workflow command has since been rewritten as single-line GCC invocations.
+- No Actions run for the current head was visible at the time of this entry. Therefore **no current-head CI PASS or XEX build PASS is claimed**. The C tests are committed but await current-head execution.
+- No physical Xbox 360 Freeboot/RGH/JTAG controller, gameplay or stability test has been run for this integration.
+- Current PR #27 remains draft and targets `main`; all changes remain on the active integration branch.
