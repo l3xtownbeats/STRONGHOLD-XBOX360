@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <stddef.h>
 
+#include "camera.h"
 #include "map_projection.h"
 #include "map_tiles.h"
 
@@ -72,7 +73,8 @@ bool stronghold_rts_focus_project(
     if (state == NULL || state->mode == STRONGHOLD_RTS_IDLE ||
         viewport_width == 0u || viewport_height == 0u ||
         half_tile_width == 0u || half_tile_height == 0u ||
-        zoom_q16 == 0u)
+        zoom_q16 < STRONGHOLD_CAMERA_ZOOM_MIN_Q16 ||
+        zoom_q16 > STRONGHOLD_CAMERA_ZOOM_MAX_Q16)
         return false;
 
     StrongholdRtsWorldPoint point;
