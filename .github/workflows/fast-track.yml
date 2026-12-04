@@ -243,6 +243,7 @@ jobs:
             python3 tools/tests/test_asset_manifest.py
             python3 tools/tests/test_public_asset_exclusion.py
             python3 tools/tests/test_r101_safety.py
+            python3 tools/tests/test_xenia_profile.py
             python3 tools/tests/test_manual_build_workflow.py
             python3 tools/tests/test_source_lock.py
             python3 tools/tests/test_bake_be.py
@@ -488,6 +489,97 @@ jobs:
             build/logs/
           if-no-files-found: warn
           retention-days: 7
+
+  xenia-profile:
+    name: "XENIA Canary — real XEX runtime profile"
+    needs: [build]
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      XENIA_REV: 60622f4
+      XENIA_APPIMAGE_URL: https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage
+      XENIA_APPIMAGE_SHA256: 77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12
+    steps:
+      - name: Checkout Xenia log verifier
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/release/verify_xenia_profile.py
+          sparse-checkout-cone-mode: false
+      - name: Download the exact XEX2 build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Stronghold360-build-${{ github.sha }}
+          path: build-artifact
+      - name: Install Vulkan software runtime, Xvfb and malware scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth clamav clamav-freshclam curl
+          sudo systemctl stop clamav-freshclam.service || true
+          sudo freshclam --quiet
+          command -v clamscan
+          command -v xvfb-run
+      - name: Download pinned official Xenia Canary Linux AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p emulator build-xenia
+          curl --fail --location --retry 3 --retry-all-errors \
+            "$XENIA_APPIMAGE_URL" -o emulator/xenia_canary_linux.AppImage
+          printf '%s  %s\\n' "$XENIA_APPIMAGE_SHA256" emulator/xenia_canary_linux.AppImage | sha256sum --check
+          chmod 0755 emulator/xenia_canary_linux.AppImage
+          file emulator/xenia_canary_linux.AppImage
+      - name: Scan Xenia and Stronghold XEX before execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          XEX="$(find build-artifact -type f -name StrongholdXbox360.xex -print -quit)"
+          test -n "$XEX" && test -s "$XEX"
+          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$XEX"
+          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage and generated XEX scanned before execution"
+          echo "$XEX" > build-xenia/xex-path.txt
+      - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
+        shell: bash
+        run: |
+          set -euo pipefail
+          XEX="$(cat build-xenia/xex-path.txt)"
+          LOG="$RUNNER_TEMP/xenia-stronghold.log"
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          export HOME="$RUNNER_TEMP/xenia-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-config"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout --signal=INT --kill-after=10s 45s \
+            emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
+            --log_file=stdout --log_level=3 "$XEX" > "$LOG" 2>&1
+          STATUS=$?
+          set -e
+          cp "$LOG" build-xenia/xenia-guest.log
+          if [[ "$STATUS" -ne 0 && "$STATUS" -ne 124 ]]; then
+            echo "XENIA_EXIT_FAIL: emulator returned $STATUS"
+            tail -n 120 "$LOG"
+            exit "$STATUS"
+          fi
+          python3 tools/release/verify_xenia_profile.py \
+            --log "$LOG" --xex "$XEX" --xenia-revision "$XENIA_REV" \
+            --min-windows 3 --min-fps-milli 30000 --max-freezes 0 \
+            --output build-xenia/xenia-profile.json
+      - name: Upload Xenia logs and performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold360-Xenia-profile-${{ github.sha }}
+          path: |
+            build-xenia/
+            ${{ runner.temp }}/xenia-stronghold.log
+          if-no-files-found: warn
+          retention-days: 30
 
   spot-check:
     if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
@@ -787,8 +879,8 @@ jobs:
   publish-pre-release:
     name: "PUBLISH [DIAG] pre-N — every green CI commit"
     runs-on: ubuntu-latest
-    needs: [build, spot-check, release-prep, release-lock]
-    if: ${{ always() && needs.build.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' }}
+    needs: [build, xenia-profile, spot-check, release-prep, release-lock]
+    if: ${{ always() && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' }}
     permissions:
       contents: write
     steps:
@@ -844,7 +936,7 @@ jobs:
     name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock]
-    if: ${{ needs.build.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
+    if: ${{ needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
     permissions:
       contents: write
     steps:
