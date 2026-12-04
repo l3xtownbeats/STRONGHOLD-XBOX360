@@ -7,6 +7,7 @@ import sys
 scanner = Path("tools/release/scan_runtime_contract.py").resolve()
 cmake = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 main = Path("xbox360/main.c").read_text(encoding="utf-8")
+localization = Path("game/localization.c").read_text(encoding="utf-8")
 asset_probe = Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
 atlas_pages = Path("xbox360/baked_atlas_pages.c").read_text(encoding="utf-8")
 atlas_pages_header = Path("xbox360/baked_atlas_pages.h").read_text(encoding="utf-8")
@@ -49,6 +50,10 @@ assert "localization->audit.mlb_cyrillic_records" in main
 assert "stronghold_localization_get_first_russian_tex_utf8(" in main
 assert "stronghold_localization_get_first_russian_mlb_utf8(" in main
 assert "stronghold_localization_find_russian_tex_utf8(" in main
+assert "complete = stronghold_localization_get_tex_utf8(" in main
+assert "sizeof(selected_text) - 4u" in main
+assert 'memcpy(selected_text + used, "\\xE2\\x80\\xA6"' in main
+assert "Accept that preview instead of hiding long mission briefings" in localization
 assert "localization_cursor_step_section(" in main
 assert "localization_cursor_step_record(" in main
 assert "RB+D-PAD: РУССКИЙ ТЕКСТ" in main
