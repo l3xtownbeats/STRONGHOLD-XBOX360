@@ -103,17 +103,31 @@ static void test_template_placement_reserves_stock(void)
         &inventory, 0u, &quantity, &reserved, &available, NULL));
     assert(quantity == 40u && reserved == 5u && available == 35u);
 
+    input.category = STRONGHOLD_RTS_FOOD;
+    assert(stronghold_rts_simulation_select_blueprint(&simulation, 77u));
+    input_output = (StrongholdRtsInputOutput){
+        .actions = STRONGHOLD_RTS_ACT_CONFIRM
+    };
+    result = stronghold_rts_simulation_dispatch_input(
+        &simulation, &input, &input_output);
+    assert(result.status == STRONGHOLD_RTS_SIM_OK);
+    assert(result.order_id == 101u);
+    assert(stronghold_build_queue_find(&queue, 101u) != NULL);
+    assert(stronghold_inventory_get(
+        &inventory, 0u, &quantity, &reserved, &available, NULL));
+    assert(reserved == 10u && available == 30u);
+
     map.reject_x = 200u; map.reject_y = 200u;
     map.reject_flag = STRONGHOLD_RTS_CELL_WATER;
     result = stronghold_rts_simulation_place_template(
         &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
     assert(result.status == STRONGHOLD_RTS_SIM_BUILD_VALIDATION_FAILED);
     assert(result.validation == STRONGHOLD_RTS_BUILD_WATER);
-    assert(simulation.next_build_order_id == 101u);
-    assert(stronghold_build_queue_find(&queue, 101u) == NULL);
+    assert(simulation.next_build_order_id == 102u);
+    assert(stronghold_build_queue_find(&queue, 102u) == NULL);
     assert(stronghold_inventory_get(
         &inventory, 0u, &quantity, &reserved, &available, NULL));
-    assert(reserved == 5u);
+    assert(reserved == 10u);
 
     input.mode = STRONGHOLD_RTS_COMMAND;
     result = stronghold_rts_simulation_place_template(
@@ -161,7 +175,9 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
     input.selected_group = 0u;
 
     StrongholdRtsInputOutput command_output = {
-        .actions = STRONGHOLD_RTS_ACT_CONFIRM,
+        .actions = STRONGHOLD_RTS_ACT_CONFIRM |
+                   STRONGHOLD_RTS_ACT_AUTO_TEMPLATE,
+        .auto_template = STRONGHOLD_RTS_TEMPLATE_FARM,
         .confirm_order_mode = STRONGHOLD_RTS_ORDER_ATTACK_CHASE
     };
     StrongholdRtsSimulationResult result =
