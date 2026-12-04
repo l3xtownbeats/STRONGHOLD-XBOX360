@@ -23,8 +23,26 @@ The key map below was cross-checked against the eight entries in the `MAIN_MENU`
 - A diagnostic focus cursor is wired to the Xbox controller: `LB + D-pad Up/Down` wraps focus across the eight labels; `LB + A` logs `MAIN_MENU_ACTION_REQUESTED` for the focused item.
 - The controller path deliberately stops at an action request. It does not claim that credits, tutorial, combat/economic campaign, map editor, load-game or settings handlers are implemented.
 - `stronghold_main_menu_focus_step()` is a shared portable focus-ring helper used by the XEX; Host Tests cover forward/backward navigation, both wraparound edges and invalid direction/item values.
+- `stronghold_main_menu_button_layout()` returns the source-backed 1024×768 coordinates, atlas choice, inactive frame, and optional glare metadata for each of the eight buttons. Host Tests pin every value.
 - The host regression fixture verifies all eight exact key pairs, that each key routes to its own record, and that invalid enum values / output arguments fail safely.
 - Fast Track builds and runs `game/tests/test_main_menu_text.c` with strict `-Wall -Wextra -Werror`. The Xbox runtime contract also checks that the focus state is available before the first overlay draw and that the focus/confirm chords remain bound.
+
+## Original button geometry and GM1 atlas metadata
+
+The same Sourcehold MIT reference table provides each root-menu button's reference-canvas position and base frame. Those layout values are now exposed by `stronghold_main_menu_button_layout()` and host-tested alongside the text keys.
+
+| Button | X | Y | Atlas | Inactive frame | Glare frames | Glare order |
+|---|---:|---:|---|---:|---:|---:|
+| Exit | 123 | 515 | Front-end icons | 68 | — | — |
+| Credits | 433 | 594 | Interface buttons | 77 | — | — |
+| Tutorial | 708 | 528 | Front-end icons | 72 | — | — |
+| Combat | 186 | 212 | Front-end icons | 15 | 1–14 | 0 |
+| Economy | 345 | 212 | Front-end icons | 32 | 18–31 | 1 |
+| Map editor | 504 | 212 | Front-end icons | 49 | 35–48 | 2 |
+| Load game | 663 | 212 | Front-end icons | 66 | 52–65 | 3 |
+| Settings | 750 | 415 | Interface buttons | 88 | — | — |
+
+Coordinates use the original 1024×768 front-end reference canvas. The layout API deliberately does not hardcode button width/height; those must be read from the matching GM1 atlas frame, then transformed through the renderer's aspect-aware logical canvas. The glare-order column gives the source animation sequence slot, not a wall-clock duration.
 
 ## Acceptance boundary
 
