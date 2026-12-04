@@ -232,6 +232,69 @@ bool stronghold_localization_get_first_russian_tex_utf8(
     return false;
 }
 
+bool stronghold_localization_find_russian_tex_utf8(
+    const StrongholdLocalization *localization,
+    uint16_t section,
+    uint32_t start_index,
+    int32_t direction,
+    char *output,
+    size_t output_capacity,
+    uint32_t *record_index)
+{
+    if (record_index != NULL)
+        *record_index = 0u;
+    if (localization == NULL || !localization->has_tex ||
+        output == NULL || output_capacity == 0u ||
+        section >= STRONGHOLD_TEX_FILE_SECTION_COUNT ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    const StrongholdTexSectionRange range =
+        localization->tex.sections[section];
+    if (range.record_count == 0u) {
+        output[0] = '\0';
+        return false;
+    }
+
+    start_index %= range.record_count;
+    for (uint32_t step = 0u; step < range.record_count; ++step) {
+        uint32_t candidate = 0u;
+        if (direction > 0) {
+            candidate = start_index + step;
+            if (candidate >= range.record_count)
+                candidate -= range.record_count;
+        } else if (start_index >= step) {
+            candidate = start_index - step;
+        } else {
+            candidate = range.record_count - (step - start_index);
+        }
+
+        StrongholdTexRecord record = {0};
+        const uint8_t *text_utf16le = NULL;
+        if (!stronghold_tex_get_record(
+                &localization->tex, section, candidate,
+                &record, &text_utf16le))
+            return false;
+        if (record.code_units == 0u ||
+            !stronghold_tex_record_has_cyrillic(&record, text_utf16le))
+            continue;
+
+        /*
+         * A long briefing must not be truncated or split in a UTF-8 sequence.
+         * Skip records that do not fit this diagnostic buffer.
+         */
+        if (!stronghold_tex_record_to_utf8(
+                &record, text_utf16le, output, output_capacity, NULL))
+            continue;
+        if (record_index != NULL)
+            *record_index = candidate;
+        return true;
+    }
+
+    output[0] = '\0';
+    return false;
+}
+
 bool stronghold_localization_get_mlb_utf8(
     const StrongholdLocalization *localization,
     uint32_t record_index,
