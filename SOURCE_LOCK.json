@@ -178,7 +178,7 @@
         ".tgx": 532
       },
       "map_corpus_probe": {
-        "workflow_run_id": 47235858193,
+        "workflow_run_id": 47236082306,
         "result": "PASS",
         "maps_found": 115,
         "maps_parsed": 115,
@@ -196,6 +196,18 @@
             "distinct_per_map_max": 3761,
             "zero_count_total": 416,
             "values_ge_512_total": 3973680
+          },
+          "1005": {
+            "present": 115,
+            "decoded_crc_pass": 115,
+            "element_width_bytes": 1,
+            "elements_per_map": 80400,
+            "global_min": 0,
+            "global_max": 254,
+            "distinct_per_map_min": 72,
+            "distinct_per_map_max": 221,
+            "zero_count_total": 4314155,
+            "sum_total": 222715090
           },
           "1036": {
             "present": 115,
@@ -228,9 +240,21 @@
               72549,
               8442
             ]
+          },
+          "1045": {
+            "present": 115,
+            "decoded_crc_pass": 115,
+            "element_width_bytes": 1,
+            "elements_per_map": 80400,
+            "global_min": 0,
+            "global_max": 218,
+            "distinct_per_map_min": 9,
+            "distinct_per_map_max": 159,
+            "zero_count_total": 521847,
+            "sum_total": 246783832
           }
         },
-        "interpretation": "Structural lengths and DCL CRCs are verified. Section 1001 is not a direct 0..511 GM1 index stream; section 1037 is empirically bitfield-like, but bit meanings are not assigned. No gameplay semantics are inferred."
+        "interpretation": "All five sections 1001/1005/1036/1037/1045 are present and DCL-CRC verified in all 115 maps. 1001 is not a direct 0..511 GM1 index stream. 1037 is empirically bitfield-like, but bit meanings are not assigned. 1005 and 1045 are distinct byte arrays with different value distributions; their per-tile relationship is pending the dedicated comparison probe. No gameplay semantics are inferred."
       }
     },
     "volumes": [
