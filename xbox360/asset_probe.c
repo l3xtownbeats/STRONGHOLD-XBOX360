@@ -176,16 +176,30 @@ static void mlb_preview_utf8(
 
 static bool parse_mlb(StrongholdAssetProbe *result)
 {
-    size_t byte_count = 0u;
-    uint8_t *bytes = stronghold_platform_read_file(
-        "game:/data/stronghold.mlb", MAX_MLB_FILE_BYTES, &byte_count);
-    if (bytes == NULL)
+    ProbeFile *source = probe_open("game:/data/stronghold.mlb", "rb");
+    if (source == NULL)
         return false;
 
+    uint64_t file_bytes_u64 = 0u;
+    bool valid = file_size(source, &file_bytes_u64) &&
+                 file_bytes_u64 >= sizeof(uint16_t) &&
+                 file_bytes_u64 <= MAX_MLB_FILE_BYTES &&
+                 file_bytes_u64 <= SIZE_MAX;
+    const size_t file_bytes = valid ? (size_t)file_bytes_u64 : 0u;
+    uint8_t *bytes = valid ? (uint8_t *)malloc(file_bytes) : NULL;
+    if (valid && bytes == NULL)
+        valid = false;
+
+    if (valid) {
+        valid = probe_seek(source, 0L, SEEK_SET) == 0 &&
+                probe_read(bytes, 1u, file_bytes, source) == file_bytes;
+    }
+    if (probe_close(source) != 0)
+        valid = false;
+
     StrongholdMlbFile mlb = {0};
-    const StrongholdMlbStatus status =
-        stronghold_mlb_open(bytes, byte_count, &mlb);
-    bool valid = status == STRONGHOLD_MLB_OK;
+    if (valid)
+        valid = stronghold_mlb_open(bytes, file_bytes, &mlb) == STRONGHOLD_MLB_OK;
 
     if (valid) {
         result->mlb_entries = mlb.record_count;
@@ -206,9 +220,10 @@ static bool parse_mlb(StrongholdAssetProbe *result)
 #if defined(STRONGHOLD_XENIA_PROFILE)
     xsdk_log_write(
         "ASSET_MLB_SUMMARY header_word=%u records=%u zero_padding=%u "
-        "file_bytes=%u status=%u",
+        "file_bytes=%u status=%s",
         (unsigned)mlb.header_word, (unsigned)mlb.record_count,
-        (unsigned)mlb.padding_bytes, (unsigned)byte_count, (unsigned)status);
+        (unsigned)mlb.padding_bytes, (unsigned)file_bytes,
+        valid ? "OK" : "FAIL");
 #endif
 
     free(bytes);
