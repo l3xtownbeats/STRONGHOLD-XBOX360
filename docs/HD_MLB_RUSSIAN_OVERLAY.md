@@ -50,9 +50,12 @@ The selected verifier pins the 81,526-byte SHA-256 and checks the 384 physical r
 
 ## Native XEX diagnostic sample path
 
-The active integration branch links `game/mlb_reader.c` and `game/localization.c` into the XEX target. `xbox360/localization_runtime.c` loads `game:/data/stronghold.mlb`, validates the table and audits Cyrillic coverage. The diagnostic overlay obtains and displays the first non-empty Russian MLB record that fits its bounded UTF-8 preview buffer. Host tests cover the lookup API and the too-small-buffer case.
+The active integration branch links `game/mlb_reader.c` and `game/localization.c` into the XEX target. `xbox360/localization_runtime.c` loads `game:/data/stronghold.mlb`, validates the table and audits Cyrillic coverage. The native diagnostic text browser can now navigate both sources:
+- `RB + Y`: switch between HD `sh.tex` and HD-RU `stronghold.mlb`.
+- In `sh.tex` mode, `RB + Left/Right` changes section and `RB + Up/Down` selects the previous/next Russian record.
+- In MLB mode, `RB + Up/Down` changes one record; `RB + Left/Right` jumps 16 physical records.
 
-This is a bounded native text-retrieval/display check, not complete in-game localization: all mission IDs still need to be bound to their actual briefing/objective screens, and text wrapping, font glyph coverage and physical-console rendering remain to be checked.
+The MLB lookup searches only validated Cyrillic records and returns a UTF-8-safe prefix for long strings in the bounded overlay; the full-record API remains strict and non-truncating. Host tests cover wraparound, direction and output-capacity boundaries. This is a source-browser diagnostic path, not final game UI integration: all mission IDs still need to be bound to actual briefing/objective screens, and text wrapping, font glyph coverage and physical-console rendering remain to be checked.
 
 ## Repeatable local artifact verification
 
@@ -62,7 +65,7 @@ The proprietary HD-RU binary remains private and is not committed to this public
 python3 tools/localization/verify_hd_ru_mlb.py /path/to/stronghold.mlb
 ```
 
-The verifier pins the approved 80,842-byte output SHA-256 and checks its 384 physical records, UTF-16LE, 175 empty slots, 209 non-empty Cyrillic records, 36,956 text code units and 16-byte zero tail. The exact output hash also binds the final record bytes; the generator audit is the evidence for preservation of the HD record identities/order during overlay creation.
+The selected verifier pins the 81,526-byte candidate SHA-256 and checks its 384 physical records, UTF-16LE, 175 empty slots, 209 non-empty Cyrillic records, 37,298 text code units and 16-byte zero tail. The former 80,842-byte candidate has a separate legacy verifier and is not the selected runtime file.
 
 ## Remaining acceptance boundary
 
