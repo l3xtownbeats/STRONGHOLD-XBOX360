@@ -88,9 +88,6 @@ jobs:
           repository: RazanCo/StrongholdHD-WinterMod
           ref: 09c47a4a674b3d82d681e521fe81f3b9cc9d20ee
           path: build/wintermod-source
-          sparse-checkout: |
-            .
-          sparse-checkout-cone-mode: false
       - name: Compile host C probe and audit all winter assets
         shell: bash
         run: |
