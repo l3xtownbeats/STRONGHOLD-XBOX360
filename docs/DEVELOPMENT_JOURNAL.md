@@ -72,3 +72,15 @@ Added `tools/research/wintermod_gm1_probe.c` and `tools/research/wintermod_corpu
 At journal time the audit workflow is queued/being re-triggered after correcting the source-root path and native tile-record counters; actual decode counts are not yet claimed. TYPE_MISC1 and any unsupported collection/TGX decode cases must remain explicitly listed as unresolved. No candidate asset is installed into the live game runtime by this audit.
 
 Next: inspect the report per GM1 type and compare winter/base collection counts, parts, offsets, dimensions, RLE status and frame semantics. Only then select terrain/building/tree/unit resources for SHBE baking and full-scene renderer integration.
+## 2026-12-05 — First full WinterMod native decode pass
+
+Fast Track run [47415340410](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47415340410), WINTERMOD HD source audit: SUCCESS. Metadata-only JSON artifact ID 15885316272.
+
+Verified from the pinned RazanCo v1.1 source tree:
+- 180 GM1 files, 54,076 GM1 records, types 1:18 / 2:104 / 3:20 / 4:3 / 5:4 / 6:31.
+- 20/20 TYPE_TILE files decoded; **5,665** multipart tile collections reconstructed; zero collection failures.
+- 11/11 TGX files decoded; zero unsupported TGX in the C probe.
+- The first probe skipped 697 TYPE_MISC1 records despite the decoder having an RGB555 path. Corrected probe now tests those records instead of skipping them.
+- Removed a counter that added one extra decoded-entry count for each successful collection file; the next report will count source GM1 records only.
+
+Still not accepted as runtime assets: MAP-to-GM1 semantics, exact original asset pairing, scene composition, sprite sorting and animation timing must be verified before installing any WinterMod resource into the game.
