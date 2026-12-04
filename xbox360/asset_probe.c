@@ -273,9 +273,10 @@ static bool parse_tex(StrongholdAssetProbe *result)
                 &tex, STRONGHOLD_TEX_MAIN_MENU, 5u,
                 &menu_quit, &menu_quit_text) &&
             stronghold_tex_record_has_cyrillic(&menu_quit, menu_quit_text)) {
-            (void)stronghold_tex_record_to_utf8(
-                &menu_quit, menu_quit_text, result->tex_preview,
-                sizeof(result->tex_preview), NULL);
+            if (!stronghold_tex_record_to_utf8(
+                    &menu_quit, menu_quit_text, result->tex_preview,
+                    sizeof(result->tex_preview), NULL))
+                result->tex_preview[0] = '\0';
         }
 
         for (uint16_t section = 0u;
