@@ -39,6 +39,7 @@ static bool blueprint_valid(const StrongholdRtsBlueprint *blueprint)
          blueprint->category != STRONGHOLD_RTS_TROOPS))
         return false;
     return
+        blueprint->category >= STRONGHOLD_RTS_DEFENCE &&
         blueprint->category <= STRONGHOLD_RTS_SUPPORT &&
         blueprint->footprint.footprint_width != 0u &&
         blueprint->footprint.footprint_height != 0u &&
