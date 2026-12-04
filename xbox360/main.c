@@ -613,8 +613,90 @@ static void release_image(StrongholdImage *image)
     }
 }
 
+
+static HANDLE runtime_fault_log_handle;
+
+static void runtime_log_line(const char *level, const char *operation, uint32_t status)
+{
+    char record[192];
+    const char *safe_level = level != NULL ? level : "EVENT";
+    const char *safe_operation = operation != NULL ? operation : "(null)";
+    const int length = snprintf(record, sizeof(record),
+        "STRONGHOLD %s operation=%s status=0x%08X\r\n",
+        safe_level, safe_operation, (unsigned)status);
+    if (length < 0 || (size_t)length >= sizeof(record)) {
+        xsdk_log_write("runtime log: record formatting failed");
+        return;
+    }
+
+    xsdk_log_write("%.*s", length - 2, record);
+    if (runtime_fault_log_handle == 0u)
+        return;
+
+    IO_STATUS_BLOCK io_status = { 0 };
+    const NTSTATUS write_status = NtWriteFile(
+        runtime_fault_log_handle, 0u, NULL, NULL, &io_status,
+        record, (uint32_t)length, NULL);
+    if (!NT_SUCCESS(write_status) || io_status.information != (uint32_t)length) {
+        xsdk_log_write(
+            "runtime log: NtWriteFile failed status=0x%08X written=%u expected=%u",
+            (unsigned)write_status,
+            (unsigned)io_status.information,
+            (unsigned)length);
+    }
+}
+
+static bool runtime_fault_log_open(void)
+{
+    static const char path[] = "device:\\storage\\StrongholdXbox360.log";
+    static const uint64_t allocation_size = 64u * 1024u;
+    const size_t path_bytes = sizeof(path) - 1u;
+    if (path_bytes > UINT16_MAX - 1u)
+        return false;
+
+    const ANSI_STRING name = {
+        .length = (uint16_t)path_bytes,
+        .maximum_length = (uint16_t)(path_bytes + 1u),
+        .pointer = path
+    };
+    const OBJECT_ATTRIBUTES attributes = {
+        .root_directory = OB_DOS_DEVICES,
+        .name = &name,
+        .attributes = 0u
+    };
+    IO_STATUS_BLOCK io_status = { 0 };
+    const NTSTATUS status = NtCreateFile(
+        &runtime_fault_log_handle,
+        GENERIC_WRITE | SYNCHRONIZE,
+        &attributes, &io_status, &allocation_size,
+        FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OVERWRITE_IF,
+        FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
+    if (!NT_SUCCESS(status)) {
+        runtime_fault_log_handle = 0u;
+        xsdk_log_write("runtime log: NtCreateFile failed: 0x%08X", (unsigned)status);
+        return false;
+    }
+    runtime_log_line("INFO", "TITLE_START", STATUS_SUCCESS);
+    return true;
+}
+
+static bool runtime_fault_log_close(void)
+{
+    if (runtime_fault_log_handle == 0u)
+        return true;
+    const HANDLE handle = runtime_fault_log_handle;
+    runtime_fault_log_handle = 0u;
+    const NTSTATUS status = NtClose(handle);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("runtime log: NtClose failed: 0x%08X", (unsigned)status);
+        return false;
+    }
+    return true;
+}
+
 int main(void)
 {
+    (void)runtime_fault_log_open();
     xsdk_log_write("Stronghold Xbox 360 port: native XEX2 / Xenos renderer / XAM input.");
 
     NTSTATUS status = xsdk_splash_show(SPLASH_MS);
@@ -624,6 +706,8 @@ int main(void)
     status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("probe: xsdk_gpu_open failed: 0x%08X", (unsigned)status);
+        runtime_log_line("FATAL", "xsdk_gpu_open", (uint32_t)status);
+        (void)runtime_fault_log_close();
         return 1;
     }
 
@@ -632,7 +716,9 @@ int main(void)
     status = xsdk_text_open();
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("probe: xsdk_text_open failed: 0x%08X", (unsigned)status);
+        runtime_log_line("FATAL", "xsdk_text_open", (uint32_t)status);
         (void)xsdk_gpu_close();
+        (void)runtime_fault_log_close();
         return 1;
     }
 
@@ -701,6 +787,8 @@ int main(void)
         release_image(&baked_atlas_image);
         xsdk_text_close();
         (void)xsdk_gpu_close();
+        runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
+        (void)runtime_fault_log_close();
         return 1;
     }
 
@@ -786,6 +874,7 @@ int main(void)
     bool atlas_next_was_down = false;
     bool a_was_down = false;
     bool running = true;
+    bool runtime_fault = false;
     while (running) {
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
@@ -976,6 +1065,8 @@ int main(void)
         status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
         if (!NT_SUCCESS(status)) {
             xsdk_log_write("probe: xsdk_present_begin failed: 0x%08X", (unsigned)status);
+            runtime_log_line("FATAL", "xsdk_present_begin", (uint32_t)status);
+            runtime_fault = true;
             break;
         }
 
@@ -1031,8 +1122,11 @@ int main(void)
 
     xsdk_present_close();
     const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
-    if (!NT_SUCCESS(fence_status))
+    if (!NT_SUCCESS(fence_status)) {
         xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
+        runtime_log_line("FATAL", "xsdk_gpu_wait_final", (uint32_t)fence_status);
+        runtime_fault = true;
+    }
 
     release_renderer(&renderer);
     release_image(&image);
@@ -1041,9 +1135,16 @@ int main(void)
     xsdk_text_close();
 
     status = xsdk_gpu_close();
-    if (!NT_SUCCESS(status))
+    if (!NT_SUCCESS(status)) {
         xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
+        runtime_log_line("FATAL", "xsdk_gpu_close", (uint32_t)status);
+        runtime_fault = true;
+    }
 
     xsdk_log_write("probe: controller state %s; finished", input_seen ? "received" : "not received");
-    return NT_SUCCESS(fence_status) && NT_SUCCESS(status) ? 0 : 1;
+    runtime_log_line(runtime_fault ? "ERROR" : "INFO",
+                     runtime_fault ? "TITLE_EXIT_WITH_ERRORS" : "TITLE_EXIT",
+                     runtime_fault ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS);
+    const bool log_closed = runtime_fault_log_close();
+    return (!runtime_fault && log_closed && NT_SUCCESS(fence_status) && NT_SUCCESS(status)) ? 0 : 1;
 }
