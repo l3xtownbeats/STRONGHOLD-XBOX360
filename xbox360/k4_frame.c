@@ -277,11 +277,12 @@ static void k4_draw_overlay(void)
     (void)snprintf(overlay, sizeof(overlay),
         "STRONGHOLD XBOX 360 / K4 CONTROLLER DIAGNOSTIC\n"
         "STATE: %s  CATEGORY: %s  GROUP: %u  ZOOM: %s\n"
-        "CAMERA: %d,%d  FOCUS: %d,%d  BOOST: %u\n"
-        "D-PAD: CATEGORY / MENU   A: CONFIRM   B: CANCEL / Bx2 RESET\n"
-        "X: TEMPLATE   Y: BUILD / SQUAD   LB/RB: GROUP or CAMERA BOOST\n"
-        "LT: ZOOM / PATROL-HOLD   RT: ATTACK / NEXT BUILDING\n"
-        "SQUAD COMMANDS ARE INPUT-ONLY: NO RTS UNIT HOST IS ATTACHED\n"
+        "CAMERA: %d,%d  FOCUS: %d,%d  BOOST: %u\\n"
+        "ZOOM Q16: %d   WORLD VALIDATOR: NOT ATTACHED (NEUTRAL CUE)\\n"
+        "D-PAD: CATEGORY / MENU   A: CONFIRM   B: CANCEL / Bx2 RESET\\n"
+        "X: TEMPLATE   Y: BUILD / SQUAD   LB/RB: GROUP or CAMERA BOOST\\n"
+        "LT: ZOOM / PATROL-HOLD   RT: ATTACK / NEXT BUILDING\\n"
+        "SQUAD COMMANDS ARE INPUT-ONLY: NO RTS UNIT HOST IS ATTACHED\\n"
         "K4 XENOS 720p FRAME: PASS   GUIDE: EXIT",
         k4_context_name(controller_output.context),
         k4_category_name(controller_output.category),
@@ -291,8 +292,14 @@ static void k4_draw_overlay(void)
         (int)(controller_state.camera_y_fp >> 16),
         (int)(controller_state.cursor_x_fp >> 16),
         (int)(controller_state.cursor_y_fp >> 16),
-        (unsigned)controller_output.camera_boost);
+        (unsigned)controller_output.camera_boost,
+        (int)zoom_camera.zoom_q16);
     xsdk_text_draw(24, 24, 1, 0xFFFFFFFFu, overlay);
+    /* White marker only: the original world-placement validator is not attached. */
+    xsdk_text_draw(
+        (int32_t)(controller_state.cursor_x_fp >> 16) - 4,
+        (int32_t)(controller_state.cursor_y_fp >> 16) - 4,
+        1, 0xFFFFFFFFu, "+");
 }
 
 static K4Pad *pad_by_id(SDL_JoystickID id)
