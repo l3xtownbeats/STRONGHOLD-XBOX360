@@ -144,7 +144,7 @@ def build(source: bytes):
         "invariant_or_brand_records": invariant,
         "replacements": changed,
         "unindexed_tail": {
-            "offset": HEADER_BYTES + offsets[-1] * 2,
+            "output_start_offset": HEADER_BYTES + new_offsets[-1] * 2,
             "source": ORPHAN_SOURCE,
             "replacement": ORPHAN_RUSSIAN,
             "tail_bytes_preserved": len(file_tail),
