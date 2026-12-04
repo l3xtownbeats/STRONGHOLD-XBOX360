@@ -1038,7 +1038,8 @@ int main(void)
         return 1;
     }
 
-    const StrongholdAssetProbe assets = stronghold_asset_probe();
+    StrongholdLocaleRuntime locale_runtime = {0};
+    const StrongholdAssetProbe assets = stronghold_asset_probe(&locale_runtime);
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
@@ -1137,6 +1138,7 @@ int main(void)
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
         xsdk_text_close();
+        stronghold_locale_close(&locale_runtime);
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
         (void)runtime_fault_log_close();
@@ -1569,6 +1571,7 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+    stronghold_locale_close(&locale_runtime);
     xsdk_text_close();
 
     status = xsdk_gpu_close();
