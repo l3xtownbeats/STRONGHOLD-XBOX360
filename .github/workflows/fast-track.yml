@@ -10,6 +10,7 @@ on:
       - "tools/research/map_corpus_probe.c"
       - "tools/research/wintermod_corpus_audit.py"
       - "tools/research/wintermod_gm1_probe.c"
+      - "paths.yaml"
       - "docs/WINTERMOD_HD_SOURCE_AUDIT.md"
       - "docs/HD_QUALITY_TARGETS.md"
       - "tools/tests/test_workflow_policy.py"
