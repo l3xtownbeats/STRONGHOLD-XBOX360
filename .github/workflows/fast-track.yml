@@ -19,6 +19,8 @@ on:
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_gamepad_state.c"
       - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/k4_frame.c"
+      - "xbox360/CMakeLists.txt"
   workflow_dispatch:
 
 permissions:
