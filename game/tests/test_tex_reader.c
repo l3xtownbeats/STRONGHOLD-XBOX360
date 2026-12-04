@@ -69,6 +69,7 @@ static void test_named_section_indices_and_utf8(void)
     assert(bytes != NULL);
     StrongholdTexFile file = {0};
     assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) == STRONGHOLD_TEX_OK);
+    assert(file.encoding == STRONGHOLD_TEX_ENCODING_UTF16LE);
     assert(file.record_count == STRONGHOLD_TEX_FILE_SECTION_COUNT + 1u);
     assert(file.sections[STRONGHOLD_TEX_MAIN_MENU].record_count == 1u);
 
@@ -123,6 +124,49 @@ static void test_bounds_and_malformed_utf16(void)
     assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) ==
            STRONGHOLD_TEX_INVALID_UTF16);
 
+    free(bytes);
+}
+
+static void test_cp1251_widened_russian_table(void)
+{
+    uint8_t *bytes = make_fixture();
+    assert(bytes != NULL);
+
+    /* Remove native Unicode Cyrillic from the fixture. */
+    for (size_t i = 0u; i < 2u; ++i)
+        put_u16_le(bytes + 1000u + i * 2u, (uint16_t)('A' + i));
+    for (size_t i = 0u; i < 4u; ++i)
+        put_u16_le(bytes + 1016u + i * 2u, (uint16_t)('A' + i));
+
+    /*
+     * Eight separate records with the CP1251-widened spelling of "Январь".
+     * Widened values are one-byte CP1251 code points stored as LE uint16s.
+     */
+    const uint8_t cp1251[] = {0xDFu, 0xEDu, 0xE2u, 0xE0u, 0xF0u, 0xFCu};
+    for (uint16_t section = 10u; section < 18u; ++section) {
+        const size_t start = STRONGHOLD_TEX_HEADER_BYTES +
+            (size_t)section * FIXTURE_SECTION_BYTES;
+        for (size_t i = 0u; i < sizeof(cp1251); ++i)
+            put_u16_le(bytes + start + i * 2u, cp1251[i]);
+        put_u16_le(bytes + start + sizeof(cp1251) * 2u, 0u);
+        put_u16_le(bytes + start + sizeof(cp1251) * 2u + 2u, 0u);
+    }
+
+    StrongholdTexFile file = {0};
+    assert(stronghold_tex_open(bytes, FIXTURE_SIZE, &file) == STRONGHOLD_TEX_OK);
+    assert(file.encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED);
+
+    StrongholdTexRecord record = {0};
+    const uint8_t *text = NULL;
+    char utf8[32];
+    assert(stronghold_tex_get_record(&file, 10u, 0u, &record, &text));
+    assert(record.encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED);
+    assert(stronghold_tex_record_has_cyrillic(&record, text));
+    assert(stronghold_tex_record_to_utf8(
+        &record, text, utf8, sizeof(utf8), NULL));
+    assert(strcmp(utf8, "Январь") == 0);
+
+    stronghold_tex_close(&file);
     free(bytes);
 }
 
@@ -193,6 +237,7 @@ int main(void)
 {
     test_named_section_indices_and_utf8();
     test_bounds_and_malformed_utf16();
+    test_cp1251_widened_russian_table();
     test_terminal_record_without_extra_separator();
     test_truncated_string_and_utf8_capacity();
     puts("PASS: sh.tex 249-section parser, UTF-16LE, Cyrillic UTF-8 and bounds");

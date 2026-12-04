@@ -363,11 +363,13 @@ static bool parse_tex(StrongholdAssetProbe *result)
 #if defined(STRONGHOLD_XENIA_PROFILE)
     xsdk_log_write(
         "ASSET_TEX_SUMMARY sections=%u strings=%u cyrillic=%u empty=%u "
-        "file_bytes=%u status=%s",
+        "encoding=%s file_bytes=%u status=%s",
         (unsigned)result->tex_sections, (unsigned)result->tex_strings,
         (unsigned)result->tex_cyrillic_strings,
-        (unsigned)result->tex_empty_strings, (unsigned)file_bytes,
-        valid ? "OK" : "FAIL");
+        (unsigned)result->tex_empty_strings,
+        valid && tex.encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED
+            ? "CP1251_WIDENED" : (valid ? "UTF16LE" : "UNKNOWN"),
+        (unsigned)file_bytes, valid ? "OK" : "FAIL");
 #endif
 
     result->russian_ui_text_found = valid &&

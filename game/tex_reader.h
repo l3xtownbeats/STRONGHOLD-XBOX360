@@ -28,9 +28,15 @@ typedef struct {
     uint32_t record_count;
 } StrongholdTexSectionRange;
 
+typedef enum {
+    STRONGHOLD_TEX_ENCODING_UTF16LE = 0,
+    STRONGHOLD_TEX_ENCODING_CP1251_WIDENED = 1
+} StrongholdTexEncoding;
+
 typedef struct {
     uint32_t byte_offset;
     uint32_t code_units;
+    StrongholdTexEncoding encoding;
 } StrongholdTexRecord;
 
 typedef struct {
@@ -38,14 +44,17 @@ typedef struct {
     size_t byte_count;
     StrongholdTexRecord *records;
     uint32_t record_count;
+    StrongholdTexEncoding encoding;
     StrongholdTexSectionRange sections[STRONGHOLD_TEX_FILE_SECTION_COUNT];
 } StrongholdTexFile;
 
 /*
  * Opens a little-endian Stronghold sh.tex table. Text offsets are relative
- * to byte 0x3E8 and measured in UTF-16 code units. Each string is NUL
- * terminated and followed by two additional bytes; section end has the
- * original 9-byte trailer convention. All reads are checked against raw_end.
+ * to byte 0x3E8 and measured in 16-bit code units. Native UTF-16LE strings and
+ * legacy CP1251 bytes widened to 16-bit units are supported. Encoding is
+ * detected file-wide and copied into each record. Each string is NUL
+ * terminated; legacy variants may omit the second zero WORD only at a
+ * terminal record exactly on a section boundary. All reads are bounds-checked.
  *
  * The input byte buffer remains owned by the caller and must outlive file.
  * stronghold_tex_close() frees only the parsed record index.
