@@ -30,3 +30,19 @@ assert 'find "$HOME" -type f -name StrongholdXeniaProfile.log' in workflow, "Xen
 assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
 
 print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
+
+
+# REV.91 native Russian localization contract.
+locale_source = Path("xbox360/locale_catalog.c").read_text(encoding="utf-8")
+locale_header = Path("xbox360/locale_catalog.h").read_text(encoding="utf-8")
+locale_main = Path("xbox360/main.c").read_text(encoding="utf-8")
+locale_cmake = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+checkout_manifest = Path("paths.yaml").read_text(encoding="utf-8")
+assert "locale_catalog.c" in locale_cmake
+assert "STRONGHOLD_LOCALE_MAX_FILE_BYTES" in locale_header
+assert "valid_utf8" in locale_source and "locale_crc32" in locale_source
+assert "stronghold_locale_tex_key(5u, 0u)" in locale_main
+assert "RU_LOCALE_READY" in locale_main and "xsdk_text" in locale_main
+assert "tools/localization" in checkout_manifest
+assert "python3 tools/tests/test_russian_localization.py" in workflow
+assert "test_locale_catalog.c" in workflow
