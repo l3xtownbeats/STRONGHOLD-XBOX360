@@ -75,3 +75,29 @@ The runtime asset probe now reports the actual physical record count. This is th
 The user supplied the exact public folder URL: https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main/ARHIVE . Direct inspection of `main` shows that it currently contains `ARHIVE/README.md` plus **23 files named `Stronghold HD.part01.rar` through `Stronghold HD.part23.rar`**, totaling **561,339,346 bytes**. These are live public Git blobs on `main`; this contradicts the current wording in `ARHIVE/README.md` and `ARHIVE_LOCK.json` that says only metadata remains and archive payloads are absent. The 23-part public set is a distinct packaged source from the single-file `Stronghold HD.rar` in the private Library (102,000,652 bytes); do not claim their hashes or contents match until separately extracted and compared.
 
 The active PR branch keeps all 23 existing `main` files byte-identical. Its changed-file guard allows those legacy files only as immutable base-branch inputs and rejects any add/modify/rename/delete of protected archive/resource suffixes in the PR. The separate metadata-only archive-lock workflow is intentionally skipped while the PR is draft; it will need reconciliation before the PR is made ready/merged or a public release is cut. Per the user's explicit instruction, leave the existing archives unchanged during development; final publication cleanup must reconcile the README, lock, public Git tree, history and release artifacts. Do not silently delete, move, rewrite or recompress them now.
+
+
+## 2026-12-04 — native sh.tex localization index
+
+The original Stronghold 2001 `sh.tex` was parsed against the pinned Sourcehold `TexFile.cpp` layout (250 little-endian offsets, 249 text sections, UTF-16LE NUL-terminated strings plus the two-byte post-string field and 9-byte section trailer). The exact source archive file hashes were rechecked:
+
+| Resource | Bytes | SHA-256 | Sections | String records | Non-empty | Empty | Non-empty records with Cyrillic |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Original 2001 `sh.tex` | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 | 3,178 | 2,927 | 251 | 2,825 |
+| HD `sh.tex` | 201,000 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | 249 | 2,874 | 2,861 | 13 | 0 |
+
+Cyrillic is present in 204 of the original 249 sections and zero HD sections. This is strong evidence that the original 2001 text container is the required Russian base for menu, building, unit, tutorial, mission and other sectioned strings. It is not yet a claim that every visible string in the entire game is covered; remaining hard-coded/runtime strings, font glyph coverage, line wrapping and actual UI binding still need audit.
+
+### Native implementation added
+
+- `game/tex_sections.h`: 230 named section IDs (ordinals 0–229) sourced from the MIT-licensed Sourcehold `TextSection` enum at commit `779cc325103148eb85f1ae16790c196d50d5059e`; the 19 physical sections 230–248 remain available by numeric ID with no invented semantic name.
+- `game/tex_reader.c/.h`: bounded parser for all 249 physical sections, little-endian reads independent of host byte order, validated UTF-16LE including surrogate pairs, section/record index, Cyrillic detection and UTF-8 conversion.
+- `game/tests/test_tex_reader.c`: synthetic multi-section, Cyrillic, UTF-8 capacity, invalid offsets, malformed surrogate and truncation tests.
+- `xbox360/asset_probe.c`: runtime asset probe reads the source using bounded platform streams, indexes all sections and records counts for Cyrillic and empty strings. The diagnostic XEX does not yet connect these section IDs to all menu/HUD/help render calls.
+- `xbox360/CMakeLists.txt` and Fast Track host checks link/test the parser.
+
+### Correction to the old audit
+
+An earlier scratch count said 3,178 records, 2,826 Cyrillic and 252 empty. The final byte-aligned two-byte scan, matching the Sourcehold parser's UTF-16LE step, corrected this to **2,825 Cyrillic, 251 empty and 2,927 non-empty records**. Use the table above as authoritative.
+
+The HD edition `sh.tex` is English-only according to the same byte-aligned test; preserve the original 2001 `sh.tex` in Russian configurations rather than replacing it with the HD copy.
