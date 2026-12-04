@@ -135,7 +135,7 @@ static void test_output_capacity_and_workspace(void)
     workspace.capacity = NODE_COUNT - 1u;
     assert(stronghold_graph_find_path(
         &graph, 0u, 3u, &workspace, small_path, 2u, &count, &cost) ==
-        STRONGHOLD_PATH_INVALID_ARGUMENT);
+        STRONGHOLD_PATH_WORKSPACE_TOO_SMALL);
 }
 
 static void test_invalid_csr_and_arguments(void)
