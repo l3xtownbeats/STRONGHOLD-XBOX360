@@ -723,6 +723,10 @@ jobs:
         with:
           sparse-checkout: |
             tools/release/verify_xenia_profile.py
+            tools/research/tex_source_probe.c
+            game/tex_reader.c
+            game/tex_reader.h
+            game/tex_sections.h
           sparse-checkout-cone-mode: false
       - name: Checkout immutable original Stronghold installer archives
         uses: actions/checkout@v4
@@ -820,6 +824,22 @@ jobs:
           echo "XENIA_TEXT_SOURCE_SHA256:"
           sha256sum "$DATA_DIR/sh.tex" "$DATA_DIR/stronghold.mlb" | tee build-xenia/source-text-sha256.txt
           find "$DATA_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort | sed -n '1,40p'
+      - name: Probe original sh.tex with the same parser on the host
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_ROOT="$(find original-install/unshield -type d -name App_Executables -print -quit)"
+          test -n "$APP_ROOT" && test -s "$APP_ROOT/sh.tex"
+          echo "TEX_SOURCE_HASHES:"
+          sha256sum "$APP_ROOT/sh.tex" "$(dirname "$(cat build-xenia/xex-path.txt)")/data/sh.tex"
+          cc -std=c17 -Wall -Wextra -Werror -Igame \
+            tools/research/tex_source_probe.c game/tex_reader.c \
+            -o /tmp/tex_source_probe
+          set +e
+          /tmp/tex_source_probe "$APP_ROOT/sh.tex"
+          STATUS=$?
+          set -e
+          echo "TEX_SOURCE_HOST_PROBE_EXIT=$STATUS"
       - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
         shell: bash
         run: |
