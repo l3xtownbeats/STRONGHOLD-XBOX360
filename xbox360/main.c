@@ -19,6 +19,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "../game/locale_catalog.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -127,7 +128,8 @@ static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
-    const StrongholdImage *image)
+    const StrongholdImage *image,
+    const StrongholdLocaleCatalog *locale)
 {
     (void)snprintf(
         buffer,
@@ -157,6 +159,8 @@ static void build_overlay(
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
         (unsigned)assets->tex_strings,
+        locale != NULL && locale->image != NULL ? "VALID" : "MISSING/INVALID",
+        (unsigned)(locale != NULL ? locale->entry_count : 0u),
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
         (unsigned)image->height);
@@ -1032,6 +1036,27 @@ int main(void)
     }
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
+    StrongholdLocaleCatalog ru_locale = {0};
+    size_t ru_locale_image_bytes = 0u;
+    uint8_t *ru_locale_image = stronghold_platform_read_file(
+        "game:/data/bake/locale-ru.shlc",
+        STRONGHOLD_SHLC_MAX_FILE_BYTES, &ru_locale_image_bytes);
+    if (ru_locale_image != NULL) {
+        const StrongholdShlcStatus locale_status = stronghold_locale_catalog_open(
+            ru_locale_image, ru_locale_image_bytes, &ru_locale);
+        if (locale_status == STRONGHOLD_SHLC_OK) {
+            xsdk_log_write("RU_LOCALE_RUNTIME=READY entries=%u bytes=%u",
+                (unsigned)ru_locale.entry_count, (unsigned)ru_locale_image_bytes);
+        } else {
+            xsdk_log_write("RU_LOCALE_RUNTIME=INVALID status=%u bytes=%u",
+                (unsigned)locale_status, (unsigned)ru_locale_image_bytes);
+            free(ru_locale_image);
+            ru_locale_image = NULL;
+            ru_locale_image_bytes = 0u;
+        }
+    } else {
+        xsdk_log_write("RU_LOCALE_RUNTIME=NOT_FOUND path=game:/data/bake/locale-ru.shlc");
+    }
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
@@ -1130,6 +1155,7 @@ int main(void)
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
         xsdk_text_close();
+        free(ru_locale_image);
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
         (void)runtime_fault_log_close();
@@ -1206,7 +1232,7 @@ int main(void)
     }
 
     char overlay[512];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    build_overlay(overlay, sizeof(overlay), &assets, active_image, &ru_locale);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1343,7 +1369,7 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, active_image, &ru_locale);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1556,6 +1582,8 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+    free(ru_locale_image);
+    ru_locale_image = NULL;
     xsdk_text_close();
 
     status = xsdk_gpu_close();
