@@ -1,0 +1,86 @@
+# REV.79 — verified Library source intake and current project state
+
+**Date:** 2026-12-04  
+**Repository baseline:** `main` at `15271d069e86233e090be96b089113f74c71a813`  
+**Scope:** read-only intake of the three user-provided Library archives, byte-identity comparison, and current repository/CI review. No proprietary game payloads were added to this repository.
+
+## 1. Archive integrity
+
+The three archives in the Library folder `/Stronghold 2001` were materialized into an isolated workspace and fully extracted using libarchive. Every file's CRC32 matched its RAR directory record. Original archive files were not modified.
+
+| Archive | Compressed bytes | SHA-256 | File entries | Unpacked bytes | Result |
+|---|---:|---|---:|---:|---|
+| `Stronghold 2001.rar` | 91,185,404 | `8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95` | 859 | 171,999,740 | PASS |
+| `Stronghold HD.rar` | 102,000,652 | `0307d70549c3dd84aa90d0dc28cf0d7536d77daa69d65dda016b1313845aa54e` | 837 | 196,148,918 | PASS |
+| `Stronghold DE.rar` | 166,014,178 | `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3` | 794 | 223,897,650 | PASS |
+
+PASS here means container extraction and CRC validation, not proof that these three archives constitute a complete original installation. Per-file SHA-256 manifests are retained in the private audit bundle.
+
+## 2. Original vs HD
+
+Comparison used case-insensitive normalized relative paths, file sizes and SHA-256. Files renamed between versions were additionally cross-matched by unique SHA-256.
+
+- 748 paths are shared by name; 741 of those are byte-identical.
+- 7 same-path files have different contents.
+- 9 more files are byte-identical but renamed; all nine are maps whose HD filenames omit parenthesized Russian transliterations.
+- All 63 original MAP contents are present in HD. HD has 104 MAP files total, including 41 additional unique map contents.
+
+| Resource family | Original | HD | Verified result |
+|---|---:|---:|---|
+| MAP | 63 | 104 | 63/63 original map contents match HD; 41 additional HD maps |
+| GM1 | 199 | 180 | 179 identical shared files; `interface_buttons.gm1` differs; 19 original-only |
+| TGX | 503 | 527 | 500 identical shared files; 2 changed; 1 original-only; 25 HD-only |
+| WAV | 53 | 0 | The original archive contains only a partial sound set |
+| BIK/BINK | 0 | 0 | No video payloads in these archives |
+
+Seven differing same-path files:
+
+- `gfx/edge_military_1280r.tgx` — 59,820 bytes original / 60,032 HD.
+- `gfx/startup screen.tgx` — 357,440 / 421,804.
+- `gm/interface_buttons.gm1` — 833,808 / 865,320.
+- `sh.tex` — 205,026 / 201,000.
+- `stronghold.cfg` — 451 / 451.
+- `Stronghold.exe` — 2,352,416 / 2,787,616.
+- `stronghold.mlb` — 56,454 / 86,206.
+
+Confirmed byte-identical reference inputs:
+
+- `gm/tile_land8.gm1` — 366,384 bytes; SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`.
+- `Maps/mission0.map` / `maps/mission0.map` — 713,666 bytes; SHA-256 `ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4`.
+
+Keep original and HD MLB/TEX/UI resources versioned separately. The two PC `Stronghold.exe` files are reverse-engineering references only; neither is the Xbox runtime and neither is to be wrapped or substituted into the XEX.
+
+The DE archive contains 405 HTML files, 212 PNG images, 173 MAP files, 2 CSS files and 2 TTF fonts. Treat it as a separate supplemental visual/help/map corpus; do not silently substitute DE maps or interface resources for original Stronghold 1 data.
+
+## 3. Repository source-policy inconsistency
+
+The current public `ARHIVE/` tree returned 23 `Stronghold HD.partNN.rar` files (561,340,325 bytes) in addition to `README.md`. However, `ARHIVE/README.md` and `ARHIVE_LOCK.json` specify a metadata-only public tree where only `ARHIVE/README.md` is allowed. The root README also describes a different historical archive policy.
+
+This is a source-policy and potential redistribution-rights mismatch. No existing archive files were changed, deleted, renamed or copied into this audit branch. Resolve storage policy separately and deliberately; retain the original source inputs privately.
+
+`SOURCE_LOCK.json` still records `private_asset_source.status=awaiting_private_source`. The Library archive verification does not close that gate: CI still requires an immutable private repository/commit and a pinned `SHA256SUMS.txt` manifest mounted into the relevant workflows.
+
+## 4. Current build and game integration state
+
+The project currently contains a native XEX2 diagnostic/runtime scaffold: Xenos image rendering, original MAP preview, camera/input primitives, logging, frame sampling and resource-budget checks. Parser, GM1/TGX/SHBE, map geometry and some isolated gameplay-support modules exist.
+
+The following are not yet certified as an integrated playable Stronghold game: economy/production, workers and job dispatch, building placement/construction progress, unit orders, combat/siege, enemy AI, mission objectives/waves, campaign/menu progression, complete save/load, final native audio/FMVs and physical-console operation. An original MAP preview is not a playable mission.
+
+PR #27 remains open and draft. Integration Fast Track run `47390530042` reported Smoke, host tests, static analysis, R101 and pinned-XSDK XEX2 build PASS. G3 and real-data GATE-B were skipped because the private source was not mounted. The Xenia original-data extraction stage was still in progress at the audit snapshot, so no final Xenia result is claimed for that run.
+
+The integration branch had an earlier host-test path error (`../game/mlb_reader.c`). Commit `bc587b3f0b45b3357c989c1179c19e73e7bea7fe` changed it to repository-relative `game/mlb_reader.c`; the subsequent run's host tests and XEX2 build passed.
+
+The machine ledger `gates.status` is authoritative: G1 closed; G2/G3/G4/G5/G5b/G6/G7/G8/G9/G10 pending; M-GOD pending; `release_lock.final_release_allowed=false`. No physical Freeboot/RGH test or eight-hour console soak is recorded.
+
+## 5. Next actions
+
+1. Use original `mission0.map`, `tile_land8.gm1`, `stronghold.mlb` and `sh.tex` as separate, hash-locked inputs.
+2. Resolve MLB record boundaries using original and HD files as separate test fixtures; verify every physical record before using the localized catalog.
+3. Close G2 only with controlled original Stronghold 1 editor MAP pairs, screenshots, per-tile reports and a held-out prediction.
+4. Complete independent GM1 composite/overlay differential tests, then prove MAP-layer-to-GM1 semantics before terrain rendering.
+5. Integrate deterministic economy, construction, workers, unit simulation, combat, AI and mission objectives into the shared game loop.
+6. Profile every memory allocator, thread, CPU hot path, Xenos render path and streaming/I/O path before VMX128 or worker-thread optimization.
+7. Implement versioned and recoverable save/load; finish audio only after the correct source assets and codecs are verified.
+8. Run representative scenarios and final soak on a physical Freeboot/RGH console.
+
+**Verdict:** three Library archives pass container/CRC intake and the original/HD comparison is complete. The XEX remains a diagnostic scaffold; performance requirements remain targets, not measured physical-console achievements.
