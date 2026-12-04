@@ -226,7 +226,10 @@ jobs:
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c xbox360/control_groups.c xbox360/unit_selection.c xbox360/rts_world.c xbox360/rts_simulation.c xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_fast
           /tmp/test_rts_simulation_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/rts_input.c xbox360/tests/test_rts_replay.c -o /tmp/test_rts_replay_fast
-          /tmp/test_rts_replay_fast
+          /tmp/test_rts_replay_fast > /tmp/rts-replay-a.log
+          /tmp/test_rts_replay_fast > /tmp/rts-replay-b.log
+          cmp -s /tmp/rts-replay-a.log /tmp/rts-replay-b.log
+          cat /tmp/rts-replay-a.log
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
