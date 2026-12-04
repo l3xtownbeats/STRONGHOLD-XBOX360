@@ -14,8 +14,9 @@ static int32_t clamp_i64(int64_t value)
     return (int32_t)value;
 }
 
-bool stronghold_rts_world_from_focus(
+bool stronghold_rts_world_from_focus_for_map_size(
     const StrongholdRtsInputState *state,
+    uint16_t map_size,
     StrongholdRtsWorldPoint *point)
 {
     if (point == NULL)
@@ -37,8 +38,8 @@ bool stronghold_rts_world_from_focus(
         return false;
 
     uint32_t serialized = 0u;
-    if (!stronghold_map_tile_index_from_xy(
-            (uint16_t)gx, (uint16_t)gy, &serialized))
+    if (!stronghold_map_tile_index_from_xy_for_size(
+            (uint16_t)gx, (uint16_t)gy, map_size, &serialized))
         return false;
 
     const int64_t wx = gx * STRONGHOLD_RTS_WORLD_UNITS_PER_CELL;
@@ -59,8 +60,17 @@ bool stronghold_rts_world_from_focus(
     return true;
 }
 
-bool stronghold_rts_focus_project(
+bool stronghold_rts_world_from_focus(
     const StrongholdRtsInputState *state,
+    StrongholdRtsWorldPoint *point)
+{
+    return stronghold_rts_world_from_focus_for_map_size(
+        state, STRONGHOLD_MAP_MAX_SUPPORTED_SIZE, point);
+}
+
+bool stronghold_rts_focus_project_for_map_size(
+    const StrongholdRtsInputState *state,
+    uint16_t map_size,
     int32_t viewport_x, int32_t viewport_y,
     uint32_t viewport_width, uint32_t viewport_height,
     uint16_t half_tile_width, uint16_t half_tile_height,
@@ -78,7 +88,8 @@ bool stronghold_rts_focus_project(
         return false;
 
     StrongholdRtsWorldPoint point;
-    if (!stronghold_rts_world_from_focus(state, &point))
+    if (!stronghold_rts_world_from_focus_for_map_size(
+            state, map_size, &point))
         return false;
 
     /* Camera and focus are Q16 Stronghold world units; one map cell is 32 units. */
@@ -123,8 +134,23 @@ bool stronghold_rts_focus_project(
     return true;
 }
 
-StrongholdRtsBuildValidation stronghold_rts_build_validate(
+bool stronghold_rts_focus_project(
+    const StrongholdRtsInputState *state,
+    int32_t viewport_x, int32_t viewport_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    uint16_t half_tile_width, uint16_t half_tile_height,
+    uint32_t zoom_q16,
+    StrongholdRtsFocusRect *rect)
+{
+    return stronghold_rts_focus_project_for_map_size(
+        state, STRONGHOLD_MAP_MAX_SUPPORTED_SIZE,
+        viewport_x, viewport_y, viewport_width, viewport_height,
+        half_tile_width, half_tile_height, zoom_q16, rect);
+}
+
+StrongholdRtsBuildValidation stronghold_rts_build_validate_for_map_size(
     const StrongholdRtsWorldPoint *point,
+    uint16_t map_size,
     const StrongholdRtsBuildFootprint *footprint,
     StrongholdRtsCellQuery query,
     void *query_context,
@@ -143,8 +169,8 @@ StrongholdRtsBuildValidation stronghold_rts_build_validate(
         return STRONGHOLD_RTS_BUILD_FOCUS_INACTIVE;
 
     uint32_t point_index = 0u;
-    if (!stronghold_map_tile_index_from_xy(
-            point->tile_x, point->tile_y, &point_index) ||
+    if (!stronghold_map_tile_index_from_xy_for_size(
+            point->tile_x, point->tile_y, map_size, &point_index) ||
         point_index != point->serialized_tile ||
         point->world_x != (int32_t)point->tile_x *
             STRONGHOLD_RTS_WORLD_UNITS_PER_CELL ||
@@ -169,8 +195,8 @@ StrongholdRtsBuildValidation stronghold_rts_build_validate(
             uint32_t serialized = UINT32_MAX;
             if (tx >= STRONGHOLD_MAP_TILE_SIDE ||
                 ty >= STRONGHOLD_MAP_TILE_SIDE ||
-                !stronghold_map_tile_index_from_xy(
-                    (uint16_t)tx, (uint16_t)ty, &serialized)) {
+                !stronghold_map_tile_index_from_xy_for_size(
+                    (uint16_t)tx, (uint16_t)ty, map_size, &serialized)) {
                 if (failed_tile != NULL)
                     *failed_tile = UINT32_MAX;
                 return STRONGHOLD_RTS_BUILD_OUTSIDE_MAP;
@@ -218,6 +244,18 @@ StrongholdRtsBuildValidation stronghold_rts_build_validate(
         footprint->max_height_delta)
         return STRONGHOLD_RTS_BUILD_SLOPE;
     return STRONGHOLD_RTS_BUILD_VALID;
+}
+
+StrongholdRtsBuildValidation stronghold_rts_build_validate(
+    const StrongholdRtsWorldPoint *point,
+    const StrongholdRtsBuildFootprint *footprint,
+    StrongholdRtsCellQuery query,
+    void *query_context,
+    uint32_t *failed_tile)
+{
+    return stronghold_rts_build_validate_for_map_size(
+        point, STRONGHOLD_MAP_MAX_SUPPORTED_SIZE, footprint,
+        query, query_context, failed_tile);
 }
 
 const char *stronghold_rts_build_validation_name(
