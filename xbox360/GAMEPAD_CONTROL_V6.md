@@ -109,6 +109,50 @@ The isolated K4 build job uses cone-compatible sparse paths
 (README.md, xbox360, tools/release); paths.yaml is checked against
 all workflow sparse-checkout blocks as a single source of truth.
 
+## Native XEX evidence and MAP focus projection
+
+### K4 PowerPC/XDK build — verified on an earlier V6 branch revision
+
+GitHub Actions run 47446216313, branch commit
+`089265480dc0aa8ef4bf86b31bf1bbe2fa91664a`:
+
+- Pinned C-only XSDK toolchain built and cached successfully.
+- Pinned SDL-xenon revision built successfully.
+- Only `StrongholdK4.xex` was built.
+- XEX2 inspector reported:
+  - file: `StrongholdK4.xex`
+  - size: 2,322,432 bytes
+  - Title ID: `0x53545250`
+  - libraries: 2
+  - sections: 3
+- Diagnostic artifact: [Stronghold-K4-Diagnostic](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47446216313/artifacts/15901012660)
+- Artifact ZIP digest: `sha256:0975a633baac24c6c6e1876b7a8efafd9f4177624f4b0e5948cb3e610b155cbc`
+
+This proves a PowerPC/XSDK + SDL-xenon diagnostic XEX compile, not a
+Xenia execution, physical-console boot, or playable RTS test. The K4 artifact
+was built before the latest LT/stance and inverse-MAP-projection changes;
+the current PR head needs a fresh K4 build before those latest changes are
+declared part of a verified XEX.
+
+### Inverse map projection for right-stick focus
+
+Added `stronghold_map_unproject_pixel()` to `map_projection.h/.c`. It
+inverts the existing isometric projection using 64-bit integer arithmetic
+and deterministic nearest-cell rounding, then rejects coordinates outside
+the serialized 80,400-cell MAP diamond described by `map_tiles.c`.
+
+The regression in `test_map_projection_camera.c` round-trips all 80,400
+serialized tiles through tile → screen pixel → tile, and checks outside-diamond,
+zero-dimension and extreme-coordinate cases. This is a MAP-grid snapping
+primitive, not a claim that the desired 32×32 world-unit scale or MAP terrain
+semantics have been proven. Origin and half-tile dimensions still need to be
+calibrated from the actual map render/game camera contract before using this
+as the live build placement source.
+
+Current PR head `532a91dc36c0ed4ad62b4caafd25337466e4458b` includes the
+inverse-projection implementation and its regression. Fast Track run
+`47447888220` is pending; no result is claimed for that newest head yet.
+
 ## Verification boundary
 
 Host C17 Release and ASan/UBSan tests were run locally for the V6 controller slice. The current game `main.c` remains an incremental asset/MAP renderer diagnostic scaffold; these modules are not yet wired into a playable RTS simulation loop. XDK/Xenia runtime behavior and physical FreeBoot hardware acceptance must be recorded separately from host CI.
