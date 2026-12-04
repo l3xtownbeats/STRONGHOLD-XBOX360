@@ -87,6 +87,7 @@ assert "STRONGHOLD_TEX_UNIT_TYPES" in main
 assert "localization_runtime.c" in runtime_sources
 assert "../game/localization.c" in runtime_sources
 assert "../game/campaign_text.c" in runtime_sources
+assert '#include "../game/campaign_text.h"' in main
 campaign_text = Path("game/campaign_text.c").read_text(encoding="utf-8")
 assert "stronghold_campaign_text_resolve_section(" in campaign_text
 assert "stronghold_campaign_text_get_preview_utf8(" in main
