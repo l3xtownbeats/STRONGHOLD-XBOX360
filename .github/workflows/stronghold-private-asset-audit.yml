@@ -122,8 +122,41 @@ jobs:
           with open("audit/map-corpus.jsonl", "w", encoding="utf-8") as stream:
               for row in rows:
                   stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-          summary = {"maps_found": len(maps), "maps_parsed": len(rows),
-                     "probe_failures": len(failures), "failures": failures}
+          section_summary = {}
+          for section_id in ("1001", "1036", "1037"):
+              sections = [row["sections"][section_id] for row in rows
+                          if row["sections"][section_id].get("present")
+                          and row["sections"][section_id].get("decode_ok")]
+              if not sections:
+                  section_summary[section_id] = {"maps": 0}
+                  continue
+              stats = [section["stats"] for section in sections]
+              aggregate = {
+                  "maps": len(stats),
+                  "element_width": stats[0]["element_width"],
+                  "elements_per_map": stats[0]["element_count"],
+                  "min": min(item["min"] for item in stats),
+                  "max": max(item["max"] for item in stats),
+                  "zero_count_total": sum(item["zero_count"] for item in stats),
+                  "sum_total": sum(item["sum"] for item in stats),
+                  "distinct_per_map_min": min(item["distinct_count"] for item in stats),
+                  "distinct_per_map_max": max(item["distinct_count"] for item in stats),
+                  "gt255_total": sum(item["gt255"] for item in stats),
+                  "ge512_total": sum(item["ge512"] for item in stats)
+              }
+              if stats[0]["element_width"] == 1:
+                  aggregate["histogram_total"] = [
+                      sum(item["histogram"][value] for item in stats)
+                      for value in range(256)
+                  ]
+              section_summary[section_id] = aggregate
+          summary = {
+              "maps_found": len(maps), "maps_parsed": len(rows),
+              "probe_failures": len(failures), "failures": failures,
+              "mission_maps": sum(1 for row in rows
+                                  if Path(row["file"]).name.lower().startswith("mission")),
+              "sections": section_summary
+          }
           with open("audit/map-corpus-summary.json", "w", encoding="utf-8") as stream:
               json.dump(summary, stream, indent=2, ensure_ascii=False)
               stream.write("\n")

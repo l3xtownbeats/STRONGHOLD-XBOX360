@@ -1,6 +1,7 @@
 #include "map_directory.h"
 
 #include <inttypes.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,6 +33,68 @@ static const StrongholdMapSectionInfo *find_section(
             return &directory->sections[i];
     }
     return NULL;
+}
+
+static uint8_t section_element_width(uint32_t id)
+{
+    return id == 1037u ? 1u : 2u;
+}
+
+static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)
+{
+    uint8_t seen[65536] = {0};
+    uint32_t histogram[256] = {0};
+    const size_t element_count = byte_count / width;
+    uint32_t minimum = UINT32_MAX;
+    uint32_t maximum = 0u;
+    uint32_t zero_count = 0u;
+    uint32_t greater_than_255 = 0u;
+    uint32_t greater_equal_512 = 0u;
+    uint32_t distinct_count = 0u;
+    uint64_t sum = 0u;
+
+    for (size_t i = 0u; i < element_count; ++i) {
+        const size_t offset = i * width;
+        const uint32_t value = width == 1u
+            ? data[offset]
+            : (uint32_t)data[offset] | ((uint32_t)data[offset + 1u] << 8);
+        if (value < minimum)
+            minimum = value;
+        if (value > maximum)
+            maximum = value;
+        if (value == 0u)
+            ++zero_count;
+        if (value > 255u)
+            ++greater_than_255;
+        if (value >= 512u)
+            ++greater_equal_512;
+        if (seen[value] == 0u) {
+            seen[value] = 1u;
+            ++distinct_count;
+        }
+        if (width == 1u)
+            ++histogram[value];
+        sum += value;
+    }
+
+    printf("{\"element_width\":%u,\"element_count\":%zu,"
+           "\"min\":%" PRIu32 ",\"max\":%" PRIu32
+           ",\"zero_count\":%" PRIu32 ",\"distinct_count\":%" PRIu32
+           ",\"sum\":%" PRIu64 ",\"gt255\":%" PRIu32
+           ",\"ge512\":%" PRIu32,
+           (unsigned)width, element_count, minimum, maximum, zero_count,
+           distinct_count, sum, greater_than_255, greater_equal_512);
+
+    if (width == 1u) {
+        fputs(",\"histogram\":[", stdout);
+        for (size_t i = 0u; i < 256u; ++i) {
+            if (i != 0u)
+                putchar(',');
+            printf("%" PRIu32, histogram[i]);
+        }
+        putchar(']');
+    }
+    putchar('}');
 }
 
 static bool probe_section(
@@ -68,12 +131,20 @@ static bool probe_section(
     const bool decoded_ok = stronghold_map_directory_decode_section(
         file_data, file_size, directory_offset, directory, id,
         decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
-    free(decoded);
+    const uint8_t width = section_element_width(id);
+    const bool valid = decoded_ok && decoded_size == entry->uncompressed_size &&
+        crc_matches && decoded_size % width == 0u;
 
-    const bool valid = decoded_ok && decoded_size == entry->uncompressed_size && crc_matches;
     printf(",\"decode_ok\":%s,\"decoded_bytes\":%" PRIuMAX
-           ",\"crc_ok\":%s}", valid ? "true" : "false",
-           (uintmax_t)decoded_size, crc_matches ? "true" : "false");
+           ",\"crc_ok\":%s",
+           valid ? "true" : "false", (uintmax_t)decoded_size,
+           crc_matches ? "true" : "false");
+    if (valid) {
+        fputs(",\"stats\":", stdout);
+        print_section_stats(decoded, decoded_size, width);
+    }
+    putchar('}');
+    free(decoded);
     return valid;
 }
 
