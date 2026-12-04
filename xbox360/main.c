@@ -22,6 +22,7 @@
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "../game/campaign_text.h"
+#include "../game/main_menu_text.h"
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
@@ -327,7 +328,15 @@ static void build_overlay(
     bool browsing_mlb,
     const StrongholdImage *image)
 {
-    char menu_text[96] = "НЕТ";
+    char main_menu_label_text[STRONGHOLD_MAIN_MENU_ITEM_COUNT][64];
+    const char *main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT];
+    for (unsigned item = 0u;
+         item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+         ++item) {
+        (void)snprintf(main_menu_label_text[item],
+                       sizeof(main_menu_label_text[item]), "НЕТ");
+        main_menu_labels[item] = main_menu_label_text[item];
+    }
     char building_text[96] = "НЕТ";
     char unit_text[96] = "НЕТ";
     char mlb_text[96] = "НЕТ";
@@ -346,9 +355,22 @@ static void build_overlay(
     }
     const bool russian_ready = localization != NULL && localization->ready;
     if (russian_ready) {
-        (void)stronghold_localization_get_first_russian_tex_utf8(
-            &localization->localization, STRONGHOLD_TEX_MAIN_MENU,
-            menu_text, sizeof(menu_text), NULL);
+        /*
+         * Resolve each original front-end command from its semantic HD TEX
+         * key. Do not substitute a generic first-Russian-string sample.
+         */
+        for (unsigned item = 0u;
+             item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+             ++item) {
+            if (!stronghold_main_menu_text_get_utf8(
+                    &localization->localization,
+                    (StrongholdMainMenuItem)item,
+                    main_menu_label_text[item],
+                    sizeof(main_menu_label_text[item]), NULL)) {
+                (void)snprintf(main_menu_label_text[item],
+                               sizeof(main_menu_label_text[item]), "НЕТ");
+            }
+        }
         (void)stronghold_localization_get_first_russian_tex_utf8(
             &localization->localization, STRONGHOLD_TEX_BUILDINGS,
             building_text, sizeof(building_text), NULL);
@@ -427,7 +449,10 @@ static void build_overlay(
         "КАМП.1 БРИФ: %s\n"
         "ЦЕЛЬ: %s\n"
         "ПОДСКАЗКА: %s\n"
-        "МЕНЮ: %s\n"
+        "МЕНЮ ВЫХОД: %s  ТИТРЫ: %s\n"
+        "ОБУЧЕНИЕ: %s  БОЙ: %s\n"
+        "ЭКОНОМИКА: %s  РЕДАКТОР: %s\n"
+        "ЗАГРУЗКА: %s  НАСТРОЙКИ: %s\n"
         "ЗДАНИЯ: %s\n"
         "ЮНИТЫ: %s\n"
         "ЭКРАН: %s (%ux%u)\n"
@@ -448,7 +473,15 @@ static void build_overlay(
         tex_ru, tex_total, mlb_ru, mlb_total,
         mlb_text, selected_location, selected_text,
         campaign_brief, campaign_objectives, campaign_hint,
-        menu_text, building_text, unit_text,
+        main_menu_labels[STRONGHOLD_MAIN_MENU_EXIT],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_CREDITS],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_TUTORIAL],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_COMBAT],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_ECONOMY],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_MAP_EDITOR],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_LOAD_GAME],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_SETTINGS],
+        building_text, unit_text,
         image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
         (unsigned)image->height);
