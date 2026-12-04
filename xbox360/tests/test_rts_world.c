@@ -261,6 +261,27 @@ static void test_full_map_screen_cursor_roundtrip(void)
 
 static void test_screen_cursor_rejects_invalid_context(void)
 {
+    /* Asymmetric camera offsets and non-1x zoom must invert exactly as well. */
+    StrongholdRtsInputState moving_camera;
+    stronghold_rts_input_init(
+        &moving_camera, 123 * 32 * 65536, 277 * 32 * 65536,
+        350 * 32 * 65536, 150 * 32 * 65536);
+    moving_camera.mode = STRONGHOLD_RTS_BUILD;
+    StrongholdRtsFocusRect moving_rect;
+    assert(stronghold_rts_focus_project_for_map_size(
+        &moving_camera, 400u, 0, 0, 26000u, 13000u,
+        16u, 8u, 81920u, &moving_rect));
+    StrongholdRtsWorldPoint moving_pick;
+    assert(stronghold_rts_world_from_screen_for_map_size(
+        &moving_camera, 400u, 0, 0, 26000u, 13000u,
+        moving_rect.screen_x, moving_rect.screen_y,
+        16u, 8u, 81920u, &moving_pick));
+    assert(moving_pick.tile_x == 350u && moving_pick.tile_y == 150u);
+    uint32_t expected_serialized = 0u;
+    assert(stronghold_map_tile_index_from_xy(
+        350u, 150u, &expected_serialized));
+    assert(moving_pick.serialized_tile == expected_serialized);
+
     StrongholdRtsInputState state;
     stronghold_rts_input_init(&state, 0, 0,
         200 * 32 * 65536, 200 * 32 * 65536);
