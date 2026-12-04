@@ -129,7 +129,9 @@ static bool test_tgx_decoder(void)
     if (memcmp(spilling_rgba, spilling_expected, sizeof(spilling_expected)) != 0)
         return false;
 
-    // Malformed tokens, truncated colour words and overlong runs must fail closed.
+    // Malformed/short colour streams fail closed. Runs extending beyond the
+    // canvas follow the pinned Sourcehold/MIT oracle: consume the full stream,
+    // clip out-of-canvas writes, and preserve the visible pixel.
     static const uint8_t bad_flag[] = { 0x60 };
     static const uint8_t truncated_pixel[] = { 0x00, 0x7C };
     static const uint8_t overlong_run[] = { 0x01, 0x00, 0x7C, 0x00, 0x7C };
@@ -137,7 +139,9 @@ static bool test_tgx_decoder(void)
         return false;
     if (stronghold_tgx_decode_rle(truncated_pixel, sizeof(truncated_pixel), 1, 1, NULL, 0, rgba, sizeof(rgba)))
         return false;
-    if (stronghold_tgx_decode_rle(overlong_run, sizeof(overlong_run), 1, 1, NULL, 0, rgba, sizeof(rgba)))
+    if (!stronghold_tgx_decode_rle(overlong_run, sizeof(overlong_run), 1, 1, NULL, 0, rgba, sizeof(rgba)))
+        return false;
+    if (memcmp(rgba, (const uint8_t[]){ 248, 0, 0, 255 }, 4) != 0)
         return false;
 
     return true;
