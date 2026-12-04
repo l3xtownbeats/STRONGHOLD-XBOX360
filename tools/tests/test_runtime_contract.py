@@ -31,6 +31,11 @@ for forbidden in ("gm1_decode.c", "tgx_decode.c"):
 assert "shbe_decode.c" in runtime_sources
 assert "../game/locale_catalog.c" in runtime_sources
 assert "../game/ui_text.c" in runtime_sources
+assert "../game/mlb_reader.c" in runtime_sources
+asset_probe_source = Path("xbox360/asset_probe.c").read_text(encoding="utf-8")
+assert "stronghold_mlb_catalog_open(" in asset_probe_source
+assert "stronghold_mlb_record_to_utf8(" in asset_probe_source
+
 assert "#include \"../game/locale_catalog.h\"" in main
 assert "#include \"../game/ui_text.h\"" in main
 assert "stronghold_locale_catalog_open(" in main
