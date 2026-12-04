@@ -44,7 +44,7 @@ static void test_focus_world_and_projection(void)
     assert(point.serialized_tile < 80400u);
 
     StrongholdRtsInputState state;
-    stronghold_rts_input_init(&state, 0, 0,
+    stronghold_rts_input_init(&state, 200 * 32 * 65536, 200 * 32 * 65536,
         200 * 32 * 65536, 200 * 32 * 65536);
     state.mode = STRONGHOLD_RTS_BUILD;
     StrongholdRtsFocusRect rect;
