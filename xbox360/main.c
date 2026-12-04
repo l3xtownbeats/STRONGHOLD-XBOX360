@@ -138,7 +138,7 @@ static void build_overlay(
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
         "BACK: EXIT",
 #else
-        "Y: TERRAIN  X: MAP PREVIEW  B: STARTUP ART\n"
+        "Y: GM1 ATLAS  X: MAP PREVIEW  B: STARTUP ART\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #endif
@@ -189,26 +189,54 @@ static bool upload_rgba_image(
         rgba[i + 3] = 0xFFu;
     }
 
-    const NTSTATUS status = xsdk_texture_create(
+    /*
+     * Initialise first: XSDK computes the exact tiled texture layout without
+     * allocating memory. Its GPU allocator rounds every allocation to 64 KiB
+     * large pages, so reserve that physical footprint before calling it.
+     */
+    memset(&image->texture, 0, sizeof(image->texture));
+    const NTSTATUS status = xsdk_texture_init(
         &image->texture, XSDK_FORMAT_R8G8B8A8, width, height, 1, true);
     if (!NT_SUCCESS(status)) {
-        xsdk_log_write("%s: xsdk_texture_create(%ux%u) failed: 0x%08X",
+        xsdk_log_write("%s: xsdk_texture_init(%ux%u) failed: 0x%08X",
                        format_name, (unsigned)width, (unsigned)height, (unsigned)status);
         return false;
     }
 
-    /* Count the actual tiled Xenos allocation, not just the source RGBA bytes. */
-    if (!stronghold_texture_budget_reserve(
-            &runtime_texture_budget, image->texture.size_bytes)) {
-        xsdk_log_write(
-            "%s: texture budget exceeded request=%u used=%u limit=%u; rejecting image",
-            format_name, (unsigned)image->texture.size_bytes,
-            (unsigned)runtime_texture_budget.used_bytes,
-            (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
-        xsdk_texture_free(&image->texture);
+    uint32_t allocation_bytes = 0u;
+    if (!stronghold_texture_allocation_bytes(
+            image->texture.size_bytes, &allocation_bytes)) {
+        xsdk_log_write("%s: invalid Xenos texture allocation size=%u",
+                       format_name, (unsigned)image->texture.size_bytes);
+        memset(&image->texture, 0, sizeof(image->texture));
         return false;
     }
-    image->budget_bytes = image->texture.size_bytes;
+    if (!stronghold_texture_budget_reserve(
+            &runtime_texture_budget, allocation_bytes)) {
+        xsdk_log_write(
+            "%s: texture budget exceeded layout=%u allocation=%u used=%u limit=%u; rejecting image",
+            format_name, (unsigned)image->texture.size_bytes,
+            (unsigned)allocation_bytes,
+            (unsigned)runtime_texture_budget.used_bytes,
+            (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
+        memset(&image->texture, 0, sizeof(image->texture));
+        return false;
+    }
+    image->budget_bytes = allocation_bytes;
+
+    volatile uint32_t *texture_memory = xsdk_gpu_alloc(image->texture.size_bytes);
+    if (texture_memory == NULL) {
+        const bool released = stronghold_texture_budget_release(
+            &runtime_texture_budget, image->budget_bytes);
+        xsdk_log_write(
+            "%s: xsdk_gpu_alloc(%u) failed; budget_release=%u used=%u",
+            format_name, (unsigned)image->texture.size_bytes,
+            (unsigned)released, (unsigned)runtime_texture_budget.used_bytes);
+        image->budget_bytes = 0u;
+        memset(&image->texture, 0, sizeof(image->texture));
+        return false;
+    }
+    xsdk_texture_attach(&image->texture, texture_memory);
 
     xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
     xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
@@ -1079,7 +1107,7 @@ int main(void)
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3: display=%ux%u; MAP preview=%s; Back=exit",
 #else
-        "probe: display=%ux%u; active image=%s; Y=terrain X=map; Back=exit",
+        "probe: display=%ux%u; active image=%s; Y=GM1-atlas X=map; Back=exit",
 #endif
         (unsigned)width,
         (unsigned)height,
@@ -1183,7 +1211,7 @@ int main(void)
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
                     xsdk_log_write(
                         "asset view: %s",
-                        show_baked_atlas ? "GM1 TERRAIN" :
+                        show_baked_atlas ? "GM1 ATLAS" :
                         (show_map_preview ? "MAP PREVIEW" : "STARTUP ART"));
                 } else {
                     xsdk_log_write(
