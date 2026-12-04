@@ -72,12 +72,22 @@ The completed Xenia profile used original Stronghold `mission0.map`: `XENIA_PROF
 
 The integration branch had an earlier host-test path error (`../game/mlb_reader.c`). Commit `bc587b3f0b45b3357c989c1179c19e73e7bea7fe` changed it to repository-relative `game/mlb_reader.c`; the subsequent run's host tests and XEX2 build passed.
 
+### MLB / TEX source-parser correction (2026-12-05)
+
+- The original `stronghold.mlb` is now validated by physical record boundaries: 56,454 bytes, header word 1000, 359 complete records, 4 zero-padding bytes, 176 Cyrillic-bearing records.
+- The HD `stronghold.mlb` is a separate English table: 86,206 bytes, 384 complete records, 16 zero-padding bytes, 209 populated strings. Both use the same bounded-record parser; header word 1000 is metadata/upper bound, not a physical record count.
+- Original 2001 `sh.tex`: 205,026 bytes, SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`, 3,178 records, 2,825 native UTF-16LE Cyrillic-bearing records.
+- Library HD `sh.tex`: 201,000 bytes, SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`, 2,874 records. It is **Russian CP1251 stored as widened 16-bit units**, not English: full decoding yields 2,759 Cyrillic-bearing records across 204 sections. Fifteen sections use a terminal record with only one zero WORD exactly at the section boundary.
+- The native TEX reader in PR #27 now handles both native UTF-16LE and CP1251-widened source, preserves Unicode punctuation above U+00FF, and accepts the strict terminal-section variant. Host regression coverage includes native Russian, CP1251 `Январь—`, malformed UTF-16, bounds, and terminal-record cases.
+- The asset probe reports `encoding=UTF16LE` or `encoding=CP1251_WIDENED` with its TEX summary. CI now records SHA-256 values of the actually staged `sh.tex` and `stronghold.mlb`, so equal file sizes are no longer treated as proof of source identity.
+- At the time of this revision, the combined host/XEX/Xenia workflow for PR #27's CP1251-aware reader and staged-text hash log is queued/in progress; no new PASS is claimed for that commit.
+
 The machine ledger `gates.status` is authoritative: G1 closed; G2/G3/G4/G5/G5b/G6/G7/G8/G9/G10 pending; M-GOD pending; `release_lock.final_release_allowed=false`. No physical Freeboot/RGH test or eight-hour console soak is recorded.
 
 ## 5. Next actions
 
-1. Use original `mission0.map`, `tile_land8.gm1`, `stronghold.mlb` and `sh.tex` as separate, hash-locked inputs.
-2. Resolve MLB record boundaries using original and HD files as separate test fixtures; verify every physical record before using the localized catalog.
+1. Lock the original `mission0.map`, `tile_land8.gm1`, original `stronghold.mlb`, original UTF-16LE Russian `sh.tex`, and CP1251-widened HD `sh.tex` as distinct inputs with exact SHA-256 manifests.
+2. Close the pending CP1251-aware host/XEX CI run; inspect runtime encoding and the actual staged text-source hashes. Do not infer source identity from 201,000-byte size alone.
 3. Close G2 only with controlled original Stronghold 1 editor MAP pairs, screenshots, per-tile reports and a held-out prediction.
 4. Complete independent GM1 composite/overlay differential tests, then prove MAP-layer-to-GM1 semantics before terrain rendering.
 5. Integrate deterministic economy, construction, workers, unit simulation, combat, AI and mission objectives into the shared game loop.
