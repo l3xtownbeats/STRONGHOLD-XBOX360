@@ -83,8 +83,8 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"acceptance_scope": "original_map_preview"' in original_report
 
     locale_log = (
-        "RU_LOCALE_RUNTIME=READY entries=1 bytes=69\n"
-        "RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=24 text=Главное меню\n"
+        "RU_LOCALE_RUNTIME=READY entries=1 bytes=68\n"
+        "RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=23 text=Главное меню\n"
     )
     locale_pass = run(root, (WINDOW * 3) + MEMORY + locale_log, require_locale_fixture=True)
     assert locale_pass.returncode == 0, locale_pass.stdout + locale_pass.stderr
