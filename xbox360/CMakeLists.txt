@@ -29,6 +29,7 @@ set(STRONGHOLD_SOURCES
   pad_commands.c
   control_groups.c
   graph_pathfinder.c
+  economy_inventory.c
   xenia_headless_present.c
   platform_file.c
   third_party/zlib_blast/blast.c
