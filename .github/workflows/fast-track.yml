@@ -9,6 +9,8 @@ on:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_localization_extractor.py"
+      - "tools/localization/**"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
@@ -166,6 +168,7 @@ jobs:
             tools/bake
             tools/release
             tools/research
+            tools/localization
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
@@ -176,6 +179,7 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          python3 tools/tests/test_localization_extractor.py
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
             game/mlb_reader.c game/text_encoding.c game/mission_text_runtime.c \
             game/tests/test_mission_text_runtime.c -o /tmp/test_mission_text_runtime_fast
