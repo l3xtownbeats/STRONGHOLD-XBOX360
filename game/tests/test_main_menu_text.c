@@ -25,8 +25,7 @@ static void set_record(uint32_t record_index, uint32_t text_index)
 {
     fixture_records[record_index] = (StrongholdTexRecord){
         .byte_offset = text_index * 2u,
-        .code_units = 1u,
-        .encoding = STRONGHOLD_TEX_ENCODING_UTF16LE
+        .code_units = 1u
     };
 }
 
@@ -36,8 +35,7 @@ static void init_locale_fixture(StrongholdLocaleRuntime *locale)
     for (uint32_t i = 0u; i < TEST_RECORD_COUNT; ++i) {
         fixture_records[i] = (StrongholdTexRecord){
             .byte_offset = 0u,
-            .code_units = 0u,
-            .encoding = STRONGHOLD_TEX_ENCODING_UTF16LE
+            .code_units = 0u
         };
     }
 
@@ -53,6 +51,7 @@ static void init_locale_fixture(StrongholdLocaleRuntime *locale)
     locale->open = true;
     locale->tex.bytes = fixture_text;
     locale->tex.byte_count = sizeof(fixture_text);
+    locale->tex.encoding = STRONGHOLD_TEX_ENCODING_UTF16LE;
     locale->tex.records = fixture_records;
     locale->tex.record_count = TEST_RECORD_COUNT;
     locale->tex.sections[5u] = (StrongholdTexSectionRange){
