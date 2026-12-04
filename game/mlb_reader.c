@@ -41,7 +41,7 @@ static bool valid_utf16le(const uint8_t *bytes, size_t byte_count)
     return true;
 }
 
-static bool read_record_at(
+static StrongholdMlbStatus read_record_at(
     const StrongholdMlbCatalog *catalog,
     size_t offset,
     uint32_t record_index,
@@ -51,19 +51,19 @@ static bool read_record_at(
     if (catalog == NULL || catalog->image == NULL || record == NULL ||
         next_offset == NULL || offset > catalog->records_end ||
         catalog->records_end - offset < STRONGHOLD_MLB_RECORD_HEADER_BYTES)
-        return false;
+        return STRONGHOLD_MLB_INVALID_RECORD;
 
     const uint8_t *header = catalog->image + offset;
     const uint32_t text_units = read_u32_le(header + 14u);
     const size_t text_offset = offset + STRONGHOLD_MLB_RECORD_HEADER_BYTES;
     const size_t remaining = catalog->records_end - text_offset;
     if ((uint64_t)text_units > (uint64_t)(remaining / 2u))
-        return false;
+        return STRONGHOLD_MLB_INVALID_RECORD;
 
     const size_t text_bytes = (size_t)text_units * 2u;
     const uint8_t *text = catalog->image + text_offset;
     if (!valid_utf16le(text, text_bytes))
-        return false;
+        return STRONGHOLD_MLB_INVALID_UTF16;
 
     *record = (StrongholdMlbRecord){
         .record_index = record_index,
@@ -76,7 +76,7 @@ static bool read_record_at(
         .text_bytes = text_bytes
     };
     *next_offset = text_offset + text_bytes;
-    return true;
+    return STRONGHOLD_MLB_OK;
 }
 
 StrongholdMlbStatus stronghold_mlb_catalog_open(
@@ -115,10 +115,10 @@ StrongholdMlbStatus stronghold_mlb_catalog_open(
     while (cursor < records_end) {
         StrongholdMlbRecord record = {0};
         size_t next_offset = 0u;
-        if (!read_record_at(
-                &candidate, cursor, candidate.record_count,
-                &record, &next_offset))
-            return STRONGHOLD_MLB_INVALID_RECORD;
+        const StrongholdMlbStatus record_status = read_record_at(
+            &candidate, cursor, candidate.record_count, &record, &next_offset);
+        if (record_status != STRONGHOLD_MLB_OK)
+            return record_status;
         if (next_offset <= cursor)
             return STRONGHOLD_MLB_INVALID_RECORD;
         if (candidate.record_count == UINT32_MAX)
@@ -147,7 +147,8 @@ bool stronghold_mlb_catalog_get(
     for (uint32_t index = 0u; index <= record_index; ++index) {
         size_t next_offset = 0u;
         StrongholdMlbRecord current = {0};
-        if (!read_record_at(catalog, cursor, index, &current, &next_offset))
+        if (read_record_at(catalog, cursor, index, &current, &next_offset) !=
+            STRONGHOLD_MLB_OK)
             return false;
         if (index == record_index) {
             *record = current;
@@ -206,6 +207,7 @@ bool stronghold_mlb_record_to_utf8(
         *output_bytes = 0u;
     if (record == NULL || output == NULL || output_capacity == 0u ||
         record->text_utf16le == NULL ||
+        (uint64_t)record->text_units * 2u > (uint64_t)SIZE_MAX ||
         record->text_bytes != (size_t)record->text_units * 2u ||
         !valid_utf16le(record->text_utf16le, record->text_bytes))
         return false;
