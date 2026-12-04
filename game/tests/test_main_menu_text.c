@@ -93,6 +93,22 @@ static void test_sourcehold_semantic_keys(void)
         STRONGHOLD_MAIN_MENU_EXIT, &section, NULL));
 }
 
+static void test_focus_ring_navigation_and_wraparound(void)
+{
+    assert(stronghold_main_menu_focus_step(
+        STRONGHOLD_MAIN_MENU_EXIT, -1) == STRONGHOLD_MAIN_MENU_SETTINGS);
+    assert(stronghold_main_menu_focus_step(
+        STRONGHOLD_MAIN_MENU_SETTINGS, 1) == STRONGHOLD_MAIN_MENU_EXIT);
+    assert(stronghold_main_menu_focus_step(
+        STRONGHOLD_MAIN_MENU_TUTORIAL, 1) == STRONGHOLD_MAIN_MENU_COMBAT);
+    assert(stronghold_main_menu_focus_step(
+        STRONGHOLD_MAIN_MENU_COMBAT, -1) == STRONGHOLD_MAIN_MENU_TUTORIAL);
+    assert(stronghold_main_menu_focus_step(
+        STRONGHOLD_MAIN_MENU_ITEM_COUNT, 1) == STRONGHOLD_MAIN_MENU_EXIT);
+    assert(stronghold_main_menu_focus_step(
+        STRONGHOLD_MAIN_MENU_EXIT, 0) == STRONGHOLD_MAIN_MENU_EXIT);
+}
+
 static void test_runtime_lookup_routes_every_item_to_its_record(void)
 {
     static const char expected[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {
@@ -126,6 +142,7 @@ static void test_runtime_lookup_routes_every_item_to_its_record(void)
 int main(void)
 {
     test_sourcehold_semantic_keys();
+    test_focus_ring_navigation_and_wraparound();
     test_runtime_lookup_routes_every_item_to_its_record();
     puts("PASS: all eight Stronghold main-menu labels resolve through HD TEX section/index keys");
     return 0;
