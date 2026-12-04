@@ -24,46 +24,29 @@ Both files use an 18-byte per-record header with four identity fields: `field_0`
 
 All 176 non-empty original Russian records have a unique matching HD record identity. HD contains exactly 33 additional non-empty record identities that are absent from the original file. The many empty slots share an all-zero identity and are therefore preserved by HD position, not used as lookup keys.
 
-## Private HD-RU output
+## Selected private HD-RU runtime candidate
 
-A private localized output was generated with HD as the structural base:
+The selected private candidate is the latest independently audited 81,526-byte output:
 
-- The HD record order, all 384 record identities, per-record metadata, 175 empty slots, and 16-byte zero tail were retained.
-- 176 shared texts were copied from the original Russian MLB by record identity, not by physical index.
-- The 33 HD-only non-empty strings were translated into Russian.
-- Only each record's UTF-16LE text-length field and text payload were rewritten.
-- Output: `stronghold.mlb`, 80,842 bytes.
-- SHA-256: `daa2951e04dc473d04e17e8f50c5493658c8acd083c70ec291e49bb7312222ed`.
-
-The binary and its full machine-readable audit remain private working artifacts and are not included in this public repository.
-
-## Validation performed
-
-- Both input SHA-256 values matched the extracted files.
-- All 384 output record boundaries parsed successfully.
-- UTF-16LE decoding and surrogate validation passed.
-- All 384 HD record identities and their order match the HD input exactly.
-- All 175 empty slots and the 16-byte zero padding were retained.
-- Every one of the 209 non-empty output records contains Cyrillic text; no non-empty record was left in English-only form.
-- A C17 host harness compiled with `-Wall -Wextra -Werror` and reported: `PASS header=1000 records=384 nonempty=209 cyrillic=209 empty=175 padding=16 bytes=80842`.
-
-## Separate private 81,526-byte candidate
-
-A second independently generated HD-structure candidate exists in the private working package. It is deliberately tracked separately from the 80,842-byte output above:
-
-- Output: 81,526 bytes.
-- SHA-256: `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`.
+- HD base: 86,206 bytes; SHA-256 `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401`.
+- Original Russian donor: 56,454 bytes; SHA-256 `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114`.
+- Candidate: **81,526 bytes**, SHA-256 `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`.
 - 384 physical records: 175 empty and 209 non-empty; all 209 non-empty records contain Cyrillic.
-- 37,298 UTF-16 code units and 16 zero padding bytes.
-- Its standalone private-file validation passes strict UTF-16LE decoding, record-boundary checks and exact hash/size/count checks.
+- 37,298 UTF-16 code units and 16 zero-padding bytes.
+- Build audit records 176 shared Russian strings copied by identity and 33 additional HD-only translations.
+- The HD record identity tuple/order, empty slots and trailing padding are retained.
+
+A previous 80,842-byte candidate (`daa2951e04dc473d04e17e8f50c5493658c8acd083c70ec291e49bb7312222ed`) is superseded for runtime staging. A direct physical comparison found identical 384-record identity/order metadata and 31 text records that differ between the two localized candidates. Keep the old verifier as `tools/localization/verify_hd_ru_mlb_80842_legacy.py` for reproducibility; do not deploy the old candidate by default.
+
+The 33 HD-only translations are explicitly marked `translated_hd_only_pending_proofread` in the review dataset. The latest candidate is structurally accepted for runtime testing, not editorially approved for final release.
 
 Verify a local copy with:
 
 ```sh
-python3 tools/localization/verify_hd_ru_mlb_candidate_81526.py /path/to/stronghold.mlb
+python3 tools/localization/verify_hd_ru_mlb.py /path/to/stronghold.mlb
 ```
 
-This validator pins the 81,526-byte candidate and is not interchangeable with `verify_hd_ru_mlb.py`, which pins the separate 80,842-byte file. The two candidates must not be renamed, mixed or overwritten. The exact output hash validates one binary, while preservation of source record identities/order is supported by the private generation audit. A single canonical runtime file still needs to be selected and then exercised by the XEX; neither candidate is staged by the current Xenia original-source workflow.
+The selected verifier pins the 81,526-byte SHA-256 and checks the 384 physical record boundaries, strict UTF-16LE, all 209 populated Cyrillic records, 175 empty slots, 37,298 code units and 16 zero-padding bytes.
 
 ## Native XEX diagnostic sample path
 
