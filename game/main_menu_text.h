@@ -18,6 +18,14 @@ typedef struct {
     bool has_glare;
 } StrongholdMainMenuButtonLayout;
 
+typedef struct {
+    uint16_t x;
+    uint16_t y;
+    uint16_t width;
+    uint16_t height;
+    uint8_t source_entry;
+} StrongholdMainMenuSpriteRect;
+
 typedef enum {
     STRONGHOLD_MAIN_MENU_EXIT = 0,
     STRONGHOLD_MAIN_MENU_CREDITS,
@@ -40,6 +48,12 @@ typedef enum {
 bool stronghold_main_menu_button_layout(
     StrongholdMainMenuItem item,
     StrongholdMainMenuButtonLayout *layout);
+
+/* Exact atlas rectangle for the inactive or active HD GM1 frame. */
+bool stronghold_main_menu_sprite_rect(
+    StrongholdMainMenuItem item,
+    bool active,
+    StrongholdMainMenuSpriteRect *rect);
 
 /* Move one item in the eight-button focus ring; direction must be +/-1. */
 StrongholdMainMenuItem stronghold_main_menu_focus_step(
