@@ -154,3 +154,18 @@ The diagnostic XEX overlay displays **RU DATA: UI YES/NO / MISSIONS YES/NO**, pl
 This deliberately does not reject an English source tree at parser startup: English/diagnostic asset sets remain usable for map/render tests, but the overlay cannot silently represent them as a Russian build. A future Russian release build must stage the verified original `sh.tex` and `stronghold.mlb` into `game:/data`, and the XEX must show both flags as YES. The CI still needs a private, commit-pinned source mount to make that Russian runtime test repeatable; public archive payloads remain untouched until release cleanup.
 
 **Verification status at journal update:** the previous completed run `47391766604` is GATE-A and Xenia renderer PASS on an English text source. The newest commit with the explicit status overlay has a separate Fast Track run in progress/pending; do not mark that newer run complete until its host tests and XEX build finish.
+
+## 2026-12-05 — public ARHIVE folder cross-check
+
+The user pointed to [`main/ARHIVE`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main/ARHIVE). This location was inspected against the live Git tree and the Actions logs.
+
+- Current `main` lists `ARHIVE/README.md` plus 23 tracked files: `Stronghold HD.part01.rar` through `Stronghold HD.part23.rar`.
+- Parts 01–22 are 25,165,824 bytes each; part 23 is 7,691,218 bytes. Total tracked RAR volume payload: **561,339,346 bytes**.
+- GitHub's tree/contents API exposes Git blob SHA-1 identifiers for these files; those are not file SHA-256 checksums and must not be reported as SHA-256.
+- The current `ARHIVE/README.md` is stale/inconsistent: it says the multi-volume payloads were removed in commit `a75a691420cabbac342d36c0d4248874913b1d4a` and that the folder contains metadata only, while the current `main` tree has 23 RAR payload files.
+- Main head at inspection: `15271d069e86233e090be96b089113f74c71a813`.
+- Fast Track run [47389768631](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47389768631) failed at **GATE-A Host tests (fail fast)**. The exact failing check was `tools/tests/test_public_asset_exclusion.py`, which listed all 23 `ARHIVE/Stronghold HD.partNN.rar` files as forbidden tracked payloads. This is not a gameplay/XEX compiler failure.
+- The active PR #27 integration branch contains a temporary policy-test change to tolerate unchanged source archives during development; that does not remove, privatize or erase the files from the public `main` branch or Git history.
+- Agreed execution order remains: do not delete, move, rewrite or recompress the source archives during the active gameplay build. Record them as a public-release blocker. Before public release, migrate the payloads to private immutable storage, update source locks and CI mount procedure, then remove current-tree copies and rewrite public Git history; inspect releases, Actions artifacts and caches as well. A simple deletion commit does not erase past Git objects.
+
+**Action:** no archive payload modified. Development continues on PR #27. Release-cleanup task remains open and explicitly deferred.
