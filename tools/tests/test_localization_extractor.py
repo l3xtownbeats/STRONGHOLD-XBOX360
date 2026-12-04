@@ -91,7 +91,7 @@ def test_full_extraction_fails_closed_on_translator_note() -> None:
         archive = root / "source.rar"
         archive.write_bytes(b"unit-test-source-archive")
         tex_sha = hashlib.sha256(tex).hexdigest()
-        manifest_bytes = f"{tex_sha}  sh.tex\\n".encode("utf-8")
+        manifest_bytes = f"{tex_sha}  sh.tex\n".encode("utf-8")
         manifest = root / "SHA256SUMS.txt"
         manifest.write_bytes(manifest_bytes)
         archive_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
