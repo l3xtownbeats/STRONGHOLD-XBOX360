@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-hybrid-visuals-") as tempora
     spec = spec_from_file_location("hybrid_visual_sources", SCRIPT)
     module = module_from_spec(spec)
     assert spec.loader is not None
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
 
     paths: dict[str, str] = {}
