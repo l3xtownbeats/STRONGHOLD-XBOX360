@@ -9,6 +9,15 @@ on:
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/blast.c"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/original-map-corpus-audit.yml"
+      - "tools/research/map_corpus_probe.c"
+      - "tools/research/run_map_corpus_probe.py"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/third_party/zlib_blast/blast.c"
   workflow_dispatch:
 permissions:
   contents: read
@@ -191,13 +200,12 @@ jobs:
                           check=False,
                       )
                       if test_7z.returncode != 0:
-                          print(
-                              f"CAB_SKIP_UNSUPPORTED: {cab.name}; "
+                          raise RuntimeError(
+                              f"Unsupported cabinet format: {cab.name}; "
                               f"unshield={test.stderr[-200:]}; "
                               f"unshield_old={test_old.stderr[-200:]}; "
                               f"7z={test_7z.stderr[-200:]}"
                           )
-                          return None
                       extracted = subprocess.run(
                           ["timeout", "300s", "7z", "x", str(cab),
                            f"-o{destination}", "-y"],
@@ -216,7 +224,7 @@ jobs:
 
               with ThreadPoolExecutor(max_workers=4) as executor:
                   extracted = list(executor.map(extract, cabs))
-              roots.extend(extracted)
+              roots.extend(path for path in extracted if path is not None)
               print(f"CAB_BATCH depth={depth + 1} files={len(cabs)}")
           print(f"CAB_TOTAL extracted={len(processed)}")
           PY
