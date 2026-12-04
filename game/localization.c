@@ -280,11 +280,15 @@ bool stronghold_localization_find_russian_tex_utf8(
             continue;
 
         /*
-         * A long briefing must not be truncated or split in a UTF-8 sequence.
-         * Skip records that do not fit this diagnostic buffer.
+         * The converter writes only complete UTF-8 code points and always
+         * leaves a NUL-terminated prefix when capacity is exhausted. Accept
+         * that preview instead of hiding long mission briefings from the
+         * diagnostic browser. Exact/full retrieval remains available through
+         * stronghold_localization_get_tex_utf8().
          */
-        if (!stronghold_tex_record_to_utf8(
-                &record, text_utf16le, output, output_capacity, NULL))
+        const bool complete = stronghold_tex_record_to_utf8(
+            &record, text_utf16le, output, output_capacity, NULL);
+        if (!complete && output[0] == '\0')
             continue;
         if (record_index != NULL)
             *record_index = candidate;
