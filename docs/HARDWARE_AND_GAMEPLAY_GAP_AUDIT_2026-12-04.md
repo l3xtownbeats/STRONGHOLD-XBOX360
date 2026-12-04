@@ -58,6 +58,17 @@ Crusader-derived OpenSHC rules are not proof of Stronghold 2001 behavior. Every 
 - The corrected private GM1 atlas result (512 groups, 258,240 pixels, zero pixel mismatches, 512x577 SHBE) is an offline pixel-validation result; it is not proof that the original map's terrain IDs select the correct tile/overlay groups in the runtime.
 - GOD remains blocked on a real lawfully available reference container, provenance/hash, independent binary comparison, and physical mount/launch/extracted-XEX identity evidence.
 
+
+### MLB boundary diagnosis added after the initial audit
+
+The retained Xenia guest log from diagnostic run `47353831476` gives:
+- Header metadata: `entries=1000`; file size: `56,454` bytes.
+- Entry 350 starts at `0x0000DBE0`; the parser advances by 18 bytes per zero-length record.
+- Entry 359 starts at `0x0000DC82`. Since `56,454 = 0x0000DC86`, only four bytes remain from that offset.
+- The log does not record the four tail-byte values. Therefore the exact tail contents are not yet proven, but this is consistent with a file containing 359 complete records and a 4-byte trailer/padding region rather than 1,000 physical records.
+
+The current PR #27 head `d0744e428d685a268a747681cfdaee8d88c5946b` includes `game/mlb_reader.c`. It treats the first WORD as upper-bound metadata, walks validated physical record boundaries, and permits up to 17 zero padding bytes. Its host fixture checks the same *shape class* (declared count 1,000, two physical records, four zero padding bytes) and malformed/truncated cases. This is a sounder contract than blindly looping 1,000 times, but it remains a **candidate fix** until a new Xenia run with the original binary reports `ASSET_MLB_SUMMARY` with a successful parse and the expected physical record count/padding. Workflow run `47389146931` was pending when checked; no result is claimed here.
+
 ## Hardware optimization audit
 
 - The runtime has a fixed 96 MiB texture-budget constant and rounds Xenos allocations to 64 KiB pages. This is a texture-pool guard only. It is not a complete 512 MiB unified-memory budget and does not account for all CPU heaps, stacks, map/simulation state, GPU command buffers, display targets, system/runtime reservations or fragmentation.
