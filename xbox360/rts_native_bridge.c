@@ -142,6 +142,7 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_build(
         return result;
     }
     if (decision != STRONGHOLD_NATIVE_TX_ACCEPTED) {
+        bridge->faulted = true;
         result.status = STRONGHOLD_NATIVE_BRIDGE_UNKNOWN_DECISION;
         return result;
     }
@@ -200,6 +201,7 @@ StrongholdNativeBridgeResult stronghold_rts_native_bridge_dispatch_unit_order(
     }
     if (decision != STRONGHOLD_NATIVE_TX_ACCEPTED &&
         decision != STRONGHOLD_NATIVE_TX_REJECTED) {
+        bridge->faulted = true;
         result.status = STRONGHOLD_NATIVE_BRIDGE_UNKNOWN_DECISION;
         return result;
     }
