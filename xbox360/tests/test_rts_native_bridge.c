@@ -163,6 +163,27 @@ static void test_unknown_build_decision_fails_closed(void)
     assert(quantity == 40u && reserved == 5u);
 }
 
+
+static void test_ledger_divergence_latches_bridge(void)
+{
+    Fixture fixture;
+    setup(&fixture);
+    enqueue_build(&fixture, 103u);
+    /* Simulate an out-of-band inventory mutation before native dispatch. */
+    fixture.inventory.reserved[0] = 0u;
+
+    StrongholdNativeBridgeResult result =
+        stronghold_rts_native_bridge_dispatch_build(&fixture.bridge);
+    assert(result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED);
+    assert(fixture.bridge.faulted);
+    assert(fixture.callbacks.build_calls == 0u);
+
+    result = stronghold_rts_native_bridge_dispatch_build(&fixture.bridge);
+    assert(result.status == STRONGHOLD_NATIVE_BRIDGE_LEDGER_DIVERGED);
+    assert(fixture.callbacks.build_calls == 0u);
+}
+
+
 static void push_unit_order(
     Fixture *fixture, uint32_t unit_id, uint32_t tile,
     uint64_t sequence, StrongholdRtsOrderMode mode)
@@ -264,6 +285,7 @@ int main(void)
     test_build_retry_then_commit();
     test_rejected_build_releases_reservation();
     test_unknown_build_decision_fails_closed();
+    test_ledger_divergence_latches_bridge();
     test_unit_retry_then_acknowledge();
     test_unit_rejection_and_invalid_order();
     test_bounded_unit_batch();
