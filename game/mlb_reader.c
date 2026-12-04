@@ -115,6 +115,9 @@ StrongholdMlbStatus stronghold_mlb_open(
         offset = next_offset;
     }
 
+    if (record_count == 0u)
+        return STRONGHOLD_MLB_NO_RECORDS;
+
     file->bytes = bytes;
     file->byte_count = byte_count;
     file->header_word = header_word;
