@@ -113,7 +113,6 @@ static void test_rejects_invalid_shape_and_failed_allocation(void)
 int main(void)
 {
     test_single_buffer_waits_for_each_gpu_frame();
-    test_rejects_invalid_shape_and_cleans_partial_alloc();
     test_rejects_invalid_shape_and_failed_allocation();
     puts("PASS: Xenia offscreen presenter serializes GPU frames without backlog");
     return 0;

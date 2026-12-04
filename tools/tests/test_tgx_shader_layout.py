@@ -14,7 +14,7 @@ main = MAIN_SOURCE.read_text(encoding="utf-8")
 inputs = {
     name: int(location)
     for location, name in re.findall(
-        r"layout\\s*\\(\\s*location\\s*=\\s*(\\d+)\\s*\\)\\s*in\\s+\\w+\\s+(\\w+)",
+        r"layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*in\s+\w+\s+(\w+)",
         shader,
     )
 }
@@ -23,7 +23,7 @@ if inputs != expected_inputs:
     raise SystemExit(f"TGX vertex locations mismatch: expected {expected_inputs}, got {inputs}")
 
 layout = re.search(
-    r"static\\s+const\\s+XsdkVertexElement\\s+vertex_layout\\[\\]\\s*=\\s*\\{(.*?)\\};",
+    r"static\s+const\s+XsdkVertexElement\s+vertex_layout\[\]\s*=\s*\{(.*?)\};",
     main,
     re.S,
 )
