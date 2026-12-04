@@ -77,3 +77,63 @@ The current native XEX remains an asset/render/text diagnostic scaffold. Full ec
 CI run `47425604638` on commit `277ab38ceab792dbb0b6ca528db8f1d2d6508d77` completed successfully: host tests, static analysis, pinned XSDK XEX2 build, Xenia canary, release-lock validator, and diagnostic pre-N publication passed. Real private-asset GATE-B and G3 were **SKIPPED**. The v1.0 publisher was **SKIPPED**. No physical-console PASS is claimed.
 
 The repository's private source lock must remain `awaiting_private_source`: local Library extraction does not create an immutable private repository/commit mounted into CI, and this report does not close R93 or any real-asset gate.
+
+
+## 6. Original Stronghold 2001 vs current HD archive — byte-level comparison
+
+The separate user-provided `Stronghold 2001.rar` was also re-read and extracted independently:
+
+| Archive | Stored bytes | SHA-256 | Files | Extracted bytes | Read failures |
+|---|---:|---|---:|---:|---:|
+| Original `Stronghold 2001.rar` | 91,185,404 | `8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95` | 859 | 171,999,740 | 0 |
+| Current `Stronghold HD.rar` | 132,672,590 | `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82` | 918 | 247,952,164 | 0 |
+
+### Gameplay maps
+
+- Original archive: **63 MAP files / 63 unique contents**.
+- Current HD archive: **179 MAP files / 104 unique contents**.
+- **All 63 / 63 original MAP payload hashes are present in the HD archive.**
+- 54 original maps are byte-identical at the same relative path.
+- The remaining 9 original filenames were renamed in HD; their payloads are still byte-identical.
+- HD contains **41 additional unique map contents** beyond the original 63. The 179 file entries also contain 75 duplicate copies (typically paired language/filename variants).
+
+This establishes complete byte-content coverage of the original 63-map corpus by the current HD archive. It does **not** decode or certify MAP gameplay semantics, tile-to-GM1 relationships, mission triggers, or campaign progression. G2 remains open.
+
+### GM1 and TGX
+
+| Resource family | Original | HD | Same-path identical | Same-path changed | Original-only | HD-only |
+|---|---:|---:|---:|---:|---:|---:|
+| GM1 | 199 | 180 | 179 | 1 | 19 | 0 |
+| TGX | 503 | 534 | 500 | 2 | 1 | 32 |
+| ACT | 7 | 7 | 7 | 0 | 0 | 0 |
+| BMP | 1 | 1 | 1 | 0 | 0 | 0 |
+
+GM1 exception requiring a separate visual/entry audit before replacement:
+
+- `gm/interface_buttons.gm1`: original 833,808 bytes, SHA-256 `64b9747b5c1cab35868b4f65b9ad07db772da8c9352c7fbc3435ece56936ced6`; HD 865,320 bytes, SHA-256 `98fb83fa515868ff8db0edec5eda1eb56196dd67e914f64cda03a25e8619e8de`.
+
+The 19 original-only GM1 files are under `Super Castle Attack/`, not the HD Stronghold runtime tree. The terrain reference `gm/tile_land8.gm1` is byte-identical in both editions (366,384 bytes; SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`).
+
+TGX exceptions requiring a decoded visual diff before selecting the HD copy:
+
+- `gfx/edge_military_1280r.tgx`: original 59,820 bytes, SHA-256 `927de6455e00c4bb32c9f06014ef8236f51ca430423223c4f25027d7497778cc`; HD 60,032 bytes, SHA-256 `25da1bfab76ff7d9c960eeb907945b616cf808f0e4416a416e44417d4c94a100`.
+- `gfx/startup screen.tgx`: original 357,440 bytes, SHA-256 `1744478724b0759a00dfc62836023ff5123af632ce522bd828e2c44a323fd6fc`; HD 421,804 bytes, SHA-256 `d7b8bc26d5ddc8403ac43b65b88f29e34e31e5860f36ec9bc6602171821a29e3`.
+- Original-only TGX: `gfx/logo2.tgx` (95,124 bytes; SHA-256 `905ced7f133348b61fd0f434e34de1eccbd7a6ef51a555fbb8079374a43a6add`).
+- HD-only TGX entries: 32, including additional resolution-specific edge and startup artwork.
+
+### Edition-specific runtime files
+
+The two editions are not byte-compatible replacements for all root files:
+
+| Resource | Original | HD | Treatment |
+|---|---|---|---|
+| `sh.tex` | 205,026 bytes; `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 201,000 bytes; `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | HD is the selected runtime source |
+| `stronghold.mlb` | 56,454 bytes; `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114` | 86,206 bytes; `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401` | HD layout is runtime; Russian candidate is a separate 81,526-byte overlay |
+| `stronghold.cfg` | 451 bytes; `b9fae5d525f9878a8b134f3e1d63fc9781e4a9cc0d84303a2b606c9f3ac94e72` | 451 bytes; `7a84f5548097da9873b1baf4a91912ae8d87112025702018c365dba2dc3f1e84` | Do not replace without field-level diff |
+| `Stronghold.exe` | 2,352,416 bytes; `03ab4f6078420f0e659e3ba30b030fe5cdd000ec1469ff11f104e05711bd79bd` | 2,787,616 bytes; `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` | Windows reference only; never shipped as the Xbox runtime |
+
+The original archive's 53 WAV files are all under `Super Castle Attack/fx/`; they are not accepted as the main Stronghold game's complete audio set. The current HD archive has no WAV or BIK content. No complete SH1 audio/FMVs source is established by these two archives.
+
+### Engineering conclusion
+
+The current HD source is a valid HD runtime asset base with all original campaign MAP payloads preserved byte-for-byte and 41 additional unique maps. Use per-resource provenance: do not replace the changed GM1/TGX/config resources blindly. The MAP/G2 semantic and GM1 visual gates still require their own evidence and are not closed by hash identity alone.
