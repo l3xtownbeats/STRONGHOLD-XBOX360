@@ -23,6 +23,10 @@ PROFILE_FIXTURE = re.compile(
     r"XENIA_PROFILE_FIXTURE=(GENERATED_DIAGNOSTIC_ONLY|ORIGINAL_MAP_PREVIEW)\s+status=READY"
 )
 PROFILE_RENDERER = re.compile(r"XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY")
+LOCALE_READY = re.compile(r"RU_LOCALE_RUNTIME=READY entries=(\\d+) bytes=(\\d+)")
+LOCALE_LOOKUP = re.compile(
+    r"RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=(\\d+) text=Главное меню"
+)
 MAP_PREVIEW_CRC = re.compile(r"map: preview .* CRC valid")
 MAP_MESH_DRAW = re.compile(r"XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE")
 
@@ -167,6 +171,10 @@ def main() -> int:
         "--require-original-map", action="store_true",
         help="reject the diagnostic checkerboard fallback; require a CRC-valid original MAP preview draw",
     )
+    parser.add_argument(
+        "--require-locale-fixture", action="store_true",
+        help="require the synthetic Russian SHLC runtime fixture to load and resolve its menu key",
+    )
     args = parser.parse_args()
 
     try:
@@ -202,6 +210,15 @@ def main() -> int:
             raise ValueError("original MAP required, but only diagnostic checkerboard was uploaded")
         if PROFILE_RENDERER.search(clean_log) is None:
             raise ValueError("shared Xenos textured-quad renderer did not initialise")
+        locale_fixture_validated = False
+        if args.require_locale_fixture:
+            locale_ready = LOCALE_READY.search(clean_log)
+            locale_lookup = LOCALE_LOOKUP.search(clean_log)
+            if locale_ready is None or int(locale_ready.group(1)) != 1:
+                raise ValueError("synthetic Russian SHLC fixture did not load as a one-entry catalog")
+            if locale_lookup is None or int(locale_lookup.group(1)) != len("Главное меню".encode("utf-8")):
+                raise ValueError("synthetic Russian SHLC main-menu key lookup did not return the expected UTF-8 string")
+            locale_fixture_validated = True
         memory_samples = parse_memory_samples(log_text)
         memory_metrics = validate_memory_samples(
             log_text, memory_samples,
@@ -243,6 +260,8 @@ def main() -> int:
                 "original_map_preview" if fixture_kind == "ORIGINAL_MAP_PREVIEW"
                 else "generated_diagnostic_only_checkerboard"
             ),
+            "runtime_locale_fixture": "PASS" if locale_fixture_validated else "NOT_REQUIRED",
+            "runtime_locale_scope": "synthetic_shlc_reader_and_key_lookup_only",
             "renderer": "shared_tgx_textured_quad",
             "xex": str(args.xex),
             "xex_bytes": args.xex.stat().st_size,
@@ -263,6 +282,7 @@ def main() -> int:
                 "maximum_xenos_texture_bytes": args.max_texture_bytes,
                 "maximum_physical_growth_bytes": args.max_physical_growth_bytes,
                 "maximum_heap_growth_bytes": args.max_heap_growth_bytes,
+                "require_locale_fixture": args.require_locale_fixture,
             },
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -284,6 +304,7 @@ def main() -> int:
         f"heap_peak_bytes={memory_metrics['peak_title_heap_bytes']} "
         f"physical_growth_bytes={memory_metrics['maximum_physical_growth_bytes']} "
         f"xenos_texture_peak_bytes={memory_metrics['peak_xenos_texture_bytes']} "
+        f"locale_fixture={report['runtime_locale_fixture']} "
         f"xex_sha256={report['xex_sha256']}"
     )
     return 0
