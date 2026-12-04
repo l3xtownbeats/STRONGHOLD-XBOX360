@@ -19,6 +19,11 @@ on:
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_gamepad_state.c"
       - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/map_projection.c"
+      - "xbox360/map_projection.h"
+      - "xbox360/map_tiles.c"
+      - "xbox360/map_tiles.h"
+      - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/k4_frame.c"
       - "xbox360/CMakeLists.txt"
       - "xbox360/tests/fakes/SDL3/**"
@@ -406,7 +411,7 @@ jobs:
             xbox360/tests/test_map_graph_builder.c -o /tmp/test_map_graph_builder_fast
           /tmp/test_map_graph_builder_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-            xbox360/map_projection.c xbox360/camera.c \
+            xbox360/map_projection.c xbox360/map_tiles.c xbox360/camera.c \
             xbox360/tests/test_map_projection_camera.c -o /tmp/test_camera_extremes_fast
           /tmp/test_camera_extremes_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
