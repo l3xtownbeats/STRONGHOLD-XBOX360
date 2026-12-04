@@ -134,9 +134,44 @@ static void test_build_validation(void)
         STRONGHOLD_RTS_BUILD_OUTSIDE_MAP);
 }
 
+static void test_map_size_aware_focus_and_footprint(void)
+{
+    StrongholdRtsInputState state;
+    stronghold_rts_input_init(&state, 0, 0,
+        200 * 32 * 65536, 200 * 32 * 65536);
+    state.mode = STRONGHOLD_RTS_BUILD;
+
+    StrongholdRtsWorldPoint point;
+    assert(stronghold_rts_world_from_focus_for_map_size(
+        &state, 200u, &point));
+    assert(point.tile_x == 200u && point.tile_y == 200u);
+
+    state.focus_x_fp = 99 * 32 * 65536;
+    assert(!stronghold_rts_world_from_focus_for_map_size(
+        &state, 200u, &point));
+    assert(!stronghold_rts_world_from_focus_for_map_size(
+        &state, 250u, &point));
+
+    /* A building footprint may not spill past the 200x200 mission square. */
+    state.focus_x_fp = 299 * 32 * 65536;
+    assert(stronghold_rts_world_from_focus_for_map_size(
+        &state, 200u, &point));
+    const StrongholdRtsBuildFootprint two_wide = {2u, 1u, 0u, 255u};
+    Fixture fixture = {.fault_x = UINT16_MAX, .fault_y = UINT16_MAX};
+    uint32_t failed = UINT32_MAX;
+    assert(stronghold_rts_build_validate_for_map_size(
+        &point, 200u, &two_wide, query_cell, &fixture, &failed) ==
+        STRONGHOLD_RTS_BUILD_OUTSIDE_MAP);
+
+    assert(stronghold_rts_build_validate_for_map_size(
+        &point, 400u, &two_wide, query_cell, &fixture, &failed) ==
+        STRONGHOLD_RTS_BUILD_VALID);
+}
+
 int main(void)
 {
     test_focus_world_and_projection();
+    test_map_size_aware_focus_and_footprint();
     test_build_validation();
     puts("RTS world focus/projection/build validation tests: PASS");
     return 0;
