@@ -3,7 +3,6 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 
 static StrongholdUnitMovementState state_make(
     uint16_t base, uint16_t current, uint8_t terrain)
@@ -149,7 +148,12 @@ static void test_tribe_speed_and_atomic_failure(void)
     context = context_make(STRONGHOLD_LOGIC_MOAT);
     const StrongholdUnitMovementState before = state;
     assert(!stronghold_unit_movement_update_terrain(&state, 10u, &context));
-    assert(memcmp(&state, &before, sizeof(state)) == 0);
+    assert(state.movement_speed == before.movement_speed);
+    assert(state.calculated_movement_speed == before.calculated_movement_speed);
+    assert(state.terrain_or_climb_height == before.terrain_or_climb_height);
+    assert(state.negative_height == before.negative_height);
+    assert(state.movement_run_up_time == before.movement_run_up_time);
+    assert(state.is_matching_speed == before.is_matching_speed);
 
     assert(!stronghold_unit_movement_update_terrain(NULL, 10u, &context));
     assert(!stronghold_unit_movement_update_terrain(&state, 10u, NULL));

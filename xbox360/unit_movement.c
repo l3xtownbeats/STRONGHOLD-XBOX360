@@ -1,6 +1,7 @@
 #include "unit_movement.h"
 
 #include <limits.h>
+#include <stddef.h>
 
 static bool add_speed(uint32_t *speed, uint32_t increment)
 {
