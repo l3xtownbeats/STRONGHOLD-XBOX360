@@ -12,6 +12,14 @@ WINDOW = (
     "PERF_FRAME_WINDOW frames=60 elapsed_us=1000000 fps_milli=60000 "
     "avg_frame_us=16666 max_frame_us=16667 freezes_gt_50ms=0\n"
 )
+MEMORY = (
+    "PERF_MEMORY_SAMPLE phase=start title_physical_bytes=33554432 "
+    "title_heap_bytes=16777216 xenos_texture_bytes=4194304 "
+    "xenos_texture_peak_bytes=4194304 texture_budget_bytes=100663296\n"
+    "PERF_MEMORY_SAMPLE phase=periodic title_physical_bytes=33554432 "
+    "title_heap_bytes=16777216 xenos_texture_bytes=4194304 "
+    "xenos_texture_peak_bytes=4194304 texture_budget_bytes=100663296\n"
+)
 
 
 def run(root: Path, log: str) -> subprocess.CompletedProcess[str]:
@@ -28,21 +36,63 @@ def run(root: Path, log: str) -> subprocess.CompletedProcess[str]:
 
 with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as directory:
     root = Path(directory)
-    passed = run(root, WINDOW * 3)
+    passed = run(root, (WINDOW * 3) + MEMORY)
     assert passed.returncode == 0, passed.stdout + passed.stderr
     assert "XENIA_PROFILE_PASS" in passed.stdout
-    assert '"window_count": 3' in (root / "profile.json").read_text()
+    report = (root / "profile.json").read_text()
+    assert '"window_count": 3' in report
+    assert '"memory_sample_count": 2' in report
+    assert '"maximum_physical_growth_bytes": 0' in report
+    assert '"peak_xenos_texture_bytes": 4194304' in report
 
-    slow = run(root, WINDOW.replace("fps_milli=60000", "fps_milli=29000") * 3)
+    missing_memory = run(root, WINDOW * 3)
+    assert missing_memory.returncode == 1 and "PERF_MEMORY_SAMPLE records" in missing_memory.stderr
+
+    heap_growth = MEMORY.replace(
+        "phase=periodic title_physical_bytes=33554432 title_heap_bytes=16777216",
+        "phase=periodic title_physical_bytes=33554432 title_heap_bytes=16781312",
+    )
+    changed = run(root, (WINDOW * 3) + heap_growth)
+    assert changed.returncode == 1 and "title heap grew by 4096 bytes" in changed.stderr
+
+    physical_growth = MEMORY.replace(
+        "phase=periodic title_physical_bytes=33554432",
+        "phase=periodic title_physical_bytes=33558528",
+    )
+    changed = run(root, (WINDOW * 3) + physical_growth)
+    assert changed.returncode == 1 and "title physical memory grew by 4096 bytes" in changed.stderr
+
+    texture_over = MEMORY.replace(
+        "xenos_texture_peak_bytes=4194304",
+        "xenos_texture_peak_bytes=100663297",
+    )
+    changed = run(root, (WINDOW * 3) + texture_over)
+    assert changed.returncode == 1 and "Xenos texture peak" in changed.stderr
+
+    heap_over = MEMORY.replace(
+        "title_heap_bytes=16777216",
+        "title_heap_bytes=134217729",
+    )
+    changed = run(root, (WINDOW * 3) + heap_over)
+    assert changed.returncode == 1 and "title heap" in changed.stderr
+
+    bad_budget = MEMORY.replace(
+        "texture_budget_bytes=100663296",
+        "texture_budget_bytes=100663295",
+    )
+    changed = run(root, (WINDOW * 3) + bad_budget)
+    assert changed.returncode == 1 and "does not match" in changed.stderr
+
+    slow = run(root, (WINDOW.replace("fps_milli=60000", "fps_milli=29000") * 3) + MEMORY)
     assert slow.returncode == 1 and "below 30.000" in slow.stderr
 
-    frozen = run(root, WINDOW.replace("freezes_gt_50ms=0", "freezes_gt_50ms=1") * 3)
+    frozen = run(root, (WINDOW.replace("freezes_gt_50ms=0", "freezes_gt_50ms=1") * 3) + MEMORY)
     assert frozen.returncode == 1 and "50ms freeze threshold" in frozen.stderr
 
     missing = run(root, "Xenia started but no Stronghold profile records were emitted\n")
     assert missing.returncode == 1 and "no valid sustained profile" in missing.stderr
 
-    crashed = run(root, (WINDOW * 3) + "STRONGHOLD FATAL operation=test status=0xC0000005\n")
+    crashed = run(root, (WINDOW * 3) + MEMORY + "STRONGHOLD FATAL operation=test status=0xC0000005\n")
     assert crashed.returncode == 1 and "fatal fault/crash" in crashed.stderr
 
-print("PASS: Xenia profile requires sustained FPS windows, zero >50ms freezes, and no fatal runtime faults")
+print("PASS: Xenia profile validates FPS, freezes, stable title memory, heap and Xenos texture budgets")

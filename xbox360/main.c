@@ -910,6 +910,29 @@ static int32_t runtime_unhandled_exception_filter(
     return STRONGHOLD_EXCEPTION_CONTINUE_SEARCH;
 }
 
+/* Title-owned memory telemetry: startup baseline plus periodic Xenia/soak samples. */
+static bool runtime_memory_profile_sample(const char *phase)
+{
+    MM_QUERY_STATISTICS_RESULT memory = { .size = sizeof(memory) };
+    const NTSTATUS status = MmQueryStatistics(&memory);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("PERF_MEMORY_QUERY_FAIL phase=%s status=0x%08X",
+                       phase != NULL ? phase : "unknown", (unsigned)status);
+        return false;
+    }
+
+    xsdk_log_write(
+        "PERF_MEMORY_SAMPLE phase=%s title_physical_bytes=%llu title_heap_bytes=%llu "
+        "xenos_texture_bytes=%u xenos_texture_peak_bytes=%u texture_budget_bytes=%u",
+        phase != NULL ? phase : "unknown",
+        (unsigned long long)memory.title.physical_pages * 4096u,
+        (unsigned long long)memory.title.heap_pages * 4096u,
+        (unsigned)runtime_texture_budget.used_bytes,
+        (unsigned)runtime_texture_budget.peak_bytes,
+        (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
+    return true;
+}
+
 int main(void)
 {
     /*
@@ -1120,6 +1143,7 @@ int main(void)
 
     StrongholdFrameProfile frame_profile;
     stronghold_frame_profile_init(&frame_profile, gpu_time_us());
+    (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = gpu_time_us();
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
@@ -1363,22 +1387,10 @@ int main(void)
                 (unsigned)frame_report.freezes_gt_50ms);
         }
 
-        if (frame_now_us - last_memory_sample_us >= 300000000u) {
-            MM_QUERY_STATISTICS_RESULT memory = { .size = sizeof(memory) };
-            const NTSTATUS memory_status = MmQueryStatistics(&memory);
-            if (NT_SUCCESS(memory_status)) {
-                xsdk_log_write(
-                    "PERF_MEMORY title_physical_bytes=%llu title_heap_bytes=%llu "
-                    "xenos_texture_bytes=%u xenos_texture_peak_bytes=%u texture_budget_bytes=%u",
-                    (unsigned long long)memory.title.physical_pages * 4096u,
-                    (unsigned long long)memory.title.heap_pages * 4096u,
-                    (unsigned)runtime_texture_budget.used_bytes,
-                    (unsigned)runtime_texture_budget.peak_bytes,
-                    (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
-            } else {
-                xsdk_log_write("PERF_MEMORY_QUERY_FAIL status=0x%08X",
-                               (unsigned)memory_status);
-            }
+        /* 15-second cadence gives the 45-second Xenia canary multiple RSS observations. */
+        if (frame_now_us >= last_memory_sample_us &&
+            frame_now_us - last_memory_sample_us >= 15000000u) {
+            (void)runtime_memory_profile_sample("periodic");
             last_memory_sample_us = frame_now_us;
         }
     }
