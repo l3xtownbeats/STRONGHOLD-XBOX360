@@ -2,6 +2,9 @@
 // The files are little-endian; decode bytes explicitly because Xenon is PowerPC big-endian.
 
 #include "asset_probe.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xsdk/log.h"
+#endif
 
 #include <limits.h>
 #include <stdio.h>
@@ -249,33 +252,64 @@ static bool parse_mlb(StrongholdAssetProbe *result)
                  length >= 2u &&
                  read_u16_le(file, &entries) &&
                  (uint64_t)entries <= length / 18u;
+    uint64_t cursor = 2u;
+    uint32_t invalid_entry = UINT32_MAX;
+    uint32_t invalid_offset = 0u;
+    uint32_t invalid_length_units = 0u;
+    const char *invalid_reason = "header";
 
     if (valid)
         result->mlb_entries = entries;
 
-    for (uint32_t i = 0; valid && i < entries; ++i) {
-        // Sourcehold's MLB record: three DWORDs, one WORD, then a DWORD length.
+    for (uint32_t i = 0u; valid && i < entries; ++i) {
+        invalid_entry = i;
+        invalid_offset = (uint32_t)cursor;
+        invalid_reason = "record_header_seek";
         if (probe_seek(file, 14, SEEK_CUR) != 0) {
             valid = false;
             break;
         }
+        cursor += 14u;
 
-        uint32_t length_units = 0;
-        if (!read_u32_le(file, &length_units) || length_units > UINT16_MAX) {
+        uint32_t length_units = 0u;
+        invalid_offset = (uint32_t)cursor;
+        invalid_reason = "length_read";
+        if (!read_u32_le(file, &length_units)) {
+            valid = false;
+            break;
+        }
+        cursor += 4u;
+        invalid_length_units = length_units;
+        invalid_reason = "length_units_out_of_range";
+        if (length_units > UINT16_MAX) {
             valid = false;
             break;
         }
 
         char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-        uint32_t units_read = 0;
-        if (!read_utf16(file, length_units, false, length, sample, sizeof(sample), &units_read)) {
+        uint32_t units_read = 0u;
+        invalid_offset = (uint32_t)cursor;
+        invalid_reason = "string_read";
+        if (!read_utf16(file, length_units, false, length, sample,
+                        sizeof(sample), &units_read)) {
             valid = false;
             break;
         }
+        cursor += (uint64_t)units_read * 2u;
 
         if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
-            (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
+            (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview),
+                           "%s", sample);
     }
+
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    if (!valid) {
+        xsdk_log_write(
+            "ASSET_MLB_PARSE_FAIL entry=%u offset=0x%08x length_units=%u reason=%s file_bytes=%u",
+            invalid_entry, invalid_offset, invalid_length_units, invalid_reason,
+            (unsigned)(length > UINT32_MAX ? UINT32_MAX : length));
+    }
+#endif
 
     (void)probe_close(file);
     return valid;
