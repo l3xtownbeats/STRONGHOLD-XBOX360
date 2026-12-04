@@ -82,6 +82,10 @@ def main() -> int:
     args = parser.parse_args()
     image = build_image()
     validate_image(image)
+    if len(image) != 68:
+        raise ValueError(f"unexpected synthetic Russian SHLC fixture size: {len(image)}")
+    if zlib.crc32(image[HEADER_BYTES:]) & 0xFFFFFFFF != struct.unpack(">I", image[24:28])[0]:
+        raise ValueError("synthetic Russian SHLC fixture CRC-32 is not stable after construction")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(image)
     written = args.output.read_bytes()
