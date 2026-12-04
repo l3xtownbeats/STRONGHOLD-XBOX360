@@ -38,7 +38,7 @@ Compiler: `powerpc-xsdk-elf-gcc`. Do not substitute Makefile or `xenon-elf-gcc` 
 ## Native gamepad control
 
 The current C17 deterministic controller slice is documented in
-[xbox360/GAMEPAD_CONTROL_V6.md](xbox360/GAMEPAD_CONTROL_V6.md). It corrects
+[xbox360/GAMEPAD_CONTROL_V6.md](xbox360/GAMEPAD_CONTROL_V6.md). See the [controller development journal](xbox360/GAMEPAD_CONTROL_JOURNAL.md) for implementation and CI evidence. It corrects
 left-stick camera/right-stick focus ownership, adds radial deadzones and a
 two-frame input edge buffer, and routes BUILD/SQUAD/TEMPLATE/MENU contexts.
 Host tests are included in Fast Track. This is controller-core integration,
