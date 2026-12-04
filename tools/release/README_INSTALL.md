@@ -31,7 +31,7 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 
 ### Optional 720p front-end background from a legally owned video
 
-The XEX checks for `data\\bake\\frontend-background-720p.shbe` before the original TGX-derived front-end art. This file is a single still frame baked from a user-owned HD MP4/BINK source; it is **not** video playback. Generate it locally, outside the public repository/release, with:
+The XEX checks for `data\\bake\\frontend-background-720p.shbe` before the original TGX-derived front-end art. This file is a single still frame baked from a user-owned HD MP4/BINK source or HD PNG artwork; it is **not** video playback. Use `--source-video` for BINK/MP4/AVI or `--source-image` for a still PNG/BMP/JPEG. Generate it locally, outside the public repository/release, with:
 
 ```sh
 python3 tools/bake/video_frame_to_shbe.py \\
