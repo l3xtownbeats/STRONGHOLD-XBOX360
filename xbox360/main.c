@@ -24,6 +24,7 @@
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
+#include "monotonic_clock.h"
 #include "map_decode.h"
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
@@ -497,9 +498,17 @@ static bool load_first_map_preview(StrongholdImage *image)
     return stronghold_platform_visit_maps(try_map_preview_path, image);
 }
 
-static uint64_t gpu_time_us(void)
+static uint64_t runtime_time_us(void)
 {
-    return stronghold_frame_ticks_to_us(xsdk_gpu_clock());
+    static bool failure_logged;
+    uint64_t now_us = 0u;
+    if (!stronghold_monotonic_time_us(&now_us)) {
+        if (!failure_logged)
+            xsdk_log_write("runtime clock: CLOCK_MONOTONIC query failed; timing samples invalid");
+        failure_logged = true;
+        return 0u;
+    }
+    return now_us;
 }
 
 static uint32_t camera_view_extent(
@@ -517,9 +526,9 @@ static uint32_t camera_view_extent(
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
 static bool load_first_map_preview_profiled(StrongholdImage *image)
 {
-    const uint64_t start_us = gpu_time_us();
+    const uint64_t start_us = runtime_time_us();
     const bool loaded = load_first_map_preview(image);
-    const uint64_t elapsed_us = gpu_time_us() - start_us;
+    const uint64_t elapsed_us = runtime_time_us() - start_us;
     xsdk_log_write("PERF_MAP_LOAD elapsed_us=%llu loaded=%u",
                    (unsigned long long)elapsed_us, (unsigned)loaded);
     return loaded;
@@ -996,7 +1005,14 @@ int main(void)
         return 1;
     }
 
-    const uint64_t startup_start_us = gpu_time_us();
+    uint64_t startup_start_us = 0u;
+    if (!stronghold_monotonic_time_us(&startup_start_us)) {
+        xsdk_log_write("FATAL: CLOCK_MONOTONIC unavailable");
+        (void)xsdk_gpu_close();
+        (void)runtime_fault_log_close();
+        return 1;
+    }
+    xsdk_log_write("PERF_CLOCK source=CLOCK_MONOTONIC");
 
     status = xsdk_text_open();
     if (!NT_SUCCESS(status)) {
@@ -1098,12 +1114,12 @@ int main(void)
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
     if (map_preview_image.loaded) {
-        const uint64_t map_mesh_start_us = gpu_time_us();
+        const uint64_t map_mesh_start_us = runtime_time_us();
         map_preview_gpu_ready = init_map_preview_mesh(
             &map_preview_gpu, &map_preview_image, width, height);
         xsdk_log_write(
             "PERF_MAP_MESH_BUILD elapsed_us=%llu ready=%u",
-            (unsigned long long)(gpu_time_us() - map_mesh_start_us),
+            (unsigned long long)(runtime_time_us() - map_mesh_start_us),
             (unsigned)map_preview_gpu_ready);
         if (!map_preview_gpu_ready)
             xsdk_log_write("MAP_MESH_FALLBACK: rendering square preview texture");
@@ -1131,7 +1147,7 @@ int main(void)
         output_label, (unsigned)output_mode.is_widescreen);
 #endif
     xsdk_log_write("PERF_STARTUP elapsed_us=%llu",
-                   (unsigned long long)(gpu_time_us() - startup_start_us));
+                   (unsigned long long)(runtime_time_us() - startup_start_us));
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
     bool show_map_preview = false;
@@ -1200,9 +1216,10 @@ int main(void)
         active_image->loaded ? active_image->path : "(not found)");
 
     StrongholdFrameProfile frame_profile;
-    stronghold_frame_profile_init(&frame_profile, gpu_time_us());
+    stronghold_frame_profile_init(&frame_profile, runtime_time_us());
+    xsdk_log_write("XENIA_PROFILE_STAGE=FRAME_LOOP_READY");
     (void)runtime_memory_profile_sample("start");
-    uint64_t last_memory_sample_us = gpu_time_us();
+    uint64_t last_memory_sample_us = runtime_time_us();
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
@@ -1214,6 +1231,11 @@ int main(void)
     bool a_was_down = false;
     bool running = true;
     bool runtime_fault = false;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    bool xenia_first_begin_logged = false;
+    bool xenia_first_draw_logged = false;
+    bool xenia_first_end_logged = false;
+#endif
     while (running) {
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
@@ -1414,6 +1436,12 @@ int main(void)
             runtime_fault = true;
             break;
         }
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        if (!xenia_first_begin_logged) {
+            xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_BEGIN_OK");
+            xenia_first_begin_logged = true;
+        }
+#endif
 
         float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
         if (show_baked_atlas && baked_atlas_image.loaded) {
@@ -1436,17 +1464,27 @@ int main(void)
                    show_map_preview && map_preview_gpu_ready,
                    address, width, height, overlay, uv_rect, clear);
 #if defined(STRONGHOLD_XENIA_PROFILE)
+        if (!xenia_first_draw_logged) {
+            xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
+            xenia_first_draw_logged = true;
+        }
+#endif
+#if defined(STRONGHOLD_XENIA_PROFILE)
         if (!stronghold_xenia_present_end(&xenia_present_state)) {
             xsdk_log_write("probe: Xenia offscreen present end failed");
             runtime_log_line("FATAL", "xenia_present_end", STATUS_UNSUCCESSFUL);
             runtime_fault = true;
             break;
         }
+        if (!xenia_first_end_logged) {
+            xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_END_OK");
+            xenia_first_end_logged = true;
+        }
 #else
         xsdk_present_end();
 #endif
 
-        const uint64_t frame_now_us = gpu_time_us();
+        const uint64_t frame_now_us = runtime_time_us();
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
             xsdk_log_write(

@@ -178,6 +178,10 @@ jobs:
             -o /tmp/test_graph_pathfinder_fast
           /tmp/test_graph_pathfinder_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/monotonic_clock.c xbox360/tests/test_monotonic_clock.c \
+            -o /tmp/test_monotonic_clock_fast
+          /tmp/test_monotonic_clock_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/economy_inventory.c xbox360/tests/test_economy_inventory.c \
             -o /tmp/test_economy_inventory_fast
           /tmp/test_economy_inventory_fast
@@ -288,6 +292,10 @@ jobs:
               -o build/test_frame_profile
             ./build/test_frame_profile
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/monotonic_clock.c xbox360/tests/test_monotonic_clock.c \
+              -o build/test_monotonic_clock
+            ./build/test_monotonic_clock
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
               -o build/test_resource_budget
             ./build/test_resource_budget
@@ -357,6 +365,10 @@ jobs:
             xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
             xbox360/tests/test_map_mesh.c -o build/test_map_mesh_analyzer
           ./build/test_map_mesh_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/monotonic_clock.c xbox360/tests/test_monotonic_clock.c \
+            -o build/test_monotonic_clock_analyzer
+          ./build/test_monotonic_clock_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o build/test_resource_budget_analyzer
