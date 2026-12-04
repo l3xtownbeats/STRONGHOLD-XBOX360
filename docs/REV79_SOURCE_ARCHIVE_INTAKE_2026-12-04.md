@@ -85,6 +85,19 @@ The integration branch had an earlier host-test path error (`../game/mlb_reader.
 
 The machine ledger `gates.status` is authoritative: G1 closed; G2/G3/G4/G5/G5b/G6/G7/G8/G9/G10 pending; M-GOD pending; `release_lock.final_release_allowed=false`. No physical Freeboot/RGH test or eight-hour console soak is recorded.
 
+## 5. G2 — original MAP layer statistics (2026-12-05)
+
+The successful C3 evidence run [47185681146](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47185681146) was re-analysed across all 63 original-install MAPs. The detailed report is `docs/G2_MAP_LAYER_63_ORIGINAL_MAP_STATISTICAL_AUDIT_2026-12-05.md` in this branch.
+
+- All 63 maps use an 80,400-element serialized tile domain; candidate sections 1036/1037 were decompressed and CRC-checked.
+- Section 1037 shows 21 byte codes across the set, 3–13 unique codes per map, and 88.38–99.31% diagonal neighbour agreement (96.180% mean).
+- Bit 1 (`0x02`) is the most consistently spatially coherent: 97.859% mean neighbour agreement against an 86.004% independent baseline, +11.855 percentage points; positive excess over 1 pp in 62/63 maps.
+- This is evidence of spatial structure only. It does not prove that the bit means forest, water, a terrain class, buildability or any other specific mechanic.
+- The section 1001 → ordinal into the 512-record `tile_land8.gm1` interpretation is rejected. Section 1002 reaches 6,421; section 1036 reaches 62,416, so neither is a direct 512-record ordinal. The specific relationships between 1002/1036/1037 and GM1 remain unresolved.
+- G2 remains OPEN until controlled original Stronghold 1 Map Editor before/after pairs, screenshots, per-cell CSV diffs and a held-out prediction prove the mapping. Cross-map statistics cannot replace a controlled experiment.
+
+The reproducible companion CSVs and SHA-256 manifest are supplied in the local G2 audit bundle, without including source MAP/GM1/EXE binaries.
+
 ## 5. Next actions
 
 1. Lock the original `mission0.map`, `tile_land8.gm1`, original `stronghold.mlb`, original UTF-16LE Russian `sh.tex`, and CP1251-widened HD `sh.tex` as distinct inputs with exact SHA-256 manifests.
