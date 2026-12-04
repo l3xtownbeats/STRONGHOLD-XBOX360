@@ -39,6 +39,9 @@ on:
       - "xbox360/rts_ui_hints.c"
       - "xbox360/rts_ui_hints.h"
       - "xbox360/tests/test_rts_ui_hints.c"
+      - "xbox360/rts_frame_trace.c"
+      - "xbox360/rts_frame_trace.h"
+      - "xbox360/tests/test_rts_frame_trace.c"
       - "xbox360/tests/test_rts_world.c"
       - "xbox360/tests/test_rts_simulation.c"
       - "xbox360/tests/test_rts_replay.c"
@@ -257,6 +260,8 @@ jobs:
           /tmp/test_rts_simulation_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/rts_ui_hints.c xbox360/tests/test_rts_ui_hints.c -o /tmp/test_rts_ui_hints_fast
           /tmp/test_rts_ui_hints_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/rts_frame_trace.c xbox360/tests/test_rts_frame_trace.c -o /tmp/test_rts_frame_trace_fast
+          /tmp/test_rts_frame_trace_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/rts_input.c xbox360/tests/test_rts_replay.c -o /tmp/test_rts_replay_fast
           /tmp/test_rts_replay_fast > /tmp/rts-replay-a.log
           /tmp/test_rts_replay_fast > /tmp/rts-replay-b.log
