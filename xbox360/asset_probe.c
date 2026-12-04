@@ -275,7 +275,52 @@ static bool parse_mlb(StrongholdAssetProbe *result)
         invalid_offset = (uint32_t)cursor;
         invalid_reason = "record_header_seek";
 #endif
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        if (i >= 190u && i <= 205u) {
+            uint8_t raw[18];
+            const long saved_position = probe_tell(file);
+            char hex[18u * 3u + 1u];
+            size_t used = 0u;
+            if (saved_position >= 0 &&
+                probe_seek(file, (long)record_start, SEEK_SET) == 0) {
+                const size_t got = probe_read(raw, 1u, sizeof(raw), file);
+                for (size_t byte = 0u; byte < got && used + 4u < sizeof(hex); ++byte) {
+                    const int written = snprintf(hex + used, sizeof(hex) - used,
+                                                 "%02x%s", raw[byte],
+                                                 byte + 1u == got ? "" : " ");
+                    if (written > 0)
+                        used += (size_t)written;
+                }
+                hex[used] = '\\0';
+                xsdk_log_write("ASSET_MLB_RAW entry=%u offset=0x%08x bytes=%s",
+                               i, (unsigned)record_start, hex);
+                (void)probe_seek(file, saved_position, SEEK_SET);
+            }
+        }
+#endif
         if (probe_seek(file, 14, SEEK_CUR) != 0) {
+#if defined(STRONGHOLD_XENIA_PROFILE)
+            uint8_t tail[16];
+            const long saved_position = probe_tell(file);
+            char hex[16u * 3u + 1u];
+            size_t used = 0u;
+            const size_t tail_bytes = length < sizeof(tail) ? (size_t)length : sizeof(tail);
+            if (saved_position >= 0 &&
+                probe_seek(file, (long)(length - tail_bytes), SEEK_SET) == 0) {
+                const size_t got = probe_read(tail, 1u, tail_bytes, file);
+                for (size_t byte = 0u; byte < got && used + 4u < sizeof(hex); ++byte) {
+                    const int written = snprintf(hex + used, sizeof(hex) - used,
+                                                 "%02x%s", tail[byte],
+                                                 byte + 1u == got ? "" : " ");
+                    if (written > 0)
+                        used += (size_t)written;
+                }
+                hex[used] = '\\0';
+                xsdk_log_write("ASSET_MLB_TAIL offset=0x%08x bytes=%s",
+                               (unsigned)(length - tail_bytes), hex);
+                (void)probe_seek(file, saved_position, SEEK_SET);
+            }
+#endif
             valid = false;
             break;
         }
