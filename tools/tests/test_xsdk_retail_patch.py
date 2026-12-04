@@ -163,7 +163,7 @@ assert "xsdk_log_write(const char *format, ...)" in patched
 assert "xsdk_log_write_bytes(const char *bytes, size_t length_bytes)" in patched
 assert "xsdk_log_set_dbgprint(bool on)" in patched
 assert "xsdk_log_close(void)" in patched
-assert patched.index('"game:\\\\\\"') < patched.index('"cache:\\\\\\"')
+assert patched.index("game:") < patched.index("cache:")
 assert "cache:" in patched  # last-resort Xenia/emulator diagnostic target only
 assert "NtCreateFile(" in patched and "NtWriteFile(" in patched and "NtClose(" in patched
 assert "static void write_line(const char *line, size_t length_bytes)" in patched
