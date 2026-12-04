@@ -2,6 +2,10 @@
 
 Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
 
+## First playable release contract
+
+The authoritative v1.0 target is **one complete playable campaign mission**: menu, pause, economy, construction, workers, army, combat, scripted attack waves and victory/defeat on physical Freeboot hardware. HD content itself is deferred until after GOD acceptance; only HD-ready renderer/resource architecture is required before then. See [docs/V1_PLAYABLE_SCOPE.md](docs/V1_PLAYABLE_SCOPE.md) for the exact scope, milestone exit criteria, architecture boundaries, HD overlay contract and acceptance gates. Earlier broader feature lists do not override this v1.0 scope.
+
 ## Current build state
 
 - XEX2 probe build: CI PASS on pinned XSDK; this remains a diagnostic/native port scaffold, not a complete playable game.
