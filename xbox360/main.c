@@ -73,8 +73,10 @@ static const XsdkVertexElement vertex_layout[] = {
 };
 
 static const char *const startup_baked_images[] = {
-    "game:/data/bake/logo1.shbe","game:/data/bake/startup-screen.shbe",
-    "game:/data/bake/frontend-main.shbe","game:/data/bake/interface-atlas.shbe"
+    "game:/data/bake/frontend-background-720p.shbe",
+    "game:/data/bake/frontend-main.shbe",
+    "game:/data/bake/startup-screen.shbe",
+    "game:/data/bake/logo1.shbe"
 };
 
 static int32_t shape_stick_axis(int16_t raw)
