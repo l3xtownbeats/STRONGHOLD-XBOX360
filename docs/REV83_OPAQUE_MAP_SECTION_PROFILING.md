@@ -35,7 +35,7 @@ The JSON probe distinguishes CRC applicability from successful decoding. For raw
 - Pinned third-party Mark Adler `blast.c` is compiled separately with `-Wall -Wextra -Werror`; GCC's analyzer reports a false-positive negative-index path at its upstream `extra[symbol]` lookup, so the third-party source is not included in the project-owned `-fanalyzer` pass.
 - This is a compile gate, not evidence that the 63-map corpus probe has run. Real corpus execution and semantic conclusions remain pending.
 
-- `tools/research/run_map_corpus_probe.py` is the batch entry point: it enforces separate 63-map `original63`, 115-map `ed115` (private/reference), and 173-map `ed173` (public ED archive) identities, hashes every input, runs unique MAP hashes concurrently, and caches successful JSON by source-set + probe SHA-256 + MAP SHA-256 in SQLite. It writes one corpus report and never modifies source MAPs.
+- `tools/research/run_map_corpus_probe.py` is the batch entry point: it enforces separate 63-map `original63`, 115-map `ed115` (private/reference), and 173-map `ed_archive173` (public ED archive) identities, hashes every input, runs unique MAP hashes concurrently, and caches successful JSON by source-set + probe SHA-256 + MAP SHA-256 in SQLite. It writes one corpus report and never modifies source MAPs.
 
 ## REV.86 typed profile: sections 1001–1007
 
@@ -54,7 +54,7 @@ The JSON probe distinguishes CRC applicability from successful decoding. For raw
 - Added a hermetic integration test with 63 deterministic fixture paths. It exercises SHA-256 deduplication, SQLite cache reuse, source-set count isolation, and rejection of an input modified by the probe.
 - Fast Track now executes that integration test and the path filter includes the test itself.
 
-**Evidence boundary:** these are runner and workflow safeguards. The fake-probe integration test does not decode real Stronghold MAP data. Real original63/ed115/ed173 corpus execution remains pending, as do semantic interpretation and Xbox 360 hardware acceptance.
+**Evidence boundary:** these are runner and workflow safeguards. The fake-probe integration test does not decode real Stronghold MAP data. Real original63/ed115/ed_archive173 corpus execution remains pending, as do semantic interpretation and Xbox 360 hardware acceptance.
 
 - REV.87 also revalidates every SQLite cache hit against the current MAP path, size, hash, 12-section schema and CRC-applicability rules; corrupted cache rows fail closed.
 - The runner hashes its own probe executable again before report publication and rejects a mid-run executable change.
@@ -83,8 +83,8 @@ The corpus runner now emits `opaque_section_profiles` in the same whole-corpus J
 
 - The corrected archive-audit run `47321366632` completed source-volume ClamAV, original + ED RAR integrity tests/extraction, extracted-tree ClamAV, CAB expansion, and native probe compilation successfully.
 - It then failed before invoking either MAP probe because the public ED archive root contained **173 MAP files**, while the workflow still requested 115. The root finder correctly refused to silently truncate or merge sets.
-- The 115-map `ed115` set belongs to a distinct private/reference corpus and remains a supported runner identity. The pinned public archive is now `ed173`; the runner accepts all three explicit counts: original63=63, ed115=115, ed173=173.
-- The archive workflow now discovers exactly 173 ED MAPs and runs them as `ed173`, preserving the 63 original maps as a separate `original63` run. Integration tests assert both 115 and 173 count boundaries.
+- The 115-map `ed115` set belongs to a distinct private/reference corpus and remains a supported runner identity. The pinned public archive is now `ed_archive173`; the runner accepts all three explicit counts: original63=63, ed115=115, ed_archive173=173.
+- The archive workflow now discovers exactly 173 ED MAPs and runs them as `ed_archive173`, preserving the 63 original maps as a separate `original63` run. Integration tests assert both 115 and 173 count boundaries.
 - The failed run did **not** execute either corpus probe. The corrected rerun is pending; no 63/173 per-map decode/CRC totals are claimed yet.
 
 
