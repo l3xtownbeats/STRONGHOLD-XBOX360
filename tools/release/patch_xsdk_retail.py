@@ -29,27 +29,21 @@ NT_ONLY_LOGGER_SOURCE = r'''/* STRONGHOLD_NT_ONLY_LOGGER_V1 */
 
 #include "xsdk/kernel.h"
 
-enum {
-    LOG_LINE_BYTES = 512,
-    LOG_PATH_BYTES = 128
-};
+enum { LOG_LINE_BYTES = 512, LOG_PATH_BYTES = 128 };
 
 static RTL_CRITICAL_SECTION log_lock;
 static bool log_lock_ready;
 static HANDLE log_file;
 static char log_line[LOG_LINE_BYTES];
 static char log_path[LOG_PATH_BYTES];
-static NTSTATUS log_last_status = STATUS_SUCCESS;
 
 static NTSTATUS open_log_file(HANDLE *handle, const char *path)
 {
     if (handle == NULL || path == NULL)
         return STATUS_INVALID_PARAMETER;
-
     const size_t path_bytes = strlen(path);
     if (path_bytes == 0u || path_bytes >= LOG_PATH_BYTES || path_bytes > UINT16_MAX - 1u)
         return STATUS_INVALID_PARAMETER;
-
     const ANSI_STRING name = {
         .length = (uint16_t)path_bytes,
         .maximum_length = (uint16_t)(path_bytes + 1u),
@@ -62,97 +56,67 @@ static NTSTATUS open_log_file(HANDLE *handle, const char *path)
     };
     IO_STATUS_BLOCK io_status = { 0 };
     static const uint64_t reserve_bytes = 1024u * 1024u;
-
     return NtCreateFile(
-        handle,
-        GENERIC_WRITE | SYNCHRONIZE,
-        &attributes,
-        &io_status,
-        &reserve_bytes,
-        FILE_ATTRIBUTE_NORMAL,
-        FILE_SHARE_READ,
-        FILE_OVERWRITE_IF,
+        handle, GENERIC_WRITE | SYNCHRONIZE, &attributes, &io_status,
+        &reserve_bytes, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OVERWRITE_IF,
         FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
 }
 
 static void write_line_locked(const char *bytes, size_t length_bytes)
 {
-    if (log_file == 0u || bytes == NULL || length_bytes == 0u)
+    if (log_file == 0u || bytes == NULL || length_bytes == 0u || length_bytes > UINT32_MAX)
         return;
-    if (length_bytes > UINT32_MAX) {
-        log_last_status = STATUS_INVALID_PARAMETER;
-        return;
-    }
-
     IO_STATUS_BLOCK io_status = { 0 };
-    const NTSTATUS write_status = NtWriteFile(
-        log_file,
-        0u,
-        NULL,
-        NULL,
-        &io_status,
-        bytes,
-        (uint32_t)length_bytes,
-        NULL);
-    if (!NT_SUCCESS(write_status) || io_status.information != (uint32_t)length_bytes) {
-        log_last_status = NT_SUCCESS(write_status) ? STATUS_UNSUCCESSFUL : write_status;
-        const NTSTATUS close_status = NtClose(log_file);
+    const NTSTATUS status = NtWriteFile(
+        log_file, 0u, NULL, NULL, &io_status, bytes, (uint32_t)length_bytes, NULL);
+    if (!NT_SUCCESS(status) || io_status.information != (uint32_t)length_bytes) {
+        const HANDLE handle = log_file;
+        const NTSTATUS close_status = NtClose(handle);
         if (NT_SUCCESS(close_status)) {
             log_file = 0u;
             log_path[0] = '\0';
-        } else {
-            log_last_status = close_status;
         }
     }
 }
 
-static bool ensure_log_lock(void)
+static void ensure_log_lock(void)
 {
-    if (log_lock_ready)
-        return true;
-    RtlInitializeCriticalSection(&log_lock);
-    log_lock_ready = true;
-    return true;
+    if (!log_lock_ready) {
+        RtlInitializeCriticalSection(&log_lock);
+        log_lock_ready = true;
+    }
 }
 
 NTSTATUS xsdk_log_open(void)
 {
-    if (!ensure_log_lock())
-        return STATUS_UNSUCCESSFUL;
-
+    ensure_log_lock();
     RtlEnterCriticalSection(&log_lock);
     if (log_file != 0u) {
         RtlLeaveCriticalSection(&log_lock);
         return STATUS_SUCCESS;
     }
-
+    const char *const game_path = "game:\\StrongholdXbox360.log";
+    const char *const cache_path = "cache:\\StrongholdXbox360.log";
+    const char *active_path = game_path;
     HANDLE handle = 0u;
-    NTSTATUS status = open_log_file(&handle, "game:\\StrongholdXbox360.log");
+    NTSTATUS status = open_log_file(&handle, game_path);
     if (!NT_SUCCESS(status)) {
-        status = open_log_file(&handle, "cache:\\StrongholdXbox360.log");
+        active_path = cache_path;
+        status = open_log_file(&handle, cache_path);
     }
     if (NT_SUCCESS(status)) {
-        log_file = handle;
-        const int length = snprintf(
-            log_path, sizeof(log_path), "%s",
-            handle != 0u ? "game:\\StrongholdXbox360.log" : "");
+        const int length = snprintf(log_path, sizeof(log_path), "%s", active_path);
         if (length <= 0 || (size_t)length >= sizeof(log_path)) {
+            const NTSTATUS close_status = NtClose(handle);
             log_path[0] = '\0';
-            const NTSTATUS close_status = NtClose(log_file);
-            if (NT_SUCCESS(close_status))
-                log_file = 0u;
-            else
-                log_last_status = close_status;
-            status = STATUS_UNSUCCESSFUL;
+            status = NT_SUCCESS(close_status) ? STATUS_UNSUCCESSFUL : close_status;
+        } else {
+            log_file = handle;
         }
-        if (status == STATUS_SUCCESS)
-            log_last_status = STATUS_SUCCESS;
     } else {
         log_file = 0u;
         log_path[0] = '\0';
-        log_last_status = status;
     }
-
     RtlLeaveCriticalSection(&log_lock);
     return status;
 }
@@ -171,7 +135,6 @@ void xsdk_log_write(const char *format, ...)
         if (!log_lock_ready || log_file == 0u)
             return;
     }
-
     RtlEnterCriticalSection(&log_lock);
     va_list args;
     va_start(args, format);
@@ -183,8 +146,6 @@ void xsdk_log_write(const char *format, ...)
         log_line[length] = '\n';
         log_line[length + 1] = '\0';
         write_line_locked(log_line, (size_t)length + 1u);
-    } else {
-        log_last_status = STATUS_UNSUCCESSFUL;
     }
     RtlLeaveCriticalSection(&log_lock);
 }
@@ -198,10 +159,9 @@ void xsdk_log_write_bytes(const char *bytes, size_t length_bytes)
         if (!log_lock_ready || log_file == 0u)
             return;
     }
-
     RtlEnterCriticalSection(&log_lock);
     while (length_bytes != 0u && log_file != 0u) {
-        size_t chunk = length_bytes < sizeof(log_line) ? length_bytes : sizeof(log_line);
+        const size_t chunk = length_bytes < sizeof(log_line) ? length_bytes : sizeof(log_line);
         memcpy(log_line, bytes, chunk);
         write_line_locked(log_line, chunk);
         bytes += chunk;
@@ -222,13 +182,11 @@ void xsdk_log_close(void)
         return;
     RtlEnterCriticalSection(&log_lock);
     if (log_file != 0u) {
-        const NTSTATUS close_status = NtClose(log_file);
-        if (NT_SUCCESS(close_status)) {
+        const HANDLE handle = log_file;
+        const NTSTATUS status = NtClose(handle);
+        if (NT_SUCCESS(status)) {
             log_file = 0u;
             log_path[0] = '\0';
-            log_last_status = STATUS_SUCCESS;
-        } else {
-            log_last_status = close_status;
         }
     }
     RtlLeaveCriticalSection(&log_lock);
@@ -238,6 +196,12 @@ void xsdk_log_close(void)
 
 def patch_source(source: str) -> str:
     if "STRONGHOLD_NT_ONLY_LOGGER_V1" in source:
+        match = FORBIDDEN_CALL.search(source)
+        if match:
+            raise ValueError(f"patched XSDK logger contains forbidden call: {match.group(0)}")
+        path = FORBIDDEN_PATH.search(source)
+        if path:
+            raise ValueError(f"patched XSDK logger contains forbidden path: {path.group(0)}")
         return source
 
     # Refuse unpinned or structurally unexpected logger variants. The full XSDK
