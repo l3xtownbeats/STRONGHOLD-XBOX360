@@ -47,6 +47,15 @@ All outputs are SHBE v1 RGBA8 at 1280×720 (3,686,424 bytes each). Resizing is L
 | `victory_military_small.tgx` | 1024×768 | `victory-military-small-hd.shbe` | `e20e311ed65ef48298945b9ec63a879549f2541c0d57fbb6ec0c81367098eb07` |
 | `victory_banquet.tgx` | 1024×768 | `victory-banquet-hd.shbe` | `08cf6923f319fcab894c98d3f7eb1a79cbfc0d6ddbba5c19f4afc28ff0307256` |
 
+### Additional GM1 interface entries
+
+The archive's `gm/interface_buttons.gm1` is a TYPE_INTERFACE GM1 with 90 entries. Entries 88 and 89 each decode to 91×91 RGBA images. Their exact decoded pixel hashes are recorded in the private manifest:
+
+- Entry 88: `89c71c954a65d80ba9b4ec8c5ed00953ed470ddf0807976d80637f2e4c6f87f5`
+- Entry 89: `1cf19d8dff79f5daf6354746768c97aacb64066f355f8b86e0b17cf7bc80b7d2`
+
+The two images are packed side-by-side into `interface-buttons-extra-atlas.shbe` (183×91, 66,636 bytes), preserving source pixels with a one-pixel transparent gutter. This is a **preview-only atlas**. The exact UI action, placement, state mapping and draw-order use of these entries have not been proven; they do not replace original `interface_buttons.gm1` or wire a menu command.
+
 The private add-on manifest records source hashes, decoded RGBA hashes, dimensions, output hashes and CRC32 values. Runtime validates the SHBE signature, version, dimensions, payload length and CRC32 before GPU upload.
 
 ## Installation
