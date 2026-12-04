@@ -32,6 +32,11 @@ uint32_t stronghold_campaign_text_count(
     uint32_t mission_number,
     StrongholdCampaignTextKind text_kind);
 
+/*
+ * text_index is the zero-based physical record index within the resolved
+ * section. Economic briefs share section 196: mission N is record N (1..5);
+ * record 0 is the common section heading.
+ */
 bool stronghold_campaign_text_get_utf8(
     const StrongholdLocalization *localization,
     StrongholdCampaignKind campaign,
