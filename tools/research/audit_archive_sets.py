@@ -43,28 +43,28 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
     try:
         with path.open("rb") as stream:
             head = stream.read(32)
-            if head.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(head) >= 24:
+            if head[:4] == bytes((137, 80, 78, 71)) and len(head) >= 24:
                 return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
             if head[:3] == b"GIF" and len(head) >= 10:
                 return int.from_bytes(head[6:8], "little"), int.from_bytes(head[8:10], "little")
-            if head[:2] == b"BM" and len(head) >= 26:
+            if head[:2] == bytes((255, 216)):
                 width = int.from_bytes(head[18:22], "little", signed=True)
                 height = abs(int.from_bytes(head[22:26], "little", signed=True))
                 return abs(width), height
             if head[:4] == b"DDS " and len(head) >= 20:
                 return int.from_bytes(head[16:20], "little"), int.from_bytes(head[12:16], "little")
-            if head[:2] == b"\\xff\\xd8":
+            if head[:2] == bytes((255, 216)):
                 stream.seek(2)
                 while True:
                     marker_prefix = stream.read(1)
                     if not marker_prefix:
                         break
-                    if marker_prefix != b"\\xff":
+                    if marker_prefix != bytes((255,)):
                         continue
                     marker = stream.read(1)
-                    while marker == b"\\xff":
+                    while marker == bytes((255,)):
                         marker = stream.read(1)
-                    if not marker or marker in (b"\\xd8", b"\\xd9", b"\\x01") or b"\\xd0" <= marker <= b"\\xd7":
+                    if (not marker or marker in (bytes((216,)), bytes((217,)), bytes((1,))) or
                         continue
                     length_raw = stream.read(2)
                     if len(length_raw) != 2:
@@ -73,12 +73,10 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
                     if length < 2:
                         break
                     if marker in {
-                        b"\\xc0", b"\\xc1", b"\\xc2", b"\\xc3", b"\\xc5",
-                        b"\\xc6", b"\\xc7", b"\\xc9", b"\\xca", b"\\xcb",
-                        b"\\xcd", b"\\xce", b"\\xcf"
+                        bytes((192,)), bytes((193,)), bytes((194,)), bytes((195,)), bytes((197,)),
+                        bytes((198,)), bytes((199,)), bytes((201,)), bytes((202,)), bytes((203,)),
+                        bytes((205,)), bytes((206,)), bytes((207,))
                     }:
-                        data = stream.read(min(length - 2, 5))
-                        if len(data) >= 5:
                             return int.from_bytes(data[3:5], "big"), int.from_bytes(data[1:3], "big")
                         break
                     stream.seek(length - 2, 1)
