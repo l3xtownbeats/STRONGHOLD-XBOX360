@@ -46,8 +46,8 @@ assert '"game:/data/bake/tile_land8-atlas-%03u.shbe"' in atlas_pages
 assert "stronghold_baked_atlas_count_pages(" in main
 print("PASS: Xbox runtime uses SHBE images; bounded atlas-page discovery; GM1/TGX decoders excluded")
 
-assert "game/mission_text_runtime.c" in cmake_sources
-assert "game/text_encoding.c" in cmake_sources
+assert "../game/mission_text_runtime.c" in runtime_sources
+assert "../game/text_encoding.c" in runtime_sources
 mission_runtime = Path("game/mission_text_runtime.c").read_text(encoding="utf-8")
 assert "stronghold_mission_text_get_utf8" in mission_runtime
 assert "stronghold_mission_text_close(&mission_text_runtime)" in main
