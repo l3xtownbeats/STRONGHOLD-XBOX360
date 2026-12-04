@@ -14,6 +14,14 @@ static uint32_t next_random(uint32_t *seed)
     return value;
 }
 
+static int16_t signed_axis(uint32_t bits)
+{
+    int32_t value = (int32_t)(bits & 0xFFFFu);
+    if (value >= 32768)
+        value -= 65536;
+    return (int16_t)value;
+}
+
 static void hash_u32(uint64_t *hash, uint32_t value)
 {
     for (unsigned byte = 0u; byte < 4u; ++byte) {
@@ -42,10 +50,10 @@ static uint64_t run_fixed_seed_replay(void)
             STRONGHOLD_RTS_BUTTON_LEFT | STRONGHOLD_RTS_BUTTON_RIGHT |
             STRONGHOLD_RTS_BUTTON_BACK | STRONGHOLD_RTS_BUTTON_START;
         StrongholdRtsPadSample sample = {
-            .left_x = (int16_t)(r0 & 0xFFFFu),
-            .left_y = (int16_t)(r0 >> 16),
-            .right_x = (int16_t)(r1 & 0xFFFFu),
-            .right_y = (int16_t)(r1 >> 16),
+            .left_x = signed_axis(r0),
+            .left_y = signed_axis(r0 >> 16),
+            .right_x = signed_axis(r1),
+            .right_y = signed_axis(r1 >> 16),
             .buttons = r2 & buttons_mask,
             .left_trigger = (uint8_t)(r0 >> 24),
             .right_trigger = (uint8_t)(r1 >> 24)
