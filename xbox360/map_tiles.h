@@ -20,6 +20,14 @@ typedef struct {
 } StrongholdMapTileLayer;
 
 typedef struct {
+    uint32_t counts[256];
+    uint32_t minimum;
+    uint32_t maximum;
+    uint32_t unique_count;
+    uint32_t zero_count;
+} StrongholdMapByteHistogram;
+
+typedef struct {
     uint16_t serialized_row;
     uint16_t serialized_column;
     uint16_t row_length;
@@ -35,6 +43,11 @@ bool stronghold_map_tile_layer_init(
 bool stronghold_map_tile_layer_get(
     const StrongholdMapTileLayer *layer, uint32_t serialized_index,
     uint32_t *value);
+
+/* Exact 256-bin histogram for a validated one-byte, 80,400-cell MAP layer. */
+bool stronghold_map_tile_layer_histogram_u8(
+    const StrongholdMapTileLayer *layer,
+    StrongholdMapByteHistogram *histogram);
 
 /* Sourcehold map coordinates: row is tile_x; column is shifted to tile_y. */
 bool stronghold_map_tile_position(
