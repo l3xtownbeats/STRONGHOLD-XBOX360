@@ -20,6 +20,7 @@ These hashes are source-intake metadata; the original proprietary files and extr
 ## Native implementation
 
 - `game/tex_reader.c`: indexes all 249 physical sections, validates offsets and UTF-16 surrogate pairs, records bounded string ranges, identifies Cyrillic and converts UTF-16LE to UTF-8.
+- `game/locale_runtime.c`: takes ownership of the loaded original TEX buffer, retains the validated section/record index for the process lifetime, and provides allocation-free UTF-8 lookups by section/key. It is closed at title shutdown.
 - `game/mlb_reader.c`: derives the physical record count from validated 18-byte record headers and UTF-16LE lengths. It does not mistake header value 1000 for a physical record count.
 - `xbox360/asset_probe.c`: reads the original `game:/data/sh.tex` and `game:/data/stronghold.mlb` via the bounded Xbox `Nt*` whole-file reader (each limit is below 1 MiB), runs both parsers, counts Cyrillic records, and selects the named `T_MAIN_MENU[5]` Russian entry when present.
 - `xbox360/main.c`: passes the actual localized text previews and separate UI/mission Cyrillic status to the XSDK UTF-8 text renderer. XSDK's pinned text API documents Cyrillic glyph coverage in its bundled public-domain 10x20 bitmap font.
