@@ -130,6 +130,14 @@ static void test_payload_utf8_and_key_order_fail_closed(void)
            STRONGHOLD_SHLC_INVALID_UTF8);
 
     init_fixture(image);
+    put_u32_be(image + 48u, 0u); /* second string overlaps the first */
+    put_u32_be(image + 24u,
+        stronghold_locale_crc32(image + TEST_DIRECTORY_OFFSET,
+                                TEST_IMAGE_BYTES - TEST_DIRECTORY_OFFSET));
+    assert(stronghold_locale_catalog_open(image, sizeof(image), &catalog) ==
+           STRONGHOLD_SHLC_INVALID_PAYLOAD);
+
+    init_fixture(image);
     put_u32_be(image + 44u, 0x01050000u); /* duplicate key */
     put_u32_be(image + 24u,
         stronghold_locale_crc32(image + TEST_DIRECTORY_OFFSET,
