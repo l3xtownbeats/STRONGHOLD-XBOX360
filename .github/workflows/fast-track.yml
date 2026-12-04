@@ -811,6 +811,8 @@ jobs:
             --alert-broken --alert-encrypted --max-filesize=2G --max-scansize=4G \
             --max-recursion=20 "$DATA_DIR"
           echo "XENIA_REAL_ASSETS_STAGED mission=mission0.map core_folders=6/6"
+          echo "XENIA_TEXT_SOURCE_SHA256:"
+          sha256sum "$DATA_DIR/sh.tex" "$DATA_DIR/stronghold.mlb" | tee build-xenia/source-text-sha256.txt
           find "$DATA_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort | sed -n '1,40p'
       - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
         shell: bash
