@@ -18,8 +18,12 @@ bool stronghold_mission_text_open_owned(
     if (stronghold_mlb_open(bytes, byte_count, &file) != STRONGHOLD_MLB_OK)
         return false;
 
+#if SIZE_MAX <= UINT32_MAX
+    /* Xenon has 32-bit size_t; keep this overflow guard there without a
+       type-limits warning on 64-bit host builds where uint32_t always fits. */
     if ((size_t)file.record_count > SIZE_MAX / sizeof(StrongholdMlbRecord))
         return false;
+#endif
     StrongholdMlbRecord *records = NULL;
     if (file.record_count != 0u) {
         records = (StrongholdMlbRecord *)calloc(
