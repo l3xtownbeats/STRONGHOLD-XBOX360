@@ -116,7 +116,22 @@ The add-on must remain optional and must not overwrite original game files. It i
 
 Fast Track #749 passed its host SHBE 1920×1080 decode test and XEX2 build. Its Xenia profile was an **original mission0.map preview**, not an HD-addon render test. The profile recorded 40 windows, minimum 59.963 FPS, maximum frame 17,659 μs, zero freezes over 50 ms, 1 MiB heap peak and zero physical-memory growth. It is not physical Xbox 360 acceptance.
 
-The Xenia guest log reports **stronghold.mlb=INVALID** because the current probe interprets the leading little-endian word (1000) as the number of physically serialized records and reaches entry 359 at offset 0x0000DC82, where only four bytes remain. Read-only inspection of the supplied source archives gives a more precise boundary:
+### Runtime parser result after the bounded MLB reader update
+
+The earlier Xenia run reported `stronghold.mlb=INVALID` after a fixed-record probe reached entry 359. That diagnosis is superseded by Fast Track [47393994867](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47393994867), whose guest log reports:
+
+```
+ASSET_MLB_SUMMARY header_word=1000 records=359 zero_padding=4 file_bytes=56454 status=OK
+assets: stronghold.mlb=VALID entries=359
+ASSET_RUSSIAN_STATUS ui=0 ui_cyrillic=0 mission=1 mission_cyrillic=176
+ASSET_TEX_SUMMARY sections=0 strings=0 cyrillic=0 empty=0 file_bytes=201000 status=FAIL
+```
+
+The current bounded reader therefore accepts 359 physically bounded MLB records and the four-byte zero trailer; it does **not** claim that 1,000 complete records exist. The 176 Russian mission-description strings are now read and reported. The active localization blocker is the runtime `sh.tex`: this CI run stages a 201,000-byte variant, which the runtime probe rejects, and reports no Russian UI strings. The separately verified original Russian `sh.tex` is 205,026 bytes (SHA-256 `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110`); it has not yet been staged in the Xenia job, so this runtime log does not test that exact file.
+
+The same run passed only the `original_map_preview` scope: 43 one-second windows, minimum 59.952 FPS, maximum frame 17,732 μs, zero >50 ms stalls, 1 MiB title heap peak, 0 physical-memory growth and 256 KiB Xenos texture peak. It rendered the CRC-valid 200×200 `mission0.map` mesh at 1280×720 offscreen. MAP directory enumeration returned no matches, so the successful path was the direct mission-file fallback. This is Xenia preview evidence, not gameplay or physical-console acceptance.
+
+Read-only inspection of the supplied source archives gives a more precise MLB boundary:
 
 | Source MLB | Bytes | SHA-256 | Leading u16 | 18-byte slots walked | Non-empty UTF-16 strings | Zero-length slots | Trailing bytes |
 |---|---:|---|---:|---:|---:|---:|---:|
