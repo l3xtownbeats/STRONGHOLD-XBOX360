@@ -211,9 +211,90 @@ static void test_map_size_aware_focus_and_footprint(void)
         STRONGHOLD_RTS_BUILD_VALID);
 }
 
+static void test_full_map_screen_cursor_roundtrip(void)
+{
+    const int32_t camera_world_fp = 200 * 32 * 65536;
+    const int32_t viewport_width = 16000;
+    const int32_t viewport_height = 8000;
+    const uint16_t half_tile_width = 16u;
+    const uint16_t half_tile_height = 8u;
+
+    for (uint32_t serialized = 0u;
+         serialized < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
+         ++serialized) {
+        StrongholdMapTilePosition map_position;
+        assert(stronghold_map_tile_position(serialized, &map_position));
+
+        StrongholdRtsInputState state;
+        stronghold_rts_input_init(
+            &state, camera_world_fp, camera_world_fp,
+            (int32_t)map_position.tile_x * 32 * 65536,
+            (int32_t)map_position.tile_y * 32 * 65536);
+        state.mode = STRONGHOLD_RTS_BUILD;
+
+        StrongholdRtsFocusRect projected;
+        assert(stronghold_rts_focus_project_for_map_size(
+            &state, 400u, 0, 0,
+            (uint32_t)viewport_width, (uint32_t)viewport_height,
+            half_tile_width, half_tile_height,
+            STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &projected));
+        assert(projected.screen_x >= 0 &&
+               projected.screen_x < viewport_width);
+        assert(projected.screen_y >= 0 &&
+               projected.screen_y < viewport_height);
+
+        StrongholdRtsWorldPoint picked;
+        assert(stronghold_rts_world_from_screen_for_map_size(
+            &state, 400u, 0, 0,
+            (uint32_t)viewport_width, (uint32_t)viewport_height,
+            projected.screen_x, projected.screen_y,
+            half_tile_width, half_tile_height,
+            STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &picked));
+        assert(picked.valid);
+        assert(picked.serialized_tile == serialized);
+        assert(picked.tile_x == map_position.tile_x);
+        assert(picked.tile_y == map_position.tile_y);
+        assert(picked.world_x == (int32_t)map_position.tile_x * 32);
+        assert(picked.world_y == (int32_t)map_position.tile_y * 32);
+    }
+}
+
+static void test_screen_cursor_rejects_invalid_context(void)
+{
+    StrongholdRtsInputState state;
+    stronghold_rts_input_init(&state, 0, 0,
+        200 * 32 * 65536, 200 * 32 * 65536);
+    state.mode = STRONGHOLD_RTS_BUILD;
+    StrongholdRtsWorldPoint point;
+
+    assert(!stronghold_rts_world_from_screen_for_map_size(
+        &state, 200u, 0, 0, 1280u, 720u,
+        -1, 360, 16u, 8u, STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &point));
+    assert(!point.valid);
+
+    assert(!stronghold_rts_world_from_screen_for_map_size(
+        &state, 200u, 0, 0, 1280u, 720u,
+        640, 360, 16u, 8u, 0u, &point));
+    assert(!point.valid);
+
+    assert(!stronghold_rts_world_from_screen_for_map_size(
+        &state, 250u, 0, 0, 1280u, 720u,
+        640, 360, 16u, 8u, STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &point));
+    assert(!point.valid);
+
+    state.mode = STRONGHOLD_RTS_IDLE;
+    assert(!stronghold_rts_world_from_screen_for_map_size(
+        &state, 400u, 0, 0, 1280u, 720u,
+        640, 360, 16u, 8u, STRONGHOLD_CAMERA_ZOOM_ONE_Q16, &point));
+    assert(!point.valid);
+}
+
+
 int main(void)
 {
     test_focus_world_and_projection();
+    test_full_map_screen_cursor_roundtrip();
+    test_screen_cursor_rejects_invalid_context();
     test_height_only_map_facts_fail_closed();
     test_map_size_aware_focus_and_footprint();
     test_build_validation();
