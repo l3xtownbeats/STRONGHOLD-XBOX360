@@ -7,6 +7,7 @@
 #include "terrain_xenos.h"
 #include "xenos_draw.h"
 #include "xsdk/gpu.h"
+#include "xsdk/kernel.h"
 
 enum {
     STRONGHOLD_TERRAIN_GPU_VERTEX_STRIDE = 20u,
@@ -156,6 +157,38 @@ bool stronghold_terrain_gpu_upload(
     return true;
 }
 
+bool stronghold_terrain_gpu_prepare_shader(
+    StrongholdTerrainGpuMesh *gpu,
+    XsdkShader *vertex_shader)
+{
+    if (gpu == 0 || gpu->vertices == 0 || vertex_shader == 0 ||
+        vertex_shader->microcode == 0 || gpu->vertex_layout_ready)
+        return false;
+
+    static const XsdkVertexElement elements[2] = {
+        { .usage = XSDK_USAGE_POSITION, .usage_index = 0u,
+          .format = XSDK_VERTEX_FLOAT3, .stream = 0u, .offset_bytes = 0u,
+          .components = { XSDK_COMPONENT_OWN, XSDK_COMPONENT_OWN,
+                          XSDK_COMPONENT_OWN, XSDK_COMPONENT_OWN },
+          .per_instance = false },
+        { .usage = XSDK_USAGE_TEXCOORD, .usage_index = 0u,
+          .format = XSDK_VERTEX_FLOAT2, .stream = 0u, .offset_bytes = 12u,
+          .components = { XSDK_COMPONENT_OWN, XSDK_COMPONENT_OWN,
+                          XSDK_COMPONENT_OWN, XSDK_COMPONENT_OWN },
+          .per_instance = false }
+    };
+    static const uint32_t stream_strides[1] = {
+        STRONGHOLD_TERRAIN_GPU_VERTEX_STRIDE
+    };
+
+    if (!NT_SUCCESS(xsdk_shader_set_vertex_layout(
+            vertex_shader, elements, 2u, stream_strides)))
+        return false;
+
+    gpu->vertex_layout_ready = true;
+    return true;
+}
+
 bool stronghold_terrain_gpu_draw(
     const StrongholdTerrainGpuMesh *gpu,
     const XsdkShader *vertex_shader,
@@ -167,6 +200,7 @@ bool stronghold_terrain_gpu_draw(
         vertex_shader == 0 || pixel_shader == 0 ||
         texture == 0 || sampler == 0 ||
         gpu->vertex_count == 0u || gpu->index_count == 0u ||
+        !gpu->vertex_layout_ready ||
         gpu->vertex_count > gpu->vertex_capacity ||
         gpu->index_count > gpu->index_capacity ||
         gpu->vertex_count > UINT32_MAX / STRONGHOLD_TERRAIN_GPU_VERTEX_STRIDE)

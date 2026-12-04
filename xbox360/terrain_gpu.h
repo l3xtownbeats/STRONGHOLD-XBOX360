@@ -17,6 +17,7 @@ typedef struct {
     uint32_t index_capacity;
     uint32_t vertex_count;
     uint32_t index_count;
+    bool vertex_layout_ready;
 } StrongholdTerrainGpuMesh;
 
 /* Allocate one persistent FLOAT3+FLOAT2 vertex stream and one index buffer. */
@@ -39,7 +40,10 @@ bool stronghold_terrain_gpu_upload(
     uint32_t target_width,
     uint32_t target_height);
 
-/* Draw with a matching FLOAT3 position / FLOAT2 UV shader and point sampler. */
+/* Patch the Xenos fetch declaration once after loading the vertex shader. */
+bool stronghold_terrain_gpu_prepare_shader(StrongholdTerrainGpuMesh *gpu, XsdkShader *vertex_shader);
+
+/* Draw with a prepared FLOAT3 position / FLOAT2 UV shader and point sampler. */
 bool stronghold_terrain_gpu_draw(
     const StrongholdTerrainGpuMesh *gpu,
     const XsdkShader *vertex_shader,

@@ -18,6 +18,7 @@ static uint32_t vertex_address;
 static uint32_t vertex_bytes;
 static uint32_t shader_calls;
 static uint32_t texture_calls;
+static uint32_t layout_calls;
 
 volatile uint32_t *xsdk_gpu_alloc(uint32_t bytes)
 {
@@ -58,6 +59,19 @@ void xsdk_gpu_set_vertices(uint32_t stream, uint32_t address, uint32_t bytes)
     assert(stream == 0u);
     vertex_address = address;
     vertex_bytes = bytes;
+}
+
+NTSTATUS xsdk_shader_set_vertex_layout(
+    XsdkShader *shader, const XsdkVertexElement *elements,
+    uint32_t element_count, const uint32_t *stream_strides)
+{
+    assert(shader != 0 && shader->microcode != 0 && elements != 0);
+    assert(element_count == 2u && stream_strides[0] == 20u);
+    assert(elements[0].usage == XSDK_USAGE_POSITION && elements[0].format == XSDK_VERTEX_FLOAT3);
+    assert(elements[1].usage == XSDK_USAGE_TEXCOORD && elements[1].format == XSDK_VERTEX_FLOAT2);
+    assert(elements[0].offset_bytes == 0u && elements[1].offset_bytes == 12u);
+    ++layout_calls;
+    return STATUS_SUCCESS;
 }
 
 void xsdk_gpu_set_shaders(const XsdkShader *vertex, const XsdkShader *pixel)
@@ -147,10 +161,16 @@ int main(void)
     near(read_gpu_float(gpu.vertices[14]), 1.0f);
     assert(gpu.indices[0] == 0u && gpu.indices[1] == 1u && gpu.indices[2] == 2u);
 
-    XsdkShader vertex_shader = { 0 };
+    uint32_t vertex_microcode = 1u;
+    XsdkShader vertex_shader = { &vertex_microcode };
     XsdkShader pixel_shader = { 0 };
     XsdkTexture texture = { 0 };
     XsdkSamplerState sampler = { 0 };
+    assert(!stronghold_terrain_gpu_draw(
+        &gpu, &vertex_shader, &pixel_shader, &texture, &sampler));
+    assert(stronghold_terrain_gpu_prepare_shader(&gpu, &vertex_shader));
+    assert(!stronghold_terrain_gpu_prepare_shader(&gpu, &vertex_shader));
+    assert(layout_calls == 1u);
     assert(stronghold_terrain_gpu_draw(
         &gpu, &vertex_shader, &pixel_shader, &texture, &sampler));
     assert(shader_calls == 1u && texture_calls == 1u);
