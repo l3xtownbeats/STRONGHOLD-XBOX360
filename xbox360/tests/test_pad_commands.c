@@ -129,11 +129,11 @@ int main(void)
     step(&c, &p, &s, 66u, 0u, &out);
     assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD && c.lt_suppressed_until_release);
     s.left_y = -12000;
-    assert(!stronghold_pad_commands_will_consume_left_y(&c, 80u, &s));
+    assert(!stronghold_pad_commands_will_consume_left_y(&c, 74u, &s));
     s.left_y = 0;
     p.pressed = 0u; p.held = 0u; p.released = STRONGHOLD_PAD_B;
     s.left_trigger = 0u;
-    step(&c, &p, &s, 67u, 0u, &out);
+    step(&c, &p, &s, 75u, 0u, &out);
     assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
     assert(!c.lt_suppressed_until_release);
 
