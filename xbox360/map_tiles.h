@@ -58,9 +58,9 @@ bool stronghold_map_tile_index_from_xy(
     uint16_t tile_x, uint16_t tile_y, uint32_t *serialized_index);
 
 /*
- * Restrict a global 400x400 game-tile coordinate to the centered active
- * square described by MAP section 1050 (160, 200, 300 or 400).
- * The existing inverse still rejects empty positions outside the diamond.
+ * Restrict a global 400x400 game-tile coordinate to the candidate centered
+ * square derived from MAP section 1050 (160, 200, 300 or 400).
+ * Confirm the centered origin against real MAP edge tiles before gameplay.
  */
 bool stronghold_map_tile_index_from_xy_for_size(
     uint16_t tile_x, uint16_t tile_y, uint16_t map_size,
