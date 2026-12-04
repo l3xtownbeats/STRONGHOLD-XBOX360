@@ -5,10 +5,10 @@
 #include <stdint.h>
 
 typedef struct {
-    volatile uint32_t *buffers[2];
-    uint32_t addresses[2];
-    uint32_t fences[2];
-    bool fence_pending[2];
+    volatile uint32_t *buffers[1];
+    uint32_t addresses[1];
+    uint32_t fences[1];
+    bool fence_pending[1];
     uint32_t width;
     uint32_t height;
     uint32_t next_frame;

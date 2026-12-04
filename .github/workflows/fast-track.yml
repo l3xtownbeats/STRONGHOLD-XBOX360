@@ -193,6 +193,7 @@ jobs:
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
           /tmp/test_xenia_headless_present_fast
+          python3 tools/tests/test_tgx_shader_layout.py
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/map_tiles.c xbox360/map_graph_builder.c xbox360/graph_pathfinder.c \
             xbox360/tests/test_map_graph_builder.c -o /tmp/test_map_graph_builder_fast
