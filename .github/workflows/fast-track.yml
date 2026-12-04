@@ -8,6 +8,9 @@ on:
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "tools/research/audit_mission_map_inventory.py"
+      - "tools/tests/test_mission_map_inventory.py"
+      - "docs/STRONGHOLD_NUMERIC_MISSION_MAP_CATALOG_2026-12-05.md"
       - "docs/HD_SOURCE_ARCHIVE_CANDIDATE_2026-12-05.md"
       - "docs/RTS_NATIVE_GAMEPLAY_BRIDGE.md"
       - "tools/tests/test_map_corpus_structure.py"
@@ -497,6 +500,7 @@ jobs:
             python3 tools/tests/test_stream_reader_contract.py
             python3 tools/tests/test_runtime_contract.py
             python3 tools/tests/test_map_corpus_structure.py
+            python3 tools/tests/test_mission_map_inventory.py
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py
