@@ -32,6 +32,7 @@
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
+#include "sh_tex.h"
 #include "shbe_decode.h"
 #include "xenos_draw.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
@@ -75,6 +76,63 @@ typedef struct {
 } StrongholdImage;
 
 static StrongholdTextureBudget runtime_texture_budget;
+
+static StrongholdShTex original_russian_text;
+static uint8_t *original_russian_text_bytes;
+static char russian_menu_settings[96] = "SH.TEX missing";
+static char russian_single_player[96] = "SH.TEX missing";
+static char russian_unit_peasant[96] = "SH.TEX missing";
+
+static bool load_original_russian_text(void)
+{
+    size_t file_size = 0u;
+    original_russian_text_bytes = stronghold_platform_read_file(
+        "game:/data/sh.tex", STRONGHOLD_SH_TEX_MAX_FILE_BYTES, &file_size);
+    if (original_russian_text_bytes == NULL) {
+        xsdk_log_write("LOCALIZATION_SOURCE=original_2001/sh.tex status=MISSING");
+        return false;
+    }
+
+    if (!stronghold_sh_tex_init(
+            &original_russian_text, original_russian_text_bytes, file_size)) {
+        xsdk_log_write(
+            "LOCALIZATION_SOURCE=original_2001/sh.tex status=INVALID bytes=%u",
+            (unsigned)file_size);
+        free(original_russian_text_bytes);
+        original_russian_text_bytes = NULL;
+        return false;
+    }
+
+    const bool settings_ok = stronghold_sh_tex_get_utf8(
+        &original_russian_text, 5u, 0u,
+        russian_menu_settings, sizeof(russian_menu_settings), NULL);
+    const bool single_player_ok = stronghold_sh_tex_get_utf8(
+        &original_russian_text, 5u, 1u,
+        russian_single_player, sizeof(russian_single_player), NULL);
+    const bool peasant_ok = stronghold_sh_tex_get_utf8(
+        &original_russian_text, 88u, 1u,
+        russian_unit_peasant, sizeof(russian_unit_peasant), NULL);
+
+    xsdk_log_write(
+        "LOCALIZATION_SOURCE=original_2001/sh.tex status=%s bytes=%u "
+        "sections=%u strings=%u nonempty=%u settings=%s single_player=%s peasant=%s",
+        settings_ok && single_player_ok && peasant_ok ? "READY" : "PARTIAL",
+        (unsigned)file_size,
+        (unsigned)STRONGHOLD_SH_TEX_SECTION_COUNT,
+        (unsigned)original_russian_text.total_string_count,
+        (unsigned)original_russian_text.nonempty_string_count,
+        settings_ok ? russian_menu_settings : "(missing)",
+        single_player_ok ? russian_single_player : "(missing)",
+        peasant_ok ? russian_unit_peasant : "(missing)");
+    return settings_ok && single_player_ok && peasant_ok;
+}
+
+static void release_original_russian_text(void)
+{
+    stronghold_sh_tex_destroy(&original_russian_text);
+    free(original_russian_text_bytes);
+    original_russian_text_bytes = NULL;
+}
 
 typedef struct {
     XsdkShader vertex;
@@ -138,7 +196,8 @@ static void build_overlay(
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
+        "РУССКИЙ: %s / %s\n"
+        "ЮНИТ: %s\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -157,6 +216,9 @@ static void build_overlay(
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
         (unsigned)assets->tex_strings,
+        russian_menu_settings,
+        russian_single_player,
+        russian_unit_peasant,
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
         (unsigned)image->height);
@@ -1032,6 +1094,8 @@ int main(void)
     }
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
+    const bool russian_text_ready = load_original_russian_text();
+    (void)russian_text_ready;
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
@@ -1129,6 +1193,7 @@ int main(void)
         release_image(&image);
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
+        release_original_russian_text();
         xsdk_text_close();
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
@@ -1556,6 +1621,7 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+    release_original_russian_text();
     xsdk_text_close();
 
     status = xsdk_gpu_close();
