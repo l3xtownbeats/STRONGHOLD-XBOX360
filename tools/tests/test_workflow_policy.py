@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Machine-check project workflow invariants that must not drift from REV.78."""
+from pathlib import Path
+
+workflow_path = Path(".github/workflows/fast-track.yml")
+workflow = workflow_path.read_text(encoding="utf-8")
+
+expected_concurrency = (
+    "concurrency:\\n"
+    "  group: stronghold-fast-track-v2-${{ github.ref }}\\n"
+    "  cancel-in-progress: true\\n"
+)
+assert expected_concurrency in workflow, "REV.78 superseded-run cancellation policy missing"
+assert "cancel-in-progress: false" not in workflow
+assert "python3 tools/tests/test_workflow_policy.py" in workflow
+assert "python3 tools/release/scan_console_safety.py" in workflow
+assert "python3 tools/release/inspect_xex2.py" in workflow
+assert "XENIA Canary — real XEX runtime profile" in workflow
+
+print("PASS: Fast Track concurrency, R101, retail-import and Xenia gates are wired")
