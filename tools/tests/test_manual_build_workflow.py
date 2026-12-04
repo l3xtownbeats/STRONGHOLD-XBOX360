@@ -19,4 +19,6 @@ missing = [item for item in required if item not in workflow]
 assert not missing, f"manual build workflow missing required safety checks: {missing}"
 assert workflow.index("R101 and runtime contract") < workflow.index("Install toolchain build dependencies")
 assert workflow.index("inspect_xex2.py") > workflow.index("Build Stronghold native XEX2")
+assert workflow.index("scan_console_safety.py") > workflow.index("inspect_xex2.py")
+assert workflow.index("--xex build-xbox360/StrongholdXbox360.xex") < workflow.index("--xex build-xbox360/default.xex")
 print("PASS: manual XEX build is fail-closed on R101 and retail import inspection")
