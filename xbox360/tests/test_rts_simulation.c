@@ -66,19 +66,6 @@ static void setup_build(
     };
 }
 
-static StrongholdRtsSimulationResult arm_preview(
-    StrongholdRtsSimulation *simulation,
-    const StrongholdRtsInputState *input)
-{
-    StrongholdRtsSimulationResult result =
-        stronghold_rts_simulation_update_build_preview(simulation, input, 0u);
-    for (unsigned i = 0u; i < 18u; ++i) {
-        result = stronghold_rts_simulation_update_build_preview(
-            simulation, input, 16667u);
-    }
-    return result;
-}
-
 static void stabilize_valid_preview(
     StrongholdRtsSimulation *simulation,
     const StrongholdRtsInputState *input)
@@ -396,9 +383,9 @@ static void test_small_map_bounds_gate_build_and_group_orders(void)
 
 int main(void)
 {
-    test_template_placement_reserves_stock();
+    test_template_preview_requires_stable_confirmation();
+    test_build_preview_restarts_on_focus_change();
     test_small_map_bounds_gate_build_and_group_orders();
-    test_build_preview_requires_300ms_and_explicit_confirm();
     test_group_orders_are_atomic_and_owner_filtered();
     puts("RTS simulation build/command bridge tests: PASS");
     return 0;
