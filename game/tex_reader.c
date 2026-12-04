@@ -150,8 +150,8 @@ static void classify_encoding(StrongholdTexFile *file)
             const uint16_t unit = read_u16_le(text + (size_t)j * 2u);
             if (is_cyrillic((uint32_t)unit))
                 native_hit = true;
-            if (is_cyrillic(decode_unit(
-                    unit, STRONGHOLD_TEX_ENCODING_CP1251_WIDENED))) {
+            if (unit <= 0x00FFu &&
+                is_cyrillic(cp1251_to_unicode((uint8_t)unit))) {
                 cp1251_hit = true;
                 ++cp1251_units;
             }
