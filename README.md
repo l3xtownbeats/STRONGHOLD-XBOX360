@@ -37,6 +37,7 @@ Hdd1:\\Games\\Stronghold360\\
       logo1.shbe
       startup-screen.shbe
       frontend-main.shbe
+      frontend-background-720p.shbe  (optional, preferred when present)
       interface-atlas.shbe
       tile_land8-atlas.shbe
 ```
