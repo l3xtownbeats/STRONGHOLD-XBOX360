@@ -41,6 +41,7 @@ static StrongholdXeniaPresent xenia_present_state;
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
+#include "xsdk/xam.h"
 #include "xsdk/present.h"
 #include "xsdk/shader.h"
 #include "xsdk/splash.h"
@@ -1239,6 +1240,9 @@ int main(void)
     bool atlas_previous_was_down = false;
     bool atlas_next_was_down = false;
     bool a_was_down = false;
+    /* Start XAM's Guide/dialog notifications before the first input frame. */
+    bool system_ui_open = xsdk_system_ui_open();
+    xsdk_log_write("XAM_SYSTEM_UI_LISTENER_READY open=%u", (unsigned)system_ui_open);
     bool running = true;
     bool runtime_fault = false;
 #if defined(STRONGHOLD_XENIA_PROFILE)
@@ -1250,7 +1254,9 @@ int main(void)
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
 
-        if (XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
+        /* XAM owns Guide/dialog navigation; never route those frames into RTS commands. */
+        system_ui_open = xsdk_system_ui_open();
+        if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             input_seen = true;
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
