@@ -35,6 +35,13 @@ int main(void)
     assert(!stronghold_map_unproject_pixel(0, 0, 0, 8, 0, 0,
                                            &focus_x, &focus_y));
 
+    /* Exact half-cell ties round away from zero deterministically. */
+    assert(stronghold_map_unproject_pixel(648, 3244, 16, 8, 640, 40,
+                                          &focus_x, &focus_y));
+    assert(focus_x == 201u && focus_y == 200u);
+    assert(!stronghold_map_unproject_pixel(640, 3240, 16, 8, 640, 40,
+                                           &focus_x, &focus_x));
+
     for (uint32_t index = 0u;
          index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
         StrongholdMapTilePosition position;
