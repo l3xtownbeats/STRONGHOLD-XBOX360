@@ -164,6 +164,36 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_place_blueprint(
     return place(simulation, input, blueprint);
 }
 
+StrongholdRtsSimulationResult stronghold_rts_simulation_dispatch_input(
+    StrongholdRtsSimulation *simulation,
+    const StrongholdRtsInputState *input,
+    const StrongholdRtsInputOutput *output)
+{
+    StrongholdRtsSimulationResult result = result_init();
+    if (simulation == NULL || input == NULL || output == NULL)
+        return result;
+
+    if ((output->actions & STRONGHOLD_RTS_ACT_CANCEL) != 0u) {
+        result.status = STRONGHOLD_RTS_SIM_NO_ACTION;
+        return result;
+    }
+    if ((output->actions & STRONGHOLD_RTS_ACT_CONFIRM) != 0u) {
+        if (input->mode == STRONGHOLD_RTS_BUILD)
+            return stronghold_rts_simulation_place_blueprint(
+                simulation, input);
+        if (input->mode == STRONGHOLD_RTS_COMMAND)
+            return stronghold_rts_simulation_issue_group_order(
+                simulation, input, output->confirm_order_mode);
+    }
+    if ((output->actions & STRONGHOLD_RTS_ACT_AUTO_TEMPLATE) != 0u &&
+        input->mode == STRONGHOLD_RTS_BUILD)
+        return stronghold_rts_simulation_place_template(
+            simulation, input, output->auto_template);
+
+    result.status = STRONGHOLD_RTS_SIM_NO_ACTION;
+    return result;
+}
+
 StrongholdRtsSimulationResult stronghold_rts_simulation_place_template(
     StrongholdRtsSimulation *simulation,
     const StrongholdRtsInputState *input,
@@ -312,6 +342,7 @@ const char *stronghold_rts_simulation_status_name(
     case STRONGHOLD_RTS_SIM_NO_LIVE_UNITS: return "no_live_units";
     case STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL: return "order_queue_full";
     case STRONGHOLD_RTS_SIM_SEQUENCE_EXHAUSTED: return "sequence_exhausted";
+    case STRONGHOLD_RTS_SIM_NO_ACTION: return "no_action";
     default: return "unknown_status";
     }
 }
