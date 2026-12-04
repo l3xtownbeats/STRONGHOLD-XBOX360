@@ -116,16 +116,41 @@ The add-on must remain optional and must not overwrite original game files. It i
 
 Fast Track #749 passed its host SHBE 1920×1080 decode test and XEX2 build. Its Xenia profile was an **original mission0.map preview**, not an HD-addon render test. The profile recorded 40 windows, minimum 59.963 FPS, maximum frame 17,659 μs, zero freezes over 50 ms, 1 MiB heap peak and zero physical-memory growth. It is not physical Xbox 360 acceptance.
 
-The Xenia guest log also records `stronghold.mlb=INVALID`: 359 of 1,000 declared records parsed; the parser stopped at entry 359, offset `0x0000DC82`, reason `record_header_seek`. Until the MLB record framing/resource index is understood and tested, the original runtime resource registration order cannot safely be inferred.
+The Xenia guest log reports **stronghold.mlb=INVALID** because the current probe interprets the leading little-endian word (1000) as the number of physically serialized records and reaches entry 359 at offset 0x0000DC82, where only four bytes remain. Read-only inspection of the supplied source archives gives a more precise boundary:
+
+| Source MLB | Bytes | SHA-256 | Leading u16 | 18-byte slots walked | Non-empty UTF-16 strings | Zero-length slots | Trailing bytes |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Stronghold 2001 | 56,454 | 3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114 | 1,000 | 359 | 176 | 183 | 4 zero bytes |
+| Stronghold HD | 86,206 | a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401 | 1,000 | 384 | 209 | 175 | 16 zero bytes |
+
+Both files have the same apparent 14-byte record prefix, a 32-bit UTF-16 code-unit length, and a variable-length UTF-16LE string. The number of physically bounded records is not 1,000 in either source. The public Sourcehold reimplementation labels MlbFile as the file containing localized mission descriptions and reads the leading word as a loop count, but its parser does not validate failed reads or the EOF boundary. That is comparative implementation evidence, not proof that 1,000 complete records are physically present. See the pinned [Sourcehold MlbFile.h](https://github.com/sourcehold/Sourcehold/blob/779cc325103148eb85f1ae16790c196d50d5059e/src/Parsers/MlbFile.h) and [MlbFile.cpp](https://github.com/sourcehold/Sourcehold/blob/779cc325103148eb85f1ae16790c196d50d5059e/src/Parsers/MlbFile.cpp).
+
+**Correction to the earlier interpretation:** stronghold.mlb is a localized mission-description container in the independent implementation; it is not evidence of the GM1/TGX resource-registration order. The XEX diagnostic's strict rejection is a bounded-parser issue that needs its own format investigation. It must not be used to infer or block MAP-to-GM1 correspondence.
+
+### Russian text-source cross-check
+
+The user-provided original Stronghold 2001 archive contains a verified Russian text pair:
+
+| File | Bytes | SHA-256 | Host-side structural result |
+|---|---:|---|---|
+| Original sh.tex | 205,026 | 6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110 | 250-offset header, 249 monotonic sections, 3,178 NUL-separated strings; UTF-16LE samples decode as Russian |
+| Original stronghold.mlb | 56,454 | 3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114 | 176 non-empty Russian mission-description strings in the bounded physical record walk |
+
+The HD archive's sh.tex is a distinct variant (201,000 bytes; SHA-256 d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e). It has 249 structurally bounded sections and 2,874 strings, but Russian sample strings decoded directly as UTF-16LE are mojibake; reinterpreting low-byte code units as Windows-1251 recovers Russian examples. There are also 48 code units above 0x00FF, so a complete conversion requires a per-code-unit audit and must not use a blind byte cast.
+
+The external [RTS Museum format notes](https://www.rtsmuseum.com/docs/en/stronghold-formats) describe sh.tex as a 250-u32-offset table followed by UTF-16 strings, and identify section 8 as building names and section 88 as unit types. Those notes corroborate the container shape, but their sample install is a separate language/build and is not a replacement for the byte-level checks above.
+
+For the Russian port, the user-provided original sh.tex is the stronger base candidate. Do not substitute the HD sh.tex without an encoding-aware conversion and a full text-diff/character audit. The host-side parse above mirrors the section-offset/bounds rules; the exact 205,026-byte Russian file still requires a dedicated native/XEX data-load test before runtime acceptance.
 
 ## 7. Next engineering gates
 
-1. **Repair and validate `stronghold.mlb` parsing.** Preserve the failing record bytes and derive the exact record-length/header convention from adjacent valid records and independent references. Do not special-case entry 359 or silently truncate the catalog.
-2. **Build a resource catalog.** Record each GM1/TGX relative path, SHA-256, GM1 type, record count, entry dimensions, collection/part metadata, TGX dimensions, decoded RGBA hash and provenance. Keep unresolved resource IDs explicitly unresolved.
-3. **Decode GM1 collections completely.** Preserve part headers, overlays, offsets and direction metadata. Compare pixel output against the pinned MIT reference decoder; 512-byte ground-diamond decode acceptance alone is insufficient.
-4. **Recover MAP-to-resource correspondence.** Use controlled original-editor paired MAP edits and held-out validation. Do not map section 1001/1002/1036/1037 values directly to GM1 records without evidence.
-5. **Identify actual gameplay sprite families.** Cross-reference the recovered catalog against `chimp*`, `ST*`, animal, effect and animation TGX resources. Only then select legal, proven replacement art or create contributor-owned redraws/upscales with explicit provenance.
-6. **Create a separate runtime format and resolver.** Preserve the original asset tier and fallback; do not alter original MAP/GM1 files to fit an unverified atlas.
-7. **Test the actual HD add-on in Xenia, then on physical Freeboot hardware.** Record the exact production XEX hash, add-on hash, SHBE list, frame pacing, memory, visual captures and hardware identity. A static preview cycle is not gameplay acceptance.
+1. **Separate MLB mission-text parsing from resource discovery.** Verify the meaning of the leading 1000 field and trailing zero regions against more source variants or original executable behavior. Preserve bounded reads; do not declare the file corrupt merely because a guessed count overruns EOF, and do not silently report a complete 1,000-record parse.
+2. **Test the Russian sh.tex on the native runtime.** Add host fixtures for the 205,026-byte UTF-16LE source, verify all 249 section boundaries and 3,178 strings, and compare displayed Cyrillic samples. Keep the HD CP1251-in-16-bit variant separately identified.
+3. **Build a resource catalog.** Record each GM1/TGX relative path, SHA-256, GM1 type, record count, entry dimensions, collection/part metadata, TGX dimensions, decoded RGBA hash and provenance. Keep unresolved resource IDs explicitly unresolved.
+4. **Decode GM1 collections completely.** Preserve part headers, overlays, offsets and direction metadata. Compare pixel output against the pinned MIT reference decoder; 512-byte ground-diamond decode acceptance alone is insufficient.
+5. **Recover MAP-to-resource correspondence.** Use controlled original-editor paired MAP edits and held-out validation. Do not map section 1001/1002/1036/1037 values directly to GM1 records without evidence.
+6. **Identify actual gameplay sprite families.** Cross-reference the recovered catalog against chimp*, ST*, animal, effect and animation TGX resources. Only then select legal, proven replacement art or create contributor-owned redraws/upscales with explicit provenance.
+7. **Create a separate runtime format and resolver.** Preserve the original asset tier and fallback; do not alter original MAP/GM1 files to fit an unverified atlas.
+8. **Test the actual HD add-on in Xenia, then on physical Freeboot hardware.** Record the exact production XEX hash, add-on hash, SHBE list, frame pacing, memory, visual captures and hardware identity. A static preview cycle is not gameplay acceptance.
 
 **Audit verdict:** V5 is internally checksum-valid and its six DE 4K static images are verified. The inspected Stronghold HD source does not supply new gameplay GM1 TYPE_TILE art or replacement unit/building TGX sprite families. The next useful work is resource-catalog recovery and MAP/GM1 correspondence—not replacing the original game-world art with these splash/map previews.
