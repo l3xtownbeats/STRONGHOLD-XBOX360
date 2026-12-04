@@ -21,6 +21,9 @@ on:
       - "xbox360/tests/test_pad_commands.c"
       - "xbox360/k4_frame.c"
       - "xbox360/CMakeLists.txt"
+      - "xbox360/tests/fakes/SDL3/**"
+      - "xbox360/tests/fakes/xsdk/**"
+      - "tools/tests/test_k4_controller_syntax.sh"
   workflow_dispatch:
 
 permissions:
@@ -170,6 +173,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          bash tools/tests/test_k4_controller_syntax.sh
           python3 tools/tests/test_xenia_profile.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
