@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "../game/locale_runtime.h"
+#include "../game/mission_text_runtime.h"
 
 enum {
     STRONGHOLD_ASSET_PREVIEW_BYTES = 96
@@ -31,6 +32,8 @@ typedef struct {
     bool ready;
 } StrongholdAssetProbe;
 
-StrongholdAssetProbe stronghold_asset_probe(StrongholdLocaleRuntime *locale);
+StrongholdAssetProbe stronghold_asset_probe(
+    StrongholdLocaleRuntime *locale,
+    StrongholdMissionTextRuntime *mission);
 
 #endif

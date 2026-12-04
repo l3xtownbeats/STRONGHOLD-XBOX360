@@ -52,3 +52,18 @@ assert "assets->mlb_preview" in runtime_source
 assert "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u" in runtime_source
 assert Path("docs/NATIVE_RUSSIAN_TEXT_RUNTIME.md").is_file()
 print("PASS: Fast Track gates and native Russian TEX/MLB runtime path are wired")
+
+
+mission_runtime_source = Path("game/mission_text_runtime.c").read_text(encoding="utf-8")
+mission_runtime_header = Path("game/mission_text_runtime.h").read_text(encoding="utf-8")
+encoding_source = Path("game/text_encoding.c").read_text(encoding="utf-8")
+assert "game/mission_text_runtime.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "game/text_encoding.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "test_mission_text_runtime_fast" in workflow
+assert "stronghold_mission_text_open_owned" in mission_runtime_source
+assert "stronghold_mission_text_get_utf8" in mission_runtime_source
+assert "stronghold_mission_text_close" in mission_runtime_source
+assert "stronghold_utf16le_to_utf8" in encoding_source
+assert "StrongholdMissionTextRuntime *mission" in Path("xbox360/asset_probe.h").read_text(encoding="utf-8")
+assert "stronghold_mission_text_get_utf8" in mission_runtime_header
+assert "MISSION_TEXT_RUNTIME=%s" in Path("xbox360/main.c").read_text(encoding="utf-8")

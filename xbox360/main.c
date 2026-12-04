@@ -1039,7 +1039,14 @@ int main(void)
     }
 
     StrongholdLocaleRuntime locale_runtime = {0};
-    const StrongholdAssetProbe assets = stronghold_asset_probe(&locale_runtime);
+    StrongholdMissionTextRuntime mission_text_runtime = {0};
+    const StrongholdAssetProbe assets =
+        stronghold_asset_probe(&locale_runtime, &mission_text_runtime);
+    xsdk_log_write(
+        "MISSION_TEXT_RUNTIME=%s records=%u cyrillic=%u",
+        mission_text_runtime.open ? "READY" : "UNAVAILABLE",
+        (unsigned)stronghold_mission_text_record_count(&mission_text_runtime),
+        (unsigned)stronghold_mission_text_cyrillic_record_count(&mission_text_runtime));
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
@@ -1138,6 +1145,7 @@ int main(void)
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
         xsdk_text_close();
+        stronghold_mission_text_close(&mission_text_runtime);
         stronghold_locale_close(&locale_runtime);
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
@@ -1571,6 +1579,7 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+    stronghold_mission_text_close(&mission_text_runtime);
     stronghold_locale_close(&locale_runtime);
     xsdk_text_close();
 

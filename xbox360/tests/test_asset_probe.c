@@ -485,7 +485,8 @@ int main(void)
     }
 
     StrongholdLocaleRuntime locale = {0};
-    const StrongholdAssetProbe probe = stronghold_asset_probe(&locale);
+    StrongholdMissionTextRuntime mission = {0};
+    const StrongholdAssetProbe probe = stronghold_asset_probe(&locale, &mission);
     const bool pass =
         probe.data_dir_found &&
         probe.ready &&
@@ -501,6 +502,7 @@ int main(void)
         probe.russian_mission_text_found &&
         strcmp(probe.tex_preview, "ЖЯ") == 0;
 
+    stronghold_mission_text_close(&mission);
     stronghold_locale_close(&locale);
     if (!pass) {
         fprintf(stderr,
@@ -539,6 +541,6 @@ int main(void)
         return 1;
     }
 
-    puts("PASS: Russian MLB/TEX lookup, UTF-16LE Cyrillic conversion, TGX RLE, GM1 and MAP preview decoding");
+    puts("PASS: persistent Russian MLB mission lookup, TEX UI lookup, TGX RLE, GM1 and MAP preview decoding");
     return 0;
 }

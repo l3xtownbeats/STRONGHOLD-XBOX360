@@ -6,6 +6,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 set(STRONGHOLD_SOURCES
   main.c
   ../game/mlb_reader.c
+  ../game/text_encoding.c
+  ../game/mission_text_runtime.c
   ../game/tex_reader.c
   ../game/locale_runtime.c
   asset_probe.c

@@ -8,6 +8,7 @@
 #include "asset_probe.h"
 
 #include "../game/mlb_reader.h"
+#include "../game/mission_text_runtime.h"
 #include "../game/tex_reader.h"
 #include "platform_file.h"
 
@@ -113,57 +114,40 @@ static bool utf16le_preview(
     return true;
 }
 
-static bool mlb_record_has_cyrillic(
-    const StrongholdMlbRecord *record, const uint8_t *text_le)
+static bool parse_mlb(
+    StrongholdAssetProbe *result,
+    StrongholdMissionTextRuntime *mission)
 {
-    if (record == NULL || text_le == NULL)
+    if (mission == NULL)
         return false;
-    for (uint32_t index = 0u; index < record->utf16_code_units; ++index) {
-        const size_t offset = (size_t)index * 2u;
-        const uint16_t unit =
-            (uint16_t)((uint16_t)text_le[offset] |
-                       ((uint16_t)text_le[offset + 1u] << 8));
-        if (is_cyrillic(unit))
-            return true;
-        if (unit >= 0xD800u && unit <= 0xDBFFu)
-            ++index;
-    }
-    return false;
-}
-
-static bool parse_mlb(StrongholdAssetProbe *result)
-{
     size_t byte_count = 0u;
     uint8_t *bytes = stronghold_platform_read_file(
         "game:/data/stronghold.mlb", MAX_MLB_FILE_BYTES, &byte_count);
     if (bytes == NULL)
         return false;
 
-    StrongholdMlbFile file = {0};
-    bool valid = stronghold_mlb_open(bytes, byte_count, &file) == STRONGHOLD_MLB_OK;
-    if (valid) {
-        result->mlb_entries = file.record_count;
-        for (uint32_t index = 0u; index < file.record_count; ++index) {
-            StrongholdMlbRecord record = {0};
-            const uint8_t *text_le = NULL;
-            if (!stronghold_mlb_get_record(&file, index, &record, &text_le)) {
-                valid = false;
-                break;
-            }
-            if (mlb_record_has_cyrillic(&record, text_le))
-                ++result->mlb_cyrillic_strings;
-            if (result->mlb_preview[0] == '\0' &&
-                record.utf16_code_units != 0u) {
-                (void)utf16le_preview(
-                    text_le, record.utf16_code_units,
-                    result->mlb_preview, sizeof(result->mlb_preview));
-            }
+    if (!stronghold_mission_text_open_owned(mission, bytes, byte_count)) {
+        free(bytes);
+        return false;
+    }
+
+    result->mlb_entries = stronghold_mission_text_record_count(mission);
+    result->mlb_cyrillic_strings =
+        stronghold_mission_text_cyrillic_record_count(mission);
+    for (uint32_t index = 0u; index < result->mlb_entries; ++index) {
+        const StrongholdMlbRecord *record = &mission->records[index];
+        if (result->mlb_preview[0] == '\0' &&
+            record->utf16_code_units != 0u) {
+            (void)utf16le_preview(
+                mission->owned_bytes + record->text_offset,
+                record->utf16_code_units,
+                result->mlb_preview,
+                sizeof(result->mlb_preview));
         }
     }
     result->russian_mission_text_found =
-        valid && result->mlb_cyrillic_strings != 0u;
-    free(bytes);
-    return valid;
+        result->mlb_cyrillic_strings != 0u;
+    return true;
 }
 
 static bool parse_tex(
@@ -237,7 +221,9 @@ static bool parse_tex(
     return true;
 }
 
-StrongholdAssetProbe stronghold_asset_probe(StrongholdLocaleRuntime *locale)
+StrongholdAssetProbe stronghold_asset_probe(
+    StrongholdLocaleRuntime *locale,
+    StrongholdMissionTextRuntime *mission)
 {
     static const char *const required_dirs[] = {
         "gm", "gfx", "gfx8", "fx", "maps", "help"
@@ -263,7 +249,7 @@ StrongholdAssetProbe stronghold_asset_probe(StrongholdLocaleRuntime *locale)
     }
 
     if (result.mlb_found)
-        result.mlb_valid = parse_mlb(&result);
+        result.mlb_valid = parse_mlb(&result, mission);
     if (result.tex_found)
         result.tex_valid = parse_tex(&result, locale);
 
