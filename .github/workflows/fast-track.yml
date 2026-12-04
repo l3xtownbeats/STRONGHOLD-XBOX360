@@ -26,6 +26,9 @@ on:
       - "xbox360/rts_input.c"
       - "xbox360/rts_input.h"
       - "xbox360/tests/test_rts_input.c"
+      - "xbox360/rts_xam_adapter.c"
+      - "xbox360/rts_xam_adapter.h"
+      - "xbox360/tests/test_rts_xam_adapter.c"
       - "xbox360/main_menu_mesh.c"
       - "xbox360/main_menu_mesh.h"
       - "xbox360/tests/test_main_menu_mesh.c"
@@ -205,10 +208,14 @@ jobs:
           /tmp/test_main_menu_text_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/main_menu_mesh.c xbox360/tests/test_main_menu_mesh.c -lm -o /tmp/test_main_menu_mesh_fast
           /tmp/test_main_menu_mesh_fast
-          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
-            xbox360/rts_input.c xbox360/tests/test_rts_input.c \\
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/rts_input.c xbox360/tests/test_rts_input.c \
             -o /tmp/test_rts_input_fast
           /tmp/test_rts_input_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/rts_xam_adapter.c xbox360/tests/test_rts_xam_adapter.c \
+            -o /tmp/test_rts_xam_adapter_fast
+          /tmp/test_rts_xam_adapter_fast
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
