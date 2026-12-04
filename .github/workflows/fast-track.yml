@@ -14,6 +14,7 @@ on:
       - "docs/WINTERMOD_HD_SOURCE_AUDIT.md"
       - "docs/HD_QUALITY_TARGETS.md"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/make_shlc_runtime_fixture.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
@@ -745,12 +746,22 @@ jobs:
         with:
           sparse-checkout: |
             tools/release/verify_xenia_profile.py
+            tools/tests/make_shlc_runtime_fixture.py
           sparse-checkout-cone-mode: false
       - name: Download the exact XEX2 build artifact
         uses: actions/download-artifact@v4
         with:
           name: Stronghold360-build-${{ github.sha }}
           path: build-artifact
+      - name: Install synthetic Russian SHLC runtime fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
+          test -n "$XEX" && test -s "$XEX"
+          XEX_DIR="$(dirname "$XEX")"
+          python3 tools/tests/make_shlc_runtime_fixture.py "$XEX_DIR/data/bake/locale-ru.shlc"
+          test -s "$XEX_DIR/data/bake/locale-ru.shlc"
       - name: Install Vulkan software runtime, Xvfb and malware scanner
         shell: bash
         run: |
@@ -827,6 +838,7 @@ jobs:
           python3 tools/release/verify_xenia_profile.py \
             --log "$GUEST_LOG" --xex "$XEX" --xenia-revision "$XENIA_REV" \
             --min-windows 3 --min-fps-milli 30000 --max-freezes 0 \
+            --require-locale-fixture \
             --output build-xenia/xenia-profile.json
       - name: Upload Xenia logs and performance report
         if: always()
