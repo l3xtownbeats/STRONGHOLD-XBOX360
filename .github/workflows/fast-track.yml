@@ -189,6 +189,10 @@ jobs:
             xbox360/map_tiles.c xbox360/map_graph_builder.c xbox360/graph_pathfinder.c \
             xbox360/tests/test_map_graph_builder.c -o /tmp/test_map_graph_builder_fast
           /tmp/test_map_graph_builder_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_projection.c xbox360/camera.c \
+            xbox360/tests/test_map_projection_camera.c -o /tmp/test_camera_extremes_fast
+          /tmp/test_camera_extremes_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/tests/test_xsdk_fake_header_order.c -o /tmp/test_xsdk_fake_header_order
           /tmp/test_xsdk_fake_header_order

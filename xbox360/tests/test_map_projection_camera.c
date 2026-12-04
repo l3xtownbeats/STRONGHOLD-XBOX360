@@ -28,6 +28,22 @@ int main(void)
     stronghold_camera_center(&c, 101, 81);
     assert(c.x == 50 && c.y == 40 && c.remainder_x == 0 && c.remainder_y == 0);
 
+    /* Extreme signed inputs and speed must not overflow fixed-point motion. */
+    StrongholdCamera extreme = {
+        .x = 0,
+        .y = 0,
+        .remainder_x = INT32_MAX,
+        .remainder_y = INT32_MIN
+    };
+    stronghold_camera_step(
+        &extreme, INT32_MAX, INT32_MIN, INT32_MAX, INT32_MAX, INT32_MAX);
+    assert(extreme.x == INT32_MAX && extreme.y == 0);
+    assert(extreme.remainder_x == 0 && extreme.remainder_y == 0);
+
+    StrongholdCamera axis_clamp = { .x = 10, .y = 10 };
+    stronghold_camera_step(&axis_clamp, INT32_MAX, INT32_MIN, 1, 100, 100);
+    assert(axis_clamp.x == 11 && axis_clamp.y == 9);
+
     stronghold_camera_zoom_reset(&c);
     for (int i = 0; i < 1000; ++i)
         stronghold_camera_zoom_step(&c, 1, 128);

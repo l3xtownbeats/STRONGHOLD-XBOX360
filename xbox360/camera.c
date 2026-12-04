@@ -5,6 +5,41 @@ static int32_t clamp_axis(int32_t value, int32_t maximum)
     return value < 0 ? 0 : (value > maximum ? maximum : value);
 }
 
+static int32_t clamp_input_axis(int32_t axis)
+{
+    if (axis < -1000)
+        return -1000;
+    if (axis > 1000)
+        return 1000;
+    return axis;
+}
+
+static void step_axis(
+    int32_t *position,
+    int32_t *remainder,
+    int32_t axis,
+    int32_t speed,
+    int32_t maximum)
+{
+    const int32_t input = clamp_input_axis(axis);
+    const int64_t accumulated =
+        (int64_t)*remainder + (int64_t)input * (int64_t)speed;
+    const int64_t delta = accumulated / 1000;
+    const int64_t fraction = accumulated % 1000;
+    const int64_t next = (int64_t)*position + delta;
+
+    if (next < 0) {
+        *position = 0;
+        *remainder = 0;
+    } else if (next > maximum) {
+        *position = maximum;
+        *remainder = 0;
+    } else {
+        *position = (int32_t)next;
+        *remainder = (int32_t)fraction;
+    }
+}
+
 void stronghold_camera_step(
     StrongholdCamera *camera, int32_t axis_x, int32_t axis_y,
     int32_t speed, int32_t max_x, int32_t max_y)
@@ -18,21 +53,8 @@ void stronghold_camera_step(
     if (max_y < 0)
         max_y = 0;
 
-    camera->remainder_x += axis_x * speed;
-    camera->remainder_y += axis_y * speed;
-    camera->x += camera->remainder_x / 1000;
-    camera->y += camera->remainder_y / 1000;
-    camera->remainder_x %= 1000;
-    camera->remainder_y %= 1000;
-
-    const int32_t old_x = camera->x;
-    const int32_t old_y = camera->y;
-    camera->x = clamp_axis(old_x, max_x);
-    camera->y = clamp_axis(old_y, max_y);
-    if (camera->x != old_x)
-        camera->remainder_x = 0;
-    if (camera->y != old_y)
-        camera->remainder_y = 0;
+    step_axis(&camera->x, &camera->remainder_x, axis_x, speed, max_x);
+    step_axis(&camera->y, &camera->remainder_y, axis_y, speed, max_y);
 }
 
 void stronghold_camera_center(StrongholdCamera *camera, int32_t max_x, int32_t max_y)
