@@ -252,6 +252,8 @@ def build(args: argparse.Namespace) -> Path:
     if manifest_candidate.is_symlink() or not manifest_candidate.is_file():
         raise DeliveryError("source manifest must be a regular, non-symlink file")
     source_manifest = manifest_candidate.resolve(strict=True)
+    if args.output_dir.is_symlink():
+        raise DeliveryError("output directory must not be a symlink")
     output_root = args.output_dir.resolve()
     if output_root.exists():
         raise DeliveryError(f"output directory already exists; refusing overwrite: {output_root}")
@@ -282,6 +284,8 @@ def build(args: argparse.Namespace) -> Path:
             f"xVerter version mismatch: expected {XVERTER_VERSION}, got {xverter.__version__}"
         )
 
+    if args.xex.is_symlink():
+        raise DeliveryError("XEX input must not be a symlink")
     xex = args.xex.resolve(strict=True)
     xex_info = validate_xex(xex)
 
