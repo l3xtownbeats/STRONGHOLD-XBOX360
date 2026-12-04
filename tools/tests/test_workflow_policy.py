@@ -15,6 +15,11 @@ assert "cancel-in-progress: true" not in workflow, "new push must not cancel an 
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
+assert '"tools/research/run_map_corpus_probe.py"' in workflow
+assert "run_map_corpus_probe.py --help" in workflow
+runner = Path("tools/research/run_map_corpus_probe.py").read_text(encoding="utf-8")
+assert '"original63": 63' in runner and '"ed115": 115' in runner
+assert "probe_sha256" in runner and "map_sha256" in runner and "sqlite3" in runner
 assert "-fanalyzer -Ixbox360" in workflow
 assert "xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o" in workflow
 assert "map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o" in workflow
