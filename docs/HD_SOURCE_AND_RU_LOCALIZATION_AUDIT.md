@@ -104,3 +104,8 @@ No physical Xbox 360 mission acceptance is claimed. Xenia preview success is dia
 6. Before public release, move private payloads out of the public Git tree and clean the complete Git history and release artifacts. Do not alter the archive bytes while development continues.
 
 **Verdict:** the native asset reader now accepts the actual Russian and HD English MLB files, but full Russian localization, HD gameplay-world art, complete mission simulation, physical-console acceptance and the full campaign set remain unfinished.
+
+
+## 7. Public Git source-location clarification
+
+The user-provided [main/ARHIVE folder](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main/ARHIVE) currently contains 23 public `Stronghold HD.partNN.rar` volumes totaling 561,339,346 bytes, despite the existing README/lock metadata saying payloads were removed. The separate private Library `Stronghold HD.rar` is 102,000,652 bytes and is not assumed to be the same archive set. During development these public base files are treated as immutable and unchanged by PR #27. The draft PR guard rejects changes to protected source payloads; the archive-lock workflow must be reconciled before ready/merge/release. Per user instruction, preserve the archives during development; handle Git tree/history/artifact cleanup during release preparation.
