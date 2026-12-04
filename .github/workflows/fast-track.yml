@@ -189,6 +189,8 @@ jobs:
             xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
             xbox360/tests/test_build_order_queue.c -o /tmp/test_build_order_queue_fast
           /tmp/test_build_order_queue_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/unit_movement.c xbox360/tests/test_unit_movement.c -o /tmp/test_unit_movement_fast
+          /tmp/test_unit_movement_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
@@ -335,6 +337,8 @@ jobs:
               xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
               xbox360/tests/test_build_order_queue.c -o build/test_build_order_queue
             ./build/test_build_order_queue
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/unit_movement.c xbox360/tests/test_unit_movement.c -o build/test_unit_movement
+            ./build/test_unit_movement
             ./build/test_gm1_collections
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
             python3 tools/tests/test_console_file_io.py
@@ -343,9 +347,7 @@ jobs:
             python3 tools/gm1-reference/test_tgx_differential.py
             python3 tools/tests/test_stream_reader_contract.py
             python3 tools/tests/test_runtime_contract.py
-            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-              xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c \
-              -o build/test_shbe_decode
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py
             python3 tools/tests/test_video_frame_to_shbe.py
@@ -397,6 +399,8 @@ jobs:
             xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
             xbox360/tests/test_build_order_queue.c -o build/test_build_order_queue_analyzer
           ./build/test_build_order_queue_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 xbox360/unit_movement.c xbox360/tests/test_unit_movement.c -o build/test_unit_movement_analyzer
+          ./build/test_unit_movement_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o build/test_resource_budget_analyzer

@@ -32,6 +32,7 @@ set(STRONGHOLD_SOURCES
   graph_pathfinder.c
   economy_inventory.c
   build_order_queue.c
+  unit_movement.c
   xenia_headless_present.c
   platform_file.c
   third_party/zlib_blast/blast.c
