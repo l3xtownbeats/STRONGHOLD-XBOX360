@@ -77,6 +77,20 @@ int main(void)
     assert(idle_delta == 1300);
     assert(squad_delta == 1000);
 
-    puts("PASS: LS camera, RS focus, radial deadzones, LT fine zoom, contextual bumper boost");
+    /* MENU must not keep moving the camera or the gameplay focus cursor. */
+    stronghold_gamepad_set_mode(&state, STRONGHOLD_CONTROL_MENU);
+    sample.buttons = 0u;
+    sample.left_x = 32767;
+    sample.right_y = 32767;
+    const int32_t menu_camera_x = state.camera_x_fp;
+    const int32_t menu_focus_y = state.cursor_y_fp;
+    stronghold_gamepad_update(
+        &state, &sample, 1280u, 720u, 65536, 1000, 10 * 65536, 10 * 65536);
+    assert(state.camera_x_fp == menu_camera_x);
+    assert(state.cursor_y_fp == menu_focus_y);
+    assert(state.camera_axis_x_q1000 == 0);
+    assert(state.focus_axis_y_q1000 == 0);
+
+    puts("PASS: LS camera, RS focus, radial deadzones, LT fine zoom, contextual boost and menu isolation");
     return 0;
 }

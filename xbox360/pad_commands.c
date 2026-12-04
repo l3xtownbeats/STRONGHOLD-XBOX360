@@ -267,7 +267,7 @@ void stronghold_pad_commands_update(
         if (left_y >= 2621) {
             commands->lt_fine_used = true;
             output->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
-            output->zoom_axis_y = sample->left_y;
+            output->zoom_axis_y = pad->zoom_axis_y_q1000;
         }
     }
     if (commands->lt_tracking &&

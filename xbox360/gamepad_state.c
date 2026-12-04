@@ -140,6 +140,7 @@ void stronghold_gamepad_update(
     const Axis2Q1000 right = shape_radial(
         sample->right_x, sample->right_y, RIGHT_DEAD_ZONE_Q1000, false);
     const bool lt_down = (held & STRONGHOLD_PAD_LT) != 0u;
+    const bool gameplay_active = state->mode != STRONGHOLD_CONTROL_MENU;
     const bool camera_boost_allowed =
         state->mode != STRONGHOLD_CONTROL_SQUAD &&
         state->mode != STRONGHOLD_CONTROL_MENU;
@@ -148,15 +149,15 @@ void stronghold_gamepad_update(
     const int32_t boost_q1000 = boost ? 1300 : 1000;
     const int32_t camera_y = lt_down ? 0 : -left.y;
 
-    state->camera_axis_x_q1000 = (int16_t)left.x;
+    state->camera_axis_x_q1000 = (int16_t)camera_x;
     state->camera_axis_y_q1000 = (int16_t)camera_y;
-    state->focus_axis_x_q1000 = (int16_t)right.x;
-    state->focus_axis_y_q1000 = (int16_t)-right.y;
-    state->zoom_axis_y_q1000 = lt_down ? (int16_t)left.y : 0;
+    state->focus_axis_x_q1000 = (int16_t)focus_x;
+    state->focus_axis_y_q1000 = (int16_t)focus_y;
+    state->zoom_axis_y_q1000 = gameplay_active && lt_down ? (int16_t)left.y : 0;
 
     state->camera_x_fp = clamp_fp(
         (int64_t)state->camera_x_fp +
-            ((int64_t)left.x * camera_speed_fp * boost_q1000) / 1000000,
+            ((int64_t)camera_x * camera_speed_fp * boost_q1000) / 1000000,
         camera_max_x_fp);
     state->camera_y_fp = clamp_fp(
         (int64_t)state->camera_y_fp +
@@ -165,10 +166,10 @@ void stronghold_gamepad_update(
 
     state->cursor_x_fp = clamp_fp(
         (int64_t)state->cursor_x_fp +
-            ((int64_t)right.x * focus_speed_fp) / Q1000_ONE,
+            ((int64_t)focus_x * focus_speed_fp) / Q1000_ONE,
         viewport_max_fp(viewport_width));
     state->cursor_y_fp = clamp_fp(
         (int64_t)state->cursor_y_fp +
-            ((int64_t)-right.y * focus_speed_fp) / Q1000_ONE,
+            ((int64_t)focus_y * focus_speed_fp) / Q1000_ONE,
         viewport_max_fp(viewport_height));
 }
