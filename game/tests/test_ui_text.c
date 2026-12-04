@@ -33,16 +33,16 @@ static void put_u32_be(uint8_t *bytes, uint32_t value)
 static void make_fixture(void)
 {
     static const uint32_t keys[TEST_ENTRY_COUNT] = {
-        0x01050000u, /* Основные настройки */
-        0x0105000Bu, /* Одиночная игра */
-        0x0108008Eu, /* Выход */
-        0x014F0002u  /* Главное меню */
+        0x01050000u, /* Фикстура А */
+        0x0105000Bu, /* Фикстура Б */
+        0x0108008Eu, /* Фикстура Д */
+        0x014F0002u  /* Фикстура Г */
     };
     static const char *const values[TEST_ENTRY_COUNT] = {
-        "Основные настройки",
-        "Одиночная игра",
-        "Выход",
-        "Главное меню"
+        "Фикстура А",
+        "Фикстура Б",
+        "Фикстура Д",
+        "Фикстура Г"
     };
 
     memset(fixture, 0, sizeof(fixture));
@@ -116,10 +116,10 @@ static void test_catalog_lookups(void)
     assert(stronghold_locale_catalog_open(fixture, fixture_bytes, &catalog) ==
            STRONGHOLD_SHLC_OK);
 
-    expect_text(&catalog, STRONGHOLD_UI_TEXT_SETTINGS, "Основные настройки");
-    expect_text(&catalog, STRONGHOLD_UI_TEXT_SINGLE_PLAYER, "Одиночная игра");
-    expect_text(&catalog, STRONGHOLD_UI_TEXT_EXIT, "Выход");
-    expect_text(&catalog, STRONGHOLD_UI_TEXT_MAIN_MENU, "Главное меню");
+    expect_text(&catalog, STRONGHOLD_UI_TEXT_SETTINGS, "Фикстура А");
+    expect_text(&catalog, STRONGHOLD_UI_TEXT_SINGLE_PLAYER, "Фикстура Б");
+    expect_text(&catalog, STRONGHOLD_UI_TEXT_EXIT, "Фикстура Д");
+    expect_text(&catalog, STRONGHOLD_UI_TEXT_MAIN_MENU, "Фикстура Г");
 
     const char *missing_text = NULL;
     size_t missing_bytes = 0u;
