@@ -14,6 +14,7 @@ set(STRONGHOLD_SOURCES
   map_projection.c
   map_render.c
   map_mesh.c
+  map_preview_mesh.c
   map_gpu.c
   terrain_mesh.c
   terrain_xenos.c

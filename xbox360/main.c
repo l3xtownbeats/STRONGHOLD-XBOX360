@@ -21,6 +21,8 @@
 #include "camera.h"
 #include "frame_profile.h"
 #include "map_decode.h"
+#include "map_gpu.h"
+#include "map_preview_mesh.h"
 #include "map_directory.h"
 #include "map_tiles.h"
 #include "platform_file.h"
@@ -567,9 +569,91 @@ static void write_quad_vertices_full(volatile uint32_t *gpu_vertices)
     xsdk_gpu_invalidate(xsdk_gpu_address(gpu_vertices), QUAD_VERTEX_BYTES);
 }
 
+static bool draw_map_preview_mesh(
+    const TgxRenderer *renderer,
+    const StrongholdImage *image,
+    const StrongholdMapGpuMesh *mesh)
+{
+    if (renderer == NULL || image == NULL || mesh == NULL ||
+        !renderer->ready || !image->loaded ||
+        mesh->vertices == NULL || mesh->indices == NULL ||
+        mesh->vertex_count != STRONGHOLD_MAP_PREVIEW_VERTEX_COUNT ||
+        mesh->index_count != STRONGHOLD_MAP_PREVIEW_INDEX_COUNT)
+        return false;
+
+    const float full_uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+    xsdk_gpu_set_shaders(&renderer->vertex, &renderer->pixel);
+    xsdk_built_shader_set_literals(&tgx_vert);
+    xsdk_built_shader_set_literals(&tgx_frag);
+    xsdk_gpu_set_vertex_constants(
+        TGX_VERT_PUSH, full_uv_rect, TGX_VERT_PUSH_REGISTERS);
+    xsdk_gpu_set_texture(
+        TGX_FRAG_SAMPLER_0_0, &image->texture, &image->sampler);
+    xsdk_gpu_set_vertices(
+        0u, mesh->vertex_address, mesh->vertex_count * 16u);
+    return stronghold_xenos_draw_indexed(
+        mesh->index_address, mesh->index_count, true);
+}
+
+#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+static bool init_map_preview_mesh(
+    StrongholdMapGpuMesh *gpu,
+    const StrongholdImage *image,
+    uint32_t screen_width,
+    uint32_t screen_height)
+{
+    if (gpu == NULL || image == NULL || !image->loaded ||
+        image->width != STRONGHOLD_MAP_PREVIEW_SIDE ||
+        image->height != STRONGHOLD_MAP_PREVIEW_SIDE)
+        return false;
+
+    StrongholdMapMeshVertex *vertices = (StrongholdMapMeshVertex *)malloc(
+        (size_t)STRONGHOLD_MAP_PREVIEW_VERTEX_COUNT * sizeof(*vertices));
+    uint32_t *indices = (uint32_t *)malloc(
+        (size_t)STRONGHOLD_MAP_PREVIEW_INDEX_COUNT * sizeof(*indices));
+    if (vertices == NULL || indices == NULL) {
+        free(indices);
+        free(vertices);
+        return false;
+    }
+
+    StrongholdMapPreviewMeshResult result = {0};
+    bool ready = stronghold_map_preview_mesh_build(
+        image->width, image->height, screen_width, screen_height,
+        vertices, STRONGHOLD_MAP_PREVIEW_VERTEX_COUNT,
+        indices, STRONGHOLD_MAP_PREVIEW_INDEX_COUNT, &result);
+    if (ready)
+        ready = stronghold_map_gpu_create(
+            gpu, result.vertex_count, result.index_count);
+    if (ready)
+        ready = stronghold_map_gpu_upload(
+            gpu, vertices, result.vertex_count, indices, result.index_count,
+            screen_width, screen_height);
+
+    free(indices);
+    free(vertices);
+    if (!ready) {
+        stronghold_map_gpu_destroy(gpu);
+        return false;
+    }
+
+    xsdk_log_write(
+        "MAP_MESH_READY tiles=%u vertices=%u indices=%u draws=4 "
+        "half_tile=%0.3f,%0.3f",
+        (unsigned)result.tile_count,
+        (unsigned)result.vertex_count,
+        (unsigned)result.index_count,
+        (double)result.half_tile_width,
+        (double)result.half_tile_height);
+    return true;
+}
+#endif
+
 static void draw_frame(
     const TgxRenderer *renderer,
     const StrongholdImage *image,
+    const StrongholdMapGpuMesh *map_mesh,
+    bool draw_map_mesh,
     uint32_t address,
     uint32_t width,
     uint32_t height,
@@ -579,7 +663,9 @@ static void draw_frame(
 {
     xsdk_gpu_set_target(width, height);
 
-    if (image->loaded && renderer->ready) {
+    const bool map_drawn = draw_map_mesh &&
+        draw_map_preview_mesh(renderer, image, map_mesh);
+    if (!map_drawn && image->loaded && renderer->ready) {
         xsdk_gpu_set_shaders(&renderer->vertex, &renderer->pixel);
         xsdk_built_shader_set_literals(&tgx_vert);
         xsdk_built_shader_set_literals(&tgx_frag);
@@ -728,6 +814,8 @@ int main(void)
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
+    StrongholdMapGpuMesh map_preview_gpu = { 0 };
+    bool map_preview_gpu_ready = false;
     TgxRenderer renderer = { 0 };
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -794,6 +882,19 @@ int main(void)
         return 1;
     }
 
+#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+    if (map_preview_image.loaded) {
+        const uint64_t map_mesh_start_us = gpu_time_us();
+        map_preview_gpu_ready = init_map_preview_mesh(
+            &map_preview_gpu, &map_preview_image, width, height);
+        xsdk_log_write(
+            "PERF_MAP_MESH_BUILD elapsed_us=%llu ready=%u",
+            (unsigned long long)(gpu_time_us() - map_mesh_start_us),
+            (unsigned)map_preview_gpu_ready);
+        if (!map_preview_gpu_ready)
+            xsdk_log_write("MAP_MESH_FALLBACK: rendering square preview texture");
+    }
+#endif
     xsdk_log_write("PERF_STARTUP elapsed_us=%llu",
                    (unsigned long long)(gpu_time_us() - startup_start_us));
 
@@ -1089,7 +1190,9 @@ int main(void)
             uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
             uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
-        draw_frame(&renderer, active_image, address, width, height, overlay, uv_rect, clear);
+        draw_frame(&renderer, active_image, &map_preview_gpu,
+                   show_map_preview && map_preview_gpu_ready,
+                   address, width, height, overlay, uv_rect, clear);
         xsdk_present_end();
 
         const uint64_t frame_now_us = gpu_time_us();
@@ -1130,6 +1233,7 @@ int main(void)
         runtime_fault = true;
     }
 
+    stronghold_map_gpu_destroy(&map_preview_gpu);
     release_renderer(&renderer);
     release_image(&image);
     release_image(&map_preview_image);
