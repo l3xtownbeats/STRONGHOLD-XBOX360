@@ -61,9 +61,9 @@ The source archive itself is not modified. The original HD MLB remains identifie
 The private deployment package contains:
 
 - `default.xex`: XEX2, 544,768 bytes; SHA-256 `cb49f97b01a476ce9978876af3121f70e759ba000c7fd37660a94746786fbe7d`.
-- 903 runtime data files: 513 TGX under `data/gfx`, 29 `data/gfx8` entries, 180 GM1 under `data/gm`, 179 MAP under `data/maps`, and the two selected Russian text resources.
-- Total runtime data bytes: 243,783,496.
-- ZIP package: 166,603,427 bytes; SHA-256 `090a79064b6a856871513130e3aadd20096eb1634c50ec290b572562e5985c58`.
+- 1,271 runtime data files: 513 TGX under `data/gfx`, 29 `data/gfx8` entries, 180 GM1 under `data/gm`, 179 MAP under `data/maps`, 368 help assets under `data/help`, and the two selected Russian text resources.
+- Total runtime data bytes: 252,889,580.
+- ZIP package: 174,990,876 bytes; SHA-256 `d168c1e538f135a7ee465c987cff967acc05e8ce9546499d4a687354e5acc48e`.
 - ZIP integrity test: **PASS** (no corrupt entries).
 
 This is a **diagnostic asset/runtime package**, not a finished Stronghold port.
@@ -137,3 +137,15 @@ The original archive's 53 WAV files are all under `Super Castle Attack/fx/`; the
 ### Engineering conclusion
 
 The current HD source is a valid HD runtime asset base with all original campaign MAP payloads preserved byte-for-byte and 41 additional unique maps. Use per-resource provenance: do not replace the changed GM1/TGX/config resources blindly. The MAP/G2 semantic and GM1 visual gates still require their own evidence and are not closed by hash identity alone.
+
+
+## 7. Help assets staged and runtime-directory completeness
+
+The separate user-provided `Streaming Assets.rar` was re-read in full:
+
+- 8,254,261 stored bytes; SHA-256 `35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4`.
+- 368 files / 9,106,084 extracted bytes; 0 read/decompression/size failures.
+- 270 HTML pages (135 English + 135 Russian), 96 PNG images, 1 CSS and 1 TTF.
+- Staged under `data/help` in the private deployment package. A complete native help viewer is not integrated yet; this is source/data staging only.
+
+The current `asset_probe.c` requires six directories: `gm`, `gfx`, `gfx8`, `fx`, `maps`, `help`. The deployment contains **5/6**; `fx` remains missing because the supplied HD archive contains no main-game SFX. No empty directory was added to fake the readiness check. The XEX must continue to report incomplete data, not READY.
