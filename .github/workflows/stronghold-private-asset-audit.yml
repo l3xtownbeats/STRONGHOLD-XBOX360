@@ -41,7 +41,7 @@ jobs:
           files = sorted(glob.glob("Stronghold - MAP + GM1.part*.rar"))
           rows = []
           for path in files:
-              m = re.search(r"part(\\d+)\\.rar$", path)
+              m = re.search(r"part(\d+)\.rar$", path)
               if not m:
                   raise SystemExit(f"unexpected volume name: {path}")
               data_hash = hashlib.sha256()
@@ -66,7 +66,7 @@ jobs:
           }
           with open("audit/volume-manifest.json", "w") as f:
               json.dump(report, f, indent=2)
-              f.write("\\n")
+              f.write("\n")
           print(json.dumps(report, indent=2))
           if not rows or parts != expected:
               raise SystemExit("FAIL: no volumes or non-contiguous volume numbering")
