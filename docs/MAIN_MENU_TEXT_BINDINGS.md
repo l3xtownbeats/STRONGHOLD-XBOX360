@@ -25,6 +25,8 @@ The key map below was cross-checked against the eight entries in the `MAIN_MENU`
 - `stronghold_main_menu_focus_step()` is a shared portable focus-ring helper used by the XEX; Host Tests cover forward/backward navigation, both wraparound edges and invalid direction/item values.
 - `stronghold_main_menu_button_layout()` returns the source-backed 1024×768 coordinates, atlas choice, inactive frame, and optional glare metadata for each of the eight buttons. Host Tests pin every value.
 - The host regression fixture verifies all eight exact key pairs, that each key routes to its own record, and that invalid enum values / output arguments fail safely.
+- `tools/bake/gm1_frontend_buttons_to_shbe.py` extracts the 16 inactive/active art frames needed by the root menu from the pinned HD `icons_front_end.gm1` and `interface_buttons.gm1` sources, then writes one SHBE atlas and a per-frame manifest. It rejects any input whose SHA-256 differs from the audited source.
+- `tools/tests/test_gm1_frontend_buttons_to_shbe.py` exercises literal, transparent, repeated and legacy RLE tokens, GM1 table bounds and SHBE CRC generation. Fast Track runs this test.
 - Fast Track builds and runs `game/tests/test_main_menu_text.c` with strict `-Wall -Wextra -Werror`. The Xbox runtime contract also checks that the focus state is available before the first overlay draw and that the focus/confirm chords remain bound.
 
 ## Original button geometry and GM1 atlas metadata
@@ -44,6 +46,16 @@ The same Sourcehold MIT reference table provides each root-menu button's referen
 
 Coordinates use the original 1024×768 front-end reference canvas. The layout API deliberately does not hardcode button width/height; those must be read from the matching GM1 atlas frame, then transformed through the renderer's aspect-aware logical canvas. The glare-order column gives the source animation sequence slot, not a wall-clock duration.
 
+## HD GM1 root-menu art extraction result
+
+A private copy of `Stronghold HD.rar` (SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`) was inspected. The two exact extracted GM1 input files are pinned by the baker:
+- `gm/icons_front_end.gm1`: 1,599,644 bytes; SHA-256 `f6950a69ce2acea56b3c1479133201eb0846074d4d56453ed625e658e91010d1`; TYPE 6, 74 entries.
+- `gm/interface_buttons.gm1`: 865,320 bytes; SHA-256 `98fb83fa515868ff8db0edec5eda1eb56196dd67e914f64cda03a25e8619e8de`; TYPE 1, 90 entries.
+
+The baker's private output was `main-menu-buttons-atlas.shbe`: 1001×544 RGBA8, 2,178,200 bytes, SHA-256 `9ef05580fe415561932f93857ad15f91800f4a45e48ffa36c88c765db0d2eeb7`. The atlas contains exactly 16 frames (inactive/active for each of the eight root-menu buttons). The frame data was decoded with the token semantics from the pinned MIT reference `PodeCaradox/Gm1KonverterCrossPlatform` revision `8402c8ddd232739052ef1de059a031a7b59fdc90`.
+
+The SHBE and generated frame manifest are private derived assets; neither was committed to the public repository. The current XEX does **not yet load or draw this new atlas**. This closes asset identification, frame extraction and repeatable bake tooling only—not final GPU composition or front-end integration.
+
 ## Acceptance boundary
 
-This closes the main-menu **text-key binding and native diagnostic rendering** slice only. It does not implement the original TGX/GM1 button art, hit regions, button animation, focus/highlight states, controller navigation, click/selection handlers, load dialog, credits screen, settings screen or transitions to campaign modes. Those require separate native front-end state/rendering work and tests with actual HD assets. The host fixture confirms addressing and conversion, not the exact contents of the private mounted HD source on the console.
+This closes the main-menu **text-key binding, diagnostic focus path and private GM1 frame-bake tooling** slices only. The eight art frames have not yet been loaded by the XEX renderer. The current controller path moves diagnostic focus and logs a selection request; it does not activate menu states. Hit testing, active/inactive drawing, glare animation, real screen transitions, load dialog, credits screen, settings screen and campaign-mode handlers remain open. No physical-console display acceptance is claimed.
