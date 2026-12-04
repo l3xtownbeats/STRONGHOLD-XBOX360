@@ -5,11 +5,18 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 ## Current build state
 
 - XEX2 probe build: CI PASS on pinned XSDK; this remains a diagnostic/native port scaffold, not a complete playable game.
-- Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
+- Latest diagnostic CI: run [47441877704](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47441877704), commit `3ab97b82bc4b359c89516fca6745da7ff4481a5c`. The dedicated `StrongholdXeniaProfile.xex` ran 41 offscreen windows at a minimum 59.953 FPS with zero >50 ms freezes and stable memory. The guest log explicitly reports `data=missing`, Russian bindings `0/8`, `0/7`, `0/21`, `0/5`, and `GENERATED_DIAGNOSTIC_ONLY` checkerboard fallback. This is a renderer/frame-loop diagnostic only; it does not run the release `default.xex`, original map, campaign or gameplay.
 - The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
 - Current deployment target: `Hdd1:\\Games\\Stronghold360\\`.
 - `default.xex` is intentionally a byte-for-byte copy of `StrongholdXbox360.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
 - The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
+
+## REV.93 — gamepad-to-RTS selection bridge
+
+- Added `xbox360/rts_input_router.c/.h` to coordinate normalized XInput edges, timed pad commands, unit type selection and the four control groups.
+- Host tests cover double-tap same-type selection, D-pad hold-to-assign, D-pad tap-to-select, and fail-closed missing-focus/group-storage cases. Fast Track run `47441877704` passed the GATE-A host/static-analysis/XEX2 job.
+- The router is an integration seam only: it is not yet wired to a live Stronghold world state or the diagnostic `main.c` loop. See [`docs/RTS_INPUT_ROUTER.md`](docs/RTS_INPUT_ROUTER.md).
+- Engine reuse limits and pinned reference decisions are recorded in [`docs/ENGINE_SOURCE_REUSE_AUDIT.md`](docs/ENGINE_SOURCE_REUSE_AUDIT.md).
 
 ## Private asset intake snapshot
 
