@@ -9,6 +9,7 @@ on:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_runtime_contract.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
