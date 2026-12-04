@@ -109,11 +109,11 @@
       ],
       "correction": {
         "status": "private_bake_candidate_validated_not_runtime_integrated",
-        "file": "tile_land8-diamond-tiles.shbe",
+        "file": "tile_land8-atlas.shbe",
         "bytes": 1181720,
         "sha256": "ba793bebac36dc25fb0caa24b0fe93963ec62e40cfef85c739c4e903aeea5d24",
-        "zip_file": "Stronghold_tile_land8_diamond_atlas_SHBE_PRIVATE.zip",
-        "zip_sha256": "05990d34a6c3fff66998a8390e8d93ee824c301c77fb5ff5ea19d36cc165ca19",
+        "zip_file": "Stronghold_tile_land8_atlas_SHBE_PRIVATE.zip",
+        "zip_sha256": "450b8814ca2fe22615c53be4bc874c8016df9250ec6d4c5dcba2f3d1edd6b59d",
         "width": 512,
         "height": 577,
         "groups": 512,
@@ -123,7 +123,13 @@
         "source_manifest_sha256": "a24db92eb0057e0a544305c484087b3ff07c68022c6da40f0a2754bd0f1bcb80",
         "decoder_commit": "5139011556901031c12a66f29cabb51c823f7f2b",
         "runtime_integrated": false,
-        "ci_mounted": false
+        "ci_mounted": false,
+        "runtime_path": "game:/data/bake/tile_land8-atlas.shbe",
+        "runtime_path_match": "xbox360/baked_atlas_pages.c",
+        "manifest_sha256": "894b60d3ae7be4d5238f142cf3a1ee1f687baafa58510944db1f3ed924931599",
+        "atlas_rgba_sha256": "4eac1a445ba693f873df1e5b9073874369861c3cbebca6dc0bba4b17844eaa37",
+        "host_verifier": "tools/gm1-reference/verify_gm1_atlas.py",
+        "host_verifier_status": "local_private_corpus_PASS_512_groups_258240_pixels_zero_mismatches"
       }
     },
     "limitations": [
@@ -132,7 +138,7 @@
       "Derived proprietary imagery is private and is not committed to this public repository.",
       "The original tile_land8.gm1 binary is now present in the verified private user-library bundle (SHA-256 b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7); it remains absent from the public repository and GitHub Actions mount."
     ],
-    "note": "The recovered GM1 binary is available in the verified private user-library snapshot and matches the historical InstallShield extraction. The older 512x576 atlas was rejected after detecting 180 clipped pixels in six final-row groups; a corrected private SHBE candidate (512x577, 512 groups, 258240 pixels, zero mismatches) has been generated and hash-verified, but is not yet integrated into the runtime or CI. R93 remains pending until the private source is immutably mounted; MAP provenance is mixed, and no full original installation, BINK, audio or executable has been recovered."
+    "note": "The original-matching tile_land8.gm1 is represented by recovered private per-record RGBA output from the historical G3 build. The prior 512x576 atlas was rejected (180 clipped pixels). The corrected 512x577 SHBE has 512/512 groups, 258240 pixels, zero mismatches, and matches the exact runtime page path game:/data/bake/tile_land8-atlas.shbe. The verifier is being added to host CI. Private source binaries remain unmounted in CI; R93 remains open."
   },
   "historical_asset_audit": {
     "status": "metadata_and_decoded_pixel_evidence_recovered_not_original_payload",

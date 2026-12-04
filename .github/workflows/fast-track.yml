@@ -354,6 +354,7 @@ jobs:
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py
+            python3 tools/tests/test_verify_gm1_atlas.py
             python3 tools/tests/test_video_frame_to_shbe.py
             python3 tools/tests/test_hybrid_visual_sources.py
             python3 tools/tests/test_gm1_tgx_reference_to_shbe.py
