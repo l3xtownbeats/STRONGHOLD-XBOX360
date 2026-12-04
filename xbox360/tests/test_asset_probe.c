@@ -489,7 +489,7 @@ int main(void)
         probe.mlb_entries == 1 &&
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
         probe.tex_found && probe.tex_valid &&
-        probe.tex_sections == 249 &&
+        probe.tex_sections == 250 &&
         probe.tex_strings == 1 &&
         strcmp(probe.tex_preview, "MAIN MENU") == 0;
 
