@@ -90,6 +90,14 @@ static void test_declared_limit_is_enforced(void)
            STRONGHOLD_MLB_RECORD_LIMIT_EXCEEDED);
 }
 
+static void test_empty_database_is_rejected(void)
+{
+    uint8_t empty_file[2u + 16u] = {0xE8u, 0x03u};
+    StrongholdMlbFile file = {0};
+    assert(stronghold_mlb_open(
+        empty_file, sizeof(empty_file), &file) == STRONGHOLD_MLB_NO_RECORDS);
+}
+
 
 /*
  * Synthetic boundary fixture matching the latest audited localized Stronghold HD MLB:
@@ -199,6 +207,7 @@ int main(void)
     test_header_and_record_truncation_are_rejected();
     test_invalid_utf16_and_nonzero_padding_are_rejected();
     test_declared_limit_is_enforced();
+    test_empty_database_is_rejected();
     test_hd_localized_runtime_shape();
     puts("PASS: bounded MLB reader, physical record count, UTF-16LE and zero padding");
     return 0;
