@@ -40,6 +40,7 @@ set(STRONGHOLD_SOURCES
   rts_xam_adapter.c
   rts_world.c
   rts_simulation.c
+  rts_native_bridge.c
   rts_ui_hints.c
   rts_frame_trace.c
   pad_commands.c
