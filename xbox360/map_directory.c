@@ -244,7 +244,10 @@ bool stronghold_map_directory_get_map_size(
 {
     if (map_size != NULL)
         *map_size = 0u;
-    if (map_size == NULL || directory == NULL)
+    if (map_size == NULL || directory == NULL ||
+        directory->section_count == 0u ||
+        directory->section_count > STRONGHOLD_MAP_MAX_SECTIONS ||
+        directory->directory_size == 0u)
         return false;
 
     const StrongholdMapSectionInfo *entry = NULL;
