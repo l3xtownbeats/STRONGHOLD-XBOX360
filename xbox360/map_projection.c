@@ -70,7 +70,7 @@ bool stronghold_map_unproject_pixel(
 {
     if (tile_x != NULL) *tile_x = 0u;
     if (tile_y != NULL) *tile_y = 0u;
-    if (tile_x == NULL || tile_y == NULL ||
+    if (tile_x == NULL || tile_y == NULL || tile_x == tile_y ||
         half_tile_width == 0u || half_tile_height == 0u)
         return false;
 
