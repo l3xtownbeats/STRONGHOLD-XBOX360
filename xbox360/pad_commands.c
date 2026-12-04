@@ -271,7 +271,7 @@ bool stronghold_pad_commands_will_consume_left_y(
     const StrongholdGamepadSample *sample)
 {
     if (commands == NULL || sample == NULL || sample->left_trigger < 30u ||
-        !commands->lt_was_down ||
+        commands->lt_suppressed_until_release || !commands->lt_was_down ||
         (uint32_t)(frame_number - commands->lt_down_frame) <= LT_TAP_MAX_FRAMES)
         return false;
     const int32_t y = sample->left_y;
