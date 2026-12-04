@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "tools/research/tex_source_probe.c"
       - "tools/tests/test_workflow_policy.py"
       - "tools/tests/test_runtime_contract.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
@@ -15,6 +16,7 @@ on:
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
       - "xbox360/main.c"
+      - "xbox360/asset_probe.c"
       - "xbox360/localization_runtime.c"
       - "xbox360/localization_runtime.h"
       - "xbox360/xenia_headless_present.c"
