@@ -157,7 +157,6 @@ static void build_overlay(
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings, %u RU)\n"
         "RU SAMPLE: %s\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
