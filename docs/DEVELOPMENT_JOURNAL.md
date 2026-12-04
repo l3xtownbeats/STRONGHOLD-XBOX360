@@ -68,3 +68,10 @@ The runtime asset probe now reports the actual physical record count. This is th
 5. Validate the same mission on physical Freeboot hardware, then expand to all campaigns and modes.
 6. Activate HD world-art overlays only when actual project-created/licensed sprite assets and source mappings are validated. Keep static DE artwork optional.
 
+
+
+## 2026-12-04 — public ARHIVE folder and source handling clarification
+
+The user supplied the exact public folder URL: https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main/ARHIVE . Direct inspection of `main` shows that it currently contains `ARHIVE/README.md` plus **23 files named `Stronghold HD.part01.rar` through `Stronghold HD.part23.rar`**, totaling **561,339,346 bytes**. These are live public Git blobs on `main`; this contradicts the current wording in `ARHIVE/README.md` and `ARHIVE_LOCK.json` that says only metadata remains and archive payloads are absent. The 23-part public set is a distinct packaged source from the single-file `Stronghold HD.rar` in the private Library (102,000,652 bytes); do not claim their hashes or contents match until separately extracted and compared.
+
+The active PR branch keeps all 23 existing `main` files byte-identical. Its changed-file guard allows those legacy files only as immutable base-branch inputs and rejects any add/modify/rename/delete of protected archive/resource suffixes in the PR. The separate metadata-only archive-lock workflow is intentionally skipped while the PR is draft; it will need reconciliation before the PR is made ready/merged or a public release is cut. Per the user's explicit instruction, leave the existing archives unchanged during development; final publication cleanup must reconcile the README, lock, public Git tree, history and release artifacts. Do not silently delete, move, rewrite or recompress them now.
