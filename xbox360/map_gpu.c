@@ -118,12 +118,24 @@ bool stronghold_map_gpu_upload(
     return true;
 }
 
-bool stronghold_map_gpu_draw(const StrongholdMapGpuMesh *gpu)
+bool stronghold_map_gpu_draw(
+    const StrongholdMapGpuMesh *gpu,
+    const XsdkShader *vertex_shader,
+    const XsdkShader *pixel_shader,
+    const XsdkTexture *texture,
+    const XsdkSamplerState *sampler)
 {
     if (gpu == NULL || gpu->vertices == NULL || gpu->indices == NULL ||
+        vertex_shader == NULL || pixel_shader == NULL ||
+        texture == NULL || sampler == NULL ||
         gpu->vertex_count == 0u || gpu->index_count == 0u ||
+        gpu->vertex_count > gpu->vertex_capacity ||
         gpu->index_count > gpu->index_capacity)
         return false;
+
+    /* The caller owns shader layout, render target and fence lifetime. */
+    xsdk_gpu_set_shaders(vertex_shader, pixel_shader);
+    xsdk_gpu_set_texture(0u, texture, sampler);
     xsdk_gpu_set_vertices(0u, gpu->vertex_address,
                           gpu->vertex_count * STRONGHOLD_MAP_GPU_VERTEX_STRIDE);
     return stronghold_xenos_draw_indexed(gpu->index_address, gpu->index_count, true);
