@@ -62,7 +62,10 @@ assert "stronghold_localization_find_russian_tex_utf8(" in main
 assert "complete = stronghold_localization_get_tex_utf8(" in main
 assert "sizeof(selected_text) - 4u" in main
 assert 'memcpy(selected_text + used, "\\xE2\\x80\\xA6"' in main
-assert "Accept that preview instead of hiding long mission briefings" in localization
+assert "The converter writes only complete UTF-8 code points" in localization
+assert "if (!complete && output[0] == '\\0')" in localization
+assert "const bool complete = mlb_record_to_utf8(" in localization
+assert "stronghold_localization_find_russian_mlb_utf8(" in localization
 assert "localization_cursor_step_section(" in main
 assert "localization_cursor_step_record(" in main
 assert "RB+D-PAD: НАВИГАЦИЯ" in main
