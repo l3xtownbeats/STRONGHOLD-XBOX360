@@ -43,7 +43,8 @@ static uint8_t section_element_width(uint32_t id)
 {
     if (id == 1003u)
         return 4u;
-    if (id == 1001u || id == 1002u || id == 1036u)
+    if (id == 1001u || id == 1002u || id == 1004u ||
+        id == 1008u || id == 1036u)
         return 2u;
     return 1u;
 }
