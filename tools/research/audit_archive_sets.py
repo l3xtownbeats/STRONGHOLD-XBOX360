@@ -19,7 +19,6 @@ from typing import Any
 
 ARCHIVE_SETS = {
     "stronghold_install": ("Stronghold.part*.rar", 28),
-    "binks_video": ("binks.part*.rar", 3),
     "map_gm1_tgx": ("MAP + GM1 + TGX ED.part*.rar", 32),
 }
 RESOURCE_EXTENSIONS = {
