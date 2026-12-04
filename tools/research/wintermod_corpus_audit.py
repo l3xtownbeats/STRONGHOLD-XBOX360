@@ -215,8 +215,7 @@ def main() -> int:
     source = []
     for path, meta in sorted(entries.items()):
         if path.startswith("Winter mod files/") and path.lower().endswith((".gm1", ".tgx")):
-            relative = path[len("Winter mod files/"):]
-            source.append(inspect_source_file(root, relative, str(meta["blob_sha1"])))
+            source.append(inspect_source_file(root, path, str(meta["blob_sha1"])))
 
     gm1_files = [x for x in source if x["kind"] == "gm1"]
     tgx_files = [x for x in source if x["kind"] == "tgx"]
