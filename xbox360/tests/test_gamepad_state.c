@@ -29,7 +29,6 @@ int main(void)
         65536, 65536, 10 * 65536, 10 * 65536);
     assert(state.cursor_x_fp == cursor_x && state.cursor_y_fp == cursor_y);
     sample = (StrongholdGamepadSample){0};
-    sample = (StrongholdGamepadSample){0};
     sample.left_y = -20000;
     const int32_t before_zoom_mask = state.camera_y_fp;
     stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u,
