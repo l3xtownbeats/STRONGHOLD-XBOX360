@@ -55,6 +55,7 @@ static void setup_build(
     };
     *map = (MapFixture){ .reject_x = UINT16_MAX, .reject_y = UINT16_MAX };
     *simulation = (StrongholdRtsSimulation){
+        .map_size = 400u,
         .build_queue = queue,
         .inventory = inventory,
         .blueprints = blueprint,
@@ -170,6 +171,7 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
         &small_queue, small_storage, 1u));
     uint32_t scratch[4];
     StrongholdRtsSimulation simulation = {
+        .map_size = 400u,
         .control_groups = &groups,
         .unit_roster = &roster,
         .player_owner = 1u,
@@ -220,9 +222,51 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
     assert(result.status == STRONGHOLD_RTS_SIM_GROUP_NOT_FOUND);
 }
 
+static void test_small_map_bounds_gate_build_and_group_orders(void)
+{
+    StrongholdRtsSimulation simulation;
+    StrongholdBuildOrderQueue queue;
+    StrongholdBuildOrder queue_storage[8];
+    StrongholdInventory inventory;
+    StrongholdRtsBlueprint blueprint;
+    StrongholdResourceAmount cost;
+    MapFixture map;
+    setup_build(&simulation, &queue, queue_storage, &inventory,
+                &blueprint, &cost, &map);
+    simulation.map_size = 200u;
+
+    StrongholdRtsInputState input;
+    stronghold_rts_input_init(&input, 0, 0,
+        200 * 32 * 65536, 200 * 32 * 65536);
+    input.mode = STRONGHOLD_RTS_BUILD;
+
+    StrongholdRtsSimulationResult result =
+        stronghold_rts_simulation_place_template(
+            &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+    assert(result.status == STRONGHOLD_RTS_SIM_OK);
+    assert(stronghold_build_queue_find(&queue, 100u) != NULL);
+
+    /* A focus inside the 400-square but outside this mission's 200-square
+     * must never turn into a build order or reserve another resource. */
+    stronghold_rts_input_init(&input, 0, 0,
+        99 * 32 * 65536, 200 * 32 * 65536);
+    input.mode = STRONGHOLD_RTS_BUILD;
+    result = stronghold_rts_simulation_place_template(
+        &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+    assert(result.status == STRONGHOLD_RTS_SIM_FOCUS_INVALID);
+    assert(simulation.next_build_order_id == 101u);
+    assert(stronghold_build_queue_find(&queue, 101u) == NULL);
+
+    simulation.map_size = 0u;
+    result = stronghold_rts_simulation_place_template(
+        &simulation, &input, STRONGHOLD_RTS_TEMPLATE_FARM);
+    assert(result.status == STRONGHOLD_RTS_SIM_FOCUS_INVALID);
+}
+
 int main(void)
 {
     test_template_placement_reserves_stock();
+    test_small_map_bounds_gate_build_and_group_orders();
     test_group_orders_are_atomic_and_owner_filtered();
     puts("RTS simulation build/command bridge tests: PASS");
     return 0;
