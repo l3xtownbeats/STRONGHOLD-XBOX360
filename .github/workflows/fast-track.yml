@@ -413,6 +413,7 @@ jobs:
             python3 tools/tests/test_video_frame_to_shbe.py
             python3 tools/tests/test_hybrid_visual_sources.py
             python3 tools/tests/test_gm1_tgx_reference_to_shbe.py
+            python3 tools/tests/test_gm1_frontend_buttons_to_shbe.py
             python3 tools/tests/test_xenos_sampling.py
             python3 tools/tests/test_asset_manifest.py
             python3 tools/tests/test_public_asset_exclusion.py
