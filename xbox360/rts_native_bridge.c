@@ -64,8 +64,7 @@ bool stronghold_rts_native_bridge_init(
         unit_orders->head >= unit_orders->capacity ||
         unit_orders->count > unit_orders->capacity ||
         unit_orders->next_sequence == 0u ||
-        stronghold_build_queue_active(build_queue) == NULL &&
-            build_queue->capacity == 0u)
+        !stronghold_build_queue_validate(build_queue))
         return false;
 
     bridge->build_queue = build_queue;
