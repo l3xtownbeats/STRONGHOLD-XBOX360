@@ -57,6 +57,13 @@ for name in (
     "interface-buttons-extra-atlas.shbe",
     "victory-military-small-hd.shbe",
     "victory-banquet-hd.shbe",
+    "de-campaign-map-1080p.shbe",
+    "de-siege-trail-map-1080p.shbe",
+    "de-siege-trail-map2-1080p.shbe",
+    "de-victory-military-small-1080p.shbe",
+    "de-victory-banquet-1080p.shbe",
+    "de-firefly-logo-1080p.shbe",
+    "de-stronghold-sh-logo-720p.shbe",
 ):
     assert f'"game:/data/bake/{name}"' in main, f"missing HD artwork runtime path: {name}"
 assert "load_adjacent_startup_image(" in main
