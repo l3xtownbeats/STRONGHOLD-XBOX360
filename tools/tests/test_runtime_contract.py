@@ -56,9 +56,16 @@ assert "stronghold_asset_probe(&locale_runtime, &mission_text_runtime)" in main
 assert "stronghold_mission_text_first_nonempty_record" in Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "mission_text_display" in Path("xbox360/main.c").read_text(encoding="utf-8")
 
-assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in main
-assert "STRONGHOLD_TEX_MAIN_MENU, 15u" in main
-assert "main_menu_text_05_display" in main and "main_menu_text_15_display" in main
+main_menu_source = Path("game/main_menu_text.c").read_text(encoding="utf-8")
+main_menu_header = Path("game/main_menu_text.h").read_text(encoding="utf-8")
+assert "../game/main_menu_text.c" in runtime_sources
+assert "stronghold_main_menu_text_key" in main_menu_source
+assert "stronghold_main_menu_text_get_utf8" in main_menu_source
+assert "STRONGHOLD_MAIN_MENU_ITEM_COUNT" in main_menu_header
+assert "RU_MAIN_MENU_BINDINGS=%u/%u" in main
+assert "MAIN MENU EXIT: %s" in main
+assert "MAIN MENU SETTINGS: %s" in main
+assert "main_menu_labels" in main
 
 assert "../game/campaign_text.c" in runtime_sources
 campaign_source = Path("game/campaign_text.c").read_text(encoding="utf-8")
