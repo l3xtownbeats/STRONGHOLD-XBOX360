@@ -13,6 +13,12 @@ on:
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
+      - "xbox360/gamepad_state.c"
+      - "xbox360/gamepad_state.h"
+      - "xbox360/pad_commands.c"
+      - "xbox360/pad_commands.h"
+      - "xbox360/tests/test_gamepad_state.c"
+      - "xbox360/tests/test_pad_commands.c"
   workflow_dispatch:
 
 permissions:
