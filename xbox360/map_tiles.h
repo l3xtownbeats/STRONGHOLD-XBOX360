@@ -38,4 +38,10 @@ bool stronghold_map_tile_layer_get(
 bool stronghold_map_tile_position(
     uint32_t serialized_index, StrongholdMapTilePosition *position);
 
+/* Exact inverse of stronghold_map_tile_position for the documented 80,400-tile
+ * Sourcehold serialized domain. Returns false for coordinate holes and out-of-range
+ * coordinates; on failure, serialized_index is set to 0. This maps addresses only. */
+bool stronghold_map_tile_index_from_position(
+    uint16_t tile_x, uint16_t tile_y, uint32_t *serialized_index);
+
 #endif

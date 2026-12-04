@@ -119,3 +119,48 @@ bool stronghold_map_tile_position(
     position->lattice_y = (uint16_t)lattice_y;
     return true;
 }
+
+bool stronghold_map_tile_index_from_position(
+    uint16_t tile_x, uint16_t tile_y, uint32_t *serialized_index)
+{
+    if (serialized_index != NULL)
+        *serialized_index = 0u;
+    if (serialized_index == NULL ||
+        tile_x >= STRONGHOLD_MAP_TILE_SIDE ||
+        tile_y >= STRONGHOLD_MAP_TILE_SIDE)
+        return false;
+
+    const uint32_t row = tile_x;
+    uint32_t column;
+    uint32_t index;
+
+    if (row < 200u) {
+        const uint32_t first_tile_y = 199u - row;
+        const uint32_t row_length = 2u * (row + 1u);
+        if ((uint32_t)tile_y < first_tile_y ||
+            (uint32_t)tile_y - first_tile_y >= row_length)
+            return false;
+
+        column = (uint32_t)tile_y - first_tile_y;
+        index = row * (row + 1u) + column;
+    } else {
+        const uint32_t reversed_row = 399u - row;
+        const uint32_t first_tile_y = row - 200u;
+        const uint32_t row_length = 2u * (reversed_row + 1u);
+        if ((uint32_t)tile_y < first_tile_y ||
+            (uint32_t)tile_y - first_tile_y >= row_length)
+            return false;
+
+        column = (uint32_t)tile_y - first_tile_y;
+        const uint32_t reversed_column = row_length - 1u - column;
+        const uint32_t reversed_index =
+            reversed_row * (reversed_row + 1u) + reversed_column;
+        index = (STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 1u) -
+            reversed_index;
+    }
+
+    if (index >= STRONGHOLD_MAP_SERIALIZED_TILE_COUNT)
+        return false;
+    *serialized_index = index;
+    return true;
+}
