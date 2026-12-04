@@ -181,7 +181,11 @@ jobs:
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
           /tmp/test_xenia_headless_present_fast
-          echo "PASS: fast runtime, memory, aspect-fit, MAP render, terrain and Xenia offscreen regressions"
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_graph_builder.c xbox360/graph_pathfinder.c \
+            xbox360/tests/test_map_graph_builder.c -o /tmp/test_map_graph_builder_fast
+          /tmp/test_map_graph_builder_fast
+          echo "PASS: fast runtime, memory, MAP graph, render, terrain and Xenia offscreen regressions"
 
       - name: Optional HD video frame tools for offline asset baking
         shell: bash
@@ -334,6 +338,10 @@ jobs:
             xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_render.c \
             xbox360/map_mesh.c xbox360/terrain_mesh.c xbox360/terrain_xenos.c xbox360/tests/test_map_render_terrain.c \
             -o build/test_map_render_terrain_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_graph_builder.c xbox360/graph_pathfinder.c \
+            xbox360/tests/test_map_graph_builder.c -o build/test_map_graph_builder_analyzer
+          ./build/test_map_graph_builder_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
             xbox360/tests/test_map_mesh.c -o build/test_map_mesh_analyzer
