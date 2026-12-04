@@ -96,16 +96,10 @@ NTSTATUS xsdk_log_open(void)
         return STATUS_SUCCESS;
     }
     const char *const game_path = "game:\\StrongholdXbox360.log";
-    const char *const cache_path = "cache:\\StrongholdXbox360.log";
-    const char *active_path = game_path;
     HANDLE handle = 0u;
-    NTSTATUS status = open_log_file(&handle, game_path);
-    if (!NT_SUCCESS(status)) {
-        active_path = cache_path;
-        status = open_log_file(&handle, cache_path);
-    }
+    const NTSTATUS status = open_log_file(&handle, game_path);
     if (NT_SUCCESS(status)) {
-        const int length = snprintf(log_path, sizeof(log_path), "%s", active_path);
+        const int length = snprintf(log_path, sizeof(log_path), "%s", game_path);
         if (length <= 0 || (size_t)length >= sizeof(log_path)) {
             const NTSTATUS close_status = NtClose(handle);
             log_path[0] = '\0';
