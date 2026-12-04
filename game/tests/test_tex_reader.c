@@ -148,8 +148,14 @@ static void test_cp1251_widened_russian_table(void)
             (size_t)section * FIXTURE_SECTION_BYTES;
         for (size_t i = 0u; i < sizeof(cp1251); ++i)
             put_u16_le(bytes + start + i * 2u, cp1251[i]);
-        put_u16_le(bytes + start + sizeof(cp1251) * 2u, 0u);
-        put_u16_le(bytes + start + sizeof(cp1251) * 2u + 2u, 0u);
+        if (section == 10u) {
+            /* Preserve a Unicode em dash inside an otherwise CP1251 table. */
+            put_u16_le(bytes + start + 12u, 0x2014u);
+            put_u16_le(bytes + start + 14u, 0u);
+        } else {
+            put_u16_le(bytes + start + sizeof(cp1251) * 2u, 0u);
+            put_u16_le(bytes + start + sizeof(cp1251) * 2u + 2u, 0u);
+        }
     }
 
     StrongholdTexFile file = {0};
@@ -162,9 +168,10 @@ static void test_cp1251_widened_russian_table(void)
     assert(stronghold_tex_get_record(&file, 10u, 0u, &record, &text));
     assert(record.encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED);
     assert(stronghold_tex_record_has_cyrillic(&record, text));
+    assert(record.code_units == 7u);
     assert(stronghold_tex_record_to_utf8(
         &record, text, utf8, sizeof(utf8), NULL));
-    assert(strcmp(utf8, "Январь") == 0);
+    assert(strcmp(utf8, "Январь—") == 0);
 
     stronghold_tex_close(&file);
     free(bytes);
