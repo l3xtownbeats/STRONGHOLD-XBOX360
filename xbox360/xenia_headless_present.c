@@ -1,13 +1,13 @@
 #include "xenia_headless_present.h"
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "xsdk/gpu.h"
-#include "xsdk/kernel.h"
 
 enum {
-    STRONGHOLD_XENIA_PRESENT_BUFFERS = 1u,
-    STRONGHOLD_XENIA_PRESENT_WIDTH_ALIGNMENT = 32u
+    STRONGHOLD_XENIA_PRESENT_WIDTH_ALIGNMENT = 32u,
+    STRONGHOLD_XENIA_PRESENT_MAX_DIMENSION = 4096u
 };
 
 bool stronghold_xenia_present_open(
@@ -16,7 +16,10 @@ bool stronghold_xenia_present_open(
     uint32_t height)
 {
     if (present == NULL || width == 0u || height == 0u ||
-        (width % STRONGHOLD_XENIA_PRESENT_WIDTH_ALIGNMENT) != 0u)
+        width > STRONGHOLD_XENIA_PRESENT_MAX_DIMENSION ||
+        height > STRONGHOLD_XENIA_PRESENT_MAX_DIMENSION ||
+        (width % STRONGHOLD_XENIA_PRESENT_WIDTH_ALIGNMENT) != 0u ||
+        width > UINT32_MAX / height / 4u)
         return false;
 
     const uint32_t buffer_bytes = xsdk_gpu_resolve_bytes(width, height);
@@ -24,19 +27,19 @@ bool stronghold_xenia_present_open(
         return false;
 
     *present = (StrongholdXeniaPresent){ 0 };
-    present->width = width;
-    present->height = height;
-    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index) {
-        present->buffers[index] = xsdk_gpu_alloc(buffer_bytes);
-        if (present->buffers[index] == NULL) {
-            for (uint32_t allocated = 0u; allocated < index; ++allocated)
-                xsdk_gpu_free(present->buffers[allocated]);
-            *present = (StrongholdXeniaPresent){ 0 };
-            return false;
-        }
-        present->addresses[index] = xsdk_gpu_address(present->buffers[index]);
+    present->buffer = xsdk_gpu_alloc(buffer_bytes);
+    if (present->buffer == NULL)
+        return false;
+
+    present->address = xsdk_gpu_address(present->buffer);
+    if (present->address == 0u) {
+        xsdk_gpu_free(present->buffer);
+        *present = (StrongholdXeniaPresent){ 0 };
+        return false;
     }
 
+    present->width = width;
+    present->height = height;
     present->open = true;
     return true;
 }
@@ -46,18 +49,20 @@ bool stronghold_xenia_present_begin(
     uint32_t *address,
     uint32_t timeout_ms)
 {
+    (void)timeout_ms;
     if (present == NULL || address == NULL || !present->open || present->frame_open)
         return false;
 
-    const uint32_t index = present->next_frame % STRONGHOLD_XENIA_PRESENT_BUFFERS;
-    if (present->fence_pending[index]) {
-        if (!NT_SUCCESS(xsdk_gpu_wait(present->fences[index], timeout_ms)))
-            return false;
-        present->fence_pending[index] = false;
-    }
-
-    *address = present->addresses[index];
-    present->active_index = index;
+    /*
+     * Xenia's GPU register readback does not advance the XSDK fence writeback
+     * word (xenosworks/xsdk CLAUDE.md; xenia graphics_system.cc:181-205).
+     * This headless profile has no scanout or CPU readback: every frame queues
+     * its resolve to this same target, in GPU command-stream order. The CPU
+     * never mutates or reads the target, so a single persistent target is safe
+     * here and avoids a fence wait Xenia cannot model. Retail presentation
+     * continues to use xsdk_present_* and its normal fence discipline.
+     */
+    *address = present->address;
     present->frame_open = true;
     return true;
 }
@@ -67,9 +72,6 @@ bool stronghold_xenia_present_end(StrongholdXeniaPresent *present)
     if (present == NULL || !present->open || !present->frame_open)
         return false;
 
-    present->fences[present->active_index] = xsdk_gpu_fence();
-    present->fence_pending[present->active_index] = true;
-    present->next_frame += 1u;
     present->frame_open = false;
     return true;
 }
@@ -79,13 +81,11 @@ bool stronghold_xenia_present_close(StrongholdXeniaPresent *present)
     if (present == NULL || !present->open || present->frame_open)
         return false;
 
-    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index) {
-        if (present->fence_pending[index] &&
-            !NT_SUCCESS(xsdk_gpu_wait(present->fences[index], 1000u)))
-            return false;
-    }
-    for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index)
-        xsdk_gpu_free(present->buffers[index]);
-    *present = (StrongholdXeniaPresent){ 0 };
+    /*
+     * Do not free the target: without a fence completion signal Xenia cannot
+     * prove that queued resolves have stopped reading/writing it. The Xenia
+     * diagnostic XEX retains GPU allocations until process teardown.
+     */
+    present->open = false;
     return true;
 }

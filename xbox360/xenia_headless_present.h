@@ -5,14 +5,10 @@
 #include <stdint.h>
 
 typedef struct {
-    volatile uint32_t *buffers[1];
-    uint32_t addresses[1];
-    uint32_t fences[1];
-    bool fence_pending[1];
+    volatile uint32_t *buffer;
+    uint32_t address;
     uint32_t width;
     uint32_t height;
-    uint32_t next_frame;
-    uint32_t active_index;
     bool frame_open;
     bool open;
 } StrongholdXeniaPresent;
