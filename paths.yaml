@@ -27,6 +27,7 @@
       "paths": [
         ".github",
         "paths.yaml",
+        "game",
         "xbox360",
         "tools/tests",
         "tools/gm1-reference",
