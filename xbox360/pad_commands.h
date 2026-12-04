@@ -39,7 +39,7 @@ typedef struct {
     StrongholdPadContext context, return_context;
     StrongholdBuildCategory category;
     StrongholdTemplateKind template_kind;
-    bool b_pending, lt_was_down, lt_fine_used, lt_suppressed_until_release, patrol_mode;
+    bool b_pending, lt_was_down, lt_fine_used, lt_suppressed_until_release, patrol_mode, attack_mode;
 } StrongholdPadCommands;
 typedef struct {
     uint32_t actions;
@@ -48,7 +48,7 @@ typedef struct {
     StrongholdTemplateKind template_kind;
     uint8_t selected_group, zoom_level, squad_type_slot;
     int16_t zoom_axis_q1000;
-    bool camera_boost, consume_left_y_for_zoom;
+    bool camera_boost, consume_left_y_for_zoom, patrol_mode, attack_mode;
 } StrongholdPadCommandOutput;
 void stronghold_pad_commands_init(StrongholdPadCommands *commands, StrongholdPadContext initial_context);
 /* Call once per fixed simulation frame, before gameplay action dispatch. */
