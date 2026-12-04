@@ -2,6 +2,10 @@
 
 Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
 
+## Performance and stability targets
+
+The mandatory acceptance matrix is [docs/PERFORMANCE_ACCEPTANCE_XBOX360.md](docs/PERFORMANCE_ACCEPTANCE_XBOX360.md): 1280×720 internal rendering, 60 FPS target, frame-time percentiles, large-battle load, Xenon/VMX128 CPU use, Xenos/eDRAM, memory/streaming budgets, save recovery, audio and physical-console soak. These are targets; current XEX/Xenia diagnostics do not count as physical Xbox 360 acceptance.
+
 ## First playable release contract
 
 The authoritative v1.0 target is **one complete playable campaign mission**: menu, pause, economy, construction, workers, army, combat, scripted attack waves and victory/defeat on physical Freeboot hardware. HD content itself is deferred until after GOD acceptance; only HD-ready renderer/resource architecture is required before then. See [docs/V1_PLAYABLE_SCOPE.md](docs/V1_PLAYABLE_SCOPE.md) for the exact scope, milestone exit criteria, architecture boundaries, HD overlay contract and acceptance gates. Earlier broader feature lists do not override this v1.0 scope.
