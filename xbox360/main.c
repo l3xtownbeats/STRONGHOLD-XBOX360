@@ -248,12 +248,69 @@ static bool localization_cursor_step_record(
     return true;
 }
 
+typedef struct {
+    uint32_t record;
+    bool valid;
+} StrongholdMlbCursor;
+
+static bool mlb_cursor_select(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdMlbCursor *cursor,
+    uint32_t start_record,
+    int32_t direction)
+{
+    if (localization == NULL || !localization->ready || cursor == NULL ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    uint32_t record = 0u;
+    char preview[160];
+    if (!stronghold_localization_find_russian_mlb_utf8(
+            &localization->localization, start_record, direction,
+            preview, sizeof(preview), &record)) {
+        cursor->valid = false;
+        return false;
+    }
+    cursor->record = record;
+    cursor->valid = true;
+    return true;
+}
+
+static bool mlb_cursor_step(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdMlbCursor *cursor,
+    uint32_t stride,
+    int32_t direction)
+{
+    if (localization == NULL || !localization->ready || cursor == NULL ||
+        !cursor->valid || (direction != 1 && direction != -1))
+        return false;
+
+    const uint32_t count = localization->localization.mlb.record_count;
+    if (count == 0u)
+        return false;
+    stride %= count;
+    uint32_t start = cursor->record;
+    if (direction > 0) {
+        start += stride;
+        if (start >= count)
+            start -= count;
+    } else if (start >= stride) {
+        start -= stride;
+    } else {
+        start = count - (stride - start);
+    }
+    return mlb_cursor_select(localization, cursor, start, direction);
+}
+
 static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
     const StrongholdRuntimeLocalization *localization,
     const StrongholdLocalizationCursor *cursor,
+    const StrongholdMlbCursor *mlb_cursor,
+    bool browsing_mlb,
     const StrongholdImage *image)
 {
     char menu_text[96] = "НЕТ";
@@ -261,6 +318,15 @@ static void build_overlay(
     char unit_text[96] = "НЕТ";
     char mlb_text[96] = "НЕТ";
     char selected_text[160] = "НЕТ";
+    char selected_location[32] = "SH.TEX";
+    if (browsing_mlb && mlb_cursor != NULL && mlb_cursor->valid) {
+        (void)snprintf(selected_location, sizeof(selected_location),
+                       "MLB #%u", (unsigned)mlb_cursor->record);
+    } else if (cursor != NULL && cursor->valid) {
+        (void)snprintf(selected_location, sizeof(selected_location),
+                       "TEX %u/%u", (unsigned)cursor->section,
+                       (unsigned)cursor->record);
+    }
     const bool russian_ready = localization != NULL && localization->ready;
     if (russian_ready) {
         (void)stronghold_localization_get_first_russian_tex_utf8(
@@ -275,21 +341,22 @@ static void build_overlay(
         (void)stronghold_localization_get_first_russian_mlb_utf8(
             &localization->localization,
             mlb_text, sizeof(mlb_text), NULL);
-        if (cursor != NULL && cursor->valid) {
-            /*
-             * Reserve four bytes for a UTF-8 ellipsis plus NUL. The full-text
-             * API remains strict; this overlay is an explicitly marked preview.
-             */
-            const bool complete = stronghold_localization_get_tex_utf8(
+        bool complete = false;
+        if (browsing_mlb && mlb_cursor != NULL && mlb_cursor->valid) {
+            complete = stronghold_localization_get_mlb_utf8(
+                &localization->localization, mlb_cursor->record,
+                selected_text, sizeof(selected_text) - 4u, NULL);
+        } else if (cursor != NULL && cursor->valid) {
+            complete = stronghold_localization_get_tex_utf8(
                 &localization->localization, cursor->section, cursor->record,
                 selected_text, sizeof(selected_text) - 4u, NULL);
-            if (selected_text[0] == '\0') {
-                (void)snprintf(selected_text, sizeof(selected_text), "НЕТ");
-            } else if (!complete) {
-                const size_t used = strlen(selected_text);
-                if (used + sizeof("\xE2\x80\xA6") <= sizeof(selected_text)) {
-                    memcpy(selected_text + used, "\xE2\x80\xA6", sizeof("\xE2\x80\xA6"));
-                }
+        }
+        if (selected_text[0] == '\0') {
+            (void)snprintf(selected_text, sizeof(selected_text), "НЕТ");
+        } else if (!complete) {
+            const size_t used = strlen(selected_text);
+            if (used + sizeof("\xE2\x80\xA6") <= sizeof(selected_text)) {
+                memcpy(selected_text + used, "\xE2\x80\xA6", sizeof("\xE2\x80\xA6"));
             }
         }
     }
@@ -312,7 +379,7 @@ static void build_overlay(
         "TEX: %u/%u РУССКИХ СТРОК\n"
         "MLB: %u/%u РУССКИХ СТРОК\n"
         "ФРАГМЕНТ MLB: %s\n"
-        "SH.TEX СЕКЦИЯ %u / СТРОКА %u: %s\n"
+        "ТЕКСТ %s: %s\n"
         "МЕНЮ: %s\n"
         "ЗДАНИЯ: %s\n"
         "ЮНИТЫ: %s\n"
@@ -325,16 +392,15 @@ static void build_overlay(
         "BACK: ВЫХОД",
 #else
         "Y: АТЛАС GM1  X: КАРТА  B: СЛЕДУЮЩИЙ ЭКРАН\n"
-        "RB+D-PAD: РУССКИЙ ТЕКСТ  LB+B: ПРЕДЫДУЩИЙ\n"
+        "RB+Y: SH.TEX / MLB  RB+D-PAD: НАВИГАЦИЯ\n"
+        "LB+B: ПРЕДЫДУЩИЙ ЭКРАН\n"
         "LT/RT: СКОРОСТЬ  A: ЦЕНТР  BACK: ВЫХОД",
 #endif
         russian_ready ? "ГОТОВО" : "НЕТ ДАННЫХ",
         (unsigned)assets->core_dirs_found,
         tex_ru, tex_total, mlb_ru, mlb_total,
-        mlb_text,
-        cursor != NULL && cursor->valid ? (unsigned)cursor->section : 0u,
-        cursor != NULL && cursor->valid ? (unsigned)cursor->record : 0u,
-        selected_text, menu_text, building_text, unit_text,
+        mlb_text, selected_location, selected_text,
+        menu_text, building_text, unit_text,
         image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
         (unsigned)image->height);
@@ -1252,10 +1318,12 @@ int main(void)
     const bool localization_ready =
         stronghold_runtime_localization_open(&localization_runtime);
     StrongholdLocalizationCursor localization_cursor = {0};
+    StrongholdMlbCursor mlb_cursor = {0};
     if (localization_ready) {
         (void)localization_cursor_select_section(
             &localization_runtime, &localization_cursor,
             STRONGHOLD_TEX_MAIN_MENU, 1);
+        (void)mlb_cursor_select(&localization_runtime, &mlb_cursor, 0u, 1);
         xsdk_log_write(
             "RUSSIAN_LOCALIZATION_READY tex_encoding=%s tex_ru=%u/%u "
             "tex_sections_ru=%u/%u mlb_ru=%u/%u",
@@ -1460,7 +1528,7 @@ int main(void)
     }
 
     char overlay[1024];
-    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, active_image);
+    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1514,6 +1582,8 @@ int main(void)
     bool localization_section_next_was_down = false;
     bool localization_record_previous_was_down = false;
     bool localization_record_next_was_down = false;
+    bool localization_source_toggle_was_down = false;
+    bool browsing_mlb = false;
     bool a_was_down = false;
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
@@ -1551,7 +1621,11 @@ int main(void)
             const bool toggle_map = false;
             const bool show_startup = false;
 #else
-            const bool toggle_terrain = y_down && !y_was_down && baked_atlas_image.loaded;
+            const bool right_shoulder_down =
+                (input.gamepad.buttons & 0x0200u) != 0u;
+            const bool toggle_terrain =
+                y_down && !y_was_down && !right_shoulder_down &&
+                baked_atlas_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
@@ -1610,9 +1684,35 @@ int main(void)
             localization_record_next_was_down =
                 localization_record_next_down;
 
+            const bool localization_source_toggle_down =
+                right_shoulder_down && y_down;
+            const bool localization_source_toggle_pressed =
+                localization_source_toggle_down && !localization_source_toggle_was_down;
+            localization_source_toggle_was_down = localization_source_toggle_down;
+
             if (!show_baked_atlas) {
                 bool localization_changed = false;
-                if (localization_section_previous_pressed) {
+                bool source_changed = false;
+                if (localization_source_toggle_pressed && localization_ready) {
+                    browsing_mlb = !browsing_mlb;
+                    source_changed = true;
+                    xsdk_log_write("HD_RUSSIAN_BROWSER_SOURCE=%s",
+                                   browsing_mlb ? "MLB" : "SH_TEX");
+                } else if (browsing_mlb) {
+                    if (localization_section_previous_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 16u, -1);
+                    } else if (localization_section_next_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 16u, 1);
+                    } else if (localization_record_previous_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 1u, -1);
+                    } else if (localization_record_next_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 1u, 1);
+                    }
+                } else if (localization_section_previous_pressed) {
                     localization_changed = localization_cursor_step_section(
                         &localization_runtime, &localization_cursor, -1);
                 } else if (localization_section_next_pressed) {
@@ -1625,14 +1725,20 @@ int main(void)
                     localization_changed = localization_cursor_step_record(
                         &localization_runtime, &localization_cursor, 1);
                 }
-                if (localization_changed) {
+                if (localization_changed || source_changed) {
                     build_overlay(
                         overlay, sizeof(overlay), &assets,
-                        &localization_runtime, &localization_cursor, active_image);
-                    xsdk_log_write(
-                        "HD_RUSSIAN_TEX_CURSOR section=%u record=%u",
-                        (unsigned)localization_cursor.section,
-                        (unsigned)localization_cursor.record);
+                        &localization_runtime, &localization_cursor,
+                        &mlb_cursor, browsing_mlb, active_image);
+                    if (browsing_mlb && mlb_cursor.valid) {
+                        xsdk_log_write("HD_RUSSIAN_MLB_CURSOR record=%u",
+                                       (unsigned)mlb_cursor.record);
+                    } else if (localization_cursor.valid) {
+                        xsdk_log_write(
+                            "HD_RUSSIAN_TEX_CURSOR section=%u record=%u",
+                            (unsigned)localization_cursor.section,
+                            (unsigned)localization_cursor.record);
+                    }
                 }
             }
 
@@ -1690,7 +1796,7 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1735,7 +1841,7 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);
