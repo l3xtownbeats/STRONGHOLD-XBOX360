@@ -1,12 +1,18 @@
-name: Stronghold private asset archive audit
+name: Stronghold complete source archive audit
 
 on:
   push:
     branches: [main]
     paths:
-      - "Stronghold - MAP + GM1.part*.rar"
-      - "Stronghold - MAP + GM1 DE.part*.rar"
-      - "*.rar"
+      - "MAP + GM1 + TGX ED.part*.rar"
+      - "Stronghold.part*.rar"
+      - "binks.part*.rar"
+      - "tools/research/audit_archive_sets.py"
+      - "tools/research/map_corpus_probe.c"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/third_party/zlib_blast/blast.c"
+      - "xbox360/third_party/zlib_blast/blast.h"
       - ".github/workflows/stronghold-private-asset-audit.yml"
   workflow_dispatch:
 
@@ -18,16 +24,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify-source-volumes:
+  verify-all-source-archives:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
-      - name: Checkout source volume set
+      - name: Checkout every source volume set and the audited parsers
         uses: actions/checkout@v4
         with:
           lfs: false
           sparse-checkout: |
-            Stronghold - MAP + GM1.part*.rar
+            MAP + GM1 + TGX ED.part*.rar
+            Stronghold.part*.rar
+            binks.part*.rar
+            tools/research/audit_archive_sets.py
             tools/research/map_corpus_probe.c
             xbox360/map_directory.c
             xbox360/map_directory.h
@@ -40,332 +49,39 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
 
-      - name: Inventory and verify all RAR volumes
-        id: audit
+      - name: Build production MAP parser probe
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p audit
-          python3 - <<'PY'
-          import glob, hashlib, json, os, re, sys
-          files = sorted(glob.glob("Stronghold - MAP + GM1.part*.rar"))
-          rows = []
-          for path in files:
-              m = re.search(r"part(\d+)\.rar$", path)
-              if not m:
-                  raise SystemExit(f"unexpected volume name: {path}")
-              data_hash = hashlib.sha256()
-              with open(path, "rb") as f:
-                  for block in iter(lambda: f.read(1024 * 1024), b""):
-                      data_hash.update(block)
-              rows.append({
-                  "path": path,
-                  "part": int(m.group(1)),
-                  "bytes": os.path.getsize(path),
-                  "sha256": data_hash.hexdigest()
-              })
-          parts = [r["part"] for r in rows]
-          expected = list(range(1, len(parts) + 1))
-          report = {
-              "schema": 1,
-              "volume_count": len(rows),
-              "volume_parts": parts,
-              "contiguous_from_1": parts == expected,
-              "total_stored_bytes": sum(r["bytes"] for r in rows),
-              "volumes": rows
-          }
-          with open("audit/volume-manifest.json", "w") as f:
-              json.dump(report, f, indent=2)
-              f.write("\n")
-          print(json.dumps(report, indent=2))
-          if not rows or parts != expected:
-              raise SystemExit("FAIL: no volumes or non-contiguous volume numbering")
-          PY
-          sha256sum "Stronghold - MAP + GM1.part"*.rar | tee audit/volume-sha256.txt
-          7z t "Stronghold - MAP + GM1.part01.rar" | tee audit/7z-test.txt
-          mkdir -p "$RUNNER_TEMP/stronghold-source"
-          7z x "Stronghold - MAP + GM1.part01.rar" "-o$RUNNER_TEMP/stronghold-source" -y > audit/extract-log.txt
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c \
             -o "$RUNNER_TEMP/map-corpus-probe.o"
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c xbox360/map_directory.c \
             -o "$RUNNER_TEMP/map-directory.o"
-          # The pinned third-party blast decoder is compiled warning-clean; GCC
-          # -fanalyzer reports a known false-positive in its fixed Huffman tables.
+          # GCC -fanalyzer reports a false-positive in the pinned BLAST
+          # decoder's fixed Huffman tables; compile it warning-clean instead.
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             -c xbox360/third_party/zlib_blast/blast.c \
             -o "$RUNNER_TEMP/blast.o"
           cc "$RUNNER_TEMP/map-corpus-probe.o" "$RUNNER_TEMP/map-directory.o" \
             "$RUNNER_TEMP/blast.o" -o "$RUNNER_TEMP/map-corpus-probe"
-          python3 - "$RUNNER_TEMP/stronghold-source" "$RUNNER_TEMP/map-corpus-probe" <<'PY'
-          import json, subprocess, sys
-          from pathlib import Path
-          root, probe = Path(sys.argv[1]), sys.argv[2]
-          maps = sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.lower() == ".map"),
-                        key=lambda p: p.as_posix().casefold())
-          rows = []
-          failures = []
-          for path in maps:
-              result = subprocess.run([probe, str(path)], capture_output=True, text=True, check=False)
-              if result.stdout.strip():
-                  try:
-                      row = json.loads(result.stdout)
-                  except json.JSONDecodeError as error:
-                      failures.append({"file": str(path), "error": f"invalid probe JSON: {error}"})
-                      continue
-                  rows.append(row)
-              if result.returncode != 0:
-                  failures.append({"file": str(path), "error": result.stderr.strip() or f"exit={result.returncode}"})
-          with open("audit/map-corpus.jsonl", "w", encoding="utf-8") as stream:
-              for row in rows:
-                  stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-          section_summary = {}
-          for section_id in ("1001", "1005", "1036", "1037", "1045"):
-              sections = [row["sections"][section_id] for row in rows
-                          if row["sections"][section_id].get("present")
-                          and row["sections"][section_id].get("decode_ok")]
-              if not sections:
-                  section_summary[section_id] = {"maps": 0}
-                  continue
-              stats = [section["stats"] for section in sections]
-              aggregate = {
-                  "maps": len(stats),
-                  "element_width": stats[0]["element_width"],
-                  "elements_per_map": stats[0]["element_count"],
-                  "min": min(item["min"] for item in stats),
-                  "max": max(item["max"] for item in stats),
-                  "zero_count_total": sum(item["zero_count"] for item in stats),
-                  "sum_total": sum(item["sum"] for item in stats),
-                  "distinct_per_map_min": min(item["distinct_count"] for item in stats),
-                  "distinct_per_map_max": max(item["distinct_count"] for item in stats),
-                  "gt255_total": sum(item["gt255"] for item in stats),
-                  "ge512_total": sum(item["ge512"] for item in stats)
-              }
-              if stats[0]["element_width"] == 1:
-                  aggregate["histogram_total"] = [
-                      sum(item["histogram"][value] for item in stats)
-                      for value in range(256)
-                  ]
-              section_summary[section_id] = aggregate
-          relations = [row["height_relation"] for row in rows
-                       if row.get("height_relation", {}).get("present")]
-          height_relation_summary = {
-              "maps": len(relations),
-              "compared_tiles_total": sum(item["compared_tiles"] for item in relations),
-              "equal_total": sum(item["equal"] for item in relations),
-              "section_1005_gt_1045_total": sum(item["section_1005_gt_1045"] for item in relations),
-              "section_1005_lt_1045_total": sum(item["section_1005_lt_1045"] for item in relations),
-              "delta_min": min((item["delta_min"] for item in relations), default=None),
-              "delta_max": max((item["delta_max"] for item in relations), default=None),
-              "delta_sum_total": sum(item["delta_sum"] for item in relations),
-              "abs_delta_sum_total": sum(item["abs_delta_sum"] for item in relations),
-              "abs_delta_gt_one_total": sum(item["abs_delta_gt_one"] for item in relations),
-              "maps_with_any_difference": sum(1 for item in relations if item["equal"] < item["compared_tiles"])
-          }
-          summary = {
-              "maps_found": len(maps), "maps_parsed": len(rows),
-              "probe_failures": len(failures), "failures": failures,
-              "mission_maps": sum(1 for row in rows
-                                  if Path(row["file"]).name.lower().startswith("mission")),
-              "sections": section_summary,
-              "section_1005_vs_1045": height_relation_summary
-          }
-          with open("audit/map-corpus-summary.json", "w", encoding="utf-8") as stream:
-              json.dump(summary, stream, indent=2, ensure_ascii=False)
-              stream.write("\n")
-          print(json.dumps(summary, indent=2, ensure_ascii=False))
-          if failures or len(rows) != len(maps):
-              raise SystemExit("FAIL: one or more real MAP files failed the production C parser/section CRC probe")
-          print(f"MAP_CORPUS_PROBE_PASS maps={len(rows)}")
-          PY
-          python3 - "$RUNNER_TEMP/stronghold-source" <<'PY'
-          import collections, hashlib, json, os, sys
-          from pathlib import Path
-          root = Path(sys.argv[1]).resolve()
-          extensions = {".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw"}
-          rows = []
-          counts = collections.Counter()
-          tile_land8 = []
-          for path in sorted(root.rglob("*")):
-              if not path.is_file() or path.suffix.lower() not in extensions:
-                  continue
-              rel = path.relative_to(root).as_posix()
-              digest = hashlib.sha256()
-              with path.open("rb") as stream:
-                  for block in iter(lambda: stream.read(1024 * 1024), b""):
-                      digest.update(block)
-              item = {"path": rel, "bytes": path.stat().st_size,
-                      "sha256": digest.hexdigest()}
-              rows.append(item)
-              counts[path.suffix.lower()] += 1
-              if path.name.lower() == "tile_land8.gm1":
-                  tile_land8.append(item)
-          with open("audit/source-assets-sha256.json", "w") as stream:
-              json.dump({"schema": 1, "asset_count": len(rows),
-                         "extension_counts": dict(sorted(counts.items())),
-                         "tile_land8_candidates": tile_land8, "assets": rows},
-                        stream, indent=2, sort_keys=True)
-              stream.write("\n")
-          with open("audit/source-assets-sha256.txt", "w") as stream:
-              for item in rows:
-                  stream.write(f"{item['sha256']}  {item['path']}\n")
-          summary = {"asset_count": len(rows),
-                     "extension_counts": dict(sorted(counts.items())),
-                     "tile_land8_count": len(tile_land8),
-                     "tile_land8_sha256": tile_land8[0]["sha256"] if len(tile_land8) == 1 else None}
-          print(json.dumps(summary, indent=2))
-          if len(tile_land8) != 1:
-              raise SystemExit("FAIL: expected exactly one tile_land8.gm1")
-          PY
-          7z l -slt "Stronghold - MAP + GM1.part01.rar" > audit/archive-list-slt.txt
-          python3 - <<'PY'
-          import collections, json, re
-          text = open("audit/archive-list-slt.txt", errors="replace").read()
-          names = re.findall(r"^Path = (.+)$", text, re.M)
-          counts = collections.Counter()
-          for name in names:
-              if "." in name:
-                  counts[name.rsplit(".", 1)[-1].lower()] += 1
-          report = {"listed_paths": len(names), "extension_counts": dict(sorted(counts.items()))}
-          with open("audit/archive-inventory.json", "w") as f:
-              json.dump(report, f, indent=2)
-              f.write("\n")
-          print(json.dumps(report, indent=2))
-          PY
 
-      - name: Upload audit evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stronghold-private-asset-audit-${{ github.run_id }}
-          path: audit/
-          if-no-files-found: warn
-          retention-days: 30
-
-  verify-de-source-candidate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout DE candidate volumes only
-        uses: actions/checkout@v4
-        with:
-          lfs: false
-          sparse-checkout: |
-            Stronghold - MAP + GM1 DE.part*.rar
-          sparse-checkout-cone-mode: false
-
-      - name: Install RAR verifier
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
-
-      - name: Verify DE candidate without mixing it into the original corpus
+      - name: Verify and extract Stronghold, BINK, MAP, GM1 and TGX archives
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p de-audit
-          python3 - <<'PY'
-          import glob, hashlib, json, os, re
-          files = sorted(glob.glob("Stronghold - MAP + GM1 DE.part*.rar"))
-          rows = []
-          for path in files:
-              match = re.search(r"part(\d+)\.rar$", path)
-              if not match:
-                  raise SystemExit(f"unexpected DE volume name: {path}")
-              digest = hashlib.sha256()
-              with open(path, "rb") as stream:
-                  for block in iter(lambda: stream.read(1024 * 1024), b""):
-                      digest.update(block)
-              rows.append({"path": path, "part": int(match.group(1)),
-                           "bytes": os.path.getsize(path), "sha256": digest.hexdigest()})
-          parts = [row["part"] for row in rows]
-          report = {"schema": 1, "source_priority": "DE fallback; never merged with original SH1",
-                    "volume_count": len(rows), "parts": parts,
-                    "contiguous_from_1": bool(rows) and parts == list(range(1, len(parts) + 1)),
-                    "stored_bytes": sum(row["bytes"] for row in rows), "volumes": rows}
-          with open("de-audit/volume-manifest.json", "w") as stream:
-              json.dump(report, stream, indent=2)
-              stream.write("\n")
-          print(json.dumps(report, indent=2))
-          if not rows:
-              raise SystemExit("DE candidate has no volume files")
-          PY
-          sha256sum "Stronghold - MAP + GM1 DE.part"*.rar | tee de-audit/volume-sha256.txt
-          7z l -slt "Stronghold - MAP + GM1 DE.part01.rar" > de-audit/archive-list-slt.txt 2>&1 || true
-          if 7z t "Stronghold - MAP + GM1 DE.part01.rar" > de-audit/7z-test.txt 2>&1; then
-            echo "DE_CONTAINER_TEST_PASS" | tee de-audit/status.txt
-            mkdir -p "$RUNNER_TEMP/stronghold-de-source"
-            7z x "Stronghold - MAP + GM1 DE.part01.rar" "-o$RUNNER_TEMP/stronghold-de-source" -y > de-audit/extract-log.txt
-            python3 - "$RUNNER_TEMP/stronghold-de-source" <<'PY'
-          import collections, hashlib, json, sys
-          from pathlib import Path
-          root = Path(sys.argv[1]).resolve()
-          extensions = {".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw"}
-          rows = []
-          counts = collections.Counter()
-          for path in sorted(root.rglob("*")):
-              if not path.is_file() or path.suffix.lower() not in extensions:
-                  continue
-              digest = hashlib.sha256()
-              with path.open("rb") as stream:
-                  for block in iter(lambda: stream.read(1024 * 1024), b""):
-                      digest.update(block)
-              rows.append({"path": path.relative_to(root).as_posix(),
-                           "bytes": path.stat().st_size, "sha256": digest.hexdigest()})
-              counts[path.suffix.lower()] += 1
-          report = {"asset_count": len(rows), "extension_counts": dict(sorted(counts.items())),
-                    "assets": rows}
-          with open("de-audit/source-assets-sha256.json", "w") as stream:
-              json.dump(report, stream, indent=2, sort_keys=True)
-              stream.write("\n")
-          print(json.dumps({k: v for k, v in report.items() if k != "assets"}, indent=2))
-          PY
-          else
-            echo "DE_CONTAINER_INCOMPLETE_OR_INVALID" | tee de-audit/status.txt
-            grep -E "Volumes =|Unexpected end|Missing volume|Everything is Ok" \
-              de-audit/archive-list-slt.txt de-audit/7z-test.txt || true
-          fi
-          python3 - <<'PY'
-          import json, re
-          path = "de-audit/volume-manifest.json"
-          report = json.load(open(path, encoding="utf-8"))
-          logs = ""
-          for name in ("de-audit/archive-list-slt.txt", "de-audit/7z-test.txt"):
-              try:
-                  logs += open(name, encoding="utf-8", errors="replace").read() + "\n"
-              except FileNotFoundError:
-                  pass
-          missing_from_logs = [int(value) for value in
-                               re.findall(r"Missing volume : .*part(\d+)\.rar", logs)]
-          volume_match = re.search(r"^Volumes = (\d+)$", logs, re.M)
-          expected = int(volume_match.group(1)) if volume_match else None
-          parts = report["parts"]
-          gaps = ([value for value in range(1, expected + 1) if value not in parts]
-                  if expected is not None else
-                  [value for value in range(1, max(parts) + 1) if value not in parts] if parts else [])
-          report["expected_volume_count"] = expected
-          report["missing_parts"] = sorted(set(gaps + missing_from_logs))
-          report["unexpected_parts"] = ([value for value in parts if value > expected]
-                                        if expected is not None else [])
-          report["contiguous_from_1"] = (
-              expected is not None and parts == list(range(1, expected + 1)) and
-              not report["missing_parts"] and not report["unexpected_parts"]
-          )
-          report["container_test_pass"] = open("de-audit/status.txt", encoding="utf-8").read().strip() == "DE_CONTAINER_TEST_PASS"
-          with open(path, "w", encoding="utf-8") as stream:
-              json.dump(report, stream, indent=2)
-              stream.write("\n")
-          print(json.dumps({k: report[k] for k in
-                            ("volume_count", "expected_volume_count", "parts", "missing_parts",
-                             "unexpected_parts", "contiguous_from_1", "container_test_pass")}, indent=2))
-          PY
+          python3 tools/research/audit_archive_sets.py \
+            --root . \
+            --extract-root "$RUNNER_TEMP/stronghold-source-sets" \
+            --output-dir audit \
+            --map-probe "$RUNNER_TEMP/map-corpus-probe"
 
-      - name: Upload DE candidate audit evidence
+      - name: Upload source archive audit evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stronghold-de-candidate-audit-${{ github.run_id }}
-          path: de-audit/
+          name: stronghold-complete-source-audit-${{ github.run_id }}
+          path: audit/
           if-no-files-found: warn
           retention-days: 30
