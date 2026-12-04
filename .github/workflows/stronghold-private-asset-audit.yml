@@ -26,11 +26,7 @@ jobs:
         with:
           lfs: false
           sparse-checkout: |
-            Stronghold - MAP + GM1.part01.rar
-            Stronghold - MAP + GM1.part02.rar
-            Stronghold - MAP + GM1.part03.rar
-            Stronghold - MAP + GM1.part04.rar
-            Stronghold - MAP + GM1.part05.rar
+            Stronghold - MAP + GM1.part*.rar
             tools/research/map_corpus_probe.c
             xbox360/map_directory.c
             xbox360/map_directory.h
@@ -255,11 +251,7 @@ jobs:
         with:
           lfs: false
           sparse-checkout: |
-            Stronghold - MAP + GM1 DE.part01.rar
-            Stronghold - MAP + GM1 DE.part02.rar
-            Stronghold - MAP + GM1 DE.part03.rar
-            Stronghold - MAP + GM1 DE.part04.rar
-            Stronghold - MAP + GM1 DE.part05.rar
+            Stronghold - MAP + GM1 DE.part*.rar
           sparse-checkout-cone-mode: false
 
       - name: Install RAR verifier
