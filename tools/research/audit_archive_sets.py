@@ -19,7 +19,8 @@ from typing import Any
 
 ARCHIVE_SETS = {
     "stronghold_install": ("Stronghold.part*.rar", 28),
-    "map_gm1_tgx": ("MAP + GM1 + TGX ED.part*.rar", 32),
+    "original_stronghold_gm1_tgx": ("Stronghold - MAP + GM1.part*.rar", 5),
+    "map_gm1_tgx_ed_reference_only": ("MAP + GM1 + TGX ED.part*.rar", 32),
 }
 RESOURCE_EXTENSIONS = {
     ".map", ".gm1", ".tgx", ".bik", ".wav", ".bin", ".raw",
@@ -39,10 +40,16 @@ def sha256_file(path: Path) -> str:
 
 
 def image_dimensions(path: Path) -> tuple[int, int] | None:
-    """Read common image dimensions from headers without decompressing pixels."""
+    """Read dimensions for original TGX and common still-image formats."""
     try:
         with path.open("rb") as stream:
             head = stream.read(32)
+            if path.suffix.lower() == ".tgx" and len(head) >= 8:
+                width = int.from_bytes(head[0:4], "little")
+                height = int.from_bytes(head[4:8], "little")
+                if 0 < width <= 8192 and 0 < height <= 8192:
+                    return width, height
+                return None
             if head[:4] == bytes((137, 80, 78, 71)) and len(head) >= 24:
                 return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
             if head[:3] == b"GIF" and len(head) >= 10:
@@ -56,16 +63,18 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
             if head[:2] == bytes((255, 216)):
                 stream.seek(2)
                 while True:
-                    marker_prefix = stream.read(1)
-                    if not marker_prefix:
+                    prefix = stream.read(1)
+                    if not prefix:
                         break
-                    if marker_prefix != bytes((255,)):
+                    if prefix != bytes((255,)):
                         continue
                     marker = stream.read(1)
                     while marker == bytes((255,)):
                         marker = stream.read(1)
-                    if (not marker or marker in (bytes((216,)), bytes((217,)), bytes((1,))) or
-                            bytes((208,)) <= marker <= bytes((215,))):
+                    if not marker:
+                        break
+                    code = marker[0]
+                    if code in (0xD8, 0xD9, 0x01) or 0xD0 <= code <= 0xD7:
                         continue
                     length_raw = stream.read(2)
                     if len(length_raw) != 2:
@@ -73,11 +82,8 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
                     length = int.from_bytes(length_raw, "big")
                     if length < 2:
                         break
-                    if marker in {
-                        bytes((192,)), bytes((193,)), bytes((194,)), bytes((195,)), bytes((197,)),
-                        bytes((198,)), bytes((199,)), bytes((201,)), bytes((202,)), bytes((203,)),
-                        bytes((205,)), bytes((206,)), bytes((207,))
-                    }:
+                    if code in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                                0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
                         data = stream.read(min(length - 2, 5))
                         if len(data) >= 5:
                             return int.from_bytes(data[3:5], "big"), int.from_bytes(data[1:3], "big")
@@ -87,11 +93,13 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
         return None
     return None
 
+
 def is_visual_candidate(path: str) -> bool:
     name = path.casefold()
     return any(term in name for term in (
         "splash", "background", "frontend", "campaignmap", "siegetrail",
-        "logo", "victory", "credits", "briefing", "startup", "title"
+        "logo", "victory", "credits", "briefing", "startup", "title",
+        "menu", "intro", "loading", "main", "front", "backdrop", "bg"
     ))
 
 
@@ -148,7 +156,7 @@ def inventory_tree(root: Path) -> dict[str, Any]:
             "bytes": path.stat().st_size,
             "sha256": sha256_file(path),
         }
-        if extension in {".bmp", ".jpg", ".jpeg", ".png", ".gif", ".tga", ".dds"}:
+        if extension in {".tgx", ".bmp", ".jpg", ".jpeg", ".png", ".gif", ".tga", ".dds"}:
             dimensions = image_dimensions(path)
             if dimensions is not None:
                 item["width"] = dimensions[0]
@@ -283,6 +291,8 @@ def main() -> int:
     all_map_paths: list[Path] = []
     all_tile_land8: list[dict[str, Any]] = []
     all_visual_candidates: list[dict[str, Any]] = []
+    original_visual_candidates: list[dict[str, Any]] = []
+    ed_reference_visual_candidates: list[dict[str, Any]] = []
     errors: list[str] = []
 
     for set_name, (pattern, expected_count) in ARCHIVE_SETS.items():
@@ -328,6 +338,10 @@ def main() -> int:
             all_map_paths.extend(map_paths)
             all_tile_land8.extend(inventory["tile_land8_candidates"])
             all_visual_candidates.extend(visual_candidates)
+            if set_name in {"stronghold_install", "original_stronghold_gm1_tgx"}:
+                original_visual_candidates.extend(visual_candidates)
+            elif set_name == "map_gm1_tgx_ed_reference_only":
+                ed_reference_visual_candidates.extend(visual_candidates)
             manifest["archive_sets"][set_name] = set_report
             print(
                 f"{set_name}: volumes={len(volume_rows)} "
@@ -344,6 +358,10 @@ def main() -> int:
     manifest["tile_land8_candidates"] = all_tile_land8
     manifest["visual_asset_candidates"] = sorted(all_visual_candidates, key=lambda item: (item.get("pixels", 0), item["bytes"]), reverse=True)
     manifest["visual_asset_candidate_count"] = len(all_visual_candidates)
+    production_ranked = sorted(original_visual_candidates, key=lambda item: (item.get("pixels", 0), item["bytes"]), reverse=True)
+    manifest["best_original_sh1_visual_sources"] = production_ranked[:25]
+    manifest["best_original_sh1_visual_source_count"] = len(production_ranked)
+    manifest["ed_reference_visual_sources_not_for_original_build"] = sorted(ed_reference_visual_candidates, key=lambda item: (item.get("pixels", 0), item["bytes"]), reverse=True)[:10]
     unique_tile_hashes = sorted({item["sha256"] for item in all_tile_land8})
     manifest["tile_land8_unique_sha256"] = unique_tile_hashes
     manifest["map_probe"] = summarize_map_probe(all_map_paths, probe)
