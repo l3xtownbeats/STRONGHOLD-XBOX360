@@ -72,8 +72,10 @@ static void test_runtime_map_size_bounds(void)
         assert(index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT);
 
         /* The active map is a centred square, not the entire 400x400 domain. */
-        assert(!stronghold_map_tile_index_from_xy_for_size(
-            (uint16_t)(origin - (origin != 0u)), 200u, size, &index));
+        if (origin != 0u) {
+            assert(!stronghold_map_tile_index_from_xy_for_size(
+                (uint16_t)(origin - 1u), 200u, size, &index));
+        }
         assert(!stronghold_map_tile_index_from_xy_for_size(
             (uint16_t)(origin + size), 200u, size, &index));
         assert(!stronghold_map_tile_index_from_xy_for_size(
