@@ -21,7 +21,7 @@
 #include "asset_probe.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
-#include "campaign_text.h"
+#include "../game/campaign_text.h"
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
