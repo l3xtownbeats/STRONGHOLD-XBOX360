@@ -24,6 +24,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: false
+          sparse-checkout: |
+            Stronghold - MAP + GM1.part01.rar
+            Stronghold - MAP + GM1.part02.rar
+            Stronghold - MAP + GM1.part03.rar
+            Stronghold - MAP + GM1.part04.rar
+            Stronghold - MAP + GM1.part05.rar
+          sparse-checkout-cone-mode: false
 
       - name: Install RAR verifier
         run: |
