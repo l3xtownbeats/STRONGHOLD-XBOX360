@@ -125,6 +125,18 @@ assert "static void write_line" in patched
 assert "NtWriteFile(" in patched[patched.index("static void write_line"):]
 assert module.patch_source(patched) == patched
 
+# The pinned XSDK puts the next function's opening brace on a separate line.
+# The DbgPrint setter replacement must not depend on the following prototype's layout.
+split_brace_fixture = FIXTURE.replace(
+    "const char *xsdk_log_path(void) {",
+    "const char *xsdk_log_path(void)\n{",
+)
+split_brace_patched = module.patch_source(split_brace_fixture)
+assert "net_log.txt" not in split_brace_patched
+assert "bool xsdk_log_set_dbgprint(bool on)\n{\n    (void)on;" in split_brace_patched
+assert module.patch_source(split_brace_patched) == split_brace_patched
+
+
 mutated = patched + '\nvoid unrelated(void) { (void)fopen("unexpected", "r"); }\n'
 try:
     module.patch_source(mutated)
