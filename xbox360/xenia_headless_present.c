@@ -4,6 +4,7 @@
 
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
+#include "xsdk/log.h"
 
 enum {
     STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u,
@@ -44,21 +45,36 @@ bool stronghold_xenia_present_open(
 bool stronghold_xenia_present_begin(
     StrongholdXeniaPresent *present,
     uint32_t *address,
-    uint32_t timeout_ms)
+    uint32_t timeout_ms,
+    uint32_t *failure_status)
 {
+    if (failure_status != NULL)
+        *failure_status = (uint32_t)STATUS_UNSUCCESSFUL;
     if (present == NULL || address == NULL || !present->open || present->frame_open)
         return false;
 
     const uint32_t index = present->next_frame % STRONGHOLD_XENIA_PRESENT_BUFFERS;
     if (present->fence_pending[index]) {
-        if (!NT_SUCCESS(xsdk_gpu_wait(present->fences[index], timeout_ms)))
+        const NTSTATUS status = xsdk_gpu_wait(present->fences[index], timeout_ms);
+        if (!NT_SUCCESS(status)) {
+            xsdk_log_write(
+                "XENIA_PRESENT_FENCE_WAIT_FAIL buffer=%u fence=%u timeout_ms=%u status=0x%08X",
+                (unsigned)index,
+                (unsigned)present->fences[index],
+                (unsigned)timeout_ms,
+                (unsigned)status);
+            if (failure_status != NULL)
+                *failure_status = (uint32_t)status;
             return false;
+        }
         present->fence_pending[index] = false;
     }
 
     *address = present->addresses[index];
     present->active_index = index;
     present->frame_open = true;
+    if (failure_status != NULL)
+        *failure_status = (uint32_t)STATUS_SUCCESS;
     return true;
 }
 
@@ -80,9 +96,17 @@ bool stronghold_xenia_present_close(StrongholdXeniaPresent *present)
         return false;
 
     for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index) {
-        if (present->fence_pending[index] &&
-            !NT_SUCCESS(xsdk_gpu_wait(present->fences[index], 1000u)))
-            return false;
+        if (present->fence_pending[index]) {
+            const NTSTATUS status = xsdk_gpu_wait(present->fences[index], 1000u);
+            if (!NT_SUCCESS(status)) {
+                xsdk_log_write(
+                    "XENIA_PRESENT_CLOSE_FENCE_FAIL buffer=%u fence=%u timeout_ms=1000 status=0x%08X",
+                    (unsigned)index,
+                    (unsigned)present->fences[index],
+                    (unsigned)status);
+                return false;
+            }
+        }
     }
     for (uint32_t index = 0u; index < STRONGHOLD_XENIA_PRESENT_BUFFERS; ++index)
         xsdk_gpu_free(present->buffers[index]);
