@@ -130,7 +130,18 @@ jobs:
                   break
               processed.update(path.resolve() for path in cabs)
 
-              def extract(cab: Path) -> Path:
+              def extract(cab: Path) -> Path | None:
+                  lower_name = cab.name.casefold()
+                  if lower_name.startswith("data") and lower_name.endswith(".cab") and lower_name != "data1.cab":
+                      master = next(
+                          (item for item in cab.parent.iterdir()
+                           if item.name.casefold() == "data1.cab"),
+                          None,
+                      )
+                      if master is not None:
+                          print(f"CAB_SKIP_INSTALLSHIELD_CONTINUATION: {cab.name}")
+                          return None
+
                   digest_builder = sha256()
                   with cab.open("rb") as stream:
                       for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -307,6 +318,7 @@ jobs:
             echo "ORIGINAL_MAP_ROOT=$ORIGINAL_MAP_ROOT"
             echo "ED_MAP_ROOT=$ED_MAP_ROOT"
             echo "CLAMAV_VERSION=$(clamscan --version)"
+            echo "UNSHIELD_VERSION=$(unshield -V)"
             echo "PROBE_SHA256=$(sha256sum /tmp/map_corpus_probe | cut -d' ' -f1)"
           } > project/reports/audit-context.txt
 
