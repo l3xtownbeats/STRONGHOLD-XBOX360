@@ -29,7 +29,16 @@ static const StrongholdRtsBlueprint *find_blueprint(
 
 static bool blueprint_valid(const StrongholdRtsBlueprint *blueprint)
 {
-    return blueprint != NULL && blueprint->blueprint_id != 0u &&
+    if (blueprint == NULL || blueprint->blueprint_id == 0u)
+        return false;
+    if ((blueprint->template_id == STRONGHOLD_RTS_TEMPLATE_TOWER &&
+         blueprint->category != STRONGHOLD_RTS_DEFENCE) ||
+        (blueprint->template_id == STRONGHOLD_RTS_TEMPLATE_FARM &&
+         blueprint->category != STRONGHOLD_RTS_FOOD) ||
+        (blueprint->template_id == STRONGHOLD_RTS_TEMPLATE_BARRACKS &&
+         blueprint->category != STRONGHOLD_RTS_TROOPS))
+        return false;
+    return
         blueprint->category <= STRONGHOLD_RTS_SUPPORT &&
         blueprint->footprint.footprint_width != 0u &&
         blueprint->footprint.footprint_height != 0u &&
