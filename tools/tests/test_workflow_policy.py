@@ -59,6 +59,7 @@ assert "game/dialog_text.c" in Path("xbox360/CMakeLists.txt").read_text(encoding
 assert "test_dialog_text_fast" in workflow
 assert "RU_DIALOG_BINDINGS=%u/%u" in runtime_source
 assert "RU_MILITARY_MISSION_NAMES=%u/21" in runtime_source
+assert "RU_ECONOMIC_MISSION_NAMES=%u/5" in runtime_source
 assert "mission_text_display" in runtime_source
 assert "stronghold_mission_text_get_utf8" in runtime_source
 assert "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u" in runtime_source

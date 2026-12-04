@@ -72,3 +72,24 @@ bool stronghold_military_mission_name_get_utf8(
         locale, STRONGHOLD_TEX_MISSION_NAMES, mission_number,
         output, output_capacity, written_bytes);
 }
+
+bool stronghold_economic_mission_name_get_utf8(
+    const StrongholdLocaleRuntime *locale,
+    uint32_t mission_number,
+    char *output,
+    size_t output_capacity,
+    size_t *written_bytes)
+{
+    if (mission_number == 0u || mission_number > 5u) {
+        if (written_bytes != NULL)
+            *written_bytes = 0u;
+        if (output != NULL && output_capacity != 0u)
+            output[0] = '\0';
+        return false;
+    }
+
+    /* Five economic campaign titles follow the 21 military titles in section 197. */
+    return stronghold_locale_get_utf8(
+        locale, STRONGHOLD_TEX_MISSION_NAMES, 21u + mission_number,
+        output, output_capacity, written_bytes);
+}

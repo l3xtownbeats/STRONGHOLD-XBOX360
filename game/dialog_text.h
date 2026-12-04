@@ -37,4 +37,15 @@ bool stronghold_military_mission_name_get_utf8(
     size_t output_capacity,
     size_t *written_bytes);
 
+/*
+ * The selected HD text source also has five economic-campaign titles at
+ * T_MISSION_NAMES indices 22..26. Economic mission numbers are 1-based.
+ */
+bool stronghold_economic_mission_name_get_utf8(
+    const StrongholdLocaleRuntime *locale,
+    uint32_t mission_number,
+    char *output,
+    size_t output_capacity,
+    size_t *written_bytes);
+
 #endif

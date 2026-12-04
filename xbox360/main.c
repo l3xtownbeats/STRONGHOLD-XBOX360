@@ -159,6 +159,7 @@ static void build_overlay(
         "LOAD DIALOG: %s | %s | %s\n"
         "CAMPAIGN MENU: %s\n"
         "CAMPAIGN MISSION 01 NAME: %s\n"
+        "ECONOMIC MISSION 01 NAME: %s\n"
         "CAMPAIGN 01 BRIEF: %s\n"
         "CAMPAIGN 01 OBJECTIVE: %s\n"
         "CAMPAIGN 01 HINT: %s\n"
@@ -207,6 +208,8 @@ static void build_overlay(
             ? dialog_labels[STRONGHOLD_DIALOG_TEXT_COMBAT_CAMPAIGN_TITLE] : "(none)",
         campaign_mission_name != NULL && campaign_mission_name[0] != '\0'
             ? campaign_mission_name : "(none)",
+        economic_mission_name != NULL && economic_mission_name[0] != '\0'
+            ? economic_mission_name : "(none)",
         campaign_brief != NULL && campaign_brief[0] != '\0'
             ? campaign_brief : "(none)",
         campaign_objective != NULL && campaign_objective[0] != '\0'
@@ -1151,6 +1154,8 @@ int main(void)
     uint32_t dialog_bound_count = 0u;
     char campaign_mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     uint32_t campaign_mission_names_bound_count = 0u;
+    char economic_mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    uint32_t economic_mission_names_bound_count = 0u;
     char campaign_brief[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     char campaign_objective[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     char campaign_hint[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
@@ -1219,6 +1224,18 @@ int main(void)
     }
     xsdk_log_write("RU_MILITARY_MISSION_NAMES=%u/21 source=game:/data/sh.tex",
                    (unsigned)campaign_mission_names_bound_count);
+    for (uint32_t mission = 1u; mission <= 5u; ++mission) {
+        char mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+        if (stronghold_economic_mission_name_get_utf8(
+                &locale_runtime, mission,
+                mission_name, sizeof(mission_name), NULL)) {
+            ++economic_mission_names_bound_count;
+            if (mission == 1u)
+                memcpy(economic_mission_name, mission_name, sizeof(mission_name));
+        }
+    }
+    xsdk_log_write("RU_ECONOMIC_MISSION_NAMES=%u/5 source=game:/data/sh.tex",
+                   (unsigned)economic_mission_names_bound_count);
     char mission_text_preview[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     const char *mission_text_display = assets.mlb_preview;
     uint32_t mission_text_preview_index = 0u;

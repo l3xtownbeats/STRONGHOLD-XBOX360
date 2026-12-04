@@ -8,7 +8,7 @@
 enum {
     TEST_MAIN_MENU_RECORDS = 16u,
     TEST_GAME_OPTIONS_RECORDS = 29u,
-    TEST_MISSION_NAMES_RECORDS = 22u,
+    TEST_MISSION_NAMES_RECORDS = 27u,
     TEST_FIRST_GAME_OPTIONS = TEST_MAIN_MENU_RECORDS,
     TEST_FIRST_MISSION_NAMES =
         TEST_MAIN_MENU_RECORDS + TEST_GAME_OPTIONS_RECORDS,
@@ -48,8 +48,8 @@ static void init_locale_fixture(StrongholdLocaleRuntime *locale)
     set_record(TEST_FIRST_GAME_OPTIONS + 27u, (uint8_t)'E');
     set_record(TEST_FIRST_GAME_OPTIONS + 28u, (uint8_t)'F');
 
-    /* T_MISSION_NAMES (section 197): physical indices 1..21 are 1-based missions. */
-    for (uint32_t mission = 1u; mission <= 21u; ++mission)
+    /* T_MISSION_NAMES (section 197): indices 1..21 military; 22..26 economic. */
+    for (uint32_t mission = 1u; mission <= 26u; ++mission)
         set_record(TEST_FIRST_MISSION_NAMES + mission, (uint8_t)('a' + mission - 1u));
 
     locale->open = true;
@@ -100,7 +100,7 @@ static void test_runtime_dialog_labels(void)
     assert(written == 0u);
 }
 
-static void test_all_twenty_one_campaign_mission_names(void)
+static void test_military_and_economic_campaign_mission_names(void)
 {
     StrongholdLocaleRuntime locale = {0};
     init_locale_fixture(&locale);
@@ -115,6 +115,16 @@ static void test_all_twenty_one_campaign_mission_names(void)
         assert(output[1] == '\0');
     }
 
+    for (uint32_t mission = 1u; mission <= 5u; ++mission) {
+        char output[8] = {0};
+        size_t written = 0u;
+        assert(stronghold_economic_mission_name_get_utf8(
+            &locale, mission, output, sizeof(output), &written));
+        assert(written == 1u);
+        assert(output[0] == (char)('a' + 20u + mission));
+        assert(output[1] == '\0');
+    }
+
     char output[8] = "stale";
     size_t written = 99u;
     assert(!stronghold_military_mission_name_get_utf8(
@@ -125,12 +135,23 @@ static void test_all_twenty_one_campaign_mission_names(void)
     assert(!stronghold_military_mission_name_get_utf8(
         &locale, 22u, output, sizeof(output), &written));
     assert(output[0] == '\0' && written == 0u);
+
+    strcpy(output, "stale");
+    written = 99u;
+    assert(!stronghold_economic_mission_name_get_utf8(
+        &locale, 0u, output, sizeof(output), &written));
+    assert(output[0] == '\0' && written == 0u);
+    strcpy(output, "stale");
+    written = 99u;
+    assert(!stronghold_economic_mission_name_get_utf8(
+        &locale, 6u, output, sizeof(output), &written));
+    assert(output[0] == '\0' && written == 0u);
 }
 
 int main(void)
 {
     test_runtime_dialog_labels();
-    test_all_twenty_one_campaign_mission_names();
-    puts("PASS: Stronghold exit/load/combat dialogs and 21 military mission names resolve through TEX keys");
+    test_military_and_economic_campaign_mission_names();
+    puts("PASS: Stronghold exit/load/combat dialogs and 21 military and five economic mission names resolve through TEX keys");
     return 0;
 }

@@ -47,3 +47,10 @@ The same Sourcehold reference revision's `src/GUI/MenuUtils.cpp` supplies the ke
 `game/dialog_text.c/.h` resolves these keys through the retained HD locale runtime. Host tests verify every dialog binding and all 21 1-based mission-name indices using synthetic UTF-16LE records. The XEX diagnostic text layer reports the number of successful lookups and previews the first mission name.
 
 This does not implement modal-dialog layout, load-slot enumeration, campaign selection/navigation, or mission start actions. Those remain separate runtime/UI work.
+
+
+## Economic campaign mission-name candidates
+
+The private HD keyed alignment catalogue contains 26 nonempty Russian records in `T_MISSION_NAMES` (section 197). Sourcehold's `CombatMenuDialog` directly consumes indices 1–21 for the military campaign list. The final five records, indices 22–26, are source-matched Russian HD text and align by order with the five economic campaign slots represented in `game/campaign_text.c`.
+
+The native resolver exposes these through `stronghold_economic_mission_name_get_utf8`. This is a data-key alignment, not yet proof of the original economic campaign list's UI consumer. All five are counted and previewed separately in the diagnostic XEX; their final interactive front-end binding remains open.

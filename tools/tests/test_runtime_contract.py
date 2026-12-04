@@ -71,6 +71,8 @@ dialog_header = Path("game/dialog_text.h").read_text(encoding="utf-8")
 assert "../game/dialog_text.c" in runtime_sources
 assert "stronghold_dialog_text_get_utf8" in dialog_source
 assert "stronghold_military_mission_name_get_utf8" in dialog_source
+assert "stronghold_economic_mission_name_get_utf8" in dialog_source
+assert "RU_ECONOMIC_MISSION_NAMES=%u/5" in main
 assert "STRONGHOLD_DIALOG_TEXT_COUNT" in dialog_header
 assert "RU_MILITARY_MISSION_NAMES=%u/21" in main
 
