@@ -141,6 +141,8 @@ inverts the existing isometric projection using 64-bit integer arithmetic
 and deterministic nearest-cell rounding, then rejects coordinates outside
 the serialized 80,400-cell MAP diamond described by `map_tiles.c`.
 
+The inverse routine also rejects aliased output pointers and has an explicit half-cell tie-breaking regression (nearest cell, ties away from zero).
+
 The regression in `test_map_projection_camera.c` round-trips all 80,400
 serialized tiles through tile → screen pixel → tile, and checks outside-diamond,
 zero-dimension and extreme-coordinate cases. This is a MAP-grid snapping
