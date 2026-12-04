@@ -216,12 +216,12 @@ static void build_overlay(
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
         (unsigned)assets->tex_strings,
-        russian_menu_settings,
-        russian_single_player,
-        russian_unit_peasant,
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
-        (unsigned)image->height);
+        (unsigned)image->height,
+        russian_menu_settings,
+        russian_single_player,
+        russian_unit_peasant);
 }
 
 static bool upload_rgba_image(
