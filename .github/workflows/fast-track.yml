@@ -167,8 +167,15 @@ jobs:
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-            tools/research/map_corpus_probe.c xbox360/map_directory.c \
-            xbox360/third_party/zlib_blast/blast.c -o /tmp/map_corpus_probe_fast
+            -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            -c xbox360/map_directory.c -o /tmp/map_directory_probe.o
+          # Pinned Mark Adler blast.c is third-party; keep strict warnings but
+          # exclude its upstream analyzer false-positive path from -fanalyzer.
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            -c xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o
+          cc /tmp/map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o \
+            -o /tmp/map_corpus_probe_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o /tmp/test_resource_budget_fast
