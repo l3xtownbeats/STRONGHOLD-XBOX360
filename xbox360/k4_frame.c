@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -236,11 +237,6 @@ static void k4_update_controller(uint32_t width, uint32_t height)
         menu_context ? 0 :
         (camera_boost ? (3 * 65536 * 13) / 10 : 3 * 65536);
     const int32_t cursor_speed_fp = cursor_context ? 4 * 65536 : 0;
-    const int32_t cursor_max_x = width > 1u
-        ? (int32_t)((width - 1u) << 16) : 0;
-    const int32_t cursor_max_y = height > 1u
-        ? (int32_t)((height - 1u) << 16) : 0;
-
     stronghold_gamepad_update_masked(
         &controller_state, &sample, width, height,
         cursor_speed_fp, camera_speed_fp,
@@ -448,8 +444,7 @@ int main(void)
             break;
         }
         const uint32_t clear = (frames & 60u) < 30u ? 0xFF203040u : 0xFF304020u;
-        xsdk_text_draw(24, 24, 1, 0xFFFFFFFFu,
-                       "STRONGHOLD XBOX 360 / K4\nXENOS 720p FRAME: PASS\nSDL GAMEPAD INPUT: ACTIVE\nGUIDE: EXIT");
+        k4_draw_overlay();
         xsdk_gpu_resolve(address, width, height, clear);
         xsdk_present_end();
         ++frames;
