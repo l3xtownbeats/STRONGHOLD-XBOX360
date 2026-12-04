@@ -21,6 +21,7 @@
 #include "asset_probe.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
+#include "campaign_text.h"
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
@@ -303,6 +304,19 @@ static bool mlb_cursor_step(
     return mlb_cursor_select(localization, cursor, start, direction);
 }
 
+static void append_preview_ellipsis(
+    char *text,
+    size_t capacity,
+    bool truncated)
+{
+    static const char ellipsis[] = "\xE2\x80\xA6";
+    if (text == NULL || !truncated || capacity < sizeof(ellipsis))
+        return;
+    const size_t used = strlen(text);
+    if (used <= capacity && sizeof(ellipsis) <= capacity - used)
+        memcpy(text + used, ellipsis, sizeof(ellipsis));
+}
+
 static void build_overlay(
     char *buffer,
     size_t buffer_size,
@@ -317,6 +331,9 @@ static void build_overlay(
     char building_text[96] = "НЕТ";
     char unit_text[96] = "НЕТ";
     char mlb_text[96] = "НЕТ";
+    char campaign_brief[96] = "НЕТ";
+    char campaign_objectives[96] = "НЕТ";
+    char campaign_hint[96] = "НЕТ";
     char selected_text[160] = "НЕТ";
     char selected_location[32] = "SH.TEX";
     if (browsing_mlb && mlb_cursor != NULL && mlb_cursor->valid) {
@@ -341,6 +358,33 @@ static void build_overlay(
         (void)stronghold_localization_get_first_russian_mlb_utf8(
             &localization->localization,
             mlb_text, sizeof(mlb_text), NULL);
+        bool brief_truncated = false;
+        bool objectives_truncated = false;
+        bool hint_truncated = false;
+        if (stronghold_campaign_text_get_preview_utf8(
+                &localization->localization, STRONGHOLD_CAMPAIGN_MILITARY,
+                1u, STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
+                campaign_brief, sizeof(campaign_brief) - 4u, NULL,
+                &brief_truncated)) {
+            append_preview_ellipsis(
+                campaign_brief, sizeof(campaign_brief), brief_truncated);
+        }
+        if (stronghold_campaign_text_get_preview_utf8(
+                &localization->localization, STRONGHOLD_CAMPAIGN_MILITARY,
+                1u, STRONGHOLD_CAMPAIGN_TEXT_OBJECTIVES,
+                campaign_objectives, sizeof(campaign_objectives) - 4u, NULL,
+                &objectives_truncated)) {
+            append_preview_ellipsis(
+                campaign_objectives, sizeof(campaign_objectives), objectives_truncated);
+        }
+        if (stronghold_campaign_text_get_preview_utf8(
+                &localization->localization, STRONGHOLD_CAMPAIGN_MILITARY,
+                1u, STRONGHOLD_CAMPAIGN_TEXT_HINTS,
+                campaign_hint, sizeof(campaign_hint) - 4u, NULL,
+                &hint_truncated)) {
+            append_preview_ellipsis(
+                campaign_hint, sizeof(campaign_hint), hint_truncated);
+        }
         bool complete = false;
         if (browsing_mlb && mlb_cursor != NULL && mlb_cursor->valid) {
             complete = stronghold_localization_get_mlb_utf8(
@@ -380,6 +424,9 @@ static void build_overlay(
         "MLB: %u/%u РУССКИХ СТРОК\n"
         "ФРАГМЕНТ MLB: %s\n"
         "ТЕКСТ %s: %s\n"
+        "КАМП.1 БРИФ: %s\n"
+        "ЦЕЛЬ: %s\n"
+        "ПОДСКАЗКА: %s\n"
         "МЕНЮ: %s\n"
         "ЗДАНИЯ: %s\n"
         "ЮНИТЫ: %s\n"
@@ -400,6 +447,7 @@ static void build_overlay(
         (unsigned)assets->core_dirs_found,
         tex_ru, tex_total, mlb_ru, mlb_total,
         mlb_text, selected_location, selected_text,
+        campaign_brief, campaign_objectives, campaign_hint,
         menu_text, building_text, unit_text,
         image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
@@ -1527,7 +1575,7 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[1024];
+    char overlay[1536];
     build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
