@@ -119,9 +119,7 @@ def main() -> int:
             section_rows[section_id].append(row)
 
     if failures:
-        raise SystemExit("section inspection failures:
-" + "
-".join(failures[:20]))
+        raise SystemExit("section inspection failures:\n" + "\n".join(failures[:20]))
     if len(maps) != 63:
         raise SystemExit(f"expected 63 original MAP files, found {len(maps)}")
 
