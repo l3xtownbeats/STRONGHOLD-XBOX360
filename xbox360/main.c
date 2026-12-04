@@ -20,6 +20,7 @@
 #endif
 #include "asset_probe.h"
 #include "../game/locale_catalog.h"
+#include "../game/ui_text.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -134,8 +135,8 @@ static void build_overlay(
     const char *locale_preview = NULL;
     size_t locale_preview_bytes = 0u;
     if (locale != NULL && locale->image != NULL) {
-        (void)stronghold_locale_catalog_get(
-            locale, 0x014F0002u, &locale_preview, &locale_preview_bytes);
+        (void)stronghold_ui_text_get(
+            locale, STRONGHOLD_UI_TEXT_MAIN_MENU, &locale_preview, &locale_preview_bytes);
     }
 
     (void)snprintf(
@@ -1059,8 +1060,9 @@ int main(void)
                 (unsigned)ru_locale.entry_count, (unsigned)ru_locale_image_bytes);
             const char *menu_sample = NULL;
             size_t menu_sample_bytes = 0u;
-            if (stronghold_locale_catalog_get(
-                    &ru_locale, 0x014F0002u, &menu_sample, &menu_sample_bytes)) {
+            if (stronghold_ui_text_get(
+                    &ru_locale, STRONGHOLD_UI_TEXT_MAIN_MENU,
+                    &menu_sample, &menu_sample_bytes)) {
                 xsdk_log_write(
                     "RU_LOCALE_LOOKUP_PASS key=0x014F0002 bytes=%u text=%s",
                     (unsigned)menu_sample_bytes, menu_sample);
