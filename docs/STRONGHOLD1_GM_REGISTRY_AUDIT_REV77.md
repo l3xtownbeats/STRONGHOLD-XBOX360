@@ -25,6 +25,7 @@ The separately named 32-volume reference set lists 999 members, including MAP/PN
 | `Stronghold/Disk1/Stronghold.exe` | 2,232,320 bytes | `28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459` |
 | `Stronghold/Disk1/data1.cab` | 22,299,166 bytes | `20025163b35a4fc4f1c05281ece6c5e073899858a0ab721651dc140defab4f30` |
 | `Stronghold/Disk1/data1.hdr` | 305,732 bytes | `2b93ca3be6c63710e3bc1c49ff6cb3f66ca65808ed8f869355bbb2a8361034c9` |
+| `Stronghold/Disk1/data2.cab` | 656,352,503 bytes | `33823181f77be93872a0e0358e490d7ebff1f3480143b52413c7d5ee910b52c7` |
 
 The executable is PE32 GUI / Intel 80386. The EXE extracted directly from the installation archive and the `exe/Stronghold.exe` copy extracted from `data1.cab` have the same SHA-256.
 
@@ -49,7 +50,9 @@ The actual Stronghold 1 executable does **not** use the Crusader 1,000-byte file
 
 The 11 placeholders are ten `tile_null` records and one terminal `null` record. The local GM1 corpus contains 180 files; `font_stronghold.gm1` is present in the cabinet but is not named in this executable registry. The registry scan therefore reports PASS for all non-placeholder references while recording that one unregistered corpus extra separately.
 
-The registry order is the order recovered from the executable, not filesystem alphabetical order. Cumulative picture ranges in the report are computed from the little-endian GM1 entry count at header offset 12. The sum over the 179 registered GM1 resources is 53,509.
+The registry order is the order recovered from the executable, not filesystem alphabetical order. Cumulative picture ranges in the report are computed from the little-endian GM1 entry count at header offset 12. The sum over the 179 registered GM1 resources is 53,509; the sum over all 180 GM1 files in the cabinet (including the unregistered extra) is 53,986.
+
+The full ordered records and their per-file counts, cumulative ranges and source SHA-256 values are preserved in [`docs/data/STRONGHOLD1_GM_REGISTRY_REV77.json`](data/STRONGHOLD1_GM_REGISTRY_REV77.json). The source volume, executable, cabinet and 180-file GM1 hash inventory is preserved in [`docs/data/STRONGHOLD1_SOURCE_AUDIT_REV77.json`](data/STRONGHOLD1_SOURCE_AUDIT_REV77.json).
 
 ## Loose root-level GM1 files
 
