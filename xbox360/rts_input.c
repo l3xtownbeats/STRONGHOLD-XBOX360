@@ -89,8 +89,19 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
         o->actions |= STRONGHOLD_RTS_ACT_GROUP_CHANGED;
     }
     if ((o->pressed & STRONGHOLD_RTS_BUTTON_A) != 0u &&
-        s->mode != STRONGHOLD_RTS_IDLE)
+        s->mode != STRONGHOLD_RTS_IDLE) {
         o->actions |= STRONGHOLD_RTS_ACT_CONFIRM;
+        if (s->mode == STRONGHOLD_RTS_COMMAND) {
+            /* Trigger modifiers are sampled in the exact A-confirm frame. */
+            if (p->right_trigger >= 30u)
+                o->confirm_order_mode = STRONGHOLD_RTS_ORDER_ATTACK_CHASE;
+            else if (p->left_trigger >= 30u)
+                o->confirm_order_mode = STRONGHOLD_RTS_ORDER_PATROL_HOLD;
+            else
+                o->confirm_order_mode = STRONGHOLD_RTS_ORDER_MOVE;
+            s->order_mode = o->confirm_order_mode;
+        }
+    }
     if ((o->pressed & STRONGHOLD_RTS_BUTTON_X) != 0u &&
         s->mode != STRONGHOLD_RTS_IDLE) {
         switch (s->category) {
@@ -113,15 +124,6 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
     }
     if (o->pressed & STRONGHOLD_RTS_BUTTON_BACK) o->actions |= STRONGHOLD_RTS_ACT_PAUSE_MENU;
     if (o->pressed & STRONGHOLD_RTS_BUTTON_START) o->actions |= STRONGHOLD_RTS_ACT_QUICK_SETTINGS;
-    if (o->pressed & (1u << 15)) {
-        s->order_mode = STRONGHOLD_RTS_ORDER_PATROL_HOLD;
-        o->actions |= STRONGHOLD_RTS_ACT_ORDER_CHANGED;
-    }
-    if (o->pressed & (1u << 16)) {
-        s->order_mode = STRONGHOLD_RTS_ORDER_ATTACK_CHASE;
-        o->actions |= STRONGHOLD_RTS_ACT_ORDER_CHANGED;
-    }
-
     const int32_t lx = axis_shape(p->left_x, 3932, true); /* 12% */
     const int32_t ly = axis_shape(p->left_y, 3932, true);
     const int32_t rx = axis_shape(p->right_x, 2621, false); /* 8% */
