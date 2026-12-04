@@ -54,6 +54,7 @@ typedef struct {
     StrongholdNativeBuildCommit commit_build;
     StrongholdNativeUnitOrderCommit commit_unit_order;
     void *callback_context;
+    bool faulted;
 } StrongholdRtsNativeBridge;
 
 /*
