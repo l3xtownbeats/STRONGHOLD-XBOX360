@@ -30,10 +30,12 @@ for forbidden in ("gm1_decode.c", "tgx_decode.c"):
     assert forbidden not in runtime_sources, f"runtime links forbidden asset decoder: {forbidden}"
 assert "shbe_decode.c" in runtime_sources
 assert "../game/locale_catalog.c" in runtime_sources
+assert "../game/ui_text.c" in runtime_sources
 assert "#include \"../game/locale_catalog.h\"" in main
+assert "#include \"../game/ui_text.h\"" in main
 assert "stronghold_locale_catalog_open(" in main
-assert "stronghold_locale_catalog_get(" in main
-assert "0x01050000u" in main
+assert "stronghold_ui_text_get(" in main
+assert "STRONGHOLD_UI_TEXT_MAIN_MENU" in main
 assert "RU_LOCALE_LOOKUP_PASS" in main
 assert '"game:/data/bake/locale-ru.shlc"' in main
 for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
