@@ -145,7 +145,7 @@ def main() -> None:
         assert wrong_count.returncode == 2
         assert "requires exactly 173 MAP files" in wrong_count.stderr
 
-        public_ed_count = subprocess.run(
+        legacy_alias = subprocess.run(
             [
                 sys.executable, str(RUNNER),
                 "--maps", str(maps),
@@ -158,8 +158,9 @@ def main() -> None:
             text=True,
             check=False,
         )
-        assert public_ed_count.returncode == 2
-        assert "requires exactly 173 MAP files" in public_ed_count.stderr
+        assert legacy_alias.returncode == 2
+        assert "invalid choice" in legacy_alias.stderr
+
 
     print("PASS: corpus count, SHA deduplication, SQLite cache, input immutability and source-set isolation")
 
