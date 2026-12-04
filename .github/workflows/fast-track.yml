@@ -743,7 +743,7 @@ jobs:
           retention-days: 7
 
   xenia-profile:
-    name: "XENIA Canary — real XEX runtime profile"
+    name: "XENIA Canary — offscreen diagnostic-profile XEX only"
     needs: [build]
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
