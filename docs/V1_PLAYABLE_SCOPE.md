@@ -143,3 +143,16 @@ Video is not part of v1.0. If later enabled, reuse the existing Sourcehold Bink-
 ## 6. Current status — not accepted by this scope
 
 The repository's previously documented state is a native diagnostic/renderer scaffold, not a playable game. XEX compilation, asset decoding, a textured quad, a MAP preview, or Xenia profile success must not be described as completion of the mission loop. Milestones 1–7 remain open until their exact exit criteria above are evidenced. No claim of physical Freeboot mission acceptance or GOD acceptance is made by this scope document.
+
+
+## 7. Implementation delta — portable mission lifecycle
+
+The first portable gameplay-layer unit is now present under `game/`:
+
+- `game/mission_flow.h/.c` implements menu → running → paused/resumed → victory/defeat → menu transitions.
+- Simulation time is advanced explicitly in fixed ticks, only while the mission is running; overflow is rejected transactionally.
+- Victory/defeat are supplied by the future mission/objective evaluator. This module intentionally does not invent Stronghold campaign conditions or balance values.
+- The module is included in the Xbox 360 title source list and has a standalone host regression test in `game/tests/test_mission_flow.c`.
+- Fast Track now compiles/runs that host test and includes `game/**` and the title CMake file in its PR path filter.
+
+This is a lifecycle primitive, not an integrated front-end or playable mission. It is not yet called from `xbox360/main.c`; economy, worker/building simulation, unit orders, combat, scripted waves and objective evaluation remain unintegrated. The CI result for the new host test must be recorded from the run attached to the PR before this delta is treated as verified.
