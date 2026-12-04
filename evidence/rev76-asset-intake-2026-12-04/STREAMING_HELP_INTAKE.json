@@ -1,0 +1,95 @@
+{
+  "project": "STRONGHOLD-XBOX360",
+  "revision": "REV.76",
+  "date": "2026-12-04",
+  "source_archive": {
+    "name": "Streaming Assets.rar",
+    "bytes": 8254261,
+    "sha256": "35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4",
+    "format": "RAR5"
+  },
+  "extraction": {
+    "entries": 374,
+    "files": 368,
+    "uncompressed_bytes": 9106084,
+    "errors": 0,
+    "types": {
+      "html": 270,
+      "png": 96,
+      "css": 1,
+      "ttf": 1
+    }
+  },
+  "localized_help": {
+    "ru_pages": 135,
+    "en_pages": 135,
+    "paired_page_filenames": 135,
+    "shared_pngs_after_repair": 98,
+    "source_unique_pngs": 95,
+    "duplicate_identical_png_records": 1
+  },
+  "reference_restorations": [
+    {
+      "image": "front_firefly_logo.png",
+      "tgx": "front_firefly_logo.tgx",
+      "source_tgx_sha256": "6d5de5128c0d22d094c6fa277a8dba789c1287f5e86ce89eaec874d10dbff303",
+      "png_sha256": "7619b992690bcd19d7811fac3bcf36db632637adc49bc8e8a8186fe337505668",
+      "dimensions": [
+        200,
+        122
+      ]
+    },
+    {
+      "image": "Bink256.png",
+      "tgx": "Bink256.tgx",
+      "source_tgx_sha256": "cf8ca241096947d35493c70c8a93582af061f11952d72ed174eb61f5967d3d9f",
+      "png_sha256": "86e022d083979547aa98907c9a3dc4ab7fca87d539337339767f0f570bd5d28c",
+      "dimensions": [
+        100,
+        100
+      ]
+    },
+    {
+      "image": "miles.png",
+      "tgx": "miles.tgx",
+      "source_tgx_sha256": "ead8bf0e5ace77109c1ac904e97bb68c702686fe9bcf77c1595ef7ff58581185",
+      "png_sha256": "5541d464d5497196768067e404ea578405fac089edce46bf55823ee0b081310d",
+      "dimensions": [
+        92,
+        100
+      ]
+    }
+  ],
+  "validation": {
+    "ru_broken_local_references": 0,
+    "en_broken_local_references": 0,
+    "broken_css_font_references": 0,
+    "english_internal_link_repairs": 1,
+    "unique_case_or_spacing_image_reference_repairs": 9,
+    "tgx_filename_crossrefs": {
+      "normalized_stem_matches": 92,
+      "additional_spelling_alias": "ST50_Tunnel_Entrance.png -> ST50_Tunnel_Enterance.tgx",
+      "total": 93,
+      "not_matched": [
+        "patrolling_units.png",
+        "waypoint_units.png"
+      ],
+      "pixel_identity_verified": false
+    }
+  },
+  "font": {
+    "name": "Junicode Two Beta Medium",
+    "version": "1.053",
+    "license": "not established; private retention only"
+  },
+  "manifest": {
+    "entries": 1211,
+    "sha256": "fd268bdb0ba8252c0207dca64b9e5cc94e8712ca67472ec12ac25a766060a3b6"
+  },
+  "runtime": {
+    "html_help_renderer_verified": false,
+    "integrated_into_xex": false,
+    "console_tested": false
+  },
+  "policy": "Original assets and source archive remain private; this public JSON contains hashes and audit metadata only."
+}
