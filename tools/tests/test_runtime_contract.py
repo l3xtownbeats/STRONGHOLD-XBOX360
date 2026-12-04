@@ -52,6 +52,7 @@ assert "stronghold_localization_get_first_russian_mlb_utf8(" in main
 assert "stronghold_localization_find_russian_mlb_utf8(" in localization
 assert "mlb_cursor_select(" in main
 assert "mlb_cursor_step(" in main
+assert main.index("bool browsing_mlb = false;") < main.index("build_overlay(overlay")
 assert "StrongholdMlbCursor" in main
 assert "HD_RUSSIAN_MLB_CURSOR record=%u" in main
 assert "HD_RUSSIAN_BROWSER_SOURCE=%s" in main
