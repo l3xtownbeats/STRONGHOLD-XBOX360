@@ -1,10 +1,49 @@
 #include "../platform_file.h"
 #include <limits.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <sys/stat.h>
 
 enum { HOST_STREAMS = 8 };
 static FILE *host_files[HOST_STREAMS];
+
+uint8_t *stronghold_platform_read_file(
+    const char *path, size_t max_bytes, size_t *size_out)
+{
+    if (size_out != NULL)
+        *size_out = 0u;
+    if (path == NULL || size_out == NULL || max_bytes == 0u)
+        return NULL;
+
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return NULL;
+    if (fseek(file, 0L, SEEK_END) != 0) {
+        fclose(file);
+        return NULL;
+    }
+    const long end = ftell(file);
+    if (end < 0 || (uint64_t)end > (uint64_t)max_bytes ||
+        fseek(file, 0L, SEEK_SET) != 0) {
+        fclose(file);
+        return NULL;
+    }
+
+    const size_t bytes = (size_t)end;
+    uint8_t *image = (uint8_t *)malloc(bytes == 0u ? 1u : bytes);
+    if (image == NULL) {
+        fclose(file);
+        return NULL;
+    }
+    const bool read_ok = bytes == 0u || fread(image, 1u, bytes, file) == bytes;
+    const bool close_ok = fclose(file) == 0;
+    if (!read_ok || !close_ok) {
+        free(image);
+        return NULL;
+    }
+    *size_out = bytes;
+    return image;
+}
 
 bool stronghold_platform_path_exists(const char *path, bool directory)
 {
