@@ -1,0 +1,63 @@
+name: BINK source archive audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "binks.part*.rar"
+      - "tools/bink_source_audit.py"
+      - ".github/workflows/bink-source-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bink-source-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: "RAR integrity + BIK inventory (no extraction)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout only the source volumes and audit tool
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            binks.part1.rar
+            binks.part2.rar
+            binks.part3.rar
+            tools/bink_source_audit.py
+          sparse-checkout-cone-mode: false
+
+      - name: Install RAR-capable 7-Zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          command -v 7z
+          7z | sed -n '1,2p'
+
+      - name: Verify volume hashes, archive integrity and BIK inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/bink_source_audit.py \
+            --directory . \
+            --prefix binks \
+            --expected-parts 3 \
+            --expected-total-bytes 73354081 \
+            --require-bik \
+            --output bink-source-audit.json
+
+      - name: Upload aggregate audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bink-source-audit
+          path: bink-source-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
