@@ -47,8 +47,14 @@ assert "test_mlb_reader_fast" in workflow and "test_tex_reader_fast" in workflow
 
 assert "game" in json.loads(Path("paths.yaml").read_text(encoding="utf-8"))["checkouts"][2]["paths"]
 runtime_source = Path("xbox360/main.c").read_text(encoding="utf-8")
-assert "RU UI: %s" in runtime_source and "main_menu_text_05_display" in runtime_source
-assert "main_menu_text_15_display" in runtime_source
+assert "RU UI: %s" in runtime_source
+assert "MAIN MENU EXIT: %s" in runtime_source
+assert "MAIN MENU SETTINGS: %s" in runtime_source
+assert "main_menu_labels" in runtime_source
+assert "RU_MAIN_MENU_BINDINGS=%u/%u" in runtime_source
+assert "stronghold_main_menu_text_get_utf8" in runtime_source
+assert "game/main_menu_text.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "test_main_menu_text_fast" in workflow
 assert "mission_text_display" in runtime_source
 assert "stronghold_mission_text_get_utf8" in runtime_source
 assert "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u" in runtime_source
@@ -74,10 +80,12 @@ assert "stronghold_mission_text_first_nonempty_record" in Path("game/mission_tex
 assert "stronghold_mission_text_get_utf8" in Path("xbox360/main.c").read_text(encoding="utf-8")
 assert '"MLB TEXT: %s\\n"' in Path("xbox360/main.c").read_text(encoding="utf-8")
 
-assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in Path("xbox360/main.c").read_text(encoding="utf-8")
-assert "STRONGHOLD_TEX_MAIN_MENU, 15u" in Path("xbox360/main.c").read_text(encoding="utf-8")
-assert "MAIN MENU[5]: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
-assert "MAIN MENU[15]: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
+main_menu_source = Path("game/main_menu_text.c").read_text(encoding="utf-8")
+main_menu_header = Path("game/main_menu_text.h").read_text(encoding="utf-8")
+assert "stronghold_main_menu_text_key" in main_menu_source
+assert "stronghold_main_menu_text_get_utf8" in main_menu_source
+assert "STRONGHOLD_MAIN_MENU_ITEM_COUNT" in main_menu_header
+assert "docs/MAIN_MENU_TEXT_BINDINGS.md" in [p.as_posix() for p in Path("docs").glob("*.md")]
 
 assert "game/campaign_text.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "test_campaign_text_fast" in workflow
