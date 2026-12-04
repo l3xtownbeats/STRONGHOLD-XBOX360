@@ -23,9 +23,9 @@ PROFILE_FIXTURE = re.compile(
     r"XENIA_PROFILE_FIXTURE=(GENERATED_DIAGNOSTIC_ONLY|ORIGINAL_MAP_PREVIEW)\s+status=READY"
 )
 PROFILE_RENDERER = re.compile(r"XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY")
-LOCALE_READY = re.compile(r"RU_LOCALE_RUNTIME=READY entries=(\\d+) bytes=(\\d+)")
+LOCALE_READY = re.compile(r"RU_LOCALE_RUNTIME=READY entries=(\d+) bytes=(\d+)")
 LOCALE_LOOKUP = re.compile(
-    r"RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=(\\d+) text=Главное меню"
+    r"RU_LOCALE_LOOKUP_PASS key=0x01050000 bytes=(\d+) text=Главное меню"
 )
 MAP_PREVIEW_CRC = re.compile(r"map: preview .* CRC valid")
 MAP_MESH_DRAW = re.compile(r"XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE")
