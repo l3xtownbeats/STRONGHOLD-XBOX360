@@ -13,6 +13,13 @@ on:
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
+      - "xbox360/asset_probe.c"
+      - "xbox360/asset_probe.h"
+      - "xbox360/main.c"
+      - "xbox360/CMakeLists.txt"
+      - "xbox360/tests/test_asset_probe.c"
+      - "xbox360/tests/platform_file_host.c"
+      - "game/**"
   workflow_dispatch:
 
 permissions:
@@ -151,6 +158,7 @@ jobs:
             .github
             paths.yaml
             xbox360
+            game
             tools/tests
             tools/gm1-reference
             tools/bake
@@ -166,6 +174,12 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \\
+            game/mlb_reader.c game/tests/test_mlb_reader.c -o /tmp/test_mlb_reader_fast
+          /tmp/test_mlb_reader_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \\
+            game/tex_reader.c game/tests/test_tex_reader.c -o /tmp/test_tex_reader_fast
+          /tmp/test_tex_reader_fast
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
@@ -276,7 +290,8 @@ jobs:
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-              xbox360/asset_probe.c xbox360/tests/platform_file_host.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
+              xbox360/asset_probe.c xbox360/tests/platform_file_host.c game/mlb_reader.c game/tex_reader.c \
+              xbox360/tgx_decode.c xbox360/gm1_decode.c \
               xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
               xbox360/tests/test_asset_probe.c -o build/test_asset_probe
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
