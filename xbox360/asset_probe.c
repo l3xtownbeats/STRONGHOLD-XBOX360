@@ -2,12 +2,14 @@
 // The files are little-endian; decode bytes explicitly because Xenon is PowerPC big-endian.
 
 #include "asset_probe.h"
+#include "../game/mlb_reader.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
 #include "xsdk/log.h"
 #endif
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "platform_file.h"
 #include <string.h>
 
@@ -16,6 +18,7 @@ enum {
     TEX_SECTION_COUNT = 249,
     TEX_HEADER_BYTES = 1000,
     MAX_PREVIEW_CODEPOINTS = 42,
+    MAX_MLB_FILE_BYTES = 256 * 1024,
 };
 
 typedef StrongholdPlatformStream ProbeFile;
@@ -240,192 +243,83 @@ static bool read_utf16(
     return true;
 }
 
+static void mlb_preview_utf8(
+    const StrongholdMlbRecord *record,
+    const uint8_t *text_le,
+    char *out,
+    size_t out_capacity)
+{
+    if (record == NULL || text_le == NULL || out == NULL || out_capacity == 0u)
+        return;
+
+    size_t used = 0u;
+    uint32_t codepoints = 0u;
+    out[0] = '\0';
+
+    for (uint32_t i = 0u;
+         i < record->utf16_code_units && codepoints < MAX_PREVIEW_CODEPOINTS;
+         ++i) {
+        const size_t offset = (size_t)i * 2u;
+        const uint16_t first = (uint16_t)((uint16_t)text_le[offset] |
+            ((uint16_t)text_le[offset + 1u] << 8));
+        uint32_t codepoint = first;
+
+        if (first >= 0xD800u && first <= 0xDBFFu) {
+            const size_t next_offset = (size_t)(i + 1u) * 2u;
+            const uint16_t second = (uint16_t)((uint16_t)text_le[next_offset] |
+                ((uint16_t)text_le[next_offset + 1u] << 8));
+            codepoint = 0x10000u +
+                (((uint32_t)first - 0xD800u) << 10) +
+                ((uint32_t)second - 0xDC00u);
+            ++i;
+        }
+
+        if (codepoint == '\r' || codepoint == '\n' || codepoint == '\t')
+            codepoint = ' ';
+        if (codepoint >= 0x20u)
+            append_utf8(out, out_capacity, &used, codepoint);
+        ++codepoints;
+    }
+}
+
 static bool parse_mlb(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/stronghold.mlb", "rb");
-    if (file == NULL)
+    size_t byte_count = 0u;
+    uint8_t *bytes = stronghold_platform_read_file(
+        "game:/data/stronghold.mlb", MAX_MLB_FILE_BYTES, &byte_count);
+    if (bytes == NULL)
         return false;
 
-    uint64_t length = 0;
-    uint16_t entries = 0;
-    bool valid = file_size(file, &length) &&
-                 length >= 2u &&
-                 read_u16_le(file, &entries) &&
-                 (uint64_t)entries <= length / 18u;
-#if defined(STRONGHOLD_XENIA_PROFILE)
-    uint64_t cursor = 2u;
-    uint32_t invalid_entry = UINT32_MAX;
-    uint32_t invalid_offset = 0u;
-    uint32_t invalid_length_units = 0u;
-    uint32_t parsed_records = 0u;
-    uint32_t zero_length_records = 0u;
-    uint32_t first_zero_entry = UINT32_MAX;
-    uint32_t first_zero_offset = 0u;
-    const char *invalid_reason = "header";
-#endif
+    StrongholdMlbFile mlb = {0};
+    const StrongholdMlbStatus status =
+        stronghold_mlb_open(bytes, byte_count, &mlb);
+    bool valid = status == STRONGHOLD_MLB_OK;
 
     if (valid) {
-        result->mlb_entries = entries;
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        xsdk_log_write("ASSET_MLB_HEADER entries=%u file_bytes=%u", entries,
-                       (unsigned)(length > UINT32_MAX ? UINT32_MAX : length));
-#endif
-    }
-
-    for (uint32_t i = 0u; valid && i < entries; ++i) {
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        const uint64_t record_start = cursor;
-        invalid_entry = i;
-        invalid_offset = (uint32_t)cursor;
-        invalid_reason = "record_header_seek";
-#endif
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        if (i == 0u) {
-            uint8_t raw_header[32];
-            char header_hex[32u * 3u + 1u];
-            size_t used = 0u;
-            const long saved_position = probe_tell(file);
-            if (saved_position >= 0 && probe_seek(file, 0, SEEK_SET) == 0) {
-                const size_t got = probe_read(raw_header, 1u, sizeof(raw_header), file);
-                for (size_t byte = 0u; byte < got && used + 4u < sizeof(header_hex); ++byte) {
-                    const int written = snprintf(header_hex + used, sizeof(header_hex) - used,
-                                                 "%02x%s", raw_header[byte],
-                                                 byte + 1u == got ? "" : " ");
-                    if (written > 0)
-                        used += (size_t)written;
-                }
-                header_hex[used] = '\0';
-                xsdk_log_write("ASSET_MLB_FILE_HEADER bytes=%s", header_hex);
-                (void)probe_seek(file, saved_position, SEEK_SET);
+        result->mlb_entries = mlb.record_count;
+        if (mlb.record_count > 0u) {
+            StrongholdMlbRecord first_record = {0};
+            const uint8_t *first_text = NULL;
+            if (!stronghold_mlb_get_record(
+                    &mlb, 0u, &first_record, &first_text)) {
+                valid = false;
+            } else if (first_record.utf16_code_units > 0u) {
+                mlb_preview_utf8(
+                    &first_record, first_text, result->mlb_preview,
+                    sizeof(result->mlb_preview));
             }
         }
-        if (i >= 180u && i <= 205u) {
-            uint8_t raw[18];
-            const long saved_position = probe_tell(file);
-            char hex[18u * 3u + 1u];
-            size_t used = 0u;
-            if (saved_position >= 0 &&
-                probe_seek(file, (long)record_start, SEEK_SET) == 0) {
-                const size_t got = probe_read(raw, 1u, sizeof(raw), file);
-                for (size_t byte = 0u; byte < got && used + 4u < sizeof(hex); ++byte) {
-                    const int written = snprintf(hex + used, sizeof(hex) - used,
-                                                 "%02x%s", raw[byte],
-                                                 byte + 1u == got ? "" : " ");
-                    if (written > 0)
-                        used += (size_t)written;
-                }
-                hex[used] = '\0';
-                xsdk_log_write("ASSET_MLB_RAW entry=%u offset=0x%08x bytes=%s",
-                               i, (unsigned)record_start, hex);
-                (void)probe_seek(file, saved_position, SEEK_SET);
-            }
-        }
-#endif
-        if (probe_seek(file, 14, SEEK_CUR) != 0) {
-#if defined(STRONGHOLD_XENIA_PROFILE)
-            uint8_t tail[16];
-            const long saved_position = probe_tell(file);
-            char hex[16u * 3u + 1u];
-            size_t used = 0u;
-            const size_t tail_bytes = length < sizeof(tail) ? (size_t)length : sizeof(tail);
-            if (saved_position >= 0 &&
-                probe_seek(file, (long)(length - tail_bytes), SEEK_SET) == 0) {
-                const size_t got = probe_read(tail, 1u, tail_bytes, file);
-                for (size_t byte = 0u; byte < got && used + 4u < sizeof(hex); ++byte) {
-                    const int written = snprintf(hex + used, sizeof(hex) - used,
-                                                 "%02x%s", tail[byte],
-                                                 byte + 1u == got ? "" : " ");
-                    if (written > 0)
-                        used += (size_t)written;
-                }
-                hex[used] = '\0';
-                xsdk_log_write("ASSET_MLB_TAIL offset=0x%08x bytes=%s",
-                               (unsigned)(length - tail_bytes), hex);
-                (void)probe_seek(file, saved_position, SEEK_SET);
-            }
-#endif
-            valid = false;
-            break;
-        }
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        cursor += 14u;
-#endif
-
-        uint32_t length_units = 0u;
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        invalid_offset = (uint32_t)cursor;
-        invalid_reason = "length_read";
-#endif
-        if (!read_u32_le(file, &length_units)) {
-            valid = false;
-            break;
-        }
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        cursor += 4u;
-        invalid_length_units = length_units;
-        invalid_reason = "length_units_out_of_range";
-        if (i < 8u || (i % 50u) == 0u) {
-            xsdk_log_write("ASSET_MLB_RECORD entry=%u header=0x%08x length_field=%u string_offset=0x%08x",
-                           i, (unsigned)record_start, length_units, (unsigned)cursor);
-        }
-#endif
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        if (length_units == 0u) {
-            ++zero_length_records;
-            if (first_zero_entry == UINT32_MAX) {
-                first_zero_entry = i;
-                first_zero_offset = (uint32_t)record_start;
-                xsdk_log_write("ASSET_MLB_ZERO_TRANSITION entry=%u header=0x%08x",
-                               first_zero_entry, first_zero_offset);
-            }
-        }
-#endif
-        if (length_units > UINT16_MAX) {
-            valid = false;
-            break;
-        }
-
-        char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-        uint32_t units_read = 0u;
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        invalid_offset = (uint32_t)cursor;
-        invalid_reason = "string_read";
-#endif
-        if (!read_utf16(file, length_units, false, length, sample,
-                        sizeof(sample), &units_read)) {
-            valid = false;
-            break;
-        }
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        cursor += (uint64_t)units_read * 2u;
-        if (i < 8u || (i % 50u) == 0u) {
-            xsdk_log_write("ASSET_MLB_STRING entry=%u units_read=%u next_offset=0x%08x",
-                           i, units_read, (unsigned)cursor);
-        }
-#endif
-
-#if defined(STRONGHOLD_XENIA_PROFILE)
-        ++parsed_records;
-#endif
-        if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
-            (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview),
-                           "%s", sample);
     }
 
 #if defined(STRONGHOLD_XENIA_PROFILE)
-    xsdk_log_write("ASSET_MLB_SUMMARY declared=%u parsed=%u zero_length=%u first_zero=%u first_zero_offset=0x%08x final_offset=0x%08x file_bytes=%u",
-                   entries, parsed_records, zero_length_records,
-                   first_zero_entry, first_zero_offset, (unsigned)cursor,
-                   (unsigned)(length > UINT32_MAX ? UINT32_MAX : length));
-    if (!valid) {
-        xsdk_log_write(
-            "ASSET_MLB_PARSE_FAIL entry=%u offset=0x%08x length_units=%u reason=%s file_bytes=%u",
-            invalid_entry, invalid_offset, invalid_length_units, invalid_reason,
-            (unsigned)(length > UINT32_MAX ? UINT32_MAX : length));
-    }
+    xsdk_log_write(
+        "ASSET_MLB_SUMMARY header_word=%u records=%u zero_padding=%u "
+        "file_bytes=%u status=%u",
+        (unsigned)mlb.header_word, (unsigned)mlb.record_count,
+        (unsigned)mlb.padding_bytes, (unsigned)byte_count, (unsigned)status);
 #endif
 
-    (void)probe_close(file);
+    free(bytes);
     return valid;
 }
 
