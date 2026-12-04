@@ -252,35 +252,45 @@ static bool parse_mlb(StrongholdAssetProbe *result)
                  length >= 2u &&
                  read_u16_le(file, &entries) &&
                  (uint64_t)entries <= length / 18u;
+#if defined(STRONGHOLD_XENIA_PROFILE)
     uint64_t cursor = 2u;
     uint32_t invalid_entry = UINT32_MAX;
     uint32_t invalid_offset = 0u;
     uint32_t invalid_length_units = 0u;
     const char *invalid_reason = "header";
+#endif
 
     if (valid)
         result->mlb_entries = entries;
 
     for (uint32_t i = 0u; valid && i < entries; ++i) {
+#if defined(STRONGHOLD_XENIA_PROFILE)
         invalid_entry = i;
         invalid_offset = (uint32_t)cursor;
         invalid_reason = "record_header_seek";
+#endif
         if (probe_seek(file, 14, SEEK_CUR) != 0) {
             valid = false;
             break;
         }
+#if defined(STRONGHOLD_XENIA_PROFILE)
         cursor += 14u;
+#endif
 
         uint32_t length_units = 0u;
+#if defined(STRONGHOLD_XENIA_PROFILE)
         invalid_offset = (uint32_t)cursor;
         invalid_reason = "length_read";
+#endif
         if (!read_u32_le(file, &length_units)) {
             valid = false;
             break;
         }
+#if defined(STRONGHOLD_XENIA_PROFILE)
         cursor += 4u;
         invalid_length_units = length_units;
         invalid_reason = "length_units_out_of_range";
+#endif
         if (length_units > UINT16_MAX) {
             valid = false;
             break;
@@ -288,14 +298,18 @@ static bool parse_mlb(StrongholdAssetProbe *result)
 
         char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
         uint32_t units_read = 0u;
+#if defined(STRONGHOLD_XENIA_PROFILE)
         invalid_offset = (uint32_t)cursor;
         invalid_reason = "string_read";
+#endif
         if (!read_utf16(file, length_units, false, length, sample,
                         sizeof(sample), &units_read)) {
             valid = false;
             break;
         }
+#if defined(STRONGHOLD_XENIA_PROFILE)
         cursor += (uint64_t)units_read * 2u;
+#endif
 
         if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
             (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview),
