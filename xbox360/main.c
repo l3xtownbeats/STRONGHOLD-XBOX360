@@ -1453,9 +1453,11 @@ int main(void)
 
         uint32_t address = 0;
 #if defined(STRONGHOLD_XENIA_PROFILE)
+        uint32_t present_failure_status = (uint32_t)STATUS_UNSUCCESSFUL;
         status = stronghold_xenia_present_begin(
-            &xenia_present_state, &address, BEGIN_TIMEOUT_MS)
-            ? STATUS_SUCCESS : STATUS_IO_TIMEOUT;
+            &xenia_present_state, &address, BEGIN_TIMEOUT_MS,
+            &present_failure_status)
+            ? STATUS_SUCCESS : (NTSTATUS)present_failure_status;
 #else
         status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
 #endif
