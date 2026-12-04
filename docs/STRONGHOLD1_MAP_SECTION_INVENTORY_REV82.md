@@ -10,7 +10,7 @@ The production MAP container parser and PKWARE-DCL section decoder were run over
 
 - 63/63 MAP containers parsed.
 - 89 distinct section IDs occur across the corpus.
-- 26 selected section IDs were decoded and their section CRC checks passed.
+- 25 selected section IDs were decoded and their section CRC checks passed.
 - The complete per-map SHA-256, section-presence inventory, section dimensions, compression flags and aggregate numeric distributions are stored in docs/data/STRONGHOLD1_MAP_SECTION_INVENTORY_REV82.json.
 
 Every original map contains sections 1001-1008, 1014, 1033, 1036, 1037 and 1045. Section 1027 is present in only two maps. Additional sections 1084-1093 and 1095 occur in varying subsets of the corpus.
