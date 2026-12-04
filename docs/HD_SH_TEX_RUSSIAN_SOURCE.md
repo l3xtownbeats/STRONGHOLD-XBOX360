@@ -49,6 +49,42 @@ Keep the user-supplied source archive and the Library original unchanged. Public
 
 The audit proves that this HD text table is structurally readable and contains the measured Russian source strings. It does not prove that every string is bound to the correct menu/HUD/help/building/unit screen, that all glyphs are present in the rendered font, or that layout is correct at 720p. Those checks and physical Xbox 360 validation remain open. This file is a major Russian localization source, not by itself proof of a completely localized game.
 
+
+## Russian HD runtime derivative
+
+The selected HD file is now reproducibly localized without replacing it with the original edition's larger text database.
+
+| Property | HD source | HD-RU runtime output |
+|---|---:|---:|
+| Bytes | 201,000 | 201,022 |
+| SHA-256 | `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e` | `f5aead3ae23b6e167af0ddfa1a22abeaa5d5ba57162ae6487701121084ab02ae` |
+| Sections | 249 | 249 |
+| Physical records | 2,874 | 2,874 |
+| Non-empty / empty | 2,861 / 13 | 2,861 / 13 |
+| Cyrillic-bearing non-empty records | 2,759 | 2,804 |
+| Invariant/brand records | — | 57 |
+
+The build performs only these string edits:
+- 44 indexed `Free text line` placeholders become `Свободная строка`.
+- Section 86, record 116's internal translator note becomes `Дополнительные реплики пьяных`, following the existing reviewed localization entry.
+- One matching unindexed fallback string at the beginning of the post-section tail is localized too. The 7,688-byte unindexed tail allocation remains the same size and is kept zero-filled after the replacement string.
+
+All 249 section boundaries and per-section record counts are preserved. The offset table is rebuilt to reflect the changed UTF-16 code-unit lengths. The 57 remaining non-Cyrillic indexed records are classified values: three FireFly/Gamespy brand/copyright labels, numeric and punctuation/spacing values, and two reserved `XXXX` placeholders. No `Free text line` or translator-note string remains in the indexed HD table.
+
+Build reproducibly from the selected, hash-pinned HD source:
+
+```sh
+python3 tools/localization/build_hd_ru_sh_tex.py /path/to/source-sh.tex /path/to/output-sh.tex --audit /path/to/audit.json
+python3 tools/localization/verify_hd_ru_sh_tex.py /path/to/output-sh.tex
+```
+
+The direct native TEX reader remains compatible with the CP1251-widened output. The XEX diagnostic browser now browses Cyrillic records even when their full text exceeds the preview buffer: it displays a UTF-8-safe prefix and ellipsis, while the full-string lookup API remains non-truncating.
+
+Controller diagnostic navigation: `RB + D-pad Left/Right` changes the section; `RB + D-pad Up/Down` changes the Russian record within the current section. This is a source-browser/diagnostic control, not yet the final in-game menu/HUD interaction model.
+
+Installation resource: `Hdd1:\\Games\\Stronghold360\\data\\sh.tex`.
+The paired HD-RU MLB runtime candidate remains 81,526 bytes with SHA-256 `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`; stage it beside this file as `data/stronghold.mlb`.
+
 ## SHLC compatibility warning — do not deploy the original-source catalog
 
 The private `locale_ru.shlc` in the 2026-12-05 localization candidate bundle was compiled from the **original 205,026-byte / 3,178-slot** `sh.tex` corpus. It is not a runtime match for the selected HD file above, which is **201,000 bytes / 2,874 physical records**. Matching section numbers alone is insufficient: section-local record indices diverge. Do not load that SHLC binary against the HD `sh.tex` or assume its 2,927 keyed entries map safely to the HD resource.
