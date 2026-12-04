@@ -101,6 +101,15 @@ bool stronghold_localization_get_first_russian_mlb_utf8(
     size_t output_capacity,
     uint32_t *record_index);
 
+/* Finds a Russian MLB record in direction +/-1; output may be a UTF-8-safe preview. */
+bool stronghold_localization_find_russian_mlb_utf8(
+    const StrongholdLocalization *localization,
+    uint32_t start_index,
+    int32_t direction,
+    char *output,
+    size_t output_capacity,
+    uint32_t *record_index);
+
 /* Counts source-table coverage without making an unsupported translation claim. */
 bool stronghold_localization_audit(
     const StrongholdLocalization *localization,
