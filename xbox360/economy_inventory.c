@@ -147,6 +147,92 @@ StrongholdEconomyStatus stronghold_inventory_commit_reservation(
     return STRONGHOLD_ECONOMY_OK;
 }
 
+
+typedef enum {
+    INVENTORY_BATCH_RESERVE = 0,
+    INVENTORY_BATCH_RELEASE,
+    INVENTORY_BATCH_COMMIT
+} InventoryBatchOperation;
+
+static StrongholdEconomyStatus inventory_apply_reservation_batch(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count,
+    InventoryBatchOperation operation)
+{
+    if (inventory == NULL || (amounts == NULL && amount_count != 0u))
+        return STRONGHOLD_ECONOMY_INVALID_ARGUMENT;
+    if (!stronghold_inventory_validate(inventory))
+        return STRONGHOLD_ECONOMY_INVALID_STATE;
+    if (amount_count > STRONGHOLD_ECONOMY_RESOURCE_SLOTS)
+        return STRONGHOLD_ECONOMY_INVALID_ARGUMENT;
+
+    bool seen[STRONGHOLD_ECONOMY_RESOURCE_SLOTS] = { false };
+    for (size_t index = 0u; index < amount_count; ++index) {
+        const uint8_t resource_id = amounts[index].resource_id;
+        if (!valid_resource_id(resource_id))
+            return STRONGHOLD_ECONOMY_INVALID_RESOURCE;
+        if (seen[resource_id])
+            return STRONGHOLD_ECONOMY_DUPLICATE_RESOURCE;
+        seen[resource_id] = true;
+    }
+
+    for (size_t index = 0u; index < amount_count; ++index) {
+        const uint8_t resource_id = amounts[index].resource_id;
+        const uint32_t amount = amounts[index].amount;
+        if (operation == INVENTORY_BATCH_RESERVE) {
+            const uint32_t available =
+                inventory->quantity[resource_id] -
+                inventory->reserved[resource_id];
+            if (amount > available)
+                return STRONGHOLD_ECONOMY_INSUFFICIENT_AVAILABLE;
+        } else if (amount > inventory->reserved[resource_id]) {
+            return STRONGHOLD_ECONOMY_INSUFFICIENT_AVAILABLE;
+        }
+    }
+
+    for (size_t index = 0u; index < amount_count; ++index) {
+        const uint8_t resource_id = amounts[index].resource_id;
+        const uint32_t amount = amounts[index].amount;
+        if (operation == INVENTORY_BATCH_RESERVE) {
+            inventory->reserved[resource_id] += amount;
+        } else if (operation == INVENTORY_BATCH_RELEASE) {
+            inventory->reserved[resource_id] -= amount;
+        } else {
+            inventory->reserved[resource_id] -= amount;
+            inventory->quantity[resource_id] -= amount;
+        }
+    }
+    return STRONGHOLD_ECONOMY_OK;
+}
+
+StrongholdEconomyStatus stronghold_inventory_reserve_many(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count)
+{
+    return inventory_apply_reservation_batch(
+        inventory, amounts, amount_count, INVENTORY_BATCH_RESERVE);
+}
+
+StrongholdEconomyStatus stronghold_inventory_release_many(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count)
+{
+    return inventory_apply_reservation_batch(
+        inventory, amounts, amount_count, INVENTORY_BATCH_RELEASE);
+}
+
+StrongholdEconomyStatus stronghold_inventory_commit_many(
+    StrongholdInventory *inventory,
+    const StrongholdResourceAmount *amounts,
+    size_t amount_count)
+{
+    return inventory_apply_reservation_batch(
+        inventory, amounts, amount_count, INVENTORY_BATCH_COMMIT);
+}
+
 StrongholdEconomyStatus stronghold_inventory_apply(
     StrongholdInventory *inventory,
     const StrongholdResourceDelta *deltas,
