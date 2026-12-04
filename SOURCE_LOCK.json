@@ -155,5 +155,67 @@
       }
     },
     "limitation": "Artifact contains inventory, audit reports and decoded pixel references; it does not contain original CAB payloads, original GM1/MAP binaries or the complete installation tree."
+  },
+  "candidate_public_archive_upload": {
+    "status": "verified_container_and_selected_source_hashes_not_private_R93_source",
+    "repository": "l3xtownbeats/STRONGHOLD-XBOX360",
+    "source_commit": "1e92420880651e1e9952b01bd7a18740ea7b66f6",
+    "archive_name": "Stronghold - MAP + GM1.part01.rar ... part05.rar",
+    "format": "RAR5 multivolume",
+    "audit": {
+      "workflow_run_id": 47235659186,
+      "artifact_id": 15787509106,
+      "container_test": "7z 26.00 Everything is Ok",
+      "volume_count": 5,
+      "total_stored_bytes": 116921889,
+      "extracted_files": 837,
+      "extracted_folders": 5,
+      "extracted_payload_bytes": 213385784,
+      "selected_asset_count": 827,
+      "extension_counts": {
+        ".gm1": 180,
+        ".map": 115,
+        ".tgx": 532
+      }
+    },
+    "volumes": [
+      {
+        "part": 1,
+        "bytes": 24117248,
+        "sha256": "f3e3c411a9db7bcc002345eaa2f27e584cba73aedc9953f94f5bc4f96fbc50db"
+      },
+      {
+        "part": 2,
+        "bytes": 24117248,
+        "sha256": "1bd3113e89bb4f89ee29d0024a15993955d88da64077982b39aa3abf59798d2e"
+      },
+      {
+        "part": 3,
+        "bytes": 24117248,
+        "sha256": "2ce112a0e17f6e47d84663eabe0fa7154f33f94874e8ea17d3d6a42b9b121208"
+      },
+      {
+        "part": 4,
+        "bytes": 24117248,
+        "sha256": "9c8ff92ad59eed11d455cb39e273b3f567e320463538102b3d386fcb82fe1612"
+      },
+      {
+        "part": 5,
+        "bytes": 20452897,
+        "sha256": "1217d0fcb8f286a74395fc603ca1c18a2a2a06243ff56d938e588ee078335bc3"
+      }
+    ],
+    "original_asset_cross_check": {
+      "path": "Stronghold - MAP + GM1/gm/tile_land8.gm1",
+      "bytes": 366384,
+      "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "matches_historical_installshield_extraction": true
+    },
+    "limitations": [
+      "The source repository is public; this candidate does not satisfy the private-source requirement in R93.",
+      "This archive contains MAP/GM1/TGX content, not a complete original installation or all audio/video/script/executable resources.",
+      "MAP provenance is mixed; mission and user-created maps must be classified individually before campaign use.",
+      "No extracted game assets are committed to the source repository or CI artifacts."
+    ]
   }
 }
