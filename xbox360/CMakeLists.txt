@@ -23,6 +23,7 @@ set(STRONGHOLD_SOURCES
   map_render.c
   map_mesh.c
   map_preview_mesh.c
+  main_menu_mesh.c
   map_gpu.c
   display_fit.c
   terrain_gpu.c
