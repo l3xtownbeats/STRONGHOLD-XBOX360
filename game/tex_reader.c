@@ -16,6 +16,43 @@ static uint32_t read_u32_le(const uint8_t *bytes)
            ((uint32_t)bytes[3] << 24);
 }
 
+
+static uint32_t cp1251_to_unicode(uint8_t value)
+{
+    static const uint16_t high_table[128] = {
+        0x0402u, 0x0403u, 0x201Au, 0x0453u, 0x201Eu, 0x2026u, 0x2020u, 0x2021u,
+        0x20ACu, 0x2030u, 0x0409u, 0x2039u, 0x040Au, 0x040Cu, 0x040Bu, 0x040Fu,
+        0x0452u, 0x2018u, 0x2019u, 0x201Cu, 0x201Du, 0x2022u, 0x2013u, 0x2014u,
+        0xFFFDu, 0x2122u, 0x0459u, 0x203Au, 0x045Au, 0x045Cu, 0x045Bu, 0x045Fu,
+        0x00A0u, 0x040Eu, 0x045Eu, 0x0408u, 0x00A4u, 0x0490u, 0x00A6u, 0x00A7u,
+        0x0401u, 0x00A9u, 0x0404u, 0x00ABu, 0x00ACu, 0x00ADu, 0x00AEu, 0x0407u,
+        0x00B0u, 0x00B1u, 0x0406u, 0x0456u, 0x0491u, 0x00B5u, 0x00B6u, 0x00B7u,
+        0x0451u, 0x2116u, 0x0454u, 0x00BBu, 0x0458u, 0x0405u, 0x0455u, 0x0457u,
+        0x0410u, 0x0411u, 0x0412u, 0x0413u, 0x0414u, 0x0415u, 0x0416u, 0x0417u,
+        0x0418u, 0x0419u, 0x041Au, 0x041Bu, 0x041Cu, 0x041Du, 0x041Eu, 0x041Fu,
+        0x0420u, 0x0421u, 0x0422u, 0x0423u, 0x0424u, 0x0425u, 0x0426u, 0x0427u,
+        0x0428u, 0x0429u, 0x042Au, 0x042Bu, 0x042Cu, 0x042Du, 0x042Eu, 0x042Fu,
+        0x0430u, 0x0431u, 0x0432u, 0x0433u, 0x0434u, 0x0435u, 0x0436u, 0x0437u,
+        0x0438u, 0x0439u, 0x043Au, 0x043Bu, 0x043Cu, 0x043Du, 0x043Eu, 0x043Fu,
+        0x0440u, 0x0441u, 0x0442u, 0x0443u, 0x0444u, 0x0445u, 0x0446u, 0x0447u,
+        0x0448u, 0x0449u, 0x044Au, 0x044Bu, 0x044Cu, 0x044Du, 0x044Eu, 0x044Fu
+    };
+    return value < 0x80u ? value : high_table[(size_t)value - 0x80u];
+}
+
+static uint32_t decode_unit(uint16_t value, StrongholdTexEncoding encoding)
+{
+    if (encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED && value <= 0x00FFu)
+        return cp1251_to_unicode((uint8_t)value);
+    return value;
+}
+
+static bool is_cyrillic(uint32_t codepoint)
+{
+    return (codepoint >= 0x0400u && codepoint <= 0x052Fu) ||
+           (codepoint >= 0xA640u && codepoint <= 0xA69Fu);
+}
+
 static bool utf16le_valid(const uint8_t *text, uint32_t code_units)
 {
     for (uint32_t i = 0u; i < code_units; ++i) {
@@ -74,7 +111,14 @@ static StrongholdTexStatus scan_section(
         if (!utf16le_valid(bytes + cursor, code_units))
             return STRONGHOLD_TEX_INVALID_UTF16;
 
-        const size_t next = terminator + 4u;
+        const size_t trailing = raw_end - terminator;
+        size_t next = 0u;
+        if (trailing == 2u)
+            next = raw_end; /* Legacy HD sections may end with a single NUL. */
+        else if (trailing >= 4u)
+            next = terminator + 4u;
+        else
+            return STRONGHOLD_TEX_TRUNCATED_STRING;
         if (next <= cursor || next > raw_end)
             return STRONGHOLD_TEX_TRUNCATED_STRING;
         if (*record_count == UINT32_MAX)
@@ -89,6 +133,46 @@ static StrongholdTexStatus scan_section(
         cursor = next;
     }
     return STRONGHOLD_TEX_OK;
+}
+
+
+static void classify_encoding(StrongholdTexFile *file)
+{
+    uint32_t native_records = 0u;
+    uint32_t cp1251_records = 0u;
+    uint32_t cp1251_units = 0u;
+    for (uint32_t i = 0u; i < file->record_count; ++i) {
+        const StrongholdTexRecord *record = &file->records[i];
+        const uint8_t *text = file->bytes + record->byte_offset;
+        bool native_hit = false;
+        bool cp1251_hit = false;
+        for (uint32_t j = 0u; j < record->code_units; ++j) {
+            const uint16_t unit = read_u16_le(text + (size_t)j * 2u);
+            if (is_cyrillic((uint32_t)unit))
+                native_hit = true;
+            if (is_cyrillic(decode_unit(
+                    unit, STRONGHOLD_TEX_ENCODING_CP1251_WIDENED))) {
+                cp1251_hit = true;
+                ++cp1251_units;
+            }
+            if (unit >= 0xD800u && unit <= 0xDBFFu)
+                ++j;
+        }
+        if (native_hit)
+            ++native_records;
+        if (cp1251_hit)
+            ++cp1251_records;
+    }
+
+    /* Match the audited HD detection rule; native Unicode Russian wins otherwise. */
+    if (cp1251_records >= 8u && cp1251_units >= 32u &&
+        cp1251_records > native_records * 4u) {
+        file->encoding = STRONGHOLD_TEX_ENCODING_CP1251_WIDENED;
+        file->cyrillic_record_count = cp1251_records;
+    } else {
+        file->encoding = STRONGHOLD_TEX_ENCODING_UTF16LE;
+        file->cyrillic_record_count = native_records;
+    }
 }
 
 StrongholdTexStatus stronghold_tex_open(
@@ -164,6 +248,7 @@ StrongholdTexStatus stronghold_tex_open(
     file->bytes = bytes;
     file->byte_count = byte_count;
     file->record_count = total_records;
+    classify_encoding(file);
     return STRONGHOLD_TEX_OK;
 }
 
@@ -196,21 +281,21 @@ bool stronghold_tex_get_record(
 }
 
 bool stronghold_tex_record_has_cyrillic(
+    const StrongholdTexFile *file,
     const StrongholdTexRecord *record,
     const uint8_t *text_utf16le)
 {
-    if (record == NULL || text_utf16le == NULL)
+    if (file == NULL || record == NULL || text_utf16le == NULL)
         return false;
     for (uint32_t i = 0u; i < record->code_units; ++i) {
-        const uint16_t codepoint = read_u16_le(text_utf16le + (size_t)i * 2u);
-        if (codepoint >= 0x0400u && codepoint <= 0x052Fu)
+        const uint16_t unit = read_u16_le(text_utf16le + (size_t)i * 2u);
+        if (is_cyrillic(decode_unit(unit, file->encoding)))
             return true;
-        if (codepoint >= 0xA640u && codepoint <= 0xA69Fu)
-            return true;
+        if (unit >= 0xD800u && unit <= 0xDBFFu)
+            ++i;
     }
     return false;
 }
-
 static bool append_utf8(
     char *output,
     size_t capacity,
@@ -247,6 +332,7 @@ static bool append_utf8(
 }
 
 bool stronghold_tex_record_to_utf8(
+    const StrongholdTexFile *file,
     const StrongholdTexRecord *record,
     const uint8_t *text_utf16le,
     char *output,
@@ -255,16 +341,17 @@ bool stronghold_tex_record_to_utf8(
 {
     if (written_bytes != NULL)
         *written_bytes = 0u;
-    if (record == NULL || text_utf16le == NULL || output == NULL ||
-        output_capacity == 0u ||
+    if (output != NULL && output_capacity != 0u)
+        output[0] = '\0';
+    if (file == NULL || record == NULL || text_utf16le == NULL ||
+        output == NULL || output_capacity == 0u ||
         !utf16le_valid(text_utf16le, record->code_units))
         return false;
 
     size_t used = 0u;
-    output[0] = '\0';
     for (uint32_t i = 0u; i < record->code_units; ++i) {
         const uint16_t first = read_u16_le(text_utf16le + (size_t)i * 2u);
-        uint32_t codepoint = first;
+        uint32_t codepoint = decode_unit(first, file->encoding);
         if (first >= 0xD800u && first <= 0xDBFFu) {
             const uint16_t second =
                 read_u16_le(text_utf16le + (size_t)(i + 1u) * 2u);
@@ -273,8 +360,10 @@ bool stronghold_tex_record_to_utf8(
                 ((uint32_t)second - 0xDC00u);
             ++i;
         }
-        if (!append_utf8(output, output_capacity, &used, codepoint))
+        if (!append_utf8(output, output_capacity, &used, codepoint)) {
+            output[0] = '\0';
             return false;
+        }
     }
     if (written_bytes != NULL)
         *written_bytes = used;
