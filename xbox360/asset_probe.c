@@ -10,7 +10,7 @@
 
 enum {
     TEX_OFFSET_COUNT = 250,
-    TEX_SECTION_COUNT = 249,
+    TEX_SECTION_COUNT = 250,
     TEX_HEADER_BYTES = 1000,
     MAX_PREVIEW_CODEPOINTS = 42,
 };
@@ -301,7 +301,9 @@ static bool parse_tex(StrongholdAssetProbe *result)
         }
 
         const uint64_t start = TEX_HEADER_BYTES + (uint64_t)offsets[section] * 2u;
-        const uint64_t raw_end = TEX_HEADER_BYTES + (uint64_t)offsets[section + 1] * 2u;
+        const uint64_t raw_end = section + 1u < TEX_SECTION_COUNT
+            ? TEX_HEADER_BYTES + (uint64_t)offsets[section + 1u] * 2u
+            : length;
         if (start > length || raw_end > length || raw_end < start) {
             valid = false;
             break;
