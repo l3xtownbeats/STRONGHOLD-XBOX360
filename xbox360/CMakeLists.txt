@@ -6,6 +6,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 set(STRONGHOLD_SOURCES
   main.c
   asset_probe.c
+  locale_catalog.c
   shbe_decode.c
   baked_atlas_pages.c
   map_decode.c
