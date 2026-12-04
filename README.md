@@ -41,7 +41,7 @@ The current C17 deterministic controller slice is documented in
 [xbox360/GAMEPAD_CONTROL_V6.md](xbox360/GAMEPAD_CONTROL_V6.md). See the [controller development journal](xbox360/GAMEPAD_CONTROL_JOURNAL.md) for implementation and CI evidence. It corrects
 left-stick camera/right-stick focus ownership, adds radial deadzones and a
 two-frame input edge buffer, and routes BUILD/SQUAD/TEMPLATE/MENU contexts.
-Host tests are included in Fast Track. This is controller-core integration,
+The K4 Xenos diagnostic also consumes these inputs and shows a neutral focus marker, Q16 zoom and action/state logs; it explicitly reports that the world validator and RTS unit host are not attached. Host syntax tests use test-only SDL3/XSDK declarations. Host tests are included in Fast Track. This is controller-core integration,
 not a claim that the diagnostic asset renderer is already a playable RTS.
 
 ## Deployment layout
