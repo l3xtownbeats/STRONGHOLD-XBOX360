@@ -105,7 +105,13 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
                 if (c->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE) {
                     c->context = STRONGHOLD_PAD_CONTEXT_BUILD;
                     c->template_kind = STRONGHOLD_TEMPLATE_NONE;
-                } else c->context = STRONGHOLD_PAD_CONTEXT_IDLE;
+                } else {
+                    if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
+                        c->patrol_mode = false;
+                        c->attack_mode = false;
+                    }
+                    c->context = STRONGHOLD_PAD_CONTEXT_IDLE;
+                }
             }
         }
         suppress_lt_transition(c, sample);
@@ -148,6 +154,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         c->context = c->context == STRONGHOLD_PAD_CONTEXT_SQUAD
             ? STRONGHOLD_PAD_CONTEXT_BUILD : STRONGHOLD_PAD_CONTEXT_SQUAD;
         c->template_kind = STRONGHOLD_TEMPLATE_NONE; c->b_pending = false;
+        c->patrol_mode = false; c->attack_mode = false;
         out->actions = STRONGHOLD_ACTION_TOGGLE_MODE;
         suppress_lt_transition(c, sample);
         fill_output(c, out); return;
