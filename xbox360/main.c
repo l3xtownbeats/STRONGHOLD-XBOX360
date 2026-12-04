@@ -144,7 +144,7 @@ static void build_overlay(
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
-        "RU TEX SAMPLE: %s\\n"
+        "RU TEX SAMPLE: %s\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
