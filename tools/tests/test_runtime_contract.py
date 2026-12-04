@@ -59,3 +59,10 @@ assert "mission_text_display" in Path("xbox360/main.c").read_text(encoding="utf-
 assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in main
 assert "STRONGHOLD_TEX_MAIN_MENU, 15u" in main
 assert "main_menu_text_05_display" in main and "main_menu_text_15_display" in main
+
+assert "game/campaign_text.c" in cmake_sources
+campaign_source = Path("game/campaign_text.c").read_text(encoding="utf-8")
+assert "stronghold_campaign_text_resolve_section" in campaign_source
+assert "stronghold_campaign_text_get_utf8" in campaign_source
+assert "CAMPAIGN 01 BRIEF: %s" in main
+assert "STRONGHOLD_CAMPAIGN_MILITARY, 1u" in main

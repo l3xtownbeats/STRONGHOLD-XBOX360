@@ -10,6 +10,7 @@ set(STRONGHOLD_SOURCES
   ../game/mission_text_runtime.c
   ../game/tex_reader.c
   ../game/locale_runtime.c
+  ../game/campaign_text.c
   asset_probe.c
   shbe_decode.c
   baked_atlas_pages.c

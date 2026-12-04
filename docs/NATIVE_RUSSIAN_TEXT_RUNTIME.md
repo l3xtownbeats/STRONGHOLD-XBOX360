@@ -53,3 +53,12 @@ The diagnostic startup overlay reads its displayed MLB text sample through `stro
 - Those two keys are explicitly used by the MIT Sourcehold reference's `MainMenu.cpp` / `MenuUtils.cpp`; their original bytes remain in the user-installed source file and are converted UTF-16LE → UTF-8 at startup.
 - The diagnostic renderer displays the two exact keys as `MAIN MENU[5]` and `MAIN MENU[15]`. It does not invent or hardcode Russian strings.
 - This is source-backed UI text lookup/rendering; it is not yet an interactive full front end or proof that every button/mission/HUD string is connected.
+
+
+## Original campaign text resolver
+
+- `game/campaign_text.c/h` maps all 21 military missions to the exact Stronghold `sh.tex` narrative/brief/objective/hint sections identified by the MIT Sourcehold TextSection reference.
+- It maps all five economic missions to the shared economic brief section and their five separate hint sections. Unsupported/missing narrative or objective keys return false; no text is synthesized.
+- The current XEX diagnostic overlay previews the first stored record of the original military mission 1 brief, objectives and hints using `stronghold_campaign_text_get_utf8`.
+- Fast Track host tests cover all 21×4 military section selections, all 5×2 economic selections, unsupported keys, and locale section-count bounds.
+- This proves resource-key resolution only. It does not implement mission progression, trigger state, objectives completion, AI, or playable campaigns.

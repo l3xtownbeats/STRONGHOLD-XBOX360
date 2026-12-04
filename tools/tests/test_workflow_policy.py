@@ -78,3 +78,13 @@ assert "STRONGHOLD_TEX_MAIN_MENU, 5u" in Path("xbox360/main.c").read_text(encodi
 assert "STRONGHOLD_TEX_MAIN_MENU, 15u" in Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "MAIN MENU[5]: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "MAIN MENU[15]: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
+
+assert "game/campaign_text.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "test_campaign_text_fast" in workflow
+campaign_source = Path("game/campaign_text.c").read_text(encoding="utf-8")
+assert "military_missions[21]" in campaign_source
+assert "economic_hints[5]" in campaign_source
+assert "stronghold_campaign_text_get_utf8" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "CAMPAIGN 01 BRIEF: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "CAMPAIGN 01 OBJECTIVE: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "CAMPAIGN 01 HINT: %s" in Path("xbox360/main.c").read_text(encoding="utf-8")

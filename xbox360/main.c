@@ -19,6 +19,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "../game/campaign_text.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -131,7 +132,10 @@ static void build_overlay(
     const StrongholdImage *image,
     const char *mission_text_preview,
     const char *main_menu_text_05,
-    const char *main_menu_text_15)
+    const char *main_menu_text_15,
+    const char *campaign_brief,
+    const char *campaign_objective,
+    const char *campaign_hint)
 {
     (void)snprintf(
         buffer,
@@ -142,6 +146,9 @@ static void build_overlay(
         "RU UI: %s (%u strings)  RU MISSION: %s (%u strings)\n"
         "MAIN MENU[5]: %s\n"
         "MAIN MENU[15]: %s\n"
+        "CAMPAIGN 01 BRIEF: %s\n"
+        "CAMPAIGN 01 OBJECTIVE: %s\n"
+        "CAMPAIGN 01 HINT: %s\n"
         "MLB TEXT: %s\n"
         "MLB: %s (%u entries)  TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
@@ -167,6 +174,12 @@ static void build_overlay(
             ? main_menu_text_05 : "(none)",
         main_menu_text_15 != NULL && main_menu_text_15[0] != '\0'
             ? main_menu_text_15 : "(none)",
+        campaign_brief != NULL && campaign_brief[0] != '\0'
+            ? campaign_brief : "(none)",
+        campaign_objective != NULL && campaign_objective[0] != '\0'
+            ? campaign_objective : "(none)",
+        campaign_hint != NULL && campaign_hint[0] != '\0'
+            ? campaign_hint : "(none)",
         mission_text_preview != NULL && mission_text_preview[0] != '\0'
             ? mission_text_preview : "(none)",
         asset_status(assets->mlb_found, assets->mlb_valid),
@@ -1099,6 +1112,30 @@ int main(void)
     char main_menu_text_15[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
     const char *main_menu_text_05_display = "(unavailable)";
     const char *main_menu_text_15_display = "(unavailable)";
+    char campaign_brief[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    char campaign_objective[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    char campaign_hint[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    const char *campaign_brief_display = "(unavailable)";
+    const char *campaign_objective_display = "(unavailable)";
+    const char *campaign_hint_display = "(unavailable)";
+    if (stronghold_campaign_text_get_utf8(
+            &locale_runtime, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u,
+            campaign_brief, sizeof(campaign_brief), NULL)) {
+        campaign_brief_display = campaign_brief;
+    }
+    if (stronghold_campaign_text_get_utf8(
+            &locale_runtime, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_OBJECTIVES, 0u,
+            campaign_objective, sizeof(campaign_objective), NULL)) {
+        campaign_objective_display = campaign_objective;
+    }
+    if (stronghold_campaign_text_get_utf8(
+            &locale_runtime, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_HINTS, 0u,
+            campaign_hint, sizeof(campaign_hint), NULL)) {
+        campaign_hint_display = campaign_hint;
+    }
     if (stronghold_locale_get_utf8(
             &locale_runtime, STRONGHOLD_TEX_MAIN_MENU, 5u,
             main_menu_text_05, sizeof(main_menu_text_05), NULL)) {
@@ -1303,7 +1340,10 @@ int main(void)
     build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
                           main_menu_text_05_display,
-                          main_menu_text_15_display);
+                          main_menu_text_15_display,
+                          campaign_brief_display,
+                          campaign_objective_display,
+                          campaign_hint_display);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1455,7 +1495,10 @@ int main(void)
                     build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
                           main_menu_text_05_display,
-                          main_menu_text_15_display);
+                          main_menu_text_15_display,
+                          campaign_brief_display,
+                          campaign_objective_display,
+                          campaign_hint_display);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1503,7 +1546,10 @@ int main(void)
                         build_overlay(overlay, sizeof(overlay), &assets, active_image,
                           mission_text_display,
                           main_menu_text_05_display,
-                          main_menu_text_15_display);
+                          main_menu_text_15_display,
+                          campaign_brief_display,
+                          campaign_objective_display,
+                          campaign_hint_display);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);

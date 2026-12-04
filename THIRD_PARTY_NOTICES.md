@@ -21,3 +21,13 @@ This project incorporates and adapts code from OpenSHC and is distributed under 
 - Local implementation: `game/tex_reader.c`, `game/tex_reader.h`, `game/tex_sections.h`, `game/mlb_reader.c`, `game/mlb_reader.h`.
 - Scope: bounded physical-section and record indexing, UTF-16LE validation, Cyrillic detection, UTF-8 conversion, and physical MLB record-boundary parsing. The upstream project is a format reference, not a complete or fidelity-certified game engine.
 - No proprietary Stronghold resource bytes or extracted source strings are copied into this repository.
+
+
+## Sourcehold — Stronghold 2001 resource and text-section reference
+
+- Project: https://github.com/sourcehold/Sourcehold
+- License: MIT (repository-root `LICENSE`).
+- Reference revision: `779cc325103148eb85f1ae16790c196d50d5059e` for the `TextSection` ordinal inventory; current main-menu references are `src/GUI/MainMenu.cpp` and `src/GUI/MenuUtils.cpp`.
+- Adapted scope: text-section identifiers and the original campaign section layout used by `game/tex_sections.h` and `game/campaign_text.c`.
+- No Sourcehold executable, Windows runtime, SDL/DirectDraw layer or binary hook is linked into the Xbox 360 XEX.
+- Runtime uses the user's installed Stronghold `sh.tex` bytes and existing validated UTF-16LE reader; Sourcehold section mappings are format/reference metadata, not replacement game data.
