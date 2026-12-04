@@ -479,6 +479,19 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
     return result;
 }
 
+
+bool stronghold_rts_unit_order_queue_peek(
+    const StrongholdRtsUnitOrderQueue *queue,
+    StrongholdRtsUnitOrder *order)
+{
+    if (queue == NULL || order == NULL || queue->slots == NULL ||
+        queue->capacity == 0u || queue->head >= queue->capacity ||
+        queue->count == 0u || queue->count > queue->capacity)
+        return false;
+    *order = queue->slots[queue->head];
+    return true;
+}
+
 bool stronghold_rts_unit_order_queue_pop(
     StrongholdRtsUnitOrderQueue *queue,
     StrongholdRtsUnitOrder *order)
