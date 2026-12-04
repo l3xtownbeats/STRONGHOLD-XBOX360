@@ -1,6 +1,6 @@
-# Stronghold Xbox 360 — v1.0 playable-slice scope
+# Stronghold Xbox 360 — full-port target and first playable milestone
 
-**Status:** authoritative product scope for the first playable release. This document supersedes broader feature targets and earlier milestone ordering where they conflict. It does not mark any milestone complete by declaration; evidence from builds and runtime tests is still required.
+**Status:** authoritative engineering and acceptance contract. The final product is the complete native PC-to-Xbox 360 port of Stronghold (2001), with all original campaigns, missions and game modes, full Russian localization, controller support, save/load, physical Freeboot/RGH/JTAG operation, a genuine project-owned native `default.xex`, separate JTAG/RGH XEX and verified GOD packages, SHA-256 manifests and technical documentation. The one-mission vertical slice below is an **intermediate engineering gate only**; it does not replace or narrow the final product. No milestone is complete without retained test evidence.
 
 ## Performance and stability contract
 
@@ -8,9 +8,9 @@ The mandatory project-wide performance acceptance profile is [PERFORMANCE_ACCEPT
 
 The profile is a measurable target, not evidence that the current diagnostic XEX has achieved it. In particular, the current frame profiler does not yet report P50/P95/P99 percentiles, and no physical-console performance PASS is recorded.
 
-## 1. v1.0 definition of done
+## 1. First playable vertical slice — intermediate gate, not final release
 
-Deliver one genuinely playable Stronghold (2001) campaign mission on Xbox 360 Freeboot/RGH/JTAG, using a native PowerPC/Xenon XEX and the Xenos renderer. It is not a PC emulator, an EXE wrapper, or a graphics-only asset viewer.
+Deliver one genuinely playable Stronghold (2001) campaign mission on Xbox 360 Freeboot/RGH/JTAG, using a native PowerPC/Xenon XEX and the Xenos renderer. This proves the first integrated gameplay loop only; the final product must subsequently contain the complete original game. It is not a PC emulator, an EXE wrapper, or a graphics-only asset viewer.
 
 The vertical slice must contain all of the following in one mission and one supported map:
 
@@ -28,7 +28,7 @@ A RAM-only session is acceptable. State may be lost on process exit or reboot.
 
 **Release acceptance:** start the mission from the menu, play the complete economy/build/combat loop, defeat or survive the scripted waves, and reach the correct victory/defeat screen on a physical Freeboot console. A compiled XEX, a map preview, a renderer demo, host tests, or Xenia-only execution is not acceptance.
 
-## 2. Explicitly out of scope until the loop passes
+## 2. Deferred only until the first loop passes — mandatory in the complete port
 
 Do not implement these before the complete v1.0 mission loop is accepted:
 
@@ -39,10 +39,10 @@ Do not implement these before the complete v1.0 mission loop is accepted:
 - Settings UI.
 - Audio; integrate sound last, after gameplay acceptance.
 - Save/load and audio are deferred only for the first playable-slice milestone. They remain mandatory for the complete Stronghold port and must satisfy sections 8–9 of the performance acceptance profile.
-- The remaining campaign missions. Keep the map/resource loader compatible; smoke-test 2–3 maps, but ship/test one mission.
-- Shipping or applying HD content. HD *pipeline compatibility* is required from the beginning; HD content activation is a later milestone.
+- The remaining campaign missions during the first slice. Keep the map/resource loader compatible; the final product must include and test every original campaign and mission.
+- Applying the full HD-or-better asset set during the first loop. HD-ready pipeline compatibility is required from the beginning; activate verified quality upgrades after the base gameplay and packaging path is stable. HD improvements remain part of the intended final product where technically and legally supportable.
 
-No feature outside the list in section 1 may delay the first complete mission loop unless it is required to make that loop stable.
+No feature outside the first-slice list may delay the first complete mission loop unless required for stability. Deferral is sequencing, not removal from the final product contract.
 
 ## 3. Milestones and formal exit criteria
 
@@ -149,7 +149,7 @@ Video is not part of v1.0. If later enabled, reuse the existing Sourcehold Bink-
 
 ## 6. Current status — not accepted by this scope
 
-The repository's previously documented state is a native diagnostic/renderer scaffold, not a playable game. XEX compilation, asset decoding, a textured quad, a MAP preview, or Xenia profile success must not be described as completion of the mission loop. Milestones 1–7 remain open until their exact exit criteria above are evidenced. No claim of physical Freeboot mission acceptance or GOD acceptance is made by this scope document.
+The repository's previously documented state is a native diagnostic/renderer scaffold, not a playable game. XEX compilation, asset decoding, a textured quad, a MAP preview, host tests, or Xenia profile success must not be described as completion of the mission loop or the final port. Milestones remain open until their exact exit criteria are evidenced. No claim of physical Freeboot mission acceptance or GOD acceptance is made by this scope document.
 
 
 ## 7. Implementation delta — portable mission lifecycle
@@ -163,3 +163,30 @@ The first portable gameplay-layer unit is now present under `game/`:
 - Fast Track now compiles/runs that host test and includes `game/**` and the title CMake file in its PR path filter.
 
 This is a lifecycle primitive, not an integrated front-end or playable mission. It is not yet called from `xbox360/main.c`; economy, worker/building simulation, unit orders, combat, scripted waves and objective evaluation remain unintegrated. The CI result for the new host test must be recorded from the run attached to the PR before this delta is treated as verified.
+
+
+## 8. Owner-confirmed final product acceptance — mandatory
+
+The final deliverable is one coherent, complete native game installation with all of the following:
+
+1. **Project-owned native `default.xex`:** compiled for Xbox 360 Xenon/PowerPC and containing the ported game executable. It must not merely be a byte-for-byte copy/rename of another diagnostic XEX.
+2. **Complete original Stronghold 2001:** working front end, simulation, rendering, economy, construction, workers, units, AI/behavior, combat, campaign progression and original gameplay rules.
+3. **All original campaigns.**
+4. **All original missions and game modes.**
+5. **Full Russian localization:** every player-facing menu, HUD, mission, campaign, help/tutorial, notification and other relevant text; font glyph coverage and layout must be verified in runtime.
+6. **Full Xbox 360 controller support:** navigation, selection, camera, building placement, orders, unit/squad control, pause/menus and any required text entry.
+7. **Save/load:** robust versioned saves, validation, safe writes, recovery from interrupted/corrupt data and 100% recovery of valid test saves.
+8. **Physical console compatibility:** stable operation and complete gameplay on actual Xbox 360 Freeboot/RGH/JTAG hardware. Xenia is diagnostic only.
+9. **Complete GOD package:** reproducible, mountable and launchable, with physical-console mission acceptance.
+10. **Separate JTAG/RGH XEX package:** correct folder structure, deployment instructions and independently verified launch.
+11. **Integrity and documentation:** SHA-256 manifests for executables, packages and generated assets; reproducible build instructions, asset provenance/licensing, technical architecture, configuration and full test reports.
+
+The native port must use the original PC game as its behavioral and content reference, while replacing desktop-specific platform/graphics/input/file/audio interfaces with Xbox 360-native implementations. Recompile the ported source for PowerPC/Xenon; do not launch or wrap the original PC executable.
+
+### HD and source-quality requirement
+
+Use the best technically compatible and lawfully distributable source assets available, including HD-or-better material where verified. Compare resources individually against the original: format, dimensions, palette/alpha, animation/frame layout, semantic identity, visual quality, provenance, runtime decode cost, storage/streaming cost and memory peak. Preserve original gameplay data and ensure a complete base-asset fallback. Do not wholesale substitute another edition's executable or resource archive, and do not make private/proprietary source payloads public. Quality improvements must be visible in the final game, not only in a standalone image viewer.
+
+### Final acceptance rule
+
+The port is complete only after the full original game can be launched and played through its campaigns/missions/modes on a physical Xbox 360, with full Russian localization and working controller/save-load, and after both GOD and separate JTAG/RGH XEX deliverables have been verified. A compile, CI pass, test fixture, asset parser, Xenia profile, one-mission slice or package-shaped archive alone never closes this requirement.
