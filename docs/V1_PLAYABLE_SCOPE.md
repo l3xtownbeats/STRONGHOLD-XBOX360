@@ -2,6 +2,12 @@
 
 **Status:** authoritative product scope for the first playable release. This document supersedes broader feature targets and earlier milestone ordering where they conflict. It does not mark any milestone complete by declaration; evidence from builds and runtime tests is still required.
 
+## Performance and stability contract
+
+The mandatory project-wide performance acceptance profile is [PERFORMANCE_ACCEPTANCE_XBOX360.md](PERFORMANCE_ACCEPTANCE_XBOX360.md). It defines the 720p/60 FPS frame-time thresholds, large-battle stress tiers, Xenon three-core/six-thread and VMX128 strategy, Xenos/eDRAM constraints, memory pools, streaming I/O, save/load recovery, audio and physical-console soak tests.
+
+The profile is a measurable target, not evidence that the current diagnostic XEX has achieved it. In particular, the current frame profiler does not yet report P50/P95/P99 percentiles, and no physical-console performance PASS is recorded.
+
 ## 1. v1.0 definition of done
 
 Deliver one genuinely playable Stronghold (2001) campaign mission on Xbox 360 Freeboot/RGH/JTAG, using a native PowerPC/Xenon XEX and the Xenos renderer. It is not a PC emulator, an EXE wrapper, or a graphics-only asset viewer.
@@ -32,6 +38,7 @@ Do not implement these before the complete v1.0 mission loop is accepted:
 - Map editor.
 - Settings UI.
 - Audio; integrate sound last, after gameplay acceptance.
+- Save/load and audio are deferred only for the first playable-slice milestone. They remain mandatory for the complete Stronghold port and must satisfy sections 8–9 of the performance acceptance profile.
 - The remaining campaign missions. Keep the map/resource loader compatible; smoke-test 2–3 maps, but ship/test one mission.
 - Shipping or applying HD content. HD *pipeline compatibility* is required from the beginning; HD content activation is a later milestone.
 
