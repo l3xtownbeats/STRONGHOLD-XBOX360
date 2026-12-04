@@ -50,6 +50,7 @@ bool stronghold_unit_selection_select_group(
     StrongholdUnitSelection *selection,
     const StrongholdControlGroups *groups,
     const StrongholdUnitRoster *roster,
+    uint8_t slot,
     uint8_t owner);
 
 void stronghold_unit_selection_clear(StrongholdUnitSelection *selection);

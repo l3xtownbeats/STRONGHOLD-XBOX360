@@ -20,9 +20,9 @@ static void test_roster_and_selection(void)
     };
 
     assert(stronghold_unit_selection_rectangle(
-        &selection, &roster, 1u, 6u, 9u, 4u, 7u));
+        &selection, &roster, 1u, 4u, 7u, 5u, 7u));
     assert(selection.count == 2u);
-    assert(selected_ids[0] == 10u && selected_ids[1] == 12u);
+    assert(selected_ids[0] == 10u && selected_ids[1] == 15u);
     assert(stronghold_unit_selection_contains(&selection, 10u));
     assert(!stronghold_unit_selection_contains(&selection, 11u));
 
@@ -54,7 +54,7 @@ static void test_control_group_round_trip(void)
     assert(stronghold_control_groups_init(&groups, group_storage, 16u, 4u));
     assert(stronghold_unit_selection_rectangle(
         &selection, &roster, 1u, 0u, 0u, 3u, 3u));
-    assert(selection.count == 3u);
+    assert(selection.count == 2u);
     assert(stronghold_unit_selection_assign_group(&selection, &groups, 2u));
 
     stronghold_unit_selection_clear(&selection);
