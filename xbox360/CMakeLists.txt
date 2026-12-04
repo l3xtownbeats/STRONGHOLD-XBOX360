@@ -7,6 +7,7 @@ set(STRONGHOLD_SOURCES
   main.c
   ../game/mission_flow.c
   ../game/mlb_reader.c
+  ../game/tex_reader.c
   asset_probe.c
   shbe_decode.c
   baked_atlas_pages.c
