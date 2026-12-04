@@ -16,6 +16,10 @@ on:
       - "xbox360/pad_commands.c"
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/rts_input_dispatch.c"
+      - "xbox360/rts_input_dispatch.h"
+      - "xbox360/tests/test_rts_input_dispatch.c"
+      - "xbox360/CMakeLists.txt"
       - "tools/tests/test_workflow_policy.py"
   workflow_dispatch:
 
@@ -433,6 +437,12 @@ jobs:
           ./build/test_unit_movement_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o build/test_unit_selection_analyzer
           ./build/test_unit_selection_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input_dispatch.c xbox360/tests/test_rts_input_dispatch.c \
+            -o build/test_rts_input_dispatch_analyzer
+          ./build/test_rts_input_dispatch_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o build/test_resource_budget_analyzer
