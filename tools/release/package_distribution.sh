@@ -29,7 +29,18 @@ mkdir -p "$output_dir/stage/Stronghold360" "$output_dir/tmp"
 stage="$output_dir/stage/Stronghold360"
 install -m 0644 "$xex_dir/StrongholdXbox360.xex" "$stage/StrongholdXbox360.xex"
 install -m 0644 "$xex_dir/default.xex" "$stage/default.xex"
-cat "$readme_template" > "$stage/README.md"
+if [[ "$version" == "v1.0" ]]; then
+  cat "$readme_template" > "$stage/README.md"
+else
+  {
+    echo "# Stronghold Xbox 360 — $version (CI staging)"
+    echo
+    echo "> This is a temporary CI validation artifact, not an official GitHub Release and not v1.0."
+    echo "> The authoritative release lock controls publication; do not treat this package as a complete playable game."
+    echo
+    cat "$readme_template"
+  } > "$stage/README.md"
+fi
 cat >> "$stage/README.md" <<'EOF'
 
 ## Archive recovery
@@ -111,11 +122,20 @@ python3 "$asset_verifier" "$output_dir"
 (cd "$output_dir" && sha256sum -c RELEASE_ASSET_SHA256.txt)
 manifest_sha="$(sha256sum "$output_dir/RELEASE_ASSET_SHA256.txt" | cut -d ' ' -f1)"
 
+if [[ "$version" == "v1.0" ]]; then
+  release_title="Stronghold Xbox 360 — $version"
+  download_source="this GitHub Release only."
+else
+  release_title="Stronghold Xbox 360 — $version (CI staging)"
+  download_source="this GitHub Actions staging artifact only; it is not an official public Release."
+fi
+
 {
-  echo "# Stronghold Xbox 360 — $version"
+  echo "# $release_title"
   echo
   echo "- Commit: $commit"
-  echo "- Download source: this GitHub Release only."
+  echo "- Download source: $download_source"
+  echo "- Release authorization: enforced separately by RELEASE-LOCK; staging artifacts do not grant publication permission."
   echo "- Format: F-1 XEX2 folder for FreeBoot/RGH/JTAG. GOD remains pending until M-GOD evidence is complete."
   echo "- default.xex and StrongholdXbox360.xex are byte-identical (cmp=0)."
   echo "- Original archive SHA-256: $archive_sha"

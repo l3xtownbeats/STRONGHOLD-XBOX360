@@ -861,7 +861,7 @@ jobs:
           set -euo pipefail
           bash tools/release/package_distribution.sh \
             release-prep/normalized tools/release/README_INSTALL.md \
-            release-prep/distribution v1.0 "$GITHUB_SHA"
+            release-prep/distribution pre-N "$GITHUB_SHA"
           test -s release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
           test -s release-prep/distribution/RELEASE_NOTES.md
           test -s release-prep/distribution/RELEASE_ASSET_SHA256.txt
