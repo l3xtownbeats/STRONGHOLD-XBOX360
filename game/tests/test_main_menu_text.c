@@ -146,6 +146,43 @@ static void test_original_frontend_button_layouts(void)
         STRONGHOLD_MAIN_MENU_EXIT, NULL));
 }
 
+static void test_exact_main_menu_sprite_rects(void)
+{
+    static const StrongholdMainMenuSpriteRect expected[
+        STRONGHOLD_MAIN_MENU_ITEM_COUNT
+    ][2] = {
+        { { 1u, 1u, 180u, 180u, 68u }, { 182u, 1u, 180u, 180u, 69u } },
+        { { 363u, 1u, 137u, 76u, 77u }, { 501u, 1u, 137u, 76u, 78u } },
+        { { 639u, 1u, 180u, 180u, 72u }, { 820u, 1u, 180u, 180u, 73u } },
+        { { 1u, 182u, 180u, 180u, 15u }, { 182u, 182u, 180u, 180u, 16u } },
+        { { 363u, 182u, 180u, 180u, 32u }, { 544u, 182u, 180u, 180u, 33u } },
+        { { 725u, 182u, 180u, 180u, 49u }, { 1u, 363u, 180u, 180u, 50u } },
+        { { 182u, 363u, 180u, 180u, 66u }, { 363u, 363u, 180u, 180u, 67u } },
+        { { 544u, 363u, 91u, 91u, 88u }, { 636u, 363u, 91u, 91u, 89u } }
+    };
+
+    for (unsigned item = 0u;
+         item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+         ++item) {
+        for (unsigned state = 0u; state < 2u; ++state) {
+            StrongholdMainMenuSpriteRect rect = {0};
+            assert(stronghold_main_menu_sprite_rect(
+                (StrongholdMainMenuItem)item, state != 0u, &rect));
+            assert(rect.x == expected[item][state].x);
+            assert(rect.y == expected[item][state].y);
+            assert(rect.width == expected[item][state].width);
+            assert(rect.height == expected[item][state].height);
+            assert(rect.source_entry == expected[item][state].source_entry);
+        }
+    }
+
+    StrongholdMainMenuSpriteRect rect = {0};
+    assert(!stronghold_main_menu_sprite_rect(
+        STRONGHOLD_MAIN_MENU_ITEM_COUNT, false, &rect));
+    assert(!stronghold_main_menu_sprite_rect(
+        STRONGHOLD_MAIN_MENU_EXIT, true, NULL));
+}
+
 static void test_focus_ring_navigation_and_wraparound(void)
 {
     assert(stronghold_main_menu_focus_step(
@@ -196,6 +233,7 @@ int main(void)
 {
     test_sourcehold_semantic_keys();
     test_original_frontend_button_layouts();
+    test_exact_main_menu_sprite_rects();
     test_focus_ring_navigation_and_wraparound();
     test_runtime_lookup_routes_every_item_to_its_record();
     puts("PASS: all eight Stronghold main-menu labels resolve through HD TEX section/index keys");
