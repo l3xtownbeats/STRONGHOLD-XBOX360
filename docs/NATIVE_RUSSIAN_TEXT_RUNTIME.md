@@ -1,50 +1,44 @@
 # Native Russian text intake — Xbox 360
 
-**Status:** first real source-backed UTF-16LE → UTF-8 → XSDK Cyrillic rendering path integrated into the native XEX. This is a localization vertical slice, not full-game Russian localization or a playable front-end.
+**Status:** the native XEX has a bounded source reader for Stronghold TEX/MLB and renders diagnostic Cyrillic previews. This is a localization vertical slice, not a fully localized interface or a playable campaign.
 
-## Authoritative source files
+## Authoritative runtime data
 
-The original Stronghold 2001 installation is the primary source. Do not replace its Russian files with the English HD copies.
+The selected target is the **Russian-localized Stronghold HD data layout**. Keep the original Stronghold 2001 files as translation/reference sources where needed; do not replace the HD runtime MLB with the smaller original MLB.
 
-| Resource | Source bytes | SHA-256 | Verified content |
-|---|---:|---|---|
-| Original `data/sh.tex` | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 sections, 3,178 records, 2,825 Cyrillic records |
-| Original `data/stronghold.mlb` | 56,454 | `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114` | 359 physical records, 176 populated Russian strings, 4 zero padding bytes |
+| Role | Resource | Bytes | SHA-256 | Verified content |
+|---|---|---:|---|---|
+| Russian UI source currently read by the probe | Original 2001 `data/sh.tex` | 205,026 | `6332f7814ebacc8b3049f98859d3de5d5d9f8e0ef52a1c2700f8daabf5914110` | 249 sections, 3,178 records, 2,825 records containing Cyrillic |
+| HD MLB base | Stronghold HD `data/stronghold.mlb` | 86,206 | `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401` | 384-record HD layout before Russian overlay |
+| Russian text reference | Original 2001 `data/stronghold.mlb` | 56,454 | `3079807c027600e8055fefe894934584c61e1ed8f5cdd6ca52a23d8482e52114` | 359 physical records; 176 populated Russian strings |
+| **Authoritative Russian HD runtime output** | **`data/stronghold.mlb`** | **80,842** | **`daa2951e04dc473d04e17e8f50c5493658c8acd083c70ec291e49bb7312222ed`** | **384 physical records; 209 populated Cyrillic records; 175 empty records; 16 bytes of HD padding** |
 
-The corresponding Stronghold HD resources are English:
-- HD `sh.tex`: 201,000 bytes, SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`, 0 Cyrillic records.
-- HD `stronghold.mlb`: 86,206 bytes, SHA-256 `a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401`, 209 English strings.
+The localized HD output preserves the HD record order, IDs, runtime metadata, empty slots and padding. It transfers 176 Russian strings from the original database by record identity and adds translations for 33 HD-only populated entries. Every one of the 209 non-empty output records contains Cyrillic. The audit is recorded in the user's `MLB_LOCALIZATION_AUDIT.json`; the proprietary MLB files and extracted text are not committed to this public repository.
 
-These hashes are source-intake metadata; the original proprietary files and extracted text dumps are not committed to this public repository.
+The original MLB remains a translation/reference source, not the selected runtime file. The HD English `sh.tex` is 201,000 bytes (`d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`) and contains no Cyrillic records; the currently probed Russian UI source is the original 2001 `sh.tex`. Before claiming final HD UI compatibility, every section/key used by the HD front-end and in-game screens still needs alignment validation.
 
 ## Native implementation
 
-- `game/tex_reader.c`: indexes all 249 physical sections, validates offsets and UTF-16 surrogate pairs, records bounded string ranges, identifies Cyrillic and converts UTF-16LE to UTF-8.
-- `game/locale_runtime.c`: takes ownership of the loaded original TEX buffer, retains the validated section/record index for the process lifetime, and provides allocation-free UTF-8 lookups by section/key. It is closed at title shutdown.
-- `game/mlb_reader.c`: derives the physical record count from validated 18-byte record headers and UTF-16LE lengths. It does not mistake header value 1000 for a physical record count.
-- `xbox360/asset_probe.c`: reads the original `game:/data/sh.tex` and `game:/data/stronghold.mlb` via the bounded Xbox `Nt*` whole-file reader (each limit is below 1 MiB), runs both parsers, counts Cyrillic records, and selects the named `T_MAIN_MENU[5]` Russian entry when present.
-- `xbox360/main.c`: passes the actual localized text previews and separate UI/mission Cyrillic status to the XSDK UTF-8 text renderer. XSDK's pinned text API documents Cyrillic glyph coverage in its bundled public-domain 10x20 bitmap font.
+- `game/tex_reader.c`: indexes the 250 offset entries and 249 physical sections, validates bounds and UTF-16 surrogate pairs, and provides bounded UTF-8 conversion.
+- `game/locale_runtime.c`: owns the loaded TEX buffer, keeps its validated section/record index resident, and provides allocation-free UTF-8 lookups.
+- `game/mlb_reader.c`: derives physical record count from validated 18-byte record headers and UTF-16LE lengths. The first header word (1000) is treated as metadata/upper bound, not as the physical record count. Up to 17 trailing zero-padding bytes are accepted; the selected HD output has 16.
+- `xbox360/asset_probe.c`: reads `game:/data/sh.tex` and `game:/data/stronghold.mlb` through bounded Xbox `Nt*` file I/O, counts Cyrillic records and selects the indexed Main Menu preview when it is Cyrillic.
+- `xbox360/main.c`: displays the selected Russian UI and mission text previews and separate Cyrillic status indicators in the diagnostic overlay. This is not yet a call path for the complete menu, HUD, help, or gameplay UI.
 
-The startup diagnostic now distinguishes:
-- `RU UI`: validated Cyrillic strings in `sh.tex`;
-- `RU MISSION`: validated Cyrillic strings in `stronghold.mlb`;
-- `MENU`: the indexed Main Menu record preview;
-- `MISSION`: a source-backed mission-description preview.
+The source readers explicitly decode little-endian bytes. They do not cast file buffers to host-endian `uint16_t` on the big-endian Xenon CPU.
 
-The source code reads bytes and decodes little-endian explicitly; no PowerPC host-endian cast is used.
+## Verification boundary
 
-## Verification
-
-Fast Track adds strict C17 host tests for both physical readers and extends the existing asset-probe fixture to test Cyrillic UI and mission strings. The fixture uses synthetic test bytes only; it is not evidence that the private original files were staged in CI.
-
-The private-source job is still conditional on the repository's pinned private source configuration. Until it mounts the original 205,026-byte Russian `sh.tex` and 56,454-byte Russian `stronghold.mlb`, a Xenia runtime result must not be labelled a Russian-source PASS. The diagnostic preview also does not prove the entire interface is localized.
+- Host tests use synthetic data. The HD MLB boundary-profile test now mirrors the audited output shape: 384 records, 209 populated Cyrillic records, 175 empty records, 36,956 UTF-16 code units, 16 zero-padding bytes, and an 80,842-byte total. It is a structural regression fixture, not a byte-for-byte copy of the proprietary source.
+- A green synthetic host test does not prove that the private output file is mounted or accepted by the XEX. The current private-source lock is still pending; a private source job must verify the exact SHA-256 values above and parse the actual files before a real-source runtime PASS can be claimed.
+- The XEX preview does not prove the complete interface is localized or that all mission strings are connected to the correct campaign/game state.
 
 ## Remaining localization work
 
-1. Bind the rest of the indexed `sh.tex` sections to the actual front-end, HUD, building panels, unit actions, help, campaign briefings, objectives, hints and mission progression.
-2. Audit all `stronghold.mlb` records against mission IDs and display full mission descriptions at the correct game states.
-3. Check text box clipping, Cyrillic font coverage, line wrapping, controller focus labels and all HUD states at 720p.
-4. Add a Russian/English profile only after all original section/key mappings are verified. The default Russian profile must keep original Stronghold 2001 resources.
-5. Validate the resulting full UI on Xenia, then on a physical Xbox 360 Freeboot/RGH console.
+1. Mount the exact Russian HD MLB output as `game:/data/stronghold.mlb` in the source-locked private test and verify its hash, 384 physical boundaries, 209 populated Russian records and 16-byte tail.
+2. Validate the original Russian `sh.tex` section/key mapping against the HD runtime UI. Classify all 353 records that do not currently contain Cyrillic; translate any player-visible English entries rather than treating record-count coverage as full localization.
+3. Bind all verified strings to actual menu, HUD, building, unit-action, help, campaign briefing, objective, hint and mission progression states.
+4. Check clipping, line wrapping, Cyrillic glyph coverage, focus labels and all controller-driven UI states at the target render resolutions.
+5. Run a real-data Xenia test, then repeat the acceptance path on a physical Xbox 360 Freeboot/RGH console.
 
-**Acceptance boundary:** this change wires actual source-backed Russian string previews into the native XEX diagnostic overlay. It does not yet establish complete Russian localization, complete campaign/gameplay functionality, physical-console acceptance, GOD packaging or v1.0 readiness.
+**Acceptance boundary:** this change establishes source-reader and diagnostic-preview plumbing only. It does not establish complete Russian localization, complete gameplay, all campaigns, save/load, physical-console acceptance, GOD packaging or v1.0 readiness.
