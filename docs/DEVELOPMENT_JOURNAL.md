@@ -374,3 +374,6 @@ Decision: do not populate water, blocked, occupancy, enemy-building or enemy-ter
 - Added host regression coverage with known zero/8/255 frequencies.
 - `main.c` now emits `XENIA_MAP_U8_HIST` for one-byte candidate layers during the `STRONGHOLD_XENIA_PROFILE` path only. It reports counts for zero, nonzero, value 8 and value 255, plus min/max and unique count. Retail title startup does not perform this extra full-layer pass.
 - No histogram from the newly added Xenia probe has been captured yet. The historical guest log remains a single-value sample; this change is intended to gather the full distribution on the next current-head Xenia run. No terrain/water/passability semantics are assigned from the counts.
+
+
+The Xenia-only MAP layer probe also includes two source-documented candidate byte streams, sections 1045 (logical terrain height) and 1049 (building-type identifiers), alongside 1005/1006. They are still treated as raw candidate data: the probe checks whether each section exists, decodes its exact declared payload and confirms the 80,400×1-byte layout before reporting a histogram. This does not assign collision, buildability or ownership rules.
