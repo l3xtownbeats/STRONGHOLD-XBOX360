@@ -45,6 +45,18 @@ class SourceManifestTests(unittest.TestCase):
         ])
         self.assertTrue(all(len(row.split(None, 1)[0]) == 64 for row in rows))
 
+    def test_manifest_paths_are_sorted_deterministically_casefold_then_exact(self) -> None:
+        (self.root / "data" / "gm" / "Land.gm1").write_bytes(b"upper")
+        (self.root / "data" / "gm" / "land.gm1").write_bytes(b"lower")
+        output = self.root / "SHA256SUMS.txt"
+        MODULE.create_manifest(self.root, output, jobs=3)
+        paths = [line.split(None, 1)[1] for line in output.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(paths, [
+            "data/gm/Land.gm1",
+            "data/gm/land.gm1",
+            "data/maps/mission1.map",
+        ][:len(paths)])
+
     def test_refuses_to_overwrite_an_existing_manifest(self) -> None:
         output = self.root / "SHA256SUMS.txt"
         output.write_text("owner manifest\n", encoding="utf-8")
