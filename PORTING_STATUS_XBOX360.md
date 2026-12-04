@@ -335,3 +335,13 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 - B11 C2-INTEGRATION: pinned GM1 reference tests added at `8402c8ddd232739052ef1de059a031a7b59fdc90`; waiting for workflow evidence.
 - B12 C3-INVARIANTS: native scan extended to emit full 256-value histograms for sections 1037 and 1045. No height threshold is approved before histogram review.
 - G2 remains pending authentic original-editor pairs. G4 and later gates remain pending. No production MAP→GM1 mapping is introduced.
+
+
+## Display and visual-quality profile (2026-12-04)
+
+- Runtime frame: 1280x720 through the pinned XSDK `XSDK_DISPLAY_720P` path.
+- Output: the XSDK scaler follows the dashboard's configured progressive output timing, including 1920x1080 where configured. The runtime log now records render size, output size, interlace and widescreen state as `DISPLAY_PROFILE`.
+- This is **720p internal rendering scaled to a 1080p output**, not native 1920x1080 rendering. The pinned XSDK revision does not export `XSDK_DISPLAY_1080P`; the port will not invent that enum or patch unverified display register logic.
+- Full-screen SH1_Back / splash / frontend background images use Xenos bilinear filtering in hardware. GM1 tiles, terrain, atlas pages, font and UI resources retain point sampling.
+- Offline artwork conversion uses the 1280x720 RGBA8 SHBE budget: Lanczos downscale only, aspect ratio preserved, letterbox rather than crop, no runtime image decode. A 1920x1080 RGBA8 frame is 8,294,400 bytes before headers and exceeds the 8 MiB single-read budget; therefore it is not shipped as an uncompressed RGBA8 SHBE.
+- Output timing detection is instrumentation, not proof of a 1080p physical-console test. G5/G5b remain open until Xenia and FreeBoot evidence is attached.

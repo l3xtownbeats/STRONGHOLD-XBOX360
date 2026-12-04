@@ -196,11 +196,18 @@ static bool upload_rgba_image(
     xsdk_texture_upload(&image->texture, 0, rgba, width * 4u);
     xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
 
-    // SSOT: every runtime texture uses point sampling, including the
-    // original SH1_Back background; all image resampling happens offline.
+    /*
+     * Xenos performs bilinear filtering in hardware. Use it only for full-screen
+     * photographic backgrounds; keep game tiles, GM1 atlases, fonts and UI on
+     * point sampling so original pixel edges and palette colours stay exact.
+     */
+    const bool smooth_background =
+        strstr(path, "sh1-background-720p.shbe") != NULL ||
+        strstr(path, "startup-screen-hd.shbe") != NULL ||
+        strstr(path, "frontend-background-720p.shbe") != NULL;
     const XsdkSampler sampler = {
-        .mag_filter = XSDK_FILTER_POINT,
-        .min_filter = XSDK_FILTER_POINT,
+        .mag_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT,
+        .min_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT,
         .mip_filter = XSDK_FILTER_POINT,
         .address_u = XSDK_ADDRESS_CLAMP,
         .address_v = XSDK_ADDRESS_CLAMP
@@ -965,6 +972,21 @@ int main(void)
             xsdk_log_write("MAP_MESH_FALLBACK: rendering square preview texture");
     }
 #endif
+    VIDEO_MODE output_mode = { 0 };
+    VdQueryVideoMode(&output_mode);
+    const bool output_1080p =
+        output_mode.display_width >= 1920u &&
+        output_mode.display_height >= 1080u &&
+        output_mode.is_interlaced == 0u;
+    const char *const output_label = output_1080p ? "1080P_PROGRESSIVE" :
+        (output_mode.display_height >= 1080u ? "1080I_OR_INTERLACED" :
+         (output_mode.display_height >= 720u ? "720P_OR_HD" : "SD_OR_KERNEL"));
+    xsdk_log_write(
+        "DISPLAY_PROFILE render=%ux%u output=%ux%u mode=%s widescreen=%u "
+        "path=XSDK_720P_XENOS_SCALER",
+        (unsigned)width, (unsigned)height,
+        (unsigned)output_mode.display_width, (unsigned)output_mode.display_height,
+        output_label, (unsigned)output_mode.is_widescreen);
     xsdk_log_write("PERF_STARTUP elapsed_us=%llu",
                    (unsigned long long)(gpu_time_us() - startup_start_us));
 
