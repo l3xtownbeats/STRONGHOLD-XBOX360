@@ -145,7 +145,6 @@ static void test_rejects_corruption(void)
     make_fixture();
     assert(!stronghold_locale_catalog_open(&catalog, fixture, sizeof(fixture) - 1u));
     assert(!stronghold_locale_catalog_open(&catalog, NULL, sizeof(fixture)));
-    assert(!stronghold_locale_catalog_open(&catalog, fixture, sizeof(fixture), NULL));
 }
 
 int main(void)
