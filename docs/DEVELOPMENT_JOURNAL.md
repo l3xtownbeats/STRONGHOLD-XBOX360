@@ -391,3 +391,16 @@ The Xenia-only MAP layer probe also includes two source-documented candidate byt
 - Added the actual map_projection.c and rts_input.c objects to Fast Track world/simulation host link commands. This closes missing link dependencies introduced by the new inverse projection and existing input-init calls.
 - A standalone local C17 ASan/UBSan harness passed the 80,400-cell round-trip and asymmetric-camera/zoom case. GitHub Actions status for the updated PR head has not yet been returned; Fast Track is not marked green based on this local run.
 - Scope remains fail-closed: the height-only MAP adapter still does not provide placement flags, so this work enables correct cursor-to-MAP addressing but does not enable actual gameplay construction or bypass the native transaction callback.
+
+
+## 2026-12-05 — Native Gameplay Bridge V1
+
+- Added C17 rts_native_bridge.h/.c to the existing Xbox 360 target. It consumes the existing StrongholdBuildOrderQueue, StrongholdInventory and StrongholdRtsUnitOrderQueue; no parallel simulation or new memory allocator was introduced.
+- Added read-only stronghold_build_queue_active()/validate() and stronghold_rts_unit_order_queue_peek() APIs so native hand-off can retry without dropping active work.
+- Build dispatch: starts one queued order, verifies its reserved inventory, then calls the native transaction callback with an immutable order snapshot. RETRY keeps the active order and reservation; REJECTED cancels and releases resources; ACCEPTED completes the order and commits the ledger reservation.
+- Unit dispatch: validates unit ID, serialized MAP target, group slot, order mode and sequence before calling the native adapter. RETRY preserves the FIFO head; ACCEPTED/REJECTED acknowledge exactly the matching unit ID and sequence. Batch dispatch is bounded by a caller-supplied per-tick limit.
+- Added a fail-stop latch for inventory/engine ledger divergence or queue acknowledgement failure. No further callbacks are issued after that condition.
+- Added host regression source covering build retry/commit/reject, reservation release, unknown callback result, ledger divergence, unit retry/accept/reject, invalid MAP targets, bounded batch delivery and missing callbacks.
+- Added the adapter to CMake/XSDK sources and Fast Track host compile/run commands. Workflow path filters include the source, tests and contract document.
+- The native callbacks are intentionally not fabricated or bound in main.c: current main.c is still the diagnostic XAM shadow-feed/viewer, and verified original Stronghold build/unit call sites are not yet present in the source tree. Thus this is a callback-ready integration seam, not a claim of live gameplay execution.
+- Local compilation and XSDK/Xenia/physical-console execution have not been performed in this environment. GitHub Actions has not returned a run for the latest PR #27 head; do not treat the added tests as passing until that evidence exists.
