@@ -86,15 +86,59 @@ def tex_key(section: int, index: int) -> int:
     return 0x01000000 | (section << 16) | index
 
 
+def _is_cyrillic(character: str) -> bool:
+    codepoint = ord(character)
+    return (0x0400 <= codepoint <= 0x052F) or (0xA640 <= codepoint <= 0xA69F)
+
+
+def _decode_cp1251_widened(text: str) -> str:
+    # The selected HD sh.tex stores legacy CP1251 bytes in 16-bit LE words.
+    # Python's initial UTF-16LE decode therefore yields U+00xx code points;
+    # map those low-byte values back through Windows-1251 before cataloguing.
+    return "".join(
+        bytes((ord(character),)).decode("cp1251", errors="replace")
+        if ord(character) <= 0xFF else character
+        for character in text
+    )
+
+
+def _classify_and_decode_source_texts(rows: list[dict[str, object]]) -> str:
+    native_records = 0
+    cp1251_records = 0
+    cp1251_units = 0
+    for row in rows:
+        raw = str(row["source_text"])
+        native_hit = any(_is_cyrillic(character) for character in raw)
+        cp1251_hit = False
+        for character in raw:
+            value = ord(character)
+            if value <= 0xFF and _is_cyrillic(
+                bytes((value,)).decode("cp1251", errors="replace")
+            ):
+                cp1251_hit = True
+                cp1251_units += 1
+        native_records += int(native_hit)
+        cp1251_records += int(cp1251_hit)
+
+    # Keep this threshold aligned with game/tex_reader.c. Prefer native Unicode
+    # unless the whole file strongly exhibits the audited widened-CP1251 profile.
+    if cp1251_records >= 8 and cp1251_units >= 32 and cp1251_records > native_records * 4:
+        for row in rows:
+            decoded = _decode_cp1251_widened(str(row["source_text"]))
+            row["source_text"] = decoded
+            row["source_sha256"] = sha256_bytes(decoded.encode("utf-8", errors="strict"))
+        return "CP1251_WIDENED"
+    return "UTF16LE"
+
+
 def curated_ru(source_text: str) -> tuple[str, str]:
     if source_text == "Free text line":
         return "Свободная строка", "curated_placeholder"
     if source_text.startswith("(Extra drunk messages)"):
-        return (
-            "Дополнительные реплики пьяных: примечание переводчика — при необходимости "
-            "все 32 варианта ниже можно заменить одним словом «пьяный».",
-            "curated_translator_note",
-        )
+        # This is an editorial instruction, not player-facing copy. Preserve
+        # it as unresolved so extraction fails closed until its actual consumer
+        # is inspected and the key is either removed or given approved UI text.
+        return source_text, "unresolved_translator_note"
     if source_text in {
         "Copyright FireFly Studios, 2001",
         "Game Spy Arcade",
@@ -105,7 +149,7 @@ def curated_ru(source_text: str) -> tuple[str, str]:
     return source_text, "original_russian_source"
 
 
-def parse_tex(data: bytes) -> tuple[list[dict[str, object]], int]:
+def parse_tex(data: bytes) -> tuple[list[dict[str, object]], int, str]:
     if len(data) < HEADER_BYTES:
         raise ExtractError("sh.tex is shorter than its 1000-byte offset table")
     offsets = struct.unpack_from("<250I", data, 0)
@@ -168,7 +212,8 @@ def parse_tex(data: bytes) -> tuple[list[dict[str, object]], int]:
             total_slots += 1
             if string_index > 0xFFFF:
                 raise ExtractError(f"too many strings in TEX section {section}")
-    return rows, total_slots
+    source_encoding = _classify_and_decode_source_texts(rows)
+    return rows, total_slots, source_encoding
 
 
 def atomic_json(path: Path, value: object) -> None:
@@ -211,7 +256,7 @@ def extract(args: argparse.Namespace) -> dict[str, object]:
         raise ExtractError("source manifest must reside inside --data-root")
     manifest = read_manifest(manifest_path, args.manifest_sha256)
     tex_data, tex_sha = read_verified_source(root, "sh.tex", manifest)
-    rows, slot_count = parse_tex(tex_data)
+    rows, slot_count, source_encoding = parse_tex(tex_data)
     if not rows:
         raise ExtractError("sh.tex contains no non-empty strings")
     keys = [int(row["key"]) for row in rows]
@@ -227,6 +272,18 @@ def extract(args: argparse.Namespace) -> dict[str, object]:
         if not any("\u0400" <= character <= "\u04FF" for character in str(row["source_text"]))
         and any(character.isalpha() for character in str(row["source_text"]))
     ]
+    unresolved = [
+        row for row in rows
+        if str(row["translation_reason"]).startswith("unresolved_")
+    ]
+    if unresolved:
+        first = unresolved[0]
+        reason = str(first["translation_reason"])
+        raise ExtractError(
+            f"{reason} requires manual source-call-site review: "
+            f"section={first['section']} index={first['index']} "
+            f"key=0x{int(first['key']):08X}"
+        )
     untranslated = [
         row for row in latin_only
         if row["translation_reason"] == "original_russian_source"
@@ -299,6 +356,7 @@ def extract(args: argparse.Namespace) -> dict[str, object]:
         "tex_string_slots": slot_count,
         "tex_strings_nonempty": len(rows),
         "tex_strings_with_cyrillic": cyrillic_count,
+        "tex_source_encoding": source_encoding,
         "tex_latin_only_entries": len(latin_only),
         "tex_curated_entries": sum(
             str(row["translation_reason"]).startswith("curated") for row in rows
