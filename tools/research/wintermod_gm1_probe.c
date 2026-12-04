@@ -73,6 +73,8 @@ static int probe_gm1(const char *path, const uint8_t *data, size_t size)
     uint32_t tile_groups = 0u;
     uint32_t tile_decode_ok = 0u;
     uint32_t type5_skipped = 0u;
+    uint32_t first_decode_failure = UINT32_MAX;
+    StrongholdGm1EntryInfo first_failure_info = {0};
 
     if (metadata_ok != 0u && first.data_type == 3u) {
         StrongholdGm1Tileset tiles = {0};
@@ -95,10 +97,15 @@ static int probe_gm1(const char *path, const uint8_t *data, size_t size)
     } else if (metadata_ok != 0u) {
         for (uint32_t i = 0u; i < first.entry_count; ++i) {
             StrongholdGm1Image image = {0};
-            if (stronghold_gm1_decode_image(data, size, i, &image))
+            if (stronghold_gm1_decode_image(data, size, i, &image)) {
                 ++decoded_entries;
-            else
+            } else {
                 ++decode_failures;
+                if (first_decode_failure == UINT32_MAX) {
+                    first_decode_failure = i;
+                    (void)stronghold_gm1_get_entry_info(data, size, i, &first_failure_info);
+                }
+            }
             stronghold_gm1_image_free(&image);
         }
     }
@@ -108,11 +115,20 @@ static int probe_gm1(const char *path, const uint8_t *data, size_t size)
         "\"data_type\":%u,\"entries\":%u,\"metadata_ok\":%s,"
         "\"total_entry_pixels\":%" PRIu64 ",\"decoded_entries\":%u,"
         "\"decode_failures\":%u,\"type5_entries_skipped\":%u,"
+        "\"first_decode_failure\":%u,\"failure_offset\":%u,"
+        "\"failure_entry_size\":%u,\"failure_required_rgb555_bytes\":%u,"
+        "\"failure_width\":%u,\"failure_height\":%u,"
+        "\"failure_part\":%u,\"failure_parts\":%u,"
         "\"tile_records\":%u,\"tile_groups\":%u,\"tile_decode_ok\":%s}\n",
         path, size, (unsigned)first.data_type, (unsigned)first.entry_count,
         metadata_ok != 0u ? "true" : "false", total_pixels,
         (unsigned)decoded_entries, (unsigned)decode_failures,
-        (unsigned)type5_skipped, (unsigned)tile_records, (unsigned)tile_groups,
+        (unsigned)type5_skipped, (unsigned)first_decode_failure,
+        (unsigned)first_failure_info.entry_offset, (unsigned)first_failure_info.entry_size,
+        (unsigned)((uint32_t)first_failure_info.width * (uint32_t)first_failure_info.height * 2u),
+        (unsigned)first_failure_info.width, (unsigned)first_failure_info.height,
+        (unsigned)first_failure_info.part, (unsigned)first_failure_info.parts,
+        (unsigned)tile_records, (unsigned)tile_groups,
         tile_decode_ok != 0u ? "true" : "false");
     return metadata_ok != 0u ? 0 : 1;
 }
