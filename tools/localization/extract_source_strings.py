@@ -267,7 +267,7 @@ def extract(data_root: Path, archive: Path, scan_report_path: Path,
             "scan_report_sha256": sha256_file(scan_report_path),
         },
         "source_file_sha256": root_manifest,
-        "source_manifest_sha256": root_manifest_sha,
+        "source_text_manifest_sha256": root_manifest_sha,
         "key_scheme": {
             "tex": "0x01SSIIII: kind=1, section=SS, string-index=IIII",
             "mlb": "0x02IIIII: kind=2, mission-description-index=IIIII",
@@ -309,7 +309,7 @@ def extract(data_root: Path, archive: Path, scan_report_path: Path,
         "tex_strings": len(tex_entries),
         "mlb_strings": len(mlb_entries),
         "total_strings": len(all_entries),
-        "source_manifest_sha256": root_manifest_sha,
+        "source_text_manifest_sha256": root_manifest_sha,
         "archive_sha256": report["source_archive_sha256"],
     }
 
@@ -335,7 +335,7 @@ def main() -> int:
         "STRING_EXTRACT_PASS "
         f"tex={result['tex_strings']} mlb={result['mlb_strings']} "
         f"total={result['total_strings']} "
-        f"source_manifest_sha256={result['source_manifest_sha256']}"
+        f"source_text_manifest_sha256={result['source_text_manifest_sha256']}"
     )
     print("OUTPUTS_CONTAIN_PROPRIETARY_TEXT=TRUE; KEEP_LOCAL_ONLY")
     return 0
