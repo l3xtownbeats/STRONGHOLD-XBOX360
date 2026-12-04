@@ -28,6 +28,7 @@
         ".github",
         "paths.yaml",
         "xbox360",
+        "game",
         "tools/tests",
         "tools/gm1-reference",
         "tools/bake",
@@ -38,11 +39,21 @@
     {
       "index": 4,
       "paths": [
-        "tools/release/verify_xenia_profile.py"
+        "tools/release/verify_xenia_profile.py",
+        "tools/research/tex_source_probe.c",
+        "game/tex_reader.c",
+        "game/tex_reader.h",
+        "game/tex_sections.h"
       ]
     },
     {
       "index": 5,
+      "paths": [
+        "ARHIVE/Stronghold.part*.rar"
+      ]
+    },
+    {
+      "index": 6,
       "paths": [
         "SOURCE_LOCK.json",
         "tools/release/verify_source_lock.py",
@@ -50,7 +61,7 @@
       ]
     },
     {
-      "index": 6,
+      "index": 7,
       "paths": [
         "gates.status",
         "scripts/release-lock-milestones.sh",
@@ -60,7 +71,7 @@
       ]
     },
     {
-      "index": 7,
+      "index": 8,
       "paths": [
         "tools/release/package_prerelease.sh",
         "tools/release/split_release.py",
@@ -69,7 +80,7 @@
       ]
     },
     {
-      "index": 8,
+      "index": 9,
       "paths": [
         "tools/release/split_release.py",
         "tools/release/verify_split_release.py",

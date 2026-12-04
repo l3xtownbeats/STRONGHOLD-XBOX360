@@ -2,17 +2,22 @@
 // The files are little-endian; decode bytes explicitly because Xenon is PowerPC big-endian.
 
 #include "asset_probe.h"
+#include "../game/mlb_reader.h"
+#include "../game/tex_reader.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xsdk/log.h"
+#endif
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "platform_file.h"
 #include <string.h>
 
 enum {
-    TEX_OFFSET_COUNT = 250,
-    TEX_SECTION_COUNT = 249,
-    TEX_HEADER_BYTES = 1000,
     MAX_PREVIEW_CODEPOINTS = 42,
+    MAX_MLB_FILE_BYTES = 256 * 1024,
+    MAX_TEX_FILE_BYTES = 512 * 1024
 };
 
 typedef StrongholdPlatformStream ProbeFile;
@@ -98,34 +103,6 @@ static bool file_size(ProbeFile *file, uint64_t *size)
     return true;
 }
 
-static bool seek_to(ProbeFile *file, uint64_t offset)
-{
-    if (offset > (uint64_t)LONG_MAX)
-        return false;
-    return probe_seek(file, (long)offset, SEEK_SET) == 0;
-}
-
-static bool read_u16_le(ProbeFile *file, uint16_t *value)
-{
-    uint8_t bytes[2];
-    if (probe_read(bytes, 1, sizeof(bytes), file) != sizeof(bytes))
-        return false;
-    *value = (uint16_t)((uint16_t)bytes[0] | ((uint16_t)bytes[1] << 8));
-    return true;
-}
-
-static bool read_u32_le(ProbeFile *file, uint32_t *value)
-{
-    uint8_t bytes[4];
-    if (probe_read(bytes, 1, sizeof(bytes), file) != sizeof(bytes))
-        return false;
-    *value = (uint32_t)bytes[0] |
-             ((uint32_t)bytes[1] << 8) |
-             ((uint32_t)bytes[2] << 16) |
-             ((uint32_t)bytes[3] << 24);
-    return true;
-}
-
 static void append_utf8(char *out, size_t capacity, size_t *used, uint32_t codepoint)
 {
     uint8_t bytes[4];
@@ -158,188 +135,265 @@ static void append_utf8(char *out, size_t capacity, size_t *used, uint32_t codep
     out[*used] = '\0';
 }
 
-// Reads either exactly requested_units or a NUL-terminated UTF-16LE string.
-// units_read excludes the terminator, but includes both halves of a surrogate pair.
-static bool read_utf16(
-    ProbeFile *file,
-    uint32_t requested_units,
-    bool nul_terminated,
-    uint64_t limit,
+static void mlb_preview_utf8(
+    const StrongholdMlbRecord *record,
+    const uint8_t *text_le,
     char *out,
-    size_t out_capacity,
-    uint32_t *units_read)
+    size_t out_capacity)
 {
-    size_t used = 0;
-    uint32_t consumed = 0;
-    uint32_t codepoints = 0;
-    bool terminated = false;
+    if (record == NULL || text_le == NULL || out == NULL || out_capacity == 0u)
+        return;
 
-    if (out_capacity == 0)
-        return false;
+    size_t used = 0u;
+    uint32_t codepoints = 0u;
     out[0] = '\0';
 
-    while (nul_terminated || consumed < requested_units) {
-        const long position = probe_tell(file);
-        if (position < 0 || (uint64_t)position + 2u > limit)
-            return false;
-
-        uint16_t first;
-        if (!read_u16_le(file, &first))
-            return false;
-
-        if (nul_terminated && first == 0) {
-            terminated = true;
-            break;
-        }
-
-        ++consumed;
+    for (uint32_t i = 0u;
+         i < record->utf16_code_units && codepoints < MAX_PREVIEW_CODEPOINTS;
+         ++i) {
+        const size_t offset = (size_t)i * 2u;
+        const uint16_t first = (uint16_t)((uint16_t)text_le[offset] |
+            ((uint16_t)text_le[offset + 1u] << 8));
         uint32_t codepoint = first;
 
         if (first >= 0xD800u && first <= 0xDBFFu) {
-            if (!nul_terminated && consumed >= requested_units)
-                return false;
-            const long second_position = probe_tell(file);
-            uint16_t second = 0;
-            if (second_position >= 0 &&
-                (uint64_t)second_position + 2u <= limit &&
-                read_u16_le(file, &second)) {
-                if (second >= 0xDC00u && second <= 0xDFFFu) {
-                    codepoint = 0x10000u +
-                        (((uint32_t)first - 0xD800u) << 10) +
-                        ((uint32_t)second - 0xDC00u);
-                    ++consumed;
-                } else {
-                    if (probe_seek(file, second_position, SEEK_SET) != 0)
-                        return false;
-                    codepoint = 0xFFFDu;
-                }
-            } else {
-                codepoint = 0xFFFDu;
-            }
-        } else if (first >= 0xDC00u && first <= 0xDFFFu) {
-            codepoint = 0xFFFDu;
+            const size_t next_offset = (size_t)(i + 1u) * 2u;
+            const uint16_t second = (uint16_t)((uint16_t)text_le[next_offset] |
+                ((uint16_t)text_le[next_offset + 1u] << 8));
+            codepoint = 0x10000u +
+                (((uint32_t)first - 0xD800u) << 10) +
+                ((uint32_t)second - 0xDC00u);
+            ++i;
         }
 
-        if (codepoints < MAX_PREVIEW_CODEPOINTS) {
-            // Keep the preview printable; line breaks become spaces on the diagnostic screen.
-            if (codepoint == '\r' || codepoint == '\n' || codepoint == '\t')
-                codepoint = ' ';
-            if (codepoint >= 0x20u)
-                append_utf8(out, out_capacity, &used, codepoint);
-        }
+        if (codepoint == '\r' || codepoint == '\n' || codepoint == '\t')
+            codepoint = ' ';
+        if (codepoint >= 0x20u)
+            append_utf8(out, out_capacity, &used, codepoint);
         ++codepoints;
     }
+}
 
-    if (nul_terminated && !terminated)
+static bool mlb_record_has_cyrillic(
+    const StrongholdMlbRecord *record,
+    const uint8_t *text_le)
+{
+    if (record == NULL || text_le == NULL)
         return false;
-
-    *units_read = consumed;
-    return true;
+    for (uint32_t i = 0u; i < record->utf16_code_units; ++i) {
+        const size_t offset = (size_t)i * 2u;
+        const uint16_t unit = (uint16_t)((uint16_t)text_le[offset] |
+            ((uint16_t)text_le[offset + 1u] << 8));
+        if ((unit >= 0x0400u && unit <= 0x052Fu) ||
+            (unit >= 0xA640u && unit <= 0xA69Fu))
+            return true;
+    }
+    return false;
 }
 
 static bool parse_mlb(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/stronghold.mlb", "rb");
-    if (file == NULL)
+    ProbeFile *source = probe_open("game:/data/stronghold.mlb", "rb");
+    if (source == NULL)
         return false;
 
-    uint64_t length = 0;
-    uint16_t entries = 0;
-    bool valid = file_size(file, &length) &&
-                 length >= 2u &&
-                 read_u16_le(file, &entries) &&
-                 (uint64_t)entries <= length / 18u;
+    uint64_t file_bytes_u64 = 0u;
+    bool valid = file_size(source, &file_bytes_u64) &&
+                 file_bytes_u64 >= sizeof(uint16_t) &&
+                 file_bytes_u64 <= MAX_MLB_FILE_BYTES &&
+                 file_bytes_u64 <= SIZE_MAX;
+    const size_t file_bytes = valid ? (size_t)file_bytes_u64 : 0u;
+    uint8_t *bytes = valid ? (uint8_t *)malloc(file_bytes) : NULL;
+    if (valid && bytes == NULL)
+        valid = false;
 
+    if (valid) {
+        valid = probe_seek(source, 0L, SEEK_SET) == 0 &&
+                probe_read(bytes, 1u, file_bytes, source) == file_bytes;
+    }
+    if (probe_close(source) != 0)
+        valid = false;
+
+    StrongholdMlbFile mlb = {0};
     if (valid)
-        result->mlb_entries = entries;
+        valid = stronghold_mlb_open(bytes, file_bytes, &mlb) == STRONGHOLD_MLB_OK;
 
-    for (uint32_t i = 0; valid && i < entries; ++i) {
-        // Sourcehold's MLB record: three DWORDs, one WORD, then a DWORD length.
-        if (probe_seek(file, 14, SEEK_CUR) != 0) {
-            valid = false;
-            break;
+    if (valid) {
+        result->mlb_entries = mlb.record_count;
+        for (uint32_t index = 0u; index < mlb.record_count; ++index) {
+            StrongholdMlbRecord record = {0};
+            const uint8_t *text_le = NULL;
+            if (!stronghold_mlb_get_record(&mlb, index, &record, &text_le)) {
+                valid = false;
+                break;
+            }
+            if (mlb_record_has_cyrillic(&record, text_le))
+                ++result->mlb_cyrillic_strings;
         }
-
-        uint32_t length_units = 0;
-        if (!read_u32_le(file, &length_units) || length_units > UINT16_MAX) {
-            valid = false;
-            break;
+        if (mlb.record_count > 0u && valid) {
+            StrongholdMlbRecord first_record = {0};
+            const uint8_t *first_text = NULL;
+            if (!stronghold_mlb_get_record(
+                    &mlb, 0u, &first_record, &first_text)) {
+                valid = false;
+            } else if (first_record.utf16_code_units > 0u) {
+                mlb_preview_utf8(
+                    &first_record, first_text, result->mlb_preview,
+                    sizeof(result->mlb_preview));
+            }
         }
-
-        char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-        uint32_t units_read = 0;
-        if (!read_utf16(file, length_units, false, length, sample, sizeof(sample), &units_read)) {
-            valid = false;
-            break;
-        }
-
-        if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
-            (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
     }
 
-    (void)probe_close(file);
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "ASSET_MLB_SUMMARY header_word=%u records=%u zero_padding=%u "
+        "file_bytes=%u status=%s",
+        (unsigned)mlb.header_word, (unsigned)mlb.record_count,
+        (unsigned)mlb.padding_bytes, (unsigned)file_bytes,
+        valid ? "OK" : "FAIL");
+#endif
+
+    result->russian_mission_text_found = valid &&
+        result->mlb_cyrillic_strings != 0u;
+    free(bytes);
     return valid;
 }
 
 static bool parse_tex(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/sh.tex", "rb");
-    if (file == NULL)
+    ProbeFile *source = probe_open("game:/data/sh.tex", "rb");
+    if (source == NULL)
         return false;
 
-    uint64_t length = 0;
-    uint32_t offsets[TEX_OFFSET_COUNT];
-    bool valid = file_size(file, &length) && length >= TEX_HEADER_BYTES;
+    uint64_t file_bytes_u64 = 0u;
+    bool valid = file_size(source, &file_bytes_u64) &&
+                 file_bytes_u64 >= STRONGHOLD_TEX_HEADER_BYTES &&
+                 file_bytes_u64 <= MAX_TEX_FILE_BYTES &&
+                 file_bytes_u64 <= SIZE_MAX;
+    size_t file_bytes = valid ? (size_t)file_bytes_u64 : 0u;
+    uint8_t *bytes = valid ? (uint8_t *)malloc(file_bytes) : NULL;
+    if (valid && bytes == NULL)
+        valid = false;
 
-    for (uint32_t i = 0; valid && i < TEX_OFFSET_COUNT; ++i)
-        valid = read_u32_le(file, &offsets[i]);
+    if (valid) {
+        valid = probe_seek(source, 0L, SEEK_SET) == 0 &&
+                probe_read(bytes, 1u, file_bytes, source) == file_bytes;
+    }
+    if (probe_close(source) != 0)
+        valid = false;
 
-    for (uint32_t section = 0; valid && section < TEX_SECTION_COUNT; ++section) {
-        if (offsets[section + 1] < offsets[section]) {
-            valid = false;
-            break;
+    StrongholdTexFile tex = {0};
+    StrongholdTexStatus tex_status = STRONGHOLD_TEX_INVALID_ARGUMENT;
+    if (valid) {
+        tex_status = stronghold_tex_open(bytes, file_bytes, &tex);
+        valid = tex_status == STRONGHOLD_TEX_OK;
+    }
+
+    if (valid) {
+        result->tex_sections = STRONGHOLD_TEX_FILE_SECTION_COUNT;
+        result->tex_strings = tex.record_count;
+
+        /*
+         * Sourcehold's MainMenu uses T_MAIN_MENU record 5 for the Quit
+         * button. In the original Russian 2001 sh.tex this is the real
+         * visible label "Покинуть Цитадель"; prefer it for the first
+         * end-to-end UTF-16LE -> UTF-8 -> XSDK text-renderer check.
+         */
+        StrongholdTexRecord menu_quit = {0};
+        const uint8_t *menu_quit_text = NULL;
+        if (stronghold_tex_get_record(
+                &tex, STRONGHOLD_TEX_MAIN_MENU, 5u,
+                &menu_quit, &menu_quit_text) &&
+            stronghold_tex_record_has_cyrillic(&menu_quit, menu_quit_text)) {
+            if (!stronghold_tex_record_to_utf8(
+                    &menu_quit, menu_quit_text, result->tex_preview,
+                    sizeof(result->tex_preview), NULL))
+                result->tex_preview[0] = '\0';
         }
 
-        const uint64_t start = TEX_HEADER_BYTES + (uint64_t)offsets[section] * 2u;
-        const uint64_t raw_end = TEX_HEADER_BYTES + (uint64_t)offsets[section + 1] * 2u;
-        if (start > length || raw_end > length || raw_end < start) {
-            valid = false;
-            break;
+        for (uint16_t section = 0u;
+             section < STRONGHOLD_TEX_FILE_SECTION_COUNT;
+             ++section) {
+            for (uint32_t index = 0u;
+                 index < tex.sections[section].record_count;
+                 ++index) {
+                StrongholdTexRecord record = {0};
+                const uint8_t *text_utf16le = NULL;
+                if (!stronghold_tex_get_record(
+                        &tex, section, index, &record, &text_utf16le)) {
+                    valid = false;
+                    break;
+                }
+                if (record.code_units == 0u)
+                    ++result->tex_empty_strings;
+                if (stronghold_tex_record_has_cyrillic(&record, text_utf16le))
+                    ++result->tex_cyrillic_strings;
+                if (result->tex_preview[0] == '\0' && record.code_units != 0u &&
+                    stronghold_tex_record_has_cyrillic(&record, text_utf16le)) {
+                    if (!stronghold_tex_record_to_utf8(
+                            &record, text_utf16le, result->tex_preview,
+                            sizeof(result->tex_preview), NULL))
+                        result->tex_preview[0] = '\0';
+                }
+            }
+            if (!valid)
+                break;
         }
 
-        const uint64_t section_end = raw_end >= 9u ? raw_end - 9u : 0u;
-        uint64_t cursor = start;
-
-        while (cursor < section_end) {
-            if (!seek_to(file, cursor)) {
-                valid = false;
-                break;
+        /* ASCII host fixtures and English builds retain a useful text preview. */
+        if (result->tex_preview[0] == '\0') {
+            for (uint16_t section = 0u;
+                 section < STRONGHOLD_TEX_FILE_SECTION_COUNT &&
+                 result->tex_preview[0] == '\0';
+                 ++section) {
+                for (uint32_t index = 0u;
+                     index < tex.sections[section].record_count;
+                     ++index) {
+                    StrongholdTexRecord record = {0};
+                    const uint8_t *text_utf16le = NULL;
+                    if (stronghold_tex_get_record(
+                            &tex, section, index, &record, &text_utf16le) &&
+                        record.code_units != 0u &&
+                        stronghold_tex_record_to_utf8(
+                            &record, text_utf16le, result->tex_preview,
+                            sizeof(result->tex_preview), NULL))
+                        break;
+                }
             }
-
-            char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-            uint32_t units_read = 0;
-            if (!read_utf16(file, 0, true, raw_end, sample, sizeof(sample), &units_read)) {
-                valid = false;
-                break;
-            }
-
-            ++result->tex_strings;
-            if (result->tex_preview[0] == '\0' && sample[0] != '\0')
-                (void)snprintf(result->tex_preview, sizeof(result->tex_preview), "%s", sample);
-
-            const uint64_t next = cursor + (uint64_t)units_read * 2u + 4u;
-            if (next <= cursor || next > length) {
-                valid = false;
-                break;
-            }
-            cursor = next;
         }
     }
 
-    if (valid)
-        result->tex_sections = TEX_SECTION_COUNT;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "ASSET_TEX_SUMMARY sections=%u strings=%u cyrillic=%u empty=%u "
+        "encoding=%s file_bytes=%u parse_status=%s(%u) "
+        "failed_section=%u failed_byte_offset=%u status=%s",
+        (unsigned)result->tex_sections, (unsigned)result->tex_strings,
+        (unsigned)result->tex_cyrillic_strings,
+        (unsigned)result->tex_empty_strings,
+        valid && tex.encoding == STRONGHOLD_TEX_ENCODING_CP1251_WIDENED
+            ? "CP1251_WIDENED" : (valid ? "UTF16LE" : "UNKNOWN"),
+        (unsigned)file_bytes,
+        stronghold_tex_status_name(tex_status), (unsigned)tex_status,
+        (unsigned)tex.failure_section, (unsigned)tex.failure_byte_offset,
+        valid ? "OK" : "FAIL");
+#endif
 
-    (void)probe_close(file);
+    result->russian_ui_text_found = valid &&
+        result->tex_cyrillic_strings != 0u;
+    result->russian_mission_text_found = result->mlb_valid &&
+        result->mlb_cyrillic_strings != 0u;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write(
+        "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u",
+        result->russian_ui_text_found ? 1u : 0u,
+        (unsigned)result->tex_cyrillic_strings,
+        result->russian_mission_text_found ? 1u : 0u,
+        (unsigned)result->mlb_cyrillic_strings);
+#endif
+
+    stronghold_tex_close(&tex);
+    free(bytes);
     return valid;
 }
 

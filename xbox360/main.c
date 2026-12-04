@@ -21,6 +21,8 @@
 #include "asset_probe.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
+#include "../game/campaign_text.h"
+#include "../game/main_menu_text.h"
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
@@ -30,6 +32,7 @@
 #include "map_preview_mesh.h"
 #include "map_directory.h"
 #include "map_tiles.h"
+#include "localization_runtime.h"
 #include "platform_file.h"
 #include "resource_budget.h"
 #include "shbe_decode.h"
@@ -47,6 +50,9 @@ static StrongholdXeniaPresent xenia_present_state;
 #include "xsdk/splash.h"
 #include "xsdk/text.h"
 #include "xsdk/texture.h"
+#if defined(STRONGHOLD_XENIA_PROFILE)
+#include "xsdk/thread.h"
+#endif
 
 enum {
     SPLASH_MS = 600,
@@ -61,7 +67,11 @@ enum {
     QUAD_VERTEX_BYTES = QUAD_VERTICES * QUAD_FLOATS * 4,
     MAX_MAP_FILE_BYTES = 8 * 1024 * 1024,
     MAX_MAP_SECTION_BYTES = 8 * 1024 * 1024,
-    MAX_BAKED_IMAGE_FILE_BYTES = 8 * 1024 * 1024
+    MAX_BAKED_IMAGE_FILE_BYTES = 8 * 1024 * 1024,
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    XENIA_PROFILE_FRAME_INTERVAL_US = 16667,
+    XENIA_PROFILE_GPU_SAMPLE_INTERVAL_US = 5000000
+#endif
 };
 
 typedef struct {
@@ -93,6 +103,18 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/startup-screen-hd.shbe",
     "game:/data/bake/frontend-background-720p.shbe",
     "game:/data/bake/frontend-main.shbe",
+    "game:/data/bake/frontend-loading-hd.shbe",
+    "game:/data/bake/frontend-main-alt-hd.shbe",
+    "game:/data/bake/interface-buttons-extra-atlas.shbe",
+    "game:/data/bake/victory-military-small-hd.shbe",
+    "game:/data/bake/victory-banquet-hd.shbe",
+    "game:/data/bake/de-campaign-map-1080p.shbe",
+    "game:/data/bake/de-siege-trail-map-1080p.shbe",
+    "game:/data/bake/de-siege-trail-map2-1080p.shbe",
+    "game:/data/bake/de-victory-military-small-1080p.shbe",
+    "game:/data/bake/de-victory-banquet-1080p.shbe",
+    "game:/data/bake/de-firefly-logo-1080p.shbe",
+    "game:/data/bake/de-stronghold-sh-logo-720p.shbe",
     "game:/data/bake/startup-screen.shbe",
     "game:/data/bake/logo1.shbe"
 };
@@ -123,41 +145,349 @@ static const char *asset_status(bool found, bool valid)
     return valid ? "VALID" : "INVALID";
 }
 
+typedef struct {
+    uint16_t section;
+    uint32_t record;
+    bool valid;
+} StrongholdLocalizationCursor;
+
+static bool localization_cursor_select_section(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdLocalizationCursor *cursor,
+    uint16_t start_section,
+    int32_t direction)
+{
+    if (localization == NULL || !localization->ready || cursor == NULL ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    char candidate_text[160];
+    const uint32_t section_count = STRONGHOLD_TEX_FILE_SECTION_COUNT;
+    start_section = (uint16_t)(start_section % section_count);
+    for (uint32_t step = 0u; step < section_count; ++step) {
+        uint32_t candidate = 0u;
+        if (direction > 0) {
+            candidate = (uint32_t)start_section + step;
+            if (candidate >= section_count)
+                candidate -= section_count;
+        } else if ((uint32_t)start_section >= step) {
+            candidate = (uint32_t)start_section - step;
+        } else {
+            candidate = section_count - (step - (uint32_t)start_section);
+        }
+
+        uint32_t record = 0u;
+        if (!stronghold_localization_find_russian_tex_utf8(
+                &localization->localization,
+                (uint16_t)candidate, 0u, 1,
+                candidate_text, sizeof(candidate_text), &record))
+            continue;
+
+        cursor->section = (uint16_t)candidate;
+        cursor->record = record;
+        cursor->valid = true;
+        return true;
+    }
+    cursor->valid = false;
+    return false;
+}
+
+static bool localization_cursor_step_section(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdLocalizationCursor *cursor,
+    int32_t direction)
+{
+    if (cursor == NULL || !cursor->valid ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    uint32_t start = cursor->section;
+    if (direction > 0) {
+        ++start;
+        if (start >= STRONGHOLD_TEX_FILE_SECTION_COUNT)
+            start = 0u;
+    } else {
+        start = start == 0u
+            ? STRONGHOLD_TEX_FILE_SECTION_COUNT - 1u
+            : start - 1u;
+    }
+    return localization_cursor_select_section(
+        localization, cursor, (uint16_t)start, direction);
+}
+
+static bool localization_cursor_step_record(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdLocalizationCursor *cursor,
+    int32_t direction)
+{
+    if (localization == NULL || !localization->ready ||
+        cursor == NULL || !cursor->valid ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    const StrongholdTexSectionRange range =
+        localization->localization.tex.sections[cursor->section];
+    if (range.record_count == 0u)
+        return false;
+
+    uint32_t start = cursor->record;
+    if (direction > 0) {
+        ++start;
+        if (start >= range.record_count)
+            start = 0u;
+    } else {
+        start = start == 0u ? range.record_count - 1u : start - 1u;
+    }
+
+    char candidate_text[160];
+    uint32_t record = 0u;
+    if (!stronghold_localization_find_russian_tex_utf8(
+            &localization->localization, cursor->section,
+            start, direction, candidate_text, sizeof(candidate_text), &record))
+        return false;
+
+    cursor->record = record;
+    return true;
+}
+
+typedef struct {
+    uint32_t record;
+    bool valid;
+} StrongholdMlbCursor;
+
+static bool mlb_cursor_select(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdMlbCursor *cursor,
+    uint32_t start_record,
+    int32_t direction)
+{
+    if (localization == NULL || !localization->ready || cursor == NULL ||
+        (direction != 1 && direction != -1))
+        return false;
+
+    uint32_t record = 0u;
+    char preview[160];
+    if (!stronghold_localization_find_russian_mlb_utf8(
+            &localization->localization, start_record, direction,
+            preview, sizeof(preview), &record)) {
+        cursor->valid = false;
+        return false;
+    }
+    cursor->record = record;
+    cursor->valid = true;
+    return true;
+}
+
+static bool mlb_cursor_step(
+    const StrongholdRuntimeLocalization *localization,
+    StrongholdMlbCursor *cursor,
+    uint32_t stride,
+    int32_t direction)
+{
+    if (localization == NULL || !localization->ready || cursor == NULL ||
+        !cursor->valid || (direction != 1 && direction != -1))
+        return false;
+
+    const uint32_t count = localization->localization.mlb.record_count;
+    if (count == 0u)
+        return false;
+    stride %= count;
+    uint32_t start = cursor->record;
+    if (direction > 0) {
+        start += stride;
+        if (start >= count)
+            start -= count;
+    } else if (start >= stride) {
+        start -= stride;
+    } else {
+        start = count - (stride - start);
+    }
+    return mlb_cursor_select(localization, cursor, start, direction);
+}
+
+static void append_preview_ellipsis(
+    char *text,
+    size_t capacity,
+    bool truncated)
+{
+    static const char ellipsis[] = "\xE2\x80\xA6";
+    if (text == NULL || !truncated || capacity < sizeof(ellipsis))
+        return;
+    const size_t used = strlen(text);
+    if (used <= capacity && sizeof(ellipsis) <= capacity - used)
+        memcpy(text + used, ellipsis, sizeof(ellipsis));
+}
+
 static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
+    const StrongholdRuntimeLocalization *localization,
+    const StrongholdLocalizationCursor *cursor,
+    const StrongholdMlbCursor *mlb_cursor,
+    bool browsing_mlb,
+    StrongholdMainMenuItem focused_menu_item,
     const StrongholdImage *image)
 {
+    char main_menu_label_text[STRONGHOLD_MAIN_MENU_ITEM_COUNT][64];
+    const char *main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT];
+    for (unsigned item = 0u;
+         item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+         ++item) {
+        (void)snprintf(main_menu_label_text[item],
+                       sizeof(main_menu_label_text[item]), "НЕТ");
+        main_menu_labels[item] = main_menu_label_text[item];
+    }
+    char building_text[96] = "НЕТ";
+    char unit_text[96] = "НЕТ";
+    char mlb_text[96] = "НЕТ";
+    char campaign_brief[96] = "НЕТ";
+    char campaign_objectives[96] = "НЕТ";
+    char campaign_hint[96] = "НЕТ";
+    char selected_text[160] = "НЕТ";
+    char selected_location[32] = "SH.TEX";
+    if (browsing_mlb && mlb_cursor != NULL && mlb_cursor->valid) {
+        (void)snprintf(selected_location, sizeof(selected_location),
+                       "MLB #%u", (unsigned)mlb_cursor->record);
+    } else if (cursor != NULL && cursor->valid) {
+        (void)snprintf(selected_location, sizeof(selected_location),
+                       "TEX %u/%u", (unsigned)cursor->section,
+                       (unsigned)cursor->record);
+    }
+    const bool russian_ready = localization != NULL && localization->ready;
+    if (russian_ready) {
+        /*
+         * Resolve each original front-end command from its semantic HD TEX
+         * key. Do not substitute a generic first-Russian-string sample.
+         */
+        for (unsigned item = 0u;
+             item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+             ++item) {
+            if (!stronghold_main_menu_text_get_utf8(
+                    &localization->localization,
+                    (StrongholdMainMenuItem)item,
+                    main_menu_label_text[item],
+                    sizeof(main_menu_label_text[item]), NULL)) {
+                (void)snprintf(main_menu_label_text[item],
+                               sizeof(main_menu_label_text[item]), "НЕТ");
+            }
+        }
+        (void)stronghold_localization_get_first_russian_tex_utf8(
+            &localization->localization, STRONGHOLD_TEX_BUILDINGS,
+            building_text, sizeof(building_text), NULL);
+        (void)stronghold_localization_get_first_russian_tex_utf8(
+            &localization->localization, STRONGHOLD_TEX_UNIT_TYPES,
+            unit_text, sizeof(unit_text), NULL);
+        (void)stronghold_localization_get_first_russian_mlb_utf8(
+            &localization->localization,
+            mlb_text, sizeof(mlb_text), NULL);
+        bool brief_truncated = false;
+        bool objectives_truncated = false;
+        bool hint_truncated = false;
+        if (stronghold_campaign_text_get_preview_utf8(
+                &localization->localization, STRONGHOLD_CAMPAIGN_MILITARY,
+                1u, STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
+                campaign_brief, sizeof(campaign_brief) - 4u, NULL,
+                &brief_truncated)) {
+            append_preview_ellipsis(
+                campaign_brief, sizeof(campaign_brief), brief_truncated);
+        }
+        if (stronghold_campaign_text_get_preview_utf8(
+                &localization->localization, STRONGHOLD_CAMPAIGN_MILITARY,
+                1u, STRONGHOLD_CAMPAIGN_TEXT_OBJECTIVES,
+                campaign_objectives, sizeof(campaign_objectives) - 4u, NULL,
+                &objectives_truncated)) {
+            append_preview_ellipsis(
+                campaign_objectives, sizeof(campaign_objectives), objectives_truncated);
+        }
+        if (stronghold_campaign_text_get_preview_utf8(
+                &localization->localization, STRONGHOLD_CAMPAIGN_MILITARY,
+                1u, STRONGHOLD_CAMPAIGN_TEXT_HINTS,
+                campaign_hint, sizeof(campaign_hint) - 4u, NULL,
+                &hint_truncated)) {
+            append_preview_ellipsis(
+                campaign_hint, sizeof(campaign_hint), hint_truncated);
+        }
+        bool complete = false;
+        if (browsing_mlb && mlb_cursor != NULL && mlb_cursor->valid) {
+            complete = stronghold_localization_get_mlb_utf8(
+                &localization->localization, mlb_cursor->record,
+                selected_text, sizeof(selected_text) - 4u, NULL);
+        } else if (cursor != NULL && cursor->valid) {
+            complete = stronghold_localization_get_tex_utf8(
+                &localization->localization, cursor->section, cursor->record,
+                selected_text, sizeof(selected_text) - 4u, NULL);
+        }
+        if (selected_text[0] == '\0') {
+            (void)snprintf(selected_text, sizeof(selected_text), "НЕТ");
+        } else if (!complete) {
+            const size_t used = strlen(selected_text);
+            if (used + sizeof("\xE2\x80\xA6") <= sizeof(selected_text)) {
+                memcpy(selected_text + used, "\xE2\x80\xA6", sizeof("\xE2\x80\xA6"));
+            }
+        }
+    }
+
+    const unsigned tex_ru = russian_ready
+        ? (unsigned)localization->audit.tex_cyrillic_records : 0u;
+    const unsigned tex_total = russian_ready
+        ? (unsigned)localization->audit.tex_nonempty_records : 0u;
+    const unsigned mlb_ru = russian_ready
+        ? (unsigned)localization->audit.mlb_cyrillic_records : 0u;
+    const unsigned mlb_total = russian_ready
+        ? (unsigned)localization->audit.mlb_nonempty_records : 0u;
+
     (void)snprintf(
         buffer,
         buffer_size,
-        "STRONGHOLD / XBOX 360\n"
-        "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
-        "DATA: %s  FOLDERS: %u/6\n"
-        "MLB: %s (%u entries)\n"
-        "TEX: %s (%u strings)\n"
-        "IMAGE: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
+        "ЦИТАДЕЛЬ / XBOX 360\n"
+        "РУССКАЯ ЛОКАЛИЗАЦИЯ — ПРОВЕРКА\n"
+        "ДАННЫЕ: %s  ПАПКИ: %u/6\n"
+        "TEX: %u/%u РУССКИХ СТРОК\n"
+        "MLB: %u/%u РУССКИХ СТРОК\n"
+        "ФРАГМЕНТ MLB: %s\n"
+        "ТЕКСТ %s: %s\n"
+        "КАМП.1 БРИФ: %s\n"
+        "ЦЕЛЬ: %s\n"
+        "ПОДСКАЗКА: %s\n"
+        "МЕНЮ ВЫХОД: %s  ТИТРЫ: %s\n"
+        "ОБУЧЕНИЕ: %s  БОЙ: %s\n"
+        "ЭКОНОМИКА: %s  РЕДАКТОР: %s\n"
+        "ЗАГРУЗКА: %s  НАСТРОЙКИ: %s\n"
+        "ФОКУС МЕНЮ: [%u] %s\n"
+        "ЗДАНИЯ: %s\n"
+        "ЮНИТЫ: %s\n"
+        "ЭКРАН: %s (%ux%u)\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
-        "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
-        "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
-        "LT: SPEED  A: CENTER  BACK: EXIT",
+        "АТЛАС: ПРОКРУТКА  LB+D-PAD: СТРАНИЦА\n"
+        "LT: СКОРОСТЬ  A: ЦЕНТР  BACK: ВЫХОД",
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
-        "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
-        "BACK: EXIT",
+        "ПРОСМОТР КАРТЫ — ИГРОВЫЕ СЛОИ НЕ ИНТЕРПРЕТИРУЮТСЯ\n"
+        "BACK: ВЫХОД",
 #else
-        "Y: GM1 ATLAS  X: MAP PREVIEW  B: STARTUP ART\n"
-        "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
-        "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+        "Y: АТЛАС GM1  X: КАРТА  B: СЛЕДУЮЩИЙ ЭКРАН\n"
+        "RB+Y: SH.TEX / MLB  RB+D-PAD: НАВИГАЦИЯ\n"
+        "LB+ВВЕРХ/ВНИЗ: ФОКУС МЕНЮ  LB+A: ЗАПРОС ВЫБОРА\n"
+        "LB+B: ПРЕДЫДУЩИЙ ЭКРАН\n"
+        "LT/RT: СКОРОСТЬ  A: ЦЕНТР  BACK: ВЫХОД",
 #endif
-        assets->ready ? "READY" : "CHECK DATA",
+        russian_ready ? "ГОТОВО" : "НЕТ ДАННЫХ",
         (unsigned)assets->core_dirs_found,
-        asset_status(assets->mlb_found, assets->mlb_valid),
-        (unsigned)assets->mlb_entries,
-        asset_status(assets->tex_found, assets->tex_valid),
-        (unsigned)assets->tex_strings,
-        image->loaded ? "RENDERED" : "NOT FOUND",
+        tex_ru, tex_total, mlb_ru, mlb_total,
+        mlb_text, selected_location, selected_text,
+        campaign_brief, campaign_objectives, campaign_hint,
+        main_menu_labels[STRONGHOLD_MAIN_MENU_EXIT],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_CREDITS],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_TUTORIAL],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_COMBAT],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_ECONOMY],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_MAP_EDITOR],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_LOAD_GAME],
+        main_menu_labels[STRONGHOLD_MAIN_MENU_SETTINGS],
+        (unsigned)focused_menu_item,
+        main_menu_labels[(unsigned)focused_menu_item],
+        building_text, unit_text,
+        image->loaded ? "ОТОБРАЖАЕТСЯ" : "НЕТ ФАЙЛА",
         (unsigned)image->width,
         (unsigned)image->height);
 }
@@ -338,14 +668,49 @@ static bool load_shbe_image(
 
 static bool load_first_map_preview(StrongholdImage *image);
 
-static void load_startup_image(StrongholdImage *image)
+static size_t startup_baked_image_count(void)
 {
-    for (size_t i = 0u;
-         i < sizeof(startup_baked_images) / sizeof(startup_baked_images[0]); ++i) {
-        if (load_shbe_image(startup_baked_images[i], "SHBE startup", image))
+    return sizeof(startup_baked_images) / sizeof(startup_baked_images[0]);
+}
+
+static void load_startup_image(StrongholdImage *image, size_t *selected_index)
+{
+    const size_t count = startup_baked_image_count();
+    for (size_t i = 0u; i < count; ++i) {
+        if (load_shbe_image(startup_baked_images[i], "SHBE startup", image)) {
+            if (selected_index != NULL)
+                *selected_index = i;
+            xsdk_log_write("HD_VISUAL_STARTUP_SELECTED index=%u path=%s",
+                           (unsigned)i, image->path);
             return;
+        }
     }
     xsdk_log_write("assets: no verified SHBE startup image found");
+}
+
+/* Replace one resident artwork texture only after the caller has waited for the GPU fence. */
+static bool load_adjacent_startup_image(
+    size_t current_index,
+    bool forward,
+    StrongholdImage *replacement,
+    size_t *selected_index)
+{
+    const size_t count = startup_baked_image_count();
+    if (replacement == NULL || selected_index == NULL || count < 2u ||
+        current_index >= count)
+        return false;
+
+    for (size_t step = 1u; step < count; ++step) {
+        const size_t candidate = forward
+            ? (current_index + step) % count
+            : (current_index + count - step) % count;
+        if (load_shbe_image(startup_baked_images[candidate],
+                            "SHBE HD visual", replacement)) {
+            *selected_index = candidate;
+            return true;
+        }
+    }
+    return false;
 }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
@@ -422,8 +787,11 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
 {
     size_t file_size = 0;
     uint8_t *file_data = read_asset_file(path, MAX_MAP_FILE_BYTES, &file_size);
-    if (file_data == NULL)
+    if (file_data == NULL) {
+        xsdk_log_write("map: unable to open %s (limit=%u bytes)",
+                       path, (unsigned)MAX_MAP_FILE_BYTES);
         return false;
+    }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
     /*
@@ -1032,7 +1400,36 @@ int main(void)
     }
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
+    StrongholdRuntimeLocalization localization_runtime = {0};
+    const bool localization_ready =
+        stronghold_runtime_localization_open(&localization_runtime);
+    StrongholdLocalizationCursor localization_cursor = {0};
+    StrongholdMlbCursor mlb_cursor = {0};
+    bool browsing_mlb = false;
+    StrongholdMainMenuItem main_menu_focus = STRONGHOLD_MAIN_MENU_EXIT;
+    if (localization_ready) {
+        (void)localization_cursor_select_section(
+            &localization_runtime, &localization_cursor,
+            STRONGHOLD_TEX_MAIN_MENU, 1);
+        (void)mlb_cursor_select(&localization_runtime, &mlb_cursor, 0u, 1);
+        xsdk_log_write(
+            "RUSSIAN_LOCALIZATION_READY tex_encoding=%s tex_ru=%u/%u "
+            "tex_sections_ru=%u/%u mlb_ru=%u/%u",
+            localization_runtime.localization.tex.encoding ==
+                STRONGHOLD_TEX_ENCODING_CP1251_WIDENED
+                ? "CP1251_WIDENED" : "UTF16LE",
+            (unsigned)localization_runtime.audit.tex_cyrillic_records,
+            (unsigned)localization_runtime.audit.tex_nonempty_records,
+            (unsigned)localization_runtime.audit.tex_sections_with_cyrillic,
+            (unsigned)STRONGHOLD_TEX_FILE_SECTION_COUNT,
+            (unsigned)localization_runtime.audit.mlb_cyrillic_records,
+            (unsigned)localization_runtime.audit.mlb_nonempty_records);
+    } else {
+        xsdk_log_write(
+            "RUSSIAN_LOCALIZATION_UNAVAILABLE: sh.tex/stronghold.mlb missing or invalid");
+    }
     StrongholdImage image = { 0 };
+    size_t startup_art_index = 0u;
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
@@ -1043,7 +1440,7 @@ int main(void)
     // Keep references to fallback loaders so their shared decoder code remains
     // warning-clean; K2 deliberately boots directly into the GM1 tile view.
     if (false) {
-        load_startup_image(&image);
+        load_startup_image(&image, &startup_art_index);
         (void)load_first_map_preview(&map_preview_image);
     }
     (void)load_baked_tile_atlas(&baked_atlas_image);
@@ -1054,7 +1451,7 @@ int main(void)
     // K3 is limited to the independently decoded MAP preview. Gameplay layers
     // remain uninterpreted until G2 establishes their Stronghold semantics.
     if (false) {
-        load_startup_image(&image);
+        load_startup_image(&image, &startup_art_index);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     (void)load_first_map_preview_profiled(&map_preview_image);
@@ -1067,11 +1464,24 @@ int main(void)
      * is never reported as gameplay/map acceptance.
      */
     if (false) {
-        load_startup_image(&image);
+        load_startup_image(&image, &startup_art_index);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
-    const bool original_map_ready =
+    bool original_map_ready =
         load_first_map_preview_profiled(&map_preview_image);
+    if (!original_map_ready) {
+        /*
+         * Xenia's directory-query implementation may not enumerate GAME: maps
+         * consistently. Keep retail enumeration unchanged, but make the
+         * diagnostic profile try the pinned first campaign map by exact path.
+         */
+        xsdk_log_write(
+            "XENIA_PROFILE_MAP_ENUMERATION=FAILED; trying mission0 direct path");
+        original_map_ready = load_map_preview(
+            "game:/data/maps/mission0.map", &map_preview_image);
+        xsdk_log_write("XENIA_PROFILE_MAP_DIRECT_PATH status=%s",
+                       original_map_ready ? "READY" : "FAILED");
+    }
     if (original_map_ready) {
         xsdk_log_write("XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY");
     } else {
@@ -1081,7 +1491,7 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
-    load_startup_image(&image);
+    load_startup_image(&image, &startup_art_index);
     (void)load_first_map_preview_profiled(&map_preview_image);
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
@@ -1205,8 +1615,8 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[512];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    char overlay[1536];
+    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1233,7 +1643,7 @@ int main(void)
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3: display=%ux%u; MAP preview=%s; Back=exit",
 #else
-        "probe: display=%ux%u; active image=%s; Y=GM1-atlas X=map; Back=exit",
+        "probe: display=%ux%u; active image=%s; Y=GM1-atlas X=map B=next-HD-art LB+B=previous; Back=exit",
 #endif
         (unsigned)width,
         (unsigned)height,
@@ -1244,6 +1654,10 @@ int main(void)
     xsdk_log_write("XENIA_PROFILE_STAGE=FRAME_LOOP_READY");
     (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = runtime_time_us();
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    uint64_t last_gpu_sample_us = last_memory_sample_us;
+    uint64_t xenia_next_frame_deadline_us = last_memory_sample_us;
+#endif
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
@@ -1252,6 +1666,14 @@ int main(void)
 #endif
     bool atlas_previous_was_down = false;
     bool atlas_next_was_down = false;
+    bool localization_section_previous_was_down = false;
+    bool localization_section_next_was_down = false;
+    bool localization_record_previous_was_down = false;
+    bool localization_record_next_was_down = false;
+    bool localization_source_toggle_was_down = false;
+    bool menu_focus_up_was_down = false;
+    bool menu_focus_down_was_down = false;
+    bool menu_confirm_was_down = false;
     bool a_was_down = false;
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
@@ -1273,25 +1695,35 @@ int main(void)
             input_seen = true;
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
+            const bool localization_y_down =
+                (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
+            const bool right_shoulder_down =
+                (input.gamepad.buttons & 0x0200u) != 0u;
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+            const bool left_shoulder_down = false;
 #else
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
             const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
+            const bool left_shoulder_down = (input.gamepad.buttons & 0x0100u) != 0u;
 #endif
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool toggle_terrain = false;
             const bool toggle_map = false;
             const bool show_startup = false;
 #else
-            const bool toggle_terrain = y_down && !y_was_down && baked_atlas_image.loaded;
+            const bool toggle_terrain =
+                y_down && !y_was_down && !right_shoulder_down &&
+                baked_atlas_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
-            const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+            const bool recenter_camera =
+                a_down && !a_was_down && !left_shoulder_down &&
+                baked_atlas_image.loaded;
             const uint16_t atlas_buttons = input.gamepad.buttons;
             const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
             const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
@@ -1309,11 +1741,161 @@ int main(void)
             atlas_previous_was_down = atlas_previous_down;
             atlas_next_was_down = atlas_next_down;
 
+            /*
+             * RB + D-pad is reserved for the diagnostic Russian string browser.
+             * LB + D-pad remains the GM1 atlas-page chord.
+             */
+            const bool localization_section_previous_down =
+                (atlas_buttons & (uint16_t)(0x0200u | 0x0004u)) ==
+                (uint16_t)(0x0200u | 0x0004u);
+            const bool localization_section_next_down =
+                (atlas_buttons & (uint16_t)(0x0200u | 0x0008u)) ==
+                (uint16_t)(0x0200u | 0x0008u);
+            const bool localization_record_previous_down =
+                (atlas_buttons & (uint16_t)(0x0200u | 0x0001u)) ==
+                (uint16_t)(0x0200u | 0x0001u);
+            const bool localization_record_next_down =
+                (atlas_buttons & (uint16_t)(0x0200u | 0x0002u)) ==
+                (uint16_t)(0x0200u | 0x0002u);
+            const bool localization_section_previous_pressed =
+                localization_section_previous_down &&
+                !localization_section_previous_was_down;
+            const bool localization_section_next_pressed =
+                localization_section_next_down &&
+                !localization_section_next_was_down;
+            const bool localization_record_previous_pressed =
+                localization_record_previous_down &&
+                !localization_record_previous_was_down;
+            const bool localization_record_next_pressed =
+                localization_record_next_down &&
+                !localization_record_next_was_down;
+            localization_section_previous_was_down =
+                localization_section_previous_down;
+            localization_section_next_was_down =
+                localization_section_next_down;
+            localization_record_previous_was_down =
+                localization_record_previous_down;
+            localization_record_next_was_down =
+                localization_record_next_down;
+
+            const bool localization_source_toggle_down =
+                right_shoulder_down && localization_y_down;
+            const bool localization_source_toggle_pressed =
+                localization_source_toggle_down && !localization_source_toggle_was_down;
+            localization_source_toggle_was_down = localization_source_toggle_down;
+
+            /*
+             * LB + D-pad Up/Down navigates the eight source-bound main-menu
+             * labels. LB + A emits a selection request; actual screen handlers
+             * are not fabricated before their implementation.
+             */
+            const bool menu_focus_up_down =
+                left_shoulder_down && (atlas_buttons & 0x0001u) != 0u;
+            const bool menu_focus_down_down =
+                left_shoulder_down && (atlas_buttons & 0x0002u) != 0u;
+            const bool menu_focus_up_pressed =
+                menu_focus_up_down && !menu_focus_up_was_down;
+            const bool menu_focus_down_pressed =
+                menu_focus_down_down && !menu_focus_down_was_down;
+            menu_focus_up_was_down = menu_focus_up_down;
+            menu_focus_down_was_down = menu_focus_down_down;
+            const bool menu_confirm_down = left_shoulder_down && a_down;
+            const bool menu_confirm_pressed =
+                menu_confirm_down && !menu_confirm_was_down;
+            menu_confirm_was_down = menu_confirm_down;
+
+            if (!show_baked_atlas && !browsing_mlb) {
+                bool menu_focus_changed = false;
+                if (menu_focus_up_pressed) {
+                    main_menu_focus = stronghold_main_menu_focus_step(
+                        main_menu_focus, -1);
+                    menu_focus_changed = true;
+                } else if (menu_focus_down_pressed) {
+                    main_menu_focus = stronghold_main_menu_focus_step(
+                        main_menu_focus, 1);
+                    menu_focus_changed = true;
+                }
+                if (menu_confirm_pressed) {
+                    xsdk_log_write("MAIN_MENU_ACTION_REQUESTED item=%u",
+                                   (unsigned)main_menu_focus);
+                }
+
+                bool localization_changed = false;
+                bool source_changed = false;
+                if (localization_source_toggle_pressed && localization_ready) {
+                    browsing_mlb = !browsing_mlb;
+                    source_changed = true;
+                    xsdk_log_write("HD_RUSSIAN_BROWSER_SOURCE=%s",
+                                   browsing_mlb ? "MLB" : "SH_TEX");
+                } else if (browsing_mlb) {
+                    if (localization_section_previous_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 16u, -1);
+                    } else if (localization_section_next_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 16u, 1);
+                    } else if (localization_record_previous_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 1u, -1);
+                    } else if (localization_record_next_pressed) {
+                        localization_changed = mlb_cursor_step(
+                            &localization_runtime, &mlb_cursor, 1u, 1);
+                    }
+                } else if (localization_section_previous_pressed) {
+                    localization_changed = localization_cursor_step_section(
+                        &localization_runtime, &localization_cursor, -1);
+                } else if (localization_section_next_pressed) {
+                    localization_changed = localization_cursor_step_section(
+                        &localization_runtime, &localization_cursor, 1);
+                } else if (localization_record_previous_pressed) {
+                    localization_changed = localization_cursor_step_record(
+                        &localization_runtime, &localization_cursor, -1);
+                } else if (localization_record_next_pressed) {
+                    localization_changed = localization_cursor_step_record(
+                        &localization_runtime, &localization_cursor, 1);
+                }
+                if (localization_changed || source_changed || menu_focus_changed) {
+                    build_overlay(
+                        overlay, sizeof(overlay), &assets,
+                        &localization_runtime, &localization_cursor,
+                        &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
+                    if (browsing_mlb && mlb_cursor.valid) {
+                        xsdk_log_write("HD_RUSSIAN_MLB_CURSOR record=%u",
+                                       (unsigned)mlb_cursor.record);
+                    } else if (localization_cursor.valid) {
+                        xsdk_log_write(
+                            "HD_RUSSIAN_TEX_CURSOR section=%u record=%u",
+                            (unsigned)localization_cursor.section,
+                            (unsigned)localization_cursor.record);
+                    }
+                }
+            }
+
             if (toggle_terrain || toggle_map || show_startup) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
                 if (NT_SUCCESS(fence_status)) {
-                    if (toggle_terrain) {
+                    if (show_startup) {
+                        StrongholdImage replacement = { 0 };
+                        size_t replacement_index = startup_art_index;
+                        if (load_adjacent_startup_image(
+                                startup_art_index, !left_shoulder_down,
+                                &replacement, &replacement_index)) {
+                            release_image(&image);
+                            image = replacement;
+                            startup_art_index = replacement_index;
+                            xsdk_log_write(
+                                "HD_VISUAL_SELECTED index=%u path=%s",
+                                (unsigned)startup_art_index, image.path);
+                        } else {
+                            release_image(&replacement);
+                            xsdk_log_write(
+                                "HD_VISUAL_CYCLE_NO_ALTERNATE current=%s",
+                                image.loaded ? image.path : "(none)");
+                        }
+                        show_baked_atlas = false;
+                        show_map_preview = false;
+                    } else if (toggle_terrain) {
                         show_baked_atlas = !show_baked_atlas;
                         if (show_baked_atlas)
                             show_map_preview = false;
@@ -1343,7 +1925,7 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1388,7 +1970,7 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, &localization_runtime, &localization_cursor, &mlb_cursor, browsing_mlb, main_menu_focus, active_image);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);
@@ -1513,7 +2095,35 @@ int main(void)
         xsdk_present_end();
 #endif
 
-        const uint64_t frame_now_us = runtime_time_us();
+        uint64_t frame_now_us = runtime_time_us();
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        /*
+         * The offscreen Xenia probe has no VdSwap/vblank to pace frames. Keep
+         * command production at 60 Hz; an unbounded diagnostic loop exhausts
+         * XSDK's finite GPU stream and reaches its block-reuse fence.
+         */
+        xenia_next_frame_deadline_us += XENIA_PROFILE_FRAME_INTERVAL_US;
+        while (frame_now_us < xenia_next_frame_deadline_us) {
+            (void)xsdk_thread_sleep(1u);
+            frame_now_us = runtime_time_us();
+        }
+        if (frame_now_us > xenia_next_frame_deadline_us +
+                XENIA_PROFILE_FRAME_INTERVAL_US)
+            xenia_next_frame_deadline_us = frame_now_us;
+
+        if (frame_now_us >= last_gpu_sample_us &&
+            frame_now_us - last_gpu_sample_us >= XENIA_PROFILE_GPU_SAMPLE_INTERVAL_US) {
+            XsdkGpuStats gpu_stats = { 0 };
+            xsdk_gpu_stats(&gpu_stats);
+            xsdk_log_write(
+                "XENIA_GPU_RING_SAMPLE dwords=%llu kicks=%u waits=%u waited_us=%llu",
+                (unsigned long long)gpu_stats.dwords,
+                (unsigned)gpu_stats.kicks,
+                (unsigned)gpu_stats.waits,
+                (unsigned long long)gpu_stats.waited_us);
+            last_gpu_sample_us = frame_now_us;
+        }
+#endif
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
             xsdk_log_write(
@@ -1544,7 +2154,12 @@ int main(void)
 #else
     xsdk_present_close();
 #endif
-    const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    NTSTATUS fence_status = STATUS_SUCCESS;
+    NTSTATUS gpu_close_status = STATUS_SUCCESS;
+#if defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_log_write("Xenia profile: skipping unsupported fence wait and GPU teardown; allocations live until process exit");
+#else
+    fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
     if (!NT_SUCCESS(fence_status)) {
         xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
         runtime_log_line("FATAL", "xsdk_gpu_wait_final", (uint32_t)fence_status);
@@ -1558,17 +2173,19 @@ int main(void)
     release_image(&baked_atlas_image);
     xsdk_text_close();
 
-    status = xsdk_gpu_close();
-    if (!NT_SUCCESS(status)) {
-        xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
-        runtime_log_line("FATAL", "xsdk_gpu_close", (uint32_t)status);
+    gpu_close_status = xsdk_gpu_close();
+    if (!NT_SUCCESS(gpu_close_status)) {
+        xsdk_log_write("probe: xsdk_gpu_close failed: 0x%08X", (unsigned)gpu_close_status);
+        runtime_log_line("FATAL", "xsdk_gpu_close", (uint32_t)gpu_close_status);
         runtime_fault = true;
     }
+#endif
+    stronghold_runtime_localization_close(&localization_runtime);
 
     xsdk_log_write("probe: controller state %s; finished", input_seen ? "received" : "not received");
     runtime_log_line(runtime_fault ? "ERROR" : "INFO",
                      runtime_fault ? "TITLE_EXIT_WITH_ERRORS" : "TITLE_EXIT",
                      runtime_fault ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS);
     const bool log_closed = runtime_fault_log_close();
-    return (!runtime_fault && log_closed && NT_SUCCESS(fence_status) && NT_SUCCESS(status)) ? 0 : 1;
+    return (!runtime_fault && log_closed && NT_SUCCESS(fence_status) && NT_SUCCESS(gpu_close_status)) ? 0 : 1;
 }
