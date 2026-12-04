@@ -158,6 +158,7 @@ static void build_overlay(
         "TEX: %s (%u strings, %u RU)\n"
         "RU DATA: UI %s / MISSIONS %s\n"
         "RU SAMPLE: %s\n"
+        "IMAGE: %s (%ux%u)\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
