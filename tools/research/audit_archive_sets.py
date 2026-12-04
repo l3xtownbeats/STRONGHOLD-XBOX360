@@ -39,11 +39,11 @@ def sha256_file(path: Path) -> str:
 
 
 def image_dimensions(path: Path) -> tuple[int, int] | None:
-    """Read common image dimensions from headers without decoding pixel payloads."""
+    """Read common image dimensions from headers without decompressing pixels."""
     try:
         with path.open("rb") as stream:
             head = stream.read(32)
-            if head.startswith(bytes.fromhex("89504e470d0a1a0a")) and len(head) >= 24:
+            if head[:4] == bytes((137, 80, 78, 71)) and len(head) >= 24:
                 return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
             if head[:3] == b"GIF" and len(head) >= 10:
                 return int.from_bytes(head[6:8], "little"), int.from_bytes(head[8:10], "little")
@@ -53,21 +53,19 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
                 return abs(width), height
             if head[:4] == b"DDS " and len(head) >= 20:
                 return int.from_bytes(head[16:20], "little"), int.from_bytes(head[12:16], "little")
-            if head[:2] == bytes.fromhex("ffd8"):
+            if head[:2] == bytes((255, 216)):
                 stream.seek(2)
                 while True:
-                    prefix = stream.read(1)
-                    if not prefix:
+                    marker_prefix = stream.read(1)
+                    if not marker_prefix:
                         break
-                    if prefix != bytes.fromhex("ff"):
+                    if marker_prefix != bytes((255,)):
                         continue
                     marker = stream.read(1)
-                    while marker == bytes.fromhex("ff"):
+                    while marker == bytes((255,)):
                         marker = stream.read(1)
-                    if not marker:
-                        break
-                    code = marker[0]
-                    if code in (0xD8, 0xD9, 0x01) or 0xD0 <= code <= 0xD7:
+                    if (not marker or marker in (bytes((216,)), bytes((217,)), bytes((1,))) or
+                            bytes((208,)) <= marker <= bytes((215,))):
                         continue
                     length_raw = stream.read(2)
                     if len(length_raw) != 2:
@@ -75,8 +73,11 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
                     length = int.from_bytes(length_raw, "big")
                     if length < 2:
                         break
-                    if code in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
-                                0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
+                    if marker in {
+                        bytes((192,)), bytes((193,)), bytes((194,)), bytes((195,)), bytes((197,)),
+                        bytes((198,)), bytes((199,)), bytes((201,)), bytes((202,)), bytes((203,)),
+                        bytes((205,)), bytes((206,)), bytes((207,))
+                    }:
                         data = stream.read(min(length - 2, 5))
                         if len(data) >= 5:
                             return int.from_bytes(data[3:5], "big"), int.from_bytes(data[1:3], "big")
@@ -85,7 +86,6 @@ def image_dimensions(path: Path) -> tuple[int, int] | None:
     except OSError:
         return None
     return None
-
 
 def is_visual_candidate(path: str) -> bool:
     name = path.casefold()
