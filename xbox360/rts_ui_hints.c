@@ -142,11 +142,21 @@ void stronghold_rts_ui_hints_update(
         return;
     }
 
+    const bool preview_identity_matches =
+        focus != NULL && focus->valid &&
+        simulation != NULL &&
+        simulation->build_preview_tracking &&
+        simulation->selected_blueprint_valid &&
+        simulation->build_preview_target_tile == focus->serialized_tile &&
+        simulation->build_preview_blueprint_id ==
+            simulation->selected_blueprint_id;
+
     if (preview_result->status == STRONGHOLD_RTS_SIM_CONFIRM_NOT_ARMED ||
-        simulation == NULL || !simulation->build_confirm_armed) {
+        simulation == NULL || !simulation->build_confirm_armed ||
+        !preview_identity_matches) {
         out->color = STRONGHOLD_RTS_HINT_YELLOW;
         out->message = STRONGHOLD_RTS_HINT_HOLD_STEADY;
-        out->stable_us = simulation != NULL
+        out->stable_us = preview_identity_matches
             ? simulation->build_preview_stable_us : 0u;
         out->preview_armed = false;
         out->pulse_intensity_q16 = 32768u;
