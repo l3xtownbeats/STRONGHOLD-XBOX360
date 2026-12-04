@@ -50,7 +50,9 @@ static void test_header_and_record_truncation_are_rejected(void)
     StrongholdMlbFile file = {0};
     assert(stronghold_mlb_open(valid_mlb, 1u, &file) ==
            STRONGHOLD_MLB_TRUNCATED_FILE_HEADER);
-    assert(stronghold_mlb_open(valid_mlb, 2u + 17u, &file) ==
+    uint8_t bad_padding[2u + 17u] = {0xE8u, 0x03u};
+    bad_padding[sizeof(bad_padding) - 1u] = 0x01u;
+    assert(stronghold_mlb_open(bad_padding, sizeof(bad_padding), &file) ==
            STRONGHOLD_MLB_INVALID_PADDING);
 
     uint8_t truncated[sizeof(valid_mlb)];
