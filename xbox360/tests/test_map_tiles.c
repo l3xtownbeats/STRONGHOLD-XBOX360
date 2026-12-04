@@ -46,6 +46,12 @@ static void test_row_and_tile_coordinates(void)
         assert(lattice_visited[lattice_key] == 0u);
         lattice_visited[lattice_key] = 1u;
     }
+    uint32_t outside = UINT32_MAX;
+    assert(!stronghold_map_tile_index_from_xy(0u, 0u, &outside));
+    assert(outside == 0u);
+    assert(!stronghold_map_tile_index_from_xy(399u, 399u, &outside));
+    assert(stronghold_map_tile_index_from_xy(200u, 0u, &outside));
+    assert(outside == 40200u);
     free(lattice_visited);
     free(visited);
 }
@@ -147,6 +153,10 @@ static void test_exhaustive_sourcehold_coordinate_oracle(void)
         assert(actual.tile_y == expected_tile_y);
         assert(actual.lattice_x == expected_lattice_x);
         assert(actual.lattice_y == expected_lattice_y);
+        uint32_t inverse = UINT32_MAX;
+        assert(stronghold_map_tile_index_from_xy(
+            actual.tile_x, actual.tile_y, &inverse));
+        assert(inverse == index);
     }
 }
 
