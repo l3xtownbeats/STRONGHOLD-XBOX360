@@ -60,6 +60,15 @@ Display profile: the pinned XSDK presents a 1280x720 Xenos frame and scales it t
 
 Copy MAP files from a legally owned Stronghold installation into `data/maps`. The deployment can combine original Stronghold 1 gameplay/UI assets with higher-resolution Definitive Edition splash, victory and credits artwork. Original frontend controls, fonts, icons and GM1 terrain stay from Stronghold 1; ED campaign/siege maps remain separate optional screens. Use `tools/bake/hybrid_visual_sources.py` with a locally held SHA-256 manifest to select and bake this set. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. The repository stores all 63 source-input RAR volumes in the separate top-level `ARHIVE/` folder: `ARHIVE/Stronghold.part01–28.rar`, `ARHIVE/binks.part1–3.rar`, and `ARHIVE/MAP + GM1 + TGX ED.part01–32.rar`. These are audit inputs, not release payloads: extracted proprietary game assets must not be copied into project releases or redistributed. The source-archive audit verifies volume numbering and SHA-256 for all three sets, tests and extracts the Stronghold and MAP/GM1/TGX archives into isolated CI directories, inventories and hashes their resource files, and probes all extracted MAP files with the production C parser. BINK receives a separate integrity and aggregate `.bik` inventory check without extraction or exposure of internal member names. Public archive presence alone does not satisfy R93 provenance: R93 remains pending until the original private asset repository, immutable commit and manifest digest are verified. Every production bake input must be present in that private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
 
+## Native Russian source text
+
+The original 2001 Russian `sh.tex` and `stronghold.mlb` now have bounded native
+PowerPC readers, indexed lookup and UTF-8 conversion. The XEX diagnostic overlay
+shows the actual Russian menu/mission text preview and reports UI/mission
+Cyrillic independently. This is the first runtime localization slice, not a
+claim of full menu/HUD/help/campaign translation. See
+[the Russian runtime and source audit](docs/NATIVE_RUSSIAN_TEXT_RUNTIME.md).
+
 ## Package a verified GM1 atlas for the console
 
 After baking the private atlas to SHBE v1, package it without copying proprietary
