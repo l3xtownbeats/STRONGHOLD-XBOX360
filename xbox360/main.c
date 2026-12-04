@@ -100,6 +100,8 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/startup-screen-hd.shbe",
     "game:/data/bake/frontend-background-720p.shbe",
     "game:/data/bake/frontend-main.shbe",
+    "game:/data/bake/victory-military-small-hd.shbe",
+    "game:/data/bake/victory-banquet-hd.shbe",
     "game:/data/bake/startup-screen.shbe",
     "game:/data/bake/logo1.shbe"
 };
@@ -154,9 +156,9 @@ static void build_overlay(
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
         "BACK: EXIT",
 #else
-        "Y: GM1 ATLAS  X: MAP PREVIEW  B: STARTUP ART\n"
-        "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
-        "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+        "Y: GM1 ATLAS  X: MAP PREVIEW  B: NEXT HD ART\n"
+        "LB+B: PREVIOUS HD ART  L STICK / D-PAD: PAN\n"
+        "LB+D-PAD: ATLAS PAGE  LT/RT: SPEED  A: CENTER  BACK: EXIT",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
@@ -345,14 +347,49 @@ static bool load_shbe_image(
 
 static bool load_first_map_preview(StrongholdImage *image);
 
-static void load_startup_image(StrongholdImage *image)
+static size_t startup_baked_image_count(void)
 {
-    for (size_t i = 0u;
-         i < sizeof(startup_baked_images) / sizeof(startup_baked_images[0]); ++i) {
-        if (load_shbe_image(startup_baked_images[i], "SHBE startup", image))
+    return sizeof(startup_baked_images) / sizeof(startup_baked_images[0]);
+}
+
+static void load_startup_image(StrongholdImage *image, size_t *selected_index)
+{
+    const size_t count = startup_baked_image_count();
+    for (size_t i = 0u; i < count; ++i) {
+        if (load_shbe_image(startup_baked_images[i], "SHBE startup", image)) {
+            if (selected_index != NULL)
+                *selected_index = i;
+            xsdk_log_write("HD_VISUAL_STARTUP_SELECTED index=%u path=%s",
+                           (unsigned)i, image->path);
             return;
+        }
     }
     xsdk_log_write("assets: no verified SHBE startup image found");
+}
+
+/* Replace one resident artwork texture only after the caller has waited for the GPU fence. */
+static bool load_adjacent_startup_image(
+    size_t current_index,
+    bool forward,
+    StrongholdImage *replacement,
+    size_t *selected_index)
+{
+    const size_t count = startup_baked_image_count();
+    if (replacement == NULL || selected_index == NULL || count < 2u ||
+        current_index >= count)
+        return false;
+
+    for (size_t step = 1u; step < count; ++step) {
+        const size_t candidate = forward
+            ? (current_index + step) % count
+            : (current_index + count - step) % count;
+        if (load_shbe_image(startup_baked_images[candidate],
+                            "SHBE HD visual", replacement)) {
+            *selected_index = candidate;
+            return true;
+        }
+    }
+    return false;
 }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
@@ -1043,6 +1080,7 @@ int main(void)
 
     const StrongholdAssetProbe assets = stronghold_asset_probe();
     StrongholdImage image = { 0 };
+    size_t startup_art_index = 0u;
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
@@ -1053,7 +1091,7 @@ int main(void)
     // Keep references to fallback loaders so their shared decoder code remains
     // warning-clean; K2 deliberately boots directly into the GM1 tile view.
     if (false) {
-        load_startup_image(&image);
+        load_startup_image(&image, &startup_art_index);
         (void)load_first_map_preview(&map_preview_image);
     }
     (void)load_baked_tile_atlas(&baked_atlas_image);
@@ -1064,7 +1102,7 @@ int main(void)
     // K3 is limited to the independently decoded MAP preview. Gameplay layers
     // remain uninterpreted until G2 establishes their Stronghold semantics.
     if (false) {
-        load_startup_image(&image);
+        load_startup_image(&image, &startup_art_index);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     (void)load_first_map_preview_profiled(&map_preview_image);
@@ -1077,7 +1115,7 @@ int main(void)
      * is never reported as gameplay/map acceptance.
      */
     if (false) {
-        load_startup_image(&image);
+        load_startup_image(&image, &startup_art_index);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     bool original_map_ready =
@@ -1104,7 +1142,7 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
-    load_startup_image(&image);
+    load_startup_image(&image, &startup_art_index);
     (void)load_first_map_preview_profiled(&map_preview_image);
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
@@ -1256,7 +1294,7 @@ int main(void)
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3: display=%ux%u; MAP preview=%s; Back=exit",
 #else
-        "probe: display=%ux%u; active image=%s; Y=GM1-atlas X=map; Back=exit",
+        "probe: display=%ux%u; active image=%s; Y=GM1-atlas X=map B=next-HD-art LB+B=previous; Back=exit",
 #endif
         (unsigned)width,
         (unsigned)height,
@@ -1308,6 +1346,7 @@ int main(void)
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
             const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
+            const bool left_shoulder_down = (input.gamepad.buttons & 0x0100u) != 0u;
 #endif
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool toggle_terrain = false;
@@ -1340,7 +1379,27 @@ int main(void)
                 const NTSTATUS fence_status = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
                 if (NT_SUCCESS(fence_status)) {
-                    if (toggle_terrain) {
+                    if (show_startup) {
+                        StrongholdImage replacement = { 0 };
+                        size_t replacement_index = startup_art_index;
+                        if (load_adjacent_startup_image(
+                                startup_art_index, !left_shoulder_down,
+                                &replacement, &replacement_index)) {
+                            release_image(&image);
+                            image = replacement;
+                            startup_art_index = replacement_index;
+                            xsdk_log_write(
+                                "HD_VISUAL_SELECTED index=%u path=%s",
+                                (unsigned)startup_art_index, image.path);
+                        } else {
+                            release_image(&replacement);
+                            xsdk_log_write(
+                                "HD_VISUAL_CYCLE_NO_ALTERNATE current=%s",
+                                image.loaded ? image.path : "(none)");
+                        }
+                        show_baked_atlas = false;
+                        show_map_preview = false;
+                    } else if (toggle_terrain) {
                         show_baked_atlas = !show_baked_atlas;
                         if (show_baked_atlas)
                             show_map_preview = false;
