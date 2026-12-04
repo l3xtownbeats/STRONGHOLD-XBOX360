@@ -87,6 +87,14 @@ assert "ЗАГРУЗКА: %s" in main
 assert "НАСТРОЙКИ: %s" in main
 assert "stronghold_main_menu_text_get_utf8(" in main
 assert "STRONGHOLD_MAIN_MENU_ITEM_COUNT" in main
+assert "StrongholdMainMenuItem main_menu_focus" in main
+assert main.index("StrongholdMainMenuItem main_menu_focus") < main.index("build_overlay(overlay")
+assert "LB+ВВЕРХ/ВНИЗ: ФОКУС МЕНЮ" in main
+assert "LB+A: ЗАПРОС ВЫБОРА" in main
+assert "menu_focus_up_pressed" in main
+assert "menu_focus_down_pressed" in main
+assert "MAIN_MENU_ACTION_REQUESTED item=%u" in main
+assert "main_menu_labels[(unsigned)focused_menu_item]" in main
 assert "ЗДАНИЯ: %s" in main
 assert "ЮНИТЫ: %s" in main
 assert "ЭКРАН: %s (%ux%u)" in main
