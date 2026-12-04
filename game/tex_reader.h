@@ -23,6 +23,11 @@ typedef enum {
     STRONGHOLD_TEX_OUT_OF_MEMORY
 } StrongholdTexStatus;
 
+typedef enum {
+    STRONGHOLD_TEX_ENCODING_UTF16LE = 0,
+    STRONGHOLD_TEX_ENCODING_CP1251_WIDENED = 1
+} StrongholdTexEncoding;
+
 typedef struct {
     uint32_t first_record;
     uint32_t record_count;
@@ -38,14 +43,17 @@ typedef struct {
     size_t byte_count;
     StrongholdTexRecord *records;
     uint32_t record_count;
+    uint32_t cyrillic_record_count;
+    StrongholdTexEncoding encoding;
     StrongholdTexSectionRange sections[STRONGHOLD_TEX_FILE_SECTION_COUNT];
 } StrongholdTexFile;
 
 /*
- * Opens a little-endian Stronghold sh.tex table. Text offsets are relative
- * to byte 0x3E8 and measured in UTF-16 code units. Each string is NUL
- * terminated and followed by two additional bytes; section end has the
- * original 9-byte trailer convention. All reads are checked against raw_end.
+ * Opens a little-endian Stronghold sh.tex table. Offsets are relative to
+ * byte 0x3E8 and measured in UTF-16 code units. The reader detects native
+ * UTF-16LE and legacy CP1251 bytes widened into UTF-16 words. Each string is
+ * NUL terminated and may have a two-byte trailer; section end retains the
+ * legacy 9-byte convention. All reads are checked against raw_end.
  *
  * The input byte buffer remains owned by the caller and must outlive file.
  * stronghold_tex_close() frees only the parsed record index.
@@ -62,10 +70,12 @@ bool stronghold_tex_get_record(
     const uint8_t **text_utf16le);
 
 bool stronghold_tex_record_has_cyrillic(
+    const StrongholdTexFile *file,
     const StrongholdTexRecord *record,
     const uint8_t *text_utf16le);
 
 bool stronghold_tex_record_to_utf8(
+    const StrongholdTexFile *file,
     const StrongholdTexRecord *record,
     const uint8_t *text_utf16le,
     char *output,
