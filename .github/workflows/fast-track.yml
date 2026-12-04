@@ -26,6 +26,9 @@ on:
       - "xbox360/rts_input.c"
       - "xbox360/rts_input.h"
       - "xbox360/tests/test_rts_input.c"
+      - "xbox360/main_menu_mesh.c"
+      - "xbox360/main_menu_mesh.h"
+      - "xbox360/tests/test_main_menu_mesh.c"
       - "game/**"
       - "paths.yaml"
   workflow_dispatch:
@@ -200,6 +203,10 @@ jobs:
             game/main_menu_text.c game/localization.c game/mlb_reader.c game/tex_reader.c \
             game/tests/test_main_menu_text.c -o /tmp/test_main_menu_text_fast
           /tmp/test_main_menu_text_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
+            xbox360/main_menu_mesh.c xbox360/tests/test_main_menu_mesh.c \\
+            -lm -o /tmp/test_main_menu_mesh_fast
+          /tmp/test_main_menu_mesh_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
             xbox360/rts_input.c xbox360/tests/test_rts_input.c \\
             -o /tmp/test_rts_input_fast
