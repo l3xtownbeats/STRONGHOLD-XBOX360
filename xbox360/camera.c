@@ -1,10 +1,5 @@
 #include "camera.h"
 
-static int32_t clamp_axis(int32_t value, int32_t maximum)
-{
-    return value < 0 ? 0 : (value > maximum ? maximum : value);
-}
-
 static int32_t clamp_input_axis(int32_t axis)
 {
     if (axis < -1000)
