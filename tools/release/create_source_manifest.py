@@ -40,7 +40,13 @@ def source_files(data_root: Path) -> list[Path]:
             files.append(candidate)
     if not files:
         raise ValueError("data root contains no regular files")
-    return sorted(files, key=lambda item: item.relative_to(data_root).as_posix().casefold())
+    return sorted(
+        files,
+        key=lambda item: (
+            item.relative_to(data_root).as_posix().casefold(),
+            item.relative_to(data_root).as_posix(),
+        ),
+    )
 
 
 def create_manifest(asset_root: Path, output: Path, jobs: int) -> str:
