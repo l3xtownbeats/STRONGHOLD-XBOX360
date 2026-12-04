@@ -6,12 +6,12 @@ workflow_path = Path(".github/workflows/fast-track.yml")
 workflow = workflow_path.read_text(encoding="utf-8")
 audit_workflow = Path(".github/workflows/original-map-corpus-audit.yml").read_text(encoding="utf-8")
 assert "pull_request:" in audit_workflow and "workflow_dispatch:" in audit_workflow
-assert 'magic == b"ISc("' in audit_workflow and 'magic == b"MSCF"' in audit_workflow
+assert '"unshield"' in audit_workflow and '"-O"' in audit_workflow
+assert "CAB_SKIP_INSTALLSHIELD_CONTINUATION" in audit_workflow
 assert "roots.extend(path for path in extracted if path is not None)" in audit_workflow
-assert "cab-unpack-audit.json" in audit_workflow
 assert "find_map_root 173 project/work/ed" in audit_workflow
-assert "--source-set ed173" in audit_workflow
-assert "ed173-map-probe-report.json" in audit_workflow
+assert "--source-set ed_archive173" in audit_workflow
+assert "ed-archive173-map-probe-report.json" in audit_workflow
 
 expected_concurrency = (
     "concurrency:\n"
