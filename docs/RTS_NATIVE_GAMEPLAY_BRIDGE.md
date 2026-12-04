@@ -32,7 +32,7 @@ A build queue order becomes ACTIVE before it is passed to the native callback. R
 
 If the engine reports ACCEPTED but the ledger cannot commit, or a queue acknowledgement fails after a callback, the bridge enters a terminal faulted state. All later dispatch attempts fail closed; the host must stop gameplay dispatch and reconcile the engine/ledger state rather than retry a possibly committed transaction.
 
-Unit orders are peeked without removal. RETRY leaves the head unchanged. ACCEPTED and REJECTED remove exactly the acknowledged (unit_id, sequence) record. Invalid target indices, unit IDs, group slots, order modes and stale sequence numbers are not delivered to the engine and remain visible for diagnosis.
+Unit orders are peeked without removal. RETRY leaves the head unchanged. ACCEPTED and REJECTED remove exactly the acknowledged (unit_id, sequence) record. Invalid target indices, unit IDs, group slots, order modes and stale sequence numbers are not delivered to the engine and remain visible for diagnosis. An unknown callback decision is ambiguous about whether the engine mutated, so it latches the bridge instead of risking duplicate delivery.
 
 Unit delivery is bounded by a caller-supplied maximum per tick. The bridge never drains an unbounded queue inside one frame.
 
