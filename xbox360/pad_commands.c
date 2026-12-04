@@ -37,6 +37,7 @@ static void fill_output(const StrongholdPadCommands *c, StrongholdPadCommandOutp
     o->context = c->context; o->category = c->category;
     o->template_kind = c->template_kind; o->selected_group = c->selected_group;
     o->zoom_level = c->zoom_level; o->squad_type_slot = c->squad_type_slot;
+    o->patrol_mode = c->patrol_mode; o->attack_mode = c->attack_mode;
 }
 void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext initial)
 {
@@ -97,7 +98,8 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
                 c->context = STRONGHOLD_PAD_CONTEXT_IDLE;
                 c->category = STRONGHOLD_BUILD_CATEGORY_NONE;
                 c->template_kind = STRONGHOLD_TEMPLATE_NONE;
-                c->selected_group = 1u; c->b_pending = false; c->patrol_mode = false;
+                c->selected_group = 1u; c->b_pending = false;
+                c->patrol_mode = false; c->attack_mode = false;
             } else {
                 c->b_pending = clean; c->last_b_frame = frame;
                 if (c->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE) {
@@ -190,7 +192,11 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             out->actions |= STRONGHOLD_ACTION_SQUAD_TYPE;
         }
         const bool attack = (events & STRONGHOLD_PAD_RT) != 0u;
-        if (attack) out->actions |= STRONGHOLD_ACTION_ATTACK;
+        if (attack) {
+            c->attack_mode = true;
+            c->patrol_mode = false;
+            out->actions |= STRONGHOLD_ACTION_ATTACK;
+        }
         if (!group_changed && !group_conflict && !type_input &&
             !type_changed && !attack &&
             (events & STRONGHOLD_PAD_A) && selected_units != 0u)
@@ -250,6 +256,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
             (uint32_t)(frame - c->lt_down_frame) <= LT_TAP_MAX_FRAMES) {
             if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
                 c->patrol_mode = !c->patrol_mode;
+                if (c->patrol_mode) c->attack_mode = false;
                 out->actions |= STRONGHOLD_ACTION_PATROL_HOLD;
             } else {
                 c->zoom_level = (uint8_t)((c->zoom_level + 1u) % 3u);
