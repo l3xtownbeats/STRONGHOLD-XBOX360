@@ -1214,7 +1214,7 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[768];
+    char overlay[1536];
     build_overlay(overlay, sizeof(overlay), &assets, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
