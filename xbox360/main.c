@@ -36,6 +36,7 @@
 #include "xenos_draw.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
 #include "xenia_headless_present.h"
+#include "xsdk/thread.h"
 static StrongholdXeniaPresent xenia_present_state;
 #endif
 #include "xsdk/gpu.h"
@@ -518,6 +519,50 @@ static uint64_t runtime_time_us(void)
     }
     return now_us;
 }
+
+#if defined(STRONGHOLD_XENIA_PROFILE)
+enum { XENIA_PROFILE_FRAME_INTERVAL_US = 16667u };
+
+/*
+ * The headless Xenia canary has no VBlank to pace its offscreen swapchain.
+ * Bound this diagnostic loop to 60 Hz so software Vulkan does not accumulate
+ * an unbounded number of Xenos presents. The retail console path is untouched;
+ * its normal VdSwap interval controls presentation cadence.
+ */
+static bool xenia_profile_pace_frame(uint64_t *next_deadline_us)
+{
+    if (next_deadline_us == NULL || *next_deadline_us == 0u ||
+        *next_deadline_us > UINT64_MAX - XENIA_PROFILE_FRAME_INTERVAL_US)
+        return false;
+
+    const uint64_t deadline_us =
+        *next_deadline_us + XENIA_PROFILE_FRAME_INTERVAL_US;
+    *next_deadline_us = deadline_us;
+
+    for (;;) {
+        const uint64_t now_us = runtime_time_us();
+        if (now_us == 0u)
+            return false;
+        if (now_us >= deadline_us) {
+            if (now_us - deadline_us >= XENIA_PROFILE_FRAME_INTERVAL_US)
+                *next_deadline_us = now_us;
+            return true;
+        }
+
+        const uint64_t remaining_us = deadline_us - now_us;
+        const uint32_t sleep_ms = (uint32_t)(
+            remaining_us / 1000u + ((remaining_us % 1000u) != 0u));
+        const NTSTATUS status = xsdk_thread_sleep(sleep_ms == 0u ? 1u : sleep_ms);
+        if (!NT_SUCCESS(status)) {
+            xsdk_log_write(
+                "Xenia profile frame pacer: sleep failed: 0x%08X",
+                (unsigned)status);
+            return false;
+        }
+    }
+}
+#endif
+
 
 static uint32_t camera_view_extent(
     uint32_t screen_extent, uint32_t image_extent, int32_t zoom_q16)
@@ -1282,6 +1327,12 @@ int main(void)
     bool running = true;
     bool runtime_fault = false;
 #if defined(STRONGHOLD_XENIA_PROFILE)
+    uint64_t xenia_next_frame_deadline_us = runtime_time_us();
+    if (xenia_next_frame_deadline_us == 0u) {
+        runtime_log_line("FATAL", "xenia_profile_frame_clock", STATUS_UNSUCCESSFUL);
+        runtime_fault = true;
+        running = false;
+    }
     bool xenia_first_begin_logged = false;
     bool xenia_first_draw_logged = false;
     bool xenia_first_end_logged = false;
@@ -1534,6 +1585,16 @@ int main(void)
         }
 #else
         xsdk_present_end();
+#endif
+
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        if (!xenia_profile_pace_frame(&xenia_next_frame_deadline_us)) {
+            xsdk_log_write("XENIA_PROFILE_PACING_FAIL");
+            runtime_log_line(
+                "FATAL", "xenia_profile_frame_pace", STATUS_UNSUCCESSFUL);
+            runtime_fault = true;
+            break;
+        }
 #endif
 
         const uint64_t frame_now_us = runtime_time_us();
