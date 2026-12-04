@@ -111,6 +111,51 @@ def patch_source(source: str) -> str:
         source = source[:matches[0].start()] + source[matches[0].end():]
 
     source = remove_network_logger(source)
+
+    kernel_include = '#include "xsdk/kernel.h"\n'
+    if source.count(kernel_include) != 1:
+        raise ValueError("expected exactly one XSDK kernel include")
+    source = source.replace(
+        kernel_include,
+        kernel_include +
+        "#ifndef FILE_APPEND_DATA\n"
+        "#define FILE_APPEND_DATA 0x00000004u\n"
+        "#endif\n",
+        1,
+    )
+    source = replace_c_function(
+        source,
+        "static NTSTATUS create_file(HANDLE *handle, HANDLE root_directory, const char *path)",
+        """static NTSTATUS create_file(HANDLE *handle, HANDLE root_directory, const char *path)
+{
+    if (handle == NULL || path == NULL)
+        return STATUS_INVALID_PARAMETER;
+
+    const size_t path_bytes = strlen(path);
+    if (path_bytes == 0u || path_bytes >= LOG_PATH_BYTES)
+        return STATUS_INVALID_PARAMETER;
+
+    const ANSI_STRING name = {
+        .length = (uint16_t)path_bytes,
+        .maximum_length = (uint16_t)(path_bytes + 1u),
+        .pointer = path,
+    };
+    const OBJECT_ATTRIBUTES attributes = {
+        .root_directory = root_directory,
+        .name = &name,
+    };
+    IO_STATUS_BLOCK io_status = { 0 };
+    *handle = 0u;
+
+    /* FILE_APPEND_DATA forces every NtWriteFile to EOF; FILE_OPEN_IF preserves previous runs. */
+    return NtCreateFile(
+        handle, FILE_APPEND_DATA | SYNCHRONIZE, &attributes, &io_status, NULL,
+        FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OPEN_IF,
+        FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
+}
+""",
+        "append-only NT logger create_file",
+    )
     source = replace_c_function(
         source,
         "static void write_line(const char *line, size_t length_bytes)",
