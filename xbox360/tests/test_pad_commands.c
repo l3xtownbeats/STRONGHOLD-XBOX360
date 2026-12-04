@@ -103,6 +103,37 @@ int main(void)
     p.pressed = STRONGHOLD_PAD_START; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 41u, 0u, &out);
     assert(out.context == STRONGHOLD_PAD_CONTEXT_IDLE && (out.actions & STRONGHOLD_ACTION_APPLY_SETTINGS));
+    /* LT gestures cannot leak across pause, even if released inside or after resume. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    p = (StrongholdGamepadState){0}; s = (StrongholdGamepadSample){0};
+    s.left_trigger = 255u;
+    step(&c, &p, &s, 60u, 0u, &out);
+    p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 61u, 0u, &out);
+    assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && c.lt_suppressed_until_release);
+    p.pressed = 0u; p.held = 0u; p.released = STRONGHOLD_PAD_BACK;
+    s.left_trigger = 0u;
+    step(&c, &p, &s, 62u, 0u, &out);
+    assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
+    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed; p.released = 0u;
+    step(&c, &p, &s, 63u, 0u, &out);
+    assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
+    assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
+
+    s.left_trigger = 255u;
+    step(&c, &p, &s, 64u, 0u, &out);
+    p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed; p.released = 0u;
+    step(&c, &p, &s, 65u, 0u, &out);
+    assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && c.lt_suppressed_until_release);
+    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 66u, 0u, &out);
+    assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD && c.lt_suppressed_until_release);
+    p.pressed = 0u; p.held = 0u; p.released = STRONGHOLD_PAD_B;
+    s.left_trigger = 0u;
+    step(&c, &p, &s, 67u, 0u, &out);
+    assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
+    assert(!c.lt_suppressed_until_release);
+
     puts("PASS: contextual Stronghold pad routing, menu, squads, zoom, template and cancel");
     return 0;
 }
