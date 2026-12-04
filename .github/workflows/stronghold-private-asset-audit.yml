@@ -150,12 +150,28 @@ jobs:
                       for value in range(256)
                   ]
               section_summary[section_id] = aggregate
+          relations = [row["height_relation"] for row in rows
+                       if row.get("height_relation", {}).get("present")]
+          height_relation_summary = {
+              "maps": len(relations),
+              "compared_tiles_total": sum(item["compared_tiles"] for item in relations),
+              "equal_total": sum(item["equal"] for item in relations),
+              "render_gt_logical_total": sum(item["render_gt_logical"] for item in relations),
+              "render_lt_logical_total": sum(item["render_lt_logical"] for item in relations),
+              "delta_min": min((item["delta_min"] for item in relations), default=None),
+              "delta_max": max((item["delta_max"] for item in relations), default=None),
+              "delta_sum_total": sum(item["delta_sum"] for item in relations),
+              "abs_delta_sum_total": sum(item["abs_delta_sum"] for item in relations),
+              "abs_delta_gt_one_total": sum(item["abs_delta_gt_one"] for item in relations),
+              "maps_with_any_difference": sum(1 for item in relations if item["equal"] < item["compared_tiles"])
+          }
           summary = {
               "maps_found": len(maps), "maps_parsed": len(rows),
               "probe_failures": len(failures), "failures": failures,
               "mission_maps": sum(1 for row in rows
                                   if Path(row["file"]).name.lower().startswith("mission")),
-              "sections": section_summary
+              "sections": section_summary,
+              "height_1005_vs_1045": height_relation_summary
           }
           with open("audit/map-corpus-summary.json", "w", encoding="utf-8") as stream:
               json.dump(summary, stream, indent=2, ensure_ascii=False)
