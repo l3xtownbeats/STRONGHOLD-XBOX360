@@ -93,7 +93,7 @@ void stronghold_gamepad_update(StrongholdGamepadState *state,
         ((int64_t)ly * camera_speed_fp) / AXIS_Q, camera_max_y_fp);
     state->cursor_x_fp = clamp_fp((int64_t)state->cursor_x_fp +
         ((int64_t)rx * cursor_speed_fp) / AXIS_Q, cursor_max_x);
-    state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp -
+    state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp +
         ((int64_t)ry * cursor_speed_fp) / AXIS_Q, cursor_max_y);
 }
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
