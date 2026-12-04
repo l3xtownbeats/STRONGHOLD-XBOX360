@@ -9,6 +9,7 @@ on:
       - ".github/CODEOWNERS"
       - ".github/workflows/archive-lock.yml"
       - "tools/research/verify_archive_lock.py"
+      - "tools/tests/test_verify_archive_lock.py"
   push:
     branches: [main]
     paths:
