@@ -35,6 +35,15 @@ cmake --build build-xbox360 --parallel "$(nproc)"
 
 Compiler: `powerpc-xsdk-elf-gcc`. Do not substitute Makefile or `xenon-elf-gcc` for this build path.
 
+## Native gamepad control
+
+The current C17 deterministic controller slice is documented in
+[xbox360/GAMEPAD_CONTROL_V6.md](xbox360/GAMEPAD_CONTROL_V6.md). It corrects
+left-stick camera/right-stick focus ownership, adds radial deadzones and a
+two-frame input edge buffer, and routes BUILD/SQUAD/TEMPLATE/MENU contexts.
+Host tests are included in Fast Track. This is controller-core integration,
+not a claim that the diagnostic asset renderer is already a playable RTS.
+
 ## Deployment layout
 
 ```
