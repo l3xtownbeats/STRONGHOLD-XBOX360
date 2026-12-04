@@ -18,7 +18,7 @@ VERSION = 1
 HEADER_BYTES = 32
 DIRECTORY_ENTRY_BYTES = 12
 MENU_KEY = 0x014F0002
-MENU_TEXT = "Главное меню"
+MENU_TEXT = "ТЕСТОВАЯ СТРОКА"
 
 
 def build_image() -> bytes:
