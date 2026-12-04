@@ -125,9 +125,11 @@ manifest_sha="$(sha256sum "$output_dir/RELEASE_ASSET_SHA256.txt" | cut -d ' ' -f
 if [[ "$version" == "v1.0" ]]; then
   release_title="Stronghold Xbox 360 — $version"
   download_source="this GitHub Release only."
+  release_status="official v1.0 release; publication still requires RELEASE-LOCK authorization."
 else
   release_title="Stronghold Xbox 360 — $version (CI staging)"
   download_source="this GitHub Actions staging artifact only; it is not an official public Release."
+  release_status="CI staging only; not v1.0."
 fi
 
 {
@@ -135,6 +137,7 @@ fi
   echo
   echo "- Commit: $commit"
   echo "- Download source: $download_source"
+  echo "- Status: $release_status"
   echo "- Release authorization: enforced separately by RELEASE-LOCK; staging artifacts do not grant publication permission."
   echo "- Format: F-1 XEX2 folder for FreeBoot/RGH/JTAG. GOD remains pending until M-GOD evidence is complete."
   echo "- default.xex and StrongholdXbox360.xex are byte-identical (cmp=0)."
