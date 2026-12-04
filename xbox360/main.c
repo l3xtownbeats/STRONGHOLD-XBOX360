@@ -139,6 +139,7 @@ static void build_overlay(
         "DATA: %s  FOLDERS: %u/6\n"
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings)\n"
+        "RU CATALOG: %s (%u keys)\n"
         "IMAGE: %s (%ux%u)\n"
         "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -1052,7 +1053,6 @@ int main(void)
                 (unsigned)locale_status, (unsigned)ru_locale_image_bytes);
             free(ru_locale_image);
             ru_locale_image = NULL;
-            ru_locale_image_bytes = 0u;
         }
     } else {
         xsdk_log_write("RU_LOCALE_RUNTIME=NOT_FOUND path=game:/data/bake/locale-ru.shlc");
@@ -1414,7 +1414,7 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, active_image, &ru_locale);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);
