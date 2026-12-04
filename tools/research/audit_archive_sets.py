@@ -38,6 +38,63 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def image_dimensions(path: Path) -> tuple[int, int] | None:
+    """Read common image dimensions from headers without decompressing pixels."""
+    try:
+        with path.open("rb") as stream:
+            head = stream.read(32)
+            if head.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(head) >= 24:
+                return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+            if head[:3] == b"GIF" and len(head) >= 10:
+                return int.from_bytes(head[6:8], "little"), int.from_bytes(head[8:10], "little")
+            if head[:2] == b"BM" and len(head) >= 26:
+                width = int.from_bytes(head[18:22], "little", signed=True)
+                height = abs(int.from_bytes(head[22:26], "little", signed=True))
+                return abs(width), height
+            if head[:4] == b"DDS " and len(head) >= 20:
+                return int.from_bytes(head[16:20], "little"), int.from_bytes(head[12:16], "little")
+            if head[:2] == b"\\xff\\xd8":
+                stream.seek(2)
+                while True:
+                    marker_prefix = stream.read(1)
+                    if not marker_prefix:
+                        break
+                    if marker_prefix != b"\\xff":
+                        continue
+                    marker = stream.read(1)
+                    while marker == b"\\xff":
+                        marker = stream.read(1)
+                    if not marker or marker in (b"\\xd8", b"\\xd9", b"\\x01") or b"\\xd0" <= marker <= b"\\xd7":
+                        continue
+                    length_raw = stream.read(2)
+                    if len(length_raw) != 2:
+                        break
+                    length = int.from_bytes(length_raw, "big")
+                    if length < 2:
+                        break
+                    if marker in {
+                        b"\\xc0", b"\\xc1", b"\\xc2", b"\\xc3", b"\\xc5",
+                        b"\\xc6", b"\\xc7", b"\\xc9", b"\\xca", b"\\xcb",
+                        b"\\xcd", b"\\xce", b"\\xcf"
+                    }:
+                        data = stream.read(min(length - 2, 5))
+                        if len(data) >= 5:
+                            return int.from_bytes(data[3:5], "big"), int.from_bytes(data[1:3], "big")
+                        break
+                    stream.seek(length - 2, 1)
+    except OSError:
+        return None
+    return None
+
+
+def is_visual_candidate(path: str) -> bool:
+    name = path.casefold()
+    return any(term in name for term in (
+        "splash", "background", "frontend", "campaignmap", "siegetrail",
+        "logo", "victory", "credits", "briefing", "startup", "title"
+    ))
+
+
 def run_logged(command: list[str], log_path: Path) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         command, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -78,17 +135,27 @@ def inventory_tree(root: Path) -> dict[str, Any]:
     counts: collections.Counter[str] = collections.Counter()
     tile_land8: list[dict[str, Any]] = []
     map_paths: list[Path] = []
+    visual_candidates: list[dict[str, Any]] = []
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
         extension = path.suffix.lower()
         if extension not in RESOURCE_EXTENSIONS:
             continue
+        relative_path = path.relative_to(root).as_posix()
         item = {
-            "path": path.relative_to(root).as_posix(),
+            "path": relative_path,
             "bytes": path.stat().st_size,
             "sha256": sha256_file(path),
         }
+        if extension in {".bmp", ".jpg", ".jpeg", ".png", ".gif", ".tga", ".dds"}:
+            dimensions = image_dimensions(path)
+            if dimensions is not None:
+                item["width"] = dimensions[0]
+                item["height"] = dimensions[1]
+                item["pixels"] = dimensions[0] * dimensions[1]
+                if is_visual_candidate(relative_path):
+                    visual_candidates.append(item)
         rows.append(item)
         counts[extension] += 1
         if extension == ".map":
@@ -99,8 +166,10 @@ def inventory_tree(root: Path) -> dict[str, Any]:
         "asset_count": len(rows),
         "extension_counts": dict(sorted(counts.items())),
         "tile_land8_candidates": tile_land8,
+        "visual_candidates": sorted(visual_candidates, key=lambda item: (item.get("pixels", 0), item["bytes"]), reverse=True),
         "assets": rows,
         "_map_paths": map_paths,
+        "_visual_candidates": visual_candidates,
     }
 
 
@@ -213,6 +282,7 @@ def main() -> int:
     manifest: dict[str, Any] = {"schema": 2, "archive_sets": {}}
     all_map_paths: list[Path] = []
     all_tile_land8: list[dict[str, Any]] = []
+    all_visual_candidates: list[dict[str, Any]] = []
     errors: list[str] = []
 
     for set_name, (pattern, expected_count) in ARCHIVE_SETS.items():
@@ -252,10 +322,12 @@ def main() -> int:
 
             inventory = inventory_tree(destination)
             map_paths = inventory.pop("_map_paths")
+            visual_candidates = inventory.pop("_visual_candidates")
             set_report["inventory"] = inventory
             set_report["map_count"] = len(map_paths)
             all_map_paths.extend(map_paths)
             all_tile_land8.extend(inventory["tile_land8_candidates"])
+            all_visual_candidates.extend(visual_candidates)
             manifest["archive_sets"][set_name] = set_report
             print(
                 f"{set_name}: volumes={len(volume_rows)} "
@@ -270,6 +342,8 @@ def main() -> int:
             print(f"ERROR {set_name}: {error}", file=sys.stderr)
 
     manifest["tile_land8_candidates"] = all_tile_land8
+    manifest["visual_asset_candidates"] = sorted(all_visual_candidates, key=lambda item: (item.get("pixels", 0), item["bytes"]), reverse=True)
+    manifest["visual_asset_candidate_count"] = len(all_visual_candidates)
     unique_tile_hashes = sorted({item["sha256"] for item in all_tile_land8})
     manifest["tile_land8_unique_sha256"] = unique_tile_hashes
     manifest["map_probe"] = summarize_map_probe(all_map_paths, probe)
@@ -277,8 +351,9 @@ def main() -> int:
         errors.append(
             f"MAP probe failed for {manifest['map_probe']['probe_failures']} file(s)"
         )
+    manifest["tile_land8_dependency_status"] = "found" if all_tile_land8 else "missing_from_uploaded_archive_sets"
     if not all_tile_land8:
-        errors.append("tile_land8.gm1 was not found in the extracted source sets")
+        print("WARN: tile_land8.gm1 is not in these uploaded archives; G3/private source lock remains pending")
     if len(unique_tile_hashes) > 1:
         errors.append("conflicting tile_land8.gm1 hashes found across source sets")
 
