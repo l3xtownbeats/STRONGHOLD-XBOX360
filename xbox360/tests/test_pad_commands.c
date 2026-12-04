@@ -140,6 +140,18 @@ int main(void)
     assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
     assert(!c.lt_suppressed_until_release);
 
+    /* Menu navigation and confirmation must be separate presses. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_MENU);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_A;
+    p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 80u, 0u, &out);
+    assert(out.actions & STRONGHOLD_ACTION_MENU_DOWN);
+    assert(!(out.actions & STRONGHOLD_ACTION_CONFIRM));
+    p.pressed = STRONGHOLD_PAD_A; p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 81u, 0u, &out);
+    assert(out.actions & STRONGHOLD_ACTION_CONFIRM);
+
     puts("PASS: contextual Stronghold pad routing, menu, squads, zoom, template and cancel");
     return 0;
 }
