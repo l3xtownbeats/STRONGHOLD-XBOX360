@@ -44,4 +44,20 @@ assert "crash handler registered; persistent crash log unavailable" in entrypoin
 assert "STRONGHOLD_BAKED_ATLAS_MAX_PAGES = 16" in atlas_pages_header
 assert '"game:/data/bake/tile_land8-atlas-%03u.shbe"' in atlas_pages
 assert "stronghold_baked_atlas_count_pages(" in main
-print("PASS: Xbox runtime uses SHBE images; bounded atlas-page discovery; GM1/TGX decoders excluded")
+
+# Optional HD art is loaded from the exact game:/data/bake paths and can be
+# cycled while retaining only one replacement image texture at a time.
+for name in (
+    "sh1-background-720p.shbe",
+    "startup-screen-hd.shbe",
+    "frontend-background-720p.shbe",
+    "frontend-main.shbe",
+    "victory-military-small-hd.shbe",
+    "victory-banquet-hd.shbe",
+):
+    assert f'"game:/data/bake/{name}"' in main, f"missing HD artwork runtime path: {name}"
+assert "load_adjacent_startup_image(" in main
+assert "HD_VISUAL_SELECTED index=%u path=%s" in main
+assert "LB+B: PREVIOUS HD ART" in main
+assert "release_image(&image);" in main
+print("PASS: Xbox runtime uses SHBE images; optional HD art cycling; bounded atlas pages; GM1/TGX decoders excluded")
