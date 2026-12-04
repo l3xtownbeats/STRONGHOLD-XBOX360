@@ -112,12 +112,12 @@ jobs:
                   failures.append({"file": str(path), "error": result.stderr.strip() or f"exit={result.returncode}"})
           with open("audit/map-corpus.jsonl", "w", encoding="utf-8") as stream:
               for row in rows:
-                  stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+                  stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
           summary = {"maps_found": len(maps), "maps_parsed": len(rows),
                      "probe_failures": len(failures), "failures": failures}
           with open("audit/map-corpus-summary.json", "w", encoding="utf-8") as stream:
               json.dump(summary, stream, indent=2, ensure_ascii=False)
-              stream.write("\\n")
+              stream.write("\n")
           print(json.dumps(summary, indent=2, ensure_ascii=False))
           if failures or len(rows) != len(maps):
               raise SystemExit("FAIL: one or more real MAP files failed the production C parser/section CRC probe")

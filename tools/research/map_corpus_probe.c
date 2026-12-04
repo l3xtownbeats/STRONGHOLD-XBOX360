@@ -80,7 +80,7 @@ static bool probe_section(
 int main(int argc, char **argv)
 {
     if (argc != 2 || argv[1] == NULL || argv[1][0] == '\0') {
-        fputs("usage: map_corpus_probe <map-file>\\n", stderr);
+        fputs("usage: map_corpus_probe <map-file>\n", stderr);
         return 2;
     }
 
@@ -133,7 +133,7 @@ int main(int argc, char **argv)
                            &container.directory, section_ids[i]))
             all_valid = false;
     }
-    fputs("}}\\n", stdout);
+    fputs("}}\n", stdout);
     free(file_data);
     return all_valid ? 0 : 1;
 }
