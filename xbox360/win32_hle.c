@@ -18,9 +18,9 @@ enum {
     HEAP_NO_SERIALIZE = 0x00000001u,
     HEAP_ZERO_MEMORY = 0x00000008u,
     MEM_COMMIT_RESERVE = 0x00003000u,
-    MEM_RELEASE = 0x00008000u,
-    PAGE_READONLY = 0x02u,
-    PAGE_READWRITE = 0x04u,
+    HLE_MEM_RELEASE = 0x00008000u,
+    HLE_PAGE_READONLY = 0x02u,
+    HLE_PAGE_READWRITE = 0x04u,
     PAGE_EXECUTE = 0x10u,
     PAGE_EXECUTE_READ = 0x20u,
     PAGE_EXECUTE_READWRITE = 0x40u,
@@ -3027,8 +3027,8 @@ void stronghold_win32_hle_virtual_alloc(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 16u)) return;
     lock_metadata(&guest_heap_metadata_lock, context);
-    const bool valid_protection = args[3] == PAGE_READONLY ||
-        args[3] == PAGE_READWRITE || args[3] == PAGE_EXECUTE ||
+    const bool valid_protection = args[3] == HLE_PAGE_READONLY ||
+        args[3] == HLE_PAGE_READWRITE || args[3] == PAGE_EXECUTE ||
         args[3] == PAGE_EXECUTE_READ ||
         args[3] == PAGE_EXECUTE_READWRITE;
     if (context->process_heap == NULL || args[0] != 0u ||
@@ -3062,7 +3062,7 @@ void stronghold_win32_hle_virtual_free(StrongholdX86CpuState *cpu)
     if (!finish_stdcall(cpu, context, 12u)) return;
     lock_metadata(&guest_heap_metadata_lock, context);
     const bool success = context->process_heap != NULL &&
-        args[1] == 0u && args[2] == MEM_RELEASE &&
+        args[1] == 0u && args[2] == HLE_MEM_RELEASE &&
         stronghold_guest_heap_free(context->process_heap, args[0]);
     unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
