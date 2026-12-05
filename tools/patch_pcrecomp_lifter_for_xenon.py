@@ -7,9 +7,77 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu.py"
 OUTPUT = ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
+X87_FPU_METHOD = r"""    def fpu(self, insn):
+        m = insn.mnemonic
+        ops = insn.operands
+        memop = ops[0] if ops and ops[0].type == X86_OP_MEM else None
+
+        def st_index(op):
+            name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else ""
+            match = re.match(r"st(?:\\((\\d)\\))?", name)
+            return int(match.group(1)) if match and match.group(1) else 0
+
+        if m == "fld1":
+            return ["(void)stronghold_x87_fld1(c);"]
+        if m == "fldz":
+            return ["(void)stronghold_x87_fldz(c);"]
+        if m == "fninit":
+            return ["stronghold_x87_reset(c);"]
+        if m in ("fwait", "wait"):
+            return ["/* x87 WAIT: guest exceptions are masked by the default control word. */"]
+        if m in ("fchs", "fabs"):
+            helper = "stronghold_x87_fchs" if m == "fchs" else "stronghold_x87_fabs"
+            return [f"(void){helper}(c);"]
+        if m == "fxch":
+            index = st_index(ops[-1]) if ops else 1
+            return [f"(void)stronghold_x87_fxch(c, {index}u);"]
+        if m == "fld":
+            if memop is not None:
+                widths = {4: "m32", 8: "m64", 10: "m80"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    return [f"(void)stronghold_x87_fld_{suffix}(c, {address});"]
+            elif ops and ops[0].type == X86_OP_REG:
+                return [f"(void)stronghold_x87_fld_st(c, {st_index(ops[0])}u);"]
+        if m == "fild" and memop is not None:
+            widths = {2: "m16", 4: "m32", 8: "m64"}
+            suffix = widths.get(memop.size)
+            if suffix is not None:
+                address = self.addr_expr(insn, memop)
+                return [f"(void)stronghold_x87_fild_{suffix}(c, {address});"]
+        if m in ("fst", "fstp"):
+            pop = "true" if m == "fstp" else "false"
+            if memop is not None:
+                widths = {4: "m32", 8: "m64", 10: "m80"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    return [f"(void)stronghold_x87_fst_{suffix}(c, {address}, {pop});"]
+            elif ops and ops[0].type == X86_OP_REG:
+                return [f"(void)stronghold_x87_fst_st(c, {st_index(ops[0])}u, {pop});"]
+        if m == "fistp" and memop is not None:
+            widths = {2: "m16", 4: "m32", 8: "m64"}
+            suffix = widths.get(memop.size)
+            if suffix is not None:
+                address = self.addr_expr(insn, memop)
+                return [f"(void)stronghold_x87_fistp_{suffix}(c, {address});"]
+        if m == "fldcw" and memop is not None and memop.size == 2:
+            address = self.addr_expr(insn, memop)
+            return [f"(void)stronghold_x87_fldcw(c, {address});"]
+        if m == "fnstcw" and memop is not None and memop.size == 2:
+            address = self.addr_expr(insn, memop)
+            return [f"(void)stronghold_x87_fnstcw(c, {address});"]
+        if m == "fnstsw" and ops:
+            if ops[0].type == X86_OP_REG and self.md.reg_name(ops[0].reg) in ("ax", "eax"):
+                return ["SET16(c->eax, stronghold_x87_fnstsw_ax(c));"]
+            if memop is not None and memop.size == 2:
+                address = self.addr_expr(insn, memop)
+                return [f"(void)stronghold_x87_fnstsw(c, {address});"]
+        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
+"""
 REPLACEMENTS = (
-    ('    def fpu(self, insn):\n',
-     '    def fpu(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {insn.mnemonic}");\']\n'),
+    ('    def fpu(self, insn):\n', X87_FPU_METHOD),
     ('    def sse(self, insn):\n',
      '    def sse(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");\']\n'),
     ('#include "cpu.h"', '#include "recomp_pcrecomp_abi_guestmem.h"'),
