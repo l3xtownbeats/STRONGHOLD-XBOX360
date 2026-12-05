@@ -73,6 +73,9 @@ on:
       - "xbox360/recomp_dispatch.h"
       - "xbox360/win32_hle.c"
       - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
       - "xbox360/win32_hle_registry.h"
       - "xbox360/tests/test_win32_hle_registry.c"
       - "xbox360/win32_hle.h"
@@ -91,6 +94,9 @@ on:
       - "xbox360/win32_imports.h"
       - "xbox360/tests/test_win32_imports.c"
       - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
       - "xbox360/win32_hle_registry.h"
       - "xbox360/win32_hle.c"
       - "xbox360/win32_hle.h"
@@ -147,6 +153,9 @@ on:
       - "xbox360/pe32_loader.h"
       - "xbox360/tests/test_pe32_image.c"
       - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
       - "xbox360/win32_hle_registry.h"
       - "xbox360/tests/test_win32_hle_registry.c"
       - "tools/experimental/pcrecomp_abi/**"
@@ -308,6 +317,16 @@ jobs:
             xbox360/tests/test_win32_hle_registry.c \
             -o /tmp/test_win32_hle_registry
           /tmp/test_win32_hle_registry
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c \
+            xbox360/win32_hle_runtime.c xbox360/clock_hle.c \
+            xbox360/monotonic_clock.c \
+            xbox360/tests/test_win32_hle_runtime.c \
+            -o /tmp/test_win32_hle_runtime
+          /tmp/test_win32_hle_runtime
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 -Itools/experimental/pcrecomp_abi \
             xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
             tools/experimental/stronghold_hd_lifted/stronghold_hd_0053D6FC.c \
