@@ -398,6 +398,8 @@ int main(void)
     test_fixed_base_image_without_relocations();
     test_stripped_relocations_reject_nonpreferred_base_atomically();
     test_preflight_image_range_before_reservation();
+    test_reserved_map_success_and_collision_rejection();
+    test_reserved_map_rolls_back_after_mapper_rejection();
     puts("PASS: bounded PE32/i386 image map and import inventory");
     return 0;
 }
