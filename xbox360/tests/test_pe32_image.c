@@ -325,6 +325,37 @@ static void test_empty_import_directory_and_invalid_binding_table(void)
     free(file);
 }
 
+static void test_rejects_unaligned_import_thunk_tables(void)
+{
+    /* OriginalFirstThunk and FirstThunk are arrays of 32-bit entries.
+     * Their RVAs must be DWORD-aligned even though x86 permits unaligned reads. */
+    const uint32_t malformed_rvas[2] = { 0x2041u, 0x2061u };
+    const size_t descriptor_offsets[2] = { 0x400u, 0x410u };
+    for (size_t case_index = 0u; case_index < 2u; ++case_index) {
+        size_t file_size = 0u;
+        uint8_t *file = make_pe32(&file_size);
+        uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+        assert(arena != NULL);
+        put_u32(file + descriptor_offsets[case_index],
+                malformed_rvas[case_index]);
+
+        StrongholdGuestMemory memory = { 0 };
+        StrongholdPe32Image image = { 0 };
+        assert(stronghold_guest_memory_init(
+            &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+        assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+
+        StrongholdPe32Import imports[2] = { 0 };
+        size_t import_count = 0u;
+        assert(!stronghold_pe32_collect_imports(
+            &memory, &image, imports, 2u, &import_count));
+
+        free(arena);
+        free(file);
+    }
+}
+
+
 static void test_rejects_iat_slots_in_unmapped_image_gaps(void)
 {
     size_t file_size = 0u;
@@ -670,6 +701,7 @@ int main(void)
     test_valid_image_and_imports();
     test_staged_load_maps_then_binds_imports();
     test_empty_import_directory_and_invalid_binding_table();
+    test_rejects_unaligned_import_thunk_tables();
     test_rejects_iat_slots_in_unmapped_image_gaps();
     test_highlow_relocation_at_nonpreferred_base();
     test_highlow_relocation_at_xenon_base_preserves_guest_little_endian();
