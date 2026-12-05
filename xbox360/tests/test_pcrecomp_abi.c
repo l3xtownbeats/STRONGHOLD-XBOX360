@@ -32,7 +32,7 @@ static void lifted_atomic(CPU *cpu)
 static void lifted_todo(CPU *c)
 {
     RECOMP_TODO(0x00400030u, "test unsupported instruction");
-    cpu->eax = 0xFFFFFFFFu;
+    c->eax = 0xFFFFFFFFu;
 }
 
 int main(void)
