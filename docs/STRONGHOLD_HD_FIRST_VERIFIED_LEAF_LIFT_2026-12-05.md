@@ -166,3 +166,8 @@ The indexed arithmetic leaf (`0x00401040`) and indexed copy leaf (`0x0045A000`) 
 | `0x0045A000` | `ret` | `0x0045A010` |
 
 Host tests now check each fault PC and preserve the partial register/memory effects of earlier completed instructions. The indexed arithmetic test arena was increased from 2 MiB to 3 MiB: its table address (`0x00648730`) lies beyond the old arena end (`0x00600000`). The test also explicitly includes `<stdlib.h>` for `calloc` and `free` declarations under `-Werror`.
+
+
+## Six-leaf + first full-function CI evidence
+
+Native asset/TGX run `47523036484` passed and emitted explicit PASS lines for all six address-labelled leaf translations (`0x0045A3D0`, `0x0045A5E0`, `0x0045A5F0`, `0x00459F10`, `0x0045A000`, `0x00401040`) and the 59-byte `sub_53D6FC` function slice. This run also passed the guest CPU/stack/dispatch, PE32, HLE, TGX, GM1 and MAP regression checks.
