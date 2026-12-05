@@ -2,6 +2,7 @@
 #define STRONGHOLD_WIN32_HLE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "guest_memory.h"
@@ -14,7 +15,10 @@ enum {
     STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS = 4,
     STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64,
     STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3,
-    STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260
+    STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260,
+    STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES = 64,
+    STRONGHOLD_WIN32_HLE_MAX_FILE_PATH = 512,
+    STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER = 8 * 1024 * 1024
 };
 
 typedef struct {
@@ -52,6 +56,35 @@ typedef bool (*StrongholdWin32HleSetStdHandle)(void *user,
                                                uint32_t std_handle,
                                                uint32_t handle,
                                                uint32_t *last_error);
+typedef bool (*StrongholdWin32HleOpenFile)(
+    void *user, const char *path, uint32_t desired_access,
+    uint32_t share_mode, uint32_t creation_disposition,
+    uint32_t flags_attributes, uint32_t *backend_handle,
+    uint64_t *file_size, uint32_t *last_error);
+typedef bool (*StrongholdWin32HleReadFile)(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    void *destination, size_t requested, size_t *bytes_read,
+    uint32_t *last_error);
+typedef bool (*StrongholdWin32HleWriteFile)(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    const void *source, size_t requested, size_t *bytes_written,
+    uint32_t *last_error);
+typedef bool (*StrongholdWin32HleSetFileSize)(
+    void *user, uint32_t backend_handle, uint64_t new_size,
+    uint32_t *last_error);
+typedef bool (*StrongholdWin32HleFlushFile)(
+    void *user, uint32_t backend_handle, uint32_t *last_error);
+typedef bool (*StrongholdWin32HleCloseFile)(
+    void *user, uint32_t backend_handle, uint32_t *last_error);
+
+typedef struct {
+    uint32_t guest_handle;
+    uint32_t backend_handle;
+    uint64_t size;
+    uint64_t position;
+    bool writable;
+    bool active;
+} StrongholdWin32HleFileHandle;
 typedef void (*StrongholdWin32HleYield)(void *user);
 typedef bool (*StrongholdWin32HleClockRead)(void *user, uint64_t *now_us);
 typedef bool (*StrongholdWin32HleInvokeGuestTimer)(
@@ -89,6 +122,14 @@ typedef struct {
     StrongholdWin32HleSetStdHandle set_std_handle;
     uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
+    StrongholdWin32HleFileHandle file_handles[STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES];
+    StrongholdWin32HleOpenFile open_file;
+    StrongholdWin32HleReadFile read_file;
+    StrongholdWin32HleWriteFile write_file;
+    StrongholdWin32HleSetFileSize set_file_size;
+    StrongholdWin32HleFlushFile flush_file;
+    StrongholdWin32HleCloseFile close_file;
+    void *file_ops_user;
     /* Immutable process-start snapshot returned by GetStartupInfoA. */
     uint32_t startup_standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool startup_standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
@@ -120,6 +161,15 @@ void stronghold_win32_hle_set_handle_ops(
     StrongholdWin32HleCloseHandle close_handle,
     StrongholdWin32HleSetStdHandle set_std_handle,
     void *user);
+void stronghold_win32_hle_set_file_ops(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleOpenFile open_file,
+    StrongholdWin32HleReadFile read_file,
+    StrongholdWin32HleWriteFile write_file,
+    StrongholdWin32HleSetFileSize set_file_size,
+    StrongholdWin32HleFlushFile flush_file,
+    StrongholdWin32HleCloseFile close_file,
+    void *user);
 void stronghold_win32_hle_set_standard_handles(
     StrongholdWin32HleContext *context,
     uint32_t input_handle,
@@ -147,6 +197,13 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
  * table and dispatch table, leaving all other imports unresolved. */
+void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_read_file(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_write_file(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_set_end_of_file(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_flush_file_buffers(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_file_type(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
