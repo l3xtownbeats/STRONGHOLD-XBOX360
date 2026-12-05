@@ -271,3 +271,11 @@
 - Manual workflow now builds, inspects, safety-scans and packages one StrongholdHD.xex.
 - Update the test to require the StrongholdHD scan, import inspection, Aurora copy and SHA-256; reject obsolete XEX names.
 - Pass condition: exact-head Host suite and subsequent XEX2/Xenia checks pass.
+
+
+## v0049 — OPEN — W01 exact-head GATE-A retry after cancelled run
+- Target base HEAD: `bc5a7c30888c9afe41a17d5afb442d93b902bc09` on `integration/gamepad-native-v6`.
+- Fast Track run 47576834571 is cancelled and GitHub reports zero jobs; it supplies no GATE-A, XEX2 artifact, or Xenia evidence.
+- A journal-only commit is being pushed to trigger a fresh exact-head Fast Track run.
+- Pass condition: exact-head GATE-A completes Host/static/R101 and the XEX2 build/inspection/upload; Xenia consumes that exact artifact and reports its SHA-256.
+- Caveat: current CMake still excludes PE32 loader/recompiler/HLE from the production XEX. A diagnostic StrongholdHD.xex is not acceptance of original Stronghold.exe guest execution.

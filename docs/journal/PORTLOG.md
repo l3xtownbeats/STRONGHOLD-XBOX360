@@ -304,3 +304,12 @@
 - `xbox360/tests/test_win32_imports.c` adds a non-overlapping unaligned-slot case and confirms the earlier IAT slot remains unchanged.
 - GitHub read-back verified implementation blob `2302718fdd1f11e866ad36f8c5364682b6c812fa` and test blob `daa2f5cb2e63eb2aa200d64578d969d3d658f433`.
 - No CI result is available yet for these commits; compilation and runtime validation remain pending.
+
+
+## [S0007] 2026-12-06 — W01 exact-head GATE-A retry
+- **Base HEAD:** bc5a7c30888c9afe41a17d5afb442d93b902bc09 on `integration/gamepad-native-v6`.
+- **Source identity:** Library archive `Stronghold HD.rar`, 132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`; extracted `Stronghold.exe`, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`. Prior journal records successful full extraction and byte-identical source verification.
+- **CI finding:** Fast Track run 47576834571 for this HEAD is `cancelled` and contains no jobs. It produced no GATE-A result, XEX2 artifact, or Xenia report.
+- **Architecture finding:** current `xbox360/CMakeLists.txt` explicitly excludes PE32 loader/recompiler/HLE modules from the production XEX. The present `StrongholdHD.xex` remains a native diagnostic/asset-runtime title; it is not original Stronghold.exe guest execution.
+- **Action:** journal-only exact-head retry commit; rely on the branch push trigger for a fresh Fast Track run. No runtime source changed.
+- **Status:** W01 OPEN; no XEX2/Xenia/console acceptance claimed.

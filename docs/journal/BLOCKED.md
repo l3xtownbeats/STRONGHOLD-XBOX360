@@ -253,3 +253,10 @@
 - **Cause:** manual build workflow now inspects and packages only StrongholdHD.xex.
 - **Fix:** align required paths and ordering to StrongholdHD; assert old XEX aliases are absent.
 - **Clear condition:** exact-head Host test passes, followed by full strict XEX2 matrix and Xenia exact-artifact validation.
+
+
+## b0038 — OPEN — W01 exact-head Fast Track run cancelled without jobs
+- **Resource:** GitHub Actions Fast Track run for `integration/gamepad-native-v6`.
+- **Observed:** run 47576834571 on HEAD `bc5a7c30888c9afe41a17d5afb442d93b902bc09` concluded `cancelled`; the Jobs API returned an empty job list. No GATE-A, XEX2 artifact, or Xenia result exists for this HEAD.
+- **Workaround:** append-only journal reconciliation commit on the same branch to request a fresh push-triggered Fast Track run; do not substitute stale-head or diagnostic artifacts.
+- **Status:** OPEN until a fresh exact-head run reaches a terminal GATE-A result and the exact-artifact Xenia gate.
