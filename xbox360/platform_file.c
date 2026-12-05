@@ -209,7 +209,7 @@ bool stronghold_platform_win32_file_read(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_read == NULL || last_error == NULL || backend_handle == 0u ||
-        (destination == NULL && requested != 0u) || requested > UINT32_MAX ||
+        (destination == NULL && requested != 0u) || (uint64_t)requested > UINT32_MAX ||
         offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
@@ -247,7 +247,7 @@ bool stronghold_platform_win32_file_write(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_written == NULL || last_error == NULL || backend_handle == 0u ||
-        (source == NULL && requested != 0u) || requested > UINT32_MAX ||
+        (source == NULL && requested != 0u) || (uint64_t)requested > UINT32_MAX ||
         offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
