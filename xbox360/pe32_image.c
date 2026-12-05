@@ -571,3 +571,55 @@ bool stronghold_pe32_collect_imports(
     *import_count = written;
     return written == required;
 }
+
+
+bool stronghold_pe32_get_image_range(
+    const uint8_t *file_data, size_t file_size,
+    uint32_t *preferred_base, uint32_t *size_of_image)
+{
+    if (file_data == NULL || preferred_base == NULL || size_of_image == NULL ||
+        !range_fits(file_size, 0u, PE_DOS_HEADER_MIN_BYTES) ||
+        read_u16(file_data) != 0x5A4Du)
+        return false;
+
+    const uint32_t nt_offset = read_u32(file_data + 0x3Cu);
+    if (!range_fits(file_size, nt_offset, 4u + PE_COFF_HEADER_BYTES) ||
+        read_u32(file_data + nt_offset) != 0x00004550u)
+        return false;
+
+    const size_t coff_offset = (size_t)nt_offset + 4u;
+    const uint16_t machine = read_u16(file_data + coff_offset);
+    const uint16_t section_count = read_u16(file_data + coff_offset + 2u);
+    const uint16_t optional_size = read_u16(file_data + coff_offset + 16u);
+    if (machine != STRONGHOLD_PE32_MACHINE_I386 || section_count == 0u ||
+        section_count > STRONGHOLD_PE32_MAX_SECTIONS ||
+        optional_size < PE_OPTIONAL32_MIN_BYTES)
+        return false;
+
+    const size_t optional_offset = coff_offset + PE_COFF_HEADER_BYTES;
+    if (!range_fits(file_size, optional_offset, optional_size) ||
+        read_u16(file_data + optional_offset) != 0x010Bu)
+        return false;
+
+    const uint32_t base = read_u32(file_data + optional_offset + 28u);
+    const uint32_t image_size = read_u32(file_data + optional_offset + 56u);
+    const uint32_t headers_size = read_u32(file_data + optional_offset + 60u);
+    const uint32_t section_alignment = read_u32(file_data + optional_offset + 32u);
+    const uint32_t file_alignment = read_u32(file_data + optional_offset + 36u);
+    const size_t section_table = optional_offset + optional_size;
+    const size_t section_table_size =
+        (size_t)section_count * PE_SECTION_HEADER_BYTES;
+
+    if (!is_power_of_two(section_alignment) || !is_power_of_two(file_alignment) ||
+        image_size == 0u || headers_size == 0u ||
+        headers_size > file_size || headers_size > image_size ||
+        image_size % section_alignment != 0u ||
+        !range_fits(file_size, section_table, section_table_size) ||
+        !range_fits(headers_size, section_table, section_table_size) ||
+        (uint64_t)base + image_size > UINT64_C(0x100000000))
+        return false;
+
+    *preferred_base = base;
+    *size_of_image = image_size;
+    return true;
+}
