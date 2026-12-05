@@ -49,6 +49,20 @@ void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu)
     cpu->eflags = STRONGHOLD_X86_FIXED;
 }
 
+bool stronghold_x86_cpu_bind_runtime(
+    StrongholdX86CpuState *cpu,
+    struct StrongholdGuestMemory *memory,
+    const struct StrongholdRecompDispatch *dispatch)
+{
+    if (cpu == NULL || memory == NULL || dispatch == NULL)
+        return false;
+    cpu->memory = memory;
+    cpu->dispatch = dispatch;
+    cpu->dispatch_depth = 0u;
+    cpu->exception_code = 0u;
+    return true;
+}
+
 static uint32_t arithmetic_szp(uint32_t result)
 {
     uint32_t flags = 0u;
