@@ -933,6 +933,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/patch_pcrecomp_lifter_for_xenon.py --check
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py --selftest
       - name: Host tests (fail fast)
         shell: bash
         run: |
