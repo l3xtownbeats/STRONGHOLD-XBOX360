@@ -12,7 +12,8 @@ enum {
     STRONGHOLD_WINMM_MAX_TIMERS = 8,
     STRONGHOLD_WINMM_MAX_PERIOD_MS = 1000,
     STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS = 4,
-    STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64
+    STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64,
+    STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3
 };
 
 typedef struct {
@@ -80,6 +81,8 @@ typedef struct {
     void *handle_ops_user;
     StrongholdWin32HleCloseHandle close_handle;
     StrongholdWin32HleSetStdHandle set_std_handle;
+    uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
+    bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     StrongholdWin32HleClockRead clock_read;
     void *clock_user;
     StrongholdWin32HleInvokeGuestTimer invoke_guest_timer;
@@ -108,6 +111,11 @@ void stronghold_win32_hle_set_handle_ops(
     StrongholdWin32HleCloseHandle close_handle,
     StrongholdWin32HleSetStdHandle set_std_handle,
     void *user);
+void stronghold_win32_hle_set_standard_handles(
+    StrongholdWin32HleContext *context,
+    uint32_t input_handle,
+    uint32_t output_handle,
+    uint32_t error_handle);
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -128,6 +136,7 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
  * table and dispatch table, leaving all other imports unresolved. */
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
