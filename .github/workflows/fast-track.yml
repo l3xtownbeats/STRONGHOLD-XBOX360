@@ -412,7 +412,7 @@ jobs:
             xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c \
             -o /tmp/test_recomp_cpu_fast
           /tmp/test_recomp_cpu_fast
-          gcc -std=c17 -Wall -Wextra -Werror -DSTRONGHOLD_PE32_DEBUG_TRACE -Ixbox360 \
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/pe32_image.c \
             xbox360/tests/test_pe32_image.c -o /tmp/test_pe32_image_fast
           /tmp/test_pe32_image_fast
