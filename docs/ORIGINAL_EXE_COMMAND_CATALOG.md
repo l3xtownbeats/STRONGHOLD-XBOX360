@@ -211,50 +211,101 @@ Example: the `UC_MAP_WATER` pointer is stored at file offset `0x1846DC`; the pre
 
 This is a stronger static-data lead than the raw string list: the next reverse-engineering step is to identify code that indexes or walks these descriptor records, then determine whether their fields describe editor widgets, resource metadata, object templates, or some combination. Until that is proven, do not interpret `0x1F0` as a building footprint, object size, or runtime structure size, and do not infer numeric building IDs from the three preceding DWORDs.
 
-## Record-tail fields: verified values, semantics unresolved
+## Record-tail fields: candidate editor-command namespace
 
-The four DWORDs at record offsets `+0x1E0`, `+0x1E4`, `+0x1E8`, and `+0x1EC` are now included in the reproducible audit output. Examples from the exact HD executable:
+The four DWORDs at record offsets `+0x1E0`, `+0x1E4`, `+0x1E8`, and `+0x1EC` are included in the reproducible audit output. Examples from the exact HD executable:
 
 | Command | `+0x1E0` | `+0x1E4` | `+0x1E8` | `+0x1EC` |
 |---|---:|---:|---:|---:|
-| `UC_BLD_HOVEL` | `0x16` | `0x1F2` | `0x23` | pointer to `UC_BLD_HOVEL` |
-| `UC_BLD_HOUSE` | `0xDD` | `0x20D` | `0x24` | pointer to `UC_BLD_HOUSE` |
-| `UC_BLD_WOODCUTTER` | `0x21` | `0x204` | `0x26` | pointer to `UC_BLD_WOODCUTTER` |
-| `UC_MAP_HEIGHT` | `0x86` | `0x1C8` | `0x8C` | pointer to `UC_MAP_HEIGHT` |
-| `UC_MAP_WATER` | `0xB4` | `0x1F7` | `0x90` | pointer to `UC_MAP_WATER` |
-| `UC_BLD_GRANARY_KEEPS_ONLY` | `0x2D` | `0x1F0` | `0xEA` | pointer to `UC_BLD_GRANARY_KEEPS_ONLY` |
+| `UC_BLD_HOVEL` | `0x16` | `0x1F2` | `35` | pointer to `UC_BLD_HOVEL` |
+| `UC_BLD_HOUSE` | `0xDD` | `0x20D` | `36` | pointer to `UC_BLD_HOUSE` |
+| `UC_BLD_WOODCUTTER` | `0x21` | `0x204` | `38` | pointer to `UC_BLD_WOODCUTTER` |
+| `UC_MAP_HEIGHT` | `0x86` | `0x1C8` | `140` | pointer to `UC_MAP_HEIGHT` |
+| `UC_MAP_WATER` | `0xB4` | `0x1F7` | `144` | pointer to `UC_MAP_WATER` |
+| `UC_BLD_GRANARY_KEEPS_ONLY` | `0x2D` | `0x1F0` | `234` | pointer to `UC_BLD_GRANARY_KEEPS_ONLY` |
 
-The first two values are within the coordinate range of a 512-pixel atlas and may be editor-icon coordinates; the third value is an ordinal-like small integer. These are **hypotheses only**. No image/atlas cross-reference or code consumer has yet established their meanings. Do not treat these values as world coordinates, building IDs, footprints, or placement data.
+A complete scan establishes that all **154 records have unique values at `+0x1E8`**; there are no collisions between the 87 `UC_BLD_*` and 67 `UC_MAP_*` entries. The values form coherent command-number ranges:
+
+| Family | ID ranges | Count |
+|---|---|---:|
+| `UC_BLD_*` | 4–7, 35–71, 85–107, 121–127, 199–200, 220–232, 234 | 87 |
+| `UC_MAP_*` | 140–198, 212–219 | 67 |
+
+The ordering is semantically coherent: HOVEL=35, HOUSE=36, QUARRY=37, WOODCUTTER=38, then other building actions; MAP_HEIGHT=140, LANDTYPE=141, OBJ=142, ANIMAL=143, WATER=144, followed by map-editor commands. This strongly suggests a **shared editor/UI command-ordinal namespace**. It does **not** establish runtime building IDs or placement API IDs. The code consumer that proves the field's exact enum type has not yet been identified.
+
+The first two DWORDs look like small on-screen coordinate pairs (for example HOVEL=(22,498), WATER=(180,503)); that is a working hypothesis, not a proven type. They must not be used as world coordinates, atlas UVs, building footprints, or placement data.
+
+## GM1 visual-resource audit
+
+The user-provided Stronghold HD and Stronghold 2001 archives contain these relevant GM1 resources. Each pair below was extracted from both archives and SHA-256 compared; the files are byte-identical across the two supplied installations.
+
+| GM1 resource | Bytes | SHA-256 | Header type | Image records |
+|---|---:|---|---:|---:|
+| `tile_buildings1.gm1` | 354,892 | `c33ab557a355364e9ae2e894273ef585100890116a20cfb294655ebf5bd51be0` | 3 | 442 |
+| `tile_buildings2.gm1` | 1,350,916 | `999fe5c65f0e12e57f5c6c349dcfdb7bb3c4929401d5e04ae9ab3d3d6752ca11` | 3 | 1,175 |
+| `mapedit_buttons.gm1` | 1,641,720 | `d73e33f598dab3a9990e928c28d954c7689d0c572d69650dd3c0799f61c14e7a` | 1 | 228 |
+| `icons_front_end_builder.gm1` | 1,450,164 | `097dfd3fa3e6c4594938186537841a3c1c3a62bb7f70f8183d63686c9dbcf906` | 6 | 72 |
+
+Independent header/table parsing of the Type-3 files validates all 136 object collections: 51 collections in `tile_buildings1.gm1` and 85 in `tile_buildings2.gm1`. Every collection starts with image part 0, declares a square part count, contains exactly that many image records, and has a contiguous 0..N-1 part sequence.
+
+| Type-3 resource | Part-count histogram (parts per collection) |
+|---|---|
+| `tile_buildings1.gm1` | 1×27, 4×7, 9×3, 16×4, 25×7, 36×2, 49×1 |
+| `tile_buildings2.gm1` | 1×6, 4×22, 9×18, 16×15, 25×18, 36×5, 49×1 |
+
+The format's Type-3 groups are visual tile-object collections: each part contains a 30×16 diamond ground tile and may carry an RLE sprite overlay. The part grid is a **graphics storage/rendering layout**, not proof of the actual gameplay placement footprint. Runtime occupancy, entrance, terrain, and economic rules must still be recovered from the game engine.
+
+The builder-front-end atlas contact sheet consists of shields, keeps, flags, doors, and hand cursors; it is not a catalogue of every construction footprint. The map-editor button atlas contains landscape/editor imagery. These resources are useful for renderer and asset-porting work, but do not by themselves resolve the semantics of the PE descriptor fields.
+
+The new `tools/audit_gm1_tile_collections.py` validates Type-3 collection boundaries, declared square part counts, and per-group part sequencing without modifying or decoding the game assets. It emits deterministic JSON and rejects truncated or malformed records.
 
 ## External static-recompilation reference audit
 
 A public project, [`phys-winner/pc_decomp_strhld`](https://github.com/phys-winner/pc_decomp_strhld), demonstrates a technically relevant route: it lifts selected original x86 Stronghold/Crusader executables into C with the pinned `pcrecomp` toolchain, then compiles the lifted engine for Android ARM64 and supplies a Win32 compatibility host. Its Stronghold HD input is pinned to SHA-256 `8b581f48df4d14b65b596f3a34ca2ee37b388ed93e7b1e505cceb0b1dadbcede` (4,755,456 bytes).
 
-**Compatibility check:** the user-provided HD executable audited here is SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (2,787,616 bytes). It is not one of the public project's accepted Stronghold HD hashes or normalization inputs. Therefore its function addresses, seed list, binary hooks, and generated code cannot be transplanted directly.
+**Compatibility check:** the user-provided HD executable audited here is SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (2,787,616 bytes). The public project's current `config/compatibility.json` accepts four Stronghold HD input hashes, all normalized to `8b581f48df4d14b65b596f3a34ca2ee37b388ed93e7b1e505cceb0b1dadbcede` (4,755,456 bytes); the user's `90436...` hash is not among them. Its `tools/lift.py` also verifies the pinned SHA-256 before lifting. The public project's function addresses, seed list, binary hooks, and generated code therefore cannot be transplanted directly.
+
+The shared DLLs do match: the supplied `Mss32.dll` is SHA-256 `2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd`, and the supplied `binkw32.dll` is `ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48`; both equal the static-recomp project's pinned inputs. These x86 DLLs are evidence of matching dependency versions, not runnable Xbox 360 binaries.
 
 The external project's `android/host/original_construction.c` is specifically a host-side UI bridge for the pinned 4,755,456-byte engine: it preserves original construction-tab navigation, button hover, and tooltip/cost display by calling original guest functions. It is not a recovered standalone building-placement/economy implementation. The actual engine functions remain guest code. This is useful architectural evidence for preserving original game behavior, but it does not supply placement rules for the different executable audited here.
 
 **Porting implication:** static lifting to C is a credible candidate architecture for the Xenon port, but it is not yet a build path for our supplied EXE. We first need a lifter that accepts this exact PE32 image (or a verified, hash-pinned normalization to a compatible engine), then a Xenon/PPC compilation and Win32/DirectDraw/Miles host layer. The ARM64 project does not produce an Xbox 360 XEX and cannot be treated as one.
 
+## PowerPC code-generation feasibility probe
+
+The available Clang/LLVM installation was tested with a small freestanding C function using:
+
+```sh
+clang --target=powerpc-unknown-elf -mcpu=970 -mbig-endian -m32 -O2 \
+  -ffreestanding -fno-stack-protector -c probe.c -o probe.o
+```
+
+The compiler produced a valid **ELF32 big-endian PowerPC** relocatable object (`e_machine=20`). This confirms that a local LLVM backend can emit baseline PPC32 big-endian code. It does not confirm the Xenon instruction set, VMX128, Xbox 360 calling convention, runtime imports, XEX2 linking, Freeboot execution, or game correctness. The probe's `-mcpu=970` setting is a generic PowerPC code-generation baseline, not a claim that Xenon is a 970 CPU.
+
+Remill is relevant as an instruction-lifting component: it documents x86/AMD64-to-LLVM-bitcode lifting, its current source tree includes a PPC architecture implementation and tests, and its release history records PPC support. Remill by itself is not a turnkey x86 Windows PE-to-Xbox 360 translator; its documented design defers memory and some control-flow semantics to downstream tools/runtime code. The required PE loader, function/CFG recovery, Win32 HLE, DirectDraw/video, Miles/Bink compatibility, Xenon ABI and XEX packaging remain separate engineering tasks.
+
+The reproducible backend smoke test is `tools/verify_ppc_codegen.py`. A successful result is explicitly a compiler-backend check, not an XEX or console test.
+
 ## Reproducible audit tool
 
-`tools/audit_exe_command_records.py` parses a PE32 image using only the Python standard library, finds the 154 `UC_BLD_*`/`UC_MAP_*` strings, verifies that each has exactly one pointer in `.data`, checks the fixed record/pointer offsets, and emits deterministic JSON including each record's tail DWORDs and all seven groups. Run:
+`tools/audit_exe_command_records.py` parses a PE32 image using only the Python standard library, finds the 154 `UC_BLD_*`/`UC_MAP_*` strings, verifies that each has exactly one pointer in `.data`, checks the fixed record/pointer offsets, and emits deterministic JSON including candidate editor command ordinals, duplicate/range summaries, record-tail DWORDs, and all seven groups. Run:
 
 ```sh
 python tools/audit_exe_command_records.py /path/to/Stronghold.exe --output command-record-audit.json
 ```
 
-The script was run against the private HD executable and returned 154 tokens, 154 unique pointer records, and groups of 4, 37, 23, 7, 61, 21, and 1 records. No proprietary executable or game asset is committed.
+The script was run against the private HD executable and returned 154 tokens, 154 unique pointer records, 154 unique candidate editor-command ordinals, and groups of 4, 37, 23, 7, 61, 21, and 1 records. `tools/audit_gm1_tile_collections.py` verifies the two Type-3 visual-resource files and their 136 groups. `tools/verify_ppc_codegen.py` verifies the local Clang ELF32 big-endian PPC output. No proprietary executable or game asset is committed.
 
 ## Consequences for Native Building System V1
 
-1. Use the string list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
-2. Use the 496-byte descriptor records as a reverse-engineering target only; their semantics and runtime consumers remain unproven.
-3. Recover numeric object/building IDs and placement semantics separately from executable data/code references and real MAP/GM1 evidence.
+1. Treat `+0x1E8` as a candidate editor-command ordinal namespace, not as the runtime building/object ID. Locate its code consumer before binding it to native game APIs.
+2. Use the string list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
+3. Use the 496-byte descriptor records as a reverse-engineering target only; the precise structure type and runtime consumers remain unproven.
+4. Recover numeric object/building IDs and placement semantics separately from editor-command ordinals and visual GM1 collection indices.
 4. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
 5. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
 6. The matching token sets do not prove that the two executables are binary-compatible or that HD-only runtime changes are absent.
 
 ## Reproducibility
 
-The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The standard-library audit script was executed against the private HD EXE and verified all 154 unique pointers and seven groups. The archive containers and executable members remain private inputs; no proprietary binary or game asset is committed here.
+The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The standard-library audit script was executed against the private HD EXE and verified all 154 unique pointers, 154 unique candidate ordinals, and seven groups. The Type-3 GM1 audit was executed against both private HD visual-resource files; the same resource members were extracted from the Stronghold 2001 archive and matched byte-for-byte. The PPC backend probe emitted an ELF32 MSB PowerPC object. The archive containers and executable/GM1 members remain private inputs; no proprietary binary or game asset is committed here.
