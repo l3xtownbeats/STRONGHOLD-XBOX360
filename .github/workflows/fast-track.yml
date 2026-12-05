@@ -1032,7 +1032,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdHD.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
+          for name in StrongholdHD.xex; do
             source="$(find build-artifact -type f -name "$name" -print -quit)"
             test -n "$source" && test -s "$source"
             cp "$source" "release-input/$name"
@@ -1053,7 +1053,6 @@ jobs:
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
             release-out/StrongholdHD.xex
-            release-out/default.xex
             release-out/StrongholdK1.xex
             release-out/StrongholdK2.xex
             release-out/StrongholdK3.xex
@@ -1086,10 +1085,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in StrongholdHD.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in StrongholdHD.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
-          cmp release-assets/StrongholdHD.xex release-assets/default.xex
           archive="Stronghold360-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
@@ -1111,7 +1109,6 @@ jobs:
             release-assets/Stronghold360-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
             release-assets/StrongholdHD.xex
-            release-assets/default.xex
             release-assets/CHANGELOG.md
             release-assets/SHA256SUMS.txt
             release-assets/RELEASE_ASSET_SHA256.txt
