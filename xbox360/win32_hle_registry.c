@@ -38,7 +38,12 @@ static const StrongholdWin32HleExport exports[] = {
     { "WINMM.dll", "timeSetEvent", stronghold_win32_hle_time_set_event },
     { "WINMM.dll", "timeKillEvent", stronghold_win32_hle_time_kill_event },
     { "WINMM.dll", "timeEndPeriod", stronghold_win32_hle_time_end_period },
-    { "WINMM.dll", "timeGetTime", stronghold_win32_hle_time_get_time }
+    { "WINMM.dll", "timeGetTime", stronghold_win32_hle_time_get_time },
+    { "KERNEL32.dll", "GetTickCount", stronghold_win32_hle_get_tick_count },
+    { "KERNEL32.dll", "QueryPerformanceCounter",
+      stronghold_win32_hle_query_performance_counter },
+    { "KERNEL32.dll", "QueryPerformanceFrequency",
+      stronghold_win32_hle_query_performance_frequency }
 };
 
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
