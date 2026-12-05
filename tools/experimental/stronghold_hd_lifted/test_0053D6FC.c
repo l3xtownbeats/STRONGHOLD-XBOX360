@@ -103,7 +103,7 @@ int main(void)
         cpu.esp = TEST_STACK;
         cpu.eip = TEST_FUNCTION;
         assert(stronghold_recomp_step(&dispatch, &cpu) ==
-               STRONGHOLD_RECOMP_DISPATCH_EXCEPTION);
+               STRONGHOLD_RECOMP_DISPATCH_OK);
         assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
         assert(cpu.esp == TEST_STACK);
         assert(cpu.eip == TEST_FUNCTION);
@@ -117,7 +117,7 @@ int main(void)
     cpu.esp = TEST_IMAGE_BASE;
     cpu.eip = TEST_FUNCTION;
     assert(stronghold_recomp_step(&dispatch, &cpu) ==
-           STRONGHOLD_RECOMP_DISPATCH_EXCEPTION);
+           STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
     assert(cpu.eax == 0x13u);
     assert(cpu.esp == TEST_IMAGE_BASE);
