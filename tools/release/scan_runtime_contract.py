@@ -9,6 +9,9 @@ from pathlib import Path
 
 SOURCE_SUFFIXES = {".c", ".h", ".cc", ".cpp", ".hpp", ".inc", ".S", ".s", ".asm"}
 EXCLUDED_PARTS = {"tests", "tools"}
+# These headers define the isolated, host-tested x86 lifting prototype.
+# Its guest CPU/FPU ABI is not part of STRONGHOLD_SOURCES or the production XEX.
+EXCLUDED_FILES = {"recomp_cpu.h", "recomp_pcrecomp_abi.h"}
 FORBIDDEN_FILE_API = re.compile(
     r"\b(?:fopen|freopen|fread|fwrite|fseek|ftell|rewind|fclose|"
     r"opendir|readdir|closedir|open|creat|read|pread|lseek|stat|lstat|"
@@ -48,6 +51,7 @@ def main() -> int:
     files = sorted(
         path for path in args.source_root.rglob("*")
         if path.is_file() and path.suffix in SOURCE_SUFFIXES
+        and path.name not in EXCLUDED_FILES
         and not (set(path.relative_to(args.source_root).parts) & EXCLUDED_PARTS)
     )
     errors = [error for path in files for error in scan(path)]
