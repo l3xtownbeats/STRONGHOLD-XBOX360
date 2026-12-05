@@ -85,6 +85,10 @@ int main(void)
     assert(runtime.context.invoke_guest_timer ==
            stronghold_clock_hle_guest_dispatch_timer);
     assert(runtime.context.timer_user == &runtime.timer_dispatcher);
+    size_t callbacks_dispatched = 99u;
+    assert(stronghold_win32_hle_runtime_pump_timers(
+        &runtime, &callbacks_dispatched));
+    assert(callbacks_dispatched == 0u);
     runtime.context.last_error = 0x12345678u;
     cpu.esp = 0x1008u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00401234u));
