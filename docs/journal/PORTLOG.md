@@ -333,3 +333,15 @@
 - **Current-head CI:** HEAD 4dbf3e2746acef040d8a7424ae56852da60c08a has a successful Native asset/TGX run 47580149764, but its Fast Track push run 47580149750 was cancelled. No current-head GATE-A, XEX2 or Xenia acceptance exists.
 - **Architecture boundary:** production CMake still excludes the PE32/recompiler/Win32-HLE guest path. No original-game execution is claimed.
 - **Next:** exact-new-HEAD Fast Track must pass Host/static/R101, build and inspect the XEX2, then Xenia must scan and execute that exact artifact. W01 remains OPEN.
+
+
+## [S0010] 2026-12-06 — PE32 import thunk alignment and real IAT section audit
+- **Pinned source:** `Stronghold.exe`, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`; extracted and parsed from the user's archived HD input.
+- **Binary finding:** the executable has four sections. Its IAT data directory is RVA `0x00152000`, size `0x31C`, and lies entirely in read-only `.rdata` (`Characteristics=0x40000040`). The import directory is RVA `0x00164264`, size `0x12C`, also in `.rdata`. The PE contains 14 DLL descriptors and 185 non-terminating import thunks.
+- **Permission decision:** do not require `IMAGE_SCN_MEM_WRITE` for `FirstThunk`; that would reject the actual Stronghold HD executable. The current flat guest arena has no PE page-protection model. If page protections are added, IAT patching must use a narrow loader-only write window and restore read-only protection.
+- **Implementation:** `pe32_image.c` now rejects an unaligned import-directory RVA and unaligned `OriginalFirstThunk`/`FirstThunk` arrays before walking them. This is separate from the existing binder-side per-slot alignment and overlap checks.
+- **Regression:** added malformed OriginalFirstThunk and FirstThunk fixtures; changed the synthetic `.idata` section to read-only while retaining the end-to-end import-binding assertions.
+- **Commits:** implementation `a8f413aae51342cbdda09eb847e6a91252d721a8`; thunk alignment tests `98b92f6b62c497a4150fb2a5158390a5e43fbfa9`; read-only IAT fixture `4df14a011df17c747e7f190a1a011d7e4d80e115`; audit `d9c5ebdc37782e44da36b57f220ce5509f9eaf32`.
+- **Read-back:** source blob `047d55e240e4efa2b7dc64166b87bfb6dcf77a7a`; test blob `3a020d5eba14e510d449a44314e94ce81bba403b`.
+- **Validation state:** exact branch HEAD is the audit commit plus this journal update once committed. No CI run or host test result is currently available for these new changes; no XEX2, Xenia or console acceptance is claimed.
+- **Status:** GATE-C3 import-walker hardening remains OPEN pending exact-head CI. Original game execution remains unproven.
