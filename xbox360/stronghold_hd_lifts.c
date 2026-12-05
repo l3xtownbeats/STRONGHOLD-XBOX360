@@ -151,3 +151,45 @@ void stronghold_hd_lift_00459F10(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+/* Stronghold HD VA 0x0045A000:
+ * MOV EAX,[ECX]; MOV EDX,[ECX+EAX*4+0x90];
+ * MOV [ECX+EAX*4+0xD0],EDX; RET.
+ * The pinned HD executable contains six direct CALL sites.
+ */
+void stronghold_hd_lift_0045A000(StrongholdX86CpuState *cpu)
+{
+    uint32_t index = 0u;
+    uint32_t source_va = 0u;
+    uint32_t destination_va = 0u;
+    uint32_t value = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL ||
+        !stronghold_guest_read32(cpu->memory,
+                                 cpu->gpr[STRONGHOLD_X86_ECX], &index)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = index;
+
+    /* x86 effective-address arithmetic wraps modulo 2^32. */
+    source_va = cpu->gpr[STRONGHOLD_X86_ECX] + index * 4u +
+                UINT32_C(0x90);
+    if (!stronghold_guest_read32(cpu->memory, source_va, &value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDX] = value;
+
+    destination_va = cpu->gpr[STRONGHOLD_X86_ECX] + index * 4u +
+                     UINT32_C(0xD0);
+    if (!stronghold_guest_write32(cpu->memory, destination_va, value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
