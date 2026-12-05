@@ -26,6 +26,8 @@ enum {
     FAT_TIME_VA = 0x00404322u,
     LOCALE_HEAP_BASE = 0x00407000u,
     LOCALE_ENUM_CALLBACK_VA = 0x00406000u,
+    ENV_NAME_VA = 0x00406100u,
+    ENV_VALUE_VA = 0x00406140u,
     OSVERSIONINFOA_BYTES = 148u,
     OSVERSIONINFOEXA_BYTES = 156u
 };
@@ -86,6 +88,30 @@ static void invoke(
 static uint32_t locale_enum_callback_calls;
 static uint32_t locale_enum_callback_mask;
 static uint32_t locale_enum_stop_after;
+
+static bool environment_has_entry(
+    StrongholdGuestMemory *memory, uint32_t guest_va,
+    const char *expected)
+{
+    char block[2048];
+    if (memory == NULL || guest_va == 0u || expected == NULL ||
+        !stronghold_guest_read_bytes(memory, guest_va, block, sizeof(block)))
+        return false;
+    size_t offset = 0u;
+    while (offset < sizeof(block) && block[offset] != '\\0') {
+        size_t length = 0u;
+        while (offset + length < sizeof(block) &&
+               block[offset + length] != '\\0')
+            ++length;
+        if (offset + length >= sizeof(block))
+            return false;
+        if (strlen(expected) == length &&
+            memcmp(block + offset, expected, length) == 0)
+            return true;
+        offset += length + 1u;
+    }
+    return false;
+}
 
 static void test_locale_enum_callback(StrongholdX86CpuState *cpu)
 {
@@ -186,6 +212,8 @@ int main(void)
         resolve_import(&imports, "LCMapStringA");
     const uint32_t enum_system_locales =
         resolve_import(&imports, "EnumSystemLocalesA");
+    const uint32_t set_environment =
+        resolve_import(&imports, "SetEnvironmentVariableA");
 
     invoke(&cpu, &memory, &dispatch, get_acp, 0u, NULL);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1251u);
@@ -468,6 +496,45 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, get_console_mode, 2u, null_console_mode);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(context.tls_threads[0].last_error == 87u);
+
+    /* SetEnvironmentVariableA adds, updates case-insensitively and deletes
+     * entries in the live double-NUL-terminated guest environment block. */
+    static const char env_name[] = "STRONGHOLD_TEST_MODE";
+    static const char env_name_mixed[] = "stronghold_test_mode";
+    static const char env_value_first[] = "alpha";
+    static const char env_value_second[] = "omega";
+    assert(stronghold_guest_write_bytes(
+        &memory, ENV_NAME_VA, env_name, sizeof(env_name)));
+    assert(stronghold_guest_write_bytes(
+        &memory, ENV_NAME_VA + 0x20u,
+        env_name_mixed, sizeof(env_name_mixed)));
+    assert(stronghold_guest_write_bytes(
+        &memory, ENV_VALUE_VA, env_value_first, sizeof(env_value_first)));
+    assert(stronghold_guest_write_bytes(
+        &memory, ENV_VALUE_VA + 0x20u,
+        env_value_second, sizeof(env_value_second)));
+    const uint32_t set_env_first[] = {ENV_NAME_VA, ENV_VALUE_VA};
+    invoke(&cpu, &memory, &dispatch, set_environment, 2u, set_env_first);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(context.environment_guest_va != 0u);
+    assert(environment_has_entry(
+        &memory, context.environment_guest_va, "STRONGHOLD_TEST_MODE=alpha"));
+
+    const uint32_t set_env_update[] = {
+        ENV_NAME_VA + 0x20u, ENV_VALUE_VA + 0x20u
+    };
+    invoke(&cpu, &memory, &dispatch, set_environment, 2u, set_env_update);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(environment_has_entry(
+        &memory, context.environment_guest_va, "STRONGHOLD_TEST_MODE=omega"));
+    assert(!environment_has_entry(
+        &memory, context.environment_guest_va, "STRONGHOLD_TEST_MODE=alpha"));
+
+    const uint32_t set_env_delete[] = {ENV_NAME_VA, 0u};
+    invoke(&cpu, &memory, &dispatch, set_environment, 2u, set_env_delete);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(!environment_has_entry(
+        &memory, context.environment_guest_va, "STRONGHOLD_TEST_MODE=omega"));
 
     puts("win32_hle_locale: PASS");
     return 0;
