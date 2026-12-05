@@ -345,6 +345,17 @@ assert '"xbox360/win32_imports.h"' in workflow
 assert '"xbox360/tests/test_win32_imports.c"' in workflow
 assert "xbox360/win32_imports.c" in workflow.split("test_pe32_image_fast")[0], "PE32 IAT test must link Win32 import resolver"
 assert "xbox360/guest_address_space.c" in workflow.split("test_pe32_image_fast")[0], "PE32 test must link guest VA reservation module"
+assert '"xbox360/ddraw_hle.c"' in asset_workflow
+assert '"xbox360/ddraw_hle.c"' in workflow
+assert all(
+    "xbox360/ddraw_hle.c" in line
+    for workflow_text in (workflow, asset_workflow)
+    for line in workflow_text.splitlines()
+    if "xbox360/win32_hle_registry.c" in line and '"' not in line
+), "every HLE registry link must include its DirectDraw callbacks"
+assert '"xbox360/x87.c"' in asset_workflow and '"xbox360/tests/test_x87.c"' in asset_workflow
+assert '"xbox360/x87.c"' in workflow and '"xbox360/tests/test_x87.c"' in workflow
+assert "/tmp/test_x87" in asset_workflow and "/tmp/test_x87_fast" in workflow
 assert "xbox360/guest_address_space.c" in asset_workflow.split("test_pe32_image")[0], "asset-stage PE32 test must link guest VA reservation module"
 assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regression must run in Fast Track"
 pe_test_source = Path("xbox360/tests/test_pe32_image.c").read_text(encoding="utf-8")
