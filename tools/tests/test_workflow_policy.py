@@ -31,8 +31,8 @@ assert "stronghold_clock_hle_platform_monotonic_read" in guest_dispatch_source
 guest_dispatch_source = Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
 assert "stronghold_clock_hle_guest_dispatch_timer" in guest_dispatch_source
 registry_source = Path("xbox360/win32_hle_registry.c").read_text(encoding="utf-8")
-assert "stronghold_clock_hle_time_get_time" in registry_source and "stronghold_clock_hle_get_tick_count" in registry_source, "clock imports must use the single monotonic HLE implementation"
-assert "stronghold_win32_hle_time_get_time" not in registry_source, "registry must not bind duplicate legacy WinMM clock handlers"
+assert "stronghold_clock_hle_" not in registry_source, "clock imports must remain isolated in the dedicated clock HLE binder"
+assert "stronghold_clock_hle_bind_imports" in Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
 asset_registry_build = asset_workflow.split("-o /tmp/test_win32_hle_registry", 1)[0][-900:]
 assert "xbox360/clock_hle.c" in asset_registry_build
 assert "xbox360/monotonic_clock.c" in asset_registry_build
