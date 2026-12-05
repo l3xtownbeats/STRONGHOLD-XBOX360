@@ -3,6 +3,7 @@
 #include "recomp_call.h"
 
 #include <stddef.h>
+#include <string.h>
 
 enum {
     STRONGHOLD_WINMM_TIMERR_NOERROR = 0u,
@@ -437,4 +438,139 @@ bool stronghold_clock_hle_pump(
     if (callbacks_dispatched != NULL)
         *callbacks_dispatched = dispatched;
     return true;
+}
+
+
+typedef struct {
+    const char *module;
+    const char *name;
+    uint32_t guest_stub_va;
+    StrongholdRecompFunction function;
+} StrongholdClockImportSpec;
+
+StrongholdClockHleBindResult stronghold_clock_hle_bind_imports(
+    StrongholdWin32ImportTable *imports,
+    StrongholdRecompDispatch *dispatch,
+    const StrongholdClockHleStubAddresses *stub_addresses,
+    size_t *failed_index)
+{
+    if (failed_index != NULL)
+        *failed_index = SIZE_MAX;
+    if (imports == NULL || dispatch == NULL || stub_addresses == NULL ||
+        imports->count > imports->capacity ||
+        dispatch->count > dispatch->capacity ||
+        (imports->capacity != 0u && imports->bindings == NULL) ||
+        (dispatch->capacity != 0u && dispatch->entries == NULL))
+        return STRONGHOLD_CLOCK_HLE_BIND_INVALID;
+
+    const StrongholdClockImportSpec specs[] = {
+        { "KERNEL32.dll", "GetTickCount",
+          stub_addresses->get_tick_count,
+          stronghold_clock_hle_get_tick_count },
+        { "KERNEL32.dll", "QueryPerformanceCounter",
+          stub_addresses->query_performance_counter,
+          stronghold_clock_hle_query_performance_counter },
+        { "KERNEL32.dll", "QueryPerformanceFrequency",
+          stub_addresses->query_performance_frequency,
+          stronghold_clock_hle_query_performance_frequency },
+        { "WINMM.dll", "timeGetTime",
+          stub_addresses->time_get_time,
+          stronghold_clock_hle_time_get_time },
+        { "WINMM.dll", "timeBeginPeriod",
+          stub_addresses->time_begin_period,
+          stronghold_clock_hle_time_begin_period },
+        { "WINMM.dll", "timeEndPeriod",
+          stub_addresses->time_end_period,
+          stronghold_clock_hle_time_end_period },
+        { "WINMM.dll", "timeGetDevCaps",
+          stub_addresses->time_get_dev_caps,
+          stronghold_clock_hle_time_get_dev_caps },
+        { "WINMM.dll", "timeSetEvent",
+          stub_addresses->time_set_event,
+          stronghold_clock_hle_time_set_event },
+        { "WINMM.dll", "timeKillEvent",
+          stub_addresses->time_kill_event,
+          stronghold_clock_hle_time_kill_event }
+    };
+    const size_t count = sizeof(specs) / sizeof(specs[0]);
+
+    if (imports->capacity - imports->count < count ||
+        dispatch->capacity - dispatch->count < count)
+        return STRONGHOLD_CLOCK_HLE_BIND_FULL;
+
+    /* Validate every proposed guest VA and both destination tables before
+     * writing either one. This catches collisions with unrelated HLE stubs. */
+    for (size_t i = 0u; i < count; ++i) {
+        if (specs[i].guest_stub_va == 0u ||
+            specs[i].function == NULL) {
+            if (failed_index != NULL)
+                *failed_index = i;
+            return STRONGHOLD_CLOCK_HLE_BIND_INVALID;
+        }
+        for (size_t j = 0u; j < i; ++j) {
+            if (specs[j].guest_stub_va == specs[i].guest_stub_va) {
+                if (failed_index != NULL)
+                    *failed_index = i;
+                return STRONGHOLD_CLOCK_HLE_BIND_CONFLICT;
+            }
+        }
+        for (size_t j = 0u; j < dispatch->count; ++j) {
+            if (dispatch->entries[j].guest_va == specs[i].guest_stub_va) {
+                if (failed_index != NULL)
+                    *failed_index = i;
+                return STRONGHOLD_CLOCK_HLE_BIND_CONFLICT;
+            }
+        }
+
+        StrongholdPe32Import probe = { 0 };
+        const size_t module_length = strlen(specs[i].module);
+        const size_t name_length = strlen(specs[i].name);
+        if (module_length >= sizeof(probe.module) ||
+            name_length >= sizeof(probe.name)) {
+            if (failed_index != NULL)
+                *failed_index = i;
+            return STRONGHOLD_CLOCK_HLE_BIND_INVALID;
+        }
+        memcpy(probe.module, specs[i].module, module_length + 1u);
+        memcpy(probe.name, specs[i].name, name_length + 1u);
+        uint32_t existing_stub = 0u;
+        if (stronghold_win32_import_resolve(
+                imports, &probe, &existing_stub)) {
+            if (failed_index != NULL)
+                *failed_index = i;
+            return STRONGHOLD_CLOCK_HLE_BIND_CONFLICT;
+        }
+    }
+
+    const size_t old_import_count = imports->count;
+    const size_t old_dispatch_count = dispatch->count;
+    for (size_t i = 0u; i < count; ++i) {
+        const StrongholdWin32ImportResult import_result =
+            stronghold_win32_import_bind_name(
+                imports, specs[i].module, specs[i].name,
+                specs[i].guest_stub_va);
+        if (import_result != STRONGHOLD_WIN32_IMPORT_OK) {
+            imports->count = old_import_count;
+            dispatch->count = old_dispatch_count;
+            if (failed_index != NULL)
+                *failed_index = i;
+            return import_result == STRONGHOLD_WIN32_IMPORT_FULL
+                ? STRONGHOLD_CLOCK_HLE_BIND_FULL
+                : STRONGHOLD_CLOCK_HLE_BIND_IMPORT_ERROR;
+        }
+
+        const StrongholdRecompDispatchResult dispatch_result =
+            stronghold_recomp_bind(
+                dispatch, specs[i].guest_stub_va, specs[i].function);
+        if (dispatch_result != STRONGHOLD_RECOMP_DISPATCH_OK) {
+            imports->count = old_import_count;
+            dispatch->count = old_dispatch_count;
+            if (failed_index != NULL)
+                *failed_index = i;
+            return dispatch_result == STRONGHOLD_RECOMP_DISPATCH_FULL
+                ? STRONGHOLD_CLOCK_HLE_BIND_FULL
+                : STRONGHOLD_CLOCK_HLE_BIND_DISPATCH_ERROR;
+        }
+    }
+    return STRONGHOLD_CLOCK_HLE_BIND_OK;
 }
