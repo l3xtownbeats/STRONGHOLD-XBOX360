@@ -572,7 +572,6 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release
           cmake --build build-xbox360 --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
-          cmp build-xbox360/StrongholdHD.xex build-xbox360/default.xex
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -581,7 +580,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdHD.xex", "default.xex"):
+          for name in ("StrongholdHD.xex",):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -591,17 +590,15 @@ jobs:
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md \
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --xex build-xbox360/StrongholdHD.xex \
-            --xex build-xbox360/default.xex | tee build/logs/r101-xex.log
+            --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
 
       - name: Upload XEX2 and concise logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-build-${{ github.sha }}
+          name: StrongholdHD-build-${{ github.sha }}
           path: |
             build-xbox360/StrongholdHD.xex
-            build-xbox360/default.xex
             build-xbox360/xex-inspection/
             build/logs/
           if-no-files-found: warn
@@ -627,7 +624,7 @@ jobs:
       - name: Download the exact XEX2 build artifact
         uses: actions/download-artifact@v4
         with:
-          name: Stronghold360-build-${{ github.sha }}
+          name: StrongholdHD-build-${{ github.sha }}
           path: build-artifact
       - name: Install Vulkan software runtime, Xvfb and malware scanner
         shell: bash
@@ -710,7 +707,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-Xenia-profile-${{ github.sha }}
+          name: StrongholdHD-Xenia-profile-${{ github.sha }}
           path: |
             build-xenia/
             ${{ runner.temp }}/xenia-host.log
@@ -811,7 +808,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-spot-check-${{ github.sha }}
+          name: StrongholdHD-spot-check-${{ github.sha }}
           path: report/
           if-no-files-found: warn
           retention-days: 7
@@ -836,18 +833,15 @@ jobs:
         run: |
           set -euo pipefail
           xex_path="$(find release-prep/build -type f -name StrongholdHD.xex -print -quit)"
-          default_path="$(find release-prep/build -type f -name default.xex -print -quit)"
           test -n "$xex_path" && test -s "$xex_path"
-          test -n "$default_path" && test -s "$default_path"
           mkdir -p release-prep/normalized
           cp "$xex_path" release-prep/normalized/StrongholdHD.xex
-          cp "$default_path" release-prep/normalized/default.xex
-          cmp release-prep/normalized/StrongholdHD.xex release-prep/normalized/default.xex
-          echo "PREP_RELEASE_XEX_CMP_PASS"
+          test "$(head -c 4 release-prep/normalized/StrongholdHD.xex)" = "XEX2"
+          echo "PREP_RELEASE_SINGLE_XEX_PASS"
       - name: Upload normalized XEX pair
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-normalized-${{ github.sha }}
+          name: StrongholdHD-normalized-${{ github.sha }}
           path: release-prep/normalized/
           if-no-files-found: error
           retention-days: 7
@@ -866,12 +860,11 @@ jobs:
       - name: Upload staged GitHub Release assets (not a public download)
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-distribution-${{ github.sha }}
+          name: StrongholdHD-distribution-${{ github.sha }}
           path: |
             release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
             release-prep/distribution/StrongholdHD.xex
-            release-prep/distribution/default.xex
             release-prep/distribution/CHANGELOG.md
             release-prep/distribution/SHA256SUMS.txt
             release-prep/distribution/RELEASE_ASSET_SHA256.txt
