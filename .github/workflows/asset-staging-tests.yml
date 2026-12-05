@@ -21,6 +21,9 @@ on:
       - "xbox360/map_gm1_draw_list.c"
       - "xbox360/map_gm1_draw_list.h"
       - "xbox360/tests/test_map_gm1_draw_list.c"
+      - "xbox360/map_gm1_binding.c"
+      - "xbox360/map_gm1_binding.h"
+      - "xbox360/tests/test_map_gm1_binding.c"
       - "xbox360/main.c"
       - "xbox360/platform_file.c"
       - "xbox360/platform_file.h"
@@ -61,3 +64,5 @@ jobs:
           /tmp/test_map_gm1_crosswalk
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_draw_list.c xbox360/map_gm1_draw_list.c xbox360/map_gm1_crosswalk.c xbox360/map_tiles.c -o /tmp/test_map_gm1_draw_list
           /tmp/test_map_gm1_draw_list
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_binding.c xbox360/map_gm1_binding.c -o /tmp/test_map_gm1_binding
+          /tmp/test_map_gm1_binding
