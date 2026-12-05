@@ -15,6 +15,9 @@ on:
       - "xbox360/gm1_decode.h"
       - "xbox360/tests/test_gm1_collections.c"
       - "xbox360/tests/test_gm1_tileset.c"
+      - "xbox360/main.c"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
   pull_request:
     paths:
       - "tools/prepare_xbox360_assets.py"
