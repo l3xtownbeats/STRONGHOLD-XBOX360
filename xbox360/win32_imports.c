@@ -104,6 +104,7 @@ static StrongholdWin32ImportResult add_binding(
     if (table == NULL || table->count > table->capacity ||
         (table->capacity != 0u && table->bindings == NULL) ||
         !copy_ascii_identifier(module_copy, sizeof(module_copy), module) ||
+        guest_stub_va == 0u ||
         (by_ordinal ? ordinal == 0u :
          !copy_ascii_identifier(name_copy, sizeof(name_copy), name)))
         return STRONGHOLD_WIN32_IMPORT_INVALID;
@@ -167,6 +168,8 @@ bool stronghold_win32_import_resolve(
             module_equal(binding->module, import->module) &&
             (import->by_ordinal ? binding->ordinal == import->ordinal :
              symbol_equal(binding->name, import->name))) {
+            if (binding->guest_stub_va == 0u)
+                return false;
             *guest_stub_va = binding->guest_stub_va;
             return true;
         }
