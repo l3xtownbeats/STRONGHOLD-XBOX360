@@ -16,7 +16,7 @@
 #elif defined(STRONGHOLD_XENIA_PROFILE)
 #include "StrongholdXeniaProfile_shaders.h"
 #else
-#include "StrongholdXbox360_shaders.h"
+#include "StrongholdHD_shaders.h"
 #endif
 #include "asset_probe.h"
 #include "baked_atlas_pages.h"
