@@ -18,6 +18,9 @@ enum {
     VERSION_INFO_VA = 0x00403000u,
     LOCALE_TEXT_VA = 0x00404000u,
     LOCALE_TYPE_VA = 0x00404200u,
+    FILETIME_VA = 0x00404300u,
+    FAT_DATE_VA = 0x00404320u,
+    FAT_TIME_VA = 0x00404322u,
     OSVERSIONINFOA_BYTES = 148u,
     OSVERSIONINFOEXA_BYTES = 156u
 };
@@ -119,6 +122,8 @@ int main(void)
     const uint32_t get_version = resolve_import(&imports, "GetVersionExA");
     const uint32_t is_debugger =
         resolve_import(&imports, "IsDebuggerPresent");
+    const uint32_t file_time_to_dos =
+        resolve_import(&imports, "FileTimeToDosDateTime");
     const uint32_t get_locale_info =
         resolve_import(&imports, "GetLocaleInfoA");
     const uint32_t is_valid_locale =
@@ -309,6 +314,28 @@ int main(void)
     assert(read8(&memory, LOCALE_TEXT_VA + 0x20u) == 0xA8u);
     assert(read8(&memory, LOCALE_TEXT_VA + 0x21u) == 0xC6u);
     assert(read8(&memory, LOCALE_TEXT_VA + 0x22u) == 0u);
+
+    /* 2024-01-02 03:04:06 UTC -> packed DOS date 0x5822/time 0x1883. */
+    const uint64_t filetime_2024 = (
+        (UINT64_C(1704164646) + UINT64_C(11644473600)) *
+        UINT64_C(10000000));
+    assert(stronghold_guest_write64(&memory, FILETIME_VA, filetime_2024));
+    const uint32_t filetime_args[] = {
+        FILETIME_VA, FAT_DATE_VA, FAT_TIME_VA
+    };
+    invoke(&cpu, &memory, &dispatch, file_time_to_dos, 3u, filetime_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    uint16_t dos_date = 0u, dos_time = 0u;
+    assert(stronghold_guest_read16(&memory, FAT_DATE_VA, &dos_date));
+    assert(stronghold_guest_read16(&memory, FAT_TIME_VA, &dos_time));
+    assert(dos_date == 0x5822u);
+    assert(dos_time == 0x1883u);
+
+    /* FILETIME before the DOS epoch is rejected instead of wrapping. */
+    assert(stronghold_guest_write64(&memory, FILETIME_VA, 0u));
+    invoke(&cpu, &memory, &dispatch, file_time_to_dos, 3u, filetime_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 87u);
 
     puts("win32_hle_locale: PASS");
     return 0;
