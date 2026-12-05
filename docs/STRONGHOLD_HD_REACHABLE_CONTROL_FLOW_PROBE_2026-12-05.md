@@ -46,3 +46,19 @@ The 316 CALL targets are better-scoped candidates than the full linear-sweep lis
 Native asset/TGX CI run `47520395594` passed on branch commit `5551c196cefba86218e9afe40f4d5d138b281d27`. It includes the direct-call inventory parser tests, entry-rooted control-flow probe tests, and existing asset/TGX/GM1/MAP/PE32/x86/HLE/guest-address-space regression tests.
 
 No Stronghold HD game function has yet been lifted and executed by the Xenon runtime. No playable XEX or physical-console launch is claimed.
+
+
+## First-pass candidate-boundary triage
+
+A separate read-only review of the first four decoded instructions at each of the 316 reachable direct CALL targets produced this heuristic distribution:
+
+| Candidate shape | Count |
+|---|---:|
+| Conventional `push ebp; mov ebp,esp` frame prologue | 60 |
+| Callee-saved-register push first | 69 |
+| Stack allocation first | 14 |
+| Jump/import thunk | 2 |
+| Immediate return at target | 1 |
+| Ambiguous or nonstandard entry shape | 170 |
+
+The PE entrypoint's first call target `0x00548079` is in the conventional frame-prologue group. The 170 ambiguous targets include real-looking compiler-generated exception prologues and interior basic-block targets; a prologue-only filter would therefore be incomplete, while accepting every direct CALL target would over-seed the lifter. Treat the categories as review priorities, not validation results.
