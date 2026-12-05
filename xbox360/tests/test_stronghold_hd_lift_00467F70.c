@@ -46,7 +46,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t closed_handles[2];
+    uint32_t closed_handles[4];
     uint32_t close_calls;
     uint32_t close_error;
     bool close_success;
@@ -150,7 +150,7 @@ static bool fake_close_handle(void *user, uint32_t handle,
                               uint32_t *last_error)
 {
     HandleOpsFixture *const fixture = (HandleOpsFixture *)user;
-    if (fixture->close_calls >= 2u)
+    if (fixture->close_calls >= 4u)
         return false;
     fixture->closed_handles[fixture->close_calls++] = handle;
     *last_error = fixture->close_error;
@@ -370,6 +370,29 @@ int main(void)
     assert(win32_context.critical_sections[0].owner_thread_id == 0u);
     assert(win32_context.critical_sections[1].owner_thread_id == 0u);
     assert(read32(&memory, AUDIO_OBJECT + 0x174u) == UINT32_MAX);
+
+    /* OS CloseHandle failure still invalidates the HD slots, preserves the
+     * Win32 LastError value, and releases each per-entry critical section. */
+    reset_audio_globals(&memory);
+    fixture.sample_status = 2u;
+    handle_ops.close_success = false;
+    handle_ops.close_error = 6u;
+    init_handle_entry(&memory, 11u, 0x1234000Bu);
+    init_handle_entry(&memory, 12u, 0x1234000Cu);
+    write32(&memory, AUDIO_OBJECT + 0x174u, 11u);
+    write32(&memory, AUDIO_OBJECT + 0x178u, 12u);
+    run_callback(&cpu, &memory);
+    assert(handle_ops.close_calls == 4u);
+    assert(handle_ops.closed_handles[2] == 0x1234000Bu);
+    assert(handle_ops.closed_handles[3] == 0x1234000Cu);
+    assert(read32(&memory, HD_HANDLE_PAGE_VA + 11u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
+    assert(read32(&memory, HD_HANDLE_PAGE_VA + 12u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
+    assert(win32_context.tls_threads[0].last_error == 6u);
+    assert(win32_context.critical_sections[2].owner_thread_id == 0u);
+    assert(win32_context.critical_sections[3].owner_thread_id == 0u);
+    handle_ops.close_success = true;
+    handle_ops.close_error = 0u;
+
     assert(read32(&memory, AUDIO_OBJECT + 0x178u) == UINT32_MAX);
     assert(read32(&memory, AUDIO_OBJECT + 0x188u) == 1u);
     assert(read32(&memory, AUDIO_FLAG_A) == 0u);
