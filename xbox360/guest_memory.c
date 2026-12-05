@@ -100,7 +100,15 @@ bool stronghold_guest_write32(StrongholdGuestMemory *m, uint32_t a, uint32_t v)
 
 bool stronghold_guest_write64(StrongholdGuestMemory *m, uint32_t a, uint64_t v)
 {
-    if (a > UINT32_MAX - 4u ||
-        !stronghold_guest_write32(m, a, (uint32_t)v)) return false;
-    return stronghold_guest_write32(m, a + 4u, (uint32_t)(v >> 32));
+    size_t o;
+    if (!guest_range(m, a, 8u, &o)) return false;
+    m->bytes[o] = (uint8_t)v;
+    m->bytes[o + 1u] = (uint8_t)(v >> 8);
+    m->bytes[o + 2u] = (uint8_t)(v >> 16);
+    m->bytes[o + 3u] = (uint8_t)(v >> 24);
+    m->bytes[o + 4u] = (uint8_t)(v >> 32);
+    m->bytes[o + 5u] = (uint8_t)(v >> 40);
+    m->bytes[o + 6u] = (uint8_t)(v >> 48);
+    m->bytes[o + 7u] = (uint8_t)(v >> 56);
+    return true;
 }
