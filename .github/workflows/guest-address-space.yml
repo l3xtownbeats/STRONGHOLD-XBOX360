@@ -1,0 +1,28 @@
+name: Guest address-space reservation regression
+
+on:
+  push:
+    branches:
+      - integration/gamepad-native-v6
+    paths:
+      - ".github/workflows/guest-address-space.yml"
+      - "xbox360/guest_address_space.c"
+      - "xbox360/guest_address_space.h"
+      - "xbox360/tests/test_guest_address_space.c"
+
+permissions:
+  contents: read
+
+jobs:
+  guest-address-space:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C17 guest VA reservation test
+        run: |
+          set -euo pipefail
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_address_space.c \
+            xbox360/tests/test_guest_address_space.c \
+            -o /tmp/test_guest_address_space
+          /tmp/test_guest_address_space
