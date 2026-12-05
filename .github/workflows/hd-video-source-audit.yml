@@ -14,6 +14,7 @@ on:
     paths:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
+      - "tools/hd_video_webm_probe.py"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
 permissions:
   contents: read
@@ -22,11 +23,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    name: "RAR5 integrity + video inventory"
+    name: "RAR5 integrity + WebM quality probe"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout only the 21 HD video volumes and audit tool
+      - name: Checkout only the 21 HD video volumes and probe tools
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -54,7 +55,7 @@ jobs:
             ARHIVE/Stronghold HD VIDEO.part20.rar
             ARHIVE/Stronghold HD VIDEO.part21.rar
           sparse-checkout-cone-mode: false
-      - name: Install RAR5-capable 7-Zip
+      - name: Install RAR5 and WebM tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq p7zip-full ffmpeg
@@ -66,7 +67,6 @@ jobs:
             --prefix "Stronghold HD VIDEO" \
             --expected-parts 21 \
             --expected-total-bytes 509536128 \
-            --require-bik \
             --output hd-video-source-audit.json
       - name: Extract WebM sources into ephemeral runner storage
         run: |
@@ -74,7 +74,6 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/hd-video-source"
           7z x "ARHIVE/Stronghold HD VIDEO.part01.rar" \
             -o"${RUNNER_TEMP}/hd-video-source" -y
-
       - name: Probe all WebM streams and decode representative samples
         run: |
           set -euo pipefail
@@ -83,12 +82,10 @@ jobs:
             --output hd-video-webm-probe.json \
             --decode-seconds 2 \
             --decode-sample-limit 8
-
       - name: Remove extracted proprietary media from runner workspace
         if: always()
         run: rm -rf "${RUNNER_TEMP}/hd-video-source"
-
-      - name: Upload metadata-only audit report
+      - name: Upload metadata-only audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
