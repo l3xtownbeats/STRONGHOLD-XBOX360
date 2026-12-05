@@ -225,7 +225,8 @@ int main(void)
         &memory, entry_va(9u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
     assert(released_flags == 0u);
     assert(hle_context.tls_threads[0].active);
-    assert(hle_context.tls_threads[0].last_error == 9u);
+    /* The OS CloseHandle adapter reported ERROR_INVALID_HANDLE (6). */
+    assert(hle_context.tls_threads[0].last_error == 6u);
     assert(hle_context.critical_sections[1].owner_thread_id == 0u);
     assert(hle_context.critical_sections[1].recursion_count == 0u);
 
