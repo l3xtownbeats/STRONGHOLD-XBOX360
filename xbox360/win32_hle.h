@@ -122,9 +122,6 @@ void stronghold_win32_hle_time_begin_period(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_time_end_period(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_time_set_event(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
-bool stronghold_win32_hle_pump_timers(
-    StrongholdWin32HleContext *context,
-    size_t *callbacks_dispatched);
 
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
