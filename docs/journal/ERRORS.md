@@ -43,3 +43,11 @@
 - Fix in this package: add static IAT xref discovery, exact-input hashing, report and synthetic tests. No API success stub was added.
 - Regression: seven local synthetic tests PASS; asset-stage run 47557289539 PASS on exact package HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
 - Lesson: import discovery is not semantic implementation; SEH must be built as a coherent runtime subsystem.
+
+
+## e0007 — 2026-12-06 — GATE-A registry-count policy false negative
+- **Symptom:** Fast Track push run 47557289552 and PR run 47557299677 both failed at tools/tests/test_workflow_policy.py:70.
+- **Cause:** the registry-row matcher included Kernel32, User32 and DirectDraw handler namespaces but omitted GDI32. Actual registry rows = 143; header constant = 143; policy matcher count = 142. The missing entry is GDI32!GetDeviceCaps.
+- **Fix:** include `gdi32` in the matcher. This changes only the test's namespace enumeration; HLE registry/runtime code is untouched.
+- **Regression:** OPEN until corrected-head Fast Track passes the exact policy script and reaches GATE-A XEX2 upload.
+- **Lesson:** policy assertions must enumerate every module family represented in the production export table.

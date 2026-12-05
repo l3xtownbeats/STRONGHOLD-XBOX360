@@ -22,3 +22,10 @@
 - **Decision:** No. Keep both unresolved until W03 provides guest TIB/FS:[0], exception record/context, frame search/unwind, and execution of verified guest handlers.
 - **Reason:** the locked EXE has concrete MSVC exception paths and FS:[0] registration code; returning success without unwinding guest frames would corrupt guest control flow.
 - **Review condition:** Revisit after W03's nested-frame and unwind regression suite passes.
+
+
+## d0005 — 2026-12-06 — Registry policy must count GDI32 exports [DECIDED]
+- **Question:** Should the Fast Track policy matcher keep counting only Kernel32/User32/DirectDraw rows, or enumerate all callback families in the registry?
+- **Decision:** Include the GDI32 handler namespace in the registry row matcher.
+- **Reason:** the real registry contains 143 rows, including GDI32!GetDeviceCaps, and the header declares 143. The previous matcher counted 142 and failed the workflow despite a correct runtime table.
+- **Review condition:** Revisit only if the registry gains or changes a callback namespace; matcher and declared cardinality must remain consistent.

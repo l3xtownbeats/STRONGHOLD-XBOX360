@@ -36,3 +36,14 @@
 - Fast Track push run 47557553569: PENDING, no jobs started; no current-head GATE-A/XEX2/Xenia result yet.
 - W02 static import-xref package: commit bc8a065110b82289a393c6cb8cf6d96f4701bf92; CI hook commit f5d7cb10c289021ed54caa62b05721a9f01d084d; seven scanner regression tests ran and passed in asset-stage.
 - W02 static xref discovery is VERIFIED. RaiseException/RtlUnwind semantics and handlers remain OPEN/BLOCKED on W03.
+
+
+## [S0002] 2026-12-06 — W01 GATE-A policy-count correction
+- **Base HEAD:** 4041310b55e43e52802aae78798500b67b2b547d.
+- **Prior failing runs:** push 47557289552 and PR 47557299677, both from source HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- **Failure:** both stopped at tools/tests/test_workflow_policy.py:70 before XSDK build/XEX2. The PR Xenia job failed downstream while downloading the absent build artifact; Xenia did not execute.
+- **Root cause:** the export-count policy matcher omitted the GDI32 namespace. The source registry and header both contain 143 implemented exports; the filtered matcher counted 142 because GDI32!GetDeviceCaps was excluded.
+- **Minimal fix:** add `gdi32` to the policy matcher. No runtime export or HLE behavior changed.
+- **Current-head asset check:** run 47557678515 PASS on HEAD 4041310b55e43e52802aae78798500b67b2b547d; this does not execute the fixed Fast Track policy by itself.
+- **New Fast Track:** push 47557672763 and PR 47557678559 are queued for the corrected descendant; W01 remains OPEN until GATE-A, XEX2 and exact-artifact Xenia acceptance complete.
+- **Architecture boundary:** production CMake still excludes the x86 recomp/Win32-HLE objects from the shipping XEX. StrongholdHD.xex is a copy of the native StrongholdXbox360.xex; the separate Xenia profile target is diagnostic. This W01 package validates CI/build plumbing only, not execution of original Stronghold.exe through x86-to-PPC recomp.

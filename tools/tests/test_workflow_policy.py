@@ -65,7 +65,7 @@ assert export_count is not None
 registry_entries = [
     line for line in registry_source.splitlines()
     if line.lstrip().startswith("{")
-    and re.search(r"stronghold_(?:win32|user32|ddraw)_hle_", line)
+    and re.search(r"stronghold_(?:win32|user32|ddraw|gdi32)_hle_", line)
 ]
 assert len(registry_entries) == int(export_count.group(1))
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 143" in registry_header

@@ -32,3 +32,10 @@
 - **Required:** allow Fast Track to run GATE-A; then verify the exact StrongholdHD.xex artifact and Xenia execution.
 - **Workaround:** keep W01 OPEN; current asset-stage success does not create an XEX2 artifact or prove PE guest entry.
 - **Status:** OPEN.
+
+
+## b0005 — RESOLVED — GDI32 omitted from policy registry count
+- **Resource:** tools/tests/test_workflow_policy.py registry_entries matcher.
+- **Observed:** two Fast Track runs failed before host tests/XEX2 because the policy count saw 142 entries while the actual table/header had 143.
+- **Correction:** include the `gdi32` handler namespace in the matcher; no HLE/runtime implementation was modified.
+- **Resolution condition:** corrected-head Fast Track must rerun the policy assertion and GATE-A. The policy source correction is committed separately; W01 remains OPEN until full XEX2/Xenia acceptance.

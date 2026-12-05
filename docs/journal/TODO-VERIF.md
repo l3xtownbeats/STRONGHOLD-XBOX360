@@ -59,3 +59,15 @@
 - **Asset regression:** PR asset-stage run 47557563422 completed SUCCESS on this exact HEAD; current W02 scanner test was already exercised in push asset-stage run 47557289539 on f5d7cb10c289021ed54caa62b05721a9f01d084d.
 - **Fast Track:** push run 47557553569 is PENDING with no jobs started.
 - **Pass condition:** GATE-A produces non-empty StrongholdHD.xex; record byte count/SHA-256; Xenia Canary executes that exact artifact.
+
+
+## v0012 — OPEN — GDI32 registry-count policy correction
+- **Target:** tools/tests/test_workflow_policy.py registry_entries matcher.
+- **Finding:** the two Fast Track runs 47557289552 and 47557299677 failed at line 70 because the matcher omitted `gdi32`; actual registry rows and header constant are both 143.
+- **Fix:** matcher now includes `gdi32`; no runtime table or HLE behavior changed.
+- **Pass condition:** corrected-head Fast Track runs the complete policy test and GATE-A proceeds to XEX2.
+
+## v0013 — OPEN — exact XEX artifact consumed by Xenia
+- **Project decision:** d0001 requires Xenia to execute the same `StrongholdHD.xex` built by GATE-A and to report that file's SHA-256.
+- **Observed workflow boundary:** the current Xenia profile job downloads the build artifact but runs `StrongholdXeniaProfile.xex`, a separate offscreen diagnostic target. This does not close the exact `StrongholdHD.xex` execution check.
+- **Pass condition:** a Xenia report explicitly binds execution to the accepted `StrongholdHD.xex` hash, or d0001 is formally revised with a technically justified acceptance contract. Do not infer game execution from a profile-only pass.
