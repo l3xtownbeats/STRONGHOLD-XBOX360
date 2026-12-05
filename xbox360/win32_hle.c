@@ -287,6 +287,18 @@ void stronghold_win32_hle_set_handle_ops(
     context->handle_ops_user = user;
 }
 
+void stronghold_win32_hle_set_message_box(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleMessageBoxA message_box_a,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->message_box_a = message_box_a;
+    if (message_box_a != NULL)
+        context->handle_ops_user = user;
+}
+
 
 void stronghold_win32_hle_set_standard_handles(
     StrongholdWin32HleContext *context,
@@ -979,6 +991,114 @@ void stronghold_win32_hle_get_file_type(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u; /* FILE_TYPE_DISK */
 }
 
+static StrongholdWin32HleMutexHandle *find_mutex_handle(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_handle)
+{
+    if (context == NULL || guest_handle == 0u)
+        return NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES; ++i) {
+        if (context->mutex_handles[i].active &&
+            context->mutex_handles[i].guest_handle == guest_handle)
+            return &context->mutex_handles[i];
+    }
+    return NULL;
+}
+
+void stronghold_win32_hle_create_mutex_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[3];
+    char requested[STRONGHOLD_WIN32_HLE_MAX_MUTEX_NAME] = {0};
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[2] != 0u &&
+        !read_guest_ascii_string(context, args[2], requested, sizeof(requested))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 12u))
+        return;
+
+    if (requested[0] != '\0') {
+        for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES; ++i) {
+            StrongholdWin32HleMutexHandle *const existing = &context->mutex_handles[i];
+            if (existing->active && existing->named &&
+                ascii_case_equal(existing->name, requested)) {
+                set_thread_last_error_value(context, cpu, 183u);
+                cpu->gpr[STRONGHOLD_X86_EAX] = existing->guest_handle;
+                return;
+            }
+        }
+    }
+
+    StrongholdWin32HleMutexHandle *slot = NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES; ++i) {
+        if (!context->mutex_handles[i].active) {
+            slot = &context->mutex_handles[i];
+            break;
+        }
+    }
+    if (slot == NULL) {
+        set_thread_last_error_value(context, cpu, 8u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    if (context->next_mutex_guest_handle < UINT32_C(0xE2000000))
+        context->next_mutex_guest_handle = UINT32_C(0xE2000000);
+    const uint32_t guest_handle = context->next_mutex_guest_handle;
+    context->next_mutex_guest_handle += 4u;
+    *slot = (StrongholdWin32HleMutexHandle){0};
+    slot->guest_handle = guest_handle;
+    slot->named = requested[0] != '\0';
+    if (slot->named)
+        (void)snprintf(slot->name, sizeof(slot->name), "%s", requested);
+    slot->active = true;
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = guest_handle;
+}
+
+void stronghold_win32_hle_message_box_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[4];
+    char text[512] = {0};
+    char caption[256] = {0};
+    uint32_t result = 0u;
+    uint32_t error = 120u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 4u, args) ||
+        (args[1] != 0u &&
+         !read_guest_ascii_string(context, args[1], text, sizeof(text))) ||
+        (args[2] != 0u &&
+         !read_guest_ascii_string(context, args[2], caption, sizeof(caption)))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 16u))
+        return;
+    if (context->message_box_a != NULL) {
+        if (!context->message_box_a(
+                context->handle_ops_user, args[0], text, caption,
+                args[3], &result, &error)) {
+            set_thread_last_error_value(context, cpu, error != 0u ? error : 120u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = result;
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 120u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
@@ -995,6 +1115,8 @@ void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu)
     uint32_t error = 6u; /* ERROR_INVALID_HANDLE */
     StrongholdWin32HleFileHandle *const file =
         find_file_handle(context, args[0]);
+    StrongholdWin32HleMutexHandle *const mutex =
+        find_mutex_handle(context, args[0]);
     bool success = false;
     if (file != NULL) {
         success = context->close_file != NULL &&
@@ -1002,6 +1124,9 @@ void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu)
                 context->file_ops_user, file->backend_handle, &error);
         if (success)
             memset(file, 0, sizeof(*file));
+    } else if (mutex != NULL) {
+        memset(mutex, 0, sizeof(*mutex));
+        success = true;
     } else {
         success = context->close_handle != NULL &&
             context->close_handle(context->handle_ops_user, args[0], &error);
