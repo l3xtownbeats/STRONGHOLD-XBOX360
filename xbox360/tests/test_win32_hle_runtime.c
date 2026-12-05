@@ -3,6 +3,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static size_t timer_callback_calls;
@@ -15,6 +16,169 @@ static void test_guest_timer_callback(StrongholdX86CpuState *cpu)
         if (cpu != NULL)
             cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
     }
+}
+
+
+enum {
+    TEST_PE_FILE_BYTES = 0x600,
+    TEST_PE_IMAGE_BYTES = 0x3000,
+    TEST_PE_BASE = 0x00400000u,
+    TEST_PE_NT_OFFSET = 0x80u,
+    TEST_PE_OPTIONAL_OFFSET = 0x98u,
+    TEST_PE_SECTION_TABLE_OFFSET = 0x178u
+};
+
+static void put_u16(uint8_t *p, uint16_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+}
+
+static void put_u32(uint8_t *p, uint32_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+    p[2] = (uint8_t)(value >> 16);
+    p[3] = (uint8_t)(value >> 24);
+}
+
+static uint8_t *make_test_pe32(size_t *size_out)
+{
+    uint8_t *file = (uint8_t *)calloc(TEST_PE_FILE_BYTES, 1u);
+    assert(file != NULL);
+    *size_out = TEST_PE_FILE_BYTES;
+    put_u16(file, 0x5A4Du);
+    put_u32(file + 0x3Cu, TEST_PE_NT_OFFSET);
+    put_u32(file + TEST_PE_NT_OFFSET, 0x00004550u);
+
+    uint8_t *coff = file + TEST_PE_NT_OFFSET + 4u;
+    put_u16(coff, STRONGHOLD_PE32_MACHINE_I386);
+    put_u16(coff + 2u, 2u);
+    put_u16(coff + 16u, 224u);
+
+    uint8_t *optional = file + TEST_PE_OPTIONAL_OFFSET;
+    put_u16(optional, 0x010Bu);
+    put_u32(optional + 16u, 0x1000u);
+    put_u32(optional + 20u, 0x1000u);
+    put_u32(optional + 24u, 0x2000u);
+    put_u32(optional + 28u, TEST_PE_BASE);
+    put_u32(optional + 32u, 0x1000u);
+    put_u32(optional + 36u, 0x200u);
+    put_u32(optional + 56u, TEST_PE_IMAGE_BYTES);
+    put_u32(optional + 60u, 0x200u);
+    put_u16(optional + 68u, 2u);
+    put_u32(optional + 92u, 16u);
+    put_u32(optional + 96u + 8u, 0x2000u);
+    put_u32(optional + 96u + 12u, 0x28u);
+
+    uint8_t *text = file + TEST_PE_SECTION_TABLE_OFFSET;
+    memcpy(text, ".text", 5u);
+    put_u32(text + 8u, 0x100u);
+    put_u32(text + 12u, 0x1000u);
+    put_u32(text + 16u, 0x200u);
+    put_u32(text + 20u, 0x200u);
+    put_u32(text + 36u, 0x60000020u);
+    file[0x200u] = 0xC3u;
+
+    uint8_t *idata = text + 40u;
+    memcpy(idata, ".idata", 6u);
+    put_u32(idata + 8u, 0x100u);
+    put_u32(idata + 12u, 0x2000u);
+    put_u32(idata + 16u, 0x200u);
+    put_u32(idata + 20u, 0x400u);
+    put_u32(idata + 36u, 0xC0000040u);
+
+    put_u32(file + 0x400u, 0x2040u);
+    put_u32(file + 0x40Cu, 0x2030u);
+    put_u32(file + 0x410u, 0x2060u);
+    memcpy(file + 0x430u, "KERNEL32.dll", 13u);
+    put_u32(file + 0x440u, 0x2070u);
+    put_u32(file + 0x444u, 0x80000007u);
+    put_u32(file + 0x460u, 0x2070u);
+    put_u32(file + 0x464u, 0x80000007u);
+    put_u16(file + 0x470u, 2u);
+    memcpy(file + 0x472u, "GetTickCount", 13u);
+    return file;
+}
+
+static void test_guest_import_stub(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL || cpu->memory == NULL ||
+        !stronghold_x86_ret32(cpu, cpu->memory, 0u)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+    }
+}
+
+static void test_runtime_pe_load_and_import_audit(void)
+{
+    size_t file_size = 0u;
+    uint8_t *const file = make_test_pe32(&file_size);
+    uint8_t *const arena =
+        (uint8_t *)calloc(TEST_PE_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+
+    StrongholdGuestMemory memory;
+    StrongholdGuestAddressSpace address_space;
+    StrongholdWin32HleRuntime runtime;
+    StrongholdPe32Image image = { 0 };
+    StrongholdPe32Import unresolved_imports[2] = { 0 };
+    size_t unresolved_index = SIZE_MAX;
+    size_t unresolved_count = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_PE_BASE, TEST_PE_IMAGE_BYTES));
+    stronghold_guest_address_space_init(&address_space);
+    assert(stronghold_win32_hle_runtime_init(
+        &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
+        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+
+    /* Name import resolves; ordinal import is intentionally missing first. */
+    assert(stronghold_win32_hle_runtime_load_image(
+        &runtime, file, file_size, &address_space,
+        &image, &unresolved_index) == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED);
+    assert(unresolved_index == 1u);
+    assert(address_space.count == 1u);
+    assert(image.entry_point_va == TEST_PE_BASE + 0x1000u);
+
+    assert(stronghold_win32_hle_runtime_audit_image_imports(
+        &runtime, &image, unresolved_imports, 2u,
+        &unresolved_count) == STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_count == 1u);
+    assert(unresolved_imports[0].by_ordinal);
+    assert(unresolved_imports[0].ordinal == 7u);
+    assert(strcmp(unresolved_imports[0].module, "KERNEL32.dll") == 0);
+
+    const uint32_t ordinal_stub = 0xF1000000u;
+    assert(stronghold_win32_import_bind_ordinal(
+        &runtime.imports, "KERNEL32.dll", 7u, ordinal_stub) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_hle_runtime_register_guest_function(
+        &runtime, ordinal_stub, test_guest_import_stub) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_win32_hle_runtime_bind_image(
+        &runtime, &image, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+
+    StrongholdPe32Import get_tick_count = { 0 };
+    (void)strcpy(get_tick_count.module, "KERNEL32.dll");
+    (void)strcpy(get_tick_count.name, "GetTickCount");
+    uint32_t get_tick_stub = 0u;
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &get_tick_count, &get_tick_stub));
+    uint32_t iat_value = 0u;
+    assert(stronghold_guest_read32(
+        &memory, TEST_PE_BASE + 0x2060u, &iat_value));
+    assert(iat_value == get_tick_stub);
+    assert(stronghold_guest_read32(
+        &memory, TEST_PE_BASE + 0x2064u, &iat_value));
+    assert(iat_value == ordinal_stub);
+    assert(address_space.count == 1u);
+
+    free(arena);
+    free(file);
 }
 
 int main(void)
@@ -153,6 +317,8 @@ int main(void)
     assert(cpu.eip == 0x00405678u);
     assert(cpu.esp == 0x100Cu);
     assert(cpu.exception_code == 0u);
+
+    test_runtime_pe_load_and_import_audit();
 
     puts("win32_hle_runtime: PASS");
     return 0;
