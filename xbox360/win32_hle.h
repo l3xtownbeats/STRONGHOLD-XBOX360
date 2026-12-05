@@ -13,7 +13,8 @@ enum {
     STRONGHOLD_WINMM_MAX_PERIOD_MS = 1000,
     STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS = 4,
     STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64,
-    STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3
+    STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3,
+    STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260
 };
 
 typedef struct {
@@ -72,6 +73,7 @@ typedef struct {
     uint32_t last_error;
     uint32_t main_module_base;
     char main_module_name[64];
+    char main_module_path[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH];
     StrongholdGuestHeap *process_heap;
     uint32_t process_heap_handle;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
@@ -149,6 +151,7 @@ void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_module_file_name_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
