@@ -105,6 +105,26 @@ static void unlock_metadata(volatile uint32_t *lock)
     __sync_lock_release(lock);
 }
 
+static bool standard_handle_index(uint32_t handle_type, size_t *index)
+{
+    if (index == NULL)
+        return false;
+    if (handle_type == UINT32_C(0xFFFFFFF6)) {
+        *index = 0u; /* STD_INPUT_HANDLE */
+        return true;
+    }
+    if (handle_type == UINT32_C(0xFFFFFFF5)) {
+        *index = 1u; /* STD_OUTPUT_HANDLE */
+        return true;
+    }
+    if (handle_type == UINT32_C(0xFFFFFFF4)) {
+        *index = 2u; /* STD_ERROR_HANDLE */
+        return true;
+    }
+    return false;
+}
+
+
 static bool zero_guest_range(StrongholdGuestMemory *memory,
                              uint32_t address, uint32_t size)
 {
@@ -136,6 +156,9 @@ bool stronghold_win32_hle_context_init(
     context->handle_ops_user = NULL;
     context->close_handle = NULL;
     context->set_std_handle = NULL;
+    memset(context->standard_handles, 0, sizeof(context->standard_handles));
+    memset(context->standard_handle_valid, 0,
+           sizeof(context->standard_handle_valid));
     context->clock_read = NULL;
     context->clock_user = NULL;
     context->invoke_guest_timer = NULL;
@@ -183,6 +206,25 @@ void stronghold_win32_hle_set_handle_ops(
     context->close_handle = close_handle;
     context->set_std_handle = set_std_handle;
     context->handle_ops_user = user;
+}
+
+
+void stronghold_win32_hle_set_standard_handles(
+    StrongholdWin32HleContext *context,
+    uint32_t input_handle,
+    uint32_t output_handle,
+    uint32_t error_handle)
+{
+    if (context == NULL)
+        return;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    context->standard_handles[0] = input_handle;
+    context->standard_handles[1] = output_handle;
+    context->standard_handles[2] = error_handle;
+    context->standard_handle_valid[0] = true;
+    context->standard_handle_valid[1] = true;
+    context->standard_handle_valid[2] = true;
+    unlock_metadata(&guest_tls_metadata_lock);
 }
 
 void stronghold_win32_hle_set_clock(
@@ -238,17 +280,53 @@ void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu)
     if (!finish_stdcall(cpu, context, 8u))
         return;
 
+    size_t index = 0u;
     uint32_t error = 120u; /* ERROR_CALL_NOT_IMPLEMENTED */
-    const bool success = context->set_std_handle != NULL &&
+    bool success = standard_handle_index(args[0], &index) &&
+        context->set_std_handle != NULL &&
         context->set_std_handle(
             context->handle_ops_user, args[0], args[1], &error);
-    if (!success) {
+    if (success) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        context->standard_handles[index] = args[1];
+        context->standard_handle_valid[index] = true;
+        unlock_metadata(&guest_tls_metadata_lock);
+    } else {
         lock_metadata(&guest_tls_metadata_lock, context);
         *thread_last_error(context, cpu, true) =
-            error != 0u ? error : 120u;
+            error != 0u ? error : 87u; /* ERROR_INVALID_PARAMETER fallback */
         unlock_metadata(&guest_tls_metadata_lock);
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
+}
+
+void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    size_t index = 0u;
+    uint32_t result = 0u; /* No configured standard handle: NULL. */
+    if (!standard_handle_index(args[0], &index)) {
+        result = UINT32_MAX; /* INVALID_HANDLE_VALUE */
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) = 87u;
+        unlock_metadata(&guest_tls_metadata_lock);
+    } else {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        if (context->standard_handle_valid[index])
+            result = context->standard_handles[index];
+        unlock_metadata(&guest_tls_metadata_lock);
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
 }
 
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
