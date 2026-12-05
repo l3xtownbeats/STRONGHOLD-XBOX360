@@ -32,12 +32,14 @@ Verified structure:
 
 - 189 processed registry entries, followed by the `null` sentinel at slot 189.
 - 10 `tile_null` placeholder entries. They have no matching `tile_null.gm1` payload and contribute zero records to the cumulative record base.
-- 179 file-backed registry names match 179 GM1 files in the main `gm/` directory.
-- Both executables have the same 189-entry order.
+- 179 file-backed registry names match 179 GM1 files in the main `gm/` directory in both archives.
+- All 180 main GM1 filenames are present in both archives. The only main-GM1 size/CRC difference is `interface_buttons.gm1`: 88 records in Stronghold 2001 versus 90 in Stronghold HD.
+- `interface_buttons` is registry slot 44. Therefore the cumulative global record bases after slot 44 differ by two between builds. The CSV records separate original and HD counts and offsets; do not reuse one edition's later offsets for the other.
+- The six GM1 files referenced by MAP section 1002 have identical size and CRC in both archives. Their crosswalk ranges are consequently identical across the two builds.
 - The original archive contains 19 additional GM1 files under the separate Super Castle Attack content; these are not part of this base registry.
-- `font_stronghold.gm1` exists in both archives but is not in this registry table. This does **not** prove it is unused or not loaded through another path.
+- `font_stronghold.gm1` exists in both archives with 477 records but is not in this registry table. This does **not** prove it is unused or not loaded through another path.
 
-The complete ordered table, record counts, GM1 types, and cumulative record ranges are in [GM1_RESOURCE_REGISTRY_2001.csv](GM1_RESOURCE_REGISTRY_2001.csv).
+The complete ordered table, original/HD record counts, GM1 types, and edition-specific cumulative record ranges are in [GM1_RESOURCE_REGISTRY_2001.csv](GM1_RESOURCE_REGISTRY_2001.csv).
 
 ## 3. MAP section 1002 crosswalk
 
