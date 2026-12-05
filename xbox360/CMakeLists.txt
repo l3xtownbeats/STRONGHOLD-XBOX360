@@ -8,6 +8,14 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 # CPU/FPU ABI, PE loading, imports and differential-lift gates are closed.
 set(STRONGHOLD_SOURCES
   main.c
+  ../game/mlb_reader.c
+  ../game/text_encoding.c
+  ../game/mission_text_runtime.c
+  ../game/tex_reader.c
+  ../game/locale_runtime.c
+  ../game/campaign_text.c
+  ../game/main_menu_text.c
+  ../game/dialog_text.c
   guest_address_space.c
   guest_memory.c
   guest_heap.c
