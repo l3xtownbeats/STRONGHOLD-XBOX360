@@ -217,3 +217,10 @@
 - **Cause:** K2-only loader and normal-title-only GM1 audit were compiled into preview/profile targets; platform path capacity was private to platform_file.c; preview-only target retained an unused map-world local.
 - **Fix:** scope functions/state with their existing target macros and expose the path capacity from the platform header.
 - **Clear condition:** fresh exact-head Fast Track builds all required XEX2 targets and passes XEX2 inspection/import checks.
+
+ 
+## b0032 — OPEN — GATE-A XSDK compile failure in K3/GM1 shared main
+- **Resource:** xbox360/main.c, shared production/K2/K3/Xenia translation unit.
+- **Observed:** Fast Track PR run 47573881277 reached XSDK build after host tests/static analysis/R101 passed; compile failed on undeclared STRONGHOLD_PLATFORM_PATH_BYTES and K3-only unused GM1 helpers / runtime_map_world.
+- **Fix:** use the existing STRONGHOLD_BAKED_ATLAS_PATH_BYTES bound; keep shared GM1 helpers referenced in K3's non-executed compile guard; explicitly consume the K3-unused world object.
+- **Clear condition:** exact-current-HEAD GATE-A compiles StrongholdK3, StrongholdXeniaProfile and StrongholdXbox360, completes XEX2 inspection/hash/upload, and Xenia runs the accepted exact artifact.
