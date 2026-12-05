@@ -31,6 +31,7 @@ jobs:
         with:
           sparse-checkout: |
             tools/bink_source_audit.py
+            tools/hd_video_webm_probe.py
             ARHIVE/Stronghold HD VIDEO.part01.rar
             ARHIVE/Stronghold HD VIDEO.part02.rar
             ARHIVE/Stronghold HD VIDEO.part03.rar
