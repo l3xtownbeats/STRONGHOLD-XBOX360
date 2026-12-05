@@ -5,7 +5,7 @@ static uint32_t even_parity_flag(uint32_t value)
     uint8_t byte = (uint8_t)value;
     byte ^= (uint8_t)(byte >> 4);
     byte &= 0x0Fu;
-    return ((UINT16_C(0x9669) >> byte) & 1u) == 0u
+    return ((UINT16_C(0x9669) >> byte) & 1u) != 0u
         ? STRONGHOLD_X86_PF : 0u;
 }
 
