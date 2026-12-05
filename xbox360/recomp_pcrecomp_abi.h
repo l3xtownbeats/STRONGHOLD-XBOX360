@@ -168,7 +168,7 @@ static inline uint32_t atomic_xchg32(CPU *c, uint32_t address, uint32_t value)
     return old_value;
 }
 
-static inline uint32_t eflags_packstatic inline uint32_t eflags_pack(CPU *c)
+static inline uint32_t eflags_pack(CPU *c)
 {
     return stronghold_x86_eflags_pack(c);
 }
