@@ -27,11 +27,9 @@ static void check_round_trip(uint32_t index)
 
 int main(void)
 {
-    check_round_trip(0u);
-    check_round_trip(1u);
-    check_round_trip(40199u);
-    check_round_trip(40200u);
-    check_round_trip(80399u);
+    /* Exhaustively prove inverse ordering for every serialized MAP tile. */
+    for (uint32_t index = 0u; index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index)
+        check_round_trip(index);
 
     StrongholdMapTilePosition pos;
     assert(stronghold_map_tile_position(40200u, &pos));
