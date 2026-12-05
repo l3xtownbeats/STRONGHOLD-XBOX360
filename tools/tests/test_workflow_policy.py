@@ -165,6 +165,22 @@ assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_locale.c"' in asset_workflow
 assert "/tmp/test_win32_hle_locale_fast" in workflow
 assert "/tmp/test_win32_hle_locale" in asset_workflow
+assert '"xbox360/tests/test_win32_hle_sleep.c"' in workflow
+assert '"xbox360/tests/test_win32_hle_sleep.c"' in asset_workflow
+assert "/tmp/test_win32_hle_sleep_fast" in workflow
+assert "/tmp/test_win32_hle_sleep" in asset_workflow
+sleep_hle_test = Path("xbox360/tests/test_win32_hle_sleep.c").read_text(encoding="utf-8")
+assert "stronghold_win32_hle_set_delay_ms" in sleep_hle_test
+assert "stronghold_win32_hle_set_yield" in sleep_hle_test
+assert "SleepEx" in sleep_hle_test and "SwitchToThread" in sleep_hle_test
+assert "stronghold_win32_hle_sleep(" in file_hle_source
+assert "stronghold_win32_hle_sleep_ex(" in file_hle_source
+assert "stronghold_win32_hle_switch_to_thread(" in file_hle_source
+assert "KeDelayExecutionThread" not in file_hle_source
+assert "context->delay_ms" in file_hle_source
+assert "stronghold_win32_hle_set_delay_ms(" in file_hle_source
+assert "bool stronghold_platform_delay_ms(" in platform_file_source
+assert "KeDelayExecutionThread(" in platform_file_source
 platform_file_source = Path("xbox360/platform_file.c").read_text(encoding="utf-8")
 platform_file_test = Path("xbox360/tests/test_platform_file_xsdk.c").read_text(encoding="utf-8")
 for operation in (
