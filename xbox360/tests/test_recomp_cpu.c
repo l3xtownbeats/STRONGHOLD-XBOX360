@@ -4,6 +4,52 @@
 #include <stdio.h>
 
 
+static void test_fs_guest_memory(void)
+{
+    uint8_t arena[256] = { 0u };
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    uint8_t byte_value = 0u;
+    uint16_t word_value = 0u;
+    uint32_t dword_value = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.fs_base = 0x00400080u;
+
+    assert(stronghold_x86_fs_write8(&cpu, 0x04u, 0xA5u));
+    assert(stronghold_x86_fs_read8(&cpu, 0x04u, &byte_value));
+    assert(byte_value == 0xA5u);
+
+    assert(stronghold_x86_fs_write16(&cpu, 0x06u, 0xBEEFu));
+    assert(stronghold_x86_fs_read16(&cpu, 0x06u, &word_value));
+    assert(word_value == 0xBEEFu);
+
+    assert(stronghold_x86_fs_write32(&cpu, 0x08u, 0x12345678u));
+    assert(stronghold_x86_fs_read32(&cpu, 0x08u, &dword_value));
+    assert(dword_value == 0x12345678u);
+    assert(cpu.exception_code == 0u);
+
+    /* An FS base plus offset may not wrap the 32-bit guest VA space. */
+    cpu.fs_base = 0xFFFFFFF0u;
+    assert(!stronghold_x86_fs_read32(&cpu, 0x20u, &dword_value));
+    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+
+    /* A non-wrapping but unmapped FS range is still an access violation. */
+    cpu.exception_code = 0u;
+    cpu.fs_base = 0x004000F0u;
+    assert(!stronghold_x86_fs_write32(&cpu, 0x20u, 0xFFFFFFFFu));
+    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+
+    /* An uninitialized FS base must fail closed rather than read VA zero. */
+    cpu.exception_code = 0u;
+    cpu.fs_base = 0u;
+    assert(!stronghold_x86_fs_read8(&cpu, 0u, &byte_value));
+    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+}
+
 static void test_arithmetic_flags(void)
 {
     StrongholdX86CpuState cpu;
@@ -100,6 +146,7 @@ int main(void)
     stronghold_x86_cpu_reset(NULL);
 
     test_arithmetic_flags();
+    test_fs_guest_memory();
     puts("recomp_cpu: PASS");
     return 0;
 }
