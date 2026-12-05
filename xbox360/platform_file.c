@@ -209,7 +209,8 @@ bool stronghold_platform_win32_file_read(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_read == NULL || last_error == NULL || backend_handle == 0u ||
-        (destination == NULL && requested != 0u) || requested > UINT32_MAX) {
+        (destination == NULL && requested != 0u) || requested > UINT32_MAX ||
+        offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
@@ -246,7 +247,8 @@ bool stronghold_platform_win32_file_write(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_written == NULL || last_error == NULL || backend_handle == 0u ||
-        (source == NULL && requested != 0u) || requested > UINT32_MAX) {
+        (source == NULL && requested != 0u) || requested > UINT32_MAX ||
+        offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
@@ -446,7 +448,9 @@ bool stronghold_platform_stream_read_at(
     if ((uint64_t)request > remaining)
         request = (size_t)remaining;
 
-    const uint64_t byte_offset = offset;
+    if (offset > INT64_MAX)
+        return false;
+    const int64_t byte_offset = (int64_t)offset;
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         (HANDLE)stream->handle, 0u, NULL, NULL, &io_status,
@@ -580,7 +584,7 @@ bool stronghold_platform_visit_maps(
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
                 char filename[120];
-                if (utf16_ascii_name(entry->file_name, name_bytes,
+                if (utf16_ascii_name((const char *)entry->file_name, name_bytes,
                                      filename, sizeof(filename)) &&
                     is_map_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
