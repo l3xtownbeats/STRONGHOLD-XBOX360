@@ -115,6 +115,7 @@ int main(void)
     assert(stronghold_guest_read32(&memory, device_vtable + 21u * 4u, &method));
     const uint32_t set_mode[] = { device, 1920u, 1080u, 16u, 60u, 0u };
     stack_call(&memory, &cpu, ESP, 0x00409004u, set_mode, 6u, method);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
     /* Primary+flip surface. */
     uint8_t zero_desc[124] = {0};
