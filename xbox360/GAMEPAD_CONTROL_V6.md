@@ -179,4 +179,4 @@ Inspect latest Fast Track workflow run after the REV.37 journal commit. Require 
 - SMOKE FIRST: PASS.
 - GATE-A host suite: checkout manifest PASS (9 sparse-checkout blocks / 55 paths); controller, commands, MAP geometry, 80,400 tile map, groups, camera, queue, selection, render and other host tests passed. The step then stopped at `test_public_asset_exclusion.py` because proprietary multipart archives remain under `ARHIVE/`.
 - GATE-A did not reach host static analysis, R101 or XEX2 build. No updated `main.c` XEX compilation, Xenia execution or physical-console test is proven by this run.
-- Preserve `ARHIVE/`; do not weaken the public-asset check. Run 47517329178 on the subsystem journal commit remained in progress at the time of this note.
+- Preserve `ARHIVE/`; do not weaken the public-asset check. Run 47517329178 on subsystem-journal commit `4e583c3520a856772dd712b82cb7a01ea8de59ba` completed with GAMEPAD CORE V6 PASS and SMOKE FIRST PASS. GATE-A failed at the same public asset exclusion after host tests; XEX2 and downstream Xenia/release jobs did not execute.
