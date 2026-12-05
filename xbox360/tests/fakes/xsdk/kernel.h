@@ -43,7 +43,7 @@ typedef struct {
     int64_t allocation_size;
     uint32_t attributes;
     uint32_t file_name_length;
-    uint16_t file_name[1];
+    char file_name[1];
 } FILE_DIRECTORY_INFORMATION;
 #define FILE_NETWORK_OPEN_INFORMATION_CLASS ((FILE_INFORMATION_CLASS)34u)
 #define FILE_END_OF_FILE_INFORMATION_CLASS ((FILE_INFORMATION_CLASS)20u)
