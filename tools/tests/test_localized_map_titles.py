@@ -17,15 +17,17 @@ spec.loader.exec_module(audit)
 
 
 def make_tex(strings: list[str]) -> bytes:
-    # One physical section, with the same offset/terminator conventions.
+    # Production reader uses a 250-entry offset table (249 sections).
     payload = b"".join(s.encode("utf-16le") + b"\0\0\0\0" for s in strings)
     payload += b"\0" * 9
-    return struct.pack("<II", 0, len(payload) // 2) + payload
+    units = len(payload) // 2
+    offsets = [0, units] + [units] * 248
+    return struct.pack("<" + "I" * 250, *offsets) + payload
 
 
 def make_map(map_side: int = 200) -> bytes:
     preview_payload = b"P"
-    preview = struct.pack("<III", 13, 1, 1) + struct.pack("<I", 0x12345678) + preview_payload
+    preview = struct.pack("<III", 1, 1, 0x12345678) + preview_payload
     description_payload = b"D"
     description = struct.pack("<IIIIII", 21, 0, 0, 1, 1, 0x87654321) + description_payload
     blocks = b""
