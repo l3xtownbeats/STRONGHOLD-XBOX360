@@ -1,0 +1,11 @@
+#ifndef STRONGHOLD_HD_LIFTS_H
+#define STRONGHOLD_HD_LIFTS_H
+
+#include "recomp_cpu.h"
+
+/* Hand-verified translation of Stronghold HD Stronghold.exe VA 0x0045A3D0.
+ * Exact original bytes: 8B C1 C3 (mov eax, ecx; ret).
+ * This function is not present in the production XEX target yet. */
+void stronghold_hd_lift_0045A3D0(StrongholdX86CpuState *cpu);
+
+#endif
