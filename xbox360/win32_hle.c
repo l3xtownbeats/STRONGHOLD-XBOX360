@@ -1651,7 +1651,7 @@ void stronghold_win32_hle_free_environment_strings_a(
     uint32_t args[1];
     if (cpu == NULL)
         return;
-    if (context == NULL || !read_stdcall_args(context ? cpu : NULL, context, 1u, args)) {
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
         raise_guest_access_violation(cpu);
         return;
     }
