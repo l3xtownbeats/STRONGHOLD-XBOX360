@@ -170,3 +170,11 @@
 - **Observed:** run 47569810579 failed before XSDK/XEX2; workflow has 17 paths while manifest had 14. Three PE32 tool scripts were missing from the manifest.
 - **Fix:** index 4 synchronized to the exact workflow block.
 - **Clear condition:** fresh exact-head GATE-A passes manifest verification and completes XEX2 build/upload; then exact-artifact Xenia check passes.
+
+
+## b0027 — OPEN — GATE-A GM1 TYPE_MISC1 test fixture alpha mismatch
+- **Resource:** `xbox360/tests/test_asset_probe.c::test_gm1_decoder`.
+- **Observed:** run 47570480362 passed checkout manifest but failed `test_asset_probe` GM1 decoder validation.
+- **Cause:** fixture expected opaque output from RGB555 literals while decoder contract is ARGB1555 and uses bit 15 as alpha.
+- **Fix:** fixture values changed to 0xFC00/0x83E0; production code unchanged.
+- **Clear condition:** exact-head GATE-A and Asset-stage pass `test_asset_probe` and host suite.

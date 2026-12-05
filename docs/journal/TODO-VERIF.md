@@ -211,3 +211,10 @@
 - **Observed:** Fast Track PR run 47569810579: Smoke PASS; GATE-A failed host tests at checkout manifest block 4; no XEX2 build or artifact; downstream exact-XEX Xenia job failed at artifact download.
 - **Pass condition:** new exact-head Fast Track passes `CHECKOUT_MANIFEST_PASS`, host tests/static analysis, builds and uploads non-empty `StrongholdHD.xex` with XEX2 magic + size/SHA-256, then Xenia consumes the exact artifact and emits a report bound to that SHA.
 - **Caveat:** the current XEX is a byte-identical native diagnostic alias, not yet the original Stronghold.exe guest executing through x86→PPC. Keep this distinction explicit.
+
+
+## v0037 — OPEN — GATE-A host suite after GM1 fixture correction
+- Checkout manifest index 4 now passes (`CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49`) on HEAD 43b00a1e1dea3c2f1c38ebd54f60b277fd11209a.
+- The next blocker is `test_asset_probe`: TYPE_MISC1 fixture had RGB555 values but asserted opaque ARGB1555 output.
+- Fixture changed to opaque ARGB1555 red/green values 0xFC00 and 0x83E0.
+- Pass condition: fresh exact-head GATE-A and Asset-stage both pass the GM1 fixture and continue through the complete host suite.

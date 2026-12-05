@@ -211,3 +211,13 @@
 - **Source verification:** extracted `Stronghold HD/Stronghold.exe` from the user's Library archive `Stronghold HD.rar`; 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (matches locked HD PE32 input).
 - **Architecture boundary:** production CMake still copies `StrongholdXbox360.xex` to `StrongholdHD.xex`; the target is a native diagnostic shell. The PE entry point is not among the registered lifted functions and the PE/HLE modules are not linked into the production target. No game execution claim.
 - **Next:** fresh exact-head Fast Track must pass manifest, all host tests, static analysis, XSDK XEX2, then Xenia must execute the exact uploaded `StrongholdHD.xex` SHA.
+
+
+## [S0004] 2026-12-06 — W01 GATE-A GM1 fixture correction
+- **HEAD tested:** 43b00a1e1dea3c2f1c38ebd54f60b277fd11209a.
+- **CI run:** Fast Track push 47570480362. `CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49`; fast regression, Python syntax, Capstone install and Xenon lifter verification passed.
+- **New failure:** Host tests stopped in `test_asset_probe` with `FAIL: GM1 interface, animation palette, RGB555, or bounds validation`.
+- **Cause:** TYPE_MISC1 is decoded as ARGB1555 (alpha from bit 15), but the synthetic `raw_entry` fixture used `0x7C00` and `0x03E0` without alpha while expecting opaque pixels.
+- **Fix:** encode opaque red/green as `0xFC00` and `0x83E0` in little-endian fixture bytes. Production decoder and runtime code are unchanged.
+- **Regression:** OPEN until fresh GATE-A and Asset-stage execute the corrected fixture and continue beyond host tests.
+- **Previous blocker:** b0026 checkout manifest mismatch is cleared by `CHECKOUT_MANIFEST_PASS` on this run.

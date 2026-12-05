@@ -186,3 +186,11 @@
 - **Fix:** update index 4 to the exact 17-entry sparse-checkout list and preserve workflow order. No runtime source/build command changed.
 - **Regression:** OPEN until fresh exact-head GATE-A reports `CHECKOUT_MANIFEST_PASS` and continues to XEX2.
 - **Lesson:** sparse-checkout manifest must track every explicit top-level PE32/recompiler tool as well as directory roots.
+
+
+## e0029 — 2026-12-06 — GM1 TYPE_MISC1 fixture omitted ARGB1555 alpha
+- **Symptom:** Fast Track run 47570480362 passed the checkout manifest, then failed `test_asset_probe` with the generic GM1 interface/animation/RGB555/bounds validation message.
+- **Cause:** TYPE_MISC1 decoder correctly reads ARGB1555 alpha from bit 15. The fixture used little-endian `0x7C00`/`0x03E0` but expected opaque red/green pixels.
+- **Fix:** change fixture words to `0xFC00`/`0x83E0`, preserving the intended opaque ARGB1555 test. No production decoder change.
+- **Regression:** OPEN until fresh host CI passes `test_asset_probe` and GATE-A continues to XEX2.
+- **Lesson:** fixture alpha bits must match the declared ARGB1555 pixel format; RGB555 test literals are not interchangeable.

@@ -261,7 +261,7 @@ static bool test_gm1_decoder(void)
 
     // TYPE_MISC1: RGB555 stores height-7 rows; the remaining canvas rows
     // are transparent. Use an 8-row canvas so exactly one packed row is present.
-    static const uint8_t raw_entry[] = { 0x00, 0x7C, 0xE0, 0x03 };
+    static const uint8_t raw_entry[] = { 0x00, 0xFC, 0xE0, 0x83 };
     static const uint8_t raw_expected[2u * 8u * 4u] = {
         248, 0, 0, 255,
         0, 248, 0, 255
