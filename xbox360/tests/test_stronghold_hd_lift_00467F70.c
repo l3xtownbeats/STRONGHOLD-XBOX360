@@ -367,6 +367,16 @@ int main(void)
     assert(handle_ops.closed_handles[1] == 0x12340009u);
     assert(read32(&memory, HD_HANDLE_PAGE_VA + 7u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
     assert(read32(&memory, HD_HANDLE_PAGE_VA + 9u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
+    uint8_t handle_flag = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, HD_HANDLE_PAGE_VA + 7u * HD_HANDLE_ENTRY_SIZE + 4u,
+        &handle_flag));
+    assert(handle_flag == 0u);
+    handle_flag = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, HD_HANDLE_PAGE_VA + 9u * HD_HANDLE_ENTRY_SIZE + 4u,
+        &handle_flag));
+    assert(handle_flag == 0u);
     assert(win32_context.critical_sections[0].owner_thread_id == 0u);
     assert(win32_context.critical_sections[1].owner_thread_id == 0u);
     assert(read32(&memory, AUDIO_OBJECT + 0x174u) == UINT32_MAX);
@@ -387,6 +397,16 @@ int main(void)
     assert(handle_ops.closed_handles[3] == 0x1234000Cu);
     assert(read32(&memory, HD_HANDLE_PAGE_VA + 11u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
     assert(read32(&memory, HD_HANDLE_PAGE_VA + 12u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
+    handle_flag = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, HD_HANDLE_PAGE_VA + 11u * HD_HANDLE_ENTRY_SIZE + 4u,
+        &handle_flag));
+    assert(handle_flag == 0u);
+    handle_flag = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, HD_HANDLE_PAGE_VA + 12u * HD_HANDLE_ENTRY_SIZE + 4u,
+        &handle_flag));
+    assert(handle_flag == 0u);
     assert(win32_context.tls_threads[0].last_error == 6u);
     assert(win32_context.critical_sections[2].owner_thread_id == 0u);
     assert(win32_context.critical_sections[3].owner_thread_id == 0u);
