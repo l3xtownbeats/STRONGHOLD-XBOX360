@@ -57,7 +57,7 @@ This is host-side test evidence only. It does not demonstrate a complete Strongh
 
 The 74 unresolved imports include:
 
-- **KERNEL32 (13):** remaining file enumeration, environment, module-loading, exception and system APIs.
+- **KERNEL32 (13):** `EnumSystemLocalesA`, `CreateDirectoryA`, `FindClose`, `FindNextFileA`, `FindFirstFileA`, `FreeLibrary`, `WriteConsoleA`, `RtlUnwind`, `RaiseException`, `TerminateProcess`, `LoadLibraryA`, `SetEnvironmentVariableA`, `GetConsoleMode`.
 - **Miles Sound System (34):** audio engine, sample/stream playback and callback integration.
 - **Bink (11):** video playback and decoding.
 - **WSOCK32 (4)** and **DPLAYX (1 ordinal):** networking and multiplayer services.
