@@ -609,6 +609,7 @@ static bool try_runtime_gm1_tileset(const char *path, void *opaque)
         }
     }
 
+    const uint32_t decoded_tile_count = tileset.tile_count;
     const bool uploaded = upload_rgba_image(
         path, "Runtime GM1 terrain tileset", width, height,
         atlas, atlas_bytes, context->image);
@@ -618,7 +619,7 @@ static bool try_runtime_gm1_tileset(const char *path, void *opaque)
     if (uploaded) {
         xsdk_log_write(
             "GM1 runtime: decoded %u original terrain tiles from %s into %ux%u atlas",
-            (unsigned)tileset.tile_count, path,
+            (unsigned)decoded_tile_count, path,
             (unsigned)width, (unsigned)height);
     }
     return uploaded;
