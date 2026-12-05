@@ -1524,6 +1524,88 @@ void stronghold_win32_hle_global_unlock(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
+static bool build_guest_environment(
+    StrongholdWin32HleContext *context)
+{
+    if (context == NULL || context->memory == NULL ||
+        context->process_heap == NULL)
+        return false;
+    if (context->environment_guest_va != 0u)
+        return true;
+
+    static const char environment[] =
+        "COMSPEC=C:\\Windows\\System32\\cmd.exe\0"
+        "SYSTEMROOT=C:\\Windows\0"
+        "WINDIR=C:\\Windows\0"
+        "PATH=C:\\Windows\\System32;game:\\data\0"
+        "TEMP=game:\\temp\0"
+        "TMP=game:\\temp\0"
+        "\0";
+    const size_t size = sizeof(environment);
+    if (size > UINT32_MAX)
+        return false;
+
+    uint32_t guest_va = 0u;
+    if (!stronghold_guest_heap_alloc(
+            context->process_heap, (uint32_t)size, 4u, &guest_va))
+        return false;
+    if (!stronghold_guest_write_bytes(
+            context->memory, guest_va, environment, size)) {
+        (void)stronghold_guest_heap_free(
+            context->process_heap, guest_va);
+        return false;
+    }
+
+    context->environment_guest_va = guest_va;
+    context->environment_size = (uint32_t)size;
+    return true;
+}
+
+void stronghold_win32_hle_get_environment_strings_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    if (!build_guest_environment(context)) {
+        set_thread_last_error_value(context, cpu, 8u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = context->environment_guest_va;
+}
+
+void stronghold_win32_hle_free_environment_strings_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(context ? cpu : NULL, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    if (args[0] == 0u || args[0] == context->environment_guest_va) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+        return;
+    }
+
+    set_thread_last_error_value(context, cpu, 6u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
 void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
