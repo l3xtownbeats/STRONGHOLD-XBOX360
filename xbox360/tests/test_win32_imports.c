@@ -18,6 +18,13 @@ int main(void)
                                         sizeof(arena)));
     assert(stronghold_win32_import_table_init(&table, storage, 4u));
     assert(stronghold_win32_import_bind_name(
+        &table, "KERNEL32.dll", "InvalidNullStub", 0u) ==
+        STRONGHOLD_WIN32_IMPORT_INVALID);
+    assert(stronghold_win32_import_bind_ordinal(
+        &table, "KERNEL32.dll", 9u, 0u) ==
+        STRONGHOLD_WIN32_IMPORT_INVALID);
+    assert(table.count == 0u);
+    assert(stronghold_win32_import_bind_name(
         &table, "KERNEL32.dll", "CreateFileA", 0x00400020u) ==
         STRONGHOLD_WIN32_IMPORT_OK);
     assert(stronghold_win32_import_bind_ordinal(
