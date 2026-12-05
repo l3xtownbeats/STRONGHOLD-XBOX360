@@ -3,35 +3,42 @@
 #include "win32_hle.h"
 
 typedef struct {
+    const char *module;
     const char *name;
     StrongholdRecompFunction function;
 } StrongholdWin32HleExport;
 
 static const StrongholdWin32HleExport exports[] = {
-    { "GetLastError", stronghold_win32_hle_get_last_error },
-    { "SetLastError", stronghold_win32_hle_set_last_error },
-    { "GetProcessHeap", stronghold_win32_hle_get_process_heap },
-    { "HeapCreate", stronghold_win32_hle_heap_create },
-    { "HeapDestroy", stronghold_win32_hle_heap_destroy },
-    { "TlsAlloc", stronghold_win32_hle_tls_alloc },
-    { "TlsFree", stronghold_win32_hle_tls_free },
-    { "TlsGetValue", stronghold_win32_hle_tls_get_value },
-    { "TlsSetValue", stronghold_win32_hle_tls_set_value },
-    { "GetCurrentThreadId", stronghold_win32_hle_get_current_thread_id },
-    { "GetCurrentProcessId", stronghold_win32_hle_get_current_process_id },
-    { "InterlockedIncrement", stronghold_win32_hle_interlocked_increment },
-    { "InterlockedDecrement", stronghold_win32_hle_interlocked_decrement },
-    { "InterlockedExchange", stronghold_win32_hle_interlocked_exchange },
-    { "InitializeCriticalSection", stronghold_win32_hle_initialize_critical_section },
-    { "DeleteCriticalSection", stronghold_win32_hle_delete_critical_section },
-    { "EnterCriticalSection", stronghold_win32_hle_enter_critical_section },
-    { "LeaveCriticalSection", stronghold_win32_hle_leave_critical_section },
-    { "HeapAlloc", stronghold_win32_hle_heap_alloc },
-    { "HeapFree", stronghold_win32_hle_heap_free },
-    { "HeapReAlloc", stronghold_win32_hle_heap_realloc },
-    { "HeapSize", stronghold_win32_hle_heap_size },
-    { "VirtualAlloc", stronghold_win32_hle_virtual_alloc },
-    { "VirtualFree", stronghold_win32_hle_virtual_free }
+    { "KERNEL32.dll", "GetLastError", stronghold_win32_hle_get_last_error },
+    { "KERNEL32.dll", "SetLastError", stronghold_win32_hle_set_last_error },
+    { "KERNEL32.dll", "GetProcessHeap", stronghold_win32_hle_get_process_heap },
+    { "KERNEL32.dll", "HeapCreate", stronghold_win32_hle_heap_create },
+    { "KERNEL32.dll", "HeapDestroy", stronghold_win32_hle_heap_destroy },
+    { "KERNEL32.dll", "TlsAlloc", stronghold_win32_hle_tls_alloc },
+    { "KERNEL32.dll", "TlsFree", stronghold_win32_hle_tls_free },
+    { "KERNEL32.dll", "TlsGetValue", stronghold_win32_hle_tls_get_value },
+    { "KERNEL32.dll", "TlsSetValue", stronghold_win32_hle_tls_set_value },
+    { "KERNEL32.dll", "GetCurrentThreadId", stronghold_win32_hle_get_current_thread_id },
+    { "KERNEL32.dll", "GetCurrentProcessId", stronghold_win32_hle_get_current_process_id },
+    { "KERNEL32.dll", "InterlockedIncrement", stronghold_win32_hle_interlocked_increment },
+    { "KERNEL32.dll", "InterlockedDecrement", stronghold_win32_hle_interlocked_decrement },
+    { "KERNEL32.dll", "InterlockedExchange", stronghold_win32_hle_interlocked_exchange },
+    { "KERNEL32.dll", "InitializeCriticalSection", stronghold_win32_hle_initialize_critical_section },
+    { "KERNEL32.dll", "DeleteCriticalSection", stronghold_win32_hle_delete_critical_section },
+    { "KERNEL32.dll", "EnterCriticalSection", stronghold_win32_hle_enter_critical_section },
+    { "KERNEL32.dll", "LeaveCriticalSection", stronghold_win32_hle_leave_critical_section },
+    { "KERNEL32.dll", "HeapAlloc", stronghold_win32_hle_heap_alloc },
+    { "KERNEL32.dll", "HeapFree", stronghold_win32_hle_heap_free },
+    { "KERNEL32.dll", "HeapReAlloc", stronghold_win32_hle_heap_realloc },
+    { "KERNEL32.dll", "HeapSize", stronghold_win32_hle_heap_size },
+    { "KERNEL32.dll", "VirtualAlloc", stronghold_win32_hle_virtual_alloc },
+    { "KERNEL32.dll", "VirtualFree", stronghold_win32_hle_virtual_free },
+    { "WINMM.dll", "timeGetDevCaps", stronghold_win32_hle_time_get_dev_caps },
+    { "WINMM.dll", "timeBeginPeriod", stronghold_win32_hle_time_begin_period },
+    { "WINMM.dll", "timeSetEvent", stronghold_win32_hle_time_set_event },
+    { "WINMM.dll", "timeKillEvent", stronghold_win32_hle_time_kill_event },
+    { "WINMM.dll", "timeEndPeriod", stronghold_win32_hle_time_end_period },
+    { "WINMM.dll", "timeGetTime", stronghold_win32_hle_time_get_time }
 };
 
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
@@ -63,7 +70,7 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
         const uint32_t stub_va =
             guest_stub_base + (uint32_t)(i * guest_stub_stride);
         if (stronghold_win32_import_bind_name(
-                imports, "KERNEL32.dll", exports[i].name, stub_va) !=
+                imports, exports[i].module, exports[i].name, stub_va) !=
                 STRONGHOLD_WIN32_IMPORT_OK)
             return STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED;
         if (stronghold_recomp_bind(
