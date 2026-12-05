@@ -12,6 +12,10 @@ on:
       - "tools/research/map_section_stats.h"
       - "tools/research/test_map_section_stats.c"
       - "tools/tests/test_map_corpus_probe.py"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tgx_decode.h"
+      - "xbox360/tests/test_gm1_misc_decode.c"
       - "tools/tests/test_workflow_policy.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
@@ -363,6 +367,10 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tests/test_gm1_misc_decode.c \
+            -o /tmp/test_gm1_misc_decode_fast
+          /tmp/test_gm1_misc_decode_fast
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
