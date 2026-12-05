@@ -5,6 +5,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
 set(STRONGHOLD_SOURCES
   main.c
+  guest_memory.c
   asset_probe.c
   shbe_decode.c
   tgx_decode.c
