@@ -17,8 +17,12 @@ typedef enum {
 
 /* Fixed-capacity host-side runtime. It owns no guest pointers or allocations;
  * the guest image and memory arena remain caller-owned. */
-enum { STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS =
-    STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 9 };
+enum {
+    STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS =
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 9,
+    /* Shared dispatch also hosts recovered game functions, not only HLE. */
+    STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES = 1024
+};
 
 typedef struct {
     StrongholdWin32HleContext context;
@@ -27,7 +31,7 @@ typedef struct {
         STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS];
     StrongholdWin32ImportTable imports;
     StrongholdRecompEntry dispatch_storage[
-        STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS];
+        STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES];
     StrongholdRecompDispatch dispatch;
     bool initialized;
 } StrongholdWin32HleRuntime;
