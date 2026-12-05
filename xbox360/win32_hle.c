@@ -1758,6 +1758,68 @@ void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = args[0];
 }
 
+static void stronghold_win32_hle_delay_ms(uint32_t milliseconds)
+{
+    const int64_t interval =
+        -(int64_t)milliseconds * INT64_C(10000);
+    (void)KeDelayExecutionThread(0u, 0u, &interval);
+}
+
+void stronghold_win32_hle_sleep(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    stronghold_win32_hle_delay_ms(args[0]);
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+void stronghold_win32_hle_sleep_ex(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    stronghold_win32_hle_delay_ms(args[0]);
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* WAIT_OBJECT_0-style completion */
+}
+
+void stronghold_win32_hle_switch_to_thread(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    stronghold_win32_hle_delay_ms(0u);
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_get_current_thread(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, UINT32_C(0xFFFFFFFE));
+}
+
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
