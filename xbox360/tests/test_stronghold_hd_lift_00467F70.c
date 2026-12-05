@@ -3,6 +3,10 @@
 #include "guest_memory.h"
 #include "recomp_call.h"
 #include "recomp_dispatch.h"
+#include "stronghold_hd_resource_lifts.h"
+#include "win32_hle.h"
+#include "win32_hle_registry.h"
+#include "win32_imports.h"
 
 /* Exact HD callback branch fixture: Mss32/internal targets are bounded guest dispatch entries. */
 
@@ -30,8 +34,28 @@ enum {
     AUDIO_SAMPLE_ACTIVE = 0x009DDE40u,
     AUDIO_SAMPLE_HANDLE = 0x009DDF90u,
     AUDIO_OBJECT = 0x009DDE20u,
-    AIL_SAMPLE_STATUS_IAT = 0x005522FCu
+    AIL_SAMPLE_STATUS_IAT = 0x005522FCu,
+    HD_HANDLE_COUNT_VA = 0x016420C8u,
+    HD_HANDLE_PAGES_VA = 0x016420E0u,
+    HD_HANDLE_PAGE_VA = 0x01650000u,
+    HD_CLOSE_HANDLE_IAT_VA = 0x0055207Cu,
+    HD_GET_LAST_ERROR_IAT_VA = 0x00552080u,
+    HD_SET_LAST_ERROR_IAT_VA = 0x005520ACu,
+    HD_SET_STD_HANDLE_IAT_VA = 0x005520BCu,
+    HD_HANDLE_ENTRY_SIZE = 64u
 };
+
+typedef struct {
+    uint32_t closed_handles[2];
+    uint32_t close_calls;
+    uint32_t close_error;
+    bool close_success;
+    uint32_t std_handle_calls;
+    uint32_t std_handle_type;
+    uint32_t std_handle_value;
+    bool std_handle_success;
+    uint32_t std_handle_error;
+} HandleOpsFixture;
 
 typedef struct {
     uint32_t sample_status;
@@ -39,8 +63,6 @@ typedef struct {
     uint32_t sample_calls;
     uint32_t stop_sample_calls;
     uint32_t stop_sample_handle;
-    uint32_t release_handle_calls;
-    uint32_t released_handles[2];
     uint32_t buffer_ready_result;
     uint32_t buffer_ready_calls;
     uint32_t buffer_ready_handle;
@@ -103,28 +125,6 @@ static void audio_stop_sample(StrongholdX86CpuState *cpu)
         cpu->exception_code = UINT32_C(0xC0000005);
 }
 
-static void audio_release_handle(StrongholdX86CpuState *cpu)
-{
-    if (cpu == NULL || cpu->memory == NULL || cpu->host_context == NULL) {
-        if (cpu != NULL)
-            cpu->exception_code = UINT32_C(0xC0000005);
-        return;
-    }
-    AudioFixture *const fixture = (AudioFixture *)cpu->host_context;
-    const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
-    uint32_t value = 0u;
-    if (esp > UINT32_MAX - 4u ||
-        !stronghold_guest_read32(cpu->memory, esp + 4u, &value) ||
-        fixture->release_handle_calls >= 2u) {
-        cpu->exception_code = UINT32_C(0xC0000005);
-        return;
-    }
-    fixture->released_handles[fixture->release_handle_calls++] = value;
-    /* 0x535878 is cdecl; the caller performs stack cleanup. */
-    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
-        cpu->exception_code = UINT32_C(0xC0000005);
-}
-
 static void audio_sample_buffer_ready(StrongholdX86CpuState *cpu)
 {
     if (cpu == NULL || cpu->memory == NULL || cpu->host_context == NULL) {
@@ -144,6 +144,50 @@ static void audio_sample_buffer_ready(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = fixture->buffer_ready_result;
     if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
         cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+static bool fake_close_handle(void *user, uint32_t handle,
+                              uint32_t *last_error)
+{
+    HandleOpsFixture *const fixture = (HandleOpsFixture *)user;
+    if (fixture->close_calls >= 2u)
+        return false;
+    fixture->closed_handles[fixture->close_calls++] = handle;
+    *last_error = fixture->close_error;
+    return fixture->close_success;
+}
+
+static bool fake_set_std_handle(void *user, uint32_t type, uint32_t handle,
+                                uint32_t *last_error)
+{
+    HandleOpsFixture *const fixture = (HandleOpsFixture *)user;
+    ++fixture->std_handle_calls;
+    fixture->std_handle_type = type;
+    fixture->std_handle_value = handle;
+    *last_error = fixture->std_handle_error;
+    return fixture->std_handle_success;
+}
+
+static uint32_t resolve_kernel32_import(StrongholdWin32ImportTable *imports,
+                                        const char *name)
+{
+    StrongholdPe32Import probe = { 0 };
+    uint32_t stub_va = 0u;
+    (void)strcpy(probe.module, "KERNEL32.dll");
+    (void)strcpy(probe.name, name);
+    assert(stronghold_win32_import_resolve(imports, &probe, &stub_va));
+    return stub_va;
+}
+
+static void init_handle_entry(StrongholdGuestMemory *memory,
+                              uint32_t index, uint32_t handle)
+{
+    const uint32_t entry = HD_HANDLE_PAGE_VA + index * HD_HANDLE_ENTRY_SIZE;
+    write32(memory, entry, handle);
+    write32(memory, entry + 4u, 1u);
+    write32(memory, entry + 8u, 0u);
+    for (uint32_t offset = 12u; offset < HD_HANDLE_ENTRY_SIZE; offset += 4u)
+        write32(memory, entry + offset, 0u);
 }
 
 static void prepare_callback(StrongholdX86CpuState *cpu,
@@ -199,18 +243,48 @@ static void reset_audio_globals(StrongholdGuestMemory *memory)
 int main(void)
 {
     StrongholdGuestMemory memory;
+    StrongholdWin32HleContext win32_context;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry entries[8];
+    enum { WIN32_EXPORTS = STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS };
+    StrongholdWin32ImportBinding import_storage[WIN32_EXPORTS];
+    StrongholdWin32ImportTable imports;
+    StrongholdRecompEntry entries[WIN32_EXPORTS + 12];
     StrongholdRecompDispatch dispatch;
     AudioFixture fixture = { 0 };
+    HandleOpsFixture handle_ops = {
+        .close_success = true,
+        .std_handle_success = true
+    };
+    size_t registered = 0u;
 
     memset(guest_arena, 0, sizeof(guest_arena));
     assert(stronghold_guest_memory_init(
         &memory, guest_arena, GUEST_BASE, sizeof(guest_arena)));
+    assert(stronghold_win32_hle_context_init(&win32_context, &memory));
+    stronghold_win32_hle_set_handle_ops(
+        &win32_context, fake_close_handle, fake_set_std_handle, &handle_ops);
+    assert(stronghold_win32_import_table_init(
+        &imports, import_storage, WIN32_EXPORTS));
     stronghold_x86_cpu_reset(&cpu);
-    assert(stronghold_recomp_dispatch_init(&dispatch, entries, 8u));
+    assert(stronghold_recomp_dispatch_init(
+        &dispatch, entries, WIN32_EXPORTS + 12u));
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &fixture;
+    cpu.win32_hle_context = &win32_context;
+    assert(stronghold_win32_hle_register_implemented(
+        &imports, &dispatch, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered));
+    assert(registered == WIN32_EXPORTS);
+    write32(&memory, HD_HANDLE_COUNT_VA, 32u);
+    write32(&memory, HD_HANDLE_PAGES_VA, HD_HANDLE_PAGE_VA);
+    write32(&memory, HD_CLOSE_HANDLE_IAT_VA,
+            resolve_kernel32_import(&imports, "CloseHandle"));
+    write32(&memory, HD_GET_LAST_ERROR_IAT_VA,
+            resolve_kernel32_import(&imports, "GetLastError"));
+    write32(&memory, HD_SET_LAST_ERROR_IAT_VA,
+            resolve_kernel32_import(&imports, "SetLastError"));
+    write32(&memory, HD_SET_STD_HANDLE_IAT_VA,
+            resolve_kernel32_import(&imports, "SetStdHandle"));
 
     assert(stronghold_recomp_bind(
         &dispatch, CALLBACK_VA, stronghold_hd_lift_00467F70) ==
@@ -228,7 +302,10 @@ int main(void)
         &dispatch, AIL_STOP_STUB_VA, audio_stop_sample) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
-        &dispatch, UINT32_C(0x00535878), audio_release_handle) ==
+        &dispatch, UINT32_C(0x005357E1), stronghold_hd_lift_005357E1) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch, UINT32_C(0x00535878), stronghold_hd_lift_00535878) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
         &dispatch, STREAM_CALLBACK_VA, stronghold_hd_lift_00467360) ==
@@ -277,14 +354,20 @@ int main(void)
      * AIL_stop_sample stdcall and two cdecl resource-release guest calls. */
     reset_audio_globals(&memory);
     fixture.sample_status = 2u;
+    init_handle_entry(&memory, 7u, 0x12340007u);
+    init_handle_entry(&memory, 9u, 0x12340009u);
     write32(&memory, AUDIO_OBJECT + 0x174u, 7u);
     write32(&memory, AUDIO_OBJECT + 0x178u, 9u);
     run_callback(&cpu, &memory);
     assert(fixture.stop_sample_calls == 1u);
     assert(fixture.stop_sample_handle == 0x1234ABCDu);
-    assert(fixture.release_handle_calls == 2u);
-    assert(fixture.released_handles[0] == 7u);
-    assert(fixture.released_handles[1] == 9u);
+    assert(handle_ops.close_calls == 2u);
+    assert(handle_ops.closed_handles[0] == 0x12340007u);
+    assert(handle_ops.closed_handles[1] == 0x12340009u);
+    assert(read32(&memory, HD_HANDLE_PAGE_VA + 7u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
+    assert(read32(&memory, HD_HANDLE_PAGE_VA + 9u * HD_HANDLE_ENTRY_SIZE) == UINT32_MAX);
+    assert(win32_context.critical_sections[0].owner_thread_id == 0u);
+    assert(win32_context.critical_sections[1].owner_thread_id == 0u);
     assert(read32(&memory, AUDIO_OBJECT + 0x174u) == UINT32_MAX);
     assert(read32(&memory, AUDIO_OBJECT + 0x178u) == UINT32_MAX);
     assert(read32(&memory, AUDIO_OBJECT + 0x188u) == 1u);
