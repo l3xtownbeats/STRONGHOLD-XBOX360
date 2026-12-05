@@ -8,7 +8,7 @@ static void test_arithmetic_flags(void)
 {
     StrongholdX86CpuState cpu;
     stronghold_x86_cpu_reset(&cpu);
-    cpu.eflags |= STRONGHOLD_X86_IF | STRONGHOLD_X86_DF;
+    stronghold_x86_eflags_unpack(&cpu, stronghold_x86_eflags_pack(&cpu) | STRONGHOLD_X86_IF | STRONGHOLD_X86_DF);
     assert(stronghold_x86_add32(&cpu, 0x7FFFFFFFu, 1u) == 0x80000000u);
     assert((cpu.eflags & (STRONGHOLD_X86_OF | STRONGHOLD_X86_SF |
                           STRONGHOLD_X86_AF | STRONGHOLD_X86_PF)) ==
@@ -63,9 +63,9 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(cpu.x87_top == 0u);
 
-    cpu.eflags = STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF |
+    stronghold_x86_eflags_unpack(&cpu, STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF |
                  STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF |
-                 STRONGHOLD_X86_PF | STRONGHOLD_X86_OF;
+                 STRONGHOLD_X86_PF | STRONGHOLD_X86_OF);
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_O));
     assert(!stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_NO));
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_B));
@@ -85,7 +85,7 @@ int main(void)
     assert(!stronghold_x86_condition(&cpu, (StrongholdX86Condition)99));
     assert(!stronghold_x86_condition(NULL, STRONGHOLD_X86_CC_E));
 
-    cpu.eflags = STRONGHOLD_X86_FIXED;
+    stronghold_x86_eflags_unpack(&cpu, STRONGHOLD_X86_FIXED);
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_A));
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_GE));
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_G));
