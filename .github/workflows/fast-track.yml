@@ -427,6 +427,7 @@ jobs:
             tools/release
             tools/research
             tools/experimental/pcrecomp_abi
+            third_party/pcrecomp
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
