@@ -175,6 +175,12 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_step(
             &bootstrap->runtime.dispatch, &bootstrap->cpu) !=
             STRONGHOLD_RECOMP_DISPATCH_OK)
         return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+    if (bootstrap->cpu.exception_code ==
+            STRONGHOLD_WIN32_STATUS_PROCESS_EXIT ||
+        bootstrap->runtime.context.process_exit_requested)
+        return STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED;
+    if (bootstrap->cpu.exception_code != 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
     return STRONGHOLD_PE32_BOOTSTRAP_OK;
 }
 
