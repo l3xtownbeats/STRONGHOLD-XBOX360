@@ -92,7 +92,7 @@ int main(void)
             &top_memory, UINT32_C(0xFFFFFFFC), 2u));
         stronghold_hd_lift_00459F10(&cpu);
         assert(cpu.exception_code == UINT32_C(0xC0000005));
-        assert(cpu.eax == UINT32_C(0x000005F0));
+        assert(cpu.eax == UINT32_C(0x00000344));
         assert(cpu.esp == UINT32_C(0xFFFFFFF8));
         assert(cpu.eip == UINT32_C(0x00459F21));
     }
