@@ -157,6 +157,14 @@ static bool fake_close_file(
     return *last_error == 0u;
 }
 
+static bool fake_path_exists(void *user, const char *path, bool directory)
+{
+    (void)user;
+    if (directory)
+        return strcmp(path, "game:/data") == 0;
+    return strcmp(path, "game:/data/sample.dat") == 0;
+}
+
 static uint32_t resolve_import(
     StrongholdWin32ImportTable *imports, const char *name)
 {
@@ -214,6 +222,8 @@ int main(void)
     stronghold_win32_hle_set_file_ops(
         &context, fake_open_file, fake_read_file, fake_write_file,
         fake_set_file_size, fake_flush_file, fake_close_file, &fs);
+    stronghold_win32_hle_set_path_exists(
+        &context, fake_path_exists, &fs);
     assert(stronghold_win32_import_table_init(
         &imports, imports_storage, STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
     assert(stronghold_recomp_dispatch_init(
@@ -238,6 +248,8 @@ int main(void)
     const uint32_t flush_va = resolve_import(&imports, "FlushFileBuffers");
     const uint32_t type_va = resolve_import(&imports, "GetFileType");
     const uint32_t close_va = resolve_import(&imports, "CloseHandle");
+    const uint32_t attributes_va =
+        resolve_import(&imports, "GetFileAttributesA");
 
     static const char title_root[] = "game:\\";
     assert(stronghold_guest_write_bytes(
@@ -247,6 +259,29 @@ int main(void)
            1u, current_directory_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(context.current_directory_valid);
+
+    /* GetFileAttributesA is backed by an injected, volume-aware path check. */
+    static const char data_directory[] = "game:/data";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, data_directory, sizeof(data_directory)));
+    const uint32_t attributes_args[1] = { PATH_VA };
+    invoke(&cpu, &memory, &dispatch, attributes_va, 1u, attributes_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x10u); /* FILE_ATTRIBUTE_DIRECTORY */
+    assert(context.tls_threads[0].last_error == 0u);
+
+    static const char data_file[] = "game:/data/sample.dat";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, data_file, sizeof(data_file)));
+    invoke(&cpu, &memory, &dispatch, attributes_va, 1u, attributes_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x20u); /* FILE_ATTRIBUTE_ARCHIVE */
+    assert(context.tls_threads[0].last_error == 0u);
+
+    static const char missing_file[] = "game:/data/missing.dat";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, missing_file, sizeof(missing_file)));
+    invoke(&cpu, &memory, &dispatch, attributes_va, 1u, attributes_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+    assert(context.tls_threads[0].last_error == 2u); /* ERROR_FILE_NOT_FOUND */
 
     /* A Windows-relative path is resolved against game:\\ and normalized
      * to the forward-slash game:/ VFS namespace before the backend sees it. */
