@@ -1,6 +1,7 @@
 #include "guest_memory.h"
 
 #include <limits.h>
+#include <string.h>
 
 static bool guest_range(const StrongholdGuestMemory *memory,
                         uint32_t address, size_t length, size_t *offset)
@@ -110,6 +111,38 @@ bool stronghold_guest_write64(StrongholdGuestMemory *m, uint32_t a, uint64_t v)
     m->bytes[o + 5u] = (uint8_t)(v >> 40);
     m->bytes[o + 6u] = (uint8_t)(v >> 48);
     m->bytes[o + 7u] = (uint8_t)(v >> 56);
+    return true;
+}
+
+bool stronghold_guest_read_bytes(
+    const StrongholdGuestMemory *memory,
+    uint32_t address,
+    void *destination,
+    size_t length)
+{
+    size_t offset = 0u;
+    if (length == 0u)
+        return true;
+    if (destination == NULL ||
+        !guest_range(memory, address, length, &offset))
+        return false;
+    memcpy(destination, memory->bytes + offset, length);
+    return true;
+}
+
+bool stronghold_guest_write_bytes(
+    StrongholdGuestMemory *memory,
+    uint32_t address,
+    const void *source,
+    size_t length)
+{
+    size_t offset = 0u;
+    if (length == 0u)
+        return true;
+    if (source == NULL ||
+        !guest_range(memory, address, length, &offset))
+        return false;
+    memcpy(memory->bytes + offset, source, length);
     return true;
 }
 
