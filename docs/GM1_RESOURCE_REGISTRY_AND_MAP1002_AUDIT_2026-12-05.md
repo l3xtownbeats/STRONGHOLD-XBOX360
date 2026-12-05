@@ -122,3 +122,24 @@ six files, reconstruct their multipart render objects, prove the complete
 section-1002 consumer semantics, or generate map UVs. Runtime rendering remains
 gated on the offline pixel comparison and retail executable trace described
 above.
+
+## 7. Runtime payload audit correction (2026-12-05)
+
+A code review of the six-resource startup integrity pass found that it had
+incorrectly attempted to decode all six resources through the type-3 diamond
+and multipart-TGX APIs. The audited registry contains four type-3 resources
+and two type-5 resources (tile_chevrons.gm1, tile_cliffs.gm1). Type 5 is
+ARGB1555 with seven omitted transparent rows; it must not be sent through the
+type-3 collection decoder.
+
+The runtime audit now checks the GM1 entry count and type from the validated
+header, then selects the matching payload path:
+- Type 3: decode the complete RGB555 diamond tileset and multipart TGX
+  collections, requiring the expected record count.
+- Type 5: decode every record through stronghold_gm1_decode_image, requiring
+  all records to decode and the expected count to match.
+
+The audit releases each resource before opening the next one. This correction
+prevents a guaranteed false failure for the two type-5 resources; it does not
+claim a successful physical-console run. CI and on-device startup logs remain
+the acceptance evidence.
