@@ -182,6 +182,14 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleSetStdHandle set_std_handle;
     StrongholdWin32HleMessageBoxA message_box_a;
     void *message_box_user;
+    struct StrongholdRecompDispatch *dispatch;
+    uint32_t ddraw_device_vtable_guest_va;
+    uint32_t ddraw_surface_vtable_guest_va;
+    bool ddraw_methods_bound;
+    void (*ddraw_present)(void *user, uint32_t pixels,
+                          uint32_t width, uint32_t height,
+                          uint32_t pitch);
+    void *ddraw_present_user;
     uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     StrongholdWin32HleFileHandle file_handles[STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES];
@@ -323,6 +331,14 @@ void stronghold_win32_hle_set_user32_key_state(
     StrongholdWin32HleContext *context,
     uint8_t key,
     int16_t state);
+
+void stronghold_ddraw_hle_set_present(
+    StrongholdWin32HleContext *context,
+    void (*present)(void *user, uint32_t pixels,
+                    uint32_t width, uint32_t height,
+                    uint32_t pitch),
+    void *user);
+void stronghold_ddraw_hle_direct_draw_create(StrongholdX86CpuState *cpu);
 
 /* Experimental WINMM.dll timing entry points. */
 void stronghold_win32_hle_time_get_time(StrongholdX86CpuState *cpu);
