@@ -261,6 +261,7 @@ jobs:
             xbox360/recomp_dispatch.c xbox360/win32_imports.c xbox360/win32_hle.c \
             xbox360/tests/test_win32_hle.c -o /tmp/test_win32_hle
           /tmp/test_win32_hle
+          # Clock imports and WinMM scheduling share the same bounded guest HLE.
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c \
