@@ -1,0 +1,69 @@
+#include "win32_hle_runtime.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    uint8_t arena[128] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleRuntime runtime;
+    StrongholdX86CpuState cpu;
+    StrongholdPe32Import imports[2];
+    size_t unresolved = SIZE_MAX;
+
+    assert(stronghold_guest_memory_init(&memory, arena, 0x1000u,
+                                        sizeof(arena)));
+    assert(stronghold_win32_hle_runtime_init(
+        &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
+        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+
+    memset(imports, 0, sizeof(imports));
+    (void)strcpy(imports[0].module, "KERNEL32.dll");
+    (void)strcpy(imports[0].name, "GetLastError");
+    imports[0].iat_guest_va = 0x1020u;
+    (void)strcpy(imports[1].module, "KERNEL32.dll");
+    (void)strcpy(imports[1].name, "CreateFileA");
+    imports[1].iat_guest_va = 0x1024u;
+    assert(stronghold_guest_write32(&memory, 0x1020u, 0xAAAAAAAAu));
+    assert(stronghold_guest_write32(&memory, 0x1024u, 0xBBBBBBBBu));
+
+    /* Unsupported import fails closed; first IAT slot is not partially bound. */
+    assert(stronghold_win32_hle_runtime_bind_imports(
+        &runtime, imports, 2u, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_UNRESOLVED);
+    assert(unresolved == 1u);
+    {
+        uint32_t value = 0u;
+        assert(stronghold_guest_read32(&memory, 0x1020u, &value));
+        assert(value == 0xAAAAAAAAu);
+        assert(stronghold_guest_read32(&memory, 0x1024u, &value));
+        assert(value == 0xBBBBBBBBu);
+    }
+
+    assert(stronghold_win32_hle_runtime_bind_imports(
+        &runtime, imports, 1u, &unresolved) == STRONGHOLD_WIN32_IMPORT_OK);
+    {
+        uint32_t value = 0u;
+        assert(stronghold_guest_read32(&memory, 0x1020u, &value));
+        assert(value == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
+    }
+
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &cpu));
+    runtime.context.last_error = 0x12345678u;
+    cpu.esp = 0x1008u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00401234u));
+    cpu.eip = STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE;
+    assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0x12345678u);
+    assert(cpu.eip == 0x00401234u);
+    assert(cpu.esp == 0x100Cu);
+    assert(cpu.exception_code == 0u);
+
+    puts("win32_hle_runtime: PASS");
+    return 0;
+}
