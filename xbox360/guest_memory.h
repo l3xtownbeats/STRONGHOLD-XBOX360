@@ -35,4 +35,18 @@ bool stronghold_guest_write32(StrongholdGuestMemory *memory,
 bool stronghold_guest_write64(StrongholdGuestMemory *memory,
                               uint32_t address, uint64_t value);
 
+
+/* Atomic guest-word operations share one lock across the HLE and lifted-code
+ * runtimes. Results use x86 semantics: return the old memory value. */
+bool stronghold_guest_atomic_xadd32(StrongholdGuestMemory *memory,
+                                    uint32_t address, uint32_t addend,
+                                    uint32_t *old_value);
+bool stronghold_guest_atomic_cmpxchg32(StrongholdGuestMemory *memory,
+                                       uint32_t address, uint32_t expected,
+                                       uint32_t replacement,
+                                       uint32_t *old_value);
+bool stronghold_guest_atomic_xchg32(StrongholdGuestMemory *memory,
+                                    uint32_t address, uint32_t replacement,
+                                    uint32_t *old_value);
+
 #endif
