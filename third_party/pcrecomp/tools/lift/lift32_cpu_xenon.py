@@ -853,10 +853,7 @@ class Lifter:
             if memop is not None and memop.size == 2:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fnstsw(c, {address});"]
-        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
-
-        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {insn.mnemonic}");']
-        m = insn.mnemonic; ops = insn.operands
+        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']        m = insn.mnemonic; ops = insn.operands
         memop = ops[0] if ops and ops[0].type == X86_OP_MEM else None
 
         # An x87 register here is a `double`, and that is a deliberate model

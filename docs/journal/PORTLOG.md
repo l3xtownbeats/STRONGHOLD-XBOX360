@@ -138,3 +138,11 @@
 - **Cause:** the Xenia profile diagnostic used a doubled backslash before n in GNU find `-printf`, while the repository policy rejects doubled backslashes in workflow shell blocks.
 - **Fix:** changed the format to a single GNU find newline escape. The separate exact-XEX block already used the single-backslash spelling.
 - **Regression:** OPEN until a new exact-head Fast Track passes policy and reaches the XEX2 build.
+
+
+## [S0003] 2026-12-06 — Regenerate Xenon pcrecomp lifter artifact
+- **Base HEAD:** 2202ca5473f9287aa606c96e0ae75ba297f2ca7b.
+- **Run:** Fast Track push 47564006591, GATE-A job 145811565033, passed fast regression, host tests and static analysis, then failed generated-lifter freshness check with `Xenon lifter is stale; rerun without --check`.
+- **Cause:** tracked `third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py` differed from deterministic output of `tools/patch_pcrecomp_lifter_for_xenon.py` applied to the vendored `lift32_cpu.py` by one redundant manually-added x87 fallback `RECOMP_TODO` line.
+- **Fix:** tracked output is being set to the exact generator result. The generator and vendored upstream base remain unchanged; CI `--check` stays enabled.
+- **Regression:** OPEN until a fresh exact-head Fast Track passes generator `--check`, Xenon lifter selftest, then XEX2.

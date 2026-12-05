@@ -107,3 +107,11 @@
 - **Observed:** run 47562699889 failed the workflow policy assertion at line 449.
 - **Fix:** replace the doubled backslash before n with a single GNU find newline escape.
 - **Clear condition:** current-head policy and GATE-A pass.
+
+
+## b0017 — OPEN — stale Xenon pcrecomp generated file
+- **Resource:** `third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py`.
+- **Observed:** run 47564006591 failed generator freshness after preceding GATE-A tests passed.
+- **Finding:** tracked output had one extra manually-added x87 fallback line not present in the committed replacement recipe.
+- **Fix:** regenerate from the existing patch script and pinned vendored source; keep `--check` enabled.
+- **Clear condition:** current-head GATE-A passes freshness and Xenon lifter selftest.

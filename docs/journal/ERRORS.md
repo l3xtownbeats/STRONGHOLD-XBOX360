@@ -122,3 +122,10 @@
 - **Cause:** Xenia profile file listing contained a doubled backslash in GNU find `-printf '%p %s bytes\\n'`.
 - **Fix:** use one `\n` escape; this produces a line break and satisfies the workflow escape policy.
 - **Regression:** OPEN until corrected-head GATE-A passes.
+
+
+## e0019 — 2026-12-06 — Stale tracked Xenon pcrecomp lifter
+- **Symptom:** GATE-A run 47564006591 failed at `python3 tools/patch_pcrecomp_lifter_for_xenon.py --check` with `Xenon lifter is stale`.
+- **Cause:** tracked `lift32_cpu_xenon.py` contained one redundant manually-added x87 fallback `RECOMP_TODO` line absent from deterministic generator output.
+- **Fix:** regenerated the tracked output from the committed generator and vendored source. No generator patch or base-source changes.
+- **Regression:** OPEN until exact-head freshness check and Xenon lifter `--selftest` pass.

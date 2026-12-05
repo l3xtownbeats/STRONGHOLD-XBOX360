@@ -158,3 +158,9 @@
 - Corrected the only remaining doubled backslash in fast-track.yml, in the profile HOME-file listing.
 - The exact-XEX file listing already used one backslash; both find calls now share the valid GNU find newline form.
 - Pass condition: exact-head Fast Track passes the global workflow escape assertion.
+
+
+## v0027 — OPEN — tracked Xenon pcrecomp generated source
+- GATE-A passed host tests/static analysis, then failed the generated Xenon lifter freshness check.
+- Tracked output is synchronized to deterministic generator output; generator `--check` remains enabled.
+- Pass condition: current-head generator `--check` and lifter `--selftest` pass, then continue to XSDK/XEX2.

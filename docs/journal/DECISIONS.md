@@ -92,3 +92,9 @@
 ## d0015 — 2026-12-06 — Single GNU find newline escape [DECIDED]
 - **Decision:** both Xenia profile and exact-XEX file listings use a single backslash-n in GNU find `-printf`.
 - **Reason:** one backslash produces a newline; doubled backslashes violate the shell escape policy and print a literal slash-n.
+
+
+## d0017 — 2026-12-06 — Generated Xenon lifter must match deterministic patch [DECIDED]
+- **Decision:** `lift32_cpu_xenon.py` is the exact output of `patch_pcrecomp_lifter_for_xenon.py` applied to vendored `lift32_cpu.py`.
+- **Reason:** freshness must be reproducible; hand-edited generated output is not a stable build input.
+- **Review:** update generated output only by rerunning the committed patch script when the source/replacement contract changes.
