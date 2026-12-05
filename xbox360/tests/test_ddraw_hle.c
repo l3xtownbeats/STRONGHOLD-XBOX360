@@ -168,6 +168,15 @@ int main(void)
     assert(present_count>=1u);
     assert(present_width==64u && present_height==64u);
 
+    /* A missing host presentation callback must never be reported as a
+     * successful visible frame. Exercise IDirectDrawSurface::Flip. */
+    stronghold_ddraw_hle_set_present(&runtime.context, NULL, NULL);
+    assert(stronghold_guest_read32(&memory, surface_vtable + 11u * 4u, &method));
+    const uint32_t flip_args[] = {surface, 0u, 0u};
+    stack_call(&memory, &cpu, ESP, 0x00409018u, flip_args, 3u, method);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_C(0x88760096));
+    stronghold_ddraw_hle_set_present(&runtime.context, present_cb, NULL);
+
     /* IDirectDrawSurface::GetDDInterface returns the parent device and
      * increments its COM reference count. */
     uint32_t device_refs_before = 0u;
