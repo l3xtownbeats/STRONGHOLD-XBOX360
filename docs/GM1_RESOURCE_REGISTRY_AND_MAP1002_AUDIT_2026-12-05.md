@@ -67,6 +67,8 @@ This is strong evidence that section 1002 stores a global GM1 record reference. 
 
 Important decoder detail: 87 of the distinct referenced `tile_sea8` records and 23 of the distinct referenced `tile_goods` records have nonzero `part` values. A renderer must preserve GM1 part/group metadata and offsets; it must not treat every referenced record as an independent collection or flatten the table to collection ordinals.
 
+A read-only implementation of this crosswalk is now available at `tools/research/gm1_registry_crosswalk.py`. It accepts an extracted raw section-1002 payload and the edition-specific CSV registry; it does not parse the MAP container or claim final field semantics.
+
 Section 1001 remains separate. The earlier direct section-1001-to-GM1-index hypothesis was disproved and is not reused here.
 
 ## 4. Type-5 uncompressed GM1 layout
