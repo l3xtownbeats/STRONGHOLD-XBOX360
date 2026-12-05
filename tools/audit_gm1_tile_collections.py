@@ -17,6 +17,8 @@ from pathlib import Path
 HEADER_BYTES = 88
 PALETTE_BYTES = 5120
 IMAGE_HEADER_BYTES = 16
+MAX_IMAGES = 4096
+MAX_PARTS = 225
 
 
 def read_u32(data: bytes, offset: int) -> int:
@@ -30,15 +32,17 @@ def parse_gm1(path: Path) -> dict:
 
     image_count = read_u32(data, 12)
     data_type = read_u32(data, 20)
-    if not 0 < image_count <= 4096:
+    if not 0 < image_count <= MAX_IMAGES:
         raise ValueError(f"{path}: implausible image count {image_count}")
+    if data_type != 3:
+        raise ValueError(f"{path}: expected GM1 type 3 tile objects, found {data_type}")
 
     offsets_at = HEADER_BYTES + PALETTE_BYTES
     sizes_at = offsets_at + image_count * 4
     headers_at = sizes_at + image_count * 4
     data_at = headers_at + image_count * IMAGE_HEADER_BYTES
     if data_at > len(data):
-        raise ValueError(f"{path}: truncated GM1 index/header tables")
+        raise ValueError(f"{path}: truncated GM1 offset/size/header tables")
 
     images = []
     for index in range(image_count):
@@ -70,18 +74,19 @@ def parse_gm1(path: Path) -> dict:
             "color": color,
         })
 
-    if data_type != 3:
-        raise ValueError(f"{path}: expected GM1 type 3 tile objects, found {data_type}")
-
     starts = [image["index"] for image in images if image["part"] == 0]
-    if not starts:
-        raise ValueError(f"{path}: no type-3 object groups")
+    if not starts or starts[0] != 0:
+        raise ValueError(f"{path}: image zero is not the start of a type-3 collection")
 
     groups = []
     for group_number, start in enumerate(starts):
         end = starts[group_number + 1] if group_number + 1 < len(starts) else image_count
         members = images[start:end]
         declared_parts = members[0]["parts"]
+        if not 1 <= declared_parts <= MAX_PARTS:
+            raise ValueError(
+                f"{path}: group at image {start} has invalid part count {declared_parts}"
+            )
         side = math.isqrt(declared_parts)
         if side * side != declared_parts:
             raise ValueError(
@@ -102,12 +107,17 @@ def parse_gm1(path: Path) -> dict:
             "last_image_exclusive": end,
             "part_count": declared_parts,
             "diamond_grid_side": side,
-            "tile_offset_y_min": min(x["tile_offset_y"] for x in members),
-            "tile_offset_y_max": max(x["tile_offset_y"] for x in members),
-            "image_height_min": min(x["height"] for x in members),
-            "image_height_max": max(x["height"] for x in members),
-            "directions": sorted(set(x["direction"] for x in members)),
+            "tile_offset_y_min": min(image["tile_offset_y"] for image in members),
+            "tile_offset_y_max": max(image["tile_offset_y"] for image in members),
+            "image_height_min": min(image["height"] for image in members),
+            "image_height_max": max(image["height"] for image in members),
+            "directions": sorted({image["direction"] for image in members}),
         })
+
+    histogram = {}
+    for group in groups:
+        key = str(group["part_count"])
+        histogram[key] = histogram.get(key, 0) + 1
 
     return {
         "file": path.name,
@@ -117,10 +127,7 @@ def parse_gm1(path: Path) -> dict:
         "data_type": data_type,
         "image_count": image_count,
         "collection_count": len(groups),
-        "part_count_histogram": {
-            str(count): sum(1 for group in groups if group["part_count"] == count)
-            for count in sorted({group["part_count"] for group in groups})
-        },
+        "part_count_histogram": dict(sorted(histogram.items(), key=lambda item: int(item[0]))),
         "groups": groups,
     }
 
