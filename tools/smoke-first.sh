@@ -20,7 +20,7 @@ mkdir -p "$tmp/c-tiles.rgba"
 "$tmp/dump_c_tiles" "$tmp/tile_land8_one.gm1" "$tmp/c-tiles.rgba"
 test -s "$tmp/c-tiles.rgba/c-manifest.csv"
 mkdir -p "$tmp/package-smoke/data/maps"
-printf 'XEX2-SMOKE' > "$tmp/package-smoke/Stronghold.xex"
+printf 'XEX2-SMOKE' > "$tmp/package-smoke/StrongholdHD.xex"
 test "$(find "$tmp/package-smoke" -type f -iname '*.xex' | wc -l)" -eq 1
 cp "$map" "$tmp/package-smoke/data/maps/smoke.map"
 PACKAGE_INPUT="$tmp/package-smoke"
@@ -28,6 +28,6 @@ PACKAGE_OUTPUT="$tmp/package-smoke.zip"
 bash tools/release/package_aurora.sh "$PACKAGE_INPUT" "$PACKAGE_OUTPUT"
 unzip -l "$tmp/package-smoke.zip" | grep -q 'data/maps/smoke.map'
 zip_entries="$(unzip -Z1 "$tmp/package-smoke.zip")"
-printf '%s\n' "$zip_entries" | grep -Fxq 'package-smoke/Stronghold.xex'
+printf '%s\n' "$zip_entries" | grep -Fxq 'package-smoke/StrongholdHD.xex'
 ! printf '%s\n' "$zip_entries" | grep -Eiq 'StrongholdXbox360|StrongholdK[1-4]'
-echo "SMOKE_FIRST_PASS gm1_records=1 maps=1 launch_xex=Stronghold.xex"
+echo "SMOKE_FIRST_PASS gm1_records=1 maps=1 launch_xex=StrongholdHD.xex"
