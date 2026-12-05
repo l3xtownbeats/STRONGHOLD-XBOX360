@@ -2904,21 +2904,21 @@ static bool compare_locale_bytes(
 void stronghold_win32_hle_compare_string_a(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
-    uint32_t args[5];
+    uint32_t args[6];
     uint8_t left[4096], right[4096];
     size_t left_count = 0u, right_count = 0u;
     uint32_t result = 0u;
     if (cpu == NULL)
         return;
-    if (context == NULL || !read_stdcall_args(cpu, context, 5u, args)) {
+    if (context == NULL || !read_stdcall_args(cpu, context, 6u, args)) {
         raise_guest_access_violation(cpu);
         return;
     }
-    if (!finish_stdcall(cpu, context, 20u))
+    if (!finish_stdcall(cpu, context, 24u))
         return;
     const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
     if (!locale_lcid_supported(lcid) ||
-        args[1] != 0u && args[1] != WIN32_NORM_IGNORECASE) {
+        (args[1] != 0u && args[1] != WIN32_NORM_IGNORECASE)) {
         locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
         return;
     }
