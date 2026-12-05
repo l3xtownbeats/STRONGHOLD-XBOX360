@@ -23,6 +23,8 @@ enum {
     HD_GET_LAST_ERROR_IAT_VA = 0x00552080u,
     HD_SET_LAST_ERROR_IAT_VA = 0x005520ACu,
     HD_SET_STD_HANDLE_IAT_VA = 0x005520BCu,
+    HD_SET_FILE_POINTER_IAT_VA = 0x00552118u,
+    HD_RETURN_005428A0 = 0xFEE10030u,
     HD_RETURN_005357E1 = 0xFEE10001u,
     HD_RETURN_00535878 = 0xFEE10002u,
     HD_RETURN_HLE_INIT_CS = 0xFEE10010u,
@@ -700,8 +702,10 @@ void stronghold_hd_lift_005428A0(StrongholdX86CpuState *cpu)
     /* The original helper passes a pointer to a stack-local high DWORD to
      * SetFilePointer; preserve that ABI and retrieve the updated high word. */
     const uint32_t original_esp = cpu->gpr[STRONGHOLD_X86_ESP];
-    if (!stronghold_x86_push32(cpu, cpu->memory, high_distance))
-        return (void)hd_handle_fault(cpu);
+    if (!stronghold_x86_push32(cpu, cpu->memory, high_distance)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
     const uint32_t high_distance_va = cpu->gpr[STRONGHOLD_X86_ESP];
     const uint32_t args[4] = {
         handle, low_distance, high_distance_va, move_method
