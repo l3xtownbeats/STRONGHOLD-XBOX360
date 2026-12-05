@@ -11,7 +11,6 @@ required = (
     "scan_console_safety.py",
     "--sdk-imports \"$HOME/xsdk/imports/imports.txt\"",
     "--xex build-xbox360/StrongholdHD.xex",
-    "--xex build-xbox360/default.xex",
     "StrongholdHD.xex",
     "--title-id-cmake xbox360/title-id.cmake",
 )
@@ -20,5 +19,6 @@ assert not missing, f"manual build workflow missing required safety checks: {mis
 assert workflow.index("R101 and runtime contract") < workflow.index("Install toolchain build dependencies")
 assert workflow.index("inspect_xex2.py") > workflow.index("Build Stronghold native XEX2")
 assert workflow.index("--sdk-imports") > workflow.index("inspect_xex2.py")
-assert workflow.index("--xex build-xbox360/StrongholdHD.xex") < workflow.index("--xex build-xbox360/default.xex")
+assert workflow.count("--xex build-xbox360/StrongholdHD.xex") == 1
+assert "default.xex" not in workflow
 print("PASS: manual XEX build is fail-closed on R101 and retail import inspection")
