@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 typedef bool (*StrongholdMapPathVisitor)(const char *path, void *context);
+typedef bool (*StrongholdAssetPathVisitor)(const char *path, void *context);
 
 typedef struct {
     uint32_t handle;
@@ -33,5 +34,9 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream);
 /* Visits MAP files in game:/data/maps in directory order; true stops the scan. */
 bool stronghold_platform_visit_maps(
     StrongholdMapPathVisitor visitor, void *context);
+
+/* Visits .gm1 assets in game:/data/g; visitor may reject non-terrain GM1 types. */
+bool stronghold_platform_visit_gm1(
+    StrongholdAssetPathVisitor visitor, void *context);
 
 #endif
