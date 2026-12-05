@@ -75,8 +75,6 @@ on:
       - "xbox360/recomp_cpu.c"
       - "xbox360/recomp_cpu.h"
       - "xbox360/tests/test_recomp_cpu.c"
-      - "xbox360/recomp_flags.c"
-      - "xbox360/recomp_flags.h"
       - "xbox360/tests/test_recomp_flags.c"
       - "xbox360/recomp_call.c"
       - "xbox360/recomp_call.h"
@@ -428,7 +426,7 @@ jobs:
             -o /tmp/test_recomp_cpu_fast
           /tmp/test_recomp_cpu_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-            xbox360/recomp_cpu.c xbox360/recomp_flags.c \
+            xbox360/recomp_cpu.c \
             xbox360/tests/test_recomp_flags.c -o /tmp/test_recomp_flags_fast
           /tmp/test_recomp_flags_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
