@@ -863,10 +863,28 @@ static bool stronghold_hd_audio_call(
         return false;
     }
 
-    const StrongholdRecompDispatchResult result =
-        stronghold_recomp_step(cpu->dispatch, cpu);
-    if (result != STRONGHOLD_RECOMP_DISPATCH_OK ||
-        cpu->exception_code != 0u || cpu->eip != return_va) {
+    const StrongholdRecompDispatch *const dispatch = cpu->dispatch;
+    if (dispatch->count > dispatch->capacity ||
+        (dispatch->capacity != 0u && dispatch->entries == NULL)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
+
+    bool found = false;
+    for (size_t i = 0u; i < dispatch->count; ++i) {
+        if (dispatch->entries[i].guest_va != target_va)
+            continue;
+        if (cpu->dispatch_depth >= 1024u) {
+            cpu->exception_code = UINT32_C(0xC00000FD);
+            return false;
+        }
+        ++cpu->dispatch_depth;
+        dispatch->entries[i].function(cpu);
+        --cpu->dispatch_depth;
+        found = true;
+        break;
+    }
+    if (!found || cpu->exception_code != 0u || cpu->eip != return_va) {
         if (cpu->exception_code == 0u)
             cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
         return false;
