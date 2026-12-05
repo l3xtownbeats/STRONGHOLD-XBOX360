@@ -486,4 +486,12 @@ assert "milestones_passed == 'true'" in final_release_job
 assert "release_authorized == 'true'" in final_release_job
 assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
 
+# Keep diagnostic XEX/Xenia evidence available even when the public-source policy fails.
+build_step = workflow.index("name: Build Stronghold XEX2")
+source_policy_step = workflow.index("name: Public source-archive exclusion gate (release blocker)")
+assert source_policy_step > build_step, "source privacy remains a release blocker but must not prevent diagnostic XEX2 build"
+assert workflow.count("python3 tools/tests/test_public_asset_exclusion.py") == 1
+assert "if: ${{ always() && needs.build.result != 'cancelled' && needs.build.result != 'skipped' }}" in workflow
+release_prep_job = workflow.split("  release-prep:", 1)[1].split("  release-lock:", 1)[0]
+assert "needs: [smoke, build]" in release_prep_job, "a failed source policy/build must continue to block release prep"
 print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
