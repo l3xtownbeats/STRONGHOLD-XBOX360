@@ -145,3 +145,8 @@ Every completed engineering increment must update PORTING_STATUS_XBOX360.md and 
 The diagnostic renderer now retains the preview mesh's Q16 half-tile extents, initializes the screen-relative RS focus cursor at viewport center, and updates it from translated XAM samples using the existing 8% radial deadzone/linear RS response. On a valid 200×200 preview diamond hit, draw_frame overlays a green '+' and a label with tile coordinates and preview pixel index. The geometry remains strictly the 200×200 preview lattice; it is not the serialized 400×400 gameplay MAP.
 
 This path is diagnostic-only. It does not claim integration with the original gameplay scheduler, world camera, placement validator or command commit. The render loop is vblank-paced; no physical-console acceptance is recorded. CI run 47516454722 (commit 8ed4c32f87196d7c8c31889eead6eb5761fd3477) was pending when this slice was written; check its result before claiming build verification.
+
+
+### Slice I CI addendum — 2026-12-05
+
+Run 47516454722: GAMEPAD CORE V6 PASS, SMOKE FIRST PASS, GATE-A FAIL at public asset exclusion because proprietary multipart RAR archives in ARHIVE/ are present. The failure occurs before XEX2 build, so this is not evidence that the updated main.c compiled. Downstream Xenia/release jobs skipped. Preserve ARHIVE/; do not claim Xenia or physical-console validation.
