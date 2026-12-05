@@ -94,3 +94,16 @@ A native building-system milestone is acceptable only when:
 - the same path is built into the pinned Xenon XEX and exercised in Xenia, followed by physical-console validation.
 
 Until these conditions are met, describe the code as native infrastructure/scaffolding, not a complete or playable Stronghold port.
+
+
+## Follow-up audit: orphan RTS prototype files
+
+A second pass compared the complete `xbox360/` Git tree against the actual CMake source list and headers:
+
+- `xbox360/rts_input.c` exists, but its included `rts_input.h` is absent from the audited Git tree and the file is not listed in `STRONGHOLD_SOURCES`.
+- `xbox360/tests/test_rts_simulation.c` exists and includes `rts_simulation.h`, but neither `rts_simulation.h` nor `rts_simulation.c` exists in the audited tree. The test is not part of the checked-in CMake target or the observed fast-track host-test command.
+- Consequently, this test file is not evidence that a functioning RTS simulation or building-placement pipeline is integrated. It is an orphaned prototype/test artifact and must not be cited as a passing gameplay test.
+- The production `xbox360/main.c` identifies itself as an asset probe/first MAP renderer and explicitly says campaign/game logic is not integrated. `xbox360/README.md` independently describes the current executable as a hardware bring-up and original-asset rendering milestone, not a complete playable game.
+- `unit_movement.c` contains reverse-engineered movement calculations with an OpenSHC-derived basis. It is a useful research implementation, but it does not prove complete Stronghold 1 worker AI, task dispatch, collision, or campaign simulation parity.
+
+This reinforces the integration boundary: do not wire the orphan RTS files into the production target by merely inventing their missing headers. Either recover the exact intended source and tests with provenance, or replace the prototype with adapters driven by verified Stronghold 1 rules and reference cases.
