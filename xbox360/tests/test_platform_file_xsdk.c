@@ -567,10 +567,10 @@ int main(void)
     /* The platform adapter independently rejects traversal and does not
      * call NtCreateFile for a path outside the mounted game:/ root. */
     const uint32_t nt_create_calls_before_escape = fake_file.create_calls;
-    uint32_t last_error = 0u;
+    uint32_t directory_last_error = 0u;
     assert(!stronghold_platform_create_directory(
-        NULL, "game:/../outside", &last_error));
-    assert(last_error == 123u);
+        NULL, "game:/../outside", &directory_last_error));
+    assert(directory_last_error == 123u);
     assert(fake_file.create_calls == nt_create_calls_before_escape);
 
     DirectoryVisitFixture map_visit = {0};
