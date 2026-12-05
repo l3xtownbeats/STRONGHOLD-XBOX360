@@ -1561,13 +1561,15 @@ void stronghold_win32_hle_get_console_mode(StrongholdX86CpuState *cpu)
     if (!finish_stdcall(cpu, context, 8u))
         return;
     if (args[1] == 0u) {
-        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
     }
 
     size_t index = 0u;
     if (!standard_handle_index(args[0], &index)) {
-        locale_api_error(context, cpu, 87u);
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
     }
 
@@ -1581,7 +1583,8 @@ void stronghold_win32_hle_get_console_mode(StrongholdX86CpuState *cpu)
 
     if (!configured || handle == 0u || handle == UINT32_MAX ||
         find_file_handle(context, handle) != NULL) {
-        locale_api_error(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
+        set_thread_last_error_value(context, cpu, 6u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
     }
 
@@ -1819,7 +1822,7 @@ static bool append_environment_entry(
         return false;
     memcpy(destination + *used, entry, entry_length);
     *used += entry_length;
-    destination[(*used)++] = '\\0';
+    destination[(*used)++] = '\0';
     return true;
 }
 
@@ -1842,7 +1845,7 @@ void stronghold_win32_hle_set_environment_variable_a(
     }
     if (!finish_stdcall(cpu, context, 8u))
         return;
-    if (name[0] == '\\0' || strchr(name, '=') != NULL) {
+    if (name[0] == '\0' || strchr(name, '=') != NULL) {
         set_thread_last_error_value(context, cpu, 87u);
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
@@ -1876,9 +1879,9 @@ void stronghold_win32_hle_set_environment_variable_a(
     bool found = false;
     size_t read_offset = 0u;
     size_t write_offset = 0u;
-    while (read_offset < capacity && old_block[read_offset] != '\\0') {
+    while (read_offset < capacity && old_block[read_offset] != '\0') {
         size_t end = read_offset;
-        while (end < capacity && old_block[end] != '\\0')
+        while (end < capacity && old_block[end] != '\0')
             ++end;
         if (end == capacity) {
             raise_guest_access_violation(cpu);
@@ -1898,7 +1901,7 @@ void stronghold_win32_hle_set_environment_variable_a(
             return;
         }
         memcpy(key, entry, key_length);
-        key[key_length] = '\\0';
+        key[key_length] = '\0';
 
         if (ascii_case_equal(key, name)) {
             found = true;
