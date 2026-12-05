@@ -1,0 +1,322 @@
+#include "win32_hle.h"
+#include "win32_hle_registry.h"
+#include "win32_imports.h"
+#include "recomp_cpu.h"
+#include "recomp_dispatch.h"
+#include "guest_memory.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+enum {
+    GUEST_BASE = 0x00400000u,
+    GUEST_SIZE = 0x4000u,
+    STACK_VA = 0x00401000u,
+    RETURN_VA = 0x00402000u,
+    PATH_VA = 0x00400100u,
+    READ_BUFFER_VA = 0x00400300u,
+    WRITE_BUFFER_VA = 0x00400400u,
+    BYTES_READ_VA = 0x00400500u,
+    BYTES_WRITTEN_VA = 0x00400504u,
+    FILE_BACKEND_HANDLE = 0xABCDEF01u,
+    GENERIC_READ_WRITE = 0xC0000000u,
+    OPEN_EXISTING = 3u,
+    FILE_BEGIN = 0u,
+    FILE_CURRENT = 1u,
+    FILE_END = 2u,
+    FILE_TYPE_DISK = 1u
+};
+
+typedef struct {
+    char opened_path[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
+    uint8_t bytes[64];
+    size_t size;
+    uint32_t open_calls;
+    uint32_t read_calls;
+    uint32_t write_calls;
+    uint32_t set_size_calls;
+    uint32_t flush_calls;
+    uint32_t close_calls;
+    bool fail_open;
+} FakeFileSystem;
+
+static void write32(StrongholdGuestMemory *memory,
+                    uint32_t address, uint32_t value)
+{
+    assert(stronghold_guest_write32(memory, address, value));
+}
+
+static uint32_t read32(StrongholdGuestMemory *memory, uint32_t address)
+{
+    uint32_t value = 0u;
+    assert(stronghold_guest_read32(memory, address, &value));
+    return value;
+}
+
+static bool fake_open_file(
+    void *user, const char *path, uint32_t desired_access,
+    uint32_t share_mode, uint32_t creation_disposition,
+    uint32_t flags_attributes, uint32_t *backend_handle,
+    uint64_t *file_size, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->open_calls;
+    (void)share_mode;
+    (void)flags_attributes;
+    (void)creation_disposition;
+    if (fs->fail_open || strcmp(path, "game:/data/sample.dat") != 0) {
+        *last_error = 2u; /* ERROR_FILE_NOT_FOUND */
+        return false;
+    }
+    if ((desired_access & GENERIC_READ_WRITE) == 0u) {
+        *last_error = 5u;
+        return false;
+    }
+    (void)strcpy(fs->opened_path, path);
+    *backend_handle = FILE_BACKEND_HANDLE;
+    *file_size = fs->size;
+    *last_error = 0u;
+    return true;
+}
+
+static bool fake_read_file(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    void *destination, size_t requested, size_t *bytes_read,
+    uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->read_calls;
+    if (backend_handle != FILE_BACKEND_HANDLE || offset > fs->size) {
+        *last_error = 6u;
+        return false;
+    }
+    size_t available = fs->size - (size_t)offset;
+    size_t amount = requested < available ? requested : available;
+    if (amount != 0u)
+        memcpy(destination, fs->bytes + (size_t)offset, amount);
+    *bytes_read = amount;
+    *last_error = 0u;
+    return true;
+}
+
+static bool fake_write_file(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    const void *source, size_t requested, size_t *bytes_written,
+    uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->write_calls;
+    if (backend_handle != FILE_BACKEND_HANDLE ||
+        offset > sizeof(fs->bytes) ||
+        requested > sizeof(fs->bytes) - (size_t)offset) {
+        *last_error = 112u; /* ERROR_DISK_FULL */
+        return false;
+    }
+    if (requested != 0u)
+        memcpy(fs->bytes + (size_t)offset, source, requested);
+    *bytes_written = requested;
+    if ((size_t)offset + requested > fs->size)
+        fs->size = (size_t)offset + requested;
+    *last_error = 0u;
+    return true;
+}
+
+static bool fake_set_file_size(
+    void *user, uint32_t backend_handle, uint64_t new_size,
+    uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->set_size_calls;
+    if (backend_handle != FILE_BACKEND_HANDLE ||
+        new_size > sizeof(fs->bytes)) {
+        *last_error = 112u;
+        return false;
+    }
+    fs->size = (size_t)new_size;
+    *last_error = 0u;
+    return true;
+}
+
+static bool fake_flush_file(
+    void *user, uint32_t backend_handle, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->flush_calls;
+    *last_error = backend_handle == FILE_BACKEND_HANDLE ? 0u : 6u;
+    return *last_error == 0u;
+}
+
+static bool fake_close_file(
+    void *user, uint32_t backend_handle, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->close_calls;
+    *last_error = backend_handle == FILE_BACKEND_HANDLE ? 0u : 6u;
+    return *last_error == 0u;
+}
+
+static uint32_t resolve_import(
+    StrongholdWin32ImportTable *imports, const char *name)
+{
+    StrongholdPe32Import probe = { 0 };
+    uint32_t stub_va = 0u;
+    (void)strcpy(probe.module, "KERNEL32.dll");
+    (void)strcpy(probe.name, name);
+    assert(stronghold_win32_import_resolve(imports, &probe, &stub_va));
+    return stub_va;
+}
+
+static void invoke(
+    StrongholdX86CpuState *cpu,
+    StrongholdGuestMemory *memory,
+    const StrongholdRecompDispatch *dispatch,
+    uint32_t guest_stub_va,
+    uint32_t argument_count,
+    const uint32_t *arguments)
+{
+    cpu->gpr[STRONGHOLD_X86_ESP] = STACK_VA;
+    cpu->exception_code = 0u;
+    write32(memory, STACK_VA, RETURN_VA);
+    for (uint32_t i = 0u; i < argument_count; ++i)
+        write32(memory, STACK_VA + 4u + i * 4u, arguments[i]);
+    cpu->eip = guest_stub_va;
+    assert(stronghold_recomp_step(dispatch, cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu->exception_code == 0u);
+    assert(cpu->eip == RETURN_VA);
+    assert(cpu->gpr[STRONGHOLD_X86_ESP] ==
+           STACK_VA + 4u + argument_count * 4u);
+}
+
+int main(void)
+{
+    uint8_t arena[GUEST_SIZE] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext context;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32ImportBinding imports_storage[
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+    StrongholdWin32ImportTable imports;
+    StrongholdRecompEntry dispatch_storage[
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+    StrongholdRecompDispatch dispatch;
+    FakeFileSystem fs = {
+        .bytes = { 'S','T','R','O','N','G','H','O','L','D',0x00,0x01 },
+        .size = 12u
+    };
+    size_t registered = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, GUEST_BASE, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&context, &memory));
+    stronghold_win32_hle_set_file_ops(
+        &context, fake_open_file, fake_read_file, fake_write_file,
+        fake_set_file_size, fake_flush_file, fake_close_file, &fs);
+    assert(stronghold_win32_import_table_init(
+        &imports, imports_storage, STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
+    assert(stronghold_recomp_dispatch_init(
+        &dispatch, dispatch_storage, STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
+    cpu.host_context = &context;
+
+    assert(stronghold_win32_hle_register_implemented(
+        &imports, &dispatch, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered) ==
+        STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+    assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+
+    const uint32_t create_va = resolve_import(&imports, "CreateFileA");
+    const uint32_t read_va = resolve_import(&imports, "ReadFile");
+    const uint32_t write_va = resolve_import(&imports, "WriteFile");
+    const uint32_t seek_va = resolve_import(&imports, "SetFilePointer");
+    const uint32_t end_va = resolve_import(&imports, "SetEndOfFile");
+    const uint32_t flush_va = resolve_import(&imports, "FlushFileBuffers");
+    const uint32_t type_va = resolve_import(&imports, "GetFileType");
+    const uint32_t close_va = resolve_import(&imports, "CloseHandle");
+
+    static const char path[] = "game:/data/sample.dat";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, path, sizeof(path)));
+    const uint32_t create_args[7] = {
+        PATH_VA, GENERIC_READ_WRITE, 1u, 0u, OPEN_EXISTING, 0u, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
+    const uint32_t file_handle = cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(file_handle == UINT32_C(0xE1000000));
+    assert(strcmp(fs.opened_path, path) == 0);
+    assert(context.file_handles[0].active);
+    assert(context.file_handles[0].size == 12u);
+
+    /* Read five bytes; guest memory receives an exact bounded copy. */
+    const uint32_t read_args[5] = {
+        file_handle, READ_BUFFER_VA, 5u, BYTES_READ_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, read_va, 5u, read_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, BYTES_READ_VA) == 5u);
+    uint8_t prefix[5] = { 0 };
+    assert(stronghold_guest_read_bytes(
+        &memory, READ_BUFFER_VA, prefix, sizeof(prefix)));
+    assert(memcmp(prefix, "STRON", 5u) == 0);
+    assert(context.file_handles[0].position == 5u);
+
+    /* Seek to byte 2, then read three bytes using the shared file cursor. */
+    const uint32_t seek_start_args[4] = {
+        file_handle, 2u, 0u, FILE_BEGIN
+    };
+    invoke(&cpu, &memory, &dispatch, seek_va, 4u, seek_start_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u);
+    const uint32_t read_again_args[5] = {
+        file_handle, READ_BUFFER_VA + 16u, 3u, BYTES_READ_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, read_va, 5u, read_again_args);
+    assert(read32(&memory, BYTES_READ_VA) == 3u);
+    uint8_t middle[3] = { 0 };
+    assert(stronghold_guest_read_bytes(
+        &memory, READ_BUFFER_VA + 16u, middle, sizeof(middle)));
+    assert(memcmp(middle, "RON", 3u) == 0);
+
+    /* SetFilePointer from end with a negative signed distance, then write. */
+    const uint32_t seek_end_args[4] = {
+        file_handle, UINT32_C(0xFFFFFFFE), 0u, FILE_END
+    };
+    invoke(&cpu, &memory, &dispatch, seek_va, 4u, seek_end_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 10u);
+    static const uint8_t replacement[2] = { 'X','Y' };
+    assert(stronghold_guest_write_bytes(
+        &memory, WRITE_BUFFER_VA, replacement, sizeof(replacement)));
+    const uint32_t write_args[5] = {
+        file_handle, WRITE_BUFFER_VA, 2u, BYTES_WRITTEN_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, write_va, 5u, write_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, BYTES_WRITTEN_VA) == 2u);
+    assert(fs.bytes[10] == 'X' && fs.bytes[11] == 'Y');
+    assert(context.file_handles[0].position == 12u);
+
+    /* Truncate at current position, flush and verify the disk file type. */
+    const uint32_t one_arg[1] = { file_handle };
+    invoke(&cpu, &memory, &dispatch, end_va, 1u, one_arg);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u && fs.set_size_calls == 1u);
+    invoke(&cpu, &memory, &dispatch, flush_va, 1u, one_arg);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u && fs.flush_calls == 1u);
+    invoke(&cpu, &memory, &dispatch, type_va, 1u, one_arg);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == FILE_TYPE_DISK);
+
+    invoke(&cpu, &memory, &dispatch, close_va, 1u, one_arg);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(fs.close_calls == 1u);
+    assert(!context.file_handles[0].active);
+
+    /* Failed open returns INVALID_HANDLE_VALUE and records LastError. */
+    fs.fail_open = true;
+    invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+    assert(context.tls_threads[0].last_error == 2u);
+
+    puts("win32_hle_file: PASS");
+    return 0;
+}
