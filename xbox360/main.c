@@ -864,27 +864,24 @@ static bool load_runtime_gm1_tileset(StrongholdImage *image)
  */
 static bool audit_runtime_gm1_registry(void)
 {
-    static const struct {
-        const char *name;
-        uint32_t expected_records;
-        uint32_t expected_type;
-    } resources[] = {
-        { "tile_land8.gm1", 512u, 3u },
-        { "tile_chevrons.gm1", 512u, 5u },
-        { "tile_sea8.gm1", 1060u, 3u },
-        { "tile_cliffs.gm1", 49u, 5u },
-        { "tile_land3.gm1", 315u, 3u },
-        { "tile_goods.gm1", 1032u, 3u }
-    };
     enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
     uint32_t passed = 0u;
 
-    for (size_t i = 0u; i < sizeof(resources) / sizeof(resources[0]); ++i) {
+    for (uint32_t i = 0u;
+         i < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT; ++i) {
+        StrongholdMapGm1ResourceInfo resource = { 0 };
+        if (!stronghold_map_gm1_get_resource_info(
+                (StrongholdMapGm1Resource)i, &resource)) {
+            xsdk_log_write("GM1 registry: missing descriptor for resource %u",
+                           (unsigned)i);
+            continue;
+        }
+
         char path[STRONGHOLD_PLATFORM_PATH_BYTES];
         const int written = snprintf(
-            path, sizeof(path), "game:/data/gm/%s", resources[i].name);
+            path, sizeof(path), "game:/data/gm/%s", resource.filename);
         if (written <= 0 || (size_t)written >= sizeof(path)) {
-            xsdk_log_write("GM1 registry: invalid path for %s", resources[i].name);
+            xsdk_log_write("GM1 registry: invalid path for %s", resource.filename);
             continue;
         }
 
@@ -900,14 +897,14 @@ static bool audit_runtime_gm1_registry(void)
         const bool header_ok = stronghold_gm1_get_entry_info(
             file_data, file_size, 0u, &first);
         const bool identity_ok = header_ok &&
-            first.entry_count == resources[i].expected_records &&
-            first.data_type == resources[i].expected_type;
+            first.entry_count == resource.record_count &&
+            first.data_type == resource.gm1_type;
 
         uint32_t decoded_records = 0u;
         bool payload_ok = false;
         uint32_t collection_count = 0u;
 
-        if (identity_ok && resources[i].expected_type == 3u) {
+        if (identity_ok && resource.gm1_type == 3u) {
             /* Type 3: RGB555 diamond records plus multipart TGX collections. */
             StrongholdGm1Tileset tileset = { 0 };
             StrongholdGm1TileCollections collections = { 0 };
@@ -918,10 +915,10 @@ static bool audit_runtime_gm1_registry(void)
             decoded_records = tileset.tile_count;
             collection_count = collections.collection_count;
             payload_ok = tiles_ok && collections_ok &&
-                decoded_records == resources[i].expected_records;
+                decoded_records == resource.record_count;
             stronghold_gm1_tile_collections_free(&collections);
             stronghold_gm1_tileset_free(&tileset);
-        } else if (identity_ok && resources[i].expected_type == 5u) {
+        } else if (identity_ok && resource.gm1_type == 5u) {
             /*
              * Type 5 is ARGB1555 with seven omitted transparent rows.
              * It is not a type-3 diamond/TGX collection stream.
@@ -939,17 +936,17 @@ static bool audit_runtime_gm1_registry(void)
                 stronghold_gm1_image_free(&image);
             }
             payload_ok = payload_ok &&
-                decoded_records == resources[i].expected_records;
+                decoded_records == resource.record_count;
         }
 
         const bool resource_ok = identity_ok && payload_ok;
         xsdk_log_write(
             "GM1 registry: %s bytes=%u type=%u records=%u/%u collections=%u payload=%s status=%s",
-            resources[i].name,
+            resource.filename,
             (unsigned)file_size,
             (unsigned)(header_ok ? first.data_type : 0u),
             (unsigned)decoded_records,
-            (unsigned)resources[i].expected_records,
+            (unsigned)resource.record_count,
             (unsigned)collection_count,
             payload_ok ? "OK" : "FAIL",
             resource_ok ? "PASS" : "FAIL");
@@ -961,8 +958,8 @@ static bool audit_runtime_gm1_registry(void)
 
     xsdk_log_write("GM1 registry audit: %u/%u exact resources passed",
                    (unsigned)passed,
-                   (unsigned)(sizeof(resources) / sizeof(resources[0])));
-    return passed == (uint32_t)(sizeof(resources) / sizeof(resources[0]));
+                   (unsigned)STRONGHOLD_MAP_GM1_RESOURCE_COUNT);
+    return passed == (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
 }
 
 static bool baked_atlas_path_exists(const char *path, void *context)
