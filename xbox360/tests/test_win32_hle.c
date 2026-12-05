@@ -73,6 +73,36 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xDEADBEEFu);
     assert(cpu.eip == 0x00404000u);
 
+    /* TerminateProcess is supported for GetCurrentProcess's pseudo-handle
+     * only; foreign process handles fail without setting the process exit flag. */
+    cpu.memory = &memory;
+    cpu.host_context = &context;
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    cpu.exception_code = 0u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405000u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, UINT32_MAX));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x13572468u));
+    stronghold_win32_hle_terminate_process(&cpu);
+    assert(context.process_exit_requested);
+    assert(context.process_exit_code == 0x13572468u);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
+    assert(cpu.eip == 0x00405000u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x0040002Cu);
+
+    context.process_exit_requested = false;
+    context.process_exit_code = 0u;
+    cpu.exception_code = 0u;
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405100u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x12345678u));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x89ABCDEFu));
+    stronghold_win32_hle_terminate_process(&cpu);
+    assert(!context.process_exit_requested);
+    assert(context.process_exit_code == 0u);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(cpu.eip == 0x00405100u);
+
     cpu.host_context = NULL;
     cpu.exception_code = 0u;
     stronghold_win32_hle_get_last_error(&cpu);
