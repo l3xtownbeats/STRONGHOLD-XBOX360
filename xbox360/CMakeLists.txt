@@ -6,6 +6,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 set(STRONGHOLD_SOURCES
   main.c
   guest_memory.c
+  recomp_cpu.c
   pe32_image.c
   pe32_image.c
   asset_probe.c
