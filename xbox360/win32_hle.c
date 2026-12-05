@@ -1373,6 +1373,65 @@ void stronghold_win32_hle_get_system_directory_a(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = written;
 }
 
+void stronghold_win32_hle_get_system_info(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        args[0] == 0u) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    uint8_t info[36] = {0};
+    info[0] = 0u; /* PROCESSOR_ARCHITECTURE_INTEL */
+    info[1] = 0u;
+    info[4] = 0x00u; info[5] = 0x10u; info[6] = 0u; info[7] = 0u;
+    info[8] = 0x00u; info[9] = 0x00u; info[10] = 0x01u; info[11] = 0u;
+    info[12] = 0xFFu; info[13] = 0xFFu; info[14] = 0xFFu; info[15] = 0x03u;
+    info[16] = 0x3Fu; info[17] = 0u; info[18] = 0u; info[19] = 0u;
+    info[20] = 6u; info[21] = 0u; info[22] = 0u; info[23] = 0u;
+    info[24] = 0x4Au; info[25] = 0x02u; info[26] = 0u; info[27] = 0u;
+    info[28] = 0x00u; info[29] = 0x00u; info[30] = 0x01u; info[31] = 0u;
+    info[32] = 6u; info[33] = 0u; info[34] = 0x12u; info[35] = 0x0Fu;
+    if (!stronghold_guest_write_bytes(context->memory, args[0], info, sizeof(info))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+void stronghold_win32_hle_get_version(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0x23F00206u);
+}
+
+void stronghold_win32_hle_are_file_apis_ansi(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 1u);
+}
+
+void stronghold_win32_hle_get_thread_locale(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0x0419u);
+}
+
+void stronghold_win32_hle_get_user_default_lang_id(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0x0019u);
+}
+
+void stronghold_win32_hle_get_system_default_lang_id(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0x0009u);
+}
+
 void stronghold_win32_hle_get_time_zone_information(
     StrongholdX86CpuState *cpu)
 {
