@@ -21,7 +21,7 @@ The archive contains 924 RAR entries (918 files and 6 directory entries), with 2
 | Link timestamp | 2013-10-31 10:19:01 UTC |
 | Image base | `0x00400000` |
 | Entry point RVA / VA | `0x001394D4` / `0x005394D4` |
-| SizeOfImage | `0x012AB000` (19,? bytes; exact PE field) |
+| SizeOfImage | `0x012AB000` (19,574,784 bytes) |
 | SizeOfHeaders | `0x1000` |
 | Section / file alignment | `0x1000` / `0x1000` |
 | Sections | `.text`, `.rdata`, `.data`, `.rsrc` (4 total) |
