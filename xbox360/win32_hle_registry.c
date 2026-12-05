@@ -33,6 +33,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "HeapSize", stronghold_win32_hle_heap_size },
     { "KERNEL32.dll", "VirtualAlloc", stronghold_win32_hle_virtual_alloc },
     { "KERNEL32.dll", "VirtualFree", stronghold_win32_hle_virtual_free },
+    { "KERNEL32.dll", "CloseHandle", stronghold_win32_hle_close_handle },
+    { "KERNEL32.dll", "SetStdHandle", stronghold_win32_hle_set_std_handle },
 
 };
 
