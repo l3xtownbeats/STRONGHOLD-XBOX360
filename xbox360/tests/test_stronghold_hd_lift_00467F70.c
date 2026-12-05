@@ -166,6 +166,12 @@ static void run_callback(StrongholdX86CpuState *cpu,
 {
     prepare_callback(cpu, memory);
     stronghold_hd_lift_00467F70(cpu);
+    if (cpu->exception_code != 0u) {
+        (void)fprintf(stderr,
+            "callback fault: code=0x%08X eip=0x%08X esp=0x%08X depth=%u\\n",
+            cpu->exception_code, cpu->eip,
+            cpu->gpr[STRONGHOLD_X86_ESP], cpu->dispatch_depth);
+    }
     assert(cpu->exception_code == 0u);
     assert(cpu->eip == RETURN_VA);
     assert(cpu->gpr[STRONGHOLD_X86_ESP] == STACK_VA + 24u);
