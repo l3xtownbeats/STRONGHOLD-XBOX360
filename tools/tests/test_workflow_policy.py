@@ -69,6 +69,8 @@ assert '"xbox360/win32_imports.c"' in workflow
 assert '"xbox360/win32_imports.h"' in workflow
 assert '"xbox360/tests/test_win32_imports.c"' in workflow
 assert "xbox360/win32_imports.c" in workflow.split("test_pe32_image_fast")[0], "PE32 IAT test must link Win32 import resolver"
+assert "xbox360/guest_address_space.c" in workflow.split("test_pe32_image_fast")[0], "PE32 test must link guest VA reservation module"
+assert "xbox360/guest_address_space.c" in asset_workflow.split("test_pe32_image")[0], "asset-stage PE32 test must link guest VA reservation module"
 assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regression must run in Fast Track"
 assert "tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c" in workflow
