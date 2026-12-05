@@ -46,7 +46,8 @@
         "tools/stronghold_hd_recomp_prepare.py",
         "tools/requirements-pcrecomp.txt",
         "tools/patch_pcrecomp_lifter_for_xenon.py",
-        "tools/experimental/pcrecomp_abi"
+        "tools/experimental/pcrecomp_abi",
+        "tools/experimental/stronghold_hd_lifted"
       ]
     },
     {
