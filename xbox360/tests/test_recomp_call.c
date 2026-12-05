@@ -24,12 +24,14 @@ int main(void)
     assert(value == 0xAABBCCDDu);
     assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x1080u);
 
+    assert(stronghold_x86_push32(&cpu, &memory, 0x11111111u));
+    assert(stronghold_x86_push32(&cpu, &memory, 0x22222222u));
     assert(stronghold_x86_call32(&cpu, &memory, 0x00402000u));
     assert(cpu.eip == 0x00402000u);
-    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x107Cu);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x1074u);
     assert(stronghold_x86_ret32(&cpu, &memory, 8u));
     assert(cpu.eip == 0x00401234u);
-    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x1088u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x1080u);
 
     cpu.gpr[STRONGHOLD_X86_ESP] = 0x1000u;
     assert(!stronghold_x86_push32(&cpu, &memory, 1u));
