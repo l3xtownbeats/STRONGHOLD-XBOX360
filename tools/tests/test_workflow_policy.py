@@ -175,7 +175,9 @@ assert all(source in "\n".join(audio_asset_command) for source in (
 audio_callback_lift = Path("xbox360/stronghold_hd_lifts.c").read_text(encoding="utf-8")
 assert "stronghold_hd_lift_00467F70" in audio_callback_lift
 assert "STRONGHOLD_HD_AIL_SAMPLE_STATUS_IAT" in audio_callback_lift
-assert "stronghold_recomp_step(cpu->dispatch, cpu)" in audio_callback_lift
+assert "stronghold_x86_call32(cpu, cpu->memory, target_va)" in audio_callback_lift
+assert "dispatch->entries[i].function(cpu)" in audio_callback_lift
+assert "cpu->eip != return_va" in audio_callback_lift
 audio_callback_test = Path("xbox360/tests/test_stronghold_hd_lift_00467F70.c").read_text(encoding="utf-8")
 assert "fixture.sample_status = 4u" in audio_callback_test
 assert "stronghold_hd_lift_00535878" in audio_callback_test
