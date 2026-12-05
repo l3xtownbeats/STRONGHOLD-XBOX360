@@ -14,7 +14,17 @@ enum {
     USER32_SM_CYSCREEN = 1u,
     USER32_SM_CXFULLSCREEN = 16u,
     USER32_SM_CYFULLSCREEN = 17u,
-    USER32_DISP_CHANGE_SUCCESSFUL = 0u
+    USER32_DISP_CHANGE_SUCCESSFUL = 0u,
+    USER32_SCREEN_HDC = UINT32_C(0xE4000001),
+    GDI32_DT_RASDISPLAY = 1u,
+    GDI32_HORZRES = 8u,
+    GDI32_VERTRES = 10u,
+    GDI32_BITSPIXEL = 12u,
+    GDI32_PLANES = 14u,
+    GDI32_NUMCOLORS = 24u,
+    GDI32_LOGPIXELSX = 88u,
+    GDI32_LOGPIXELSY = 90u,
+    GDI32_VREFRESH = 116u
 };
 
 static StrongholdWin32HleContext *user32_context(
@@ -726,7 +736,57 @@ void stronghold_user32_hle_get_dc(StrongholdX86CpuState *cpu)
     if (!user32_finish(cpu, context, 4u))
         return;
     (void)args;
-    cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_C(0xE4000001);
+    cpu->gpr[STRONGHOLD_X86_EAX] = USER32_SCREEN_HDC;
+}
+
+void stronghold_gdi32_hle_get_device_caps(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL || !user32_read_args(cpu, context, 2u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 8u))
+        return;
+
+    /* Only the modeled Xenos display HDC is accepted. Do not claim physical
+     * refresh or DPI data that has not been queried from the console. */
+    if (args[0] != USER32_SCREEN_HDC) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    switch (args[1]) {
+        case GDI32_DT_RASDISPLAY:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+            break;
+        case GDI32_HORZRES:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 1280u;
+            break;
+        case GDI32_VERTRES:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 720u;
+            break;
+        case GDI32_BITSPIXEL:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 32u;
+            break;
+        case GDI32_PLANES:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+            break;
+        case GDI32_NUMCOLORS:
+            cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+            break;
+        case GDI32_LOGPIXELSX:
+        case GDI32_LOGPIXELSY:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 96u;
+            break;
+        case GDI32_VREFRESH:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* not measured on hardware */
+            break;
+        default:
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            break;
+    }
 }
 
 void stronghold_user32_hle_begin_paint(StrongholdX86CpuState *cpu)
@@ -747,7 +807,7 @@ void stronghold_user32_hle_begin_paint(StrongholdX86CpuState *cpu)
     }
     uint8_t zero[64] = {0};
     if (!stronghold_guest_write_bytes(context->memory, args[1], zero, sizeof(zero)) ||
-        !stronghold_guest_write32(context->memory, args[1] + 0u, 0xE4000001u) ||
+        !stronghold_guest_write32(context->memory, args[1] + 0u, USER32_SCREEN_HDC) ||
         !stronghold_guest_write32(context->memory, args[1] + 4u, 1u) ||
         !stronghold_guest_write32(context->memory, args[1] + 8u, 0u) ||
         !stronghold_guest_write32(context->memory, args[1] + 12u, 0u) ||
@@ -760,7 +820,7 @@ void stronghold_user32_hle_begin_paint(StrongholdX86CpuState *cpu)
         cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
         return;
     }
-    cpu->gpr[STRONGHOLD_X86_EAX] = 0xE4000001u;
+    cpu->gpr[STRONGHOLD_X86_EAX] = USER32_SCREEN_HDC;
 }
 
 void stronghold_user32_hle_end_paint(StrongholdX86CpuState *cpu)
