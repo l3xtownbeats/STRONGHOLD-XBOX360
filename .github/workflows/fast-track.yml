@@ -76,6 +76,7 @@ on:
       - "xbox360/guest_memory.h"
       - "xbox360/tests/test_guest_memory.c"
       - "xbox360/tests/test_guest_memory_atomic.c"
+      - "xbox360/tests/test_pcrecomp_abi.c"
       - "xbox360/recomp_cpu.c"
       - "xbox360/recomp_cpu.h"
       - "xbox360/tests/test_recomp_cpu.c"
@@ -438,6 +439,11 @@ jobs:
             xbox360/guest_memory.c xbox360/tests/test_guest_memory_atomic.c \
             -o /tmp/test_guest_memory_atomic_fast
           /tmp/test_guest_memory_atomic_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c \
+            xbox360/recomp_dispatch.c xbox360/tests/test_pcrecomp_abi.c \
+            -lm -o /tmp/test_pcrecomp_abi_fast
+          /tmp/test_pcrecomp_abi_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/tests/test_guest_heap.c -o /tmp/test_guest_heap_fast
