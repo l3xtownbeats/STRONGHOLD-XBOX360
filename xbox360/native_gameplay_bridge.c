@@ -57,6 +57,12 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
         result->focus_unsupported = true;
     }
 
+    const uint32_t camera_actions = commands->actions &
+        (STRONGHOLD_ACTION_ZOOM_CYCLE | STRONGHOLD_ACTION_ZOOM_FINE);
+    if (camera_actions != 0u)
+        record_callback(camera_actions, host->camera_tick != NULL,
+            host->camera_tick != NULL && result->camera_delivered, result);
+
     uint32_t menu = commands->actions & MENU_ACTIONS;
     if (commands->context == STRONGHOLD_PAD_CONTEXT_MENU ||
         commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
