@@ -368,6 +368,8 @@ bool stronghold_platform_bind_win32_hle_file_ops(
         NULL);
     stronghold_win32_hle_set_path_exists(
         context, platform_path_exists_for_hle, NULL);
+    stronghold_win32_hle_set_create_directory(
+        context, stronghold_platform_create_directory, NULL);
     stronghold_win32_hle_set_delay_ms(
         context, stronghold_platform_delay_ms, NULL);
     return true;
@@ -423,6 +425,89 @@ uint8_t *stronghold_platform_read_file(
         *size_out = 0u;
     }
     return bytes;
+}
+
+static bool title_directory_path_is_safe(const char *path)
+{
+    if (path == NULL || strlen(path) <= 6u)
+        return false;
+
+    const char *component = path + 6u; /* Skip "game:\\". */
+    while (*component != '\0') {
+        while (*component == '\\')
+            ++component;
+        if (*component == '\0')
+            break;
+
+        const char *const start = component;
+        while (*component != '\0' && *component != '\\') {
+            const unsigned char value = (unsigned char)*component;
+            if (value < 0x20u || value == '*' || value == '?' ||
+                value == '"' || value == '<' || value == '>' ||
+                value == '|' || value == ':')
+                return false;
+            ++component;
+        }
+        const size_t length = (size_t)(component - start);
+        if (length == 0u ||
+            (length == 1u && start[0] == '.') ||
+            (length == 2u && start[0] == '.' && start[1] == '.'))
+            return false;
+    }
+    return true;
+}
+
+bool stronghold_platform_create_directory(
+    void *user, const char *path, uint32_t *last_error)
+{
+    (void)user;
+    if (last_error == NULL)
+        return false;
+    *last_error = 0u;
+
+    char normalized[STRONGHOLD_PLATFORM_PATH_BYTES];
+    if (!make_title_nt_path(path, normalized) ||
+        !title_directory_path_is_safe(normalized)) {
+        *last_error = 123u; /* ERROR_INVALID_NAME */
+        return false;
+    }
+
+    const size_t length = strlen(normalized);
+    const ANSI_STRING name = {
+        .length = (uint16_t)length,
+        .maximum_length = (uint16_t)(length + 1u),
+        .pointer = normalized
+    };
+    const OBJECT_ATTRIBUTES attributes = {
+        .root_directory = OB_DOS_DEVICES,
+        .name = &name,
+        .attributes = 0u
+    };
+    IO_STATUS_BLOCK io_status = {0};
+    HANDLE directory = 0u;
+    const NTSTATUS status = NtCreateFile(
+        &directory,
+        GENERIC_READ | SYNCHRONIZE,
+        &attributes,
+        &io_status,
+        NULL,
+        0x00000010u, /* FILE_ATTRIBUTE_DIRECTORY */
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        FILE_CREATE,
+        FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT);
+    if (!NT_SUCCESS(status) || directory == 0u) {
+        *last_error = (uint32_t)status == UINT32_C(0xC0000035)
+            ? 183u /* ERROR_ALREADY_EXISTS */
+            : ntstatus_to_win32_error(status);
+        return false;
+    }
+
+    const NTSTATUS close_status = NtClose(directory);
+    if (!NT_SUCCESS(close_status)) {
+        *last_error = ntstatus_to_win32_error(close_status);
+        return false;
+    }
+    return true;
 }
 
 bool stronghold_platform_path_exists(const char *path, bool directory)
