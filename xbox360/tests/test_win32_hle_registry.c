@@ -70,6 +70,7 @@ int main(void)
     uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
     uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u;
+    uint32_t set_current_directory_va = 0u;
     FakeHandleOps fake_handles = { .close_success = true, .std_handle_success = true };
     uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
@@ -139,6 +140,9 @@ int main(void)
     (void)strcpy(import.name, "GetModuleFileNameA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_module_file_name_va));
+    (void)strcpy(import.name, "SetCurrentDirectoryA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_current_directory_va));
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
@@ -365,6 +369,37 @@ int main(void)
     assert(context.tls_threads[0].last_error == 122u);
     assert(stronghold_guest_read32(&memory, 0x10A0u, &iat_probe));
     assert(iat_probe == 0x006D6167u); /* "gam\\0" */
+
+    static const char title_root[] = "game:\\";
+    for (size_t i = 0u; i < sizeof(title_root); ++i)
+        assert(stronghold_guest_write8(
+            &memory, 0x1020u + (uint32_t)i, (uint8_t)title_root[i]));
+    cpu.esp = 0x10D0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408210u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1020u));
+    cpu.eip = set_current_directory_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u && context.current_directory_valid);
+    assert(strcmp(context.current_directory, "game:\\") == 0);
+    assert(cpu.eip == 0x00408210u && cpu.esp == 0x10D8u);
+
+    /* Unverified subdirectories stay fail-closed instead of being accepted. */
+    static const char unsupported_directory[] = "game:\\data";
+    for (size_t i = 0u; i < sizeof(unsupported_directory); ++i)
+        assert(stronghold_guest_write8(
+            &memory, 0x1020u + (uint32_t)i,
+            (uint8_t)unsupported_directory[i]));
+    cpu.esp = 0x10E0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408220u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1020u));
+    cpu.eip = set_current_directory_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0u && context.current_directory_valid);
+    assert(strcmp(context.current_directory, "game:\\") == 0);
+    assert(context.tls_threads[0].last_error == 120u);
+    assert(cpu.eip == 0x00408220u && cpu.esp == 0x10E8u);
 
     cpu.esp = 0x1034u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
