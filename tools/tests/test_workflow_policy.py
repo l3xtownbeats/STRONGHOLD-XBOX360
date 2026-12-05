@@ -66,6 +66,14 @@ assert "static void finish_noarg_u32(\n    StrongholdX86CpuState *cpu, uint32_t 
 assert hle_source.index("finish_noarg_u32(") < hle_source.index("void stronghold_win32_hle_get_console_cp(")
 assert "void stronghold_win32_hle_set_current_directory_a(" in hle_source
 assert "void stronghold_win32_hle_get_startup_info_a(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+
+assert "const char *system_path;" in hle_source
+assert "builtin_module_index_from_handle(args[0])" in hle_source
+assert '"C:\\Windows\\System32\\kernel32.dll"' in hle_source
+module_filename_test = Path("xbox360/tests/test_win32_hle.c").read_text(encoding="utf-8")
+assert "GetModuleFileNameA resolves resident HMODULEs" in module_filename_test
+assert '"C:\\\\Windows\\\\System32\\\\kernel32.dll"' in module_filename_test
+assert "ERROR_INSUFFICIENT_BUFFER" not in module_filename_test or "122u" in module_filename_test
 assert "void stronghold_win32_hle_close_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_set_std_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_terminate_process(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
