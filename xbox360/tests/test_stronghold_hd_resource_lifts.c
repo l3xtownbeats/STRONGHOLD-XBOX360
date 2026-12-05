@@ -226,9 +226,11 @@ int main(void)
     const uint32_t close_calls_before_invalid = ops.close_calls;
     invoke_resource_release(&cpu, &memory, 99u);
     assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 6u);
     assert(ops.close_calls == close_calls_before_invalid);
     invoke_resource_release(&cpu, &memory, UINT32_C(0xFFFFFFFE));
     assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 6u);
     assert(ops.close_calls == close_calls_before_invalid);
 
     /* Standard output slot: when HD redirects standard handles, clear it via
