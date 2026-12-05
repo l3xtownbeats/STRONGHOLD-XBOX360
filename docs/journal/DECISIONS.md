@@ -15,3 +15,10 @@
 - **Decision:** A source change outside the immediate runtime critical path may be fixed only when it blocks the required W01 CI path; use the smallest type-correct change and keep its existing regression test.
 - **Reason:** The atlas commit introduced a GCC -Werror failure from comparing a uint16_t field with UINT32_MAX. The check was impossible; removing it preserves the field's actual range and unblocks validation.
 - **Review condition:** Revisit if the source field width or registry format changes.
+
+
+## d0004 — 2026-12-05 — No fake RaiseException/RtlUnwind success [DECIDED]
+- **Question:** Should the two remaining Kernel32 exception imports receive minimal success-return handlers to improve import coverage?
+- **Decision:** No. Keep both unresolved until W03 provides guest TIB/FS:[0], exception record/context, frame search/unwind, and execution of verified guest handlers.
+- **Reason:** the locked EXE has concrete MSVC exception paths and FS:[0] registration code; returning success without unwinding guest frames would corrupt guest control flow.
+- **Review condition:** Revisit after W03's nested-frame and unwind regression suite passes.
