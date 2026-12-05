@@ -122,3 +122,9 @@
 - **Cause:** the wr64 replacement omitted the terminating generated f-string quote, so regeneration diverged from the corrected tracked output.
 - **Fix:** include the missing quote in the generator's replacement value.
 - **Clear condition:** current-head freshness check and Xenon lifter selftest both pass.
+
+
+## b0019 — OPEN — MAP scene-store policy assertion expected quotes
+- **Observed:** run 47565610767 failed at policy line 494; compile/run command uses an unquoted temporary binary path.
+- **Fix:** match the unquoted path token in the workflow.
+- **Clear condition:** current-head GATE-A passes policy.

@@ -153,3 +153,11 @@
 - **Finding:** the pcrecomp Xenon generator replacement for the non-XMM `wr64` path omitted the closing double quote in its replacement string. A manual correction in the tracked generated output restored it, but the generator itself would recreate malformed Python and fail the freshness gate.
 - **Fix:** add the closing quote to the committed replacement literal. The tracked generated file already contains the correct output; no manual/generated runtime behavior change beyond keeping generator and output consistent.
 - **Regression:** OPEN until GATE-A `patch_pcrecomp_lifter_for_xenon.py --check` and `lift32_cpu_xenon.py --selftest` both pass on the exact new HEAD.
+
+
+## [S0003] 2026-12-06 — MAP GM1 scene-store policy token
+- **Base HEAD:** 95bc13fec2e009e73d8c3ab80ae6420a20dd5bc1.
+- **Run:** Fast Track PR run 47565610767, GATE-A job 145816888300, failed at tools/tests/test_workflow_policy.py:494 after the preceding fast host/recompiler/HLE/PE32/RU checks passed.
+- **Cause:** the workflow compiles and runs `/tmp/test_map_gm1_scene_store_fast` as an unquoted shell token, while the policy assertion required literal quote characters.
+- **Fix:** match the actual unquoted command token. The GCC compile/run command and the MAP scene-store test remain unchanged.
+- **Regression:** OPEN until a fresh exact-head GATE-A passes fast policy and continues through the Xenon lifter freshness/selftest and XEX2 build.

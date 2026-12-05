@@ -170,3 +170,8 @@
 - Corrected the generator replacement literal to emit the closing quote in the generated wr64 Python f-string.
 - Tracked generated output already contains the corrected spelling.
 - Pass condition: exact-head `--check` plus lifter selftest pass; then XEX2 build can continue.
+
+
+## v0029 — OPEN — MAP GM1 scene-store test token
+- The policy now matches the unquoted /tmp/test_map_gm1_scene_store_fast spelling used by the actual workflow compile/run block.
+- Pass condition: exact-head policy and GATE-A succeed, including the following Xenon lifter gates.

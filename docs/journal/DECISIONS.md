@@ -103,3 +103,8 @@
 ## d0018 — 2026-12-06 — Generator owns the wr64 emitted quote [DECIDED]
 - **Decision:** fix the deterministic generator replacement itself rather than removing the valid closing quote from the generated lifter.
 - **Reason:** output must remain valid Python and exactly reproducible by the committed patch script.
+
+
+## d0019 — 2026-12-06 — Match temporary executable names as shell tokens [DECIDED]
+- **Decision:** policy checks temporary executable paths using the exact spelling in the shell command, without requiring quotes that the workflow does not use.
+- **Reason:** quote style is not part of executable identity; exact tokens are.

@@ -136,3 +136,10 @@
 - **Cause:** the new replacement literal in tools/patch_pcrecomp_lifter_for_xenon.py ended after the comma and omitted the generated f-string's closing double quote.
 - **Fix:** append the missing quote to the replacement value so deterministic output matches the tracked lift32_cpu_xenon.py.
 - **Regression:** OPEN until generator freshness and Xenon lifter selftest pass in GATE-A.
+
+
+## e0021 — 2026-12-06 — MAP scene-store temporary binary policy quoting mismatch
+- **Symptom:** Fast Track run 47565610767 failed at tools/tests/test_workflow_policy.py:494.
+- **Cause:** fast-track.yml names and executes `/tmp/test_map_gm1_scene_store_fast` without quotes, but the policy searched for a quoted spelling.
+- **Fix:** update the policy to match the actual unquoted shell token. No build or runtime source changed.
+- **Regression:** OPEN until the next exact-head Fast Track passes the assertion.

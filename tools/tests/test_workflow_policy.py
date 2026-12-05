@@ -491,7 +491,7 @@ assert "/tmp/test_map_gm1_scene_fast" in workflow
 assert '"xbox360/map_gm1_scene_store.c"' in workflow
 assert '"xbox360/map_gm1_scene_store.h"' in workflow
 assert '"xbox360/tests/test_map_gm1_scene_store.c"' in workflow
-assert '"/tmp/test_map_gm1_scene_store_fast"' in workflow
+assert "/tmp/test_map_gm1_scene_store_fast" in workflow
 assert '"xbox360/map_gm1_scene_store.c"' in asset_workflow
 assert '"xbox360/map_gm1_scene_store.h"' in asset_workflow
 assert '"xbox360/tests/test_map_gm1_scene_store.c"' in asset_workflow
