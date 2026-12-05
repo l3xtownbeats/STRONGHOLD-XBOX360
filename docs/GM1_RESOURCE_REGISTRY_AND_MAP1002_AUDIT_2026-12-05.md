@@ -106,3 +106,19 @@ A deterministic host regression was added at `xbox360/tests/test_gm1_misc_decode
 5. Only then add a runtime adapter; no invented terrain or gameplay rules.
 
 No GitHub Release is produced by this work. Intermediate pre-release publishing remains disabled; the final v1.0 release job is still gated on full-project acceptance.
+
+
+## 6. Runtime crosswalk module (2026-12-05)
+
+The audited six-resource record ranges are now represented by the bounded native
+lookup in `xbox360/map_gm1_crosswalk.c`. It resolves a section-1002 global
+record ID to a resource enum and a zero-based local record index. Gaps between
+the six ranges are rejected; IDs are never clamped or masked. The module is
+linked into the production Xenon target and has boundary/gap regression tests
+in both CI workflows.
+
+This is deliberately a data-identity primitive only. It does not yet load all
+six files, reconstruct their multipart render objects, prove the complete
+section-1002 consumer semantics, or generate map UVs. Runtime rendering remains
+gated on the offline pixel comparison and retail executable trace described
+above.
