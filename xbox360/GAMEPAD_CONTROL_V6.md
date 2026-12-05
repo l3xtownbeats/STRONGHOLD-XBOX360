@@ -25,6 +25,26 @@ The patch aligns the existing C17 input primitives with the approved Xbox 360 RT
 - MENU owns D-pad/A/B/Back/Start/LB/RB. D-pad diagonals move both axes and consume the frame; navigation plus A performs navigation only. LB/RB emit previous/next-page actions.
 - A confirms in IDLE/BUILD/SQUAD; TEMPLATE confirmation returns to BUILD. A is suppressed on the same frame as a context change to prevent accidental commits.
 
+## Slice C — verified XAM snapshot adapter
+
+The pinned XSDK revision is `7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c`.
+Its `include/xsdk/kernel.h` defines `INPUT_GAMEPAD` with buttons, two
+triggers and four signed stick axes, plus `INPUT_STATE.gamepad`. The masks
+in `xam_pad_adapter.h` are transcribed from that exact header; XAM's raw
+button word is explicitly remapped to `STRONGHOLD_PAD_*` rather than copied.
+
+`main.c` now calls `XamInputGetState` once per renderer loop and passes the
+snapshot through `stronghold_xam_pad_translate`. This normalizes the current
+diagnostic renderer's button, D-pad, shoulder and stick bindings. It is an
+adapter integration milestone, **not** a claim that the RTS command router is
+connected to a Stronghold gameplay simulation. The XEX still renders asset and
+MAP diagnostics; no original gameplay loop or placement/army commit callbacks
+have been validated.
+
+The adapter has a host test for every button mask, all axis/trigger fields,
+single-button isolation and null arguments. The dedicated controller workflow
+runs it under strict C17, GCC `-fanalyzer`, ASan and UBSan.
+
 ## Test command
 
 ```sh
