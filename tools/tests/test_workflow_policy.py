@@ -7,6 +7,18 @@ from pathlib import Path
 workflow_path = Path(".github/workflows/fast-track.yml")
 workflow = workflow_path.read_text(encoding="utf-8")
 asset_workflow = Path(".github/workflows/asset-staging-tests.yml").read_text(encoding="utf-8")
+
+xref_script = Path("tools/tests/stronghold_hd_import_xref.py").read_text(encoding="utf-8")
+xref_test = Path("tools/tests/test_stronghold_hd_import_xref.py").read_text(encoding="utf-8")
+assert "LOCKED_STRONGHOLD_SHA256" in xref_script
+assert "parse_iat_references" in xref_script and "parse_direct_callers" in xref_script
+assert "RaiseException" in xref_test and "RtlUnwind" in xref_test
+assert '"tools/tests/stronghold_hd_import_xref.py"' in workflow
+assert '"tools/tests/test_stronghold_hd_import_xref.py"' in workflow
+assert '"tools/tests/stronghold_hd_import_xref.py"' in asset_workflow
+assert '"tools/tests/test_stronghold_hd_import_xref.py"' in asset_workflow
+assert "python3 tools/tests/test_stronghold_hd_import_xref.py" in workflow
+assert "python3 tools/tests/test_stronghold_hd_import_xref.py" in asset_workflow
 assert "\\\\" not in asset_workflow, "asset CI shell commands must not pass escaped continuation backslashes to the linker"
 assert '"xbox360/recomp_cpu.c"' in asset_workflow
 assert '"xbox360/tests/test_recomp_cpu.c"' in asset_workflow
