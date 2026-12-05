@@ -3,7 +3,6 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#define PE32_TRACE_FAIL(stage) do { (void)(stage); return false; } while (0)
 
 enum {
     PE_DOS_HEADER_MIN_BYTES = 64u,
@@ -85,9 +84,9 @@ static bool read_image_u16(const StrongholdGuestMemory *memory,
 {
     if (value == NULL || !image_rva_is_mapped(image, rva, 2u) ||
         (uint64_t)image->image_base + rva > UINT32_MAX)
-        PE32_TRACE_FAIL("read-u16-rva");
+        return false;
     if (!stronghold_guest_read16(memory, image->image_base + rva, value))
-        PE32_TRACE_FAIL("read-u16-guest");
+        return false;
     return true;
 }
 
@@ -97,9 +96,9 @@ static bool read_image_u32(const StrongholdGuestMemory *memory,
 {
     if (value == NULL || !image_rva_is_mapped(image, rva, 4u) ||
         (uint64_t)image->image_base + rva > UINT32_MAX)
-        PE32_TRACE_FAIL("read-u32-rva");
+        return false;
     if (!stronghold_guest_read32(memory, image->image_base + rva, value))
-        PE32_TRACE_FAIL("read-u32-guest");
+        return false;
     return true;
 }
 
@@ -108,28 +107,28 @@ static bool read_image_string(const StrongholdGuestMemory *memory,
                               uint32_t rva, char *out, size_t capacity)
 {
     if (out == NULL || capacity < 2u || !image_rva_is_mapped(image, rva, 1u))
-        PE32_TRACE_FAIL("string-start-rva");
+        return false;
     for (size_t i = 0u; i < capacity; ++i) {
         const uint64_t current = (uint64_t)rva + i;
         uint8_t byte = 0u;
         if (current > UINT32_MAX ||
             !image_rva_is_mapped(image, (uint32_t)current, 1u))
-            PE32_TRACE_FAIL("string-byte-rva");
+            return false;
         if ((uint64_t)image->image_base + current > UINT32_MAX ||
             !stronghold_guest_read8(
                 memory, image->image_base + (uint32_t)current, &byte))
-            PE32_TRACE_FAIL("string-byte-guest");
+            return false;
         out[i] = (char)byte;
         if (byte == 0u) {
             if (i == 0u)
-                PE32_TRACE_FAIL("empty-string");
+                return false;
             return true;
         }
         if (byte < 0x20u || byte > 0x7Eu)
-            PE32_TRACE_FAIL("nonprintable-string");
+            return false;
     }
     out[capacity - 1u] = '\0';
-    PE32_TRACE_FAIL("unterminated-string");
+    return false;
 }
 
 static bool section_raw_overlap(const StrongholdPe32Section *a,
@@ -435,7 +434,7 @@ static bool walk_imports(
 {
     if (import_count == NULL || memory == NULL || image == NULL ||
         memory->guest_base != image->image_base)
-        PE32_TRACE_FAIL("arguments");
+        return false;
     *import_count = 0u;
 
     if (image->import_directory_rva == 0u &&
@@ -444,13 +443,13 @@ static bool walk_imports(
     if (image->import_directory_size < PE_IMPORT_DESCRIPTOR_BYTES ||
         !image_rva_fits(image, image->import_directory_rva,
                         image->import_directory_size))
-        PE32_TRACE_FAIL("directory-bounds");
+        return false;
 
     const uint32_t descriptor_count =
         image->import_directory_size / PE_IMPORT_DESCRIPTOR_BYTES;
     if (descriptor_count == 0u ||
         descriptor_count > PE_MAX_IMPORT_DESCRIPTORS)
-        PE32_TRACE_FAIL("descriptor-count");
+        return false;
 
     bool found_terminator = false;
     for (uint32_t descriptor_index = 0u;
@@ -468,7 +467,7 @@ static bool walk_imports(
             !read_image_u32(memory, image, descriptor_rva + 8u, &forwarder_chain) ||
             !read_image_u32(memory, image, descriptor_rva + 12u, &name_rva) ||
             !read_image_u32(memory, image, descriptor_rva + 16u, &first_thunk))
-            PE32_TRACE_FAIL("descriptor-read");
+            return false;
 
         if (original_thunk == 0u && time_date_stamp == 0u &&
             forwarder_chain == 0u && name_rva == 0u && first_thunk == 0u) {
@@ -476,12 +475,12 @@ static bool walk_imports(
             break;
         }
         if (name_rva == 0u || first_thunk == 0u)
-            PE32_TRACE_FAIL("descriptor-fields");
+            return false;
 
         char module[STRONGHOLD_PE32_MODULE_NAME_BYTES];
         if (!read_image_string(memory, image, name_rva,
                                module, sizeof(module)))
-            PE32_TRACE_FAIL("module-name");
+            return false;
 
         const uint32_t lookup_rva =
             original_thunk != 0u ? original_thunk : first_thunk;
@@ -496,11 +495,11 @@ static bool walk_imports(
             if (lookup_slot64 > UINT32_MAX || iat_slot64 > UINT32_MAX ||
                 !image_rva_fits(image, (uint32_t)lookup_slot64, 4u) ||
                 !image_rva_fits(image, (uint32_t)iat_slot64, 4u))
-                PE32_TRACE_FAIL("thunk-bounds");
+                return false;
 
             uint32_t thunk = 0u;
             if (!read_image_u32(memory, image, (uint32_t)lookup_slot64, &thunk))
-                PE32_TRACE_FAIL("thunk-read");
+                return false;
             if (thunk == 0u) {
                 thunk_terminator = true;
                 break;
@@ -513,26 +512,26 @@ static bool walk_imports(
             item.lookup_rva = (uint32_t)lookup_slot64;
             if ((thunk & PE_ORDINAL_FLAG32) != 0u) {
                 if ((thunk & 0x7FFF0000u) != 0u)
-                    PE32_TRACE_FAIL("ordinal-reserved-bits");
+                    return false;
                 item.by_ordinal = true;
                 item.ordinal = (uint16_t)(thunk & 0xFFFFu);
                 if (item.ordinal == 0u)
-                    PE32_TRACE_FAIL("ordinal-zero");
+                    return false;
             } else {
                 uint16_t hint = 0u;
                 if (thunk > UINT32_MAX - 2u ||
                     !read_image_u16(memory, image, thunk, &hint))
-                    PE32_TRACE_FAIL("import-hint");
+                    return false;
                 (void)hint;
                 if (!read_image_string(
                         memory, image, thunk + 2u,
                         item.name, sizeof(item.name)))
-                    PE32_TRACE_FAIL("import-name");
+                    return false;
             }
 
             if (imports != NULL) {
                 if (*import_count >= capacity)
-                    PE32_TRACE_FAIL("import-capacity");
+                    return false;
                 imports[*import_count] = item;
             }
             if (*import_count == SIZE_MAX)
@@ -540,11 +539,11 @@ static bool walk_imports(
             ++(*import_count);
         }
         if (!thunk_terminator)
-            PE32_TRACE_FAIL("thunk-terminator");
+            return false;
     }
 
     if (!found_terminator)
-        PE32_TRACE_FAIL("descriptor-array-no-terminator");
+        return false;
     return true;
 }
 
