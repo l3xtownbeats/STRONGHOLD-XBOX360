@@ -53,16 +53,18 @@ int main(void)
     StrongholdPe32Import import = { 0 };
     StrongholdPe32Import pe_imports[3] = { 0 };
     StrongholdWin32HleRegistryResult registry_result;
+    /* Keep the nine clock stubs immediately after the 39 Kernel32 HLE stubs.
+     * The old 0xF0000200 base overlapped the expanded HLE registry. */
     StrongholdClockHleStubAddresses clock_stubs = {
-        .get_tick_count = 0xF0000200u,
-        .query_performance_counter = 0xF0000210u,
-        .query_performance_frequency = 0xF0000220u,
-        .time_get_time = 0xF0000230u,
-        .time_begin_period = 0xF0000240u,
-        .time_end_period = 0xF0000250u,
-        .time_get_dev_caps = 0xF0000260u,
-        .time_set_event = 0xF0000270u,
-        .time_kill_event = 0xF0000280u
+        .get_tick_count = 0xF0000270u,
+        .query_performance_counter = 0xF0000280u,
+        .query_performance_frequency = 0xF0000290u,
+        .time_get_time = 0xF00002A0u,
+        .time_begin_period = 0xF00002B0u,
+        .time_end_period = 0xF00002C0u,
+        .time_get_dev_caps = 0xF00002D0u,
+        .time_set_event = 0xF00002E0u,
+        .time_kill_event = 0xF00002F0u
     };
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
     uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
@@ -99,6 +101,10 @@ int main(void)
     assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
     assert(imports.count == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
     assert(dispatch.count == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+    assert(clock_stubs.get_tick_count ==
+           STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+           STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *
+               STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
 
     size_t clock_failed_index = SIZE_MAX;
     assert(stronghold_clock_hle_bind_imports(
