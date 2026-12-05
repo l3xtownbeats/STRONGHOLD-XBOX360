@@ -11,6 +11,28 @@ on:
       - "tools/tests/test_workflow_policy.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
+      - "xbox360/gamepad_state.c"
+      - "xbox360/gamepad_state.h"
+      - "xbox360/pad_commands.c"
+      - "xbox360/pad_commands.h"
+      - "xbox360/xam_pad_adapter.c"
+      - "xbox360/xam_pad_adapter.h"
+      - "xbox360/controller_runtime.c"
+      - "xbox360/controller_runtime.h"
+      - "xbox360/map_cursor_bridge.c"
+      - "xbox360/map_cursor_bridge.h"
+      - "xbox360/map_tiles.c"
+      - "xbox360/map_tiles.h"
+      - "xbox360/tests/test_xam_pad_adapter.c"
+      - "xbox360/tests/test_controller_runtime.c"
+      - "xbox360/tests/test_map_cursor_bridge.c"
+      - "xbox360/tests/test_gamepad_state.c"
+      - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/map_preview_cursor.c"
+      - "xbox360/map_preview_cursor.h"
+      - "xbox360/tests/test_map_preview_focus.c"
+      - "xbox360/GAMEPAD_CONTROL_V6.md"
+      - "xbox360/README.md"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
   workflow_dispatch:
@@ -421,6 +443,14 @@ jobs:
             xbox360/monotonic_clock.c xbox360/tests/test_monotonic_clock.c \
             -o build/test_monotonic_clock_analyzer
           ./build/test_monotonic_clock_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build/test_gamepad_state_analyzer
+          ./build/test_gamepad_state_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build/test_pad_commands_analyzer
+          ./build/test_pad_commands_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
             xbox360/tests/test_build_order_queue.c -o build/test_build_order_queue_analyzer
@@ -1199,3 +1229,175 @@ jobs:
             release-assets/SHA256SUMS.txt
             release-assets/RELEASE_ASSET_SHA256.txt
 
+  gamepad-core:
+    name: "GAMEPAD CORE V6 — C17 input and command verification"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout controller sources
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            xbox360/gamepad_state.c
+            xbox360/gamepad_state.h
+            xbox360/pad_commands.c
+            xbox360/pad_commands.h
+            xbox360/xam_pad_adapter.c
+            xbox360/xam_pad_adapter.h
+            xbox360/controller_runtime.c
+            xbox360/controller_runtime.h
+            xbox360/tests/test_controller_runtime.c
+            xbox360/map_cursor_bridge.c
+            xbox360/map_cursor_bridge.h
+            xbox360/map_preview_cursor.c
+            xbox360/map_preview_cursor.h
+            xbox360/tests/test_map_preview_cursor.c
+            xbox360/tests/test_map_preview_focus.c
+            xbox360/map_tiles.c
+            xbox360/map_tiles.h
+            xbox360/tests/test_map_cursor_bridge.c
+            xbox360/tests/test_xam_pad_adapter.c
+            xbox360/tests/test_gamepad_state.c
+            xbox360/tests/test_pad_commands.c
+          sparse-checkout-cone-mode: false
+
+      - name: Compile and run deterministic host tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build-test-gamepad-state
+          ./build-test-gamepad-state
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build-test-pad-commands
+          ./build-test-pad-commands
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/xam_pad_adapter.c xbox360/tests/test_xam_pad_adapter.c \
+            -o build-test-xam-pad-adapter
+          ./build-test-xam-pad-adapter
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/xam_pad_adapter.c xbox360/controller_runtime.c \
+            xbox360/tests/test_controller_runtime.c \
+            -o build-test-controller-runtime
+          ./build-test-controller-runtime
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
+            xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor
+          ./build-test-map-cursor
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
+            -lm -o build-test-map-preview-cursor
+          ./build-test-map-preview-cursor
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/map_preview_cursor.c \
+            xbox360/tests/test_map_preview_focus.c -lm -o build-test-map-preview-focus
+          ./build-test-map-preview-focus
+
+      - name: Run GCC static analyzer
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build-test-gamepad-state-analyzer
+          ./build-test-gamepad-state-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build-test-pad-commands-analyzer
+          ./build-test-pad-commands-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/xam_pad_adapter.c xbox360/tests/test_xam_pad_adapter.c \
+            -o build-test-xam-pad-adapter-analyzer
+          ./build-test-xam-pad-adapter-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/xam_pad_adapter.c xbox360/controller_runtime.c \
+            xbox360/tests/test_controller_runtime.c \
+            -o build-test-controller-runtime-analyzer
+          ./build-test-controller-runtime-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
+            xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor-analyzer
+          ./build-test-map-cursor-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
+            -lm -o build-test-map-preview-cursor-analyzer
+          ./build-test-map-preview-cursor-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/map_preview_cursor.c \
+            xbox360/tests/test_map_preview_focus.c -lm -o build-test-map-preview-focus-analyzer
+          ./build-test-map-preview-focus-analyzer
+
+      - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
+        shell: bash
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/tests/test_gamepad_state.c \
+            -o build-test-gamepad-state-sanitize
+          ./build-test-gamepad-state-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/tests/test_pad_commands.c -o build-test-pad-commands-sanitize
+          ./build-test-pad-commands-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/xam_pad_adapter.c xbox360/tests/test_xam_pad_adapter.c \
+            -o build-test-xam-pad-adapter-sanitize
+          ./build-test-xam-pad-adapter-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/xam_pad_adapter.c xbox360/controller_runtime.c \
+            xbox360/tests/test_controller_runtime.c \
+            -o build-test-controller-runtime-sanitize
+          ./build-test-controller-runtime-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
+            xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor-sanitize
+          ./build-test-map-cursor-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
+            -lm -o build-test-map-preview-cursor-sanitize
+          ./build-test-map-preview-cursor-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/map_preview_cursor.c \
+            xbox360/tests/test_map_preview_focus.c -lm -o build-test-map-preview-focus-sanitize
+          ./build-test-map-preview-focus-sanitize
+
+      - name: Emit gamepad-specific summary
+        if: success()
+        run: |
+          echo "GAMEPAD_CORE_V6_PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- C17 strict compile: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- GCC -fanalyzer: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ASan + UBSan: PASS" >> "$GITHUB_STEP_SUMMARY"

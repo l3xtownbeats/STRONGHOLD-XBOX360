@@ -28,6 +28,10 @@ set(STRONGHOLD_SOURCES
   camera.c
   gamepad_state.c
   pad_commands.c
+  xam_pad_adapter.c
+  controller_runtime.c
+  map_cursor_bridge.c
+  map_preview_cursor.c
   control_groups.c
   graph_pathfinder.c
   economy_inventory.c

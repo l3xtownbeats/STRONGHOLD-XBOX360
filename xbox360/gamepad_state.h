@@ -24,6 +24,14 @@ enum {
     STRONGHOLD_PAD_RT = 1u << 16
 };
 
+typedef enum {
+    STRONGHOLD_CONTROL_IDLE = 0,
+    STRONGHOLD_CONTROL_BUILD,
+    STRONGHOLD_CONTROL_SQUAD,
+    STRONGHOLD_CONTROL_TEMPLATE,
+    STRONGHOLD_CONTROL_MENU
+} StrongholdControlMode;
+
 typedef struct {
     int16_t left_x;
     int16_t left_y;
@@ -35,6 +43,8 @@ typedef struct {
 } StrongholdGamepadSample;
 
 typedef struct {
+    /* Right-stick focus cursor remains screen-relative until the world adapter
+       converts it through the current camera/projection into a Stronghold tile. */
     int32_t cursor_x_fp;
     int32_t cursor_y_fp;
     int32_t camera_x_fp;
@@ -42,15 +52,31 @@ typedef struct {
     uint32_t held;
     uint32_t pressed;
     uint32_t released;
+    int16_t camera_axis_x_q1000;
+    int16_t camera_axis_y_q1000;
+    int16_t focus_axis_x_q1000;
+    int16_t focus_axis_y_q1000;
+    int16_t zoom_axis_y_q1000;
+    StrongholdControlMode mode;
 } StrongholdGamepadState;
 
-/* 16.16 fixed-point cursor/camera state; no system pointer or mouse events. */
+/*
+ * Fixed-tick contract: call exactly once per 60 Hz simulation frame.
+ * LS pans the camera (12% radial deadzone, cubic response); RS moves the focus
+ * cursor (8% radial deadzone, linear response). LT + LS-Y routes vertical input
+ * to zoom instead of camera pan. LB/RB accelerate the camera by 1.3x except in
+ * SQUAD and MENU, where they are reserved for group navigation / menu context.
+ */
+void stronghold_gamepad_set_mode(
+    StrongholdGamepadState *state,
+    StrongholdControlMode mode);
+
 void stronghold_gamepad_update(
     StrongholdGamepadState *state,
     const StrongholdGamepadSample *sample,
     uint32_t viewport_width,
     uint32_t viewport_height,
-    int32_t cursor_speed_fp,
+    int32_t focus_speed_fp,
     int32_t camera_speed_fp,
     int32_t camera_max_x_fp,
     int32_t camera_max_y_fp);

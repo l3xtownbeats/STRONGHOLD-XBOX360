@@ -19,6 +19,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "xam_pad_adapter.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -28,6 +29,8 @@
 #include "map_decode.h"
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
+#include "map_preview_cursor.h"
+#include "gamepad_state.h"
 #include "map_directory.h"
 #include "map_tiles.h"
 #include "platform_file.h"
@@ -690,9 +693,12 @@ static bool init_map_preview_mesh(
     StrongholdMapGpuMesh *gpu,
     const StrongholdImage *image,
     uint32_t screen_width,
-    uint32_t screen_height)
+    uint32_t screen_height,
+    uint32_t *half_width_q16_out,
+    uint32_t *half_height_q16_out)
 {
     if (gpu == NULL || image == NULL || !image->loaded ||
+        half_width_q16_out == NULL || half_height_q16_out == NULL ||
         image->width != STRONGHOLD_MAP_PREVIEW_SIDE ||
         image->height != STRONGHOLD_MAP_PREVIEW_SIDE)
         return false;
@@ -727,6 +733,9 @@ static bool init_map_preview_mesh(
         return false;
     }
 
+    *half_width_q16_out = (uint32_t)(result.half_tile_width * 65536.0f + 0.5f);
+    *half_height_q16_out = (uint32_t)(result.half_tile_height * 65536.0f + 0.5f);
+
     xsdk_log_write(
         "MAP_MESH_READY tiles=%u vertices=%u indices=%u draws=4 "
         "half_tile_milli=%u,%u",
@@ -749,6 +758,10 @@ static void draw_frame(
     uint32_t height,
     const char *overlay,
     const float uv_rect[4],
+    bool draw_focus_cursor,
+    int32_t cursor_x,
+    int32_t cursor_y,
+    const char *cursor_label,
     uint32_t clear_argb)
 {
     xsdk_gpu_set_target(width, height);
@@ -774,6 +787,11 @@ static void draw_frame(
 
     // One colour per frame: this also exercises XSDK's Cyrillic-capable text atlas.
     xsdk_text_draw(24, 24, 1, TEXT_ARGB, overlay);
+    if (draw_focus_cursor) {
+        xsdk_text_draw(cursor_x - 5, cursor_y - 5, 1, 0xFF40FF80, "+");
+        if (cursor_label != NULL)
+            xsdk_text_draw(24, 64, 1, 0xFF40FF80, cursor_label);
+    }
     xsdk_gpu_resolve(address, width, height, clear_argb);
 }
 
@@ -1037,6 +1055,8 @@ int main(void)
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
     bool map_preview_gpu_ready = false;
+    uint32_t map_cursor_half_width_q16 = 0u;
+    uint32_t map_cursor_half_height_q16 = 0u;
     TgxRenderer renderer = { 0 };
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -1140,7 +1160,8 @@ int main(void)
     if (map_preview_image.loaded) {
         const uint64_t map_mesh_start_us = runtime_time_us();
         map_preview_gpu_ready = init_map_preview_mesh(
-            &map_preview_gpu, &map_preview_image, width, height);
+            &map_preview_gpu, &map_preview_image, width, height,
+            &map_cursor_half_width_q16, &map_cursor_half_height_q16);
         xsdk_log_write(
             "PERF_MAP_MESH_BUILD elapsed_us=%llu ready=%u",
             (unsigned long long)(runtime_time_us() - map_mesh_start_us),
@@ -1245,6 +1266,12 @@ int main(void)
     (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = runtime_time_us();
     bool input_seen = false;
+    StrongholdGamepadState preview_pad_state = {0};
+    preview_pad_state.cursor_x_fp = (int32_t)((width / 2u) << 16);
+    preview_pad_state.cursor_y_fp = (int32_t)((height / 2u) << 16);
+    char preview_cursor_label[64] = {0};
+    bool preview_cursor_hit = false;
+    StrongholdMapPreviewHit preview_cursor_tile = {0};
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
     bool x_was_down = false;
@@ -1271,16 +1298,57 @@ int main(void)
         system_ui_open = xsdk_system_ui_open();
         if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             input_seen = true;
-            if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
+
+            /*
+             * Translate the pinned XSDK INPUT_GAMEPAD fields once per poll.
+             * XAM button masks differ from STRONGHOLD_PAD_*; never pass the
+             * raw 16-bit XAM mask into the portable controller core.
+             */
+            const StrongholdXamGamepadRaw raw_pad = {
+                .buttons = input.gamepad.buttons,
+                .left_trigger = input.gamepad.left_trigger,
+                .right_trigger = input.gamepad.right_trigger,
+                .thumb_lx = input.gamepad.thumb_lx,
+                .thumb_ly = input.gamepad.thumb_ly,
+                .thumb_rx = input.gamepad.thumb_rx,
+                .thumb_ry = input.gamepad.thumb_ry
+            };
+            StrongholdGamepadSample pad_sample = {0};
+            if (!stronghold_xam_pad_translate(&raw_pad, &pad_sample))
+                xsdk_log_write("XAM input adapter: invalid gamepad snapshot");
+
+            /* Diagnostic-only RS cursor; this is not the RTS simulation scheduler. */
+            stronghold_gamepad_update(
+                &preview_pad_state, &pad_sample, width, height,
+                12 * 65536, 0, 0, 0);
+            preview_cursor_hit = show_map_preview && map_preview_gpu_ready &&
+                stronghold_map_preview_cursor_to_tile(
+                    preview_pad_state.cursor_x_fp >> 16,
+                    preview_pad_state.cursor_y_fp >> 16,
+                    width, height,
+                    map_cursor_half_width_q16,
+                    map_cursor_half_height_q16,
+                    &preview_cursor_tile);
+            if (preview_cursor_hit) {
+                (void)snprintf(preview_cursor_label, sizeof(preview_cursor_label),
+                    "MAP PREVIEW CURSOR: %u,%u PIXEL=%u",
+                    (unsigned)preview_cursor_tile.tile_x,
+                    (unsigned)preview_cursor_tile.tile_y,
+                    (unsigned)preview_cursor_tile.preview_pixel_index);
+            } else {
+                preview_cursor_label[0] = '\0';
+            }
+
+            if ((pad_sample.buttons & STRONGHOLD_PAD_BACK) != 0u)
                 running = false;
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
-            const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+            const bool a_down = (pad_sample.buttons & STRONGHOLD_PAD_A) != 0;
 #else
-            const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
-            const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
-            const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
-            const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
+            const bool y_down = (pad_sample.buttons & STRONGHOLD_PAD_Y) != 0;
+            const bool x_down = (pad_sample.buttons & STRONGHOLD_PAD_X) != 0;
+            const bool a_down = (pad_sample.buttons & STRONGHOLD_PAD_A) != 0;
+            const bool b_down = (pad_sample.buttons & STRONGHOLD_PAD_B) != 0;
 #endif
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool toggle_terrain = false;
@@ -1292,9 +1360,9 @@ int main(void)
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
             const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
-            const uint16_t atlas_buttons = input.gamepad.buttons;
-            const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
-            const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
+            const uint16_t atlas_buttons = pad_sample.buttons;
+            const uint16_t atlas_previous_mask = (uint16_t)(STRONGHOLD_PAD_LB | STRONGHOLD_PAD_DPAD_LEFT);
+            const uint16_t atlas_next_mask = (uint16_t)(STRONGHOLD_PAD_LB | STRONGHOLD_PAD_DPAD_RIGHT);
             const bool atlas_previous_down =
                 (atlas_buttons & atlas_previous_mask) == atlas_previous_mask;
             const bool atlas_next_down =
@@ -1413,8 +1481,8 @@ int main(void)
 
             if (show_baked_atlas) {
                 const uint16_t buttons = atlas_buttons;
-                const int32_t zoom_axis = (buttons & 0x0100u) != 0u
-                    ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
+                const int32_t zoom_axis = (buttons & STRONGHOLD_PAD_LB) != 0u
+                    ? -shape_stick_axis(pad_sample.right_y) : 0;
                 stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
 
                 const uint32_t view_width = camera_view_extent(
@@ -1428,14 +1496,14 @@ int main(void)
 
                 // LT continuously accelerates camera pan from 4 to 30 pixels/frame.
                 const int32_t speed = 4 +
-                    ((int32_t)input.gamepad.left_trigger * 26) / 255;
-                const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
-                const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
-                // XInput D-pad masks: up=1, down=2, left=4, right=8.
+                    ((int32_t)pad_sample.left_trigger * 26) / 255;
+                const int32_t stick_x = shape_stick_axis(pad_sample.left_x);
+                const int32_t stick_y = shape_stick_axis(pad_sample.left_y);
+                // Normalized D-pad masks are STRONGHOLD_PAD_* after XAM translation.
                 const int32_t dpad_x = atlas_page_chord_down ? 0 :
-                    (((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0));
+                    (((buttons & STRONGHOLD_PAD_DPAD_RIGHT) ? 1 : 0) - ((buttons & STRONGHOLD_PAD_DPAD_LEFT) ? 1 : 0));
                 const int32_t dpad_y =
-                    ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
+                    ((buttons & STRONGHOLD_PAD_DPAD_DOWN) ? 1 : 0) - ((buttons & STRONGHOLD_PAD_DPAD_UP) ? 1 : 0);
                 const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;
                 int32_t axis_x = stick_x + dpad_x * 600 * dpad_scale / 1000;
                 int32_t axis_y = -stick_y + dpad_y * 600 * dpad_scale / 1000;
@@ -1491,7 +1559,12 @@ int main(void)
         }
         draw_frame(&renderer, active_image, &map_preview_gpu,
                    show_map_preview && map_preview_gpu_ready,
-                   address, width, height, overlay, uv_rect, clear);
+                   address, width, height, overlay, uv_rect,
+                   preview_cursor_hit,
+                   preview_pad_state.cursor_x_fp >> 16,
+                   preview_pad_state.cursor_y_fp >> 16,
+                   preview_cursor_label,
+                   clear);
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");

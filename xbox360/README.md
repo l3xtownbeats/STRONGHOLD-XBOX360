@@ -104,3 +104,10 @@ The current XEX uses an edge-triggered, controller-first layout:
 | Back | Exit to Aurora/dashboard |
 
 Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+
+
+## RTS gamepad core — V6 input/command slice
+
+The reusable C17 input core now follows the planned gameplay mapping: LS pans the camera, RS moves the focus cursor, LS/RS use 12%/8% radial deadzones, LT+LS-Y is fine zoom, and bumpers accelerate camera motion only outside SQUAD/MENU. The contextual command router handles D-pad build categories, Y mode switching, X templates, squad group cycling, RT order/catalogue mode, LT zoom/stance, B quick-cancel, and menu isolation.
+
+**Important boundary:** these modules are covered by host tests but are not yet called by `main.c`. The current XEX remains a diagnostic renderer and retains the separate controls documented above. See [GAMEPAD_CONTROL_V6.md](GAMEPAD_CONTROL_V6.md) for the API contract and remaining runtime integration work.

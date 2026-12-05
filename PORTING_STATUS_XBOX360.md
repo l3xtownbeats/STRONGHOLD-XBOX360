@@ -345,3 +345,106 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 - Full-screen SH1_Back / splash / frontend background images use Xenos bilinear filtering in hardware. GM1 tiles, terrain, atlas pages, font and UI resources retain point sampling.
 - Offline artwork conversion uses the 1280x720 RGBA8 SHBE budget: Lanczos downscale only, aspect ratio preserved, letterbox rather than crop, no runtime image decode. A 1920x1080 RGBA8 frame is 8,294,400 bytes before headers and exceeds the 8 MiB single-read budget; therefore it is not shipped as an uncompressed RGBA8 SHBE.
 - Output timing detection is instrumentation, not proof of a 1080p physical-console test. G5/G5b remain open until Xenia and FreeBoot evidence is attached.
+
+
+## REV.34 — Controller runtime and renderer-matched preview cursor journal (2026-12-05)
+
+### V7.0–V7.3 implementation record
+
+- V7.0: added the XAM snapshot adapter (xam_pad_adapter.c/.h) using pinned XSDK revision 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c. XAM button masks are explicitly translated to Stronghold masks; axes and triggers are copied from the verified INPUT_GAMEPAD layout.
+- V7.1: added deterministic controller_runtime.c/.h, composing XAM translation, gamepad-state update and contextual command routing. Duplicate/out-of-order simulation frame IDs are rejected before state mutation. The actual game loop must still own the 60 Hz scheduler.
+- V7.2: added the 400×400 serialized MAP cursor bridge. It maps valid isometric tile hits to the verified 80,400-entry serialized lattice; it does not validate construction or issue gameplay commands.
+- V7.3: added map_preview_cursor.c/.h, an inverse transform for the diagnostic renderer's separate 200×200 preview mesh. It returns a preview pixel index (40,000 possible pixels), not a 400×400 serialized MAP index. The test exhaustively round-trips all 40,000 tile centers at 1280×720 and checks invalid/out-of-viewport inputs.
+- Added strict C17 host tests, GCC -fanalyzer, ASan and UBSan coverage for the new adapters/bridges, and added their sources/tests to the relevant CMake and Fast Track sparse-checkout manifests.
+
+### CI run 47511907773 — exact outcome
+
+- SMOKE FIRST — host GM1/MAP fixtures + Aurora packager: SUCCESS.
+- GAMEPAD CORE V6 — C17 input and command verification: SUCCESS.
+- GATE-A BUILD — host tests then XEX2: FAILURE in tools/tests/test_public_asset_exclusion.py, which flags proprietary archives under ARHIVE/ (Stronghold HD and video multipart RAR files). The log shows preceding MAP, mesh, controller, parser and asset tests passing; the failure is the repository-wide public-asset exclusion policy, not a reported C compilation or controller-test failure.
+- G3, GATE-B, PREP-RELEASE, RELEASE-LOCK, Xenia canary and publishers were SKIPPED after GATE-A failed. No release was published and no Xenia or physical-console runtime acceptance is claimed.
+- Do not delete, relocate or alter ARHIVE/ to make CI green. Preserve proprietary source archives; correct the policy/asset-source boundary in a separate reviewed change.
+
+### Integration boundary
+
+The new modules are verified geometry/input components, not a complete RTS integration. The current XEX remains a diagnostic renderer. No RS-driven preview cursor draw pass, GPU highlight, original gameplay loop, placement validator, construction commit, army-order commit, or physical Xbox 360 acceptance has been demonstrated. Keep the 200×200 preview coordinate space separate from the 400×400 serialized gameplay MAP space.
+
+Branch: integration/gamepad-comfort-v6; PR #35 remains OPEN and unmerged. main, PR #36, NAND and proprietary archives remain untouched.
+
+
+## REV.35 — Mandatory incremental engineering journal protocol (2026-12-05)
+
+From this revision onward, every work session and every completed 'Далее' increment must leave a durable checkpoint before reporting completion. The checkpoint is written to this repository branch, not merely retained in chat:
+
+1. Update PORTING_STATUS_XBOX360.md with the exact files/modules changed, implementation scope, tests actually run and outcomes, CI run/job IDs, commit SHA, known failures, integration boundaries, and the next concrete continuation point.
+2. Update the relevant subsystem journal (for controller work: xbox360/GAMEPAD_CONTROL_V6.md) with API/behavior changes, test coverage and any constraints needed to resume safely.
+3. Commit both journal updates to integration/gamepad-comfort-v6 and verify the resulting branch HEAD and file contents after the write.
+4. Never record planned work as completed. Distinguish local/host tests, CI build, Xenia execution and physical-console acceptance. Record failed/skipped gates verbatim with cause.
+5. Preserve main, PR #36, ARHIVE proprietary inputs and NAND. Do not merge PR #35 or publish a release without explicit user authorization.
+6. End each increment with a concise resume marker: current branch/HEAD, last verified state, blockers and the next action.
+
+This is an in-session checkpoint protocol. It runs whenever work is performed in the conversation; it is not a background agent and cannot write new entries while no work session is active.
+
+
+## REV.36 — RS-driven diagnostic MAP preview cursor (2026-12-05)
+
+### V7.4 implementation
+
+- Updated xbox360/main.c to retain the exact half-tile extents from StrongholdMapPreviewMeshResult as Q16 pixel values when the 200×200 preview mesh is built.
+- The diagnostic renderer initializes a screen-relative focus cursor at viewport center and feeds translated XAM snapshots through StrongholdGamepadState. RS uses the existing 8% radial deadzone and linear response; cursor motion is clamped to the viewport.
+- While the MAP preview is active and its mesh is ready, the renderer calls stronghold_map_preview_cursor_to_tile with the exact mesh extents. A green '+' is drawn at the pointer and a diagnostic label displays tile_x, tile_y and preview_pixel_index. No overlay is drawn when the pointer is outside a valid diamond.
+- This is a diagnostic renderer integration only. The render loop is vblank-paced and is not asserted to be the original Stronghold 60 Hz simulation. No world camera transform, 400×400 serialized MAP index, placement validator, build commit or army command is involved.
+
+### CI status
+
+- New CI runs were triggered for commits 2b82399b385e6541a6c0f5cee03fe73f78598b73 and 8ed4c32f87196d7c8c31889eead6eb5761fd3477. Run 47516454722 was pending at journal time; run 47516437362 was in progress. Do not mark the new renderer integration as build-verified until the latest run completes and logs are inspected.
+- Previous completed Fast Track run 47516344495: GAMEPAD CORE V6 SUCCESS, SMOKE FIRST SUCCESS, GATE-A FAILURE; downstream G3/GATE-B/Xenia/release jobs SKIPPED. The previous failure is the existing public-asset exclusion check flagging proprietary multipart archives under ARHIVE/. Those archives remain untouched.
+
+### Resume point
+
+Inspect run 47516454722 first. If C compilation fails, correct the exact compiler error and rerun. If it passes to the known asset-exclusion failure, inspect Xenos text overlay coordinates/appearance in Xenia before promoting this renderer-only cursor. Then proceed to a proper overlay primitive only if Xenia evidence shows the text marker is inadequate. No physical Xbox 360 test is claimed.
+
+
+### REV.36 CI addendum — 2026-12-05
+
+- Run 47516454722 on source commit 8ed4c32f87196d7c8c31889eead6eb5761fd3477 completed: GAMEPAD CORE V6 SUCCESS; SMOKE FIRST SUCCESS; GATE-A FAILURE at tools/tests/test_public_asset_exclusion.py because proprietary multipart RAR files in ARHIVE/ are detected. G3, GATE-B, Xenia canary, PREP-RELEASE, RELEASE-LOCK and both publishers were SKIPPED.
+- The failing check occurs in the host-test phase before the XEX2 build step. Therefore this run does not establish that the edited main.c compiles into an XEX. No Xenia execution or console test is evidenced.
+- The renderer source correction for the mesh guard is present in commit 8ed4c32f; a later workflow run on the journal commit is still being monitored. Do not mark V7.4 build-verified until a job actually reaches and passes the XEX2 build.
+
+
+## REV.37 — RS-to-preview integration regression and CI contract corrections (2026-12-05)
+
+### V7.5 implementation record
+
+- Added `xbox360/tests/test_map_preview_focus.c`: composes the existing right-stick focus update with the renderer-matched 200×200 inverse projection. It verifies a valid initial tile hit, positive RS-X motion, stable Y, movement to a different preview tile, correct `y*200+x` index, and neutral-stick deadzone stability.
+- Added the focus-route test to the dedicated GAMEPAD CORE V6 strict-C17, GCC `-fanalyzer`, and ASan/UBSan steps, and its path to sparse checkout.
+- The first full GATE-A host test attempt (run 47517004107, source commit 7d69ad26dbe3a8d0355aa882e5ff4715c1dd56fa) failed at `verify_checkout_manifest.py`: workflow sparse-checkout block 9 included the new test but `paths.yaml` did not. Corrected the SSOT manifest in commit d128c33338487123e8e80832296fdf3c0f79c948.
+- Added all controller bridge/runtime/adapter source and test paths to the Fast Track pull_request path filter. The first generated filter entries were malformed; immediately corrected them in commit 830bcd83e54008bf947e191e2b51981e61de7cdb. The resulting YAML entries are normal quoted repository paths.
+- Addressed the preview inverse-transform review finding: `map_preview_cursor.c` now accepts any nonzero Q16 half-tile extents rather than rejecting valid extents below one pixel. The renderer mesh permits subpixel half-height values at supported lower resolutions.
+- Added a 640×480 subpixel regression to `test_map_preview_cursor.c`, deriving dimensions from the same fit formula as `map_preview_mesh.c` and verifying tile (100,100) and preview index 20100.
+- Run 47517166279's GAMEPAD CORE job exposed an obsolete assertion that expected a 0.999-Q16 extent to be rejected. Removed that obsolete assertion in commit cabb5bc079d6386aa8064f9f41c473d637bda524; the new 640×480 positive subpixel test remains.
+
+### CI evidence and limits
+
+- Run 47517004107: GAMEPAD CORE V6 SUCCESS; SMOKE FIRST SUCCESS; GATE-A host tests stopped at sparse-checkout manifest mismatch before XEX build.
+- Run 47517166279: GAMEPAD CORE V6 FAILURE only because the old test asserted that a nonzero subpixel extent must be rejected; SMOKE FIRST SUCCESS; GATE-A was still running when inspected. This was a test expectation failure, not a reported production-code failure.
+- Run 47517179149 / 47517239738 and later merge-ref runs were queued/in progress at checkpoint time. Do not mark the revised subpixel test or current XEX build as passed until the latest job logs are inspected.
+- No XEX2 build, Xenia execution, or physical Xbox 360 acceptance is claimed by this revision. Preserve `ARHIVE/`; do not bypass the public-asset exclusion policy.
+
+### Integration boundary and resume point
+
+The RS route is host-tested as a composed input/geometry adapter only. It still drives the diagnostic renderer, not the original Stronghold gameplay scheduler or placement/selection/order commit path. 200×200 preview indices remain distinct from 400×400 serialized gameplay MAP indices.
+
+Branch: `integration/gamepad-comfort-v6`; current source HEAD at this journal entry: `cabb5bc079d6386aa8064f9f41c473d637bda524`. PR #35 remains OPEN/unmerged. `main`, PR #36, NAND and `ARHIVE/` remain untouched.
+
+Next: inspect the newest Fast Track run after this journal commit; require strict C17, analyzer, ASan/UBSan, and full host suite to pass. If GATE-A advances, verify whether it reaches XEX2 build; separately keep Xenia and physical-console validation open.
+
+
+### REV.37 CI addendum — run 47517312581 (2026-12-05)
+
+- GAMEPAD CORE V6: SUCCESS, including strict C17, GCC `-fanalyzer`, ASan and UBSan for the composed RS focus route.
+- SMOKE FIRST: SUCCESS.
+- GATE-A host test step reached `CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=55`; MAP/80,400 tile, controller, command, group, camera, queue, unit-selection, rendering and other listed host tests passed. It then failed only at `tools/tests/test_public_asset_exclusion.py`, which reports proprietary multipart RAR files under `ARHIVE/`.
+- GATE-A stopped before host static analysis, R101 and XEX2 toolchain/build. Therefore this run does not compile the updated renderer `main.c` into XEX. G3, GATE-B, Xenia canary and release/publisher jobs were skipped.
+- Run 47517329178 on subsystem-journal commit 4e583c3520a856772dd712b82cb7a01ea8de59ba completed: GAMEPAD CORE V6 SUCCESS, SMOKE FIRST SUCCESS, GATE-A failed at the same public proprietary-archive exclusion after the host tests. G3, GATE-B, Xenia and release jobs were skipped. This confirms the revised controller/preview host suite on the same source tree.
+- No changes to `ARHIVE/`, `main`, PR #36 or NAND. PR #35 remains open and unmerged.
