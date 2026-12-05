@@ -1904,3 +1904,152 @@ void stronghold_hd_lift_0046B2D0(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+/* Stronghold HD VA 0x0046B450.
+ * Reads a category key from [index*4+0x00A0B764], then counts active
+ * handle slots whose matching global category key equals that argument.
+ * The pinned executable contains eight direct CALL sites to this leaf.
+ *
+ * The original preserves ESI, returns through RET 4, and uses the same
+ * sentinel handle value as 0x0046B2B0 / 0x0046B2D0.
+ */
+void stronghold_hd_lift_0046B450(StrongholdX86CpuState *cpu)
+{
+    static const uint32_t entry_offsets[8] = {
+        UINT32_C(0x6A8), UINT32_C(0x6AC), UINT32_C(0x6B0),
+        UINT32_C(0x6B4), UINT32_C(0x6B8), UINT32_C(0x6BC),
+        UINT32_C(0x6C0), UINT32_C(0x6C4)
+    };
+    static const uint32_t category_addresses[8] = {
+        UINT32_C(0x00A0B768), UINT32_C(0x00A0B76C),
+        UINT32_C(0x00A0B770), UINT32_C(0x00A0B774),
+        UINT32_C(0x00A0B778), UINT32_C(0x00A0B77C),
+        UINT32_C(0x00A0B780), UINT32_C(0x00A0B784)
+    };
+    static const uint32_t entry_cmp_eips[8] = {
+        UINT32_C(0x0046B461), UINT32_C(0x0046B474),
+        UINT32_C(0x0046B487), UINT32_C(0x0046B49A),
+        UINT32_C(0x0046B4AD), UINT32_C(0x0046B4C0),
+        UINT32_C(0x0046B4D3), UINT32_C(0x0046B4E6)
+    };
+    static const uint32_t category_cmp_eips[8] = {
+        UINT32_C(0x0046B469), UINT32_C(0x0046B47C),
+        UINT32_C(0x0046B48F), UINT32_C(0x0046B4A2),
+        UINT32_C(0x0046B4B5), UINT32_C(0x0046B4C8),
+        UINT32_C(0x0046B4DB), UINT32_C(0x0046B4EF)
+    };
+    static const uint32_t count_update_eips[8] = {
+        UINT32_C(0x0046B471), UINT32_C(0x0046B484),
+        UINT32_C(0x0046B497), UINT32_C(0x0046B4AA),
+        UINT32_C(0x0046B4BD), UINT32_C(0x0046B4D0),
+        UINT32_C(0x0046B4E3), UINT32_C(0x0046B4F7)
+    };
+
+    uint32_t esp;
+    uint32_t index;
+    uint32_t category_key;
+    uint32_t original_esi;
+
+    if (cpu == NULL || cpu->exception_code != 0u)
+        return;
+    if (cpu->memory == NULL) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* 0046B450: MOV EDX,[ESP+4]. */
+    cpu->eip = UINT32_C(0x0046B450);
+    esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (esp > UINT32_MAX - 4u ||
+        !stronghold_guest_read32(cpu->memory, esp + 4u, &index)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDX] = index;
+
+    /* 0046B454: MOV EDX,[EDX*4+0x00A0B764]. */
+    cpu->eip = UINT32_C(0x0046B454);
+    const uint64_t category_table_slot =
+        UINT64_C(0x00A0B764) + (uint64_t)index * 4u;
+    if (category_table_slot > UINT32_MAX ||
+        !stronghold_guest_read32(
+            cpu->memory, (uint32_t)category_table_slot, &category_key)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDX] = category_key;
+
+    /* 0046B45B: PUSH ESI. 0046B45C: OR ESI,-1. 0046B45F: XOR EAX,EAX. */
+    cpu->eip = UINT32_C(0x0046B45B);
+    original_esi = cpu->gpr[STRONGHOLD_X86_ESI];
+    if (!stronghold_x86_push32(cpu, cpu->memory, original_esi)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0046B45C);
+    cpu->gpr[STRONGHOLD_X86_ESI] =
+        stronghold_x86_logic32(cpu, UINT32_MAX);
+    cpu->eip = UINT32_C(0x0046B45F);
+    cpu->gpr[STRONGHOLD_X86_EAX] = stronghold_x86_logic32(cpu, 0u);
+
+    for (uint32_t i = 0u; i < 8u; ++i) {
+        uint32_t handle_value = 0u;
+
+        /* The eighth CMP is followed by POP ESI before its category compare. */
+        cpu->eip = entry_cmp_eips[i];
+        const uint64_t entry_address =
+            (uint64_t)cpu->gpr[STRONGHOLD_X86_ECX] + entry_offsets[i];
+        if (entry_address > UINT32_MAX ||
+            !stronghold_guest_read32(
+                cpu->memory, (uint32_t)entry_address, &handle_value)) {
+            cpu->exception_code = UINT32_C(0xC0000005);
+            return;
+        }
+        (void)stronghold_x86_sub32(
+            cpu, handle_value, cpu->gpr[STRONGHOLD_X86_ESI]);
+
+        if (i == 7u) {
+            /* 0046B4EC: POP ESI; does not change arithmetic flags. */
+            cpu->eip = UINT32_C(0x0046B4EC);
+            if (!stronghold_x86_pop32(
+                    cpu, cpu->memory,
+                    &cpu->gpr[STRONGHOLD_X86_ESI])) {
+                cpu->exception_code = UINT32_C(0xC0000005);
+                return;
+            }
+        }
+
+        if (cpu->zf != 0u)
+            continue;
+
+        /* CMP the parallel global category against the caller's key. */
+        cpu->eip = category_cmp_eips[i];
+        uint32_t slot_category = 0u;
+        if (!stronghold_guest_read32(
+                cpu->memory, category_addresses[i], &slot_category)) {
+            cpu->exception_code = UINT32_C(0xC0000005);
+            return;
+        }
+        (void)stronghold_x86_sub32(
+            cpu, slot_category, cpu->gpr[STRONGHOLD_X86_EDX]);
+        if (cpu->zf == 0u)
+            continue;
+
+        if (i == 0u) {
+            /* 0046B471: LEA EAX,[ESI+2], flags unchanged. */
+            cpu->eip = count_update_eips[i];
+            cpu->gpr[STRONGHOLD_X86_EAX] =
+                cpu->gpr[STRONGHOLD_X86_ESI] + 2u;
+        } else {
+            /* All subsequent matching slots use ADD EAX,1. */
+            cpu->eip = count_update_eips[i];
+            cpu->gpr[STRONGHOLD_X86_EAX] = stronghold_x86_add32(
+                cpu, cpu->gpr[STRONGHOLD_X86_EAX], 1u);
+        }
+    }
+
+    /* 0046B4FA: RET 4. ESI is already restored by POP at 0046B4EC. */
+    cpu->eip = UINT32_C(0x0046B4FA);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
