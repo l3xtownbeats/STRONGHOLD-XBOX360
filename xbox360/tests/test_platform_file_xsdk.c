@@ -39,6 +39,7 @@ typedef struct {
     bool exists;
     bool open_active;
     bool directory_active;
+    bool directory_query_started;
     bool created_directory_exists;
     bool created_directory_active;
     bool fail_create;
@@ -96,6 +97,7 @@ NTSTATUS NtCreateFile(
     if (strcmp(fake_file.path, "game:\\data\\maps") == 0 ||
         strcmp(fake_file.path, "game:\\data\\gm") == 0) {
         fake_file.directory_active = true;
+        fake_file.directory_query_started = false;
         *file_handle = (HANDLE)FAKE_DIRECTORY_HANDLE;
         return STATUS_SUCCESS;
     }
@@ -233,20 +235,30 @@ NTSTATUS NtQueryDirectoryFile(
     IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
     const ANSI_STRING *file_name, uint32_t restart_scan)
 {
-    (void)event; (void)apc_routine; (void)apc_context; (void)restart_scan;
+    (void)event; (void)apc_routine; (void)apc_context;
     if (handle != (HANDLE)FAKE_DIRECTORY_HANDLE ||
         !fake_file.directory_active)
         return (NTSTATUS)0xC0000008u;
     if (io_status == NULL || buffer == NULL ||
-        length < offsetof(FILE_DIRECTORY_INFORMATION, file_name) + 8u ||
-        file_name == NULL || file_name->pointer == NULL)
+        length < offsetof(FILE_DIRECTORY_INFORMATION, file_name) + 8u)
         return (NTSTATUS)0xC000000Du;
+
+    if (restart_scan != 0u) {
+        if (file_name == NULL || file_name->pointer == NULL)
+            return (NTSTATUS)0xC000000Du;
+        const bool maps = strcmp(fake_file.path, "game:\\data\\maps") == 0;
+        const char *const expected_pattern = maps ? "*.map" : "*.gm1";
+        if (strcmp(file_name->pointer, expected_pattern) != 0)
+            return (NTSTATUS)0xC000000Du;
+        fake_file.directory_query_started = true;
+    } else if (!fake_file.directory_query_started || file_name != NULL) {
+        return (NTSTATUS)0xC000000Du;
+    } else {
+        io_status->information = 0u;
+        return (NTSTATUS)0x80000006u; /* STATUS_NO_MORE_FILES */
+    }
 
     const bool maps = strcmp(fake_file.path, "game:\\data\\maps") == 0;
-    const char *const expected_pattern = maps ? "*.map" : "*.gm1";
-    if (strcmp(file_name->pointer, expected_pattern) != 0)
-        return (NTSTATUS)0xC000000Du;
-
     const char *const first_name = maps ? "alpha.map" : "terrain.gm1";
     const char *const second_name = "ignore.txt";
     const size_t header_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
@@ -263,12 +275,16 @@ NTSTATUS NtQueryDirectoryFile(
     FILE_DIRECTORY_INFORMATION *const first =
         (FILE_DIRECTORY_INFORMATION *)buffer;
     first->next_entry_offset = (uint32_t)first_entry_bytes;
+    first->attributes = 0x20u;
+    first->end_of_file.QuadPart = 12;
     first->file_name_length = (uint32_t)first_name_bytes;
     fake_write_utf16_name(first->file_name, first_name);
 
     FILE_DIRECTORY_INFORMATION *const second =
         (FILE_DIRECTORY_INFORMATION *)((uint8_t *)buffer + first_entry_bytes);
     second->next_entry_offset = 0u;
+    second->attributes = 0x20u;
+    second->end_of_file.QuadPart = 24;
     second->file_name_length = (uint32_t)second_name_bytes;
     fake_write_utf16_name(second->file_name, second_name);
     io_status->information = total_bytes;
