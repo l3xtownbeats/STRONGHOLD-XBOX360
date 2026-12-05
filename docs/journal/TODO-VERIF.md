@@ -186,3 +186,9 @@
 - Move main_source and cmake_source reads to the top of test_workflow_policy.py before the scene-store checks that consume them.
 - Retain the scene-store source/CMake assertions; remove later duplicate declarations.
 - Pass condition: current-head GATE-A policy completes without NameError and advances to Xenon lifter checks.
+
+
+## v0033 — OPEN — GATE-A pcrecomp Python dependency
+- Include `tools/requirements-pcrecomp.txt` in the GATE-A sparse checkout and install it before the generated Xenon lifter selftest.
+- The policy test checks both the sparse-checkout entry and install command.
+- Pass condition: Capstone smoke import and lifter selftest pass, followed by XEX2 build.

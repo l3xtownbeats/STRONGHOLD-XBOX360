@@ -142,3 +142,10 @@
 - **Observed:** run 47566522601 failed at line 499 because cmake_source had not yet been assigned.
 - **Fix:** define main_source/cmake_source in the initial read block ahead of their first use and remove later duplicates.
 - **Clear condition:** the policy script completes on exact-head Fast Track.
+
+
+## b0023 — OPEN — Capstone requirements file omitted from GATE-A checkout
+- **Resource:** GATE-A sparse-checkout and Xenon lifter selftest.
+- **Observed:** selftest failed with missing capstone; the dependency is already declared by tools/requirements-pcrecomp.txt but the file was not checked out and not installed.
+- **Fix:** sparse-checkout the file and pip-install it before selftest; verify import.
+- **Clear condition:** generator check and lifter selftest pass on exact HEAD.

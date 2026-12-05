@@ -633,6 +633,7 @@ assert "/tmp/test_stronghold_hd_lift_0045B110" in asset_workflow
 gate_a_checkout = workflow.split('name: "GATE-A BUILD — host tests then XEX2"', 1)[1].split("sparse-checkout-cone-mode:", 1)[0]
 assert "tools/experimental/pcrecomp_abi" in gate_a_checkout
 assert "third_party/pcrecomp" in gate_a_checkout, "GATE-A must sparse-checkout the vendored pcrecomp sources it syntax-checks"
+assert "tools/requirements-pcrecomp.txt" in gate_a_checkout
 assert "docs" in gate_a_checkout, "GATE-A must include the import audit documents read by the workflow policy test"
 cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
 assert "uint8_t x87_raw[8][10]" in cpu_header and "double st[8]" not in cpu_header

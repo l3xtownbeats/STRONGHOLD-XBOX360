@@ -176,3 +176,11 @@
 - **Cause:** new MAP scene-store assertions referenced `cmake_source` and `main_source` before those names were assigned later in the script (near line 697).
 - **Fix:** promote the two source reads to the top-level initialization block and remove their later duplicate assignments. Assertions continue to validate the same CMake source list and main runtime wiring.
 - **Regression:** OPEN until exact-head GATE-A completes policy, generator freshness, lifter selftest, host tests and proceeds to XEX2.
+
+
+## [S0003] 2026-12-06 — Include pcrecomp requirements in GATE-A checkout and install
+- **Base HEAD:** 0220d18b90ddece7117a71ff9134a022b4c12282.
+- **Run:** Fast Track run 47567025150, GATE-A job 145821037258, passed generator freshness then failed lifter selftest with `ModuleNotFoundError: No module named 'capstone'`.
+- **Finding:** the project already declares Capstone in `tools/requirements-pcrecomp.txt`, but GATE-A sparse-checkout did not include that requirements file and no dependency-install step ran before selftest.
+- **Fix:** include the requirements file in the GATE-A checkout, install it before Xenon lifter verification, and assert both checkout and install contracts in test_workflow_policy.py.
+- **Regression:** OPEN until generator `--check` and lifter `--selftest` pass on a new exact HEAD and GATE-A advances to XEX2.

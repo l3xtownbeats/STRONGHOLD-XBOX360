@@ -511,6 +511,7 @@ jobs:
             tools/research
             tools/experimental/pcrecomp_abi
             tools/experimental/stronghold_hd_lifted
+            tools/requirements-pcrecomp.txt
             third_party/pcrecomp
           sparse-checkout-cone-mode: true
 
@@ -1015,6 +1016,12 @@ jobs:
             third_party/pcrecomp/tools/disasm/disasm32.py \
             third_party/pcrecomp/tools/pe/pe_analyze.py \
             third_party/pcrecomp/tools/lift/lift32_cpu.py
+      - name: Install pcrecomp lifter Python dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input -r tools/requirements-pcrecomp.txt
+          python3 -c "import capstone; print('PASS: Capstone', capstone.__version__)"
       - name: Verify generated Xenon pcrecomp lifter
         shell: bash
         run: |

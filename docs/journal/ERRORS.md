@@ -157,3 +157,10 @@
 - **Cause:** scene-store policy checks appeared earlier than the later main_source/cmake_source assignments.
 - **Fix:** move both file reads to the initial top-level setup; remove the later duplicate reads. No project CMake or runtime source changed.
 - **Regression:** OPEN until the next exact-head policy and GATE-A pass.
+
+
+## e0025 — 2026-12-06 — Capstone omitted from GATE-A sparse checkout/dependency install
+- **Symptom:** GATE-A run 47567025150 failed lifter selftest with `ModuleNotFoundError: No module named 'capstone'` after generator freshness passed.
+- **Cause:** requirements-pcrecomp.txt already declares Capstone, but GATE-A neither checked out that file nor installed it before selftest.
+- **Fix:** add the requirements file to sparse-checkout, install it before lifter verification, and smoke-import Capstone.
+- **Regression:** OPEN until the current-head GATE-A selftest passes.

@@ -119,3 +119,8 @@
 - **Decision:** main_source and cmake_source are read during initial policy setup, before any assertions consume them.
 - **Reason:** Python executes top-to-bottom; assertions should not depend on declarations that occur later in the same module.
 - **Review:** when adding source-backed assertions, declare the source read before the first assertion.
+
+
+## d0023 — 2026-12-06 — GATE-A checks out and installs pcrecomp requirements [DECIDED]
+- **Decision:** the GATE-A build job includes `tools/requirements-pcrecomp.txt` in sparse-checkout and installs it before the Xenon lifter selftest.
+- **Reason:** the lifter imports Capstone; the dependency list already exists in the repository but was unavailable to this job.
