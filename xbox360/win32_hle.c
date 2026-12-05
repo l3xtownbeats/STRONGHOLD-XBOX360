@@ -1255,6 +1255,66 @@ void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu)
 }
 
 
+void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+
+    if (context->command_line_guest_va == 0u) {
+        if (context->process_heap == NULL ||
+            context->main_module_path[0] == '\0') {
+            set_thread_last_error_value(context, cpu, 8u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+
+        const size_t path_length = strlen(context->main_module_path);
+        const size_t total = path_length + 4u; /* quotes + NUL */
+        if (total > UINT32_MAX) {
+            set_thread_last_error_value(context, cpu, 8u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+
+        uint32_t guest_va = 0u;
+        if (!stronghold_guest_heap_alloc(
+                context->process_heap, (uint32_t)total, 4u, &guest_va)) {
+            set_thread_last_error_value(context, cpu, 8u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+
+        const size_t bounded_path = path_length;
+        if (!stronghold_guest_write8(context->memory, guest_va, '"') ||
+            !stronghold_guest_write_bytes(
+                context->memory, guest_va + 1u,
+                context->main_module_path, bounded_path) ||
+            !stronghold_guest_write8(
+                context->memory, guest_va + 1u + (uint32_t)bounded_path, '"') ||
+            !stronghold_guest_write8(
+                context->memory, guest_va + 2u + (uint32_t)bounded_path, 0u)) {
+            (void)stronghold_guest_heap_free(
+                context->process_heap, guest_va);
+            raise_guest_access_violation(cpu);
+            return;
+        }
+
+        lock_metadata(&guest_tls_metadata_lock, context);
+        context->command_line_guest_va = guest_va;
+        unlock_metadata(&guest_tls_metadata_lock);
+    }
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = context->command_line_guest_va;
+}
+
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
