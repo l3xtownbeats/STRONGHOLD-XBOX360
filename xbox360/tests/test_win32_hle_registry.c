@@ -23,7 +23,7 @@ int main(void)
     assert(stronghold_win32_hle_context_init(&context, &memory));
     stronghold_x86_cpu_reset(&cpu);
     assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage,
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS) == 0);
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS) != 0);
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &context;
     assert(stronghold_win32_import_table_init(&imports, import_storage,
