@@ -34,8 +34,6 @@ bool stronghold_gm1_get_entry_info(
 typedef struct {
     uint32_t width;
     uint32_t height;
-    uint32_t origin_x;
-    uint32_t origin_y;
     size_t rgba_bytes;
     uint8_t *rgba;
 } StrongholdGm1Image;
@@ -80,6 +78,8 @@ typedef struct {
     uint32_t part_count;
     uint32_t width;
     uint32_t height;
+    uint32_t origin_x;
+    uint32_t origin_y;
     size_t rgba_bytes;
     uint8_t *rgba;
 } StrongholdGm1TileCollection;
