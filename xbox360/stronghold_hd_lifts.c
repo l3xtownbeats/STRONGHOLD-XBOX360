@@ -3,6 +3,9 @@
 #include "recomp_call.h"
 #include "recomp_dispatch.h"
 
+static void stronghold_x86_cmp8(
+    StrongholdX86CpuState *cpu, uint8_t left, uint8_t right);
+
 /* Stronghold HD Stronghold.exe, SHA-256:
  * 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0
  *
