@@ -16,7 +16,7 @@ enum {
     USER32_SM_CYFULLSCREEN = 17u,
     USER32_DISP_CHANGE_SUCCESSFUL = 0u,
     USER32_SCREEN_HDC = UINT32_C(0xE4000001),
-    GDI32_DT_RASDISPLAY = 1u,
+    GDI32_TECHNOLOGY = 2u,
     GDI32_HORZRES = 8u,
     GDI32_VERTRES = 10u,
     GDI32_BITSPIXEL = 12u,
@@ -758,7 +758,7 @@ void stronghold_gdi32_hle_get_device_caps(StrongholdX86CpuState *cpu)
         return;
     }
     switch (args[1]) {
-        case GDI32_DT_RASDISPLAY:
+        case GDI32_TECHNOLOGY:
             cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
             break;
         case GDI32_HORZRES:
