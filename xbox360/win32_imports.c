@@ -246,8 +246,13 @@ StrongholdWin32ImportResult stronghold_win32_bind_pe_imports(
         if (!stronghold_guest_read32(memory, imports[i].iat_guest_va,
                                      &old_value))
             return STRONGHOLD_WIN32_IMPORT_MEMORY_ERROR;
+        const uint64_t current_start = imports[i].iat_guest_va;
+        const uint64_t current_end = current_start + sizeof(uint32_t);
         for (size_t j = 0u; j < i; ++j) {
-            if (imports[j].iat_guest_va == imports[i].iat_guest_va)
+            const uint64_t previous_start = imports[j].iat_guest_va;
+            const uint64_t previous_end = previous_start + sizeof(uint32_t);
+            if (current_start < previous_end &&
+                previous_start < current_end)
                 return STRONGHOLD_WIN32_IMPORT_INVALID;
         }
     }
