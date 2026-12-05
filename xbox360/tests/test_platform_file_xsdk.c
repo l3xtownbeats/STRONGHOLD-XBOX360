@@ -51,7 +51,7 @@ static bool valid_handle(HANDLE handle)
 NTSTATUS NtCreateFile(
     HANDLE *file_handle, uint32_t desired_access,
     const OBJECT_ATTRIBUTES *object_attributes, IO_STATUS_BLOCK *io_status,
-    const uint64_t *allocation_size, uint32_t file_attributes,
+    const LARGE_INTEGER *allocation_size, uint32_t file_attributes,
     uint32_t share_access, uint32_t create_disposition, uint32_t create_options)
 {
     (void)allocation_size;
@@ -94,7 +94,7 @@ NTSTATUS NtQueryInformationFile(
     FILE_NETWORK_OPEN_INFORMATION *const info =
         (FILE_NETWORK_OPEN_INFORMATION *)information;
     memset(info, 0, sizeof(*info));
-    info->end_of_file = (int64_t)fake_file.size;
+    info->end_of_file.QuadPart = (int64_t)fake_file.size;
     if (io_status != NULL)
         io_status->information = sizeof(*info);
     return STATUS_SUCCESS;
@@ -103,16 +103,16 @@ NTSTATUS NtQueryInformationFile(
 NTSTATUS NtReadFile(
     HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
     IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
-    const int64_t *byte_offset)
+    const LARGE_INTEGER *byte_offset)
 {
     (void)event; (void)apc_routine; (void)apc_context;
     ++fake_file.read_calls;
     if (!valid_handle(handle))
         return (NTSTATUS)0xC0000008u;
     if (io_status == NULL || buffer == NULL ||
-        byte_offset == NULL || *byte_offset < 0)
+        byte_offset == NULL || byte_offset->QuadPart < 0)
         return (NTSTATUS)0xC000000Du;
-    const uint64_t offset = (uint64_t)*byte_offset;
+    const uint64_t offset = (uint64_t)byte_offset->QuadPart;
     if (offset >= fake_file.size) {
         io_status->information = 0u;
         return (NTSTATUS)0xC0000011u;
@@ -159,10 +159,10 @@ NTSTATUS NtSetInformationFile(
         return (NTSTATUS)0xC000000Du;
     const FILE_END_OF_FILE_INFORMATION *const info =
         (const FILE_END_OF_FILE_INFORMATION *)information;
-    if (info->end_of_file < 0 ||
-        (uint64_t)info->end_of_file > FAKE_FILE_CAPACITY)
+    if (info->end_of_file.QuadPart < 0 ||
+        (uint64_t)info->end_of_file.QuadPart > FAKE_FILE_CAPACITY)
         return (NTSTATUS)0xC000007Fu;
-    fake_file.size = (size_t)info->end_of_file;
+    fake_file.size = (size_t)info->end_of_file.QuadPart;
     if (io_status != NULL)
         io_status->information = 0u;
     return STATUS_SUCCESS;
