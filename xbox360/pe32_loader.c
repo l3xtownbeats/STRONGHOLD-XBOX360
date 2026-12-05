@@ -1,5 +1,6 @@
 #include "pe32_loader.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 
 StrongholdWin32ImportResult stronghold_pe32_bind_image_imports(
