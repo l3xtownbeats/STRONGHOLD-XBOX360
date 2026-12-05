@@ -564,6 +564,18 @@ static bool try_runtime_gm1_tileset(const char *path, void *opaque)
     if (context == NULL || context->image == NULL || path == NULL)
         return false;
 
+    /*
+     * Directory enumeration order is not a resource identity. The diagnostic
+     * terrain atlas must use the known land tileset, never whichever TYPE_TILE
+     * file the filesystem happens to return first.
+     */
+    const size_t path_length = strlen(path);
+    static const char expected_suffix[] = "/tile_land8.gm1";
+    const size_t suffix_length = sizeof(expected_suffix) - 1u;
+    if (path_length < suffix_length ||
+        strcmp(path + path_length - suffix_length, expected_suffix) != 0)
+        return false;
+
     size_t file_size = 0u;
     uint8_t *file_data = stronghold_platform_read_file(
         path, MAX_MAP_FILE_BYTES, &file_size);
