@@ -186,10 +186,24 @@ static bool apply_base_relocations(uint8_t *staging,
                              image->base_relocation_size))
         return false;
 
+    /* Track every byte covered by a HIGHLOW fixup. This rejects duplicate
+     * and partially overlapping 4-byte targets before the staged image can
+     * be committed to guest memory. A bitset costs only SizeOfImage / 8. */
+    const size_t bitmap_bytes =
+        (size_t)(image->size_of_image / 8u) +
+        (image->size_of_image % 8u != 0u ? 1u : 0u);
+    uint8_t *const relocated_bytes =
+        (uint8_t *)calloc(bitmap_bytes, sizeof(*relocated_bytes));
+    if (relocated_bytes == NULL)
+        return false;
+
+    bool valid = true;
     size_t consumed = 0u;
     while (consumed < image->base_relocation_size) {
-        if ((size_t)image->base_relocation_size - consumed < 8u)
-            return false;
+        if ((size_t)image->base_relocation_size - consumed < 8u) {
+            valid = false;
+            break;
+        }
         const uint32_t block_rva = image->base_relocation_rva + (uint32_t)consumed;
         const uint8_t *const block = staging + block_rva;
         const uint32_t page_rva = staging_read_u32(block);
@@ -197,8 +211,10 @@ static bool apply_base_relocations(uint8_t *staging,
         if (block_size < 8u || (block_size & 1u) != 0u ||
             block_size > image->base_relocation_size - consumed ||
             (page_rva & 0xFFFu) != 0u ||
-            page_rva >= image->size_of_image)
-            return false;
+            page_rva >= image->size_of_image) {
+            valid = false;
+            break;
+        }
         const uint32_t entry_count = (block_size - 8u) / 2u;
         for (uint32_t i = 0u; i < entry_count; ++i) {
             const uint16_t entry = staging_read_u16(block + 8u + (size_t)i * 2u);
@@ -206,19 +222,42 @@ static bool apply_base_relocations(uint8_t *staging,
             const uint32_t offset = (uint32_t)(entry & 0x0FFFu);
             if (type == 0u)
                 continue; /* IMAGE_REL_BASED_ABSOLUTE padding. */
-            if (type != 3u)
-                return false; /* Only IMAGE_REL_BASED_HIGHLOW is supported. */
+            if (type != 3u) {
+                valid = false; /* Only IMAGE_REL_BASED_HIGHLOW is supported. */
+                break;
+            }
             const uint64_t target_rva64 = (uint64_t)page_rva + offset;
             if (target_rva64 > UINT32_MAX ||
-                !image_rva_is_mapped(image, (uint32_t)target_rva64, 4u))
-                return false;
+                !image_rva_is_mapped(image, (uint32_t)target_rva64, 4u)) {
+                valid = false;
+                break;
+            }
             const uint32_t target_rva = (uint32_t)target_rva64;
+            for (uint32_t byte = 0u; byte < 4u; ++byte) {
+                const size_t bit_index = (size_t)target_rva + byte;
+                const uint8_t mask = (uint8_t)(1u << (bit_index & 7u));
+                if ((relocated_bytes[bit_index >> 3u] & mask) != 0u) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid)
+                break;
+            for (uint32_t byte = 0u; byte < 4u; ++byte) {
+                const size_t bit_index = (size_t)target_rva + byte;
+                relocated_bytes[bit_index >> 3u] |=
+                    (uint8_t)(1u << (bit_index & 7u));
+            }
             const uint32_t original = staging_read_u32(staging + target_rva);
             staging_write_u32(staging + target_rva, original + delta);
         }
+        if (!valid)
+            break;
         consumed += block_size;
     }
-    return consumed == image->base_relocation_size;
+
+    free(relocated_bytes);
+    return valid && consumed == image->base_relocation_size;
 }
 
 bool stronghold_pe32_map_image_at(
