@@ -29,6 +29,8 @@
 #include "map_decode.h"
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
+#include "map_preview_cursor.h"
+#include "gamepad_state.h"
 #include "map_directory.h"
 #include "map_tiles.h"
 #include "platform_file.h"
@@ -691,9 +693,12 @@ static bool init_map_preview_mesh(
     StrongholdMapGpuMesh *gpu,
     const StrongholdImage *image,
     uint32_t screen_width,
-    uint32_t screen_height)
+    uint32_t screen_height,
+    uint32_t *half_width_q16_out,
+    uint32_t *half_height_q16_out)
 {
     if (gpu == NULL || image == NULL || !image->loaded ||
+        half_width_q16_out == NULL || half_height_q16_out == NULL
         image->width != STRONGHOLD_MAP_PREVIEW_SIDE ||
         image->height != STRONGHOLD_MAP_PREVIEW_SIDE)
         return false;
@@ -728,6 +733,9 @@ static bool init_map_preview_mesh(
         return false;
     }
 
+    *half_width_q16_out = (uint32_t)(result.half_tile_width * 65536.0f + 0.5f);
+    *half_height_q16_out = (uint32_t)(result.half_tile_height * 65536.0f + 0.5f);
+
     xsdk_log_write(
         "MAP_MESH_READY tiles=%u vertices=%u indices=%u draws=4 "
         "half_tile_milli=%u,%u",
@@ -750,6 +758,10 @@ static void draw_frame(
     uint32_t height,
     const char *overlay,
     const float uv_rect[4],
+    bool draw_focus_cursor,
+    int32_t cursor_x,
+    int32_t cursor_y,
+    const char *cursor_label,
     uint32_t clear_argb)
 {
     xsdk_gpu_set_target(width, height);
@@ -775,6 +787,11 @@ static void draw_frame(
 
     // One colour per frame: this also exercises XSDK's Cyrillic-capable text atlas.
     xsdk_text_draw(24, 24, 1, TEXT_ARGB, overlay);
+    if (draw_focus_cursor) {
+        xsdk_text_draw(cursor_x - 5, cursor_y - 5, 1, 0xFF40FF80, "+");
+        if (cursor_label != NULL)
+            xsdk_text_draw(24, 64, 1, 0xFF40FF80, cursor_label);
+    }
     xsdk_gpu_resolve(address, width, height, clear_argb);
 }
 
@@ -1038,6 +1055,8 @@ int main(void)
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
     bool map_preview_gpu_ready = false;
+    uint32_t map_cursor_half_width_q16 = 0u;
+    uint32_t map_cursor_half_height_q16 = 0u;
     TgxRenderer renderer = { 0 };
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -1141,7 +1160,8 @@ int main(void)
     if (map_preview_image.loaded) {
         const uint64_t map_mesh_start_us = runtime_time_us();
         map_preview_gpu_ready = init_map_preview_mesh(
-            &map_preview_gpu, &map_preview_image, width, height);
+            &map_preview_gpu, &map_preview_image, width, height,
+            &map_cursor_half_width_q16, &map_cursor_half_height_q16);
         xsdk_log_write(
             "PERF_MAP_MESH_BUILD elapsed_us=%llu ready=%u",
             (unsigned long long)(runtime_time_us() - map_mesh_start_us),
@@ -1246,6 +1266,12 @@ int main(void)
     (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = runtime_time_us();
     bool input_seen = false;
+    StrongholdGamepadState preview_pad_state = {0};
+    preview_pad_state.cursor_x_fp = (int32_t)((width / 2u) << 16);
+    preview_pad_state.cursor_y_fp = (int32_t)((height / 2u) << 16);
+    char preview_cursor_label[64] = {0};
+    bool preview_cursor_hit = false;
+    StrongholdMapPreviewHit preview_cursor_tile = {0};
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     bool y_was_down = false;
     bool x_was_down = false;
@@ -1290,6 +1316,28 @@ int main(void)
             StrongholdGamepadSample pad_sample = {0};
             if (!stronghold_xam_pad_translate(&raw_pad, &pad_sample))
                 xsdk_log_write("XAM input adapter: invalid gamepad snapshot");
+
+            /* Diagnostic-only RS cursor; this is not the RTS simulation scheduler. */
+            stronghold_gamepad_update(
+                &preview_pad_state, &pad_sample, width, height,
+                12 * 65536, 0, 0, 0);
+            preview_cursor_hit = show_map_preview && map_preview_gpu_ready &&
+                stronghold_map_preview_cursor_to_tile(
+                    preview_pad_state.cursor_x_fp >> 16,
+                    preview_pad_state.cursor_y_fp >> 16,
+                    width, height,
+                    map_cursor_half_width_q16,
+                    map_cursor_half_height_q16,
+                    &preview_cursor_tile);
+            if (preview_cursor_hit) {
+                (void)snprintf(preview_cursor_label, sizeof(preview_cursor_label),
+                    "MAP PREVIEW CURSOR: %u,%u PIXEL=%u",
+                    (unsigned)preview_cursor_tile.tile_x,
+                    (unsigned)preview_cursor_tile.tile_y,
+                    (unsigned)preview_cursor_tile.preview_pixel_index);
+            } else {
+                preview_cursor_label[0] = '\0';
+            }
 
             if ((pad_sample.buttons & STRONGHOLD_PAD_BACK) != 0u)
                 running = false;
@@ -1511,7 +1559,12 @@ int main(void)
         }
         draw_frame(&renderer, active_image, &map_preview_gpu,
                    show_map_preview && map_preview_gpu_ready,
-                   address, width, height, overlay, uv_rect, clear);
+                   address, width, height, overlay, uv_rect,
+                   preview_cursor_hit,
+                   preview_pad_state.cursor_x_fp >> 16,
+                   preview_pad_state.cursor_y_fp >> 16,
+                   preview_cursor_label,
+                   clear);
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
