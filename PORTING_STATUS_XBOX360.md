@@ -354,3 +354,27 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 - 0x00535F06 is tested using an explicit synthetic callee at 0x00535945. This proves only wrapper ABI/locking/error contract; the real inner reader 0x00535945 remains unlifted and the wrapper fails closed if it is not registered.
 - Exact-head CI: run 47578330692, Host/asset regression SUCCESS on c645a81bf1a61efb0b81a350fc04a6e248003034.
 - These lifts remain excluded from the production XEX target. No original PE entry execution, game-playability, native 1080p rendering, 60 FPS, Xenia execution or physical console launch is claimed. See docs/R2_30_FILE_READ_SEEK_WRAPPER_LIFTS_2026-12-06.md for exact boundaries and next gate.
+
+
+## 2026-12-06 — Stream reader API cross-reference and lazy-import HLE
+
+Original input: `Stronghold.exe`, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`, 2,787,616 bytes, PE32/i386, ImageBase `0x00400000`, SizeOfImage `0x012AB000`, entry `0x005394D4`.
+
+Function `0x00535945` (1,473 bytes; 136 basic blocks; 515 instructions) has had its indirect Win32 calls cross-referenced against the original PE import table and delay-import thunks:
+
+- `0x00535B40`, `0x00535BF8`, `0x00535E24` → `KERNEL32!ReadFile`, IAT VA `0x0055216C`.
+- `0x00535C02`, `0x00535D49`, `0x00535E2E`, `0x00535ECA` → `KERNEL32!GetLastError`, IAT VA `0x00552080`.
+- `0x00535D3C` → delay-loaded `KERNEL32!MultiByteToWideChar`, guest function-pointer slot `0x0063FE08`, initial resolver thunk `0x00531201`. Its embedded strings are `kernel32.dll` and `MultiByteToWideChar`.
+
+The HLE registry already contains the file APIs used by this routine. A new CP_UTF8 `MultiByteToWideChar` HLE handler is registered, with UTF-16 output, size-query mode, strict-invalid-sequence error 1113, insufficient-buffer error 122, and stdcall stack cleanup. Host regression cases cover these behaviors.
+
+The runtime now contains a byte-verified exact-image lazy-import patcher. It checks the original PE identity, embedded module/procedure strings, resolver-stub instruction pattern, and resolver call target before replacing the `MultiByteToWideChar` and `SetWindowLongA` pointer slots with registered HLE dispatch addresses. The USER32 resolver's module-handle global was corrected to `0x016420B4` from the actual instruction bytes.
+
+**Remaining blockers — this is not a completed lift or release:**
+
+1. Other callsites use the same `MultiByteToWideChar` slot with CP1251/ACP and flags 1/9. The current HLE implementation is CP_UTF8-only and must be extended before those paths are covered.
+2. `WideCharToMultiByte` is another lazy import at slot `0x0063FE0C` (resolver thunk `0x005311DC`) and is not yet implemented/patched.
+3. Additional lazy imports include `CreateFileW`, `GetCPInfo`, `GetLocaleInfoW`, `GetStringTypeW`, `IsValidCodePage`, `LCMapStringW`, and others. The guest resolver parses PE export directories, whereas current built-in HLE module handles are opaque synthetic values; unpatched lazy imports remain a runtime compatibility risk.
+4. Function `0x00535945` still needs a complete generated/reviewed x86→PPC lift and differential tests against original x86 behavior. No fake-success lift has been added.
+5. The production XEX bootstrap is still deliberately dormant. Linking PE32/recompiler/HLE objects does not yet execute the original campaign entry point. Xenia exact-XEX and physical Xbox 360 verification remain open.
+
