@@ -248,6 +248,8 @@ bool stronghold_win32_hle_context_init(
     context->memory = memory;
     context->last_error = 0u;
     context->main_module_base = 0u;
+    context->environment_guest_va = 0u;
+    context->environment_size = 0u;
     memset(context->main_module_name, 0, sizeof(context->main_module_name));
     context->process_heap = NULL;
     context->process_heap_handle = 0u;
@@ -1605,6 +1607,53 @@ void stronghold_win32_hle_get_console_output_cp(StrongholdX86CpuState *cpu)
     finish_noarg_u32(cpu, 437u);
 }
 
+void stronghold_win32_hle_get_console_mode(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[1] == 0u) {
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    uint32_t mode = 0u;
+    bool valid = false;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    if (context->standard_handle_valid[0] &&
+        context->standard_handles[0] == args[0]) {
+        mode = 0x0007u;
+        valid = true;
+    } else if ((context->standard_handle_valid[1] &&
+                context->standard_handles[1] == args[0]) ||
+               (context->standard_handle_valid[2] &&
+                context->standard_handles[2] == args[0])) {
+        mode = 0x0003u;
+        valid = true;
+    }
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    if (!valid) {
+        set_thread_last_error_value(context, cpu, 6u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (!stronghold_guest_write32(context->memory, args[1], mode)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
 void stronghold_win32_hle_set_handle_count(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
@@ -1734,33 +1783,34 @@ static bool build_guest_environment(
         return true;
 
     static const char environment[] =
-        "COMSPEC=C:\\Windows\\System32\\cmd.exe\0"
-        "SYSTEMROOT=C:\\Windows\0"
-        "WINDIR=C:\\Windows\0"
-        "PATH=C:\\Windows\\System32;game:\\data\0"
-        "TEMP=game:\\temp\0"
-        "TMP=game:\\temp\0"
-        "\0";
-    const size_t size = sizeof(environment);
-    if (size > UINT32_MAX)
+        "COMSPEC=C:\\Windows\\System32\\cmd.exe\\0"
+        "SYSTEMROOT=C:\\Windows\\0"
+        "WINDIR=C:\\Windows\\0"
+        "PATH=C:\\Windows\\System32;game:\\data\\0"
+        "TEMP=game:\\temp\\0"
+        "TMP=game:\\temp\\0"
+        "\\0";
+    enum { ENVIRONMENT_CAPACITY = 2048 };
+    if (sizeof(environment) > ENVIRONMENT_CAPACITY)
         return false;
 
+    char block[ENVIRONMENT_CAPACITY] = { 0 };
+    memcpy(block, environment, sizeof(environment));
     uint32_t guest_va = 0u;
     if (!stronghold_guest_heap_alloc(
-            context->process_heap, (uint32_t)size, 4u, &guest_va))
+            context->process_heap, ENVIRONMENT_CAPACITY, 4u, &guest_va))
         return false;
     if (!stronghold_guest_write_bytes(
-            context->memory, guest_va, environment, size)) {
+            context->memory, guest_va, block, sizeof(block))) {
         (void)stronghold_guest_heap_free(
             context->process_heap, guest_va);
         return false;
     }
 
     context->environment_guest_va = guest_va;
-    context->environment_size = (uint32_t)size;
+    context->environment_size = ENVIRONMENT_CAPACITY;
     return true;
 }
-
 void stronghold_win32_hle_get_environment_strings_a(
     StrongholdX86CpuState *cpu)
 {
@@ -1804,6 +1854,153 @@ void stronghold_win32_hle_free_environment_strings_a(
 
     set_thread_last_error_value(context, cpu, 6u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+static bool append_environment_entry(
+    char *destination, size_t capacity, size_t *used,
+    const char *entry, size_t entry_length)
+{
+    if (destination == NULL || used == NULL || entry == NULL ||
+        *used > capacity || entry_length > capacity - *used ||
+        capacity - *used - entry_length < 2u)
+        return false;
+    memcpy(destination + *used, entry, entry_length);
+    *used += entry_length;
+    destination[(*used)++] = '\\0';
+    return true;
+}
+
+void stronghold_win32_hle_set_environment_variable_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    char name[128];
+    char value[512];
+    const char *new_value = NULL;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args) ||
+        args[0] == 0u ||
+        !read_guest_ascii_string(context, args[0], name, sizeof(name))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (name[0] == '\\0' || strchr(name, '=') != NULL) {
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (args[1] != 0u) {
+        if (!read_guest_ascii_string(context, args[1], value, sizeof(value))) {
+            set_thread_last_error_value(context, cpu, 87u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+        new_value = value;
+    }
+    if (!build_guest_environment(context) ||
+        context->environment_size < 4u ||
+        context->environment_size > 2048u) {
+        set_thread_last_error_value(context, cpu, 8u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    char old_block[2048];
+    char new_block[2048] = { 0 };
+    const size_t capacity = context->environment_size;
+    if (!stronghold_guest_read_bytes(
+            context->memory, context->environment_guest_va,
+            old_block, capacity)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    bool found = false;
+    size_t read_offset = 0u;
+    size_t write_offset = 0u;
+    while (read_offset < capacity && old_block[read_offset] != '\\0') {
+        size_t end = read_offset;
+        while (end < capacity && old_block[end] != '\\0')
+            ++end;
+        if (end == capacity) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        const size_t entry_length = end - read_offset;
+        const char *entry = old_block + read_offset;
+        const char *equals = memchr(entry, '=', entry_length);
+        if (equals == NULL || equals == entry) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        const size_t key_length = (size_t)(equals - entry);
+        char key[128];
+        if (key_length == 0u || key_length >= sizeof(key)) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        memcpy(key, entry, key_length);
+        key[key_length] = '\\0';
+
+        if (ascii_case_equal(key, name)) {
+            found = true;
+            if (new_value != NULL) {
+                char replacement[sizeof(name) + sizeof(value) + 1u];
+                const size_t value_length = strlen(new_value);
+                if (key_length + 1u + value_length >= sizeof(replacement)) {
+                    set_thread_last_error_value(context, cpu, 87u);
+                    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+                    return;
+                }
+                memcpy(replacement, key, key_length);
+                replacement[key_length] = '=';
+                memcpy(replacement + key_length + 1u, new_value, value_length);
+                if (!append_environment_entry(
+                        new_block, capacity, &write_offset,
+                        replacement, key_length + 1u + value_length)) {
+                    set_thread_last_error_value(context, cpu, 203u);
+                    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+                    return;
+                }
+            }
+        } else if (!append_environment_entry(
+                       new_block, capacity, &write_offset,
+                       entry, entry_length)) {
+            set_thread_last_error_value(context, cpu, 203u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+        read_offset = end + 1u;
+    }
+    if (!found && new_value != NULL) {
+        char entry[sizeof(name) + sizeof(value) + 1u];
+        const size_t key_length = strlen(name);
+        const size_t value_length = strlen(new_value);
+        memcpy(entry, name, key_length);
+        entry[key_length] = '=';
+        memcpy(entry + key_length + 1u, new_value, value_length);
+        if (!append_environment_entry(
+                new_block, capacity, &write_offset,
+                entry, key_length + 1u + value_length)) {
+            set_thread_last_error_value(context, cpu, 203u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+    }
+
+    if (!stronghold_guest_write_bytes(
+            context->memory, context->environment_guest_va,
+            new_block, capacity)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu)
