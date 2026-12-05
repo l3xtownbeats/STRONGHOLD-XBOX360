@@ -434,6 +434,7 @@ void stronghold_win32_hle_set_unhandled_exception_filter(StrongholdX86CpuState *
 void stronghold_win32_hle_unhandled_exception_filter(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_exit_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_terminate_process(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_terminate_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_increment(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_decrement(StrongholdX86CpuState *cpu);
