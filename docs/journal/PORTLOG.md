@@ -113,3 +113,12 @@
 - Static inspection of asset-staging-tests.yml found the same source/test pair unquoted in the GCC shell command and no quoted path-filter entries. The matching two asset_workflow assertions are now aligned to those exact tokens as well.
 - No workflow command, compilation input, or runtime source code changed.
 - **Regression:** OPEN until the next exact-head Fast Track runs the full policy test and advances to GATE-A/XEX2.
+
+
+## [S0003] 2026-12-06 — x87 Asset-stage policy token
+- **Base HEAD:** 708271321d97efcac9342addfde0bce46f6b0e63.
+- **Run:** Fast Track 47561677569 (source HEAD 03d06d1f243d70f95f60383ef1f7b2aa634c18f5), GATE-A job 145804323624.
+- **Evidence:** all preceding native/recompiler/SEH/HLE/PE32/RU tests passed; policy then failed at line 511.
+- **Cause:** asset-staging-tests.yml contains a quoted path-filter for x87.c, but the test source test_x87.c is present only in an unquoted GCC shell command. The policy assertion required quotes around both.
+- **Fix:** retain quoted source-file assertion and match test_x87.c as the unquoted shell token. No compile command or runtime source changed.
+- **Regression:** OPEN until a new current-head Fast Track passes policy and proceeds to XEX2.

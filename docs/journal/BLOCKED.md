@@ -87,3 +87,9 @@
 - Asset-stage compiles the terrain-atlas source and test without quotes; policy expected quoted path strings.
 - Corrected both asset_workflow assertions to match actual command tokens.
 - Clear condition: next exact-head Fast Track passes policy and proceeds to GATE-A.
+
+
+## b0013 — OPEN — x87 test source quoting mismatch
+- **Observed:** run 47561677569 failed at policy line 511; test_x87.c has no quoted occurrence in asset_workflow.
+- **Fix:** match the unquoted source token. No runtime/build command changed.
+- **Clear condition:** current-head policy run passes.

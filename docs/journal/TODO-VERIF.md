@@ -140,3 +140,9 @@
 
 ## v0022 — OPEN — Asset-stage terrain-atlas matcher
 - Align both asset_workflow source/test assertions with the unquoted GCC shell command. The next exact-head Fast Track must pass all policy checks.
+
+
+## v0023 — OPEN — x87 Asset-stage policy token
+- The Asset-stage path uses a quoted x87.c filter but its test source appears only unquoted in GCC shell.
+- Policy matcher updated to reflect these actual forms.
+- Pass: next exact-head Fast Track policy succeeds.

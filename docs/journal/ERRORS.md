@@ -101,3 +101,10 @@
 - **Cause:** after Fast Track assertion correction, two adjacent policy checks still required quoted terrain-atlas source/test tokens in asset_workflow. The actual Asset-stage GCC command uses the same paths unquoted.
 - **Fix:** change the two assertions to match their actual unquoted spelling. The command remains unchanged.
 - **Regression:** OPEN until current-head Fast Track passes the policy script.
+
+
+## e0015 — 2026-12-06 — x87 Asset-stage path matcher assumed quotes
+- **Symptom:** Fast Track run 47561677569 failed at tools/tests/test_workflow_policy.py:511 after prior test binaries passed.
+- **Cause:** x87.c appears quoted in Asset-stage path filters; tests/test_x87.c is only present as an unquoted compile operand.
+- **Fix:** match x87 test source unquoted in asset_workflow, preserving the quoted x87.c path assertion.
+- **Regression:** OPEN until exact-head policy and GATE-A pass.

@@ -517,7 +517,7 @@ assert all(
     for line in workflow_text.splitlines()
     if "xbox360/win32_hle_registry.c" in line and '"' not in line
 ), "every HLE registry link must include its DirectDraw callbacks"
-assert '"xbox360/x87.c"' in asset_workflow and '"xbox360/tests/test_x87.c"' in asset_workflow
+assert '"xbox360/x87.c"' in asset_workflow and "xbox360/tests/test_x87.c" in asset_workflow
 assert '"xbox360/x87.c"' in workflow and '"xbox360/tests/test_x87.c"' in workflow
 assert "/tmp/test_x87" in asset_workflow and "/tmp/test_x87_fast" in workflow
 assert "xbox360/guest_address_space.c" in asset_workflow.split("test_pe32_image")[0], "asset-stage PE32 test must link guest VA reservation module"

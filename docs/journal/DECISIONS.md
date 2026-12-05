@@ -76,3 +76,8 @@
 ## d0012 — 2026-12-06 — Asset-stage matcher mirrors shell tokens [DECIDED]
 - **Decision:** match the unquoted terrain-atlas source/test spellings in asset_workflow.
 - **Reason:** the actual shell commands are authoritative; path quote style in YAML is not a separate contract.
+
+
+## d0013 — 2026-12-06 — Source/test path tokens mirror workflow [DECIDED]
+- **Decision:** x87 Asset-stage assertion keeps x87.c quoted as a path-filter item, but matches test_x87.c unquoted in the build command.
+- **Reason:** policy should reflect actual YAML path-list and shell-token forms independently.
