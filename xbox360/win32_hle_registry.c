@@ -137,6 +137,11 @@ static const StrongholdWin32HleExport exports[] = {
 
 };
 
+size_t stronghold_win32_hle_implemented_export_count(void)
+{
+    return sizeof(exports) / sizeof(exports[0]);
+}
+
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
     StrongholdWin32ImportTable *imports,
     StrongholdRecompDispatch *dispatch,
