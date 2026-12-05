@@ -11,6 +11,7 @@ set(STRONGHOLD_SOURCES
   gm1_decode.c
   map_gm1_crosswalk.c
   map_gm1_draw_list.c
+  map_gm1_binding.c
   baked_atlas_pages.c
   map_decode.c
   map_directory.c
