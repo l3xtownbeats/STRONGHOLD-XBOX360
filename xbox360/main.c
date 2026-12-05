@@ -19,6 +19,9 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "../game/locale_runtime.h"
+#include "../game/main_menu_text.h"
+#include "../game/mission_text_runtime.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -83,6 +86,100 @@ typedef struct {
 
 static StrongholdTextureBudget runtime_texture_budget;
 static StrongholdMapGm1Catalog runtime_gm1_catalog;
+static StrongholdLocaleRuntime runtime_ru_locale;
+static StrongholdMissionTextRuntime runtime_ru_missions;
+static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
+static char runtime_ru_mission_line[128] = "МИССИЯ: текст недоступен";
+
+static bool load_russian_text_runtime(void)
+{
+    size_t tex_bytes = 0u;
+    uint8_t *const tex_data = stronghold_platform_read_file(
+        "game:/data/sh.tex", 1024u * 1024u, &tex_bytes);
+    if (tex_data != NULL &&
+        !stronghold_locale_open_owned(&runtime_ru_locale, tex_data, tex_bytes))
+        free(tex_data);
+
+    size_t mlb_bytes = 0u;
+    uint8_t *const mlb_data = stronghold_platform_read_file(
+        "game:/data/stronghold.mlb", 1024u * 1024u, &mlb_bytes);
+    if (mlb_data != NULL &&
+        !stronghold_mission_text_open_owned(
+            &runtime_ru_missions, mlb_data, mlb_bytes))
+        free(mlb_data);
+
+    uint32_t menu_bound = 0u;
+    size_t menu_used = 0u;
+    if (runtime_ru_locale.open) {
+        static const StrongholdMainMenuItem preview_items[] = {
+            STRONGHOLD_MAIN_MENU_EXIT,
+            STRONGHOLD_MAIN_MENU_CREDITS,
+            STRONGHOLD_MAIN_MENU_TUTORIAL,
+            STRONGHOLD_MAIN_MENU_COMBAT,
+            STRONGHOLD_MAIN_MENU_ECONOMY
+        };
+        runtime_ru_menu_line[0] = '\0';
+        const int prefix = snprintf(
+            runtime_ru_menu_line, sizeof(runtime_ru_menu_line), "МЕНЮ:");
+        if (prefix > 0 && (size_t)prefix < sizeof(runtime_ru_menu_line))
+            menu_used = (size_t)prefix;
+        for (size_t i = 0u;
+             i < sizeof(preview_items) / sizeof(preview_items[0]); ++i) {
+            char label[48];
+            if (!stronghold_main_menu_text_get_utf8(
+                    &runtime_ru_locale, preview_items[i],
+                    label, sizeof(label), NULL))
+                continue;
+            const int written = snprintf(
+                runtime_ru_menu_line + menu_used,
+                sizeof(runtime_ru_menu_line) - menu_used,
+                "%s%s", menu_bound == 0u ? " " : "  |  ", label);
+            if (written <= 0 ||
+                (size_t)written >= sizeof(runtime_ru_menu_line) - menu_used)
+                break;
+            menu_used += (size_t)written;
+            ++menu_bound;
+        }
+        if (menu_bound == 0u)
+            (void)snprintf(runtime_ru_menu_line,
+                           sizeof(runtime_ru_menu_line),
+                           "РУССКОЕ МЕНЮ: ключи не найдены");
+    }
+
+    uint32_t mission_index = 0u;
+    if (runtime_ru_missions.open &&
+        stronghold_mission_text_first_nonempty_record(
+            &runtime_ru_missions, &mission_index)) {
+        char preview[96];
+        if (stronghold_mission_text_get_utf8(
+                &runtime_ru_missions, mission_index,
+                preview, sizeof(preview), NULL)) {
+            (void)snprintf(runtime_ru_mission_line,
+                           sizeof(runtime_ru_mission_line),
+                           "МИССИЯ: %s", preview);
+        }
+    }
+
+    xsdk_log_write(
+        "RU_TEX_RUNTIME=%s records=%u cyrillic=%u menu_keys=%u/5",
+        runtime_ru_locale.open ? "READY" : "UNAVAILABLE",
+        (unsigned)stronghold_locale_record_count(&runtime_ru_locale),
+        (unsigned)stronghold_locale_cyrillic_record_count(&runtime_ru_locale),
+        (unsigned)menu_bound);
+    xsdk_log_write(
+        "RU_MLB_RUNTIME=%s records=%u cyrillic=%u sample=%s",
+        runtime_ru_missions.open ? "READY" : "UNAVAILABLE",
+        (unsigned)stronghold_mission_text_record_count(&runtime_ru_missions),
+        (unsigned)stronghold_mission_text_cyrillic_record_count(&runtime_ru_missions),
+        runtime_ru_mission_line);
+    return runtime_ru_locale.open || runtime_ru_missions.open;
+}
+
+static void close_russian_text_runtime(void)
+{
+    stronghold_locale_close(&runtime_ru_locale);
+    stronghold_mission_text_close(&runtime_ru_missions);
+}
 
 typedef struct {
     XsdkShader vertex;
@@ -145,8 +242,10 @@ static void build_overlay(
         "DATA: %s  FOLDERS: %u/6\n"
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings)\n"
-        "IMAGE: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
+        "IMAGE: %s (%ux%u)\\n"
+         "РУССКИЙ ТЕКСТ: ЖЯ\\n"
+         "%s\\n"
+         "%s\\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -167,7 +266,7 @@ static void build_overlay(
         (unsigned)assets->tex_strings,
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
-        (unsigned)image->height);
+        (unsigned)image->height,\n         runtime_ru_menu_line,\n         runtime_ru_mission_line);
 }
 
 static bool upload_rgba_image(
@@ -1552,6 +1651,8 @@ int main(void)
         return 1;
     }
 
+    (void)load_russian_text_runtime();
+
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
     if (map_preview_image.loaded) {
         const uint64_t map_mesh_start_us = runtime_time_us();
@@ -1968,6 +2069,7 @@ int main(void)
     }
 
     stronghold_map_gpu_destroy(&map_preview_gpu);
+    close_russian_text_runtime();
     stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
     release_renderer(&renderer);
     release_image(&image);
