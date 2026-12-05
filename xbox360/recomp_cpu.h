@@ -21,6 +21,7 @@ enum {
     STRONGHOLD_X86_CF = 1u << 0,
     STRONGHOLD_X86_FIXED = 1u << 1,
     STRONGHOLD_X86_PF = 1u << 2,
+    STRONGHOLD_X86_AF = 1u << 4,
     STRONGHOLD_X86_ZF = 1u << 6,
     STRONGHOLD_X86_SF = 1u << 7,
     STRONGHOLD_X86_TF = 1u << 8,
@@ -64,6 +65,18 @@ typedef struct {
 } StrongholdX86CpuState;
 
 void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
+
+/* Deterministic 32-bit guest arithmetic primitives for generated x86 code.
+ * ADD/SUB update CF, PF, AF, ZF, SF and OF. LOGIC updates CF, PF, ZF, SF,
+ * OF and preserves AF because x86 leaves AF undefined for logical ops.
+ * INC/DEC preserve CF exactly as the x86 instructions do. */
+uint32_t stronghold_x86_add32(StrongholdX86CpuState *cpu,
+                              uint32_t left, uint32_t right);
+uint32_t stronghold_x86_sub32(StrongholdX86CpuState *cpu,
+                              uint32_t left, uint32_t right);
+uint32_t stronghold_x86_logic32(StrongholdX86CpuState *cpu, uint32_t result);
+uint32_t stronghold_x86_inc32(StrongholdX86CpuState *cpu, uint32_t value);
+uint32_t stronghold_x86_dec32(StrongholdX86CpuState *cpu, uint32_t value);
 bool stronghold_x86_condition(const StrongholdX86CpuState *cpu,
                               StrongholdX86Condition condition);
 
