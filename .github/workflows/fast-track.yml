@@ -70,6 +70,9 @@ on:
       - "xbox360/k4_frame.c"
       - "xbox360/CMakeLists.txt"
       - "xbox360/guest_memory.c"
+      - "xbox360/guest_heap.c"
+      - "xbox360/guest_heap.h"
+      - "xbox360/tests/test_guest_heap.c"
       - "xbox360/guest_memory.h"
       - "xbox360/tests/test_guest_memory.c"
       - "xbox360/recomp_cpu.c"
@@ -418,6 +421,10 @@ jobs:
             xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \
             -o /tmp/test_guest_memory_fast
           /tmp/test_guest_memory_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/tests/test_guest_heap.c -o /tmp/test_guest_heap_fast
+          /tmp/test_guest_heap_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c \
             -o /tmp/test_recomp_cpu_fast
