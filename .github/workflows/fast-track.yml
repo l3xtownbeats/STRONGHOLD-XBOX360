@@ -12,6 +12,9 @@ on:
       - "tools/research/map_section_stats.h"
       - "tools/research/test_map_section_stats.c"
       - "tools/tests/test_map_corpus_probe.py"
+      - "tools/research/gm1_registry_crosswalk.py"
+      - "tools/tests/test_gm1_registry_crosswalk.py"
+      - "docs/GM1_RESOURCE_REGISTRY_2001.csv"
       - "xbox360/gm1_decode.c"
       - "xbox360/gm1_decode.h"
       - "xbox360/tgx_decode.h"
@@ -371,6 +374,7 @@ jobs:
             xbox360/gm1_decode.c xbox360/tests/test_gm1_misc_decode.c \
             -o /tmp/test_gm1_misc_decode_fast
           /tmp/test_gm1_misc_decode_fast
+          python3 tools/tests/test_gm1_registry_crosswalk.py
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
