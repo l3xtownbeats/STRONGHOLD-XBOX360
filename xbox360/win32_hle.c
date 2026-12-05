@@ -204,14 +204,12 @@ void stronghold_win32_hle_heap_alloc(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[3], address = 0u;
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 12u))
-        return;
+    if (!finish_stdcall(cpu, context, 12u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     StrongholdGuestHeap *const heap = resolve_heap(context, args[0]);
     if (heap == NULL ||
         (args[1] & ~(HEAP_NO_SERIALIZE | HEAP_ZERO_MEMORY)) != 0u)
@@ -224,9 +222,11 @@ void stronghold_win32_hle_heap_alloc(StrongholdX86CpuState *cpu)
         (void)stronghold_guest_heap_free(heap, address);
         goto failed;
     }
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = address;
     return;
 failed:
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
@@ -234,18 +234,17 @@ void stronghold_win32_hle_heap_free(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[3];
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 12u))
-        return;
+    if (!finish_stdcall(cpu, context, 12u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     StrongholdGuestHeap *const heap = resolve_heap(context, args[0]);
     const bool success = heap != NULL &&
         (args[1] & ~HEAP_NO_SERIALIZE) == 0u &&
         stronghold_guest_heap_free(heap, args[2]);
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
 }
 
@@ -253,14 +252,12 @@ void stronghold_win32_hle_heap_realloc(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[4], old_size = 0u, address = 0u;
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 4u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 16u))
-        return;
+    if (!finish_stdcall(cpu, context, 16u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     StrongholdGuestHeap *const heap = resolve_heap(context, args[0]);
     if (heap == NULL ||
         (args[1] & ~(HEAP_NO_SERIALIZE | HEAP_ZERO_MEMORY)) != 0u ||
@@ -269,16 +266,17 @@ void stronghold_win32_hle_heap_realloc(StrongholdX86CpuState *cpu)
     if (!stronghold_guest_heap_size(heap, args[2], &old_size))
         goto failed;
     const uint32_t new_size = args[3] == 0u ? 1u : args[3];
-    if (!stronghold_guest_heap_realloc(heap, args[2],
-                                       new_size, 8u, &address))
+    if (!stronghold_guest_heap_realloc(heap, args[2], new_size, 8u, &address))
         goto failed;
     if ((args[1] & HEAP_ZERO_MEMORY) != 0u && new_size > old_size &&
         !zero_guest_range(context->memory, address + old_size,
                           new_size - old_size))
         goto failed;
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = address;
     return;
 failed:
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
@@ -286,17 +284,16 @@ void stronghold_win32_hle_heap_size(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[3], size = UINT32_MAX;
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 12u))
-        return;
+    if (!finish_stdcall(cpu, context, 12u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     StrongholdGuestHeap *const heap = resolve_heap(context, args[0]);
     if (heap != NULL && (args[1] & ~HEAP_NO_SERIALIZE) == 0u)
         (void)stronghold_guest_heap_size(heap, args[2], &size);
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = size;
 }
 
@@ -304,14 +301,12 @@ void stronghold_win32_hle_virtual_alloc(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[4], size = 0u, address = 0u;
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 4u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 16u))
-        return;
+    if (!finish_stdcall(cpu, context, 16u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     const bool valid_protection = args[3] == PAGE_READONLY ||
         args[3] == PAGE_READWRITE || args[3] == PAGE_EXECUTE ||
         args[3] == PAGE_EXECUTE_READ ||
@@ -328,9 +323,11 @@ void stronghold_win32_hle_virtual_alloc(StrongholdX86CpuState *cpu)
         (void)stronghold_guest_heap_free(context->process_heap, address);
         goto failed;
     }
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = address;
     return;
 failed:
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
@@ -338,17 +335,16 @@ void stronghold_win32_hle_virtual_free(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[3];
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 12u))
-        return;
+    if (!finish_stdcall(cpu, context, 12u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     const bool success = context->process_heap != NULL &&
         args[1] == 0u && args[2] == MEM_RELEASE &&
         stronghold_guest_heap_free(context->process_heap, args[0]);
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
 }
 
@@ -356,22 +352,18 @@ void stronghold_win32_hle_heap_create(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[3], size = 0u, arena_address = 0u;
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 12u))
-        return;
+    if (!finish_stdcall(cpu, context, 12u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     if (context->process_heap == NULL ||
         (args[0] & ~HEAP_NO_SERIALIZE) != 0u)
         goto failed;
-
     if (args[2] != 0u) {
         size = args[2];
-        if (args[1] > size)
-            goto failed;
+        if (args[1] > size) goto failed;
     } else {
         size = args[1] > DEFAULT_PRIVATE_HEAP_SIZE
             ? args[1] : DEFAULT_PRIVATE_HEAP_SIZE;
@@ -380,31 +372,28 @@ void stronghold_win32_hle_heap_create(StrongholdX86CpuState *cpu)
         size > UINT32_MAX - (GUEST_PAGE_SIZE - 1u))
         goto failed;
     size = (size + GUEST_PAGE_SIZE - 1u) & ~(GUEST_PAGE_SIZE - 1u);
-
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
-        StrongholdWin32HlePrivateHeap *const slot =
-            &context->private_heaps[i];
-        if (slot->active)
-            continue;
-        if (!stronghold_guest_heap_alloc(
-                context->process_heap, size, GUEST_PAGE_SIZE,
-                &arena_address))
+        StrongholdWin32HlePrivateHeap *const slot = &context->private_heaps[i];
+        if (slot->active) continue;
+        if (!stronghold_guest_heap_alloc(context->process_heap, size,
+                                         GUEST_PAGE_SIZE, &arena_address))
             goto failed;
         if (!stronghold_guest_heap_init(
                 &slot->heap, context->memory, arena_address, size,
                 slot->blocks, STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS)) {
-            (void)stronghold_guest_heap_free(
-                context->process_heap, arena_address);
+            (void)stronghold_guest_heap_free(context->process_heap, arena_address);
             goto failed;
         }
         slot->handle = 0x48450000u | (uint32_t)(i + 1u);
         slot->arena_address = arena_address;
         slot->arena_size = size;
         slot->active = true;
+        unlock_metadata(&guest_heap_metadata_lock);
         cpu->gpr[STRONGHOLD_X86_EAX] = slot->handle;
         return;
     }
 failed:
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
@@ -412,33 +401,34 @@ void stronghold_win32_hle_heap_destroy(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[1];
-    if (cpu == NULL)
-        return;
+    if (cpu == NULL) return;
     if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
+        raise_guest_access_violation(cpu); return;
     }
-    if (!finish_stdcall(cpu, context, 4u))
-        return;
+    if (!finish_stdcall(cpu, context, 4u)) return;
+    lock_metadata(&guest_heap_metadata_lock, context);
     if (context->process_heap == NULL ||
         args[0] == context->process_heap_handle) {
+        unlock_metadata(&guest_heap_metadata_lock);
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
     }
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
-        StrongholdWin32HlePrivateHeap *const slot =
-            &context->private_heaps[i];
+        StrongholdWin32HlePrivateHeap *const slot = &context->private_heaps[i];
         if (slot->active && slot->handle == args[0]) {
-            if (!stronghold_guest_heap_free(
-                    context->process_heap, slot->arena_address)) {
+            if (!stronghold_guest_heap_free(context->process_heap,
+                                            slot->arena_address)) {
+                unlock_metadata(&guest_heap_metadata_lock);
                 cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
                 return;
             }
             memset(slot, 0, sizeof(*slot));
+            unlock_metadata(&guest_heap_metadata_lock);
             cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
             return;
         }
     }
+    unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
