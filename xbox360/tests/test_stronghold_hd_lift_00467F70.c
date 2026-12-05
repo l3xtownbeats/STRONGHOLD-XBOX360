@@ -156,9 +156,8 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, guest_arena, GUEST_BASE, sizeof(guest_arena)));
     stronghold_x86_cpu_reset(&cpu);
-    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     assert(stronghold_recomp_dispatch_init(&dispatch, entries, 4u));
-    cpu.dispatch = &dispatch;
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &fixture;
 
     assert(stronghold_recomp_bind(
