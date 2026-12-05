@@ -30,6 +30,7 @@
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "map_gm1_crosswalk.h"
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
@@ -407,6 +408,52 @@ static void inspect_map_tile_layer(
             sample_ok ? (unsigned)sample_position.tile_y : 0u);
         if (entry->compression != 0u && !crc_matches)
             xsdk_log_write("map: layer %u CRC status invalid", (unsigned)section_id);
+
+        /*
+         * Section 1002 is the audited global GM1 record-reference stream.
+         * Resolve IDs for telemetry only: this does not infer terrain classes,
+         * draw order, elevation, or a complete MAP-to-world rendering model.
+         */
+        if (section_id == 1002u && layer.element_width == 2u) {
+            uint32_t resource_counts[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0u };
+            uint32_t unresolved = 0u;
+            uint32_t min_id = UINT32_MAX;
+            uint32_t max_id = 0u;
+            for (uint32_t index = 0u;
+                 index < layer.element_count; ++index) {
+                uint32_t value = 0u;
+                StrongholdMapGm1Record record;
+                if (!stronghold_map_tile_layer_get(&layer, index, &value)) {
+                    ++unresolved;
+                    continue;
+                }
+                if (value < min_id)
+                    min_id = value;
+                if (value > max_id)
+                    max_id = value;
+                if (value > UINT16_MAX ||
+                    !stronghold_map_gm1_resolve_record((uint16_t)value, &record)) {
+                    ++unresolved;
+                    continue;
+                }
+                ++resource_counts[record.resource];
+            }
+            xsdk_log_write(
+                "map: GM1 crosswalk 1002 IDs min=%u max=%u unresolved=%u/%u",
+                (unsigned)(min_id == UINT32_MAX ? 0u : min_id),
+                (unsigned)max_id,
+                (unsigned)unresolved,
+                (unsigned)layer.element_count);
+            for (uint32_t resource = 0u;
+                 resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+                 ++resource) {
+                xsdk_log_write(
+                    "map: GM1 refs %s=%u",
+                    stronghold_map_gm1_resource_name(
+                        (StrongholdMapGm1Resource)resource),
+                    (unsigned)resource_counts[resource]);
+            }
+        }
     } else {
         xsdk_log_write(
             "map: layer %u decoded=%s but tile stream size/layout is not 80,400 x %u bytes",
