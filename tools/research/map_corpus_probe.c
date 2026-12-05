@@ -9,7 +9,7 @@
 
 enum { MAP_PROBE_MAX_FILE_BYTES = 8 * 1024 * 1024 };
 static const uint32_t section_ids[] = {
-    1001u, 1002u, 1003u, 1004u, 1005u, 1008u, 1036u, 1037u, 1045u
+    1001u, 1002u, 1003u, 1036u, 1037u
 };
 
 static void json_string(const char *value)
@@ -40,11 +40,13 @@ static const StrongholdMapSectionInfo *find_section(
 
 static uint8_t section_element_width(uint32_t id)
 {
-    if (id == 1005u || id == 1037u || id == 1045u)
-        return 1u;
     if (id == 1003u)
         return 4u;
-    return 2u;
+    if (id == 1037u)
+        return 1u;
+    if (id == 1001u || id == 1002u || id == 1036u)
+        return 2u;
+    return 0u;
 }
 
 static bool print_section_stats(const uint8_t *data, size_t byte_count,
@@ -87,97 +89,6 @@ static bool print_section_stats(const uint8_t *data, size_t byte_count,
     return true;
 }
 
-static bool decode_section_copy(
-    const uint8_t *file_data,
-    size_t file_size,
-    size_t directory_offset,
-    const StrongholdMapDirectory *directory,
-    uint32_t id,
-    uint8_t **decoded_out)
-{
-    const StrongholdMapSectionInfo *entry = find_section(directory, id);
-    if (decoded_out == NULL)
-        return false;
-    *decoded_out = NULL;
-    if (entry == NULL || entry->uncompressed_size != 80400u)
-        return false;
-
-    uint8_t *decoded = (uint8_t *)malloc((size_t)entry->uncompressed_size);
-    if (decoded == NULL)
-        return false;
-    size_t decoded_size = 0u;
-    bool crc_matches = false;
-    const bool ok = stronghold_map_directory_decode_section(
-        file_data, file_size, directory_offset, directory, id,
-        decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
-    if (!ok || decoded_size != 80400u || !crc_matches) {
-        free(decoded);
-        return false;
-    }
-    *decoded_out = decoded;
-    return true;
-}
-
-static bool print_height_relation(
-    const uint8_t *file_data,
-    size_t file_size,
-    size_t directory_offset,
-    const StrongholdMapDirectory *directory)
-{
-    uint8_t *section_1005 = NULL;
-    uint8_t *section_1045 = NULL;
-    if (!decode_section_copy(file_data, file_size, directory_offset,
-                             directory, 1005u, &section_1005) ||
-        !decode_section_copy(file_data, file_size, directory_offset,
-                             directory, 1045u, &section_1045)) {
-        free(section_1005);
-        free(section_1045);
-        fputs("{\"present\":false}", stdout);
-        return false;
-    }
-
-    uint32_t equal_count = 0u;
-    uint32_t greater_count = 0u;
-    uint32_t lower_count = 0u;
-    uint32_t abs_delta_gt_one = 0u;
-    int32_t minimum_delta = INT32_MAX;
-    int32_t maximum_delta = INT32_MIN;
-    int64_t sum_delta = 0;
-    uint64_t abs_delta_sum = 0u;
-
-    for (size_t i = 0u; i < 80400u; ++i) {
-        const int32_t delta = (int32_t)section_1005[i] -
-                              (int32_t)section_1045[i];
-        if (delta == 0) {
-            ++equal_count;
-        } else if (delta > 0) {
-            ++greater_count;
-        } else {
-            ++lower_count;
-        }
-        if (delta < minimum_delta)
-            minimum_delta = delta;
-        if (delta > maximum_delta)
-            maximum_delta = delta;
-        if (delta > 1 || delta < -1)
-            ++abs_delta_gt_one;
-        sum_delta += delta;
-        abs_delta_sum += (uint64_t)(delta < 0 ? -delta : delta);
-    }
-
-    printf("{\"present\":true,\"compared_tiles\":80400,"
-           "\"equal\":%" PRIu32 ",\"section_1005_gt_1045\":%" PRIu32
-           ",\"section_1005_lt_1045\":%" PRIu32
-           ",\"delta_min\":%" PRId32 ",\"delta_max\":%" PRId32
-           ",\"delta_sum\":%" PRId64 ",\"abs_delta_sum\":%" PRIu64
-           ",\"abs_delta_gt_one\":%" PRIu32 "}",
-           equal_count, greater_count, lower_count, minimum_delta,
-           maximum_delta, sum_delta, abs_delta_sum, abs_delta_gt_one);
-
-    free(section_1005);
-    free(section_1045);
-    return true;
-}
 
 static bool probe_section(
     const uint8_t *file_data,
@@ -214,8 +125,9 @@ static bool probe_section(
         file_data, file_size, directory_offset, directory, id,
         decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
     const uint8_t width = section_element_width(id);
-    const bool valid = decoded_ok && decoded_size == entry->uncompressed_size &&
-        crc_matches && decoded_size % width == 0u;
+    const bool valid = width != 0u && decoded_ok &&
+        decoded_size == entry->uncompressed_size && crc_matches &&
+        decoded_size % width == 0u;
 
     printf(",\"decode_ok\":%s,\"decoded_bytes\":%" PRIuMAX
            ",\"crc_ok\":%s",
@@ -289,11 +201,7 @@ int main(int argc, char **argv)
                            &container.directory, section_ids[i]))
             all_valid = false;
     }
-    fputs("},\"height_relation\":", stdout);
-    if (!print_height_relation(file_data, file_size, container.directory_offset,
-                               &container.directory))
-        all_valid = false;
-    fputs("}\n", stdout);
+    fputs("}}\\n", stdout);
     free(file_data);
     return all_valid ? 0 : 1;
 }
