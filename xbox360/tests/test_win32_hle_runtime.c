@@ -520,7 +520,8 @@ static void test_runtime_pe_load_and_import_audit(void)
 
 int main(void)
 {
-    uint8_t arena[128] = { 0 };
+    /* NT_TIB needs one guest page; keep a low guard page before it. */
+    uint8_t arena[0x4000u] = { 0u };
     StrongholdGuestMemory memory;
     StrongholdWin32HleRuntime runtime;
     StrongholdPe32Image empty_image = { 0 };
