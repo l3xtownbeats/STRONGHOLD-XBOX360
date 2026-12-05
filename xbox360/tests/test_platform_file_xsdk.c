@@ -602,6 +602,32 @@ int main(void)
     assert(strcmp(gm1_visit.path, "game:/data/gm/terrain.gm1") == 0);
     assert(!fake_file.directory_active);
 
+    /* FindFirst/Next use a separate opaque backend handle, preserve file
+     * attributes/size/name, filter the wildcard and close the NT directory. */
+    StrongholdWin32HleFindData find_data = {0};
+    uint32_t find_backend = 0u;
+    uint32_t find_error = 0u;
+    assert(stronghold_platform_find_first_file(
+        NULL, "game:/data/maps/*.map", &find_backend,
+        &find_data, &find_error));
+    assert(find_backend != 0u);
+    assert(strcmp(find_data.file_name, "alpha.map") == 0);
+    assert(find_data.file_attributes == 0x20u);
+    assert(find_data.file_size == 12u);
+    assert(!stronghold_platform_find_next_file(
+        NULL, find_backend, &find_data, &find_error));
+    assert(find_error == 18u); /* ERROR_NO_MORE_FILES */
+    assert(stronghold_platform_find_close(
+        NULL, find_backend, &find_error));
+    assert(find_error == 0u && !fake_file.directory_active);
+
+    const uint32_t create_calls_before_find_escape = fake_file.create_calls;
+    assert(!stronghold_platform_find_first_file(
+        NULL, "game:/../outside/*.map", &find_backend,
+        &find_data, &find_error));
+    assert(find_error == 123u);
+    assert(fake_file.create_calls == create_calls_before_find_escape);
+
     puts("platform_file_xsdk: PASS");
     return 0;
 }
