@@ -41,17 +41,17 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
-    StrongholdWin32ImportBinding import_storage[6];
+    StrongholdWin32ImportBinding import_storage[7];
     StrongholdWin32ImportTable imports;
-    StrongholdRecompEntry dispatch_storage[6];
+    StrongholdRecompEntry dispatch_storage[7];
     StrongholdRecompDispatch dispatch;
     uint32_t args[2], tls_index = UINT32_MAX;
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u,
                                         sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
-    assert(stronghold_win32_import_table_init(&imports, import_storage, 6u));
-    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 6u));
+    assert(stronghold_win32_import_table_init(&imports, import_storage, 7u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 7u));
     bind_api(&imports, &dispatch, "TlsAlloc", 0x00400040u,
              stronghold_win32_hle_tls_alloc);
     bind_api(&imports, &dispatch, "TlsFree", 0x00400044u,
@@ -64,6 +64,8 @@ int main(void)
              stronghold_win32_hle_get_current_thread_id);
     bind_api(&imports, &dispatch, "GetCurrentProcessId", 0x00400054u,
              stronghold_win32_hle_get_current_process_id);
+    bind_api(&imports, &dispatch, "GetLastError", 0x00400058u,
+             stronghold_win32_hle_get_last_error);
 
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
@@ -96,7 +98,14 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     invoke(&cpu, &memory, &dispatch, 0x00400048u, args, 1u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
-    assert(context.last_error == 87u);
+    invoke(&cpu, &memory, &dispatch, 0x00400058u, NULL, 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 87u);
+    cpu.thread_id = 43u;
+    invoke(&cpu, &memory, &dispatch, 0x00400058u, NULL, 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.thread_id = 42u;
+    invoke(&cpu, &memory, &dispatch, 0x00400058u, NULL, 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 87u);
 
     invoke(&cpu, &memory, &dispatch, 0x00400050u, NULL, 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 42u);
