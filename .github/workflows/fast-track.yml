@@ -2,7 +2,7 @@ name: Stronghold Xbox 360 Fast Track
 
 on:
   push:
-    branches: [main]
+    branches: [main, integration/gamepad-native-v6]
   pull_request:
     branches: [main]
     paths:
