@@ -317,8 +317,8 @@ static uint64_t x87_to_ieee(
     if (unbiased > max_unbiased) {
         const bool to_max_finite =
             rounding_mode == X87_RC_ZERO ||
-            (rounding_mode == X87_RC_DOWN && sign_bit != 0u) ||
-            (rounding_mode == X87_RC_UP && sign_bit == 0u);
+            (rounding_mode == X87_RC_DOWN && sign_bit == 0u) ||
+            (rounding_mode == X87_RC_UP && sign_bit != 0u);
         if (to_max_finite) {
             const uint64_t all_fraction = fraction_mask;
             return sign | ((max_ieee_exp - 1u) << fraction_bits) |
