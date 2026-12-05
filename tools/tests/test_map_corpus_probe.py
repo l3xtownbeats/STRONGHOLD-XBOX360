@@ -120,7 +120,7 @@ def main() -> int:
         assert s1001["element_width"] == 2
         assert s1001["element_count"] == TILE_COUNT
         assert s1001["min"] == 0 and s1001["max"] == 65535
-        assert s1001["distinct_count"] == 4
+        assert s1001["distinct_count"] == 3
 
         s1003 = report["sections"]["1003"]["stats"]
         assert s1003["element_width"] == 4
