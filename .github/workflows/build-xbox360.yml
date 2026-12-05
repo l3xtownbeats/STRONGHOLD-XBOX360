@@ -47,6 +47,9 @@ jobs:
           /tmp/test_map_gm1_crosswalk
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_binding.c xbox360/map_gm1_binding.c -o /tmp/test_map_gm1_binding
           /tmp/test_map_gm1_binding
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_placement.c xbox360/map_gm1_placement.c -o /tmp/test_map_gm1_placement
+          /tmp/test_map_gm1_placement
+          /tmp/test_map_gm1_binding
 
       - name: Install toolchain build dependencies
         run: |
