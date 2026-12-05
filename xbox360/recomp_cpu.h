@@ -99,6 +99,7 @@ typedef struct StrongholdX86CpuState {
     uint32_t eflags;
     uint32_t exception_code;
     uint32_t thread_id;
+    uint32_t dispatch_depth;
     struct StrongholdGuestMemory *memory;
     const struct StrongholdRecompDispatch *dispatch;
     void *host_context; /* host-only HLE context; never a guest address */
