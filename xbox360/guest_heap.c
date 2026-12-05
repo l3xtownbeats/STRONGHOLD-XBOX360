@@ -219,13 +219,14 @@ bool stronghold_guest_heap_realloc(
     uint32_t replacement = 0u;
     if (!stronghold_guest_heap_alloc(heap, new_size, alignment, &replacement))
         return false;
-    uint8_t *const source = guest_bytes(heap->memory, guest_address, old_size);
-    uint8_t *const destination = guest_bytes(heap->memory, replacement, old_size);
+    const uint32_t copy_size = old_size < new_size ? old_size : new_size;
+    uint8_t *const source = guest_bytes(heap->memory, guest_address, copy_size);
+    uint8_t *const destination = guest_bytes(heap->memory, replacement, copy_size);
     if (source == NULL || destination == NULL) {
         (void)stronghold_guest_heap_free(heap, replacement);
         return false;
     }
-    memmove(destination, source, old_size);
+    memmove(destination, source, copy_size);
     if (!stronghold_guest_heap_free(heap, guest_address)) {
         (void)stronghold_guest_heap_free(heap, replacement);
         return false;
