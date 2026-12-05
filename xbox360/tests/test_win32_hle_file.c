@@ -313,7 +313,11 @@ int main(void)
 
     /* CreateDirectoryA forwards guest path + optional security attributes to
      * the backend and reports BOOL/LastError without claiming an open handle. */
-    static const char new_directory[] = "game:/data/new-folder";
+    /* CreateDirectoryA resolves a relative Windows path against game:\\,
+     * normalizes it to game:/, and reports BOOL/LastError without inventing
+     * a guest file handle. */
+    static const char new_directory[] = "data\\new-folder";
+    static const char normalized_new_directory[] = "game:/data/new-folder";
     assert(stronghold_guest_write_bytes(
         &memory, PATH_VA, new_directory, sizeof(new_directory)));
     const uint32_t create_directory_args[] = {PATH_VA, 0u};
@@ -321,7 +325,7 @@ int main(void)
            create_directory_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(fs.create_directory_calls == 1u);
-    assert(strcmp(fs.created_directory, new_directory) == 0);
+    assert(strcmp(fs.created_directory, normalized_new_directory) == 0);
     assert(context.tls_threads[0].last_error == 0u);
 
     fs.fail_create_directory = true;
@@ -332,6 +336,18 @@ int main(void)
     assert(fs.create_directory_calls == 2u);
     assert(context.tls_threads[0].last_error == 183u);
     fs.fail_create_directory = false;
+
+    /* A path which climbs above the game:/ title root never reaches the
+     * platform backend, even when CreateDirectoryA has a valid callback. */
+    static const char escaping_directory[] = "..\\..\\outside";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, escaping_directory, sizeof(escaping_directory)));
+    const uint32_t directory_calls_before_escape = fs.create_directory_calls;
+    invoke(&cpu, &memory, &dispatch, create_directory_va, 2u,
+           create_directory_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(fs.create_directory_calls == directory_calls_before_escape);
+    assert(context.tls_threads[0].last_error == 5u); /* ERROR_ACCESS_DENIED */
 
     /* A Windows-relative path is resolved against game:\\ and normalized
      * to the forward-slash game:/ VFS namespace before the backend sees it. */
