@@ -134,6 +134,7 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleCloseHandle close_handle;
     StrongholdWin32HleSetStdHandle set_std_handle;
     StrongholdWin32HleMessageBoxA message_box_a;
+    void *message_box_user;
     uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     StrongholdWin32HleFileHandle file_handles[STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES];
