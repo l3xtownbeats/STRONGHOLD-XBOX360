@@ -58,7 +58,7 @@ int main(void)
     assert(stronghold_guest_address_space_release(
         &space, UINT32_C(0x00400000), STRONGHOLD_HD_SIZE_OF_IMAGE,
         STRONGHOLD_GUEST_REGION_HD_IMAGE));
-    assert(space.count == 3u);
+    assert(space.count == 2u);
     assert(space.regions[0].start == UINT32_C(0x00300000));
     assert(space.regions[1].start == UINT32_C(0x016AB000));
     assert(!stronghold_guest_address_space_overlaps(
