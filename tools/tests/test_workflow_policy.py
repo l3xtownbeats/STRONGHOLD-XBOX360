@@ -72,6 +72,9 @@ assert "xbox360/win32_imports.c" in workflow.split("test_pe32_image_fast")[0], "
 assert "xbox360/guest_address_space.c" in workflow.split("test_pe32_image_fast")[0], "PE32 test must link guest VA reservation module"
 assert "xbox360/guest_address_space.c" in asset_workflow.split("test_pe32_image")[0], "asset-stage PE32 test must link guest VA reservation module"
 assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regression must run in Fast Track"
+pe_test_source = Path("xbox360/tests/test_pe32_image.c").read_text(encoding="utf-8")
+assert pe_test_source.count("static void test_reserved_map_success_and_collision_rejection(") == 1
+assert pe_test_source.count("static void test_reserved_map_rolls_back_after_mapper_rejection(") == 1
 assert "tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "/tmp/test_stronghold_hd_leaf_fast" in workflow, "first Stronghold HD integer leaf must run as a host-only regression"
