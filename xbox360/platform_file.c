@@ -71,6 +71,7 @@ static uint32_t ntstatus_to_win32_error(NTSTATUS status)
 {
     switch ((uint32_t)status) {
     case 0xC000000Du: return 87u;  /* STATUS_INVALID_PARAMETER */
+    case 0xC0000008u: return 6u;   /* STATUS_INVALID_HANDLE */
     case 0xC0000011u: return 38u;  /* STATUS_END_OF_FILE */
     case 0xC0000022u: return 5u;   /* STATUS_ACCESS_DENIED */
     case 0xC0000033u: return 123u; /* STATUS_OBJECT_NAME_INVALID */
