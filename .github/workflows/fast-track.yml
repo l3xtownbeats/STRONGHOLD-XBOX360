@@ -1056,7 +1056,7 @@ jobs:
             python3 tools/tests/test_gm1_tgx_reference_to_shbe.py
             python3 tools/tests/test_xenos_sampling.py
             python3 tools/tests/test_asset_manifest.py
-            python3 tools/tests/test_public_asset_exclusion.py
+            # This mandatory source-policy check is deferred until diagnostic XEX artifacts exist.
             python3 tools/tests/test_verify_archive_lock.py
             python3 tools/tests/test_r101_safety.py
             python3 tools/tests/test_xsdk_retail_patch.py
@@ -1340,6 +1340,11 @@ jobs:
             --xex build-xbox360/StrongholdK4.xex \
             --xex build-xbox360/StrongholdXeniaProfile.xex | tee build/logs/r101-xex.log
 
+      - name: Public source-archive exclusion gate (release blocker)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_public_asset_exclusion.py
       - name: Upload XEX2 and concise logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -1361,7 +1366,7 @@ jobs:
   xenia-profile:
     name: "XENIA Canary — real XEX runtime profile"
     needs: [build]
-    if: ${{ needs.build.result == 'success' }}
+    if: ${{ always() && needs.build.result != 'cancelled' && needs.build.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
