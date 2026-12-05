@@ -42,6 +42,7 @@ assert '"KERNEL32.dll", "GetModuleHandleA", stronghold_win32_hle_get_module_hand
 assert '"KERNEL32.dll", "GetModuleFileNameA", stronghold_win32_hle_get_module_file_name_a' in registry_source
 assert '"KERNEL32.dll", "LoadLibraryA", stronghold_win32_hle_load_library_a' in registry_source
 assert '"KERNEL32.dll", "FreeLibrary", stronghold_win32_hle_free_library' in registry_source
+assert '"GDI32.dll", "GetDeviceCaps", stronghold_gdi32_hle_get_device_caps' in registry_source
 assert '"KERNEL32.dll", "SetCurrentDirectoryA", stronghold_win32_hle_set_current_directory_a' in registry_source
 assert '"KERNEL32.dll", "GetStartupInfoA", stronghold_win32_hle_get_startup_info_a' in registry_source
 registry_header = Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
@@ -55,7 +56,7 @@ registry_entries = [
     and re.search(r"stronghold_(?:win32|user32|ddraw)_hle_", line)
 ]
 assert len(registry_entries) == int(export_count.group(1))
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 142" in registry_header
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 143" in registry_header
 registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
 assert "CLOCK_STUB_BASE =" in registry_test
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
@@ -165,24 +166,24 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 142
+assert len(registry_pairs) == 143
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 151
-assert len(matched_imports) == 122
-assert len(guest_imports - registered_pairs) == 63
+assert len(registered_pairs) == 152
+assert len(matched_imports) == 123
+assert len(guest_imports - registered_pairs) == 62
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
     for module in (
         "KERNEL32.dll".lower(), "USER32.dll".lower(),
-        "WINMM.dll".lower(), "DDRAW.dll".lower()
+        "WINMM.dll".lower(), "DDRAW.dll".lower(), "GDI32.dll".lower()
     )
 }
 assert matched_by_module == {
     "kernel32.dll": 85, "user32.dll": 30,
-    "winmm.dll": 6, "ddraw.dll": 1
+    "winmm.dll": 6, "ddraw.dll": 1, "gdi32.dll": 1
 }
-assert "| **Total** | **185** | **122** | **122/185 (65.95%)** |" in Path(
+assert "| **Total** | **185** | **123** | **123/185 (66.49%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
@@ -261,6 +262,13 @@ assert "RegisterClassA" in user32_hle_test
 assert "CreateWindowExA" in user32_hle_test
 assert "GetMessageA" in user32_hle_test
 assert "PostQuitMessage" in user32_hle_test
+
+assert "void stronghold_gdi32_hle_get_device_caps(" in user32_hle_source
+assert "USER32_SCREEN_HDC" in user32_hle_source
+assert "GDI32_HORZRES" in user32_hle_source and "GDI32_VERTRES" in user32_hle_source
+assert "GDI32_BITSPIXEL" in user32_hle_source and "GDI32_PLANES" in user32_hle_source
+assert "stronghold_gdi32_hle_get_device_caps(&cpu)" in user32_hle_test
+assert "UINT32_MAX, 96u, 96u, 0u" in user32_hle_test
 assert '"xbox360/tests/test_user32_hle.c"' in workflow
 assert '"xbox360/tests/test_user32_hle.c"' in asset_workflow
 assert "/tmp/test_user32_hle_fast" in workflow
