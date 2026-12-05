@@ -35,6 +35,8 @@ def main() -> int:
     ap.add_argument("--out-dir", type=Path,
                     default=Path("build/stronghold-hd-recomp"))
     ap.add_argument("--min-size", type=int, default=1)
+    ap.add_argument("--full", action="store_true",
+                    help="include recovered basic blocks and instruction bytes in JSON")
     ap.add_argument("--seed-functions", type=Path,
                     help="optional JSON list of additional verified function VAs")
     args = ap.parse_args()
@@ -66,6 +68,8 @@ def main() -> int:
     ]
     if args.seed_functions:
         cmd.extend(["--seed-functions", str(args.seed_functions.resolve())])
+    if args.full:
+        cmd.append("--full")
     print("Running pinned pcrecomp recursive-descent disassembler:")
     print(" ".join(cmd), flush=True)
     subprocess.run(cmd, check=True)
@@ -98,6 +102,7 @@ def main() -> int:
             "disassembler": "tools/disasm/disasm32.py",
         },
         "recovery": stats,
+        "full_cfg": args.full,
         "artifacts": {
             "catalog": str(catalog),
             "bounds": str(bounds),
