@@ -352,6 +352,362 @@ bool stronghold_platform_delay_ms(void *user, uint32_t milliseconds)
     return NT_SUCCESS(KeDelayExecutionThread(0u, 0u, &interval));
 }
 
+enum {
+    STRONGHOLD_PLATFORM_FIND_SLOTS = 16,
+    STRONGHOLD_PLATFORM_FIND_HANDLE_BASE = 0xE4000000u,
+    STRONGHOLD_PLATFORM_FIND_NAME_BYTES = 260,
+    STATUS_NO_MORE_FILES_VALUE = 0x80000006u
+};
+
+typedef struct {
+    uint32_t guest_backend_handle;
+    HANDLE directory_handle;
+    char pattern[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+    union {
+        uint64_t alignment;
+        uint8_t bytes[STRONGHOLD_DIRECTORY_BUFFER_BYTES];
+    } buffer;
+    size_t information;
+    size_t offset;
+    bool first_query;
+    bool active;
+} StrongholdPlatformFindState;
+
+static StrongholdPlatformFindState platform_find_states[
+    STRONGHOLD_PLATFORM_FIND_SLOTS];
+
+static StrongholdPlatformFindState *platform_find_state(uint32_t backend_handle)
+{
+    if (backend_handle < STRONGHOLD_PLATFORM_FIND_HANDLE_BASE)
+        return NULL;
+    const uint32_t delta = backend_handle -
+        STRONGHOLD_PLATFORM_FIND_HANDLE_BASE;
+    if ((delta & 3u) != 0u)
+        return NULL;
+    const uint32_t index = delta / 4u;
+    if (index >= STRONGHOLD_PLATFORM_FIND_SLOTS)
+        return NULL;
+    StrongholdPlatformFindState *const state = &platform_find_states[index];
+    return state->active && state->guest_backend_handle == backend_handle
+        ? state : NULL;
+}
+
+static uint8_t platform_cp1251_upper(uint8_t value)
+{
+    if (value >= (uint8_t)'a' && value <= (uint8_t)'z')
+        return (uint8_t)(value - 0x20u);
+    if (value >= 0xE0u)
+        return (uint8_t)(value - 0x20u);
+    if (value == 0xB8u)
+        return 0xA8u;
+    return value;
+}
+
+static bool platform_utf16_to_cp1251(
+    const uint8_t *source, size_t source_bytes,
+    char destination[STRONGHOLD_PLATFORM_FIND_NAME_BYTES])
+{
+    if (source == NULL || destination == NULL ||
+        (source_bytes & 1u) != 0u ||
+        source_bytes == 0u ||
+        source_bytes / 2u >= STRONGHOLD_PLATFORM_FIND_NAME_BYTES)
+        return false;
+    const size_t units = source_bytes / 2u;
+    for (size_t i = 0u; i < units; ++i) {
+        const uint16_t code_unit = (uint16_t)(
+            (uint16_t)source[i * 2u] |
+            ((uint16_t)source[i * 2u + 1u] << 8));
+        if (code_unit >= 0x20u && code_unit <= 0x7Eu) {
+            destination[i] = (char)code_unit;
+        } else if (code_unit >= 0x0410u && code_unit <= 0x044Fu) {
+            destination[i] = (char)(
+                code_unit <= 0x042Fu
+                    ? 0xC0u + (uint8_t)(code_unit - 0x0410u)
+                    : 0xE0u + (uint8_t)(code_unit - 0x0430u));
+        } else if (code_unit == 0x0401u) {
+            destination[i] = (char)0xA8u;
+        } else if (code_unit == 0x0451u) {
+            destination[i] = (char)0xB8u;
+        } else {
+            return false;
+        }
+    }
+    destination[units] = '\0';
+    return true;
+}
+
+static bool platform_wildcard_match(const char *pattern, const char *name)
+{
+    if (pattern == NULL || name == NULL)
+        return false;
+    const char *star = NULL;
+    const char *retry = NULL;
+    while (*name != '\0') {
+        if (*pattern == '?' ||
+            platform_cp1251_upper((uint8_t)*pattern) ==
+                platform_cp1251_upper((uint8_t)*name)) {
+            ++pattern;
+            ++name;
+        } else if (*pattern == '*') {
+            star = pattern++;
+            retry = name;
+        } else if (star != NULL) {
+            pattern = star + 1;
+            name = ++retry;
+        } else {
+            return false;
+        }
+    }
+    while (*pattern == '*')
+        ++pattern;
+    return *pattern == '\0';
+}
+
+static bool platform_split_find_pattern(
+    const char *source,
+    char directory[STRONGHOLD_PLATFORM_PATH_BYTES],
+    char pattern[STRONGHOLD_PLATFORM_FIND_NAME_BYTES])
+{
+    if (source == NULL || directory == NULL || pattern == NULL)
+        return false;
+    char normalized[STRONGHOLD_PLATFORM_PATH_BYTES];
+    if (!make_title_nt_path(source, normalized))
+        return false;
+    char *const slash = strrchr(normalized, '\\');
+    if (slash == NULL || slash[1] == '\0')
+        return false;
+    const size_t directory_length = (size_t)(slash - normalized);
+    const size_t pattern_length = strlen(slash + 1);
+    if (directory_length < 6u ||
+        directory_length >= STRONGHOLD_PLATFORM_PATH_BYTES ||
+        pattern_length == 0u ||
+        pattern_length >= STRONGHOLD_PLATFORM_FIND_NAME_BYTES)
+        return false;
+    for (size_t i = 0u; i < pattern_length; ++i) {
+        const unsigned char value = (unsigned char)slash[1u + i];
+        if (value < 0x20u || value == ':' || value == '\\' || value == '/')
+            return false;
+    }
+    memcpy(directory, normalized, directory_length);
+    directory[directory_length] = '\0';
+    memcpy(pattern, slash + 1, pattern_length + 1u);
+    return true;
+}
+
+static bool platform_query_find_buffer(
+    StrongholdPlatformFindState *state, uint32_t *last_error)
+{
+    static const char *const unused = NULL;
+    (void)unused;
+    ANSI_STRING pattern = {
+        .length = (uint16_t)strlen(state->pattern),
+        .maximum_length = (uint16_t)(strlen(state->pattern) + 1u),
+        .pointer = state->pattern
+    };
+    IO_STATUS_BLOCK io_status = {0};
+    const NTSTATUS status = NtQueryDirectoryFile(
+        state->directory_handle, 0u, NULL, NULL, &io_status,
+        (FILE_DIRECTORY_INFORMATION *)state->buffer.bytes,
+        (uint32_t)sizeof(state->buffer.bytes),
+        state->first_query ? &pattern : NULL,
+        state->first_query ? 1u : 0u);
+    state->first_query = false;
+    if ((uint32_t)status == STATUS_NO_MORE_FILES_VALUE ||
+        (NT_SUCCESS(status) && io_status.information == 0u)) {
+        *last_error = 18u; /* ERROR_NO_MORE_FILES */
+        state->information = 0u;
+        state->offset = 0u;
+        return false;
+    }
+    if (!NT_SUCCESS(status) ||
+        io_status.information > sizeof(state->buffer.bytes)) {
+        *last_error = ntstatus_to_win32_error(status);
+        state->information = 0u;
+        state->offset = 0u;
+        return false;
+    }
+    state->information = (size_t)io_status.information;
+    state->offset = 0u;
+    *last_error = 0u;
+    return true;
+}
+
+static bool platform_fill_find_data(
+    const FILE_DIRECTORY_INFORMATION *entry,
+    size_t returned_bytes,
+    StrongholdWin32HleFindData *data)
+{
+    const size_t fixed_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+    const size_t name_bytes = entry->file_name_length;
+    char name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+    if (fixed_bytes > returned_bytes ||
+        name_bytes > returned_bytes - fixed_bytes ||
+        !platform_utf16_to_cp1251(
+            (const uint8_t *)entry->file_name, name_bytes, name))
+        return false;
+    memset(data, 0, sizeof(*data));
+    data->file_attributes = entry->attributes;
+    data->creation_time = (uint64_t)entry->creation_time.QuadPart;
+    data->last_access_time = (uint64_t)entry->last_access_time.QuadPart;
+    data->last_write_time = (uint64_t)entry->last_write_time.QuadPart;
+    data->file_size = entry->end_of_file.QuadPart > 0
+        ? (uint64_t)entry->end_of_file.QuadPart : 0u;
+    memcpy(data->file_name, name, strlen(name) + 1u);
+    return true;
+}
+
+static bool platform_next_find_data(
+    StrongholdPlatformFindState *state,
+    StrongholdWin32HleFindData *data,
+    uint32_t *last_error)
+{
+    if (state == NULL || data == NULL || last_error == NULL)
+        return false;
+    for (;;) {
+        while (state->offset < state->information) {
+            const size_t offset = state->offset;
+            const size_t remaining = state->information - offset;
+            if (remaining < offsetof(FILE_DIRECTORY_INFORMATION, file_name)) {
+                *last_error = 31u;
+                return false;
+            }
+            const FILE_DIRECTORY_INFORMATION *const entry =
+                (const FILE_DIRECTORY_INFORMATION *)(state->buffer.bytes + offset);
+            const size_t fixed_bytes =
+                offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+            const size_t name_bytes = entry->file_name_length;
+            if (name_bytes > remaining - fixed_bytes) {
+                *last_error = 31u;
+                return false;
+            }
+            if (entry->next_entry_offset == 0u) {
+                state->offset = state->information;
+            } else if (entry->next_entry_offset > remaining) {
+                *last_error = 31u;
+                return false;
+            } else {
+                state->offset += entry->next_entry_offset;
+            }
+            char name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+            if (!platform_utf16_to_cp1251(
+                    (const uint8_t *)entry->file_name, name_bytes, name)) {
+                *last_error = 123u;
+                return false;
+            }
+            if (platform_wildcard_match(state->pattern, name)) {
+                if (!platform_fill_find_data(
+                        entry, fixed_bytes + name_bytes, data)) {
+                    *last_error = 31u;
+                    return false;
+                }
+                *last_error = 0u;
+                return true;
+            }
+        }
+        if (!platform_query_find_buffer(state, last_error))
+            return false;
+    }
+}
+
+bool stronghold_platform_find_first_file(
+    void *user, const char *path_pattern, uint32_t *backend_handle,
+    struct StrongholdWin32HleFindData *data, uint32_t *last_error)
+{
+    (void)user;
+    if (backend_handle != NULL)
+        *backend_handle = 0u;
+    if (last_error != NULL)
+        *last_error = 0u;
+    if (backend_handle == NULL || data == NULL || last_error == NULL) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    char directory[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char pattern[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+    if (!platform_split_find_pattern(path_pattern, directory, pattern)) {
+        *last_error = 123u;
+        return false;
+    }
+    size_t slot = STRONGHOLD_PLATFORM_FIND_SLOTS;
+    for (size_t i = 0u; i < STRONGHOLD_PLATFORM_FIND_SLOTS; ++i) {
+        if (!platform_find_states[i].active) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot == STRONGHOLD_PLATFORM_FIND_SLOTS) {
+        *last_error = 4u;
+        return false;
+    }
+    HANDLE directory_handle = 0u;
+    const NTSTATUS status = open_nt_path(
+        directory, GENERIC_READ, FILE_DIRECTORY_FILE, &directory_handle);
+    if (!NT_SUCCESS(status)) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    StrongholdPlatformFindState *const state = &platform_find_states[slot];
+    memset(state, 0, sizeof(*state));
+    state->directory_handle = directory_handle;
+    memcpy(state->pattern, pattern, strlen(pattern) + 1u);
+    state->guest_backend_handle = STRONGHOLD_PLATFORM_FIND_HANDLE_BASE +
+        (uint32_t)(slot * 4u);
+    state->first_query = true;
+    state->active = true;
+    if (!platform_query_find_buffer(state, last_error) ||
+        !platform_next_find_data(state, data, last_error)) {
+        (void)NtClose(directory_handle);
+        memset(state, 0, sizeof(*state));
+        return false;
+    }
+    *backend_handle = state->guest_backend_handle;
+    *last_error = 0u;
+    return true;
+}
+
+bool stronghold_platform_find_next_file(
+    void *user, uint32_t backend_handle,
+    struct StrongholdWin32HleFindData *data, uint32_t *last_error)
+{
+    (void)user;
+    if (last_error == NULL || data == NULL) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    StrongholdPlatformFindState *const state =
+        platform_find_state(backend_handle);
+    if (state == NULL) {
+        *last_error = 6u;
+        return false;
+    }
+    return platform_next_find_data(state, data, last_error);
+}
+
+bool stronghold_platform_find_close(
+    void *user, uint32_t backend_handle, uint32_t *last_error)
+{
+    (void)user;
+    if (last_error == NULL) {
+        return false;
+    }
+    StrongholdPlatformFindState *const state =
+        platform_find_state(backend_handle);
+    if (state == NULL) {
+        *last_error = 6u;
+        return false;
+    }
+    const NTSTATUS status = NtClose(state->directory_handle);
+    memset(state, 0, sizeof(*state));
+    if (!NT_SUCCESS(status)) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    *last_error = 0u;
+    return true;
+}
+
 bool stronghold_platform_bind_win32_hle_file_ops(
     struct StrongholdWin32HleContext *context)
 {
@@ -370,6 +726,12 @@ bool stronghold_platform_bind_win32_hle_file_ops(
         context, platform_path_exists_for_hle, NULL);
     stronghold_win32_hle_set_create_directory(
         context, stronghold_platform_create_directory, NULL);
+    stronghold_win32_hle_set_find_ops(
+        context,
+        stronghold_platform_find_first_file,
+        stronghold_platform_find_next_file,
+        stronghold_platform_find_close,
+        NULL);
     stronghold_win32_hle_set_delay_ms(
         context, stronghold_platform_delay_ms, NULL);
     return true;
