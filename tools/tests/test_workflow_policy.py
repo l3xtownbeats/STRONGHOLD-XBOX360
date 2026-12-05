@@ -78,6 +78,9 @@ assert pe_test_source.count("static void test_reserved_map_rolls_back_after_mapp
 assert "tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "/tmp/test_stronghold_hd_leaf_fast" in workflow, "first Stronghold HD integer leaf must run as a host-only regression"
+assert all(f"/tmp/test_stronghold_hd_lift_{va}_fast" in workflow for va in (
+    "0045A3D0", "0045A5E0", "0045A5F0"
+)), "all byte-verified Stronghold HD leaf lifts must run in Fast Track"
 gate_a_checkout = workflow.split('name: "GATE-A BUILD — host tests then XEX2"', 1)[1].split("sparse-checkout-cone-mode:", 1)[0]
 assert "tools/experimental/pcrecomp_abi" in gate_a_checkout
 assert "third_party/pcrecomp" in gate_a_checkout, "GATE-A must sparse-checkout the vendored pcrecomp sources it syntax-checks"
