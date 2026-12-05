@@ -15,6 +15,7 @@
 enum {
     FAKE_HANDLE = 0x100u,
     FAKE_DIRECTORY_HANDLE = 0x101u,
+    FAKE_CREATED_DIRECTORY_HANDLE = 0x102u,
     FAKE_FILE_CAPACITY = 64u,
     EXPECTED_FILE_SIZE = 12u
 };
@@ -33,9 +34,13 @@ typedef struct {
     uint32_t last_options;
     uint32_t last_share;
     uint32_t last_access;
+    uint32_t last_attributes;
+    char created_directory_path[512];
     bool exists;
     bool open_active;
     bool directory_active;
+    bool created_directory_exists;
+    bool created_directory_active;
     bool fail_create;
 } FakeKernelFile;
 
@@ -71,8 +76,8 @@ NTSTATUS NtCreateFile(
     uint32_t share_access, uint32_t create_disposition, uint32_t create_options)
 {
     (void)allocation_size;
-    (void)file_attributes;
     ++fake_file.create_calls;
+    fake_file.last_attributes = file_attributes;
     fake_file.last_access = desired_access;
     fake_file.last_share = share_access;
     fake_file.last_disposition = create_disposition;
@@ -92,6 +97,21 @@ NTSTATUS NtCreateFile(
         strcmp(fake_file.path, "game:\\data\\gm") == 0) {
         fake_file.directory_active = true;
         *file_handle = (HANDLE)FAKE_DIRECTORY_HANDLE;
+        return STATUS_SUCCESS;
+    }
+    if (create_disposition == FILE_CREATE &&
+        (create_options & FILE_DIRECTORY_FILE) != 0u &&
+        file_attributes == 0x10u) {
+        if (strcmp(fake_file.path, "game:\\data\\saves") != 0 &&
+            strcmp(fake_file.path, "game:\\data\\guest-created") != 0)
+            return (NTSTATUS)0xC0000034u;
+        if (fake_file.created_directory_exists &&
+            strcmp(fake_file.created_directory_path, fake_file.path) == 0)
+            return (NTSTATUS)0xC0000035u; /* STATUS_OBJECT_NAME_COLLISION */
+        (void)strcpy(fake_file.created_directory_path, fake_file.path);
+        fake_file.created_directory_exists = true;
+        fake_file.created_directory_active = true;
+        *file_handle = (HANDLE)FAKE_CREATED_DIRECTORY_HANDLE;
         return STATUS_SUCCESS;
     }
     if (strcmp(fake_file.path, "game:\\data\\sample.dat") != 0)
@@ -262,6 +282,11 @@ NTSTATUS NtClose(HANDLE handle)
         fake_file.directory_active = false;
         return STATUS_SUCCESS;
     }
+    if (handle == (HANDLE)FAKE_CREATED_DIRECTORY_HANDLE &&
+        fake_file.created_directory_active) {
+        fake_file.created_directory_active = false;
+        return STATUS_SUCCESS;
+    }
     if (!valid_handle(handle))
         return (NTSTATUS)0xC0000008u;
     fake_file.open_active = false;
@@ -417,6 +442,7 @@ int main(void)
         GUEST_BASE = 0x00400000u,
         GUEST_SIZE = 0x00004000u,
         GUEST_PATH_VA = 0x00400100u,
+        GUEST_CREATE_DIRECTORY_PATH_VA = 0x00400200u,
         GUEST_READ_VA = 0x00400300u,
         GUEST_BYTES_READ_VA = 0x00400400u
     };
@@ -459,6 +485,8 @@ int main(void)
         resolve_guest_import(&import_table, "ReadFile");
     const uint32_t close_va =
         resolve_guest_import(&import_table, "CloseHandle");
+    const uint32_t create_directory_va =
+        resolve_guest_import(&import_table, "CreateDirectoryA");
     static const char guest_path[] = "game:/data/sample.dat";
     assert(stronghold_guest_write_bytes(
         &guest_memory, GUEST_PATH_VA, guest_path, sizeof(guest_path)));
@@ -501,6 +529,49 @@ int main(void)
     assert(guest_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(!guest_hle.file_handles[0].active);
     assert(fake_file.close_calls == 2u);
+
+    /* CreateDirectoryA guest import -> bounded game:/ path -> NtCreateFile
+     * FILE_CREATE/FILE_DIRECTORY_FILE -> NtClose. */
+    static const char guest_directory[] = "data\\guest-created";
+    assert(stronghold_guest_write_bytes(
+        &guest_memory, GUEST_CREATE_DIRECTORY_PATH_VA,
+        guest_directory, sizeof(guest_directory)));
+    const uint32_t directory_args[] = {
+        GUEST_CREATE_DIRECTORY_PATH_VA, 0u
+    };
+    const uint32_t directory_calls_before = fake_file.create_calls;
+    const uint32_t directory_closes_before = fake_file.close_calls;
+    invoke_guest_import(
+        &guest_cpu, &guest_memory, &dispatch,
+        create_directory_va, 2u, directory_args);
+    assert(guest_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(guest_hle.tls_threads[0].last_error == 0u);
+    assert(fake_file.create_calls == directory_calls_before + 1u);
+    assert(strcmp(
+        fake_file.created_directory_path, "game:\\data\\guest-created") == 0);
+    assert(fake_file.last_disposition == FILE_CREATE);
+    assert((fake_file.last_options & FILE_DIRECTORY_FILE) != 0u);
+    assert(fake_file.last_attributes == 0x10u);
+    assert(!fake_file.created_directory_active);
+    assert(fake_file.close_calls == directory_closes_before + 1u);
+
+    /* Recreating the same NT directory must map NAME_COLLISION to
+     * ERROR_ALREADY_EXISTS and must not leak the native handle. */
+    invoke_guest_import(
+        &guest_cpu, &guest_memory, &dispatch,
+        create_directory_va, 2u, directory_args);
+    assert(guest_cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(guest_hle.tls_threads[0].last_error == 183u);
+    assert(!fake_file.created_directory_active);
+
+    /* The platform adapter independently rejects traversal and does not
+     * call NtCreateFile for a path outside the mounted game:/ root. */
+    const uint32_t nt_create_calls_before_escape = fake_file.create_calls;
+    uint32_t last_error = 0u;
+    assert(!stronghold_platform_create_directory(
+        NULL, "game:/../outside", &last_error));
+    assert(last_error == 123u);
+    assert(fake_file.create_calls == nt_create_calls_before_escape);
 
     DirectoryVisitFixture map_visit = {0};
     assert(stronghold_platform_visit_maps(
