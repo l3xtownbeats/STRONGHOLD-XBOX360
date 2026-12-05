@@ -52,7 +52,7 @@ static bool hd_handle_lookup(
 {
     uint32_t count = 0u;
     uint32_t page_va = 0u;
-    uint32_t flags = 0u;
+    uint8_t flags = 0u;
     if (cpu == NULL || cpu->memory == NULL || entry == NULL ||
         !stronghold_guest_read32(cpu->memory, HD_HANDLE_COUNT_VA, &count))
         return hd_handle_fault(cpu);
@@ -73,7 +73,7 @@ static bool hd_handle_lookup(
     const uint64_t entry_va = (uint64_t)page_va + offset;
     if (entry_va > UINT32_MAX ||
         entry_va + HD_HANDLE_ENTRY_SIZE > UINT64_C(0x100000000) ||
-        !stronghold_guest_read32(
+        !stronghold_guest_read8(
             cpu->memory,
             (uint32_t)entry_va + HD_HANDLE_FLAG_OFFSET, &flags))
         return hd_handle_fault(cpu);
@@ -96,10 +96,6 @@ static bool hd_handle_get_raw(
         return false;
     if (!stronghold_guest_read32(cpu->memory, entry->entry_va, handle))
         return hd_handle_fault(cpu);
-    /* 0x5425D3 treats a still-flagged entry with HANDLE == INVALID_HANDLE_VALUE
-     * as invalid and sets the engine-visible LastError value to 9. */
-    if (*handle == UINT32_MAX)
-        return false;
     return true;
 }
 
@@ -316,6 +312,15 @@ static int32_t hd_handle_close_index(
     if (!hd_handle_get_raw(cpu, index, &entry, &handle)) {
         if (cpu->exception_code == 0u)
             (void)hd_handle_set_last_error(cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
+        cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+        return -1;
+    }
+
+    /* The real 0x5425D3 helper returns the entry's stored HANDLE value;
+     * 0x005357E1 compares it with INVALID_HANDLE_VALUE before CloseHandle. */
+    if (handle == UINT32_MAX) {
+        (void)hd_handle_set_last_error(
+            cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         return -1;
     }
