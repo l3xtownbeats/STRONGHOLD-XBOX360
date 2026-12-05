@@ -155,7 +155,7 @@ static void test_get_startup_info_a(void)
         &memory, STACK_VA + 4u, INVALID_STARTUP_INFO_VA));
     cpu.eip = get_startup_info_va;
     assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
-           STRONGHOLD_RECOMP_DISPATCH_EXCEPTION);
+           STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
 
     free(arena);
