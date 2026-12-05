@@ -35,6 +35,7 @@
 #include "map_gm1_catalog.h"
 #include "map_gm1_binding.h"
 #include "map_gm1_placement.h"
+#include "map_gm1_scene.h"
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
@@ -390,6 +391,18 @@ static bool bind_runtime_map_gm1_commands(
     uint32_t collection_parts = 0u;
     uint32_t direct_images = 0u;
     uint32_t placed_count = 0u;
+    StrongholdMapGm1PlacedPart *placed_parts = NULL;
+    StrongholdMapGm1ScenePart *scene_parts = NULL;
+    if (command_count > SIZE_MAX / sizeof(*placed_parts) ||
+        command_count > SIZE_MAX / sizeof(*scene_parts)) {
+        bound = false;
+    } else if (command_count != 0u) {
+        placed_parts = (StrongholdMapGm1PlacedPart *)calloc(
+            command_count, sizeof(*placed_parts));
+        scene_parts = (StrongholdMapGm1ScenePart *)calloc(
+            command_count, sizeof(*scene_parts));
+        bound = placed_parts != NULL && scene_parts != NULL;
+    }
 
     for (size_t i = 0u; bound && i < command_count; ++i) {
         const StrongholdMapGm1DrawCommand *const command = &commands[i];
@@ -422,27 +435,32 @@ static bool bind_runtime_map_gm1_commands(
             break;
         }
 
-        StrongholdMapGm1PlacedPart placed = { 0 };
         if (!stronghold_map_gm1_place_bound_part(
                 command, &bindings[i], collection,
-                &resource->entries[command->local_record], &placed)) {
+                &resource->entries[command->local_record], &placed_parts[i])) {
             bound = false;
             break;
         }
         ++placed_count;
     }
 
+    const bool scene_ok = bound && placed_count == command_count &&
+        stronghold_map_build_gm1_scene(
+            placed_parts, placed_count, scene_parts, command_count);
     xsdk_log_write(
         "GM1 bind: commands=%u collection-parts=%u direct-images=%u status=%s",
         (unsigned)command_count, (unsigned)collection_parts,
         (unsigned)direct_images, bound ? "PASS" : "FAIL");
     xsdk_log_write(
-        "GM1 placement: local rectangles=%u/%u status=%s (MAP tile anchors retained; world projection not inferred)",
+        "GM1 scene: local parts=%u/%u lattice records=%u status=%s (no pixel/world projection inferred)",
         (unsigned)placed_count, (unsigned)command_count,
-        bound && placed_count == command_count ? "PASS" : "FAIL");
+        (unsigned)(scene_ok ? placed_count : 0u),
+        scene_ok ? "PASS" : "FAIL");
 
+    free(scene_parts);
+    free(placed_parts);
     free(bindings);
-    return bound && placed_count == command_count;
+    return scene_ok;
 }
 
 static void inspect_map_tile_layer(
