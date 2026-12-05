@@ -37,7 +37,7 @@ Implemented areas include:
 
 - **Process, thread and startup:** process/thread pseudo-handles and IDs, module path/name, command line, startup info, version profile and debugger query.
 - **Memory and synchronization:** process/private heaps, VirtualAlloc/VirtualFree, TLS, interlocked operations and critical sections.
-- **File and handle I/O:** CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. The XSDK platform-file adapter is separately host-tested.
+- **File and handle I/O:** `CreateDirectoryA`, CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. `CreateDirectoryA` uses the title-volume NtCreateFile backend; the XSDK adapter is host-tested.
 - **Locale and ANSI strings:** Russian and English LCIDs; ACP/OEM code pages; GetLocaleInfoA; IsValidLocale; CompareStringA; GetStringTypeA; and LCMapStringA with bounded CP1251 handling.
 - **Console and environment:** `GetConsoleMode` validates configured standard handles; `SetEnvironmentVariableA` mutates the bounded guest environment block; `EnumSystemLocalesA` iterates supported LCIDs through a guest stdcall callback. `TerminateProcess` exits the current process through the runtime process-exit state and rejects foreign handles.
 - **Windowing and input:** all 30 imported USER32 APIs, including class/window creation, message queue, focus, cursor, paint, geometry and display-setting calls.
