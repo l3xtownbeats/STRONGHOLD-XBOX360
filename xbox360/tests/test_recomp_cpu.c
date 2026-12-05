@@ -67,6 +67,12 @@ int main(void)
     stronghold_x86_eflags_unpack(&cpu, STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF |
                  STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF |
                  STRONGHOLD_X86_PF | STRONGHOLD_X86_OF);
+    assert(cpu.cf == 1u && cpu.zf == 1u && cpu.sf == 1u);
+    assert(cpu.pf == 1u && cpu.of == 1u);
+    assert(stronghold_x86_eflags_pack(&cpu) ==
+           (STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF |
+            STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF |
+            STRONGHOLD_X86_PF | STRONGHOLD_X86_OF));
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_O));
     assert(!stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_NO));
     assert(stronghold_x86_condition(&cpu, STRONGHOLD_X86_CC_B));
