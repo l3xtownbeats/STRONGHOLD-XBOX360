@@ -1,4 +1,4 @@
-slot,resource_name,kind,gm1_type,record_count,group_count,global_record_base,global_record_last
+slot,resource_name,kind,gm1_type,record_count,part_zero_record_count,global_record_base,global_record_last
 0,tile_null,placeholder,,0,0,0,
 1,tile_land8,asset,3,512,512,0,511
 2,tile_chevrons,asset,5,512,512,512,1023
