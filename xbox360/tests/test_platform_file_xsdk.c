@@ -27,6 +27,7 @@ typedef struct {
     uint32_t last_share;
     uint32_t last_access;
     bool exists;
+    bool open_active;
     bool fail_create;
 } FakeKernelFile;
 
@@ -38,7 +39,7 @@ static FakeKernelFile fake_file = {
 
 static bool valid_handle(HANDLE handle)
 {
-    return handle == (HANDLE)FAKE_HANDLE && fake_file.exists;
+    return handle == (HANDLE)FAKE_HANDLE && fake_file.open_active;
 }
 
 NTSTATUS NtCreateFile(
@@ -72,6 +73,7 @@ NTSTATUS NtCreateFile(
         create_disposition == FILE_OVERWRITE_IF)
         fake_file.size = 0u;
     *file_handle = (HANDLE)FAKE_HANDLE;
+    fake_file.open_active = true;
     return STATUS_SUCCESS;
 }
 
@@ -179,7 +181,10 @@ NTSTATUS NtQueryDirectoryFile(
 NTSTATUS NtClose(HANDLE handle)
 {
     ++fake_file.close_calls;
-    return valid_handle(handle) ? STATUS_SUCCESS : (NTSTATUS)0xC0000008u;
+    if (!valid_handle(handle))
+        return (NTSTATUS)0xC0000008u;
+    fake_file.open_active = false;
+    return STATUS_SUCCESS;
 }
 
 int main(void)
