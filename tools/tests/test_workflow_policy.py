@@ -135,11 +135,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 125
+assert len(registry_pairs) == 130
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 134
-assert len(matched_imports) == 105
-assert len(guest_imports - registered_pairs) == 80
+assert len(registered_pairs) == 139
+assert len(matched_imports) == 110
+assert len(guest_imports - registered_pairs) == 75
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -149,10 +149,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 68, "user32.dll": 30,
+    "kernel32.dll": 73, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **105** | **105/185 (56.76%)** |" in Path(
+assert "| **Total** | **185** | **110** | **110/185 (59.46%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
@@ -161,6 +161,11 @@ locale_exports = (
     ("GetOEMCP", "get_oemcp"),
     ("GetUserDefaultLCID", "get_user_default_lcid"),
     ("GetSystemDefaultLCID", "get_system_default_lcid"),
+    ("GetLocaleInfoA", "get_locale_info_a"),
+    ("IsValidLocale", "is_valid_locale"),
+    ("CompareStringA", "compare_string_a"),
+    ("GetStringTypeA", "get_string_type_a"),
+    ("LCMapStringA", "lcmap_string_a"),
     ("GetVersionExA", "get_version_ex_a"),
     ("IsDebuggerPresent", "is_debugger_present"),
 )
@@ -173,6 +178,10 @@ assert "0x0419u" in locale_hle_test and "0x0409u" in locale_hle_test
 assert "OSVERSIONINFOA_BYTES = 148u" in locale_hle_test
 assert "OSVERSIONINFOEXA_BYTES = 156u" in locale_hle_test
 assert "GetVersionExA" in locale_hle_test and "IsDebuggerPresent" in locale_hle_test
+for name in ("GetLocaleInfoA", "IsValidLocale", "CompareStringA", "GetStringTypeA", "LCMapStringA"):
+    assert name in locale_hle_test
+assert "Russian (Russia)" in locale_hle_test
+assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
 assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_locale.c"' in asset_workflow
 assert "/tmp/test_win32_hle_locale_fast" in workflow
