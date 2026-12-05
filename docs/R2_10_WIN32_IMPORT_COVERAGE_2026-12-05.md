@@ -11,7 +11,7 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 
 | DLL | Imported symbols | Registered handlers matching this EXE | Current coverage |
 |---|---:|---:|---:|
-| KERNEL32.dll | 87 | 79 | 79/87 (90.80%) |
+| KERNEL32.dll | 87 | 82 | 82/87 (94.25%) |
 | USER32.dll | 30 | 30 | 30/30 (100%) |
 | mss32.dll | 34 | 0 | 0/34 |
 | binkw32.dll | 11 | 0 | 0/11 |
@@ -25,19 +25,19 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 | DPLAYX.dll | 1 | 0 | 0/1 |
 | GDI32.dll | 1 | 0 | 0/1 |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **116** | **116/185 (62.70%) |
+| **Total** | **185** | **119** | **119/185 (64.32%) |
 
-**69 imports remain unresolved.** Five are ordinal imports and 64 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
+**66 imports remain unresolved.** Five are ordinal imports and 61 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
 ## Implemented HLE surface
 
-The module-aware HLE registry contains **136 unique callbacks**: 86 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 145 unique DLL/name pairs; 116 match imports in this exact executable.
+The module-aware HLE registry contains **139 unique callbacks**: 89 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 148 unique DLL/name pairs; 119 match imports in this exact executable.
 
 Implemented areas include:
 
 - **Process, thread and startup:** process/thread pseudo-handles and IDs, module path/name, command line, startup info, version profile and debugger query.
 - **Memory and synchronization:** process/private heaps, VirtualAlloc/VirtualFree, TLS, interlocked operations and critical sections.
-- **File and handle I/O:** `CreateDirectoryA`, CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. `CreateDirectoryA` uses the title-volume NtCreateFile backend; the XSDK adapter is host-tested.
+- **File and handle I/O:** `CreateDirectoryA`, `FindFirstFileA`, `FindNextFileA`, `FindClose`, CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. Directory enumeration uses a bounded `NtQueryDirectoryFile` cursor with separate guest and kernel handles; `CreateDirectoryA` uses the title-volume NtCreateFile backend.
 - **Locale and ANSI strings:** Russian and English LCIDs; ACP/OEM code pages; GetLocaleInfoA; IsValidLocale; CompareStringA; GetStringTypeA; and LCMapStringA with bounded CP1251 handling.
 - **Console and environment:** `GetConsoleMode` validates configured standard handles; `SetEnvironmentVariableA` mutates the bounded guest environment block; `EnumSystemLocalesA` iterates supported LCIDs through a guest stdcall callback. `TerminateProcess` exits the current process through the runtime process-exit state and rejects foreign handles.
 - **Windowing and input:** all 30 imported USER32 APIs, including class/window creation, message queue, focus, cursor, paint, geometry and display-setting calls.
@@ -56,9 +56,9 @@ This is host-side test evidence only. It does not demonstrate a complete Strongh
 
 ## Remaining blockers
 
-The 70 unresolved imports include:
+The 66 unresolved imports include:
 
-- **KERNEL32 (8):** `FindClose`, `FindNextFileA`, `FindFirstFileA`, `FreeLibrary`, `WriteConsoleA`, `RtlUnwind`, `RaiseException`, `LoadLibraryA`.
+- **KERNEL32 (5):** `FreeLibrary`, `WriteConsoleA`, `RtlUnwind`, `RaiseException`, `LoadLibraryA`.
 - **Miles Sound System (34):** audio engine, sample/stream playback and callback integration.
 - **Bink (11):** video playback and decoding.
 - **WSOCK32 (4)** and **DPLAYX (1 ordinal):** networking and multiplayer services.
