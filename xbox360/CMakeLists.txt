@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(StrongholdXbox360 C)
+project(StrongholdHD C)
 
 include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
@@ -39,28 +39,28 @@ set(STRONGHOLD_SOURCES
   third_party/zlib_blast/blast.c
 )
 
-add_executable(StrongholdXbox360 ${STRONGHOLD_SOURCES})
-set_target_properties(StrongholdXbox360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
-target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
+add_executable(StrongholdHD ${STRONGHOLD_SOURCES})
+set_target_properties(StrongholdHD PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_options(StrongholdHD PRIVATE -Wall -Wextra -Werror)
 
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
 # The terrain backend consumes a FLOAT3 position plus FLOAT2 UV vertex stream.
 # The existing TGX fragment shader samples the baked Xenos terrain/atlas texture.
 # Keep the unreferenced terrain shader source out of the generated title header:
 # GCC -Wall -Werror diagnoses its static descriptor as unused until runtime wiring lands.
-xsdk_add_shaders(StrongholdXbox360 tgx.vert tgx.frag)
+xsdk_add_shaders(StrongholdHD tgx.vert tgx.frag)
 xsdk_add_xex(
-  StrongholdXbox360
+  StrongholdHD
   TITLE_ID ${STRONGHOLD_TITLE_ID}
   NAME "Stronghold X360 Port"
   VERSION 0.2.0.0
 )
 
 # Aurora and most dashboard file browsers look for default.xex in a title folder.
-add_custom_command(TARGET StrongholdXbox360 POST_BUILD
+add_custom_command(TARGET StrongholdHD POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "$<TARGET_FILE_DIR:StrongholdXbox360>/StrongholdXbox360.xex"
-    "$<TARGET_FILE_DIR:StrongholdXbox360>/default.xex"
+    "$<TARGET_FILE_DIR:StrongholdHD>/StrongholdHD.xex"
+    "$<TARGET_FILE_DIR:StrongholdHD>/default.xex"
   VERBATIM
 )
 
