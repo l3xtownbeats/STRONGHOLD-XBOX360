@@ -350,6 +350,7 @@ assert "stronghold_win32_hle_set_delay_ms(" in file_hle_source
 platform_file_source = Path("xbox360/platform_file.c").read_text(encoding="utf-8")
 assert "bool stronghold_platform_delay_ms(" in platform_file_source
 assert "KeDelayExecutionThread(" in platform_file_source
+assert "return NT_SUCCESS(KeDelayExecutionThread(0u, 0u, &interval));" in platform_file_source
 platform_file_test = Path("xbox360/tests/test_platform_file_xsdk.c").read_text(encoding="utf-8")
 for operation in (
     "stronghold_platform_win32_file_open",
@@ -630,7 +631,9 @@ cmake_target = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "target_compile_definitions(StrongholdXbox360 PRIVATE STRONGHOLD_XSDK_TARGET=1)" in cmake_target, "production XEX must enable Xenon-specific HLE services"
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert '#if defined(STRONGHOLD_XSDK_TARGET)\n#include "xsdk/kernel.h"\n#endif' in hle_source
-assert "KeDelayExecutionThread(0u, 0u, &interval)" in hle_source
+assert "KeDelayExecutionThread" not in hle_source
+assert "context->delay_ms" in hle_source
+assert "stronghold_win32_hle_set_delay_ms(" in hle_source
 assert "-DSTRONGHOLD_XSDK_TARGET=1" in asset_workflow and "-fsyntax-only xbox360/win32_hle.c" in asset_workflow, "host CI must compile the Xbox-only HLE branch against fake XSDK declarations"
 scanner = Path("tools/release/scan_runtime_contract.py").read_text(encoding="utf-8")
 assert "EXCLUDED_FILES" not in scanner, "all xbox360 runtime headers must remain in the precision/file-API scan"
@@ -692,6 +695,8 @@ assert "stronghold_map_world_load(" in main_source
 assert "stronghold_map_world_get_tile_by_index(" in main_source
 assert "MAP_WORLD_RUNTIME=READY" in main_source
 assert "candidate1005=%u candidate1045=%u" in main_source
+assert main_source.index("MAP_WORLD_RUNTIME=READY") > main_source.index("*world_storage = candidate_world_storage")
+assert "{ 1003u, 4u }" not in main_source and "{ 1005u, 1u }" not in main_source
 assert "height=%u logical=%u" not in main_source
 assert "*world_storage = candidate_world_storage" in main_source
 assert "free(runtime_map_world_storage);" in main_source

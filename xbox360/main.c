@@ -743,21 +743,7 @@ static bool load_map_preview(
                 stronghold_map_world_load(
                     file_data, file_size, candidate_world_storage,
                     required, &candidate_world);
-            if (world_status == STRONGHOLD_MAP_WORLD_OK) {
-                StrongholdMapWorldTile sample = { 0 };
-                const bool sample_ok =
-                    stronghold_map_world_get_tile_by_index(
-                        &candidate_world, 39999u, &sample);
-                xsdk_log_write(
-                    "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=%s tile1003=%u candidate1005=%u candidate1045=%u",
-                    (unsigned)candidate_world.map_version_tag,
-                    (unsigned)candidate_world.section_count,
-                    (unsigned)candidate_world.storage_bytes,
-                    sample_ok ? "OK" : "FAIL",
-                    (unsigned)sample.section_1003,
-                    (unsigned)sample.section_1005,
-                    (unsigned)sample.section_1045);
-            } else {
+            if (world_status != STRONGHOLD_MAP_WORLD_OK) {
                 xsdk_log_write(
                     "MAP_WORLD_RUNTIME=UNAVAILABLE status=%u (preview fallback retained)",
                     (unsigned)world_status);
@@ -784,10 +770,8 @@ static bool load_map_preview(
             uint8_t element_width;
         } tile_layers[] = {
             { 1001u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1002u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1003u, 4u }, /* candidate 4-byte stream; meaning pending G2 */
+            { 1002u, 2u }, /* GM1 global record-reference stream */
             { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1005u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
             { 1006u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
             { 1008u, 2u }  /* candidate 2-byte stream; meaning pending G2 */
         };
@@ -837,9 +821,24 @@ static bool load_map_preview(
 
     if (uploaded && candidate_world_storage != NULL &&
         world != NULL && world_storage != NULL) {
-        *world = candidate_world;
-        *world_storage = candidate_world_storage;
-        candidate_world_storage = NULL;
+        StrongholdMapWorldTile sample = { 0 };
+        if (stronghold_map_world_get_tile_by_index(
+                &candidate_world, 39999u, &sample)) {
+            *world = candidate_world;
+            *world_storage = candidate_world_storage;
+            xsdk_log_write(
+                "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=OK tile1003=%u candidate1005=%u candidate1045=%u",
+                (unsigned)world->map_version_tag,
+                (unsigned)world->section_count,
+                (unsigned)world->storage_bytes,
+                (unsigned)sample.section_1003,
+                (unsigned)sample.section_1005,
+                (unsigned)sample.section_1045);
+            candidate_world_storage = NULL;
+        } else {
+            xsdk_log_write(
+                "MAP_WORLD_RUNTIME=UNAVAILABLE sample-read-failed (preview retained)");
+        }
     }
     free(candidate_world_storage);
     return uploaded;
