@@ -441,6 +441,17 @@ void stronghold_win32_hle_set_path_exists(
     context->path_exists_user = user;
 }
 
+void stronghold_win32_hle_set_create_directory(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleCreateDirectory create_directory,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->create_directory = create_directory;
+    context->create_directory_user = user;
+}
+
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -1487,6 +1498,38 @@ void stronghold_win32_hle_get_time_zone_information(
     }
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* TIME_ZONE_ID_UNKNOWN */
+}
+
+void stronghold_win32_hle_create_directory_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    char path[512];
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args) ||
+        args[0] == 0u ||
+        !read_guest_ascii_string(context, args[0], path, sizeof(path))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+
+    if (path[0] == '\\0' || context->create_directory == NULL) {
+        set_thread_last_error_value(context, cpu, 50u); /* ERROR_NOT_SUPPORTED */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    uint32_t error = 0u;
+    const bool created = context->create_directory(
+        context->create_directory_user, path, &error);
+    set_thread_last_error_value(context, cpu, created ? 0u :
+                                (error == 0u ? 31u : error));
+    cpu->gpr[STRONGHOLD_X86_EAX] = created ? 1u : 0u;
 }
 
 void stronghold_win32_hle_get_file_attributes_a(
