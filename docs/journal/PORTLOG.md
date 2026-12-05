@@ -258,3 +258,10 @@
 - **Fix:** target-scope GM1 helper and audit definitions; guard world-state declaration/reset for K2/K3; publish the 512-byte platform path capacity from platform_file.h and remove its duplicate private enum entry from platform_file.c.
 - **No false acceptance:** the failed build produced no valid StrongholdHD.xex artifact; the uploaded diagnostics artifact is not a release XEX2.
 - **Next:** fresh exact-head GATE-A must compile every XEX target, inspect XEX2 headers/import tables, pass R101, and then execute the exact StrongholdHD.xex artifact in Xenia.
+
+
+## [S0006] 2026-12-06 — W01 reconcile K3 compile guards
+- **Base HEAD:** 99b5ed7aea7fd89acc540719d66912925b63f9b0.
+- **Finding:** the first K3 warning workaround added dead references to GM1 helpers and MAP-world state. The concurrent target-scoping fix in S0005/d0026 correctly removes those declarations from K3, so retaining the dead references would itself cause undeclared-symbol errors.
+- **Correction:** remove the temporary K3 no-op references; use the authoritative 512-byte STRONGHOLD_PLATFORM_PATH_BYTES contract; retain the K2-only loader, normal-title-only audit and K2/K3-excluded MAP-world guards.
+- **Regression:** added Fast Track policy assertions for the actual compile guards and path-capacity contract. Exact-head GATE-A is pending; no XEX2 or Xenia acceptance is claimed.
