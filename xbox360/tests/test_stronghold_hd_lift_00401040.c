@@ -69,7 +69,19 @@ int main(void)
 
     /* [ESP+8] can be readable while [ESP+4] faults. The indexed MOV commits
      * first, so EAX retains the loaded element when the final ADD faults. */
-    prepare(&cpu, &memory, TEST_BASE, TEST_BASE - 8u, 1u, 0u);
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eip = UINT32_C(0x00401040);
+    cpu.gpr[STRONGHOLD_X86_EAX] = UINT32_C(0xDEADBEEF);
+    cpu.gpr[STRONGHOLD_X86_ECX] = TEST_BASE;
+    cpu.gpr[STRONGHOLD_X86_ESP] = TEST_BASE - 8u;
+    cpu.cf = 1u;
+    cpu.of = 1u;
+    cpu.pf = 1u;
+    cpu.af = 1u;
+    cpu.zf = 1u;
+    cpu.sf = 1u;
+    assert(stronghold_guest_write32(&memory, TEST_BASE, 0u));
     assert(stronghold_guest_write32(
         &memory, TEST_BASE + UINT32_C(0x621C9) * 4u,
         UINT32_C(0xABCDEF01)));
