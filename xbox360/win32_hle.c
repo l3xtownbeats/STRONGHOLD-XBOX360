@@ -636,6 +636,45 @@ void stronghold_win32_hle_get_module_file_name_a(
 }
 
 
+void stronghold_win32_hle_set_current_directory_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    char requested[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH];
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        !read_guest_ascii_string(
+            context, args[0], requested, sizeof(requested))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    /* The HD executable's startup path is derived from the virtual main
+     * module path game:\\Stronghold.exe. At this milestone only the title
+     * root is a proven directory; other paths remain fail-closed until the
+     * platform filesystem directory probe is connected. */
+    if (!ascii_case_equal(requested, "game:\\") &&
+        !ascii_case_equal(requested, "game:/")) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) =
+            120u; /* ERROR_CALL_NOT_IMPLEMENTED for unverified subdirectories */
+        unlock_metadata(&guest_tls_metadata_lock);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    memcpy(context->current_directory, "game:\\", sizeof("game:\\"));
+    context->current_directory_valid = true;
+    unlock_metadata(&guest_tls_metadata_lock);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
