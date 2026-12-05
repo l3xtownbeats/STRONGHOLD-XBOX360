@@ -83,6 +83,8 @@ int main(void)
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &context;
     stronghold_win32_hle_set_handle_ops(&context, fake_close_handle, fake_set_std_handle, &fake_handles);
+    stronghold_win32_hle_set_standard_handles(
+        &context, 0x11111111u, 0x22222222u, 0x33333333u);
     assert(stronghold_win32_import_table_init(
         &imports, import_storage, TEST_TOTAL_HLE_IMPORTS));
 
@@ -251,6 +253,15 @@ int main(void)
     assert(cpu.eax == 0u && fake_handles.close_calls == 2u);
     assert(context.tls_threads[0].last_error == 6u);
     assert(cpu.eip == 0x00408190u && cpu.esp == 0x1048u);
+
+    cpu.esp = 0x1048u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408198u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xFFFFFFF5u));
+    cpu.eip = get_std_handle_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0x22222222u);
+    assert(cpu.eip == 0x00408198u && cpu.esp == 0x1050u);
 
     cpu.esp = 0x104Cu;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081A0u));
