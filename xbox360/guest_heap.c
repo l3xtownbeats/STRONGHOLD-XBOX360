@@ -138,7 +138,8 @@ bool stronghold_guest_heap_free(
         --heap->block_count;
         --index;
     }
-    if (index + 1u < heap->block_count && heap->blocks[index + 1u].free) {
+    if (new_size > old_size && current_aligned &&
+        index + 1u < heap->block_count && heap->blocks[index + 1u].free) {
         heap->blocks[index].size += heap->blocks[index + 1u].size;
         memmove(&heap->blocks[index + 1u], &heap->blocks[index + 2u],
                 (heap->block_count - index - 2u) * sizeof(heap->blocks[0]));
@@ -171,7 +172,9 @@ bool stronghold_guest_heap_realloc(
 
     StrongholdGuestHeapBlock *const block = &heap->blocks[index];
     const uint32_t old_size = block->size;
-    if (new_size <= old_size) {
+    const bool current_aligned =
+        (guest_address & (alignment - 1u)) == 0u;
+    if (new_size <= old_size && current_aligned) {
         const uint32_t tail = old_size - new_size;
         if (tail != 0u && heap->block_count < heap->block_capacity) {
             if (index + 1u < heap->block_count &&
