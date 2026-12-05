@@ -37,12 +37,7 @@ typedef struct {
     StrongholdPlacementReason reason;
 } StrongholdPlacementResult;
 
-/*
- * Adapter to the version-verified game placement validator.
- * Return false when the host cannot provide an authoritative result.
- * This module deliberately does not infer terrain, footprint, ownership,
- * costs, or placement rules from map-preview data.
- */
+/* Adapter to the version-verified original-game placement validator. */
 typedef bool (*StrongholdPlacementValidateFn)(
     void *context,
     const StrongholdPlacementQuery *query,
@@ -64,23 +59,36 @@ typedef struct {
 
 enum { STRONGHOLD_PLACEMENT_READY_FRAMES = 18 };
 
+typedef struct {
+    bool has_query;
+    StrongholdPlacementQuery query;
+    uint16_t stable_frames;
+} StrongholdPlacementStability;
+
 StrongholdPlacementResult stronghold_placement_validate(
     StrongholdPlacementValidateFn validate,
     void *context,
     const StrongholdPlacementQuery *query);
 
 /*
- * stable_frames is supplied by the caller and must be reset to zero whenever
- * the tile, blueprint, rotation, or authoritative validation result changes.
- * Increment it only on consecutive simulation frames with the same VALID query.
+ * Call exactly once per simulation frame. Counts only consecutive VALID
+ * results for an identical blueprint/tile/rotation query. Any invalid,
+ * unknown, or missing result resets the gate. Saturates at UINT16_MAX.
  */
+void stronghold_placement_stability_reset(
+    StrongholdPlacementStability *stability);
+uint16_t stronghold_placement_stability_update(
+    StrongholdPlacementStability *stability,
+    const StrongholdPlacementQuery *query,
+    const StrongholdPlacementResult *result);
+
+/* stable_frames should come from the stability tracker above. */
 void stronghold_placement_hint_update(
     const StrongholdPlacementResult *result,
     uint16_t stable_frames,
     bool build_mode,
     StrongholdPlacementHint *hint);
 
-/* Stable, locale-independent token for UI localization tables. */
 const char *stronghold_placement_reason_token(
     StrongholdPlacementReason reason);
 
