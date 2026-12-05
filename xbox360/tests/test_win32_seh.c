@@ -87,6 +87,13 @@ int main(void)
         &cpu, records, 2u, &record_count) ==
         STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN);
 
+    /* A 4-byte-aligned successor at +4 overlaps the current Handler field. */
+    put_record(&memory, FRAME_ONE, FRAME_ONE + 4u, HANDLER_ONE);
+    assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE));
+    assert(stronghold_win32_seh_walk_registration_chain(
+        &cpu, records, 2u, &record_count) ==
+        STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN);
+
     put_record(&memory, FRAME_ONE, FRAME_TWO, HANDLER_ONE);
     put_record(&memory, FRAME_TWO, FRAME_ONE, HANDLER_TWO);
     assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE));
