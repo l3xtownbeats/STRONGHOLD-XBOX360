@@ -384,3 +384,22 @@ From this revision onward, every work session and every completed 'Далее' i
 6. End each increment with a concise resume marker: current branch/HEAD, last verified state, blockers and the next action.
 
 This is an in-session checkpoint protocol. It runs whenever work is performed in the conversation; it is not a background agent and cannot write new entries while no work session is active.
+
+
+## REV.36 — RS-driven diagnostic MAP preview cursor (2026-12-05)
+
+### V7.4 implementation
+
+- Updated xbox360/main.c to retain the exact half-tile extents from StrongholdMapPreviewMeshResult as Q16 pixel values when the 200×200 preview mesh is built.
+- The diagnostic renderer initializes a screen-relative focus cursor at viewport center and feeds translated XAM snapshots through StrongholdGamepadState. RS uses the existing 8% radial deadzone and linear response; cursor motion is clamped to the viewport.
+- While the MAP preview is active and its mesh is ready, the renderer calls stronghold_map_preview_cursor_to_tile with the exact mesh extents. A green '+' is drawn at the pointer and a diagnostic label displays tile_x, tile_y and preview_pixel_index. No overlay is drawn when the pointer is outside a valid diamond.
+- This is a diagnostic renderer integration only. The render loop is vblank-paced and is not asserted to be the original Stronghold 60 Hz simulation. No world camera transform, 400×400 serialized MAP index, placement validator, build commit or army command is involved.
+
+### CI status
+
+- New CI runs were triggered for commits 2b82399b385e6541a6c0f5cee03fe73f78598b73 and 8ed4c32f87196d7c8c31889eead6eb5761fd3477. Run 47516454722 was pending at journal time; run 47516437362 was in progress. Do not mark the new renderer integration as build-verified until the latest run completes and logs are inspected.
+- Previous completed Fast Track run 47516344495: GAMEPAD CORE V6 SUCCESS, SMOKE FIRST SUCCESS, GATE-A FAILURE; downstream G3/GATE-B/Xenia/release jobs SKIPPED. The previous failure is the existing public-asset exclusion check flagging proprietary multipart archives under ARHIVE/. Those archives remain untouched.
+
+### Resume point
+
+Inspect run 47516454722 first. If C compilation fails, correct the exact compiler error and rerun. If it passes to the known asset-exclusion failure, inspect Xenos text overlay coordinates/appearance in Xenia before promoting this renderer-only cursor. Then proceed to a proper overlay primitive only if Xenia evidence shows the text marker is inadequate. No physical Xbox 360 test is claimed.
