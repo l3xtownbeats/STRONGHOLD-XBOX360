@@ -93,6 +93,7 @@ on:
       - "xbox360/tests/test_win32_hle.c"
       - "xbox360/tests/test_win32_hle_heap.c"
       - "xbox360/tests/test_win32_hle_tls.c"
+      - "xbox360/tests/test_win32_hle_interlocked.c"
       - "xbox360/pe32_image.c"
       - "xbox360/pe32_image.h"
       - "xbox360/tests/test_pe32_image.c"
@@ -467,6 +468,13 @@ jobs:
             xbox360/win32_imports.c xbox360/win32_hle.c \
             xbox360/tests/test_win32_hle_tls.c -o /tmp/test_win32_hle_tls_fast
           /tmp/test_win32_hle_tls_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle_interlocked.c \
+            -o /tmp/test_win32_hle_interlocked_fast
+          /tmp/test_win32_hle_interlocked_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/pe32_image.c xbox360/win32_imports.c \
             xbox360/tests/test_pe32_image.c -o /tmp/test_pe32_image_fast
