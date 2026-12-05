@@ -27,6 +27,8 @@ on:
       - "xbox360/tgx_decode.h"
       - "xbox360/tests/test_gm1_misc_decode.c"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/release/verify_xenia_exact_xex.py"
+      - "tools/tests/test_verify_xenia_exact_xex.py"
       - "tools/tests/stronghold_hd_import_xref.py"
       - "tools/tests/test_stronghold_hd_import_xref.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
@@ -1462,7 +1464,12 @@ jobs:
         with:
           sparse-checkout: |
             tools/release/verify_xenia_profile.py
+            tools/release/verify_xenia_exact_xex.py
+            tools/tests/test_verify_xenia_exact_xex.py
           sparse-checkout-cone-mode: false
+      - name: Host-test exact XEX identity verifier
+        shell: bash
+        run: python3 tools/tests/test_verify_xenia_exact_xex.py
       - name: Download the exact XEX2 build artifact
         uses: actions/download-artifact@v4
         with:
@@ -1492,11 +1499,65 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
-          test -n "$XEX" && test -s "$XEX"
-          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$XEX"
-          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage and generated XEX scanned before execution"
-          echo "$XEX" > build-xenia/xex-path.txt
+          EXACT_XEX="$(find build-artifact -type f -name StrongholdHD.xex -print -quit)"
+          PROFILE_XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
+          test -n "$EXACT_XEX" && test -s "$EXACT_XEX"
+          test -n "$PROFILE_XEX" && test -s "$PROFILE_XEX"
+          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$EXACT_XEX" "$PROFILE_XEX"
+          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage, exact GATE-A XEX and profile XEX scanned before execution"
+          echo "$EXACT_XEX" > build-xenia/exact-xex-path.txt
+          echo "$PROFILE_XEX" > build-xenia/xex-path.txt
+      - name: Run exact GATE-A StrongholdHD.xex in Xenia
+        shell: bash
+        run: |
+          set -euo pipefail
+          XEX="$(cat build-xenia/exact-xex-path.txt)"
+          HASH_LOG="$(find build-artifact -type f -path '*/logs/xex2-hash.log' -print -quit)"
+          test -n "$HASH_LOG" && test -s "$HASH_LOG"
+          HOST_LOG="$RUNNER_TEMP/xenia-exact-host.log"
+          XEX_DIR="$(dirname "$XEX")"
+          GAME_GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
+          GUEST_LOG=""
+          rm -f "$GAME_GUEST_LOG"
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          export HOME="$RUNNER_TEMP/xenia-exact-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-exact-config"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" build-xenia/exact
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout --signal=INT --kill-after=10s 45s \
+            emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
+            --log_file=stdout --log_level=3 "$XEX" > "$HOST_LOG" 2>&1
+          STATUS=$?
+          set -e
+          cp "$HOST_LOG" build-xenia/exact/xenia-host-exact.log
+          if [[ "$STATUS" -ne 0 && "$STATUS" -ne 124 ]]; then
+            echo "XENIA_EXACT_XEX_EXIT_FAIL: emulator returned $STATUS"
+            tail -n 120 "$HOST_LOG"
+            exit "$STATUS"
+          fi
+          GUEST_LOG="$(find "$HOME" -type f -name StrongholdXbox360.log -size +0c -print -quit)"
+          if [[ -z "$GUEST_LOG" && -s "$GAME_GUEST_LOG" ]]; then
+            GUEST_LOG="$GAME_GUEST_LOG"
+          fi
+          if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
+            echo "XENIA_EXACT_XEX_GUEST_LOG_MISSING: StrongholdXbox360.log not found in Xenia HOME or artifact directory"
+            find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\\n' | sort
+            tail -n 120 "$HOST_LOG"
+            exit 1
+          fi
+          echo "XENIA_EXACT_XEX_GUEST_LOG_FOUND: $GUEST_LOG"
+          cp "$GUEST_LOG" build-xenia/exact/xenia-guest-exact.log
+          python3 tools/release/verify_xenia_exact_xex.py \
+            --log build-xenia/exact/xenia-guest-exact.log \
+            --xex "$XEX" \
+            --build-hash-log "$HASH_LOG" \
+            --source-head "$GITHUB_SHA" \
+            --xenia-revision "$XENIA_REV" \
+            --exit-status "$STATUS" \
+            --output build-xenia/exact/xenia-exact-xex.json
       - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
         shell: bash
         run: |

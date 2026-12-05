@@ -650,6 +650,18 @@ assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
 assert "buffers[2]" in present_header and "fence_pending[2]" in present_header
 assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia presenter regression must run in Fast Track"
 assert 'find "$HOME" -type f -name StrongholdXeniaProfile.log' in workflow, "Xenia cache: profile guest-log fallback is not collected"
+xenia_job = workflow.split("  xenia-profile:", 1)[1].split("  spot-check:", 1)[0]
+assert "Host-test exact XEX identity verifier" in xenia_job
+assert "python3 tools/tests/test_verify_xenia_exact_xex.py" in xenia_job
+assert "Run exact GATE-A StrongholdHD.xex in Xenia" in xenia_job
+assert 'find build-artifact -type f -name StrongholdHD.xex -print -quit' in xenia_job
+assert "StrongholdXbox360.log" in xenia_job
+assert "python3 tools/release/verify_xenia_exact_xex.py" in xenia_job
+assert "--build-hash-log" in xenia_job and '--source-head "$GITHUB_SHA"' in xenia_job
+exact_verifier = Path("tools/release/verify_xenia_exact_xex.py").read_text(encoding="utf-8")
+assert "gate_a_hash_log_match" in exact_verifier
+assert "TITLE_START" in exact_verifier
+assert "gameplay_claim" in exact_verifier and "False" in exact_verifier
 prerelease_job = workflow.split("  publish-pre-release:", 1)[1].split("  publish-final-release:", 1)[0]
 assert "if: ${{ false }}" in prerelease_job, "intermediate GitHub Releases must remain disabled"
 final_release_job = workflow.split("  publish-final-release:", 1)[1]
