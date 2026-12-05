@@ -119,6 +119,8 @@ typedef struct StrongholdWin32HleContext {
     uint32_t last_error;
     uint32_t main_module_base;
     uint32_t command_line_guest_va;
+    uint32_t environment_guest_va;
+    uint32_t environment_size;
     uint32_t unhandled_exception_filter_guest_va;
     bool process_exit_requested;
     uint32_t process_exit_code;
@@ -285,5 +287,7 @@ void stronghold_win32_hle_global_free(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_global_lock(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_global_unlock(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_environment_strings_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_free_environment_strings_a(StrongholdX86CpuState *cpu);
 
 #endif
