@@ -1,0 +1,483 @@
+{
+  "schema_version": 1,
+  "source": "evidence/rev76-bink-intake-2026-12-04/BINK_RAR5_INTAKE.json",
+  "source_directory": "binks/",
+  "file_count": 95,
+  "files": [
+    {
+      "name": "action_apples_die",
+      "legacy_path": "binks/action_apples_die.bik",
+      "runtime_path": "data/binks/action_apples_die.mp4"
+    },
+    {
+      "name": "action_archers",
+      "legacy_path": "binks/action_archers.bik",
+      "runtime_path": "data/binks/action_archers.mp4"
+    },
+    {
+      "name": "action_bandits",
+      "legacy_path": "binks/action_bandits.bik",
+      "runtime_path": "data/binks/action_bandits.mp4"
+    },
+    {
+      "name": "action_fair",
+      "legacy_path": "binks/action_fair.bik",
+      "runtime_path": "data/binks/action_fair.mp4"
+    },
+    {
+      "name": "action_fire",
+      "legacy_path": "binks/action_fire.bik",
+      "runtime_path": "data/binks/action_fire.mp4"
+    },
+    {
+      "name": "action_hops_die",
+      "legacy_path": "binks/action_hops_die.bik",
+      "runtime_path": "data/binks/action_hops_die.mp4"
+    },
+    {
+      "name": "action_jester",
+      "legacy_path": "binks/action_jester.bik",
+      "runtime_path": "data/binks/action_jester.mp4"
+    },
+    {
+      "name": "action_mad_cows",
+      "legacy_path": "binks/action_mad_cows.bik",
+      "runtime_path": "data/binks/action_mad_cows.mp4"
+    },
+    {
+      "name": "action_marriage",
+      "legacy_path": "binks/action_marriage.bik",
+      "runtime_path": "data/binks/action_marriage.mp4"
+    },
+    {
+      "name": "action_plague",
+      "legacy_path": "binks/action_plague.bik",
+      "runtime_path": "data/binks/action_plague.mp4"
+    },
+    {
+      "name": "action_rabbits",
+      "legacy_path": "binks/action_rabbits.bik",
+      "runtime_path": "data/binks/action_rabbits.mp4"
+    },
+    {
+      "name": "action_steal_bread",
+      "legacy_path": "binks/action_steal_bread.bik",
+      "runtime_path": "data/binks/action_steal_bread.mp4"
+    },
+    {
+      "name": "action_trees_die",
+      "legacy_path": "binks/action_trees_die.bik",
+      "runtime_path": "data/binks/action_trees_die.mp4"
+    },
+    {
+      "name": "action_wheat_die",
+      "legacy_path": "binks/action_wheat_die.bik",
+      "runtime_path": "data/binks/action_wheat_die.mp4"
+    },
+    {
+      "name": "action_wolves",
+      "legacy_path": "binks/action_wolves.bik",
+      "runtime_path": "data/binks/action_wolves.mp4"
+    },
+    {
+      "name": "ap_civil1",
+      "legacy_path": "binks/ap_civil1.bik",
+      "runtime_path": "data/binks/ap_civil1.mp4"
+    },
+    {
+      "name": "ap_civil10",
+      "legacy_path": "binks/ap_civil10.bik",
+      "runtime_path": "data/binks/ap_civil10.mp4"
+    },
+    {
+      "name": "ap_civil11",
+      "legacy_path": "binks/ap_civil11.bik",
+      "runtime_path": "data/binks/ap_civil11.mp4"
+    },
+    {
+      "name": "ap_civil12",
+      "legacy_path": "binks/ap_civil12.bik",
+      "runtime_path": "data/binks/ap_civil12.mp4"
+    },
+    {
+      "name": "ap_civil13",
+      "legacy_path": "binks/ap_civil13.bik",
+      "runtime_path": "data/binks/ap_civil13.mp4"
+    },
+    {
+      "name": "ap_civil14",
+      "legacy_path": "binks/ap_civil14.bik",
+      "runtime_path": "data/binks/ap_civil14.mp4"
+    },
+    {
+      "name": "ap_civil15",
+      "legacy_path": "binks/ap_civil15.bik",
+      "runtime_path": "data/binks/ap_civil15.mp4"
+    },
+    {
+      "name": "ap_civil16",
+      "legacy_path": "binks/ap_civil16.bik",
+      "runtime_path": "data/binks/ap_civil16.mp4"
+    },
+    {
+      "name": "ap_civil2",
+      "legacy_path": "binks/ap_civil2.bik",
+      "runtime_path": "data/binks/ap_civil2.mp4"
+    },
+    {
+      "name": "ap_civil3",
+      "legacy_path": "binks/ap_civil3.bik",
+      "runtime_path": "data/binks/ap_civil3.mp4"
+    },
+    {
+      "name": "ap_civil4",
+      "legacy_path": "binks/ap_civil4.bik",
+      "runtime_path": "data/binks/ap_civil4.mp4"
+    },
+    {
+      "name": "ap_civil5",
+      "legacy_path": "binks/ap_civil5.bik",
+      "runtime_path": "data/binks/ap_civil5.mp4"
+    },
+    {
+      "name": "ap_civil6",
+      "legacy_path": "binks/ap_civil6.bik",
+      "runtime_path": "data/binks/ap_civil6.mp4"
+    },
+    {
+      "name": "ap_civil7",
+      "legacy_path": "binks/ap_civil7.bik",
+      "runtime_path": "data/binks/ap_civil7.mp4"
+    },
+    {
+      "name": "ap_civil8",
+      "legacy_path": "binks/ap_civil8.bik",
+      "runtime_path": "data/binks/ap_civil8.mp4"
+    },
+    {
+      "name": "ap_civil9",
+      "legacy_path": "binks/ap_civil9.bik",
+      "runtime_path": "data/binks/ap_civil9.mp4"
+    },
+    {
+      "name": "ap_milit1",
+      "legacy_path": "binks/ap_milit1.bik",
+      "runtime_path": "data/binks/ap_milit1.mp4"
+    },
+    {
+      "name": "ap_milit10",
+      "legacy_path": "binks/ap_milit10.bik",
+      "runtime_path": "data/binks/ap_milit10.mp4"
+    },
+    {
+      "name": "ap_milit11",
+      "legacy_path": "binks/ap_milit11.bik",
+      "runtime_path": "data/binks/ap_milit11.mp4"
+    },
+    {
+      "name": "ap_milit12",
+      "legacy_path": "binks/ap_milit12.bik",
+      "runtime_path": "data/binks/ap_milit12.mp4"
+    },
+    {
+      "name": "ap_milit13",
+      "legacy_path": "binks/ap_milit13.bik",
+      "runtime_path": "data/binks/ap_milit13.mp4"
+    },
+    {
+      "name": "ap_milit2",
+      "legacy_path": "binks/ap_milit2.bik",
+      "runtime_path": "data/binks/ap_milit2.mp4"
+    },
+    {
+      "name": "ap_milit3",
+      "legacy_path": "binks/ap_milit3.bik",
+      "runtime_path": "data/binks/ap_milit3.mp4"
+    },
+    {
+      "name": "ap_milit4",
+      "legacy_path": "binks/ap_milit4.bik",
+      "runtime_path": "data/binks/ap_milit4.mp4"
+    },
+    {
+      "name": "ap_milit5",
+      "legacy_path": "binks/ap_milit5.bik",
+      "runtime_path": "data/binks/ap_milit5.mp4"
+    },
+    {
+      "name": "ap_milit6",
+      "legacy_path": "binks/ap_milit6.bik",
+      "runtime_path": "data/binks/ap_milit6.mp4"
+    },
+    {
+      "name": "ap_milit7",
+      "legacy_path": "binks/ap_milit7.bik",
+      "runtime_path": "data/binks/ap_milit7.mp4"
+    },
+    {
+      "name": "ap_milit8",
+      "legacy_path": "binks/ap_milit8.bik",
+      "runtime_path": "data/binks/ap_milit8.mp4"
+    },
+    {
+      "name": "ap_milit9",
+      "legacy_path": "binks/ap_milit9.bik",
+      "runtime_path": "data/binks/ap_milit9.mp4"
+    },
+    {
+      "name": "fireplace_01",
+      "legacy_path": "binks/fireplace_01.bik",
+      "runtime_path": "data/binks/fireplace_01.mp4"
+    },
+    {
+      "name": "intro",
+      "legacy_path": "binks/intro.bik",
+      "runtime_path": "data/binks/intro.mp4"
+    },
+    {
+      "name": "pg_anger1",
+      "legacy_path": "binks/pg_anger1.bik",
+      "runtime_path": "data/binks/pg_anger1.mp4"
+    },
+    {
+      "name": "pg_plead1",
+      "legacy_path": "binks/pg_plead1.bik",
+      "runtime_path": "data/binks/pg_plead1.mp4"
+    },
+    {
+      "name": "pg_plead2",
+      "legacy_path": "binks/pg_plead2.bik",
+      "runtime_path": "data/binks/pg_plead2.mp4"
+    },
+    {
+      "name": "pg_taunt1",
+      "legacy_path": "binks/pg_taunt1.bik",
+      "runtime_path": "data/binks/pg_taunt1.mp4"
+    },
+    {
+      "name": "pg_taunt2",
+      "legacy_path": "binks/pg_taunt2.bik",
+      "runtime_path": "data/binks/pg_taunt2.mp4"
+    },
+    {
+      "name": "pg_vict1",
+      "legacy_path": "binks/pg_vict1.bik",
+      "runtime_path": "data/binks/pg_vict1.mp4"
+    },
+    {
+      "name": "pg_vict2",
+      "legacy_path": "binks/pg_vict2.bik",
+      "runtime_path": "data/binks/pg_vict2.mp4"
+    },
+    {
+      "name": "pg_vict3",
+      "legacy_path": "binks/pg_vict3.bik",
+      "runtime_path": "data/binks/pg_vict3.mp4"
+    },
+    {
+      "name": "rt_anger1",
+      "legacy_path": "binks/rt_anger1.bik",
+      "runtime_path": "data/binks/rt_anger1.mp4"
+    },
+    {
+      "name": "rt_plead1",
+      "legacy_path": "binks/rt_plead1.bik",
+      "runtime_path": "data/binks/rt_plead1.mp4"
+    },
+    {
+      "name": "rt_plead2",
+      "legacy_path": "binks/rt_plead2.bik",
+      "runtime_path": "data/binks/rt_plead2.mp4"
+    },
+    {
+      "name": "rt_plead3",
+      "legacy_path": "binks/rt_plead3.bik",
+      "runtime_path": "data/binks/rt_plead3.mp4"
+    },
+    {
+      "name": "rt_taunt1",
+      "legacy_path": "binks/rt_taunt1.bik",
+      "runtime_path": "data/binks/rt_taunt1.mp4"
+    },
+    {
+      "name": "rt_taunt2",
+      "legacy_path": "binks/rt_taunt2.bik",
+      "runtime_path": "data/binks/rt_taunt2.mp4"
+    },
+    {
+      "name": "rt_vict1",
+      "legacy_path": "binks/rt_vict1.bik",
+      "runtime_path": "data/binks/rt_vict1.mp4"
+    },
+    {
+      "name": "rt_vict2",
+      "legacy_path": "binks/rt_vict2.bik",
+      "runtime_path": "data/binks/rt_vict2.mp4"
+    },
+    {
+      "name": "sn_anger1",
+      "legacy_path": "binks/sn_anger1.bik",
+      "runtime_path": "data/binks/sn_anger1.mp4"
+    },
+    {
+      "name": "sn_plead1",
+      "legacy_path": "binks/sn_plead1.bik",
+      "runtime_path": "data/binks/sn_plead1.mp4"
+    },
+    {
+      "name": "sn_plead2",
+      "legacy_path": "binks/sn_plead2.bik",
+      "runtime_path": "data/binks/sn_plead2.mp4"
+    },
+    {
+      "name": "sn_taunt1",
+      "legacy_path": "binks/sn_taunt1.bik",
+      "runtime_path": "data/binks/sn_taunt1.mp4"
+    },
+    {
+      "name": "sn_taunt2",
+      "legacy_path": "binks/sn_taunt2.bik",
+      "runtime_path": "data/binks/sn_taunt2.mp4"
+    },
+    {
+      "name": "sn_vict1",
+      "legacy_path": "binks/sn_vict1.bik",
+      "runtime_path": "data/binks/sn_vict1.mp4"
+    },
+    {
+      "name": "sn_vict2",
+      "legacy_path": "binks/sn_vict2.bik",
+      "runtime_path": "data/binks/sn_vict2.mp4"
+    },
+    {
+      "name": "st03_woodcutters_hut",
+      "legacy_path": "binks/st03_woodcutters_hut.bik",
+      "runtime_path": "data/binks/st03_woodcutters_hut.mp4"
+    },
+    {
+      "name": "st07_hunters_hut",
+      "legacy_path": "binks/st07_hunters_hut.bik",
+      "runtime_path": "data/binks/st07_hunters_hut.mp4"
+    },
+    {
+      "name": "st12_fletchers_workshop",
+      "legacy_path": "binks/st12_fletchers_workshop.bik",
+      "runtime_path": "data/binks/st12_fletchers_workshop.mp4"
+    },
+    {
+      "name": "st13_blacksmiths_workshop",
+      "legacy_path": "binks/st13_blacksmiths_workshop.bik",
+      "runtime_path": "data/binks/st13_blacksmiths_workshop.mp4"
+    },
+    {
+      "name": "st14_poleturners_workshop",
+      "legacy_path": "binks/st14_poleturners_workshop.bik",
+      "runtime_path": "data/binks/st14_poleturners_workshop.mp4"
+    },
+    {
+      "name": "st15_armourers_workshop",
+      "legacy_path": "binks/st15_armourers_workshop.bik",
+      "runtime_path": "data/binks/st15_armourers_workshop.mp4"
+    },
+    {
+      "name": "st16_tanners_workshop",
+      "legacy_path": "binks/st16_tanners_workshop.bik",
+      "runtime_path": "data/binks/st16_tanners_workshop.mp4"
+    },
+    {
+      "name": "st17_bakers_workshop",
+      "legacy_path": "binks/st17_bakers_workshop.bik",
+      "runtime_path": "data/binks/st17_bakers_workshop.mp4"
+    },
+    {
+      "name": "st22_inn",
+      "legacy_path": "binks/st22_inn.bik",
+      "runtime_path": "data/binks/st22_inn.mp4"
+    },
+    {
+      "name": "st26_tradepost",
+      "legacy_path": "binks/st26_tradepost.bik",
+      "runtime_path": "data/binks/st26_tradepost.mp4"
+    },
+    {
+      "name": "st30_wheatfarm",
+      "legacy_path": "binks/st30_wheatfarm.bik",
+      "runtime_path": "data/binks/st30_wheatfarm.mp4"
+    },
+    {
+      "name": "st32_applefarm",
+      "legacy_path": "binks/st32_applefarm.bik",
+      "runtime_path": "data/binks/st32_applefarm.mp4"
+    },
+    {
+      "name": "st33_cattlefarm",
+      "legacy_path": "binks/st33_cattlefarm.bik",
+      "runtime_path": "data/binks/st33_cattlefarm.mp4"
+    },
+    {
+      "name": "st34_mill",
+      "legacy_path": "binks/st34_mill.bik",
+      "runtime_path": "data/binks/st34_mill.mp4"
+    },
+    {
+      "name": "st36_church1",
+      "legacy_path": "binks/st36_church1.bik",
+      "runtime_path": "data/binks/st36_church1.mp4"
+    },
+    {
+      "name": "st37_church2",
+      "legacy_path": "binks/st37_church2.bik",
+      "runtime_path": "data/binks/st37_church2.mp4"
+    },
+    {
+      "name": "st38_church3",
+      "legacy_path": "binks/st38_church3.bik",
+      "runtime_path": "data/binks/st38_church3.mp4"
+    },
+    {
+      "name": "victory_win_game",
+      "legacy_path": "binks/victory_win_game.bik",
+      "runtime_path": "data/binks/victory_win_game.mp4"
+    },
+    {
+      "name": "well_not_everybody",
+      "legacy_path": "binks/well_not_everybody.bik",
+      "runtime_path": "data/binks/well_not_everybody.mp4"
+    },
+    {
+      "name": "wf_anger1",
+      "legacy_path": "binks/wf_anger1.bik",
+      "runtime_path": "data/binks/wf_anger1.mp4"
+    },
+    {
+      "name": "wf_plead1",
+      "legacy_path": "binks/wf_plead1.bik",
+      "runtime_path": "data/binks/wf_plead1.mp4"
+    },
+    {
+      "name": "wf_plead2",
+      "legacy_path": "binks/wf_plead2.bik",
+      "runtime_path": "data/binks/wf_plead2.mp4"
+    },
+    {
+      "name": "wf_taunt1",
+      "legacy_path": "binks/wf_taunt1.bik",
+      "runtime_path": "data/binks/wf_taunt1.mp4"
+    },
+    {
+      "name": "wf_taunt2",
+      "legacy_path": "binks/wf_taunt2.bik",
+      "runtime_path": "data/binks/wf_taunt2.mp4"
+    },
+    {
+      "name": "wf_vict1",
+      "legacy_path": "binks/wf_vict1.bik",
+      "runtime_path": "data/binks/wf_vict1.mp4"
+    },
+    {
+      "name": "wf_vict2",
+      "legacy_path": "binks/wf_vict2.bik",
+      "runtime_path": "data/binks/wf_vict2.mp4"
+    }
+  ]
+}
