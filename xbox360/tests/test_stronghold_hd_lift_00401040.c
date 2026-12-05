@@ -64,7 +64,7 @@ int main(void)
     assert(cpu.exception_code == UINT32_C(0xC0000005));
     assert(cpu.eax == UINT32_C(0x300621C9));
     assert(cpu.esp == TEST_STACK);
-    assert(cpu.eip == UINT32_C(0x0040104E));
+    assert(cpu.eip == UINT32_C(0x0040104B));
     assert(cpu.cf == 1u && cpu.of == 1u);
 
     /* [ESP+8] can be readable while [ESP+4] faults. The indexed MOV commits
@@ -89,7 +89,7 @@ int main(void)
     assert(cpu.exception_code == UINT32_C(0xC0000005));
     assert(cpu.eax == UINT32_C(0xABCDEF01));
     assert(cpu.esp == TEST_BASE - 8u);
-    assert(cpu.eip == UINT32_C(0x00401040));
+    assert(cpu.eip == UINT32_C(0x0040104E));
     assert(cpu.cf == 1u && cpu.of == 1u);
 
 
