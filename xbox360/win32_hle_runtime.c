@@ -1,5 +1,7 @@
 #include "win32_hle_runtime.h"
 
+#include "win32_hle_registry.h"
+
 #include "monotonic_clock.h"
 
 #include <stdlib.h>
