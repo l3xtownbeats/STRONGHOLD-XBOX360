@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 enum {
     HEAP_NO_SERIALIZE = 0x00000001u,
