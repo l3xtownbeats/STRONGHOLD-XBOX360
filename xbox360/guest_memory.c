@@ -112,3 +112,72 @@ bool stronghold_guest_write64(StrongholdGuestMemory *m, uint32_t a, uint64_t v)
     m->bytes[o + 7u] = (uint8_t)(v >> 56);
     return true;
 }
+
+static volatile uint32_t guest_memory_atomic_lock;
+
+static void guest_memory_lock(void)
+{
+    while (__sync_lock_test_and_set(&guest_memory_atomic_lock, 1u) != 0u) {
+    }
+}
+
+static void guest_memory_unlock(void)
+{
+    __sync_lock_release(&guest_memory_atomic_lock);
+}
+
+bool stronghold_guest_atomic_xadd32(StrongholdGuestMemory *memory,
+                                    uint32_t address, uint32_t addend,
+                                    uint32_t *old_value)
+{
+    uint32_t old = 0u;
+    if (old_value == NULL)
+        return false;
+    guest_memory_lock();
+    const bool read_ok = stronghold_guest_read32(memory, address, &old);
+    const bool write_ok = read_ok &&
+        stronghold_guest_write32(memory, address, old + addend);
+    guest_memory_unlock();
+    if (!write_ok)
+        return false;
+    *old_value = old;
+    return true;
+}
+
+bool stronghold_guest_atomic_cmpxchg32(StrongholdGuestMemory *memory,
+                                       uint32_t address, uint32_t expected,
+                                       uint32_t replacement,
+                                       uint32_t *old_value)
+{
+    uint32_t old = 0u;
+    if (old_value == NULL)
+        return false;
+    guest_memory_lock();
+    const bool read_ok = stronghold_guest_read32(memory, address, &old);
+    const bool write_ok = read_ok &&
+        (old != expected ||
+         stronghold_guest_write32(memory, address, replacement));
+    guest_memory_unlock();
+    if (!write_ok)
+        return false;
+    *old_value = old;
+    return true;
+}
+
+bool stronghold_guest_atomic_xchg32(StrongholdGuestMemory *memory,
+                                    uint32_t address, uint32_t replacement,
+                                    uint32_t *old_value)
+{
+    uint32_t old = 0u;
+    if (old_value == NULL)
+        return false;
+    guest_memory_lock();
+    const bool read_ok = stronghold_guest_read32(memory, address, &old);
+    const bool write_ok = read_ok &&
+        stronghold_guest_write32(memory, address, replacement);
+    guest_memory_unlock();
+    if (!write_ok)
+        return false;
+    *old_value = old;
+    return true;
+}
