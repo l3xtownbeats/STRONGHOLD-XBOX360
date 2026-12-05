@@ -1969,11 +1969,10 @@ void stronghold_hd_lift_0046B450(StrongholdX86CpuState *cpu)
 
     /* 0046B454: MOV EDX,[EDX*4+0x00A0B764]. */
     cpu->eip = UINT32_C(0x0046B454);
-    const uint64_t category_table_slot =
-        UINT64_C(0x00A0B764) + (uint64_t)index * 4u;
-    if (category_table_slot > UINT32_MAX ||
-        !stronghold_guest_read32(
-            cpu->memory, (uint32_t)category_table_slot, &category_key)) {
+    const uint32_t category_table_slot =
+        UINT32_C(0x00A0B764) + index * 4u;
+    if (!stronghold_guest_read32(
+            cpu->memory, category_table_slot, &category_key)) {
         cpu->exception_code = UINT32_C(0xC0000005);
         return;
     }
@@ -1997,11 +1996,10 @@ void stronghold_hd_lift_0046B450(StrongholdX86CpuState *cpu)
 
         /* The eighth CMP is followed by POP ESI before its category compare. */
         cpu->eip = entry_cmp_eips[i];
-        const uint64_t entry_address =
-            (uint64_t)cpu->gpr[STRONGHOLD_X86_ECX] + entry_offsets[i];
-        if (entry_address > UINT32_MAX ||
-            !stronghold_guest_read32(
-                cpu->memory, (uint32_t)entry_address, &handle_value)) {
+        const uint32_t entry_address =
+            cpu->gpr[STRONGHOLD_X86_ECX] + entry_offsets[i];
+        if (!stronghold_guest_read32(
+                cpu->memory, entry_address, &handle_value)) {
             cpu->exception_code = UINT32_C(0xC0000005);
             return;
         }
