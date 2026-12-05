@@ -95,5 +95,7 @@ NTSTATUS NtFlushBuffersFile(HANDLE handle, IO_STATUS_BLOCK *io_status);
 NTSTATUS NtQueryDirectoryFile(HANDLE handle, HANDLE event, void *apc_routine,
     void *apc_context, IO_STATUS_BLOCK *io_status, void *buffer,
     uint32_t length, const ANSI_STRING *file_name, uint32_t restart_scan);
+NTSTATUS KeDelayExecutionThread(uint32_t wait_mode, uint32_t alertable,
+    const int64_t *interval);
 NTSTATUS NtClose(HANDLE handle);
 #endif
