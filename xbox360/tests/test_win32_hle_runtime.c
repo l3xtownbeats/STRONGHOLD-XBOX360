@@ -60,6 +60,107 @@ static void test_process_heap_command_line(void)
     free(arena);
 }
 
+static void test_get_startup_info_a(void)
+{
+    enum {
+        ARENA_SIZE = 0x10000u,
+        STACK_VA = 0x8000u,
+        STARTUP_INFO_VA = 0x4000u,
+        INVALID_STARTUP_INFO_VA = ARENA_SIZE - 16u,
+        RETURN_VA = 0x0040F200u,
+        STARTUP_INFO_SIZE = 68u,
+        STARTUP_INFO_FLAGS_OFFSET = 44u,
+        STARTUP_INFO_STD_INPUT_OFFSET = 56u,
+        STARTUP_INFO_STD_OUTPUT_OFFSET = 60u,
+        STARTUP_INFO_STD_ERROR_OFFSET = 64u,
+        STARTF_USESTDHANDLES = 0x00000100u,
+        STD_INPUT_HANDLE_VALUE = 0x00000101u,
+        STD_OUTPUT_HANDLE_VALUE = 0x00000102u,
+        STD_ERROR_HANDLE_VALUE = 0x00000103u
+    };
+    uint8_t *const arena = (uint8_t *)calloc(ARENA_SIZE, 1u);
+    assert(arena != NULL);
+
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleRuntime runtime;
+    StrongholdX86CpuState cpu;
+    StrongholdPe32Import imported = {0};
+    uint32_t get_startup_info_va = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0u, ARENA_SIZE));
+    assert(stronghold_win32_hle_runtime_init(
+        &runtime, &memory,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
+        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+    stronghold_win32_hle_set_standard_handles(
+        &runtime.context,
+        STD_INPUT_HANDLE_VALUE,
+        STD_OUTPUT_HANDLE_VALUE,
+        STD_ERROR_HANDLE_VALUE);
+
+    (void)strcpy(imported.module, "KERNEL32.dll");
+    (void)strcpy(imported.name, "GetStartupInfoA");
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &imported, &get_startup_info_va));
+
+    /* Poison the guest buffer first: GetStartupInfoA must clear all 68 bytes. */
+    for (uint32_t i = 0u; i < STARTUP_INFO_SIZE; ++i) {
+        assert(stronghold_guest_write8(
+            &memory, STARTUP_INFO_VA + i, 0xA5u));
+    }
+
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &cpu));
+    cpu.esp = STACK_VA;
+    assert(stronghold_guest_write32(&memory, STACK_VA, RETURN_VA));
+    assert(stronghold_guest_write32(
+        &memory, STACK_VA + 4u, STARTUP_INFO_VA));
+    cpu.eip = get_startup_info_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.eip == RETURN_VA);
+    assert(cpu.esp == STACK_VA + 8u);
+
+    uint32_t value = 0u;
+    assert(stronghold_guest_read32(&memory, STARTUP_INFO_VA, &value));
+    assert(value == STARTUP_INFO_SIZE);
+    assert(stronghold_guest_read32(
+        &memory, STARTUP_INFO_VA + STARTUP_INFO_FLAGS_OFFSET, &value));
+    assert(value == STARTF_USESTDHANDLES);
+    assert(stronghold_guest_read32(
+        &memory, STARTUP_INFO_VA + STARTUP_INFO_STD_INPUT_OFFSET, &value));
+    assert(value == STD_INPUT_HANDLE_VALUE);
+    assert(stronghold_guest_read32(
+        &memory, STARTUP_INFO_VA + STARTUP_INFO_STD_OUTPUT_OFFSET, &value));
+    assert(value == STD_OUTPUT_HANDLE_VALUE);
+    assert(stronghold_guest_read32(
+        &memory, STARTUP_INFO_VA + STARTUP_INFO_STD_ERROR_OFFSET, &value));
+    assert(value == STD_ERROR_HANDLE_VALUE);
+
+    /* Fields not explicitly populated by the adapter must remain zero. */
+    assert(stronghold_guest_read32(&memory, STARTUP_INFO_VA + 4u, &value));
+    assert(value == 0u);
+    assert(stronghold_guest_read32(&memory, STARTUP_INFO_VA + 40u, &value));
+    assert(value == 0u);
+
+    /* An out-of-range STARTUPINFOA must fail as a guest access violation. */
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &cpu));
+    cpu.esp = STACK_VA;
+    assert(stronghold_guest_write32(&memory, STACK_VA, RETURN_VA));
+    assert(stronghold_guest_write32(
+        &memory, STACK_VA + 4u, INVALID_STARTUP_INFO_VA));
+    cpu.eip = get_startup_info_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_EXCEPTION);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+
+    free(arena);
+}
+
 static void test_guest_timer_callback(StrongholdX86CpuState *cpu)
 {
     ++timer_callback_calls;
