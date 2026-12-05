@@ -9,6 +9,7 @@ set(STRONGHOLD_SOURCES
   shbe_decode.c
   tgx_decode.c
   gm1_decode.c
+  map_gm1_crosswalk.c
   baked_atlas_pages.c
   map_decode.c
   map_directory.c
