@@ -17,6 +17,12 @@ bool stronghold_guest_memory_init(
     StrongholdGuestMemory *memory, void *bytes,
     uint32_t guest_base, size_t size);
 
+/* Check whether a guest virtual-address range is backed by this arena. */
+bool stronghold_guest_memory_contains(
+    const StrongholdGuestMemory *memory,
+    uint32_t address,
+    size_t length);
+
 bool stronghold_guest_read8(const StrongholdGuestMemory *memory,
                             uint32_t address, uint8_t *value);
 bool stronghold_guest_read16(const StrongholdGuestMemory *memory,
