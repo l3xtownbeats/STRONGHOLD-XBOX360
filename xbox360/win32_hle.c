@@ -685,3 +685,207 @@ void stronghold_win32_hle_interlocked_exchange(StrongholdX86CpuState *cpu)
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = result;
 }
+
+static volatile uint32_t guest_cs_table_lock;
+
+static void lock_guest_cs_table(void)
+{
+    while (__sync_lock_test_and_set(&guest_cs_table_lock, 1u) != 0u) {
+    }
+}
+
+static void unlock_guest_cs_table(void)
+{
+    __sync_lock_release(&guest_cs_table_lock);
+}
+
+static StrongholdWin32HleCriticalSection *find_critical_section(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_address,
+    bool create)
+{
+    StrongholdWin32HleCriticalSection *empty = NULL;
+    if (context == NULL)
+        return NULL;
+    for (size_t i = 0u; i < 64u; ++i) {
+        StrongholdWin32HleCriticalSection *const slot =
+            &context->critical_sections[i];
+        if (slot->active && slot->guest_address == guest_address)
+            return slot;
+        if (!slot->active && empty == NULL)
+            empty = slot;
+    }
+    if (!create || empty == NULL)
+        return NULL;
+    empty->guest_address = guest_address;
+    empty->owner_thread_id = 0u;
+    empty->recursion_count = 0u;
+    empty->active = true;
+    return empty;
+}
+
+static bool write_critical_section_state(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_address,
+    uint32_t owner_thread_id,
+    uint32_t recursion_count)
+{
+    const uint32_t lock_count =
+        recursion_count == 0u ? UINT32_MAX : recursion_count - 1u;
+    return stronghold_guest_write32(context->memory, guest_address + 4u,
+                                    lock_count) &&
+        stronghold_guest_write32(context->memory, guest_address + 8u,
+                                 recursion_count) &&
+        stronghold_guest_write32(context->memory, guest_address + 12u,
+                                 owner_thread_id);
+}
+
+void stronghold_win32_hle_initialize_critical_section(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    const uint32_t address = args[0];
+    if (address == 0u || (address & 3u) != 0u ||
+        (uint64_t)address + 24u > UINT64_C(0x100000000)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    lock_guest_cs_table();
+    StrongholdWin32HleCriticalSection *const slot =
+        find_critical_section(context, address, true);
+    if (slot == NULL || slot->owner_thread_id != 0u) {
+        unlock_guest_cs_table();
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    const bool initialized =
+        stronghold_guest_write32(context->memory, address, 0u) &&
+        write_critical_section_state(context, address, 0u, 0u) &&
+        stronghold_guest_write32(context->memory, address + 16u, 0u) &&
+        stronghold_guest_write32(context->memory, address + 20u, 0u);
+    if (!initialized)
+        slot->active = false;
+    unlock_guest_cs_table();
+    if (!initialized)
+        raise_guest_access_violation(cpu);
+}
+
+void stronghold_win32_hle_delete_critical_section(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    lock_guest_cs_table();
+    StrongholdWin32HleCriticalSection *const slot =
+        find_critical_section(context, args[0], false);
+    if (slot == NULL || slot->owner_thread_id != 0u) {
+        unlock_guest_cs_table();
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    slot->active = false;
+    const bool cleared =
+        zero_guest_range(context->memory, args[0], 24u);
+    unlock_guest_cs_table();
+    if (!cleared)
+        raise_guest_access_violation(cpu);
+}
+
+void stronghold_win32_hle_enter_critical_section(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    const uint32_t thread_id =
+        cpu->thread_id == 0u ? 1u : cpu->thread_id;
+
+    for (;;) {
+        lock_guest_cs_table();
+        StrongholdWin32HleCriticalSection *const slot =
+            find_critical_section(context, args[0], false);
+        if (slot == NULL) {
+            unlock_guest_cs_table();
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        if (slot->owner_thread_id == 0u ||
+            slot->owner_thread_id == thread_id) {
+            slot->owner_thread_id = thread_id;
+            ++slot->recursion_count;
+            const bool written = write_critical_section_state(
+                context, args[0], slot->owner_thread_id,
+                slot->recursion_count);
+            unlock_guest_cs_table();
+            if (!written)
+                raise_guest_access_violation(cpu);
+            return;
+        }
+        unlock_guest_cs_table();
+        if (context->yield != NULL)
+            context->yield(context->yield_user);
+        else
+            __sync_synchronize();
+    }
+}
+
+void stronghold_win32_hle_leave_critical_section(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    const uint32_t thread_id =
+        cpu->thread_id == 0u ? 1u : cpu->thread_id;
+
+    lock_guest_cs_table();
+    StrongholdWin32HleCriticalSection *const slot =
+        find_critical_section(context, args[0], false);
+    if (slot == NULL || slot->owner_thread_id != thread_id ||
+        slot->recursion_count == 0u) {
+        unlock_guest_cs_table();
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    --slot->recursion_count;
+    if (slot->recursion_count == 0u)
+        slot->owner_thread_id = 0u;
+    const bool written = write_critical_section_state(
+        context, args[0], slot->owner_thread_id, slot->recursion_count);
+    unlock_guest_cs_table();
+    if (!written)
+        raise_guest_access_violation(cpu);
+}
