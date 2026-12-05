@@ -115,6 +115,30 @@ static void unlock_metadata(volatile uint32_t *lock)
 }
 
 
+static uint32_t write_guest_ascii_string(
+    StrongholdWin32HleContext *context,
+    uint32_t address,
+    uint32_t capacity,
+    const char *text)
+{
+    if (context == NULL || context->memory == NULL ||
+        address == 0u || capacity == 0u || text == NULL)
+        return 0u;
+    const size_t length = strlen(text);
+    const size_t copy = length < (size_t)capacity - 1u
+        ? length : (size_t)capacity - 1u;
+    for (size_t i = 0u; i < copy; ++i) {
+        if (!stronghold_guest_write8(
+                context->memory, address + (uint32_t)i,
+                (uint8_t)text[i]))
+            return 0u;
+    }
+    if (!stronghold_guest_write8(
+            context->memory, address + (uint32_t)copy, 0u))
+        return 0u;
+    return (uint32_t)copy;
+}
+
 static bool read_guest_ascii_string(
     const StrongholdWin32HleContext *context,
     uint32_t guest_va,
@@ -1315,6 +1339,86 @@ void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu)
 
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = context->command_line_guest_va;
+}
+
+void stronghold_win32_hle_get_system_directory_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[0] == 0u || args[1] == 0u) {
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    const uint32_t written = write_guest_ascii_string(
+        context, args[0], args[1], "C:\\Windows\\system32");
+    if (written == 0u) {
+        set_thread_last_error_value(context, cpu, 122u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = written;
+}
+
+void stronghold_win32_hle_get_windows_directory_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[0] == 0u || args[1] == 0u) {
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    const uint32_t written = write_guest_ascii_string(
+        context, args[0], args[1], "C:\\Windows");
+    if (written == 0u) {
+        set_thread_last_error_value(context, cpu, 122u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = written;
+}
+
+void stronghold_win32_hle_get_console_cp(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 437u);
+}
+
+void stronghold_win32_hle_get_console_output_cp(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 437u);
+}
+
+void stronghold_win32_hle_set_handle_count(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = args[0];
 }
 
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu)
