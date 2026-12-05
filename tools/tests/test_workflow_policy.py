@@ -49,10 +49,11 @@ export_count = re.search(
 assert export_count is not None
 registry_entries = [
     line for line in registry_source.splitlines()
-    if line.lstrip().startswith("{") and "stronghold_win32_hle_" in line
+    if line.lstrip().startswith("{")
+    and re.search(r"stronghold_(?:win32|user32|ddraw)_hle_", line)
 ]
 assert len(registry_entries) == int(export_count.group(1))
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 66" in registry_header
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 136" in registry_header
 registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
 assert "CLOCK_STUB_BASE =" in registry_test
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
@@ -65,6 +66,13 @@ assert "void stronghold_win32_hle_set_current_directory_a(" in hle_source
 assert "void stronghold_win32_hle_get_startup_info_a(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_close_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_set_std_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+assert "void stronghold_win32_hle_terminate_process(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+assert Path("xbox360/win32_hle.c").read_text(encoding="utf-8").count("void stronghold_win32_hle_terminate_process(") == 1
+assert Path("xbox360/win32_hle.h").read_text(encoding="utf-8").count("void stronghold_win32_hle_terminate_process(") == 1
+process_hle_test = Path("xbox360/tests/test_win32_hle.c").read_text(encoding="utf-8")
+assert "TerminateProcess" in process_hle_test
+assert "STRONGHOLD_WIN32_STATUS_PROCESS_EXIT" in process_hle_test
+assert "get_last_error(&cpu)" in process_hle_test
 assert all(f'"KERNEL32.dll", "{name}", stronghold_win32_hle_{handler}' in registry_source for name, handler in (
     ("CreateFileA", "create_file_a"),
     ("ReadFile", "read_file"),
@@ -135,11 +143,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 135
+assert len(registry_pairs) == 136
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 144
-assert len(matched_imports) == 115
-assert len(guest_imports - registered_pairs) == 70
+assert len(registered_pairs) == 145
+assert len(matched_imports) == 116
+assert len(guest_imports - registered_pairs) == 69
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -149,10 +157,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 78, "user32.dll": 30,
+    "kernel32.dll": 79, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **115** | **115/185 (62.16%)** |" in Path(
+assert "| **Total** | **185** | **116** | **116/185 (62.70%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
