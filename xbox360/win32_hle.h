@@ -43,6 +43,13 @@ typedef struct {
     bool active;
 } StrongholdWin32HleCriticalSection;
 
+typedef bool (*StrongholdWin32HleCloseHandle)(void *user,
+                                                       uint32_t handle,
+                                                       uint32_t *last_error);
+typedef bool (*StrongholdWin32HleSetStdHandle)(void *user,
+                                               uint32_t std_handle,
+                                               uint32_t handle,
+                                               uint32_t *last_error);
 typedef void (*StrongholdWin32HleYield)(void *user);
 typedef bool (*StrongholdWin32HleClockRead)(void *user, uint64_t *now_us);
 typedef bool (*StrongholdWin32HleInvokeGuestTimer)(
@@ -70,6 +77,9 @@ typedef struct {
     StrongholdWin32HleCriticalSection critical_sections[64];
     StrongholdWin32HleYield yield;
     void *yield_user;
+    void *handle_ops_user;
+    StrongholdWin32HleCloseHandle close_handle;
+    StrongholdWin32HleSetStdHandle set_std_handle;
     StrongholdWin32HleClockRead clock_read;
     void *clock_user;
     StrongholdWin32HleInvokeGuestTimer invoke_guest_timer;
@@ -93,6 +103,11 @@ void stronghold_win32_hle_set_yield(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleYield yield,
     void *user);
+void stronghold_win32_hle_set_handle_ops(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleCloseHandle close_handle,
+    StrongholdWin32HleSetStdHandle set_std_handle,
+    void *user);
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -114,6 +129,8 @@ bool stronghold_win32_hle_pump_timers(
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
  * table and dispatch table, leaving all other imports unresolved. */
+void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
