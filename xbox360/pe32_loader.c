@@ -12,7 +12,9 @@ StrongholdWin32ImportResult stronghold_pe32_bind_image_imports(
     if (unresolved_index != NULL)
         *unresolved_index = SIZE_MAX;
     if (memory == NULL || image == NULL || bindings == NULL ||
-        memory->bytes == NULL || memory->guest_base != image->image_base ||
+        memory->bytes == NULL ||
+        !stronghold_guest_memory_contains(
+            memory, image->image_base, image->size_of_image) ||
         bindings->count > bindings->capacity ||
         (bindings->capacity != 0u && bindings->bindings == NULL))
         return STRONGHOLD_WIN32_IMPORT_INVALID;
