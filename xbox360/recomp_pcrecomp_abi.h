@@ -217,7 +217,11 @@ static inline uint32_t pop32(CPU *c)
 
 static inline bool stronghold_pcrecomp_dispatch(CPU *c, uint32_t guest_va)
 {
-    if (c == NULL || c->dispatch == NULL || c->exception_code != 0u) {
+    if (c == NULL)
+        return false;
+    if (c->exception_code != 0u)
+        return false;
+    if (c->dispatch == NULL) {
         stronghold_pcrecomp_fault(c);
         return false;
     }
