@@ -52,3 +52,10 @@
 - Target: current HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
 - Evidence: asset-stage PASS run 47557289539; Fast Track push run 47557289552 is PENDING with no jobs started at report time.
 - Pass condition: GATE-A SUCCESS + non-empty StrongholdHD.xex XEX2 artifact + Xenia Canary execution of that exact artifact SHA.
+
+
+## v0011 — OPEN — W01 current-head XEX2 / Xenia gate
+- **Target HEAD:** b9a0ae0a5fd9662c6c53984b68f80006bc9c2ef4.
+- **Asset regression:** PR asset-stage run 47557563422 completed SUCCESS on this exact HEAD; current W02 scanner test was already exercised in push asset-stage run 47557289539 on f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- **Fast Track:** push run 47557553569 is PENDING with no jobs started.
+- **Pass condition:** GATE-A produces non-empty StrongholdHD.xex; record byte count/SHA-256; Xenia Canary executes that exact artifact.

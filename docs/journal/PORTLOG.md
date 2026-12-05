@@ -28,3 +28,11 @@
 - Current-head asset-stage run 47557289539 PASS and its log executes python3 tools/tests/test_stronghold_hd_import_xref.py.
 - No SEH handlers were stubbed. W02 import implementation remains OPEN/BLOCKED on W03; next critical package is guest TIB/SEH.
 - W01 remains OPEN: Fast Track run 47557289552 is pending, no current-head XEX2 artifact or Xenia run verified.
+
+
+## [S0001] W01/W02 status addendum — current HEAD b9a0ae0
+- Latest branch HEAD at journal update: b9a0ae0a5fd9662c6c53984b68f80006bc9c2ef4.
+- Asset-stage on this exact HEAD: PR run 47557563422 PASS.
+- Fast Track push run 47557553569: PENDING, no jobs started; no current-head GATE-A/XEX2/Xenia result yet.
+- W02 static import-xref package: commit bc8a065110b82289a393c6cb8cf6d96f4701bf92; CI hook commit f5d7cb10c289021ed54caa62b05721a9f01d084d; seven scanner regression tests ran and passed in asset-stage.
+- W02 static xref discovery is VERIFIED. RaiseException/RtlUnwind semantics and handlers remain OPEN/BLOCKED on W03.

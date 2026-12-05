@@ -24,3 +24,11 @@
 - Required: complete the W03 SEH/TIB runtime and its nested-frame/unwind regression tests before binding these imports.
 - Workaround: leave both imports unresolved and fail closed; continue with W03. Never return success or silently swallow a guest exception.
 - Status: OPEN at S0001 close. W02 static callsite-discovery module is complete, but import coverage remains 123/185 (62 unresolved) and W02 as a whole is not GREEN.
+
+
+## b0004 — OPEN — W01 current-head Fast Track not started
+- **HEAD:** b9a0ae0a5fd9662c6c53984b68f80006bc9c2ef4.
+- **Evidence:** asset-stage PR run 47557563422 is SUCCESS on this HEAD. Fast Track push run 47557553569 remains PENDING with no jobs started.
+- **Required:** allow Fast Track to run GATE-A; then verify the exact StrongholdHD.xex artifact and Xenia execution.
+- **Workaround:** keep W01 OPEN; current asset-stage success does not create an XEX2 artifact or prove PE guest entry.
+- **Status:** OPEN.
