@@ -1,5 +1,7 @@
 #include "recomp_cpu.h"
 
+#include "guest_memory.h"
+
 #include <string.h>
 
 #define STRONGHOLD_X86_ARITH_FLAGS ( \
@@ -63,6 +65,122 @@ bool stronghold_x86_cpu_bind_runtime(
     cpu->dispatch = dispatch;
     cpu->dispatch_depth = 0u;
     cpu->exception_code = 0u;
+    return true;
+}
+
+static bool stronghold_x86_fs_address(
+    StrongholdX86CpuState *cpu,
+    uint32_t offset,
+    size_t width,
+    uint32_t *guest_address)
+{
+    if (cpu == NULL)
+        return false;
+    if (cpu->exception_code != 0u)
+        return false;
+    if (guest_address == NULL || cpu->memory == NULL || cpu->fs_base == 0u) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+
+    const uint64_t address = (uint64_t)cpu->fs_base + (uint64_t)offset;
+    if (address > UINT32_MAX ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, (uint32_t)address, width)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    *guest_address = (uint32_t)address;
+    return true;
+}
+
+bool stronghold_x86_fs_read8(
+    StrongholdX86CpuState *cpu, uint32_t offset, uint8_t *value)
+{
+    uint32_t address = 0u;
+    if (value == NULL ||
+        !stronghold_x86_fs_address(cpu, offset, sizeof(*value), &address)) {
+        if (cpu != NULL && cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    if (!stronghold_guest_read8(cpu->memory, address, value)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    return true;
+}
+
+bool stronghold_x86_fs_read16(
+    StrongholdX86CpuState *cpu, uint32_t offset, uint16_t *value)
+{
+    uint32_t address = 0u;
+    if (value == NULL ||
+        !stronghold_x86_fs_address(cpu, offset, sizeof(*value), &address)) {
+        if (cpu != NULL && cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    if (!stronghold_guest_read16(cpu->memory, address, value)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    return true;
+}
+
+bool stronghold_x86_fs_read32(
+    StrongholdX86CpuState *cpu, uint32_t offset, uint32_t *value)
+{
+    uint32_t address = 0u;
+    if (value == NULL ||
+        !stronghold_x86_fs_address(cpu, offset, sizeof(*value), &address)) {
+        if (cpu != NULL && cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    if (!stronghold_guest_read32(cpu->memory, address, value)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    return true;
+}
+
+bool stronghold_x86_fs_write8(
+    StrongholdX86CpuState *cpu, uint32_t offset, uint8_t value)
+{
+    uint32_t address = 0u;
+    if (!stronghold_x86_fs_address(cpu, offset, sizeof(value), &address))
+        return false;
+    if (!stronghold_guest_write8(cpu->memory, address, value)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    return true;
+}
+
+bool stronghold_x86_fs_write16(
+    StrongholdX86CpuState *cpu, uint32_t offset, uint16_t value)
+{
+    uint32_t address = 0u;
+    if (!stronghold_x86_fs_address(cpu, offset, sizeof(value), &address))
+        return false;
+    if (!stronghold_guest_write16(cpu->memory, address, value)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
+    return true;
+}
+
+bool stronghold_x86_fs_write32(
+    StrongholdX86CpuState *cpu, uint32_t offset, uint32_t value)
+{
+    uint32_t address = 0u;
+    if (!stronghold_x86_fs_address(cpu, offset, sizeof(value), &address))
+        return false;
+    if (!stronghold_guest_write32(cpu->memory, address, value)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+        return false;
+    }
     return true;
 }
 
