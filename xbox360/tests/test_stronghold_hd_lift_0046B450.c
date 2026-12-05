@@ -90,7 +90,6 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
     const uint32_t selected_key = UINT32_C(0xC0FFEE00);
-    const uint32_t other_key = UINT32_C(0xC0FFEE01);
     static const uint32_t empty_entries[8] = {
         UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX,
         UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX
