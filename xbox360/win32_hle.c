@@ -1607,53 +1607,6 @@ void stronghold_win32_hle_get_console_output_cp(StrongholdX86CpuState *cpu)
     finish_noarg_u32(cpu, 437u);
 }
 
-void stronghold_win32_hle_get_console_mode(StrongholdX86CpuState *cpu)
-{
-    StrongholdWin32HleContext *const context = get_context(cpu);
-    uint32_t args[2];
-    if (cpu == NULL)
-        return;
-    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
-    }
-    if (!finish_stdcall(cpu, context, 8u))
-        return;
-    if (args[1] == 0u) {
-        set_thread_last_error_value(context, cpu, 87u);
-        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
-        return;
-    }
-
-    uint32_t mode = 0u;
-    bool valid = false;
-    lock_metadata(&guest_tls_metadata_lock, context);
-    if (context->standard_handle_valid[0] &&
-        context->standard_handles[0] == args[0]) {
-        mode = 0x0007u;
-        valid = true;
-    } else if ((context->standard_handle_valid[1] &&
-                context->standard_handles[1] == args[0]) ||
-               (context->standard_handle_valid[2] &&
-                context->standard_handles[2] == args[0])) {
-        mode = 0x0003u;
-        valid = true;
-    }
-    unlock_metadata(&guest_tls_metadata_lock);
-
-    if (!valid) {
-        set_thread_last_error_value(context, cpu, 6u);
-        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
-        return;
-    }
-    if (!stronghold_guest_write32(context->memory, args[1], mode)) {
-        raise_guest_access_violation(cpu);
-        return;
-    }
-    set_thread_last_error_value(context, cpu, 0u);
-    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
-}
-
 void stronghold_win32_hle_set_handle_count(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
