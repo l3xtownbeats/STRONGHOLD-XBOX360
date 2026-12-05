@@ -53,7 +53,7 @@ int main(void)
     StrongholdPe32Import import = { 0 };
     StrongholdPe32Import pe_imports[3] = { 0 };
     StrongholdWin32HleRegistryResult registry_result;
-    /* Keep the nine clock stubs immediately after the 39 Kernel32 HLE stubs.
+    /* Keep the nine clock stubs immediately after the 42 Kernel32 HLE stubs.
      * The old 0xF0000200 base overlapped the expanded HLE registry. */
     StrongholdClockHleStubAddresses clock_stubs = {
         .get_tick_count = 0xF0000270u,
