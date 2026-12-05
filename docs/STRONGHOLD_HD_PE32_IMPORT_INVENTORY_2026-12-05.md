@@ -106,7 +106,7 @@ Ordinal import: `#1`
 - The image has the `RELOCS_STRIPPED` flag and an empty base relocation directory. The currently identified executable must be mapped at its preferred base `0x00400000`; it cannot be rebased using PE relocations.
 - The import surface extends well beyond Kernel32: window/message and input APIs, DirectDraw/DirectPlay, COM, multimedia timing, Bink video and Miles audio are all imported.
 - Five imports are ordinal-only: WSOCK32 `#52/#57/#115/#116` and DPLAYX `#1`. Their semantics must be resolved from matching export tables or evidenced call sites; ordinal values must not be assigned guessed function names.
-- Bink and Miles imports are symbols only. The inventory does not include matching library implementation behavior or prove that the DLLs can run unchanged on Xenon.
+- The exact HD-archive `binkw32.dll` and `Mss32.dll` were separately inspected: all **11/11 Bink** and **34/34 Miles** named EXE imports exist in the corresponding DLL export tables. Their SHA-256 values also match the pinned pcrecomp reference DLLs. This proves name/export presence and byte identity only, not runtime compatibility or audio/video behavior on Xenon.
 
 ## Validation boundary
 
