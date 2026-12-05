@@ -245,7 +245,7 @@ jobs:
               if str(ins.get("mnemonic", "")).lower() != "call":
                   continue
               operand = str(ins.get("op_str", ""))
-              match = re.search(r"\\[\\s*(0x[0-9a-fA-F]+)\\s*\\]", operand)
+              match = re.search(r"\[\s*(0x[0-9a-fA-F]+)\s*\]", operand)
               if match:
                   slot = int(match.group(1), 16)
                   indirect.append({
