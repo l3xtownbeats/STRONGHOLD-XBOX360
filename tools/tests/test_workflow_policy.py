@@ -21,6 +21,7 @@ assert '"xbox360/clock_hle.h"' in workflow
 assert '"xbox360/clock_hle.c"' in workflow
 assert '"xbox360/tests/test_clock_hle.c"' in workflow
 assert "/tmp/test_clock_hle_fast" in workflow, "Stronghold HD clock/WinMM HLE must run in Fast Track"
+assert '"docs/STRONGHOLD_HD_WINMM_CLOCK_HLE_V1.md"' in workflow
 
 expected_concurrency = (
     "concurrency:\n"
