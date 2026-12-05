@@ -1,6 +1,7 @@
 #include "win32_hle.h"
 
 #include "guest_heap.h"
+#include "recomp_call.h"
 #include "recomp_dispatch.h"
 
 #include <stdint.h>
@@ -105,12 +106,6 @@ static uint32_t dd_surface_caps(
     StrongholdWin32HleContext *context, uint32_t surface)
 {
     return read_u32(context, surface + 24u);
-}
-
-static uint32_t dd_surface_device(
-    StrongholdWin32HleContext *context, uint32_t surface)
-{
-    return read_u32(context, surface + 48u);
 }
 
 static bool dd_set_pixels(
@@ -490,6 +485,24 @@ static void ddraw_device_get_surface_from_dc(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = dc != 0u ? DD_OK : DDERR_INVALIDPARAMS;
 }
 
+static void ddraw_ok1(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *context =
+        cpu != NULL ? (StrongholdWin32HleContext *)cpu->host_context : NULL;
+    if (context == NULL || !dd_finish(cpu, context, 4u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
+}
+
+static void ddraw_ok2(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *context =
+        cpu != NULL ? (StrongholdWin32HleContext *)cpu->host_context : NULL;
+    if (context == NULL || !dd_finish(cpu, context, 8u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
+}
+
 static void ddraw_surface_query_interface(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *context =
@@ -837,27 +850,6 @@ static void ddraw_surface_set_surface_desc(StrongholdX86CpuState *cpu)
         }
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
-}
-
-static StrongholdRecompFunction stub_for_argc(uint8_t argc)
-{
-    switch (argc) {
-        case 1u: return ddraw_stub1;
-        case 2u: return ddraw_stub2;
-        case 3u: return ddraw_stub3;
-        case 4u: return ddraw_stub4;
-        case 5u: return ddraw_stub5;
-        default: return ddraw_stub6;
-    }
-}
-
-static bool bind_slot(
-    StrongholdWin32HleContext *context,
-    uint32_t base,
-    uint32_t slot,
-    StrongholdRecompFunction function)
-{
-    return dd_bind(context, base + slot * 4u, function);
 }
 
 static bool build_vtable(
