@@ -33,6 +33,19 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
     return STRONGHOLD_WIN32_HLE_RUNTIME_OK;
 }
 
+StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_image(
+    StrongholdWin32HleRuntime *runtime,
+    const StrongholdPe32Image *image,
+    size_t *unresolved_index)
+{
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL || image == NULL)
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+
+    return stronghold_pe32_bind_image_imports(
+        runtime->context.memory, image, &runtime->imports, unresolved_index);
+}
+
 StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_imports(
     StrongholdWin32HleRuntime *runtime,
     const StrongholdPe32Import *imports,
