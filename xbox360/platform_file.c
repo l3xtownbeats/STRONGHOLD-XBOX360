@@ -337,6 +337,13 @@ bool stronghold_platform_win32_file_close(
     return true;
 }
 
+static bool platform_path_exists_for_hle(
+    void *user, const char *path, bool directory)
+{
+    (void)user;
+    return stronghold_platform_path_exists(path, directory);
+}
+
 bool stronghold_platform_bind_win32_hle_file_ops(
     struct StrongholdWin32HleContext *context)
 {
@@ -351,6 +358,8 @@ bool stronghold_platform_bind_win32_hle_file_ops(
         stronghold_platform_win32_file_flush,
         stronghold_platform_win32_file_close,
         NULL);
+    stronghold_win32_hle_set_path_exists(
+        context, platform_path_exists_for_hle, NULL);
     return true;
 }
 
