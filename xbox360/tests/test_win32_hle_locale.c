@@ -98,10 +98,10 @@ static bool environment_has_entry(
         !stronghold_guest_read_bytes(memory, guest_va, block, sizeof(block)))
         return false;
     size_t offset = 0u;
-    while (offset < sizeof(block) && block[offset] != '\\0') {
+    while (offset < sizeof(block) && block[offset] != '\0') {
         size_t length = 0u;
         while (offset + length < sizeof(block) &&
-               block[offset + length] != '\\0')
+               block[offset + length] != '\0')
             ++length;
         if (offset + length >= sizeof(block))
             return false;
