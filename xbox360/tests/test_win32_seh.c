@@ -94,6 +94,22 @@ int main(void)
         &cpu, records, 2u, &record_count) ==
         STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN);
 
+    /* The walk is strictly bounded even for a syntactically valid chain. */
+    for (uint32_t i = 0u;
+         i <= STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES;
+         ++i) {
+        const uint32_t current = FRAME_ONE + i * 8u;
+        const uint32_t next = i == STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES
+            ? STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END
+            : current + 8u;
+        put_record(&memory, current, next, HANDLER_ONE);
+    }
+    assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE));
+    assert(stronghold_win32_seh_walk_registration_chain(
+        &cpu, records, 2u, &record_count) ==
+        STRONGHOLD_WIN32_SEH_WALK_TOO_DEEP);
+    assert(record_count == 0u);
+
     /* A record must be 4-byte aligned and fully guest-mapped. */
     assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE + 1u));
     assert(stronghold_win32_seh_walk_registration_chain(
