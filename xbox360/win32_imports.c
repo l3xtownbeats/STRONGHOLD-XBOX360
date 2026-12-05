@@ -177,6 +177,48 @@ bool stronghold_win32_import_resolve(
     return false;
 }
 
+
+StrongholdWin32ImportResult stronghold_win32_audit_pe_imports(
+    const StrongholdPe32Import *imports,
+    size_t import_count,
+    const StrongholdWin32ImportTable *table,
+    StrongholdPe32Import *unresolved_imports,
+    size_t unresolved_capacity,
+    size_t *unresolved_count)
+{
+    if (unresolved_count != NULL)
+        *unresolved_count = 0u;
+    if ((import_count != 0u && imports == NULL) || table == NULL ||
+        unresolved_count == NULL ||
+        (unresolved_capacity != 0u && unresolved_imports == NULL) ||
+        table->count > table->capacity ||
+        (table->capacity != 0u && table->bindings == NULL))
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+
+    size_t missing = 0u;
+    for (size_t i = 0u; i < import_count; ++i) {
+        const StrongholdPe32Import *const import = &imports[i];
+        if (!bounded_identifier_valid(
+                import->module, sizeof(import->module)) ||
+            (import->by_ordinal
+                ? import->ordinal == 0u
+                : !bounded_identifier_valid(
+                    import->name, sizeof(import->name))))
+            return STRONGHOLD_WIN32_IMPORT_INVALID;
+
+        uint32_t stub_va = 0u;
+        if (!stronghold_win32_import_resolve(table, import, &stub_va)) {
+            if (missing < unresolved_capacity)
+                unresolved_imports[missing] = *import;
+            ++missing;
+        }
+    }
+    *unresolved_count = missing;
+    return missing > unresolved_capacity
+        ? STRONGHOLD_WIN32_IMPORT_FULL
+        : STRONGHOLD_WIN32_IMPORT_OK;
+}
+
 StrongholdWin32ImportResult stronghold_win32_bind_pe_imports(
     StrongholdGuestMemory *memory,
     const StrongholdPe32Import *imports,
