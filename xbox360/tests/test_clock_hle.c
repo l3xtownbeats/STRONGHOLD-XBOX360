@@ -80,6 +80,68 @@ int main(void)
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
 
+    /* Import registration populates both the PE import resolver and guest
+     * EIP dispatcher; stub VAs are supplied by the caller, never guessed. */
+    StrongholdWin32ImportBinding import_storage[9];
+    StrongholdWin32ImportTable imports;
+    StrongholdRecompEntry dispatch_storage[9];
+    StrongholdRecompDispatch dispatch;
+    const StrongholdClockHleStubAddresses stub_addresses = {
+        .get_tick_count = 0x00600000u,
+        .query_performance_counter = 0x00600004u,
+        .query_performance_frequency = 0x00600008u,
+        .time_get_time = 0x0060000Cu,
+        .time_begin_period = 0x00600010u,
+        .time_end_period = 0x00600014u,
+        .time_get_dev_caps = 0x00600018u,
+        .time_set_event = 0x0060001Cu,
+        .time_kill_event = 0x00600020u
+    };
+    size_t failed_index = SIZE_MAX;
+    assert(stronghold_win32_import_table_init(
+        &imports, import_storage, 9u));
+    assert(stronghold_recomp_dispatch_init(
+        &dispatch, dispatch_storage, 9u));
+    assert(stronghold_clock_hle_bind_imports(
+        &imports, &dispatch, &stub_addresses, &failed_index) ==
+        STRONGHOLD_CLOCK_HLE_BIND_OK);
+    assert(imports.count == 9u && dispatch.count == 9u);
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
+
+    StrongholdPe32Import import_probe = { 0 };
+    (void)strcpy(import_probe.module, "kernel32.DLL");
+    (void)strcpy(import_probe.name, "GetTickCount");
+    uint32_t resolved_stub = 0u;
+    assert(stronghold_win32_import_resolve(
+        &imports, &import_probe, &resolved_stub));
+    assert(resolved_stub == stub_addresses.get_tick_count);
+
+    /* A duplicate guest VA is rejected before either table is modified. */
+    StrongholdWin32ImportBinding bad_import_storage[9];
+    StrongholdWin32ImportTable bad_imports;
+    StrongholdRecompEntry bad_dispatch_storage[9];
+    StrongholdRecompDispatch bad_dispatch;
+    StrongholdClockHleStubAddresses bad_stub_addresses = stub_addresses;
+    bad_stub_addresses.time_get_time = bad_stub_addresses.time_begin_period;
+    assert(stronghold_win32_import_table_init(
+        &bad_imports, bad_import_storage, 9u));
+    assert(stronghold_recomp_dispatch_init(
+        &bad_dispatch, bad_dispatch_storage, 9u));
+    assert(stronghold_clock_hle_bind_imports(
+        &bad_imports, &bad_dispatch, &bad_stub_addresses, &failed_index) ==
+        STRONGHOLD_CLOCK_HLE_BIND_CONFLICT);
+    assert(failed_index == 4u);
+    assert(bad_imports.count == 0u && bad_dispatch.count == 0u);
+
+    /* The imported thunk dispatches back into the HLE with the real CPU state. */
+    fake.now_us = 77654321u;
+    prepare_call(&cpu, &memory, 0u, NULL);
+    cpu.eip = stub_addresses.get_tick_count;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 77654u);
+    assert(cpu.eip == RETURN_VA);
+
     /* GetTickCount/timeGetTime use the same monotonic microsecond source. */
     fake.now_us = 12345678u;
     prepare_call(&cpu, &memory, 0u, NULL);
