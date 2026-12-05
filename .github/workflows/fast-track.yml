@@ -125,6 +125,8 @@ on:
       - "xbox360/tests/test_win32_hle_file.c"
       - "xbox360/tests/test_win32_hle_locale.c"
       - "xbox360/tests/test_win32_hle_sleep.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/tests/test_user32_hle.c"
       - "xbox360/tests/test_platform_file_xsdk.c"
       - "xbox360/tests/fakes/xsdk/kernel.h"
       - "xbox360/platform_file.c"
