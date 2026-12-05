@@ -3056,6 +3056,96 @@ void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu)
     finish_noarg_u32(cpu, 0u);
 }
 
+static void filetime_days_to_civil(
+    int64_t days_since_1970,
+    int64_t *year_out,
+    unsigned *month_out,
+    unsigned *day_out)
+{
+    int64_t z = days_since_1970 + INT64_C(719468);
+    const int64_t era = (z >= 0 ? z : z - INT64_C(146096)) /
+        INT64_C(146097);
+    const unsigned day_of_era =
+        (unsigned)(z - era * INT64_C(146097));
+    const unsigned year_of_era =
+        (day_of_era - day_of_era / 1460u +
+         day_of_era / 36524u - day_of_era / 146096u) / 365u;
+    int64_t year = (int64_t)year_of_era + era * 400;
+    const unsigned day_of_year =
+        day_of_era - (365u * year_of_era + year_of_era / 4u -
+                      year_of_era / 100u);
+    const unsigned month_prime = (5u * day_of_year + 2u) / 153u;
+    const unsigned day =
+        day_of_year - (153u * month_prime + 2u) / 5u + 1u;
+    const unsigned month = month_prime < 10u
+        ? month_prime + 3u : month_prime - 9u;
+    year += month <= 2u ? 1 : 0;
+    *year_out = year;
+    *month_out = month;
+    *day_out = day;
+}
+
+void stronghold_win32_hle_file_time_to_dos_date_time(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[3];
+    uint64_t filetime = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 12u))
+        return;
+    if (args[0] == 0u || args[1] == 0u || args[2] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if (!stronghold_guest_read64(context->memory, args[0], &filetime)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    /* FILETIME counts 100-ns intervals since 1601-01-01 UTC. The DOS
+     * structure stores whole seconds in two-second units and covers
+     * 1980-01-01 through 2107-12-31. */
+    const uint64_t seconds = filetime / UINT64_C(10000000);
+    const uint64_t whole_days = seconds / UINT64_C(86400);
+    const uint64_t seconds_today = seconds % UINT64_C(86400);
+    const int64_t days_since_unix = (int64_t)whole_days -
+        INT64_C(134774); /* 1601-01-01 through 1969-12-31 */
+    int64_t year = 0;
+    unsigned month = 0u, day = 0u;
+    filetime_days_to_civil(
+        days_since_unix, &year, &month, &day);
+    if (year < 1980 || year > 2107 ||
+        month == 0u || month > 12u || day == 0u || day > 31u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+
+    const uint32_t hour = (uint32_t)(seconds_today / 3600u);
+    const uint32_t minute = (uint32_t)((seconds_today / 60u) % 60u);
+    const uint32_t second = (uint32_t)(seconds_today % 60u);
+    const uint16_t fat_date = (uint16_t)(
+        ((uint16_t)(year - 1980) << 9) |
+        ((uint16_t)month << 5) |
+        (uint16_t)day);
+    const uint16_t fat_time = (uint16_t)(
+        ((uint16_t)hour << 11) |
+        ((uint16_t)minute << 5) |
+        (uint16_t)(second / 2u));
+    if (!stronghold_guest_write16(context->memory, args[1], fat_date) ||
+        !stronghold_guest_write16(context->memory, args[2], fat_time)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
 void stronghold_win32_hle_get_system_time_as_file_time(
     StrongholdX86CpuState *cpu)
 {
