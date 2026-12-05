@@ -1,0 +1,69 @@
+name: HD video archive intake (21 volumes)
+on:
+  push:
+    branches:
+      - audit/hd-video-21-volume-intake
+    paths:
+      - ".github/workflows/hd-video-source-audit.yml"
+      - "tools/bink_source_audit.py"
+      - "ARHIVE/Stronghold HD VIDEO.part*.rar"
+permissions:
+  contents: read
+concurrency:
+  group: hd-video-source-audit
+  cancel-in-progress: false
+jobs:
+  verify:
+    name: "RAR5 integrity + video inventory"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout only the 21 HD video volumes and audit tool
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/bink_source_audit.py
+            ARHIVE/Stronghold HD VIDEO.part01.rar
+            ARHIVE/Stronghold HD VIDEO.part02.rar
+            ARHIVE/Stronghold HD VIDEO.part03.rar
+            ARHIVE/Stronghold HD VIDEO.part04.rar
+            ARHIVE/Stronghold HD VIDEO.part05.rar
+            ARHIVE/Stronghold HD VIDEO.part06.rar
+            ARHIVE/Stronghold HD VIDEO.part07.rar
+            ARHIVE/Stronghold HD VIDEO.part08.rar
+            ARHIVE/Stronghold HD VIDEO.part09.rar
+            ARHIVE/Stronghold HD VIDEO.part10.rar
+            ARHIVE/Stronghold HD VIDEO.part11.rar
+            ARHIVE/Stronghold HD VIDEO.part12.rar
+            ARHIVE/Stronghold HD VIDEO.part13.rar
+            ARHIVE/Stronghold HD VIDEO.part14.rar
+            ARHIVE/Stronghold HD VIDEO.part15.rar
+            ARHIVE/Stronghold HD VIDEO.part16.rar
+            ARHIVE/Stronghold HD VIDEO.part17.rar
+            ARHIVE/Stronghold HD VIDEO.part18.rar
+            ARHIVE/Stronghold HD VIDEO.part19.rar
+            ARHIVE/Stronghold HD VIDEO.part20.rar
+            ARHIVE/Stronghold HD VIDEO.part21.rar
+          sparse-checkout-cone-mode: false
+      - name: Install RAR5-capable 7-Zip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+      - name: Verify all volumes and inventory members
+        run: |
+          set -euo pipefail
+          python3 tools/bink_source_audit.py \
+            --directory ARHIVE \
+            --prefix "Stronghold HD VIDEO" \
+            --expected-parts 21 \
+            --expected-total-bytes 509536128 \
+            --require-bik \
+            --output hd-video-source-audit.json
+      - name: Upload metadata-only audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hd-video-source-audit-${{ github.run_id }}
+          path: hd-video-source-audit.json
+          if-no-files-found: ignore
+          retention-days: 14
