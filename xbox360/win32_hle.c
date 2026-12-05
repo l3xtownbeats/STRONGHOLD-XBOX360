@@ -133,6 +133,9 @@ bool stronghold_win32_hle_context_init(
     memset(context->critical_sections, 0, sizeof(context->critical_sections));
     context->yield = NULL;
     context->yield_user = NULL;
+    context->handle_ops_user = NULL;
+    context->close_handle = NULL;
+    context->set_std_handle = NULL;
     context->clock_read = NULL;
     context->clock_user = NULL;
     context->invoke_guest_timer = NULL;
@@ -169,6 +172,19 @@ void stronghold_win32_hle_set_yield(
     context->yield_user = user;
 }
 
+void stronghold_win32_hle_set_handle_ops(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleCloseHandle close_handle,
+    StrongholdWin32HleSetStdHandle set_std_handle,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->close_handle = close_handle;
+    context->set_std_handle = set_std_handle;
+    context->handle_ops_user = user;
+}
+
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -182,6 +198,57 @@ void stronghold_win32_hle_set_clock(
     context->clock_user = clock_user;
     context->invoke_guest_timer = invoke_guest_timer;
     context->timer_user = timer_user;
+}
+
+void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    uint32_t error = 6u; /* ERROR_INVALID_HANDLE */
+    const bool success = context->close_handle != NULL &&
+        context->close_handle(context->handle_ops_user, args[0], &error);
+    if (!success) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) =
+            error != 0u ? error : 6u;
+        unlock_metadata(&guest_tls_metadata_lock);
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
+}
+
+void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+
+    uint32_t error = 120u; /* ERROR_CALL_NOT_IMPLEMENTED */
+    const bool success = context->set_std_handle != NULL &&
+        context->set_std_handle(
+            context->handle_ops_user, args[0], args[1], &error);
+    if (!success) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) =
+            error != 0u ? error : 120u;
+        unlock_metadata(&guest_tls_metadata_lock);
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
 }
 
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
