@@ -619,3 +619,121 @@ void stronghold_hd_lift_00535F06(StrongholdX86CpuState *cpu)
     }
     hd_file_read_return(cpu, bytes_read);
 }
+
+
+/* Exact cdecl leaf at 0x005425D3: resolve an HD table index to its stored
+ * Win32 handle. The guest table remains the source of truth. */
+void stronghold_hd_lift_005425D3(StrongholdX86CpuState *cpu)
+{
+    uint32_t index = 0u;
+    uint32_t handle = UINT32_MAX;
+    StrongholdHdHandleEntry entry;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL ||
+        cpu->gpr[STRONGHOLD_X86_ESP] > UINT32_MAX - 8u ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 4u, &index)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    if (!hd_handle_get_raw(cpu, index, &entry, &handle)) {
+        if (cpu->exception_code != 0u)
+            return;
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        handle = UINT32_MAX;
+    }
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = handle;
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+/*
+ * Exact wrapper at 0x005428A0:
+ *   (HD handle-table index, low distance, initial high distance, move method)
+ * It calls KERNEL32!SetFilePointer through the guest IAT and returns the
+ * resulting low/high DWORD pair in EDX:EAX.
+ */
+void stronghold_hd_lift_005428A0(StrongholdX86CpuState *cpu)
+{
+    uint32_t index = 0u;
+    uint32_t low_distance = 0u;
+    uint32_t high_distance = 0u;
+    uint32_t move_method = 0u;
+    StrongholdHdHandleEntry entry;
+    uint32_t handle = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL ||
+        cpu->gpr[STRONGHOLD_X86_ESP] > UINT32_MAX - 20u ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 4u, &index) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 8u, &low_distance) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 12u, &high_distance) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 16u, &move_method)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    if (!hd_handle_get_raw(cpu, index, &entry, &handle)) {
+        if (cpu->exception_code != 0u)
+            return;
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+        cpu->gpr[STRONGHOLD_X86_EDX] = UINT32_MAX;
+        if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+            cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* The original helper passes a pointer to a stack-local high DWORD to
+     * SetFilePointer; preserve that ABI and retrieve the updated high word. */
+    const uint32_t original_esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (!stronghold_x86_push32(cpu, cpu->memory, high_distance))
+        return (void)hd_handle_fault(cpu);
+    const uint32_t high_distance_va = cpu->gpr[STRONGHOLD_X86_ESP];
+    const uint32_t args[4] = {
+        handle, low_distance, high_distance_va, move_method
+    };
+    uint32_t new_low = UINT32_MAX;
+    if (!hd_call_iat_stdcall(
+            cpu, HD_SET_FILE_POINTER_IAT_VA, args, 4u,
+            HD_RETURN_005428A0, &new_low))
+        return;
+
+    uint32_t new_high = 0u;
+    if (!stronghold_guest_read32(
+            cpu->memory, high_distance_va, &new_high)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_ESP] = original_esp;
+
+    /* The source clears the handle's transient seek flag after the API call,
+     * including the SetFilePointer failure path. */
+    uint8_t flags = 0u;
+    if (!stronghold_guest_read8(
+            cpu->memory, entry.entry_va + HD_HANDLE_FLAG_OFFSET, &flags) ||
+        !stronghold_guest_write8(
+            cpu->memory, entry.entry_va + HD_HANDLE_FLAG_OFFSET,
+            (uint8_t)(flags & (uint8_t)~0x02u))) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = new_low;
+    cpu->gpr[STRONGHOLD_X86_EDX] = new_high;
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
