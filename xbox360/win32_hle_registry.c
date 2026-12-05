@@ -146,6 +146,9 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "EnumSystemLocalesA", stronghold_win32_hle_enum_system_locales_a },
     { "KERNEL32.dll", "TerminateProcess", stronghold_win32_hle_terminate_process },
 
+    { "KERNEL32.dll", "FindFirstFileA", stronghold_win32_hle_find_first_file_a },
+    { "KERNEL32.dll", "FindNextFileA", stronghold_win32_hle_find_next_file_a },
+    { "KERNEL32.dll", "FindClose", stronghold_win32_hle_find_close },
 };
 
 size_t stronghold_win32_hle_implemented_export_count(void)
