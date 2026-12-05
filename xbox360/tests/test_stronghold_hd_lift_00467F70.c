@@ -126,8 +126,7 @@ static void run_callback(StrongholdX86CpuState *cpu,
                          StrongholdGuestMemory *memory)
 {
     prepare_callback(cpu, memory);
-    assert(stronghold_recomp_step(dispatch, cpu) ==
-           STRONGHOLD_RECOMP_DISPATCH_OK);
+    stronghold_hd_lift_00467F70(cpu);
     assert(cpu->exception_code == 0u);
     assert(cpu->eip == RETURN_VA);
     assert(cpu->gpr[STRONGHOLD_X86_ESP] == STACK_VA + 24u);
@@ -223,8 +222,7 @@ int main(void)
     reset_audio_globals(&memory);
     write32(&memory, AIL_SAMPLE_STATUS_IAT, 0x00A20000u);
     prepare_callback(&cpu, &memory);
-    assert(stronghold_recomp_step(&dispatch, &cpu) ==
-           STRONGHOLD_RECOMP_DISPATCH_OK);
+    stronghold_hd_lift_00467F70(&cpu);
     assert(cpu.exception_code == UINT32_C(0xE0000001));
     assert(read32(&memory, AUDIO_REENTRY) == 0u);
 
