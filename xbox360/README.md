@@ -26,7 +26,7 @@ The first existing, valid image is decoded and uploaded to a tiled Xenos texture
 
 ## Installation on RGH/JTAG/Freeboot
 
-Press Y to toggle the GM1 isometric tile demo when `data/gm/tile_land8.gm1` is available. Press X to show the first decodable MAP preview. Move the left stick to pan the terrain viewport; hold RT to pan faster. Press Back to return to Aurora. Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The internal XDK target remains named `StrongholdXbox360`, but the post-build deployment image is `StrongholdHD.xex` (XEX2). The user-facing JTAG/Aurora folder contains exactly this one game executable; neither the internal target filename nor `StrongholdHD.xex` is shipped.
+Press Y to toggle the GM1 isometric tile demo when `data/gm/tile_land8.gm1` is available. Press X to show the first decodable MAP preview. Move the left stick to pan the terrain viewport; hold RT to pan faster. Press Back to return to Aurora. Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The internal XDK target remains named `StrongholdXbox360`, but the post-build deployment image is `StrongholdHD.xex` (XEX2). The user-facing JTAG/Aurora folder contains exactly this one game executable; the internal `StrongholdXbox360.xex` linker output is not shipped.
 
 Create this folder on the console:
 
