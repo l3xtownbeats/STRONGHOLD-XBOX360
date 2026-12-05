@@ -7,7 +7,7 @@
 
 /* x86 guest virtual addresses are 32-bit values. Never cast them directly to
  * host pointers: the Xenon runtime owns an explicit bounded guest arena. */
-typedef struct {
+typedef struct StrongholdGuestMemory {
     uint8_t *bytes;
     uint32_t guest_base;
     size_t size;
