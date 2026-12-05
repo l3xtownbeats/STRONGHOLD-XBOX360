@@ -50,7 +50,7 @@ These are material ABI differences, not just field renames. Copying generated C 
 
 ## Current gate
 
-The guest memory and heap, CPU state and integer flags, call/return, EIP dispatch, PE32 mapping, import binding and 24-function Kernel32 HLE components are implemented as isolated modules. The generated-code ABI bridge and project-specific lift driver are not yet implemented. No generated Stronghold game C or full-game XEX is claimed.
+The guest memory and heap, CPU state and integer flags, call/return, EIP dispatch, PE32 mapping, generic import binding, 24 Kernel32 HLE callbacks and a host-only HLE registry are implemented as isolated modules. A minimal integer-only pcrecomp ABI adapter and deterministic lifter patch exist under tools/experimental; x87/SSE/MMX remain fail-closed. No real Stronghold function has yet been lifted, and no full-game XEX is claimed.
 
 
 ## Xenon bounded-memory ABI bridge — experimental only
