@@ -89,7 +89,7 @@ static bool make_title_nt_path(
     const char *path,
     char destination[STRONGHOLD_PLATFORM_PATH_BYTES])
 {
-    if (!make_nt_path(path, destination))
+    if (!make_nt_path(path, destination) || strlen(destination) < 6u)
         return false;
     return (destination[0] == 'g' || destination[0] == 'G') &&
            (destination[1] == 'a' || destination[1] == 'A') &&
@@ -206,6 +206,8 @@ bool stronghold_platform_win32_file_read(
     (void)user;
     if (bytes_read != NULL)
         *bytes_read = 0u;
+    if (last_error != NULL)
+        *last_error = 0u;
     if (bytes_read == NULL || last_error == NULL || backend_handle == 0u ||
         (destination == NULL && requested != 0u) || requested > UINT32_MAX) {
         if (last_error != NULL)
@@ -241,6 +243,8 @@ bool stronghold_platform_win32_file_write(
     (void)user;
     if (bytes_written != NULL)
         *bytes_written = 0u;
+    if (last_error != NULL)
+        *last_error = 0u;
     if (bytes_written == NULL || last_error == NULL || backend_handle == 0u ||
         (source == NULL && requested != 0u) || requested > UINT32_MAX) {
         if (last_error != NULL)
