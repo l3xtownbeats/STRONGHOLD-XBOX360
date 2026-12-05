@@ -3,14 +3,25 @@ project(StrongholdHD C)
 
 include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
-# The x86 PE/recompiler/HLE modules remain isolated host-tested porting
-# components. They are deliberately not linked into the production XEX until
-# CPU/FPU ABI, PE loading, imports and differential-lift gates are closed.
+# Link the real PE32/recompiler/HLE implementation so the production XEX
+# has no unresolved runtime symbols. The bootstrap is still dormant: main.c
+# does not load Stronghold.exe or dispatch its entry point until the complete
+# entry lift, import/SEH coverage and differential gates are closed.
 set(STRONGHOLD_SOURCES
   main.c
   pe32_bootstrap.c
   user32_hle.c
   ddraw_hle.c
+  pe32_image.c
+  recomp_cpu.c
+  recomp_call.c
+  recomp_dispatch.c
+  win32_imports.c
+  win32_hle.c
+  win32_hle_registry.c
+  win32_hle_runtime.c
+  clock_hle.c
+  win32_seh.c
   ../game/mlb_reader.c
   ../game/text_encoding.c
   ../game/mission_text_runtime.c
