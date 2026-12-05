@@ -259,7 +259,7 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
     const uint32_t file_handle = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(file_handle == UINT32_C(0xE1000000));
-    assert(strcmp(fs.opened_path, path) == 0);
+    assert(strcmp(fs.opened_path, "game:/data/sample.dat") == 0);
     assert(context.file_handles[0].active);
     assert(context.file_handles[0].size == 12u);
 
