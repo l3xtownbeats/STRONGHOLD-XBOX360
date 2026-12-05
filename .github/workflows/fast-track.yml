@@ -110,6 +110,7 @@ on:
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/experimental/pcrecomp_abi/**"
+      - "tools/experimental/stronghold_hd_lifted/**"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
       - "xbox360/pe32_image.c"
@@ -455,6 +456,12 @@ jobs:
             tools/experimental/pcrecomp_abi/tests/test_pcrecomp_abi.c \
             -o /tmp/test_pcrecomp_guestmem_abi_fast
           /tmp/test_pcrecomp_guestmem_abi_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            tools/experimental/stronghold_hd_lifted/stronghold_hd_0053D6FC.c \
+            tools/experimental/stronghold_hd_lifted/test_0053D6FC.c \
+            -o /tmp/test_stronghold_hd_0053D6FC_fast
+          /tmp/test_stronghold_hd_0053D6FC_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/experimental/pcrecomp_abi \
             xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
             xbox360/recomp_dispatch.c \
