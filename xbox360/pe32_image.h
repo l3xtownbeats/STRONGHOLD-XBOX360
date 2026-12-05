@@ -1,0 +1,76 @@
+#ifndef STRONGHOLD_PE32_IMAGE_H
+#define STRONGHOLD_PE32_IMAGE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "guest_memory.h"
+
+enum {
+    STRONGHOLD_PE32_MACHINE_I386 = 0x014Cu,
+    STRONGHOLD_PE32_MAX_SECTIONS = 96u,
+    STRONGHOLD_PE32_MAX_IMPORTS = 4096u,
+    STRONGHOLD_PE32_MODULE_NAME_BYTES = 64u,
+    STRONGHOLD_PE32_SYMBOL_NAME_BYTES = 128u
+};
+
+typedef struct {
+    char name[9];
+    uint32_t virtual_address;
+    uint32_t virtual_size;
+    uint32_t mapped_size;
+    uint32_t raw_offset;
+    uint32_t raw_size;
+    uint32_t characteristics;
+} StrongholdPe32Section;
+
+typedef struct {
+    uint16_t machine;
+    uint16_t section_count;
+    uint16_t optional_header_size;
+    uint16_t subsystem;
+    uint32_t image_base;
+    uint32_t entry_point_rva;
+    uint32_t entry_point_va;
+    uint32_t section_alignment;
+    uint32_t file_alignment;
+    uint32_t size_of_image;
+    uint32_t size_of_headers;
+    uint32_t import_directory_rva;
+    uint32_t import_directory_size;
+    uint32_t base_relocation_rva;
+    uint32_t base_relocation_size;
+    StrongholdPe32Section sections[STRONGHOLD_PE32_MAX_SECTIONS];
+} StrongholdPe32Image;
+
+typedef struct {
+    char module[STRONGHOLD_PE32_MODULE_NAME_BYTES];
+    char name[STRONGHOLD_PE32_SYMBOL_NAME_BYTES];
+    uint32_t iat_guest_va;
+    uint32_t lookup_rva;
+    uint16_t ordinal;
+    bool by_ordinal;
+} StrongholdPe32Import;
+
+/* Parse and map a PE32/i386 image into a caller-owned guest VA arena.
+ * The arena base must equal the preferred ImageBase. Relocations are not
+ * applied: a different base is rejected rather than guessed. The loader
+ * validates the full image before modifying guest memory. */
+bool stronghold_pe32_map_image(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGuestMemory *memory,
+    StrongholdPe32Image *image);
+
+/* Enumerate the mapped PE import table without resolving or patching the IAT.
+ * A NULL imports pointer performs a count-only pass. If capacity is too small,
+ * false is returned and import_count receives the required element count. */
+bool stronghold_pe32_collect_imports(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    StrongholdPe32Import *imports,
+    size_t capacity,
+    size_t *import_count);
+
+#endif
