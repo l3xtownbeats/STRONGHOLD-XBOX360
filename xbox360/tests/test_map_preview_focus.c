@@ -15,7 +15,8 @@ int main(void)
     const uint32_t half_h_q16 = half_w_q16 / 2u;
 
     StrongholdGamepadState state = {0};
-    state.cursor_x_fp = (VIEW_W / 2) << 16;
+    /* Tile (100,99) is centered one half-width right of viewport center. */
+    state.cursor_x_fp = ((VIEW_W / 2) << 16) + (int32_t)half_w_q16;
     state.cursor_y_fp = (VIEW_H / 2) << 16;
 
     StrongholdGamepadSample sample = {0};
