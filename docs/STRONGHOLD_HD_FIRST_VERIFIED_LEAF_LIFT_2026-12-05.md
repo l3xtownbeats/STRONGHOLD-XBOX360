@@ -97,3 +97,8 @@ Native asset/TGX CI run `47522187755` passed on the same branch head that includ
 - `stronghold_hd_lift_0045A5F0`
 
 The run also passed the PE32 mapper/import inventory, guest memory, CPU flags, guest call/dispatch, heap, Kernel32 HLE, HLE registry, TGX, GM1 and MAP regression checks. This is host CI evidence only; it is not an XEX or console boot test.
+
+ 
+## Precise faulting-instruction EIP
+
+The three leaf translations set the guest EIP to the current instruction before each operation that can fault. A failed `RET` reports the address of the RET opcode (`0x0045A3D2`, `0x0045A5E2`, or `0x0045A5F6`); a failed guest operand access in the memory-ADD leaf reports the ADD opcode (`0x0045A5F4`). Regression tests cover successful data effects followed by a faulting `RET`, preserving completed instruction effects while leaving ESP unchanged. This matches x86 synchronous-fault instruction ordering more closely than reporting only the function entry VA.
