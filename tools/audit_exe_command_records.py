@@ -106,10 +106,12 @@ def audit(path: Path):
             raise ValueError(f"{name}: pointer field extends beyond .data")
         records.append({
             "name": name,
+            "family": "BLD" if name.startswith("UC_BLD_") else "MAP",
             "string_file_offset": string_offset,
             "string_va": f"0x{string_va:08X}",
             "record_file_offset": record_start,
             "pointer_file_offset": pointer_offset,
+            "candidate_editor_command_id": u32(data, record_start + 0x1E8),
             "record_tail_dwords": [
                 f"0x{u32(data, record_start + off):08X}"
                 for off in (0x1E0, 0x1E4, 0x1E8, 0x1EC)
@@ -124,6 +126,28 @@ def audit(path: Path):
         else:
             groups[-1].append(record)
 
+    id_owners = {}
+    for record in records:
+        id_owners.setdefault(record["candidate_editor_command_id"], []).append(record["name"])
+
+    def ranges(values):
+        result = []
+        for value in sorted(values):
+            if not result or value > result[-1][-1] + 1:
+                result.append([value])
+            else:
+                result[-1].append(value)
+        return [{"first": group[0], "last": group[-1], "count": len(group)} for group in result]
+
+    families = {}
+    for family in ("BLD", "MAP"):
+        members = [record for record in records if record["family"] == family]
+        families[family] = {
+            "count": len(members),
+            "unique_candidate_ids": len({record["candidate_editor_command_id"] for record in members}),
+            "candidate_id_ranges": ranges(record["candidate_editor_command_id"] for record in members),
+        }
+
     return {
         "input": path.name,
         "bytes": len(data),
@@ -134,6 +158,15 @@ def audit(path: Path):
         "pointer_field_offset": POINTER_OFFSET,
         "token_count": len(tokens),
         "pointer_record_count": len(records),
+        "candidate_editor_command_id_summary": {
+            "count": len(records),
+            "unique_count": len(id_owners),
+            "duplicate_ids": {
+                str(identifier): names for identifier, names in sorted(id_owners.items()) if len(names) > 1
+            },
+            "families": families,
+            "interpretation": "candidate editor/UI command ordinal; code consumer not yet proven",
+        },
         "groups": [{
             "count": len(group),
             "first_pointer_file_offset": f"0x{group[0]['pointer_file_offset']:08X}",
