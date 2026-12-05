@@ -206,7 +206,7 @@ The new host test covers period and NUL termination, upper-EAX preservation, non
 
 ## Latest confirmed regression run
 
-Native asset/TGX run `47523394327` passed on the updated branch and again emitted explicit PASS lines for all six HD leaf lifts and `stronghold_hd_sub_53D6FC`, alongside the Kernel32/WinMM HLE registry test and the existing PE32/CPU/stack/asset regressions.
+Native asset/TGX run `47524304372` passed on the updated branch and again emitted explicit PASS lines for all six HD leaf lifts and `stronghold_hd_sub_53D6FC`, alongside the Kernel32/WinMM HLE registry test and the existing PE32/CPU/stack/asset regressions.
 
  
 ## Eighth verified leaf: extension builder
@@ -247,3 +247,6 @@ The pinned executable has a 61-byte function at `0x0045B140` (RVA/file offset `0
 ```
 
 The translation preserves EBP/ESI/EDI, copies the first component up to period or NUL, writes a literal period, then appends the third argument including its NUL terminator. It models byte CMP flags and both 32-bit pointer increments, and checks every guest read/write. Regression cases cover no-period and existing-period names, source faults in both copy loops, a failed period write, and an atomic initial stack-push fault. The test is wired into Fast Track and asset staging.
+
+
+Latest Native asset/TGX run `47524304372` passed with explicit PASS lines for all six leaf lifts, `stronghold_hd_sub_53D6FC`, `win32_hle_registry`, and `clock_hle`.
