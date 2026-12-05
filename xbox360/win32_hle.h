@@ -101,7 +101,7 @@ typedef struct {
     bool active;
 } StrongholdWin32HleTimer;
 
-typedef struct {
+typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
     uint32_t main_module_base;
