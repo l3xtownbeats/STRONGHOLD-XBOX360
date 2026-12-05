@@ -33,6 +33,11 @@ assert "stronghold_clock_hle_guest_dispatch_timer" in guest_dispatch_source
 registry_source = Path("xbox360/win32_hle_registry.c").read_text(encoding="utf-8")
 assert "stronghold_clock_hle_" not in registry_source, "clock imports must remain isolated in the dedicated clock HLE binder"
 assert "stronghold_clock_hle_bind_imports" in Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
+assert '"KERNEL32.dll", "CloseHandle", stronghold_win32_hle_close_handle' in registry_source
+assert '"KERNEL32.dll", "SetStdHandle", stronghold_win32_hle_set_std_handle' in registry_source
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 26" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
+assert "void stronghold_win32_hle_close_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+assert "void stronghold_win32_hle_set_std_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 asset_registry_build = asset_workflow.split("-o /tmp/test_win32_hle_registry", 1)[0][-900:]
 assert "xbox360/clock_hle.c" in asset_registry_build
 assert "xbox360/monotonic_clock.c" in asset_registry_build
