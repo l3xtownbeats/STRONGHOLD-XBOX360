@@ -26,11 +26,18 @@ with tempfile.TemporaryDirectory() as temporary:
 
 
 runtime_sources = cmake.split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
-for forbidden in ("gm1_decode.c", "tgx_decode.c"):
-    assert forbidden not in runtime_sources, f"runtime links forbidden asset decoder: {forbidden}"
+# The retail runtime now decodes original GM1 resources; gm1_decode.c delegates
+# packed TGX collection decoding to tgx_decode.c. SHBE remains the baked-atlas
+# fallback, not the only permitted asset path.
+assert "gm1_decode.c" in runtime_sources
+assert "tgx_decode.c" in runtime_sources
 assert "shbe_decode.c" in runtime_sources
-for forbidden in ("stronghold_gm1_decode_", "stronghold_tgx_decode_"):
-    assert forbidden not in main, f"raw asset decoder remains in Xbox runtime: {forbidden}"
+assert "stronghold_gm1_decode_tiles(" in main
+assert "stronghold_gm1_decode_tile_collections(" in main
+assert "stronghold_gm1_decode_image(" in main
+assert "load_runtime_gm1_tileset(" in main
+assert "audit_runtime_gm1_registry();" in main
+assert "stronghold_tgx_decode_" not in main, "TGX decode remains encapsulated by the GM1 decoder"
 assert "stronghold_shbe_decode_rgba8(" in main
 assert "half_tile_milli=%u,%u" in main
 assert "result.half_tile_width * 1000.0f" in main
@@ -44,4 +51,4 @@ assert "crash handler registered; persistent crash log unavailable" in entrypoin
 assert "STRONGHOLD_BAKED_ATLAS_MAX_PAGES = 16" in atlas_pages_header
 assert '"game:/data/bake/tile_land8-atlas-%03u.shbe"' in atlas_pages
 assert "stronghold_baked_atlas_count_pages(" in main
-print("PASS: Xbox runtime uses SHBE images; bounded atlas-page discovery; GM1/TGX decoders excluded")
+print("PASS: Xbox runtime has live GM1/TGX decode plus SHBE atlas fallback and bounded page discovery")
