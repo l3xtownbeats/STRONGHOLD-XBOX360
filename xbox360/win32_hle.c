@@ -1,5 +1,8 @@
 #include "win32_hle.h"
 
+#include "guest_heap.h"
+#include "recomp_dispatch.h"
+
 #if defined(STRONGHOLD_XSDK_TARGET)
 #include "xsdk/kernel.h"
 #endif
@@ -2557,8 +2560,12 @@ void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu)
  * routines below intentionally operate on guest bytes; they never reinterpret
  * an x86 guest pointer as a host pointer or depend on the host locale. */
 enum {
+    WIN32_ERROR_NOT_ENOUGH_MEMORY = 8u,
+    WIN32_ERROR_INVALID_HANDLE = 6u,
     WIN32_ERROR_INVALID_PARAMETER = 87u,
     WIN32_ERROR_INSUFFICIENT_BUFFER = 122u,
+    WIN32_ERROR_PROC_NOT_FOUND = 127u,
+    WIN32_ERROR_NOT_SUPPORTED = 50u,
     WIN32_ERROR_INVALID_FLAGS = 1004u,
     WIN32_CTYPE1 = 1u,
     WIN32_C1_UPPER = 0x0001u,
@@ -2930,6 +2937,132 @@ void stronghold_win32_hle_is_valid_locale(StrongholdX86CpuState *cpu)
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] =
         locale_lcid_supported(args[0]) ? 1u : 0u;
+}
+
+static bool invoke_guest_stdcall_callback1(
+    StrongholdX86CpuState *source,
+    uint32_t callback_va,
+    uint32_t argument,
+    uint32_t *callback_result)
+{
+    if (source == NULL || source->memory == NULL ||
+        source->dispatch == NULL || callback_va == 0u ||
+        source->exception_code != 0u)
+        return false;
+
+    const uint32_t original_esp =
+        source->gpr[STRONGHOLD_X86_ESP];
+    const uint32_t synthetic_return_va = UINT32_MAX;
+    StrongholdX86CpuState callback_cpu = *source;
+    callback_cpu.exception_code = 0u;
+
+    /* EnumLocalesProc is CALLBACK/STDCall with one LPSTR argument. */
+    if (!stronghold_x86_push32(
+            &callback_cpu, source->memory, argument) ||
+        !stronghold_x86_push32(
+            &callback_cpu, source->memory, synthetic_return_va))
+        return false;
+
+    callback_cpu.eip = callback_va;
+    const StrongholdRecompDispatchResult dispatch_result =
+        stronghold_recomp_invoke(
+            source->dispatch, callback_va, &callback_cpu);
+
+    /* A missing lifted callback, fault, wrong return VA, or bad ESP is not
+     * reported as a successful locale enumeration. */
+    if (dispatch_result != STRONGHOLD_RECOMP_DISPATCH_OK ||
+        callback_cpu.exception_code != 0u ||
+        callback_cpu.eip != synthetic_return_va ||
+        callback_cpu.gpr[STRONGHOLD_X86_ESP] != original_esp)
+        return false;
+
+    if (callback_result != NULL)
+        *callback_result = callback_cpu.gpr[STRONGHOLD_X86_EAX];
+    return true;
+}
+
+void stronghold_win32_hle_enum_system_locales_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+
+    /* LCID_SUPPORTED is the documented default when dwFlags is zero.
+     * LCID_INSTALLED and LCID_SUPPORTED are mutually exclusive. We have no
+     * alternate-sort locales in this profile, so those IDs are not fabricated. */
+    const uint32_t flags = args[1] == 0u ? 2u : args[1];
+    if (args[0] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if ((flags & ~7u) != 0u || (flags & 3u) == 3u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (context->process_heap == NULL || cpu->dispatch == NULL) {
+        locale_api_error(context, cpu, WIN32_ERROR_NOT_SUPPORTED);
+        return;
+    }
+
+    /* LCID_ALTERNATE_SORTS by itself has no entries in this build. */
+    if ((flags & 3u) == 0u) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+        return;
+    }
+
+    uint32_t locale_name_va = 0u;
+    if (!stronghold_guest_heap_alloc(
+            context->process_heap, 9u, 1u, &locale_name_va)) {
+        locale_api_error(context, cpu, WIN32_ERROR_NOT_ENOUGH_MEMORY);
+        return;
+    }
+
+    static const uint8_t locale_names[2][9] = {
+        { '0','0','0','0','0','4','1','9',0u },
+        { '0','0','0','0','0','4','0','9',0u }
+    };
+    bool callback_path_ok = true;
+    uint32_t callback_error = WIN32_ERROR_PROC_NOT_FOUND;
+    for (size_t i = 0u; i < 2u; ++i) {
+        if (!stronghold_guest_write_bytes(
+                context->memory, locale_name_va,
+                locale_names[i], sizeof(locale_names[i]))) {
+            callback_path_ok = false;
+            callback_error = WIN32_ERROR_INVALID_PARAMETER;
+            break;
+        }
+
+        uint32_t continue_enumeration = 0u;
+        if (!invoke_guest_stdcall_callback1(
+                cpu, args[0], locale_name_va, &continue_enumeration)) {
+            callback_path_ok = false;
+            break;
+        }
+        if (continue_enumeration == 0u)
+            break;
+    }
+
+    const bool freed = stronghold_guest_heap_free(
+        context->process_heap, locale_name_va);
+    if (!callback_path_ok) {
+        locale_api_error(context, cpu, callback_error);
+        return;
+    }
+    if (!freed) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_HANDLE);
+        return;
+    }
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 static bool compare_locale_bytes(
