@@ -344,6 +344,14 @@ static bool platform_path_exists_for_hle(
     return stronghold_platform_path_exists(path, directory);
 }
 
+bool stronghold_platform_delay_ms(void *user, uint32_t milliseconds)
+{
+    (void)user;
+    const int64_t interval =
+        -(int64_t)milliseconds * INT64_C(10000);
+    return NT_SUCCESS(KeDelayExecutionThread(0u, 0u, &interval));
+}
+
 bool stronghold_platform_bind_win32_hle_file_ops(
     struct StrongholdWin32HleContext *context)
 {
@@ -360,6 +368,8 @@ bool stronghold_platform_bind_win32_hle_file_ops(
         NULL);
     stronghold_win32_hle_set_path_exists(
         context, platform_path_exists_for_hle, NULL);
+    stronghold_win32_hle_set_delay_ms(
+        context, stronghold_platform_delay_ms, NULL);
     return true;
 }
 
