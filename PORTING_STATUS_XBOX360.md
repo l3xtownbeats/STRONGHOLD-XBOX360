@@ -345,3 +345,12 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 - Full-screen SH1_Back / splash / frontend background images use Xenos bilinear filtering in hardware. GM1 tiles, terrain, atlas pages, font and UI resources retain point sampling.
 - Offline artwork conversion uses the 1280x720 RGBA8 SHBE budget: Lanczos downscale only, aspect ratio preserved, letterbox rather than crop, no runtime image decode. A 1920x1080 RGBA8 frame is 8,294,400 bytes before headers and exceeds the 8 MiB single-read budget; therefore it is not shipped as an uncompressed RGBA8 SHBE.
 - Output timing detection is instrumentation, not proof of a 1080p physical-console test. G5/G5b remain open until Xenia and FreeBoot evidence is attached.
+
+
+## R2.30 — HD file-read and seek wrappers (2026-12-06)
+
+- Added experimental guest lifts for exact PE32 addresses 0x00535F06 (handle-serialized read wrapper), 0x005425D3 (HD handle-table lookup), and 0x005428A0 (SetFilePointer wrapper).
+- 0x005428A0 calls the resolved guest KERNEL32!SetFilePointer IAT at 0x00552118; the host regression verifies signed relative seek, a high DWORD at 4 GiB, invalid move method, EDX:EAX, and clearing the entry seek flag.
+- 0x00535F06 is tested using an explicit synthetic callee at 0x00535945. This proves only wrapper ABI/locking/error contract; the real inner reader 0x00535945 remains unlifted and the wrapper fails closed if it is not registered.
+- Exact-head CI: run 47578330692, Host/asset regression SUCCESS on c645a81bf1a61efb0b81a350fc04a6e248003034.
+- These lifts remain excluded from the production XEX target. No original PE entry execution, game-playability, native 1080p rendering, 60 FPS, Xenia execution or physical console launch is claimed. See docs/R2_30_FILE_READ_SEEK_WRAPPER_LIFTS_2026-12-06.md for exact boundaries and next gate.
