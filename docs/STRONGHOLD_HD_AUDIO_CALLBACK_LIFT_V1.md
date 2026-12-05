@@ -55,7 +55,7 @@ has since been removed. The callback test itself completed successfully.
 - `0x00467360` is a larger sample-stream/refill routine and is not yet lifted.
 - Miles Sound System exports including `AIL_sample_buffer_ready` and its
   related buffer/stream APIs need individual source-backed HLE or guest lifts.
-- Internal audio callees such as `0x00466A40`, `0x00468A60`,
+- Internal audio callees such as `0x004664A0`, `0x00468A60`,
   `0x00467150`, `0x00535878`, and `0x005370BE` still need instruction-level
   recovery and tests before the stream branch can run end-to-end.
 - The callback is not linked into production `STRONGHOLD_SOURCES`; no
