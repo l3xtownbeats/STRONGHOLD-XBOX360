@@ -69,6 +69,8 @@ int main(void)
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
     uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
+    uint32_t create_file_va = 0u, read_file_va = 0u;
+    uint32_t write_file_va = 0u, set_file_pointer_va = 0u;
     uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
     uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u;
@@ -156,6 +158,18 @@ int main(void)
     assert(qpc_va == clock_stubs.query_performance_counter);
     assert(qpf_va == clock_stubs.query_performance_frequency);
 
+    (void)strcpy(import.module, "KERNEL32.dll");
+    (void)strcpy(import.name, "CreateFileA");
+    assert(stronghold_win32_import_resolve(&imports, &import, &create_file_va));
+    (void)strcpy(import.name, "ReadFile");
+    assert(stronghold_win32_import_resolve(&imports, &import, &read_file_va));
+    (void)strcpy(import.name, "WriteFile");
+    assert(stronghold_win32_import_resolve(&imports, &import, &write_file_va));
+    (void)strcpy(import.name, "SetFilePointer");
+    assert(stronghold_win32_import_resolve(&imports, &import, &set_file_pointer_va));
+    assert(create_file_va != 0u && read_file_va != 0u &&
+           write_file_va != 0u && set_file_pointer_va != 0u);
+
     (void)strcpy(import.module, "WINMM.dll");
     (void)strcpy(import.name, "timeGetTime");
     assert(stronghold_win32_import_resolve(&imports, &import,
@@ -198,7 +212,19 @@ int main(void)
     assert(stronghold_guest_read32(&memory, 0x1068u, &iat_probe));
     assert(iat_probe == time_get_time_va);
 
-    /* CreateFileA is implemented now; CreateMutexA remains fail-closed. */
+    /* A new file API import is resolved; an unimplemented process/sync API
+     * still stays unresolved and leaves the IAT transaction untouched. */
+    (void)strcpy(pe_imports[1].name, "CreateFileA");
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
+    assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == create_file_va);
+
     (void)strcpy(pe_imports[1].name, "CreateMutexA");
     assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
     assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
