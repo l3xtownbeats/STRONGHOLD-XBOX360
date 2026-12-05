@@ -49,7 +49,7 @@ The C translation uses only integer operations and bounded guest-memory reads. T
 ## Status
 
 - The manual translation and host test are in `tools/experimental/stronghold_hd_lifted/`.
-- Native asset/TGX CI run `47523036484` passed the `stronghold_hd_sub_53D6FC` host regression test, including the flag and fault-ordering checks.
+- Native asset/TGX CI run `47523394327` passed the `stronghold_hd_sub_53D6FC` host regression test, including the flag and fault-ordering checks. The same run passed all six byte-verified leaf tests and the Kernel32/WinMM HLE registry regression.
 - The pcrecomp lifter is patched for the bounded integer ABI, but the Capstone function-catalog run has not yet been executed in this analysis environment.
 - x87 and SSE/MMX instructions remain fail-closed.
 - The function is not linked into the production XEX.
