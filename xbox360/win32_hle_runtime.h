@@ -75,6 +75,13 @@ StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_imports(
     size_t import_count,
     size_t *unresolved_index);
 
+/* Register one recovered/lifted guest function into the shared bounded
+ * dispatch table. Duplicate HLE or game guest VAs are rejected. */
+StrongholdRecompDispatchResult stronghold_win32_hle_runtime_register_guest_function(
+    StrongholdWin32HleRuntime *runtime,
+    uint32_t guest_va,
+    StrongholdRecompFunction function);
+
 bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
     StrongholdX86CpuState *cpu);
