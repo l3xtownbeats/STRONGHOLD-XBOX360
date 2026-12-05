@@ -7,6 +7,7 @@ set(STRONGHOLD_SOURCES
   main.c
   guest_memory.c
   recomp_cpu.c
+  recomp_flags.c
   recomp_call.c
   recomp_dispatch.c
   win32_imports.c
