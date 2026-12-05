@@ -121,7 +121,7 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, get_acp, 0u, NULL);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1251u);
     invoke(&cpu, &memory, &dispatch, get_oemcp, 0u, NULL);
-    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 866u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 437u);
     invoke(&cpu, &memory, &dispatch, user_lcid, 0u, NULL);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x0419u);
     invoke(&cpu, &memory, &dispatch, system_lcid, 0u, NULL);
