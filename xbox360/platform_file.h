@@ -31,6 +31,28 @@ bool stronghold_platform_stream_read(
     void *destination, size_t capacity, size_t *bytes_read);
 bool stronghold_platform_stream_close(StrongholdPlatformStream *stream);
 
+/* Nt* backed Win32-HLE file operations. Backend handles remain opaque to guest code. */
+bool stronghold_platform_win32_file_open(
+    void *user, const char *path, uint32_t desired_access,
+    uint32_t share_mode, uint32_t creation_disposition,
+    uint32_t flags_attributes, uint32_t *backend_handle,
+    uint64_t *file_size, uint32_t *last_error);
+bool stronghold_platform_win32_file_read(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    void *destination, size_t requested, size_t *bytes_read,
+    uint32_t *last_error);
+bool stronghold_platform_win32_file_write(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    const void *source, size_t requested, size_t *bytes_written,
+    uint32_t *last_error);
+bool stronghold_platform_win32_file_set_size(
+    void *user, uint32_t backend_handle, uint64_t new_size,
+    uint32_t *last_error);
+bool stronghold_platform_win32_file_flush(
+    void *user, uint32_t backend_handle, uint32_t *last_error);
+bool stronghold_platform_win32_file_close(
+    void *user, uint32_t backend_handle, uint32_t *last_error);
+
 /* Visits MAP files in game:/data/maps in directory order; true stops the scan. */
 bool stronghold_platform_visit_maps(
     StrongholdMapPathVisitor visitor, void *context);
