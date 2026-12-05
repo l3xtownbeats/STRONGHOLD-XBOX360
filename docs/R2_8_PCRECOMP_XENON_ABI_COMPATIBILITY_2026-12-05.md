@@ -51,3 +51,17 @@ These are material ABI differences, not just field renames. Copying generated C 
 ## Current gate
 
 The guest memory and heap, CPU state and integer flags, call/return, EIP dispatch, PE32 mapping, import binding and 24-function Kernel32 HLE components are implemented as isolated modules. The generated-code ABI bridge and project-specific lift driver are not yet implemented. No generated Stronghold game C or full-game XEX is claimed.
+
+
+## Xenon bounded-memory ABI bridge
+
+- `StrongholdX86CpuState` now exposes pcrecomp's named x86 GPRs, discrete condition flags, XMM lane union, segment registers, x87 working stack, FS guest base, and explicit guest-memory/dispatch pointers while retaining the indexed GPR view used by existing HLE code.
+- `recomp_pcrecomp_abi.h` adapts the pinned CPU helper layer. Every guest read/write helper takes `CPU *` and resolves the 32-bit guest VA through `StrongholdGuestMemory`; no guest VA is cast to a host pointer. FS-relative access also uses guest-VA bounds checks.
+- LOCKed x86 word operations and Kernel32 Interlocked operations share the same bounded guest-memory atomic primitives.
+- Generated direct CALL/JMP sites dispatch through the existing function table with a 1,024-level nested-dispatch guard. `RECOMP_TODO` sets a guest exception and returns instead of aborting the host process.
+- `lift32_cpu_xenon.py` is a deterministic Xenon patch of the pinned pcrecomp lifter; all emitted memory-helper calls now pass `CPU *`. `tools/patch_pcrecomp_lifter_for_xenon.py --check` verifies the patched file is reproducible from the pinned upstream source.
+- `test_pcrecomp_abi.c` exercises nested lifted calls, guest reads/writes, atomic operations, and fail-closed unsupported-instruction behavior.
+
+**Known numerical limitation:** the current pcrecomp x87 working stack remains double-based. The ABI reads/writes ten-byte x87 memory operands through a double conversion; this is not bit-exact 80-bit arithmetic, and the raw ten-byte CPU snapshots are not yet synchronized at save/restore boundaries. SSE/XMM storage preserves all 128 bits.
+
+This is the first compile-targetable bridge for pcrecomp output, not proof that the full Stronghold HD executable has been lifted or boots. The exact-input function-catalog run and first real-function compile are still pending.
