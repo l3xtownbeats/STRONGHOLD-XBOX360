@@ -1,4 +1,5 @@
 #include "pe32_image.h"
+#include "win32_imports.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -156,6 +157,38 @@ static void test_valid_image_and_imports(void)
     assert(strcmp(imports[1].module, "KERNEL32.dll") == 0);
     assert(imports[1].by_ordinal && imports[1].ordinal == 7u);
     assert(imports[1].iat_guest_va == TEST_BASE + 0x2064u);
+
+    /* End-to-end PE import inventory -> explicit Win32 stub binding -> IAT. */
+    StrongholdWin32ImportBinding binding_storage[2] = { 0 };
+    StrongholdWin32ImportTable binding_table = { 0 };
+    assert(stronghold_win32_import_table_init(
+        &binding_table, binding_storage, 2u));
+    assert(stronghold_win32_import_bind_name(
+        &binding_table, "KERNEL32.dll", "GetTickCount",
+        TEST_BASE + 0x1100u) == STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_ordinal(
+        &binding_table, "KERNEL32.dll", 7u,
+        TEST_BASE + 0x1120u) == STRONGHOLD_WIN32_IMPORT_OK);
+    size_t unresolved_index = SIZE_MAX;
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, imports, written, &binding_table, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &probe32));
+    assert(probe32 == TEST_BASE + 0x1100u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2064u, &probe32));
+    assert(probe32 == TEST_BASE + 0x1120u);
+
+    imports[1].ordinal = 8u;
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, imports, written, &binding_table, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_UNRESOLVED);
+    assert(unresolved_index == 1u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &probe32));
+    assert(probe32 == TEST_BASE + 0x1100u);
 
     StrongholdPe32Import too_small[1];
     memset(too_small, 0xA5, sizeof(too_small));
