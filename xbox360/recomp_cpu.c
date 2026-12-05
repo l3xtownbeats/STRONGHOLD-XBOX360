@@ -2,13 +2,51 @@
 
 #include <string.h>
 
+#define STRONGHOLD_X86_ARITH_FLAGS ( \
+    STRONGHOLD_X86_CF | STRONGHOLD_X86_PF | STRONGHOLD_X86_AF | \
+    STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF | STRONGHOLD_X86_OF)
 
-static bool even_parity_u8(uint8_t value)
+static bool even_parity8(uint8_t value)
 {
-    unsigned ones = 0u;
-    for (unsigned bit = 0u; bit < 8u; ++bit)
-        ones += (unsigned)((value >> bit) & 1u);
-    return (ones & 1u) == 0u;
+    value ^= (uint8_t)(value >> 4);
+    value &= 0x0Fu;
+    return ((0x6996u >> value) & 1u) == 0u;
+}
+
+uint32_t stronghold_x86_eflags_pack(const StrongholdX86CpuState *cpu)
+{
+    uint32_t flags;
+    if (cpu == NULL)
+        return STRONGHOLD_X86_FIXED;
+    flags = cpu->eflags & ~STRONGHOLD_X86_ARITH_FLAGS;
+    if (cpu->cf) flags |= STRONGHOLD_X86_CF;
+    if (cpu->pf) flags |= STRONGHOLD_X86_PF;
+    if (cpu->af) flags |= STRONGHOLD_X86_AF;
+    if (cpu->zf) flags |= STRONGHOLD_X86_ZF;
+    if (cpu->sf) flags |= STRONGHOLD_X86_SF;
+    if (cpu->of) flags |= STRONGHOLD_X86_OF;
+    return flags | STRONGHOLD_X86_FIXED;
+}
+
+void stronghold_x86_eflags_unpack(StrongholdX86CpuState *cpu, uint32_t value)
+{
+    if (cpu == NULL)
+        return;
+    cpu->eflags = value | STRONGHOLD_X86_FIXED;
+    cpu->cf = (value & STRONGHOLD_X86_CF) != 0u;
+    cpu->pf = (value & STRONGHOLD_X86_PF) != 0u;
+    cpu->af = (value & STRONGHOLD_X86_AF) != 0u;
+    cpu->zf = (value & STRONGHOLD_X86_ZF) != 0u;
+    cpu->sf = (value & STRONGHOLD_X86_SF) != 0u;
+    cpu->of = (value & STRONGHOLD_X86_OF) != 0u;
+}
+
+void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL)
+        return;
+    memset(cpu, 0, sizeof(*cpu));
+    cpu->eflags = STRONGHOLD_X86_FIXED;
 }
 
 static uint32_t arithmetic_szp(uint32_t result)
@@ -18,7 +56,7 @@ static uint32_t arithmetic_szp(uint32_t result)
         flags |= STRONGHOLD_X86_ZF;
     if ((result & 0x80000000u) != 0u)
         flags |= STRONGHOLD_X86_SF;
-    if (even_parity_u8((uint8_t)result))
+    if (even_parity8((uint8_t)result))
         flags |= STRONGHOLD_X86_PF;
     return flags;
 }
@@ -26,10 +64,9 @@ static uint32_t arithmetic_szp(uint32_t result)
 static void update_arithmetic_flags(StrongholdX86CpuState *cpu,
                                     uint32_t mask, uint32_t values)
 {
-    if (cpu == NULL)
-        return;
-    cpu->eflags = (cpu->eflags & ~mask) | (values & mask) |
-                  STRONGHOLD_X86_FIXED;
+    const uint32_t current = stronghold_x86_eflags_pack(cpu);
+    stronghold_x86_eflags_unpack(
+        cpu, (current & ~mask) | (values & mask));
 }
 
 uint32_t stronghold_x86_add32(StrongholdX86CpuState *cpu,
@@ -44,10 +81,8 @@ uint32_t stronghold_x86_add32(StrongholdX86CpuState *cpu,
         flags |= STRONGHOLD_X86_AF;
     if (((~(left ^ right) & (left ^ result)) & 0x80000000u) != 0u)
         flags |= STRONGHOLD_X86_OF;
-    update_arithmetic_flags(cpu,
-        STRONGHOLD_X86_CF | STRONGHOLD_X86_PF | STRONGHOLD_X86_AF |
-        STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF | STRONGHOLD_X86_OF,
-        flags);
+    if (cpu != NULL)
+        update_arithmetic_flags(cpu, STRONGHOLD_X86_ARITH_FLAGS, flags);
     return result;
 }
 
@@ -62,64 +97,52 @@ uint32_t stronghold_x86_sub32(StrongholdX86CpuState *cpu,
         flags |= STRONGHOLD_X86_AF;
     if ((((left ^ right) & (left ^ result)) & 0x80000000u) != 0u)
         flags |= STRONGHOLD_X86_OF;
-    update_arithmetic_flags(cpu,
-        STRONGHOLD_X86_CF | STRONGHOLD_X86_PF | STRONGHOLD_X86_AF |
-        STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF | STRONGHOLD_X86_OF,
-        flags);
+    if (cpu != NULL)
+        update_arithmetic_flags(cpu, STRONGHOLD_X86_ARITH_FLAGS, flags);
     return result;
 }
 
 uint32_t stronghold_x86_logic32(StrongholdX86CpuState *cpu, uint32_t result)
 {
-    update_arithmetic_flags(cpu,
-        STRONGHOLD_X86_CF | STRONGHOLD_X86_PF | STRONGHOLD_X86_ZF |
-        STRONGHOLD_X86_SF | STRONGHOLD_X86_OF,
-        arithmetic_szp(result));
+    if (cpu != NULL)
+        update_arithmetic_flags(cpu, STRONGHOLD_X86_ARITH_FLAGS,
+                                arithmetic_szp(result));
     return result;
 }
 
 uint32_t stronghold_x86_inc32(StrongholdX86CpuState *cpu, uint32_t value)
 {
-    const uint32_t carry = cpu != NULL ? cpu->eflags & STRONGHOLD_X86_CF : 0u;
+    if (cpu == NULL)
+        return value + 1u;
+    const uint32_t carry = cpu->cf;
     const uint32_t result = stronghold_x86_add32(cpu, value, 1u);
-    if (cpu != NULL)
-        update_arithmetic_flags(cpu, STRONGHOLD_X86_CF, carry);
+    cpu->cf = carry;
+    cpu->eflags = stronghold_x86_eflags_pack(cpu);
     return result;
 }
 
 uint32_t stronghold_x86_dec32(StrongholdX86CpuState *cpu, uint32_t value)
 {
-    const uint32_t carry = cpu != NULL ? cpu->eflags & STRONGHOLD_X86_CF : 0u;
+    if (cpu == NULL)
+        return value - 1u;
+    const uint32_t carry = cpu->cf;
     const uint32_t result = stronghold_x86_sub32(cpu, value, 1u);
-    if (cpu != NULL)
-        update_arithmetic_flags(cpu, STRONGHOLD_X86_CF, carry);
+    cpu->cf = carry;
+    cpu->eflags = stronghold_x86_eflags_pack(cpu);
     return result;
-}
-
-void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu)
-{
-    if (cpu == NULL) {
-        return;
-    }
-    memset(cpu, 0, sizeof(*cpu));
-    cpu->eflags = STRONGHOLD_X86_FIXED;
 }
 
 bool stronghold_x86_condition(const StrongholdX86CpuState *cpu,
                               StrongholdX86Condition condition)
 {
     bool cf, pf, zf, sf, of;
-
-    if (cpu == NULL || (unsigned)condition > (unsigned)STRONGHOLD_X86_CC_G) {
+    if (cpu == NULL || (unsigned)condition > (unsigned)STRONGHOLD_X86_CC_G)
         return false;
-    }
-
-    cf = (cpu->eflags & STRONGHOLD_X86_CF) != 0u;
-    pf = (cpu->eflags & STRONGHOLD_X86_PF) != 0u;
-    zf = (cpu->eflags & STRONGHOLD_X86_ZF) != 0u;
-    sf = (cpu->eflags & STRONGHOLD_X86_SF) != 0u;
-    of = (cpu->eflags & STRONGHOLD_X86_OF) != 0u;
-
+    cf = cpu->cf != 0u;
+    pf = cpu->pf != 0u;
+    zf = cpu->zf != 0u;
+    sf = cpu->sf != 0u;
+    of = cpu->of != 0u;
     switch (condition) {
     case STRONGHOLD_X86_CC_O:  return of;
     case STRONGHOLD_X86_CC_NO: return !of;
