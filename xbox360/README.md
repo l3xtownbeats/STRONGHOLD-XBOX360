@@ -26,13 +26,12 @@ The first existing, valid image is decoded and uploaded to a tiled Xenos texture
 
 ## Installation on RGH/JTAG/Freeboot
 
-Press Y to toggle the GM1 isometric tile demo when `data/gm/tile_land8.gm1` is available. Press X to show the first decodable MAP preview. Move the left stick to pan the terrain viewport; hold RT to pan faster. Press Back to return to Aurora. Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The build emits both StrongholdXbox360.xex and an identical default.xex for standard dashboard/Aurora folder launching.
+Press Y to toggle the GM1 isometric tile demo when `data/gm/tile_land8.gm1` is available. Press X to show the first decodable MAP preview. Move the left stick to pan the terrain viewport; hold RT to pan faster. Press Back to return to Aurora. Use the XEX folder format for this development build. GOD is not needed: this is an unsigned homebrew XEX and Freeboot/JTAG launches it directly. The internal XDK target remains named `StrongholdXbox360`, but the post-build deployment image is `StrongholdHD.xex` (XEX2). The user-facing JTAG/Aurora folder contains exactly this one game executable; neither the internal target filename nor `StrongholdHD.xex` is shipped.
 
 Create this folder on the console:
 
     Hdd1:\Games\Stronghold360\
-      default.xex
-      StrongholdXbox360.xex
+      StrongholdHD.xex
       data\
         stronghold.mlb
         sh.tex
@@ -44,9 +43,9 @@ Create this folder on the console:
         help\
         binks\
 
-Copy the contents of the InstallShield installer's App_Executables directory into data. Do not leave an extra App_Executables folder level between default.xex and the data files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately; FMV playback is not ported yet.
+Copy the contents of the InstallShield installer's App_Executables directory into data. Do not leave an extra App_Executables folder level between StrongholdHD.xex and the data files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately; FMV playback is not ported yet.
 
-In Aurora, add Hdd1:\Games\Stronghold360\default.xex as a manual path or launch it from the file manager. A GOD container would add no benefit at this stage and would complicate rebuilding/debugging the unsigned title.
+In Aurora, add Hdd1:\Games\Stronghold360\StrongholdHD.xex as a manual path or launch it from the file manager. A GOD container would add no benefit at this stage and would complicate rebuilding/debugging the unsigned title.
 
 ## Build acceleration
 
@@ -57,7 +56,7 @@ The GitHub Actions workflow:
 - uses the runner's parallel CPU count;
 - builds only libxsdk.a and the host shader compiler libxsc.so, rather than the SDK's full probe suite;
 - uses the system GLSL compiler for the two small TGX shaders;
-- builds the title in Release mode and uploads default.xex, the named XEX2 and the ELF.
+- builds the title in Release mode and uploads the `StrongholdHD.xex` deployment image, the internal XDK linker output for build diagnostics, and the ELF.
 
 The first clean build must compile the cross-toolchain. Later builds on the same branch restore it from cache and skip that expensive step.
 
@@ -87,7 +86,7 @@ The native title and XSDK library use C only. The CI toolchain therefore builds 
 
 ## Aurora deployment package
 
-Every successful Xbox 360 CI build now also produces `Stronghold360_Aurora_XEX2.zip`. It contains a folder named `Stronghold360_Aurora`, both the named XEX and `default.xex`, Russian installation notes, and a `data/` placeholder explaining where the user's original Stronghold data files must go. The package deliberately does not bundle proprietary game assets. A `SHA256SUMS.txt` file accompanies the ZIP and both XEX files.
+Every successful Xbox 360 CI build now also produces `Stronghold360_Aurora_XEX2.zip`. It contains a folder named `Stronghold360_Aurora`, exactly one user-facing game executable named `StrongholdHD.xex`, Russian installation notes, and a `data/` placeholder explaining where the user's original Stronghold data files must go. The package deliberately does not bundle proprietary game assets. A `SHA256SUMS.txt` file accompanies the ZIP and its single game XEX.
 
 
 ## Xbox 360 gamepad controls (current renderer milestone)
