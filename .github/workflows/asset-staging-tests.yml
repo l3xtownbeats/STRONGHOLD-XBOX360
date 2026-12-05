@@ -373,6 +373,10 @@ jobs:
             xbox360/tests/test_win32_hle_registry.c xbox360/ddraw_hle.c \
             -o /tmp/test_win32_hle_registry
           /tmp/test_win32_hle_registry
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/x87.c \
+            xbox360/tests/test_x87.c -o /tmp/test_x87
+          /tmp/test_x87
 
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
