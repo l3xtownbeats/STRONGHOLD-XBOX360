@@ -35,6 +35,7 @@
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "map_world.h"
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
 #include "map_gm1_catalog.h"
@@ -434,7 +435,16 @@ static bool load_shbe_image(
     return uploaded;
 }
 
-static bool load_first_map_preview(StrongholdImage *image);
+typedef struct {
+    StrongholdImage *image;
+    StrongholdMapWorld *world;
+    uint8_t **world_storage;
+} StrongholdMapPreviewLoadContext;
+
+static bool load_first_map_preview(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage);
 
 static void load_startup_image(StrongholdImage *image)
 {
@@ -712,12 +722,55 @@ static void inspect_map_tile_layer(
 
 #endif /* !STRONGHOLD_K3_MAP_ONLY */
 
-static bool load_map_preview(const char *path, StrongholdImage *image)
+static bool load_map_preview(
+    const char *path,
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
 {
-    size_t file_size = 0;
+    size_t file_size = 0u;
     uint8_t *file_data = read_asset_file(path, MAX_MAP_FILE_BYTES, &file_size);
     if (file_data == NULL)
         return false;
+
+    uint8_t *candidate_world_storage = NULL;
+    StrongholdMapWorld candidate_world = { 0 };
+    if (world != NULL && world_storage != NULL && *world_storage == NULL) {
+        const size_t required = stronghold_map_world_required_storage();
+        candidate_world_storage = (uint8_t *)malloc(required);
+        if (candidate_world_storage != NULL) {
+            const StrongholdMapWorldStatus world_status =
+                stronghold_map_world_load(
+                    file_data, file_size, candidate_world_storage,
+                    required, &candidate_world);
+            if (world_status == STRONGHOLD_MAP_WORLD_OK) {
+                StrongholdMapWorldTile sample = { 0 };
+                const bool sample_ok =
+                    stronghold_map_world_get_tile_by_index(
+                        &candidate_world, 39999u, &sample);
+                xsdk_log_write(
+                    "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=%s tile1003=%u height=%u logical=%u",
+                    (unsigned)candidate_world.map_version_tag,
+                    (unsigned)candidate_world.section_count,
+                    (unsigned)candidate_world.storage_bytes,
+                    sample_ok ? "OK" : "FAIL",
+                    (unsigned)sample.section_1003,
+                    (unsigned)sample.section_1005,
+                    (unsigned)sample.section_1045);
+            } else {
+                xsdk_log_write(
+                    "MAP_WORLD_RUNTIME=UNAVAILABLE status=%u (preview fallback retained)",
+                    (unsigned)world_status);
+                free(candidate_world_storage);
+                candidate_world_storage = NULL;
+                candidate_world = (StrongholdMapWorld){ 0 };
+            }
+        } else {
+            xsdk_log_write(
+                "MAP_WORLD_RUNTIME=UNAVAILABLE allocation=%u (preview fallback retained)",
+                (unsigned)required);
+        }
+    }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
     /*
@@ -762,6 +815,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     StrongholdMapPreview preview = { 0 };
     const bool decoded_ok = stronghold_map_decode_preview(file_data, file_size, &preview);
     if (!decoded_ok) {
+        free(candidate_world_storage);
         free(file_data);
         xsdk_log_write("map: unable to decode preview in %s", path);
         return false;
@@ -780,17 +834,40 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
         path, "map", preview.width, preview.height, preview.rgba, preview.rgba_bytes, image);
     stronghold_map_preview_free(&preview);
     free(file_data);
+
+    if (uploaded && candidate_world_storage != NULL &&
+        world != NULL && world_storage != NULL) {
+        *world = candidate_world;
+        *world_storage = candidate_world_storage;
+        candidate_world_storage = NULL;
+    }
+    free(candidate_world_storage);
     return uploaded;
 }
 
 static bool try_map_preview_path(const char *path, void *context)
 {
-    return load_map_preview(path, (StrongholdImage *)context);
+    StrongholdMapPreviewLoadContext *load =
+        (StrongholdMapPreviewLoadContext *)context;
+    if (load == NULL || load->image == NULL)
+        return false;
+    return load_map_preview(
+        path, load->image, load->world, load->world_storage);
 }
 
-static bool load_first_map_preview(StrongholdImage *image)
+static bool load_first_map_preview(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
 {
-    return stronghold_platform_visit_maps(try_map_preview_path, image);
+    if (image == NULL)
+        return false;
+    StrongholdMapPreviewLoadContext load = {
+        .image = image,
+        .world = world,
+        .world_storage = world_storage
+    };
+    return stronghold_platform_visit_maps(try_map_preview_path, &load);
 }
 
 static uint64_t runtime_time_us(void)
@@ -819,10 +896,13 @@ static uint32_t camera_view_extent(
 }
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
-static bool load_first_map_preview_profiled(StrongholdImage *image)
+static bool load_first_map_preview_profiled(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
 {
     const uint64_t start_us = runtime_time_us();
-    const bool loaded = load_first_map_preview(image);
+    const bool loaded = load_first_map_preview(image, world, world_storage);
     const uint64_t elapsed_us = runtime_time_us() - start_us;
     xsdk_log_write("PERF_MAP_LOAD elapsed_us=%llu loaded=%u",
                    (unsigned long long)elapsed_us, (unsigned)loaded);
@@ -1540,6 +1620,8 @@ int main(void)
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
     bool map_preview_gpu_ready = false;
+    StrongholdMapWorld runtime_map_world = { 0 };
+    uint8_t *runtime_map_world_storage = NULL;
     TgxRenderer renderer = { 0 };
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -1547,20 +1629,19 @@ int main(void)
     // warning-clean; K2 deliberately boots directly into the GM1 tile view.
     if (false) {
         load_startup_image(&image);
-        (void)load_first_map_preview(&map_preview_image);
+        (void)load_first_map_preview(&map_preview_image, NULL, NULL);
     }
     (void)load_runtime_gm1_tileset(&baked_atlas_image);
     xsdk_log_write(
         "K2: standalone pre-baked GM1 atlas viewer; source=%s; no runtime GM1/TGX decoder",
         baked_atlas_image.loaded ? baked_atlas_image.path : "(SHBE atlas not found)");
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
-    // K3 is limited to the independently decoded MAP preview. Gameplay layers
-    // remain uninterpreted until G2 establishes their Stronghold semantics.
+    // K3 remains a preview-only viewer; gameplay-world retention is disabled.
     if (false) {
         load_startup_image(&image);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
-    (void)load_first_map_preview_profiled(&map_preview_image);
+    (void)load_first_map_preview_profiled(&map_preview_image, NULL, NULL);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #elif defined(STRONGHOLD_XENIA_PROFILE)
@@ -1574,7 +1655,9 @@ int main(void)
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     const bool original_map_ready =
-        load_first_map_preview_profiled(&map_preview_image);
+        load_first_map_preview_profiled(
+            &map_preview_image, &runtime_map_world,
+            &runtime_map_world_storage);
     if (original_map_ready) {
         xsdk_log_write("XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY");
     } else {
@@ -1587,7 +1670,9 @@ int main(void)
     load_startup_image(&image);
     /* Populate the metadata catalog before MAP section 1002 is inspected. */
     (void)audit_runtime_gm1_registry();
-    (void)load_first_map_preview_profiled(&map_preview_image);
+    (void)load_first_map_preview_profiled(
+        &map_preview_image, &runtime_map_world,
+        &runtime_map_world_storage);
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
     uint32_t baked_atlas_page_count = 1u;
@@ -1634,6 +1719,9 @@ int main(void)
         release_image(&image);
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
+        free(runtime_map_world_storage);
+        runtime_map_world_storage = NULL;
+        runtime_map_world = (StrongholdMapWorld){ 0 };
         stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
         xsdk_text_close();
         (void)xsdk_gpu_close();
@@ -2177,6 +2265,9 @@ int main(void)
     stronghold_map_gpu_destroy(&map_preview_gpu);
     close_russian_text_runtime();
     stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
+    free(runtime_map_world_storage);
+    runtime_map_world_storage = NULL;
+    runtime_map_world = (StrongholdMapWorld){ 0 };
     release_renderer(&renderer);
     release_image(&image);
     release_image(&map_preview_image);
