@@ -66,6 +66,7 @@ bool stronghold_map_gm1_catalog_add_resource(
         return false;
     }
 
+    uint16_t collection_count = 0u;
     bool valid = true;
     for (uint32_t i = 0u; i < first.entry_count; ++i) {
         if (!stronghold_gm1_get_entry_info(
