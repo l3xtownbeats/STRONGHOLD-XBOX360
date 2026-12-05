@@ -37,7 +37,8 @@ assert '"KERNEL32.dll", "CloseHandle", stronghold_win32_hle_close_handle' in reg
 assert '"KERNEL32.dll", "SetStdHandle", stronghold_win32_hle_set_std_handle' in registry_source
 assert '"KERNEL32.dll", "GetStdHandle", stronghold_win32_hle_get_std_handle' in registry_source
 assert '"KERNEL32.dll", "GetCurrentProcess", stronghold_win32_hle_get_current_process' in registry_source
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 28" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
+assert '"KERNEL32.dll", "GetModuleHandleA", stronghold_win32_hle_get_module_handle_a' in registry_source
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 29" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_close_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_set_std_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 resource_lift = Path("xbox360/stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
