@@ -614,16 +614,6 @@ int main(void)
     assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
     assert(last_error == 18u);
 
-    /* Malformed NextEntryOffset must fail closed instead of looping or
-     * returning a partial filename from the next record. */
-    fake_file.malformed_directory_record = true;
-    assert(!hle_context.find_first(
-        NULL, "game:/data/maps/*.map", &find_backend,
-        &find_data, &last_error));
-    assert(last_error == 31u);
-    assert(!fake_file.directory_active);
-    fake_file.malformed_directory_record = false;
-
     /* Open a fresh native search handle before exercising a transient close
      * failure; the malformed-record path above already closed its own handle. */
     assert(hle_context.find_first(
@@ -640,6 +630,16 @@ int main(void)
     assert(last_error == 0u && !fake_file.directory_active);
     assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
     assert(last_error == 6u);
+
+    /* Malformed NextEntryOffset must fail closed instead of looping or
+     * returning a partial filename from the next record. */
+    fake_file.malformed_directory_record = true;
+    assert(!hle_context.find_first(
+        NULL, "game:/data/maps/*.map", &find_backend,
+        &find_data, &last_error));
+    assert(last_error == 31u);
+    assert(!fake_file.directory_active);
+    fake_file.malformed_directory_record = false;
 
     const uint32_t opens_before_bad_pattern = fake_file.create_calls;
     assert(!hle_context.find_first(
