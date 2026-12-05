@@ -8,7 +8,7 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 - Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
 - The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
 - Current deployment target: `Hdd1:\\Games\\Stronghold360\\`.
-- `default.xex` is intentionally a byte-for-byte copy of `StrongholdXbox360.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
+- The JTAG/RGH release contains exactly one executable: `default.xex`, the Aurora/DashLaunch launch entry point. Build-internal target names are not shipped as an extra XEX.
 - The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
 
 ## Private asset intake snapshot
@@ -49,7 +49,6 @@ not a claim that the diagnostic asset renderer is already a playable RTS.
 ```
 Hdd1:\\Games\\Stronghold360\\
   default.xex
-  StrongholdXbox360.xex
   data\\
     stronghold.mlb
     sh.tex
