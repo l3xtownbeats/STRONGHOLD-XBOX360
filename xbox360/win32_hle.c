@@ -264,6 +264,8 @@ bool stronghold_win32_hle_context_init(
     context->handle_ops_user = NULL;
     context->close_handle = NULL;
     context->set_std_handle = NULL;
+    context->write_console = NULL;
+    context->write_console_user = NULL;
     memset(context->file_handles, 0, sizeof(context->file_handles));
     memset(context->find_handles, 0, sizeof(context->find_handles));
     context->next_find_guest_handle = UINT32_C(0xE3000000);
@@ -343,6 +345,17 @@ void stronghold_win32_hle_set_handle_ops(
     context->close_handle = close_handle;
     context->set_std_handle = set_std_handle;
     context->handle_ops_user = user;
+}
+
+void stronghold_win32_hle_set_console_write(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleWriteConsole write_console,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->write_console = write_console;
+    context->write_console_user = user;
 }
 
 void stronghold_win32_hle_set_message_box(
@@ -1009,6 +1022,95 @@ void stronghold_win32_hle_write_file(StrongholdX86CpuState *cpu)
         file->size = file->position;
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
+
+
+/* WriteConsoleA accepts only configured stdout/stderr handles. The
+ * platform-injected sink never receives a guest virtual address. */
+void stronghold_win32_hle_write_console_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint8_t *temporary = NULL;
+    size_t characters_written = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 20u))
+        return;
+    if (args[3] == 0u || args[4] != 0u ||
+        args[2] > STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER ||
+        (args[2] != 0u && args[1] == 0u)) {
+        return_file_failure(context, cpu, 87u, 0u);
+        return;
+    }
+
+    bool is_output_handle = false;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    for (size_t i = 1u; i < STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT; ++i) {
+        if (context->standard_handle_valid[i] &&
+            context->standard_handles[i] == args[0]) {
+            is_output_handle = true;
+            break;
+        }
+    }
+    unlock_metadata(&guest_tls_metadata_lock);
+    if (!is_output_handle || find_file_handle(context, args[0]) != NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    if (!stronghold_guest_write32(context->memory, args[3], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[2] == 0u) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+        return;
+    }
+    if (context->write_console == NULL) {
+        return_file_failure(context, cpu, 120u, 0u);
+        return;
+    }
+
+    temporary = (uint8_t *)malloc((size_t)args[2]);
+    if (temporary == NULL) {
+        return_file_failure(context, cpu, 8u, 0u);
+        return;
+    }
+    if (!stronghold_guest_read_bytes(
+            context->memory, args[1], temporary, (size_t)args[2])) {
+        free(temporary);
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    uint32_t error = 31u;
+    const bool success = context->write_console(
+        context->write_console_user, args[0], temporary,
+        (size_t)args[2], &characters_written, &error);
+    free(temporary);
+    if (!success) {
+        return_file_failure(context, cpu, error, 0u);
+        return;
+    }
+    if (characters_written > (size_t)args[2]) {
+        return_file_failure(context, cpu, 13u, 0u);
+        return;
+    }
+    if (characters_written > UINT32_MAX ||
+        !stronghold_guest_write32(
+            context->memory, args[3], (uint32_t)characters_written)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
 
 void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu)
 {

@@ -132,6 +132,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "CreateFileA", stronghold_win32_hle_create_file_a },
     { "KERNEL32.dll", "ReadFile", stronghold_win32_hle_read_file },
     { "KERNEL32.dll", "WriteFile", stronghold_win32_hle_write_file },
+    { "KERNEL32.dll", "WriteConsoleA", stronghold_win32_hle_write_console_a },
     { "KERNEL32.dll", "SetFilePointer", stronghold_win32_hle_set_file_pointer },
     { "KERNEL32.dll", "SetEndOfFile", stronghold_win32_hle_set_end_of_file },
     { "KERNEL32.dll", "FlushFileBuffers", stronghold_win32_hle_flush_file_buffers },

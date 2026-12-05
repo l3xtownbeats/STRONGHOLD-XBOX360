@@ -22,6 +22,9 @@ enum {
     BYTES_READ_VA = 0x00400500u,
     BYTES_WRITTEN_VA = 0x00400504u,
     FILE_BACKEND_HANDLE = 0xABCDEF01u,
+    CONSOLE_STDOUT_HANDLE = 0xC0000001u,
+    CONSOLE_STDERR_HANDLE = 0xC0000002u,
+    CONSOLE_TEXT_VA = 0x00400800u,
     GENERIC_READ_WRITE = 0xC0000000u,
     OPEN_EXISTING = 3u,
     FILE_BEGIN = 0u,
@@ -47,6 +50,11 @@ typedef struct {
     uint32_t find_next_calls;
     uint32_t find_close_calls;
     uint32_t find_next_index;
+    uint8_t console_output[128];
+    size_t console_output_size;
+    size_t console_write_limit;
+    uint32_t console_write_calls;
+    uint32_t console_write_error;
     bool fail_find_first;
     bool fail_find_close;
     bool fail_create_directory;
@@ -130,6 +138,38 @@ static bool fake_write_file(
     *bytes_written = requested;
     if ((size_t)offset + requested > fs->size)
         fs->size = (size_t)offset + requested;
+    *last_error = 0u;
+    return true;
+}
+
+
+static bool fake_write_console(
+    void *user, uint32_t console_handle, const void *source,
+    size_t requested, size_t *characters_written, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->console_write_calls;
+    if (console_handle != CONSOLE_STDOUT_HANDLE &&
+        console_handle != CONSOLE_STDERR_HANDLE) {
+        *last_error = 6u;
+        return false;
+    }
+    if (fs->console_write_error != 0u) {
+        *last_error = fs->console_write_error;
+        return false;
+    }
+    size_t amount = requested;
+    if (fs->console_write_limit != 0u &&
+        amount > fs->console_write_limit)
+        amount = fs->console_write_limit;
+    if (amount > sizeof(fs->console_output) - fs->console_output_size) {
+        *last_error = 112u;
+        return false;
+    }
+    if (amount != 0u)
+        memcpy(fs->console_output + fs->console_output_size, source, amount);
+    fs->console_output_size += amount;
+    *characters_written = amount;
     *last_error = 0u;
     return true;
 }
@@ -317,6 +357,10 @@ int main(void)
     stronghold_win32_hle_set_file_ops(
         &context, fake_open_file, fake_read_file, fake_write_file,
         fake_set_file_size, fake_flush_file, fake_close_file, &fs);
+    stronghold_win32_hle_set_console_write(
+        &context, fake_write_console, &fs);
+    stronghold_win32_hle_set_standard_handles(
+        &context, 0xC0000000u, CONSOLE_STDOUT_HANDLE, CONSOLE_STDERR_HANDLE);
     stronghold_win32_hle_set_path_exists(
         &context, fake_path_exists, &fs);
     stronghold_win32_hle_set_create_directory(
@@ -342,6 +386,7 @@ int main(void)
         resolve_import(&imports, "SetCurrentDirectoryA");
     const uint32_t read_va = resolve_import(&imports, "ReadFile");
     const uint32_t write_va = resolve_import(&imports, "WriteFile");
+    const uint32_t write_console_va = resolve_import(&imports, "WriteConsoleA");
     const uint32_t seek_va = resolve_import(&imports, "SetFilePointer");
     const uint32_t end_va = resolve_import(&imports, "SetEndOfFile");
     const uint32_t flush_va = resolve_import(&imports, "FlushFileBuffers");
@@ -577,6 +622,68 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
     assert(fs.open_calls == 2u);
     assert(context.tls_threads[0].last_error == 2u);
+
+
+    static const char console_message[] = "Stronghold RU";
+    assert(stronghold_guest_write_bytes(
+        &memory, CONSOLE_TEXT_VA, console_message, sizeof(console_message) - 1u));
+    const uint32_t write_console_args[5] = {
+        CONSOLE_STDOUT_HANDLE, CONSOLE_TEXT_VA,
+        (uint32_t)(sizeof(console_message) - 1u), BYTES_WRITTEN_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u, write_console_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, BYTES_WRITTEN_VA) == sizeof(console_message) - 1u);
+    assert(fs.console_write_calls == 1u);
+    assert(fs.console_output_size == sizeof(console_message) - 1u);
+    assert(memcmp(fs.console_output, console_message,
+                  sizeof(console_message) - 1u) == 0);
+
+    fs.console_write_limit = 4u;
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u, write_console_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, BYTES_WRITTEN_VA) == 4u);
+    assert(fs.console_write_calls == 2u);
+    fs.console_write_limit = 0u;
+
+    fs.console_write_error = 5u;
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u, write_console_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 5u);
+    assert(read32(&memory, BYTES_WRITTEN_VA) == 0u);
+    fs.console_write_error = 0u;
+
+    const uint32_t invalid_console_args[5] = {
+        0xC00000FFu, CONSOLE_TEXT_VA,
+        (uint32_t)(sizeof(console_message) - 1u), BYTES_WRITTEN_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u, invalid_console_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 6u);
+    assert(fs.console_write_calls == 3u);
+
+    const uint32_t invalid_reserved_args[5] = {
+        CONSOLE_STDERR_HANDLE, CONSOLE_TEXT_VA, 1u, BYTES_WRITTEN_VA, 1u
+    };
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u, invalid_reserved_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 87u);
+
+    stronghold_win32_hle_set_console_write(&context, NULL, NULL);
+    const uint32_t unsupported_console_args[5] = {
+        CONSOLE_STDOUT_HANDLE, CONSOLE_TEXT_VA, 1u, BYTES_WRITTEN_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u,
+           unsupported_console_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 120u);
+
+    const uint32_t empty_console_args[5] = {
+        CONSOLE_STDOUT_HANDLE, 0u, 0u, BYTES_WRITTEN_VA, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, write_console_va, 5u, empty_console_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, BYTES_WRITTEN_VA) == 0u);
 
     puts("win32_hle_file: PASS");
     return 0;

@@ -88,6 +88,9 @@ typedef bool (*StrongholdWin32HleFlushFile)(
     void *user, uint32_t backend_handle, uint32_t *last_error);
 typedef bool (*StrongholdWin32HleCloseFile)(
     void *user, uint32_t backend_handle, uint32_t *last_error);
+typedef bool (*StrongholdWin32HleWriteConsole)(
+    void *user, uint32_t console_handle, const void *source,
+    size_t requested, size_t *characters_written, uint32_t *last_error);
 typedef bool (*StrongholdWin32HlePathExists)(
     void *user, const char *path, bool directory);
 typedef bool (*StrongholdWin32HleCreateDirectory)(
@@ -205,6 +208,8 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleDelayMs delay_ms;
     void *delay_user;
     void *handle_ops_user;
+    StrongholdWin32HleWriteConsole write_console;
+    void *write_console_user;
     StrongholdWin32HleCloseHandle close_handle;
     StrongholdWin32HleSetStdHandle set_std_handle;
     StrongholdWin32HleMessageBoxA message_box_a;
@@ -288,6 +293,10 @@ void stronghold_win32_hle_set_handle_ops(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleCloseHandle close_handle,
     StrongholdWin32HleSetStdHandle set_std_handle,
+    void *user);
+void stronghold_win32_hle_set_console_write(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleWriteConsole write_console,
     void *user);
 void stronghold_win32_hle_set_message_box(
     StrongholdWin32HleContext *context,
@@ -408,6 +417,7 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_read_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_write_file(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_write_console_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_end_of_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_flush_file_buffers(StrongholdX86CpuState *cpu);
