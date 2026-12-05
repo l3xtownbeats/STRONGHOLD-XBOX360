@@ -336,6 +336,12 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
+    uint32_t unique_global_ids = 0u;
+    for (uint32_t resource = 0u;
+         resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+         ++resource)
+        unique_global_ids += metadata_stats.unique_local_records[resource];
+
     printf(
         "MAP_GM1_BINDING_AUDIT_V1,status=PASS,map_bytes=%zu,"
         "map_section_1002_bytes=%zu,cells=%u,unique_ids=%u,"
@@ -343,7 +349,7 @@ int main(int argc, char **argv)
         "collection_bindings=%u,image_bindings=%u,placements=%u\n",
         map_size, decoded_size,
         (unsigned)layer.element_count,
-        (unsigned)draw_stats.command_count,
+        (unsigned)unique_global_ids,
         (unsigned)draw_stats.command_count,
         (unsigned)draw_stats.unresolved_count,
         (unsigned)metadata_stats.type3_references,
