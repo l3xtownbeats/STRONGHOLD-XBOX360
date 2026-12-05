@@ -289,3 +289,11 @@
 - **Fix:** manual build workflow test now requires the single StrongholdHD.xex XEX2 inspection, scanner, Aurora installation and checksum, and asserts obsolete aliases are absent.
 - **Artifact state:** Host fail-fast prevented XSDK/XEX2; no real XEX2 artifact or exact Xenia execution was produced by this run.
 - **Next:** exact-head Host/static/R101, XEX2 matrix and exact-artifact Xenia TITLE_START.
+## [S0006] 2026-12-06 — Reject duplicate and overlapping PE32 relocation targets
+- **Implementation commit:** 9e8a0cadfe50eb9bf88cacc083a6982adc8763e3.
+- **Regression commit / current source HEAD:** 80743e48fbdd8df3a742f733605d5d66adcc5688.
+- `xbox360/pe32_image.c` now tracks bytes covered by HIGHLOW relocation targets in a bounded bitset and rejects duplicate or partially overlapping 4-byte fixup ranges before the staged image can be committed.
+- `xbox360/tests/test_pe32_image.c` adds duplicate-target (`0x1010` / `0x1010`) and partial-overlap (`0x1010` / `0x1012`) fixtures. Both require the entire destination guest arena to remain byte-for-byte unchanged after rejection.
+- GitHub read-back verified both updated blobs: `e01e6986806e34859595197a5f2fa1daa3e18cea` (implementation) and `35e31e7bc2be8fc8a6b7587ecc35598573cf9b6a` (tests).
+- CI for the new commit has not reported a workflow run or status yet; no local compile, sanitizer, XDK build, Xenia run or console test is claimed.
+- Remaining GATE-C3 work includes full relocation hostile-input matrix, IAT alignment/writable-section validation and full-buffer atomicity for all rejection paths.
