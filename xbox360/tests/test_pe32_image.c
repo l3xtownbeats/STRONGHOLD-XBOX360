@@ -270,6 +270,24 @@ static void test_rejects_bad_headers_without_touching_arena(void)
     free(file);
 }
 
+static void test_accepts_unaligned_raw_section_size(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    /* Raw offsets obey FileAlignment; raw byte lengths need not be rounded. */
+    put_u32(file + TEST_SECTION_TABLE_OFFSET + 16u, 0x1FFu);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(image.sections[0].raw_size == 0x1FFu);
+    free(arena);
+    free(file);
+}
+
 static void test_rejects_mismatched_guest_base(void)
 {
     size_t file_size = 0u;
@@ -291,6 +309,7 @@ int main(void)
     test_highlow_relocation_at_nonpreferred_base();
     test_rejects_unsupported_relocation_atomically();
     test_rejects_bad_headers_without_touching_arena();
+    test_accepts_unaligned_raw_section_size();
     test_rejects_mismatched_guest_base();
     puts("PASS: bounded PE32/i386 image map and import inventory");
     return 0;
