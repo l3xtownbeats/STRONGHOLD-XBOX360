@@ -29,7 +29,7 @@ static void lifted_atomic(CPU *cpu)
     cpu->eax = atomic_xadd32(cpu, cpu->ecx, 3u);
 }
 
-static void lifted_todo(CPU *cpu)
+static void lifted_todo(CPU *c)
 {
     RECOMP_TODO(0x00400030u, "test unsupported instruction");
     cpu->eax = 0xFFFFFFFFu;
