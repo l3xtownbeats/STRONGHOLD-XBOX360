@@ -27,7 +27,10 @@ bool stronghold_map_gm1_place_bound_part(
 
     if (binding->kind == STRONGHOLD_GM1_BINDING_TILE_COLLECTION_PART) {
         if (collection == NULL || collection->width == 0u ||
-            collection->height == 0u || entry->part != binding->part_index ||
+            collection->height == 0u || binding->part_index >= collection->part_count ||
+            collection->first_entry > UINT32_MAX - binding->part_index ||
+            command->local_record != collection->first_entry + binding->part_index ||
+            entry->data_type != 3u || entry->part != binding->part_index ||
             entry->parts != collection->part_count)
             return false;
 
@@ -44,6 +47,9 @@ bool stronghold_map_gm1_place_bound_part(
             result.height > collection->height - result.local_y)
             return false;
     } else if (binding->kind == STRONGHOLD_GM1_BINDING_IMAGE) {
+        if (entry->data_type != 5u ||
+            binding->image_index != command->local_record)
+            return false;
         result.local_x = entry->offset_x;
         result.local_y = entry->offset_y;
     } else {
