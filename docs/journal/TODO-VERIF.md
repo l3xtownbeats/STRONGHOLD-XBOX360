@@ -123,3 +123,10 @@
 - **Finding:** workflow-level v4 concurrency remained held by the K4 diagnostic after GATE-A had failed, preventing the next source-branch Fast Track from starting.
 - **Fix:** v5 concurrency key plus manual-only K4 diagnostic (workflow_dispatch.run_k4_diagnostic, default false); policy test pins both.
 - **Pass condition:** new v5 push/PR Fast Track starts GATE-A without waiting for a K4 job; K4 remains manually runnable.
+
+## v0018 — VERIFIED — W04 bounded x86 SEH registration-chain inspection
+- `win32_seh.c` / `win32_seh.h` walk FS:[0] with bounded guest-memory reads and a 128-record maximum.
+- Verified first two registration fields (Next, Handler) against locked-PE prologues at 0x00540F14 and 0x00549CAD; the handler-specific scope/cookie fields remain unresolved.
+- Hostile-input test covers empty/two-frame chains, no partial writes on output-capacity failure, self/backward/cyclic links, unaligned/unmapped frames, unmapped handler, zero FS base, and maximum depth.
+- Asset-stage run 47559470899 SUCCESS on HEAD 3133f93dca0b9512816410c6e7b82e47214d8dd6.
+- Scope: inspection only. EXCEPTION_RECORD/CONTEXT, handler dispatch/search, MSVC scope tables and unwind are still OPEN; RaiseException/RtlUnwind remain unresolved.
