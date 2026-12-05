@@ -10,6 +10,7 @@ int main(void)
     command.tile_x = 17u;
     command.tile_y = 29u;
     command.serialized_index = 1234u;
+    command.local_record = 1230u;
 
     StrongholdGm1TileCollection collection = { 0 };
     collection.width = 120u;
@@ -17,8 +18,10 @@ int main(void)
     collection.origin_x = 40u;
     collection.origin_y = 12u;
     collection.part_count = 2u;
+    collection.first_entry = 1229u;
 
     StrongholdGm1EntryInfo entry = { 0 };
+    entry.data_type = 3u;
     entry.width = 30u;
     entry.height = 20u;
     entry.offset_x = 50u;
@@ -56,6 +59,8 @@ int main(void)
         &command, &binding, &collection, &entry, &placed));
 
     binding.kind = STRONGHOLD_GM1_BINDING_IMAGE;
+    binding.image_index = command.local_record;
+    entry.data_type = 5u;
     entry.width = 12u;
     entry.height = 9u;
     entry.offset_x = 4u;
