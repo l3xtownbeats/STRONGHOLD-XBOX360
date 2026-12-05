@@ -98,6 +98,7 @@ on:
       - "xbox360/tests/test_win32_hle_critical_section.c"
       - "tools/stronghold_hd_pe32_inventory.py"
       - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
       - "xbox360/pe32_image.c"
@@ -650,9 +651,15 @@ jobs:
           python3 -m py_compile \
             tools/stronghold_hd_pe32_inventory.py \
             tools/stronghold_hd_recomp_prepare.py \
+            tools/patch_pcrecomp_lifter_for_xenon.py \
             third_party/pcrecomp/tools/disasm/disasm32.py \
             third_party/pcrecomp/tools/pe/pe_analyze.py \
             third_party/pcrecomp/tools/lift/lift32_cpu.py
+      - name: Verify generated Xenon pcrecomp lifter
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/patch_pcrecomp_lifter_for_xenon.py --check
       - name: Host tests (fail fast)
         shell: bash
         run: |
