@@ -52,4 +52,10 @@ StrongholdRecompDispatchResult stronghold_recomp_step(
     const StrongholdRecompDispatch *dispatch,
     StrongholdX86CpuState *cpu);
 
+/* Used by pcrecomp-generated CALL/JMP sites. Nested calls are bounded by the
+ * CPU dispatch-depth guard and share the same explicit guest CPU context. */
+bool stronghold_recomp_dispatch_call(
+    StrongholdX86CpuState *cpu,
+    uint32_t guest_va);
+
 #endif
