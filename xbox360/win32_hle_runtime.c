@@ -268,7 +268,7 @@ bool stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
     static const StrongholdDelayImport entries[]={
         {0x0063FE08u,0x00531201u,0x00531863u,0x016420B8u,
          0x0055C07Cu,0x0055C058u,"kernel32.dll","MultiByteToWideChar"},
-        {0x0063FE14u,0x00531226u,0x005318D0u,0x01642090u,
+        {0x0063FE14u,0x00531226u,0x005318D0u,0x016420B4u,
          0x0055C09Cu,0x0055C090u,"user32.dll","SetWindowLongA"}
     };
     uint32_t resolved[2],current[2];

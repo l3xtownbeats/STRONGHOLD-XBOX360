@@ -554,7 +554,7 @@ static void test_stronghold_delay_import_patch(void)
     assert(stronghold_guest_write32(&memory,0x0063FE14u,0x00531226u));
     test_delay_import_stub_write(&memory,0x00531201u,0x00531863u,0x016420B8u,
         0x0063FE08u,0x0055C07Cu,0x0055C058u);
-    test_delay_import_stub_write(&memory,0x00531226u,0x005318D0u,0x01642090u,
+    test_delay_import_stub_write(&memory,0x00531226u,0x005318D0u,0x016420B4u,
         0x0063FE14u,0x0055C09Cu,0x0055C090u);
     image.machine=STRONGHOLD_PE32_MACHINE_I386;
     image.image_base=0x00400000u;
