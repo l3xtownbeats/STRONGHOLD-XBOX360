@@ -186,11 +186,11 @@ bool stronghold_win32_hle_runtime_pump_timers(
         runtime->context.invoke_guest_timer == NULL)
         return false;
 
-    uint32_t dispatched = 0u;
+    size_t dispatched = 0u;
     if (!stronghold_win32_hle_pump_timers(
             &runtime->context, &dispatched))
         return false;
     if (callbacks_dispatched != NULL)
-        *callbacks_dispatched = (size_t)dispatched;
+        *callbacks_dispatched = dispatched;
     return true;
 }
