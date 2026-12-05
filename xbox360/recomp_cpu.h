@@ -55,7 +55,7 @@ typedef struct {
     uint32_t gpr[8];
     uint32_t eip;
     uint32_t eflags;
-    double x87[8];
+    uint8_t x87[8][10]; /* Raw 80-bit x87 extended-precision registers. */
     uint8_t x87_top;
     uint8_t xmm[8][16];
     uint16_t segment[6]; /* ES, CS, SS, DS, FS, GS */
