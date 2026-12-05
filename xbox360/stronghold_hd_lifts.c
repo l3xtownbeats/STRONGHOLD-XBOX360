@@ -51,22 +51,37 @@ void stronghold_hd_lift_0045A5E0(StrongholdX86CpuState *cpu)
  */
 void stronghold_hd_lift_0045A5F0(StrongholdX86CpuState *cpu)
 {
+    uint32_t argument = 0u;
     uint32_t old_value = 0u;
     uint32_t old_flags = 0u;
     uint32_t result = 0u;
+    uint32_t esp = 0u;
 
     if (cpu == NULL)
         return;
-    if (cpu->memory == NULL ||
-        !stronghold_guest_read32(cpu->memory,
-                                 cpu->gpr[STRONGHOLD_X86_ECX], &old_value)) {
+    if (cpu->memory == NULL)
+    {
         cpu->exception_code = UINT32_C(0xC0000005);
         return;
     }
 
+    /* MOV EAX, [ESP+4] */
+    esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (esp > UINT32_MAX - 4u ||
+        !stronghold_guest_read32(cpu->memory, esp + 4u, &argument)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = argument;
+
+    /* ADD DWORD PTR [ECX], EAX */
+    if (!stronghold_guest_read32(cpu->memory,
+                                 cpu->gpr[STRONGHOLD_X86_ECX], &old_value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
     old_flags = stronghold_x86_eflags_pack(cpu);
-    result = stronghold_x86_add32(
-        cpu, old_value, cpu->gpr[STRONGHOLD_X86_EAX]);
+    result = stronghold_x86_add32(cpu, old_value, argument);
     if (!stronghold_guest_write32(cpu->memory,
                                   cpu->gpr[STRONGHOLD_X86_ECX], result)) {
         stronghold_x86_eflags_unpack(cpu, old_flags);
@@ -74,6 +89,7 @@ void stronghold_hd_lift_0045A5F0(StrongholdX86CpuState *cpu)
         return;
     }
 
+    /* RET 4 */
     if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
