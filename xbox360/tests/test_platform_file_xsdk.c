@@ -12,6 +12,18 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <stddef.h>
+
+_Static_assert(sizeof(HANDLE) == 4u, "Xenon HANDLE must be 32-bit");
+_Static_assert(sizeof(IO_STATUS_BLOCK) == 8u, "Xenon IO_STATUS_BLOCK ABI size");
+_Static_assert(offsetof(IO_STATUS_BLOCK, status) == 0u, "IO_STATUS_BLOCK.Status offset");
+_Static_assert(offsetof(IO_STATUS_BLOCK, information) == 4u, "IO_STATUS_BLOCK.Information offset");
+_Static_assert(sizeof(FILE_NETWORK_OPEN_INFORMATION) == 56u, "FILE_NETWORK_OPEN_INFORMATION ABI size");
+_Static_assert(offsetof(FILE_NETWORK_OPEN_INFORMATION, attributes) == 48u, "FILE_NETWORK_OPEN_INFORMATION.Attributes offset");
+_Static_assert(offsetof(FILE_NETWORK_OPEN_INFORMATION, pad) == 52u, "FILE_NETWORK_OPEN_INFORMATION.Padding offset");
+_Static_assert(sizeof(FILE_END_OF_FILE_INFORMATION) == 8u, "FILE_END_OF_FILE_INFORMATION ABI size");
+_Static_assert(offsetof(FILE_DIRECTORY_INFORMATION, file_name) == 64u, "FILE_DIRECTORY_INFORMATION.FileName offset");
+
 enum {
     FAKE_HANDLE = 0x100u,
     FAKE_DIRECTORY_HANDLE = 0x101u,
