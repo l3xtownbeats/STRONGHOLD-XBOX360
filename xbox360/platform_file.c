@@ -523,9 +523,14 @@ static bool platform_query_find_buffer(
         state->offset = 0u;
         return false;
     }
-    if (!NT_SUCCESS(status) ||
-        io_status.information > sizeof(state->buffer.bytes)) {
+    if (!NT_SUCCESS(status)) {
         *last_error = ntstatus_to_win32_error(status);
+        state->information = 0u;
+        state->offset = 0u;
+        return false;
+    }
+    if (io_status.information > sizeof(state->buffer.bytes)) {
+        *last_error = 31u; /* ERROR_GEN_FAILURE: backend over-reported bytes */
         state->information = 0u;
         state->offset = 0u;
         return false;
@@ -580,13 +585,16 @@ static bool platform_next_find_data(
             const size_t fixed_bytes =
                 offsetof(FILE_DIRECTORY_INFORMATION, file_name);
             const size_t name_bytes = entry->file_name_length;
-            if (name_bytes > remaining - fixed_bytes) {
+            if (name_bytes == 0u || (name_bytes & 1u) != 0u ||
+                name_bytes > remaining - fixed_bytes) {
                 *last_error = 31u;
                 return false;
             }
             if (entry->next_entry_offset == 0u) {
                 state->offset = state->information;
-            } else if (entry->next_entry_offset > remaining) {
+            } else if (entry->next_entry_offset < fixed_bytes + name_bytes ||
+                       (entry->next_entry_offset & 3u) != 0u ||
+                       entry->next_entry_offset > remaining) {
                 *last_error = 31u;
                 return false;
             } else {
