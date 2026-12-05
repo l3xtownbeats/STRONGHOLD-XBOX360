@@ -67,4 +67,4 @@ _AIL_close_stream@4, _AIL_set_redist_directory@4, _AIL_startup@0, _AIL_waveOutOp
 
 ## Current implementation boundary
 
-The current runtime has generic import resolution, ordinal support, IAT patching and guest-VA dispatch. The current HLE slice implements 11 Kernel32 calls: GetLastError, SetLastError, GetProcessHeap, HeapCreate, HeapDestroy, HeapAlloc, HeapFree, HeapReAlloc, HeapSize, VirtualAlloc and VirtualFree. All other imports must remain explicitly unresolved until a real HLE implementation or a deliberate, source-backed optional-feature stub exists.
+The current runtime has generic import resolution, ordinal support, IAT patching and guest-VA dispatch. The current HLE slice implements 17 Kernel32 calls: GetLastError, SetLastError, GetProcessHeap, HeapCreate, HeapDestroy, HeapAlloc, HeapFree, HeapReAlloc, HeapSize, VirtualAlloc, VirtualFree, TlsAlloc, TlsFree, TlsGetValue, TlsSetValue, GetCurrentThreadId and GetCurrentProcessId. All other imports must remain explicitly unresolved until a real HLE implementation or a deliberate, source-backed optional-feature stub exists.
