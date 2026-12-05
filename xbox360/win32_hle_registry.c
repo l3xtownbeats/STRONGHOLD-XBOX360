@@ -42,6 +42,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "GetCurrentThread", stronghold_win32_hle_get_current_thread },
     { "KERNEL32.dll", "GetConsoleCP", stronghold_win32_hle_get_console_cp },
     { "KERNEL32.dll", "GetConsoleOutputCP", stronghold_win32_hle_get_console_output_cp },
+    { "KERNEL32.dll", "GetConsoleMode", stronghold_win32_hle_get_console_mode },
+    { "KERNEL32.dll", "SetEnvironmentVariableA", stronghold_win32_hle_set_environment_variable_a },
     { "KERNEL32.dll", "SetHandleCount", stronghold_win32_hle_set_handle_count },
     { "KERNEL32.dll", "SetUnhandledExceptionFilter", stronghold_win32_hle_set_unhandled_exception_filter },
     { "KERNEL32.dll", "UnhandledExceptionFilter", stronghold_win32_hle_unhandled_exception_filter },
