@@ -43,7 +43,7 @@ static bool identifier_equal(const char *left, const char *right)
 
 static bool bounded_identifier_valid(const char *value, size_t capacity)
 {
-    if (value == NULL || capacity == 0u || value[0] == '\\0')
+    if (value == NULL || capacity == 0u || value[0] == '\0')
         return false;
     for (size_t i = 0u; i < capacity; ++i) {
         const unsigned char ch = (unsigned char)value[i];
