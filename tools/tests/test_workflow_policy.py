@@ -126,7 +126,7 @@ registry_entries = [
     and re.search(r"stronghold_(?:win32|user32|ddraw|gdi32)_hle_", line)
 ]
 assert len(registry_entries) == int(export_count.group(1))
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 143" in registry_header
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 144" in registry_header
 registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
 assert "CLOCK_STUB_BASE =" in registry_test
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
@@ -236,9 +236,9 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 143
+assert len(registry_pairs) == 144
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 152
+assert len(registered_pairs) == 153
 assert len(matched_imports) == 123
 assert len(guest_imports - registered_pairs) == 62
 matched_by_module = {
