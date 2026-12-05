@@ -20,6 +20,8 @@ typedef enum {
 enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS =
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 9,
+    /* 185 source imports plus room for runtime modules and future HLE. */
+    STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS = 256,
     /* Shared dispatch also hosts recovered game functions, not only HLE. */
     STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES = 1024
 };
@@ -28,7 +30,7 @@ typedef struct {
     StrongholdWin32HleContext context;
     StrongholdClockHleGuestDispatcher timer_dispatcher;
     StrongholdWin32ImportBinding import_storage[
-        STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS];
+        STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS];
     StrongholdWin32ImportTable imports;
     StrongholdRecompEntry dispatch_storage[
         STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES];
