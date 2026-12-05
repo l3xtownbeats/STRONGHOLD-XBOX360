@@ -1,5 +1,10 @@
 #include "platform_file.h"
 #include "win32_hle.h"
+#include "guest_memory.h"
+#include "recomp_cpu.h"
+#include "recomp_dispatch.h"
+#include "win32_hle_registry.h"
+#include "win32_imports.h"
 #include "xsdk/kernel.h"
 
 #include <assert.h>
@@ -191,6 +196,46 @@ NTSTATUS NtClose(HANDLE handle)
     return STATUS_SUCCESS;
 }
 
+static void guest_write32(StrongholdGuestMemory *memory,
+                           uint32_t address, uint32_t value)
+{
+    assert(stronghold_guest_write32(memory, address, value));
+}
+
+static uint32_t resolve_guest_import(
+    StrongholdWin32ImportTable *imports, const char *name)
+{
+    StrongholdPe32Import probe = {0};
+    uint32_t address = 0u;
+    (void)strcpy(probe.module, "KERNEL32.dll");
+    (void)strcpy(probe.name, name);
+    assert(stronghold_win32_import_resolve(imports, &probe, &address));
+    return address;
+}
+
+static void invoke_guest_import(
+    StrongholdX86CpuState *cpu,
+    StrongholdGuestMemory *memory,
+    const StrongholdRecompDispatch *dispatch,
+    uint32_t import_va,
+    uint32_t argument_count,
+    const uint32_t *arguments)
+{
+    enum { STACK_VA = 0x00401000u, RETURN_VA = 0x00402000u };
+    cpu->gpr[STRONGHOLD_X86_ESP] = STACK_VA;
+    cpu->exception_code = 0u;
+    guest_write32(memory, STACK_VA, RETURN_VA);
+    for (uint32_t i = 0u; i < argument_count; ++i)
+        guest_write32(memory, STACK_VA + 4u + i * 4u, arguments[i]);
+    cpu->eip = import_va;
+    assert(stronghold_recomp_step(dispatch, cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu->exception_code == 0u);
+    assert(cpu->eip == RETURN_VA);
+    assert(cpu->gpr[STRONGHOLD_X86_ESP] ==
+           STACK_VA + 4u + argument_count * 4u);
+}
+
 int main(void)
 {
     StrongholdWin32HleContext hle_context = {0};
@@ -273,6 +318,94 @@ int main(void)
     assert(!stronghold_platform_win32_file_read(
         NULL, FAKE_HANDLE, 0u, NULL, 0u, &bytes_read, &last_error));
     assert(last_error == 6u);
+
+    /* Full guest import -> Win32 HLE -> Nt* platform backend path. */
+    enum {
+        GUEST_BASE = 0x00400000u,
+        GUEST_SIZE = 0x00004000u,
+        GUEST_PATH_VA = 0x00400100u,
+        GUEST_READ_VA = 0x00400300u,
+        GUEST_BYTES_READ_VA = 0x00400400u
+    };
+    uint8_t guest_arena[GUEST_SIZE] = {0};
+    StrongholdGuestMemory guest_memory;
+    StrongholdWin32HleContext guest_hle;
+    StrongholdWin32ImportBinding import_storage[
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+    StrongholdWin32ImportTable import_table;
+    StrongholdRecompEntry dispatch_storage[
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+    StrongholdRecompDispatch dispatch;
+    StrongholdX86CpuState guest_cpu;
+    size_t registered = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &guest_memory, guest_arena, GUEST_BASE, sizeof(guest_arena)));
+    assert(stronghold_win32_hle_context_init(&guest_hle, &guest_memory));
+    assert(stronghold_platform_bind_win32_hle_file_ops(&guest_hle));
+    assert(stronghold_win32_import_table_init(
+        &import_table, import_storage,
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
+    assert(stronghold_recomp_dispatch_init(
+        &dispatch, dispatch_storage,
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
+    stronghold_x86_cpu_reset(&guest_cpu);
+    assert(stronghold_x86_cpu_bind_runtime(
+        &guest_cpu, &guest_memory, &dispatch));
+    guest_cpu.host_context = &guest_hle;
+    assert(stronghold_win32_hle_register_implemented(
+        &import_table, &dispatch,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered) ==
+        STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+    assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+
+    const uint32_t create_va =
+        resolve_guest_import(&import_table, "CreateFileA");
+    const uint32_t read_va =
+        resolve_guest_import(&import_table, "ReadFile");
+    const uint32_t close_va =
+        resolve_guest_import(&import_table, "CloseHandle");
+    static const char guest_path[] = "game:/data/sample.dat";
+    assert(stronghold_guest_write_bytes(
+        &guest_memory, GUEST_PATH_VA, guest_path, sizeof(guest_path)));
+
+    const uint32_t create_args[7] = {
+        GUEST_PATH_VA, 0xC0000000u, 3u, 0u, 3u, 0x80u, 0u
+    };
+    invoke_guest_import(
+        &guest_cpu, &guest_memory, &dispatch,
+        create_va, 7u, create_args);
+    const uint32_t guest_handle = guest_cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(guest_handle == UINT32_C(0xE1000000));
+    assert(guest_hle.file_handles[0].active);
+    assert(guest_hle.file_handles[0].backend_handle == FAKE_HANDLE);
+    assert(fake_file.create_calls >= 3u);
+
+    const uint32_t read_args[5] = {
+        guest_handle, GUEST_READ_VA, 6u, GUEST_BYTES_READ_VA, 0u
+    };
+    invoke_guest_import(
+        &guest_cpu, &guest_memory, &dispatch,
+        read_va, 5u, read_args);
+    assert(guest_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    uint32_t bytes_read_guest = 0u;
+    assert(stronghold_guest_read32(
+        &guest_memory, GUEST_BYTES_READ_VA, &bytes_read_guest));
+    assert(bytes_read_guest == 6u);
+    uint8_t guest_readback[6] = {0};
+    assert(stronghold_guest_read_bytes(
+        &guest_memory, GUEST_READ_VA, guest_readback,
+        sizeof(guest_readback)));
+    assert(memcmp(guest_readback, "STRONG", 6u) == 0);
+
+    const uint32_t close_args[1] = { guest_handle };
+    invoke_guest_import(
+        &guest_cpu, &guest_memory, &dispatch,
+        close_va, 1u, close_args);
+    assert(guest_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(!guest_hle.file_handles[0].active);
+    assert(fake_file.close_calls == 2u);
 
     puts("platform_file_xsdk: PASS");
     return 0;
