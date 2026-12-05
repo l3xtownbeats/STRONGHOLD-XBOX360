@@ -768,6 +768,8 @@ void stronghold_win32_hle_initialize_critical_section(
         raise_guest_access_violation(cpu);
         return;
     }
+    slot->owner_thread_id = 0u;
+    slot->recursion_count = 0u;
     const bool initialized =
         stronghold_guest_write32(context->memory, address, 0u) &&
         write_critical_section_state(context, address, 0u, 0u) &&
