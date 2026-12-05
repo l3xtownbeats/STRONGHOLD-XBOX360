@@ -1,0 +1,38 @@
+#ifndef STRONGHOLD_GUEST_MEMORY_H
+#define STRONGHOLD_GUEST_MEMORY_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/* x86 guest virtual addresses are 32-bit values. Never cast them directly to
+ * host pointers: the Xenon runtime owns an explicit bounded guest arena. */
+typedef struct {
+    uint8_t *bytes;
+    uint32_t guest_base;
+    size_t size;
+} StrongholdGuestMemory;
+
+bool stronghold_guest_memory_init(
+    StrongholdGuestMemory *memory, void *bytes,
+    uint32_t guest_base, size_t size);
+
+bool stronghold_guest_read8(const StrongholdGuestMemory *memory,
+                            uint32_t address, uint8_t *value);
+bool stronghold_guest_read16(const StrongholdGuestMemory *memory,
+                             uint32_t address, uint16_t *value);
+bool stronghold_guest_read32(const StrongholdGuestMemory *memory,
+                             uint32_t address, uint32_t *value);
+bool stronghold_guest_read64(const StrongholdGuestMemory *memory,
+                             uint32_t address, uint64_t *value);
+
+bool stronghold_guest_write8(StrongholdGuestMemory *memory,
+                             uint32_t address, uint8_t value);
+bool stronghold_guest_write16(StrongholdGuestMemory *memory,
+                              uint32_t address, uint16_t value);
+bool stronghold_guest_write32(StrongholdGuestMemory *memory,
+                              uint32_t address, uint32_t value);
+bool stronghold_guest_write64(StrongholdGuestMemory *memory,
+                              uint32_t address, uint64_t value);
+
+#endif
