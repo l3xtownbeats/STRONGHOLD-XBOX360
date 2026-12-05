@@ -30,6 +30,7 @@ set(STRONGHOLD_SOURCES
   pad_commands.c
   xam_pad_adapter.c
   controller_runtime.c
+  map_cursor_bridge.c
   control_groups.c
   graph_pathfinder.c
   economy_inventory.c

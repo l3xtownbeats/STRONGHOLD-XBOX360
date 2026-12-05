@@ -75,6 +75,26 @@
         "tools/release/verify_split_release.py",
         "tools/release/verify_release_assets.py"
       ]
+    },
+    {
+      "index": 9,
+      "paths": [
+        "xbox360/gamepad_state.c",
+        "xbox360/gamepad_state.h",
+        "xbox360/pad_commands.c",
+        "xbox360/pad_commands.h",
+        "xbox360/xam_pad_adapter.c",
+        "xbox360/xam_pad_adapter.h",
+        "xbox360/controller_runtime.c",
+        "xbox360/controller_runtime.h",
+        "xbox360/tests/test_controller_runtime.c",
+        "xbox360/tests/test_xam_pad_adapter.c",
+        "xbox360/tests/test_gamepad_state.c",
+        "xbox360/tests/test_pad_commands.c",
+        "xbox360/map_cursor_bridge.c",
+        "xbox360/map_cursor_bridge.h",
+        "xbox360/tests/test_map_cursor_bridge.c"
+      ]
     }
   ]
 }
