@@ -224,3 +224,9 @@
 - **Observed:** Fast Track PR run 47573881277 reached XSDK build after host tests/static analysis/R101 passed; compile failed on undeclared STRONGHOLD_PLATFORM_PATH_BYTES and K3-only unused GM1 helpers / runtime_map_world.
 - **Fix:** use the existing STRONGHOLD_BAKED_ATLAS_PATH_BYTES bound; keep shared GM1 helpers referenced in K3's non-executed compile guard; explicitly consume the K3-unused world object.
 - **Clear condition:** exact-current-HEAD GATE-A compiles StrongholdK3, StrongholdXeniaProfile and StrongholdXbox360, completes XEX2 inspection/hash/upload, and Xenia runs the accepted exact artifact.
+
+
+### b0032 status addendum — initial workaround superseded
+- The temporary K3 no-op references described above were not retained as the final fix.
+- S0005 / d0026 applies the correct target-scoping solution: K2-only live GM1 loader, normal-title-only GM1 audit, K2/K3-excluded MAP-world state, and the public 512-byte platform path bound.
+- Follow-up cleanup removes the invalid K3 references and tests the actual guards. Keep W01 OPEN until exact-current-HEAD GATE-A compiles the complete target matrix and exact-artifact Xenia runs.
