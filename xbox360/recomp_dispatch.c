@@ -66,7 +66,14 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
 
     for (size_t i = 0u; i < dispatch->count; ++i) {
         if (dispatch->entries[i].guest_va == guest_va) {
+            if (cpu->dispatch_depth >= 1024u) {
+                cpu->exception_code = UINT32_C(0xC00000FD); /* stack overflow */
+                return STRONGHOLD_RECOMP_DISPATCH_INVALID;
+            }
+            cpu->dispatch = dispatch;
+            ++cpu->dispatch_depth;
             dispatch->entries[i].function(cpu);
+            --cpu->dispatch_depth;
             return STRONGHOLD_RECOMP_DISPATCH_OK;
         }
     }
@@ -80,4 +87,16 @@ StrongholdRecompDispatchResult stronghold_recomp_step(
     if (cpu == NULL)
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
     return stronghold_recomp_invoke(dispatch, cpu->eip, cpu);
+}
+
+bool stronghold_recomp_dispatch_call(
+    StrongholdX86CpuState *cpu,
+    uint32_t guest_va)
+{
+    if (cpu == NULL || cpu->dispatch == NULL || cpu->exception_code != 0u)
+        return false;
+    cpu->eip = guest_va;
+    return stronghold_recomp_step(cpu->dispatch, cpu) ==
+               STRONGHOLD_RECOMP_DISPATCH_OK &&
+           cpu->exception_code == 0u;
 }
