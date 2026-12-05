@@ -13,7 +13,7 @@ typedef struct {
     StrongholdRecompFunction function;
 } StrongholdRecompEntry;
 
-typedef struct {
+typedef struct StrongholdRecompDispatch {
     StrongholdRecompEntry *entries;
     size_t count;
     size_t capacity;
