@@ -8,7 +8,7 @@
 
 int main(void)
 {
-    uint8_t arena[96] = { 0 };
+    uint8_t arena[512] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
@@ -162,6 +162,38 @@ int main(void)
     assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405341u));
     stronghold_win32_hle_get_last_error(&cpu);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 126u);
+
+    /* GetModuleFileNameA resolves resident HMODULEs to their modeled
+     * Windows system paths; these are guest names, not Xbox physical files. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405370u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x00400100u));
+    assert(stronghold_guest_write32(&memory, 0x0040002Cu, 96u));
+    stronghold_win32_hle_get_module_file_name_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] ==
+           (uint32_t)strlen("C:\\Windows\\System32\\kernel32.dll"));
+    assert(strcmp((const char *)arena + 0x100u,
+                  "C:\\Windows\\System32\\kernel32.dll") == 0);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.eip == 0x00405370u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400030u);
+
+    /* Short buffers remain bounded, null-terminated and report error 122. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405371u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x00400180u));
+    assert(stronghold_guest_write32(&memory, 0x0040002Cu, 8u));
+    stronghold_win32_hle_get_module_file_name_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 8u);
+    assert(strcmp((const char *)arena + 0x180u, "C:\\Wind") == 0);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405372u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 122u);
 
     memcpy(arena + 0x30u, "game:\\kernel32.dll", sizeof("game:\\kernel32.dll"));
     cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
