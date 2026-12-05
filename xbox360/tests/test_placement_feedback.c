@@ -49,9 +49,34 @@ int main(void)
     stronghold_placement_hint_update(&result, 18u, true, &hint);
     assert(hint.confirm_enabled);
 
+    StrongholdPlacementStability stability = {0};
+    assert(stronghold_placement_stability_update(
+        &stability, &query, &result) == 1u);
+    for (unsigned frame = 2u; frame <= 18u; ++frame)
+        assert(stronghold_placement_stability_update(
+            &stability, &query, &result) == frame);
+    stronghold_placement_hint_update(
+        &result, stability.stable_frames, true, &hint);
+    assert(hint.confirm_enabled);
+
+    StrongholdPlacementQuery changed = query;
+    changed.tile_x++;
+    assert(stronghold_placement_stability_update(
+        &stability, &changed, &result) == 1u);
+    changed = query;
+    changed.rotation++;
+    assert(stronghold_placement_stability_update(
+        &stability, &changed, &result) == 1u);
+    changed = query;
+    changed.blueprint_id++;
+    assert(stronghold_placement_stability_update(
+        &stability, &changed, &result) == 1u);
+
     fake.response.status = STRONGHOLD_PLACEMENT_INVALID;
     fake.response.reason = STRONGHOLD_PLACEMENT_REASON_WATER;
     result = stronghold_placement_validate(fake_validate, &fake, &query);
+    assert(stronghold_placement_stability_update(
+        &stability, &query, &result) == 0u);
     stronghold_placement_hint_update(&result, 99u, true, &hint);
     assert(hint.kind == STRONGHOLD_HINT_INVALID);
     assert(!hint.confirm_enabled);
@@ -61,6 +86,8 @@ int main(void)
     fake.available = false;
     result = stronghold_placement_validate(fake_validate, &fake, &query);
     assert(result.status == STRONGHOLD_PLACEMENT_UNKNOWN);
+    assert(stronghold_placement_stability_update(
+        &stability, &query, &result) == 0u);
     stronghold_placement_hint_update(&result, 99u, true, &hint);
     assert(hint.kind == STRONGHOLD_HINT_UNKNOWN);
     assert(!hint.confirm_enabled);
@@ -70,6 +97,8 @@ int main(void)
 
     result.status = (StrongholdPlacementStatus)99;
     result.reason = STRONGHOLD_PLACEMENT_REASON_NONE;
+    assert(stronghold_placement_stability_update(
+        &stability, &query, &result) == 0u);
     stronghold_placement_hint_update(&result, 99u, true, &hint);
     assert(hint.kind == STRONGHOLD_HINT_UNKNOWN);
     assert(!hint.confirm_enabled);
@@ -77,6 +106,6 @@ int main(void)
     assert(hint.kind == STRONGHOLD_HINT_NEUTRAL);
     assert(!hint.confirm_enabled);
 
-    puts("placement feedback tests: PASS");
+    puts("placement feedback tests: PASS (query identity, consecutive frames, fail-closed reset)");
     return 0;
 }
