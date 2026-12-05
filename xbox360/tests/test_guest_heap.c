@@ -28,8 +28,10 @@ int main(void)
     assert(stronghold_guest_read32(&memory, resized, &size));
     assert(size == 0xAABBCCDDu);
     assert(stronghold_guest_heap_size(&heap, resized, &size) && size == 200u);
-    assert(stronghold_guest_heap_realloc(&heap, resized, 64u, 16u, &c));
-    assert(c == resized);
+    assert(stronghold_guest_heap_realloc(&heap, resized, 64u, 4096u, &c));
+    assert(c != resized && (c & 4095u) == 0u);
+    assert(stronghold_guest_read32(&memory, c, &size));
+    assert(size == 0xAABBCCDDu);
     assert(stronghold_guest_heap_size(&heap, c, &size) && size == 64u);
 
     assert(stronghold_guest_heap_free(&heap, b));
