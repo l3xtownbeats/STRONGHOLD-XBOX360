@@ -1771,7 +1771,6 @@ void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = args[0];
 }
 
-static 
 void stronghold_win32_hle_sleep(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
