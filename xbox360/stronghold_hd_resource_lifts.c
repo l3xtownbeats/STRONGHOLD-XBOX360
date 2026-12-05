@@ -319,10 +319,15 @@ static int32_t hd_handle_close_index(
     /* The real 0x5425D3 helper returns the entry's stored HANDLE value;
      * 0x005357E1 compares it with INVALID_HANDLE_VALUE before CloseHandle. */
     if (handle == UINT32_MAX) {
-        (void)hd_handle_set_last_error(
-            cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
-        cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
-        return -1;
+        /* The original 0x005357E1 skips CloseHandle, calls the release helper
+         * (which records LastError=9 for this invalid HANDLE), clears the
+         * entry's active byte, and returns EAX=0. */
+        (void)hd_handle_release_slot(cpu, &entry);
+        if (!stronghold_guest_write8(
+                cpu->memory, entry.entry_va + HD_HANDLE_FLAG_OFFSET, 0u))
+            return (int32_t)(hd_handle_fault(cpu), -1);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return 0;
     }
 
     /* The HD handle manager may keep the same OS HANDLE in both standard
