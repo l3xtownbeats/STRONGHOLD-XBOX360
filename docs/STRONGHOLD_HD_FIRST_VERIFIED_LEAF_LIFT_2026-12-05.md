@@ -136,3 +136,16 @@ The pinned HD executable has six direct calls to this address. The translation u
 ## Five-leaf regression evidence
 
 Native asset/TGX run `47522507266` passed and emitted explicit PASS lines for all five byte-verified leaf tests, including the indexed-memory transfer at `0x0045A000`. The PE32, guest-memory/CPU/stack, HLE, TGX, GM1 and MAP regression suites also passed. No console/XEX execution is implied.
+
+
+## Sixth verified leaf: VA 0x00401040
+
+```asm
+00401040: 8b 44 24 08          mov eax, DWORD PTR [esp+0x8]
+00401044: 8d 84 40 c9 21 06 00 lea eax, [eax+eax*2+0x621c9]
+0040104b: 8b 04 81             mov eax, DWORD PTR [ecx+eax*4]
+0040104e: 03 44 24 04          add eax, DWORD PTR [esp+0x4]
+00401052: c2 08 00             ret 0x8
+```
+
+The exact HD executable contains seven direct calls to this address. The hand translation models the two stack arguments, wrapping LEA/index calculation, indexed guest-memory lookup, ADD flags, and eight-byte callee cleanup. Tests cover a successful lookup/add and two fault-ordering cases: failure of the indexed lookup after EAX receives the LEA index, and failure of the first stack argument after the indexed value has loaded into EAX.
