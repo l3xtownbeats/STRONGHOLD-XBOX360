@@ -73,9 +73,14 @@ StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
         image == NULL || file_data == NULL)
         return STRONGHOLD_PE32_LOAD_INVALID;
 
-    return stronghold_pe32_load_image(
+    const StrongholdPe32LoadResult result = stronghold_pe32_load_image(
         file_data, file_size, runtime->context.memory, address_space,
         &runtime->imports, image, unresolved_index);
+    if (image->machine == STRONGHOLD_PE32_MACHINE_I386 &&
+        image->image_base != 0u)
+        (void)stronghold_win32_hle_set_main_module(
+            &runtime->context, image->image_base, "Stronghold.exe");
+    return result;
 }
 
 StrongholdWin32ImportResult stronghold_win32_hle_runtime_audit_image_imports(
@@ -132,6 +137,10 @@ StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_image(
         runtime->context.memory == NULL || image == NULL)
         return STRONGHOLD_WIN32_IMPORT_INVALID;
 
+    if (image->machine == STRONGHOLD_PE32_MACHINE_I386 &&
+        image->image_base != 0u)
+        (void)stronghold_win32_hle_set_main_module(
+            &runtime->context, image->image_base, "Stronghold.exe");
     return stronghold_pe32_bind_image_imports(
         runtime->context.memory, image, &runtime->imports, unresolved_index);
 }
