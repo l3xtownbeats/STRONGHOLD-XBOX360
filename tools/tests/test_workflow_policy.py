@@ -166,6 +166,7 @@ locale_exports = (
     ("CompareStringA", "compare_string_a"),
     ("GetStringTypeA", "get_string_type_a"),
     ("LCMapStringA", "lcmap_string_a"),
+    ("FileTimeToDosDateTime", "file_time_to_dos_date_time"),
     ("GetVersionExA", "get_version_ex_a"),
     ("IsDebuggerPresent", "is_debugger_present"),
 )
@@ -180,6 +181,8 @@ assert "OSVERSIONINFOEXA_BYTES = 156u" in locale_hle_test
 assert "GetVersionExA" in locale_hle_test and "IsDebuggerPresent" in locale_hle_test
 for name in ("GetLocaleInfoA", "IsValidLocale", "CompareStringA", "GetStringTypeA", "LCMapStringA"):
     assert name in locale_hle_test
+assert "FileTimeToDosDateTime" in locale_hle_test
+assert "0x5822u" in locale_hle_test and "0x1883u" in locale_hle_test
 assert "Russian (Russia)" in locale_hle_test
 assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
 assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
