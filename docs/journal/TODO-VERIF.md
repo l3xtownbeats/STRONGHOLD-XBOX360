@@ -243,3 +243,10 @@
 - Library archive SHA-256: `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`.
 - Extracted `Stronghold.exe` SHA-256: `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (2,787,616 bytes); matches the current conversation file byte-for-byte.
 - This resolves the archive-vs-executable digest distinction; it does not yet prove the PE is linked into the XEX runtime.
+
+
+## v0044 — OPEN — strict XEX2 target-matrix compilation
+- Run 47573881277 reached the real XEX2 build after Host tests, static analysis, R101, XSDK and SDL-xenon succeeded.
+- Compile failed in shared main.c: platform path-size token was private to platform_file.c; K2 live-GM1 helper and normal-title GM1 audit were unused in other targets; preview-only target retained unused StrongholdMapWorld state.
+- Scope each helper/state object to the build definitions that own its call sites, and publish the platform path capacity in platform_file.h.
+- Pass condition: exact-head XEX2 matrix builds all targets, XEX2 inspection/retail-import checks pass, and R101 remains green.

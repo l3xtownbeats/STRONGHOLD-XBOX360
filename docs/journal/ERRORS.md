@@ -218,3 +218,12 @@
 - **Fix:** align the source assertion with the real NT API structure and explicit checked conversion. No production code change.
 - **Regression:** OPEN until exact-head host suite passes and GATE-A reaches the XEX2 build.
 - **Lesson:** source-contract tests must reflect platform API types, not an invented intermediate local variable.
+
+
+## e0035 — 2026-12-06 — shared main.c fails strict XEX2 target matrix
+- **Symptom:** Fast Track run 47573881277 passed Host tests, static analysis, R101, XSDK setup and SDL-xenon, then failed Build Stronghold XEX2 under -Wall -Wextra -Werror.
+- **Observed diagnostics:** STRONGHOLD_PLATFORM_PATH_BYTES was undeclared in main.c; load_runtime_gm1_tileset and audit_runtime_gm1_registry were unused in targets that do not call them; runtime_map_world was set but not read in preview-only target compilation.
+- **Cause:** one source file is compiled under K2, K3, Xenia-profile and normal-title definitions, but the GM1 helpers and world state did not follow those compile-time target boundaries. The platform path-size enum was private to platform_file.c despite a main.c caller.
+- **Fix:** compile the live tileset visitor/loader only for K2; compile the full GM1 registry audit only in the normal title; guard StrongholdMapWorld declaration/reset in K2/K3 targets; move the single 512-byte platform path capacity declaration to platform_file.h.
+- **Regression:** OPEN until a fresh exact-head XEX2 matrix builds K1/K2/K3/K4, StrongholdXbox360, StrongholdHD alias and Xenia profile, then passes retail import and R101 checks.
+- **Lesson:** shared translation units must scope static helpers and state to each target's actual compile definitions; use one public platform contract for buffer capacities.

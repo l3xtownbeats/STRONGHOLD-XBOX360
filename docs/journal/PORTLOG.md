@@ -248,3 +248,13 @@
 - **Source intake:** Library `Stronghold HD.rar` SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`, 132,672,590 bytes; 918 files + 6 directories, 247,952,164 extracted bytes, libarchive extraction completed without errors. `Stronghold.exe` inside and current conversation source file are byte-identical: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
 - **Hash correction:** `6b645c...` identifies the RAR archive, not `Stronghold.exe`; the PE32 executable SHA-256 is `90436b...`.
 - **Regression:** OPEN until fresh GATE-A passes full host suite and reaches XEX2.
+
+
+## [S0005] 2026-12-06 — W01 GATE-A recovery: package test and XEX2 compile matrix
+- **Package test repair commit:** c8a31eda7fb4433b930ab40a70338296cb352d4b.
+- **GATE-A run:** 47573881277 on the package-test repair commit.
+- **Passed:** SMOKE FIRST, Asset/TGX regression, early regressions, Python syntax, Capstone/pcrecomp dependencies, generated Xenon lifter selftest, full Host tests, Host static analysis (-fanalyzer), R101, XSDK setup/compiler verification, XSDK libraries and pinned SDL-xenon build/cache verification.
+- **XEX2 failure:** shared main.c target matrix failed under -Werror. Exact errors were missing STRONGHOLD_PLATFORM_PATH_BYTES, unused K2 live-GM1 visitor/loader and normal-title GM1 registry audit in other targets, and unused StrongholdMapWorld state in preview-only compilation.
+- **Fix:** target-scope GM1 helper and audit definitions; guard world-state declaration/reset for K2/K3; publish the 512-byte platform path capacity from platform_file.h and remove its duplicate private enum entry from platform_file.c.
+- **No false acceptance:** the failed build produced no valid StrongholdHD.xex artifact; the uploaded diagnostics artifact is not a release XEX2.
+- **Next:** fresh exact-head GATE-A must compile every XEX target, inspect XEX2 headers/import tables, pass R101, and then execute the exact StrongholdHD.xex artifact in Xenia.

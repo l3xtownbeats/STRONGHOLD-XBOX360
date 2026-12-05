@@ -151,3 +151,10 @@
 - **Evidence:** full archive extraction; extracted PE hash matches the conversation source file exactly.
 - **Reason:** container and payload hashes must not be conflated; the PE32 identity gate must hash the executable bytes.
 - **Revisit if:** user supplies a different HD executable or an updated archive with a different payload hash.
+
+
+## d0026 — 2026-12-06 — Scope GM1 diagnostic helpers to their owning XEX targets [DECIDED]
+- **Question:** the shared main.c is compiled for the normal title, K2/K3 diagnostic titles and the Xenia profile; should every GM1 helper remain visible in every target?
+- **Decision:** compile the live tileset loader only for K2, compile the registry audit only for the normal title, and only declare/reset StrongholdMapWorld state in targets that pass it to the MAP preview loader. Publish STRONGHOLD_PLATFORM_PATH_BYTES in platform_file.h so callers use the platform's actual bounded path capacity.
+- **Reason:** keep -Wall -Wextra -Werror clean without fake calls or dead references; keep path sizing single-sourced at the platform boundary. No target's intended runtime branch is changed.
+- **Review:** update each guard alongside its owning call site whenever target-specific main.c branches change.

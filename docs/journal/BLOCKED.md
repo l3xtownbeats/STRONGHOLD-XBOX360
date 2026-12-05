@@ -209,3 +209,11 @@
 - **Cause:** expected `uint64_t byte_offset`; actual NT API uses checked `LARGE_INTEGER` `.QuadPart` offset.
 - **Fix:** assert actual structure and cast; no production change.
 - **Clear condition:** fresh exact-head GATE-A passes full host suite and XEX2.
+
+
+## b0033 — OPEN — strict XEX2 target matrix has GM1 helper scope errors
+- **Resource:** xbox360/main.c, xbox360/platform_file.h, xbox360/platform_file.c.
+- **Observed:** run 47573881277 failed Build Stronghold XEX2 after Host/static/R101 and SDK setup passed.
+- **Cause:** K2-only loader and normal-title-only GM1 audit were compiled into preview/profile targets; platform path capacity was private to platform_file.c; preview-only target retained an unused map-world local.
+- **Fix:** scope functions/state with their existing target macros and expose the path capacity from the platform header.
+- **Clear condition:** fresh exact-head Fast Track builds all required XEX2 targets and passes XEX2 inspection/import checks.
