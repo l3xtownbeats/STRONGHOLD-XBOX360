@@ -7,7 +7,7 @@ set(STRONGHOLD_SOURCES
   main.c
   guest_memory.c
   recomp_cpu.c
-  pe32_image.c
+  recomp_dispatch.c
   pe32_image.c
   asset_probe.c
   shbe_decode.c
