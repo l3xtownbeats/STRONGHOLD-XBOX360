@@ -1,0 +1,22 @@
+# ERRORS — append-only
+
+## e0001 — 2026-12-05 — GATE-A policy test NameError
+- **Symptom:** Fast Track run 47553475802 on HEAD 0e71b9ae40ed6b5feca833cdec8b6f3d6731ee12 failed at tools/tests/test_workflow_policy.py:226 with NameError: header_source.
+- **Cause:** A stale policy assertion referenced a variable removed by an earlier refactor.
+- **Fix:** Commit a4df69583eb73e7212653d1c519f0eae3e32f1f2 replaced it with a direct read of xbox360/win32_hle.h.
+- **Regression:** OPEN — current-head GATE-A must pass; older failure is not a current-head regression result.
+- **Lesson:** Policy scripts must be run in the same sparse checkout as the workflow.
+
+## e0002 — 2026-12-05 — GM1 atlas type-limits warning
+- **Symptom:** asset-stage run 47554540235 on HEAD 69797c417cb32f4943a9b2cb7c2b9ba3c5d62bfb failed at xbox360/map_gm1_terrain_atlas.c:106 under -Werror=type-limits.
+- **Cause:** descriptor.global_last is uint16_t, so comparison against UINT32_MAX is statically unreachable.
+- **Fix:** Commit 2358860328bb4324e44f2c4aaff843325bc3cc6c6 removed the impossible comparison. The uint16_t value promotes safely for global_last + 1u.
+- **Regression:** asset-stage run 47554655113 completed SUCCESS on descendant HEAD f90df7c357a1d40c4cf729325267139fadfed2a3.
+- **Lesson:** bounds checks must match the declared field width; avoid impossible comparisons under strict compiler warnings.
+
+## e0003 — 2026-12-05 — policy test source initialization order
+- **Symptom:** policy script used platform_file_source before assignment at the source check around lines 266-268.
+- **Cause:** an assertion was placed before the read_text initialization of the source variable.
+- **Fix:** commit f90df7c357a1d40c4cf729325267139fadfed2a3 moved initialization above the first use.
+- **Regression:** OPEN — current-head Fast Track/GATE-A has not yet run; asset-stage alone does not execute all Fast Track policy checks.
+- **Lesson:** policy tests must initialize source text before every assertion that reads it.
