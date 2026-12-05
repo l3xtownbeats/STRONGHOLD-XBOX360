@@ -93,7 +93,9 @@
         "xbox360/tests/test_pad_commands.c",
         "xbox360/map_cursor_bridge.c",
         "xbox360/map_cursor_bridge.h",
-        "xbox360/tests/test_map_cursor_bridge.c"
+        "xbox360/tests/test_map_cursor_bridge.c",
+        "xbox360/map_tiles.c",
+        "xbox360/map_tiles.h"
       ]
     }
   ]
