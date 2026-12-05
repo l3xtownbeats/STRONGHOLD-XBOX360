@@ -74,3 +74,10 @@
 - **Observed:** old v4 Fast Track 47558793386 had GATE-A failed but K4 diagnostic still compiling; newer source-branch Fast Track remained pending with zero jobs.
 - **Fix:** v5 queue key; K4 now runs only on explicit manual workflow_dispatch input run_k4_diagnostic=true, default false.
 - **Clear condition:** v5 Fast Track starts GATE-A and completes the policy/host gate. Existing v3/v4 runs remain untouched.
+
+
+## b0011 — OPEN — terrain-atlas policy source quoting mismatch
+- **Resource:** tools/tests/test_workflow_policy.py source-token assertion.
+- **Observed:** run 47561213570 failed at line 490; the actual build command compiles the source/test without quotes, while the policy matcher required quotes.
+- **Fix:** match unquoted path tokens; no runtime/build command change.
+- **Clear condition:** exact-head Fast Track policy check passes.

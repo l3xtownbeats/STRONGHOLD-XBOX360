@@ -96,3 +96,12 @@
 - Static xrefs on the exact PE support Next/Handler ordering at registration sites 0x00540F14 (handler 0x00540FA4) and 0x00549CAD (handler 0x00549C68). Additional scope/cookie data are explicitly not decoded yet.
 - **Still OPEN:** exception record/context construction, actual handler ABI and scope-table semantics, handler dispatch/search, unwind state restoration. RaiseException and RtlUnwind remain unresolved; no fake success handlers.
 - **Next:** W05 — recover and test actual handler/scope-table ABIs, then implement search and unwind as separate phases.
+
+
+## [S0003] 2026-12-06 — GATE-A terrain-atlas policy matcher
+- **Base HEAD:** 6f7c9fd08e65570a9044518ea7b820c1f00e6f5a.
+- **Run:** GATE-A job 145802716267 in Fast Track run 47561213570.
+- **Evidence:** preceding CPU, x87, guest-memory, SEH, recomp dispatch/call, lifted-function, Win32 HLE/TIB, USER32, PE32 bootstrap and Russian locale/mission tests passed. The final policy script failed at line 490.
+- **Cause:** terrain-atlas C source and test are compiled in the workflow shell block without YAML quote characters, but policy assertions required the quoted path spelling.
+- **Fix:** assert the actual unquoted source/test path strings in the workflow. The compile/run commands remain unchanged; asset-stage assertions retain their own expected spellings.
+- **Regression:** OPEN until a new exact-HEAD Fast Track passes all policy checks and reaches XEX2.

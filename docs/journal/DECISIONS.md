@@ -65,3 +65,9 @@
 - **Reason:** K4 is a separate controller probe, not part of GATE-A → StrongholdHD.xex → Xenia acceptance. Keeping a 60-minute compiler lane in the workflow-wide source-branch lock can block W01 after GATE-A has already terminated.
 - **Safety:** no existing evidence run is cancelled; keep cancel-in-progress=false. K4 remains available for explicit manual diagnostics.
 - **Review condition:** revisit if K4 is moved to a dedicated independent workflow.
+
+
+## d0011 — 2026-12-06 — Match shell source tokens as written [DECIDED]
+- **Decision:** the terrain-atlas policy test must match unquoted source paths because the workflow compiles them unquoted.
+- **Reason:** policy checks should validate the actual build command, not require a cosmetic YAML quoting style.
+- **Review condition:** if commands move to a helper script, validate the helper invocation and its sources instead.

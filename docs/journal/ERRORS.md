@@ -88,3 +88,10 @@
 - **Fix:** migrate to v5 source-branch key and make K4 run only on manual workflow_dispatch when run_k4_diagnostic=true (default false). Required push/PR W01 runs skip K4.
 - **Safety:** preserve cancel-in-progress=false and do not cancel existing evidence jobs.
 - **Regression:** OPEN until the v5 run begins GATE-A and reaches a terminal result.
+
+
+## e0013 — 2026-12-06 — Terrain-atlas workflow matcher assumed YAML quotes
+- **Symptom:** Fast Track run 47561213570 failed in tools/tests/test_workflow_policy.py:490.
+- **Cause:** policy required quoted source/test path strings, while the actual GCC shell command contains unquoted `xbox360/map_gm1_terrain_atlas.c` and `xbox360/tests/test_map_gm1_terrain_atlas.c`. Both files are present and the test is compiled/run.
+- **Fix:** match the real unquoted tokens; no workflow command or runtime code changes.
+- **Regression:** OPEN until corrected-head policy and GATE-A pass.

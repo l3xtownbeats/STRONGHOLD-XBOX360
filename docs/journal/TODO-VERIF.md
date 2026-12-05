@@ -130,3 +130,9 @@
 - Hostile-input test covers empty/two-frame chains, no partial writes on output-capacity failure, self/backward/cyclic links, unaligned/unmapped frames, unmapped handler, zero FS base, and maximum depth.
 - Asset-stage run 47559470899 SUCCESS on HEAD 3133f93dca0b9512816410c6e7b82e47214d8dd6.
 - Scope: inspection only. EXCEPTION_RECORD/CONTEXT, handler dispatch/search, MSVC scope tables and unwind are still OPEN; RaiseException/RtlUnwind remain unresolved.
+
+
+## v0021 — OPEN — terrain-atlas Fast Track source matcher
+- Fast Track run 47561213570 passed prior host binaries and failed policy line 490 because the matcher expected quote characters not present in the shell command.
+- Matcher now checks actual unquoted source/test tokens.
+- Pass condition: next GATE-A policy test completes and proceeds to XEX2.
