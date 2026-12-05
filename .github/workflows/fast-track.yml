@@ -637,17 +637,17 @@ jobs:
             --output build-xbox360/xex-inspection/StrongholdXeniaProfile.imports-sections.json \
             | tee build/logs/xenia-profile-retail-check.log
           echo "XENIA_PROFILE_XEX2_BUILD_PASS: offscreen Xenos telemetry title built and retail-import checked" | tee build/logs/xenia-profile-build.log
-          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
+          cmp build-xbox360/StrongholdHD.xex build-xbox360/default.xex
           echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
-            build-xbox360/StrongholdXbox360.xex "$HOME/xsdk/imports/imports.txt" \
+            build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --output build-xbox360/xex-inspection/StrongholdXbox360.imports-sections.json \
+            --output build-xbox360/xex-inspection/StrongholdHD.imports-sections.json \
             | tee build/logs/xex2-retail-check.log
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
+          for name in ("StrongholdHD.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -657,7 +657,7 @@ jobs:
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md \
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --xex build-xbox360/StrongholdXbox360.xex \
+            --xex build-xbox360/StrongholdHD.xex \
             --xex build-xbox360/default.xex \
             --xex build-xbox360/StrongholdK1.xex \
             --xex build-xbox360/StrongholdK2.xex \
@@ -671,7 +671,7 @@ jobs:
         with:
           name: Stronghold360-build-${{ github.sha }}
           path: |
-            build-xbox360/StrongholdXbox360.xex
+            build-xbox360/StrongholdHD.xex
             build-xbox360/default.xex
             build-xbox360/StrongholdK1.xex
             build-xbox360/StrongholdK2.xex
@@ -911,14 +911,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xex_path="$(find release-prep/build -type f -name StrongholdXbox360.xex -print -quit)"
+          xex_path="$(find release-prep/build -type f -name StrongholdHD.xex -print -quit)"
           default_path="$(find release-prep/build -type f -name default.xex -print -quit)"
           test -n "$xex_path" && test -s "$xex_path"
           test -n "$default_path" && test -s "$default_path"
           mkdir -p release-prep/normalized
-          cp "$xex_path" release-prep/normalized/StrongholdXbox360.xex
+          cp "$xex_path" release-prep/normalized/StrongholdHD.xex
           cp "$default_path" release-prep/normalized/default.xex
-          cmp release-prep/normalized/StrongholdXbox360.xex release-prep/normalized/default.xex
+          cmp release-prep/normalized/StrongholdHD.xex release-prep/normalized/default.xex
           echo "PREP_RELEASE_XEX_CMP_PASS"
       - name: Upload normalized XEX pair
         uses: actions/upload-artifact@v4
@@ -946,7 +946,7 @@ jobs:
           path: |
             release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
-            release-prep/distribution/StrongholdXbox360.xex
+            release-prep/distribution/StrongholdHD.xex
             release-prep/distribution/default.xex
             release-prep/distribution/CHANGELOG.md
             release-prep/distribution/SHA256SUMS.txt
@@ -1115,7 +1115,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
+          for name in StrongholdHD.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
             source="$(find build-artifact -type f -name "$name" -print -quit)"
             test -n "$source" && test -s "$source"
             cp "$source" "release-input/$name"
@@ -1135,7 +1135,7 @@ jobs:
             release-out/RELEASE_ARCHIVE.json
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
-            release-out/StrongholdXbox360.xex
+            release-out/StrongholdHD.xex
             release-out/default.xex
             release-out/StrongholdK1.xex
             release-out/StrongholdK2.xex
@@ -1169,10 +1169,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in StrongholdHD.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
-          cmp release-assets/StrongholdXbox360.xex release-assets/default.xex
+          cmp release-assets/StrongholdHD.xex release-assets/default.xex
           archive="Stronghold360-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
@@ -1193,7 +1193,7 @@ jobs:
           files: |
             release-assets/Stronghold360-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
-            release-assets/StrongholdXbox360.xex
+            release-assets/StrongholdHD.xex
             release-assets/default.xex
             release-assets/CHANGELOG.md
             release-assets/SHA256SUMS.txt
