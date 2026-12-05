@@ -236,6 +236,11 @@ jobs:
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_scene.c xbox360/map_gm1_scene.c xbox360/map_tiles.c -o /tmp/test_map_gm1_scene
           /tmp/test_map_gm1_scene
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c xbox360/map_gm1_crosswalk.c \
+            xbox360/map_gm1_terrain_atlas.c xbox360/tests/test_map_gm1_terrain_atlas.c \
+            -o /tmp/test_map_gm1_terrain_atlas
+          /tmp/test_map_gm1_terrain_atlas
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
             xbox360/stronghold_hd_lifts.c \
             xbox360/tests/test_stronghold_hd_lift_0045A3D0.c \

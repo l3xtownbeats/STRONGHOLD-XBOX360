@@ -33,6 +33,7 @@ set(STRONGHOLD_SOURCES
   map_gm1_binding.c
   map_gm1_placement.c
   map_gm1_scene.c
+  map_gm1_terrain_atlas.c
   baked_atlas_pages.c
   map_decode.c
   map_directory.c

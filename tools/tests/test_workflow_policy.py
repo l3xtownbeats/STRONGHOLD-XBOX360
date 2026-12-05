@@ -399,6 +399,12 @@ assert '"xbox360/tests/test_map_gm1_placement.c"' in workflow
 assert "/tmp/test_map_gm1_placement_fast" in workflow
 assert '"xbox360/tests/test_map_gm1_scene.c"' in workflow
 assert "/tmp/test_map_gm1_scene_fast" in workflow
+assert '"xbox360/map_gm1_terrain_atlas.c"' in workflow
+assert '"xbox360/tests/test_map_gm1_terrain_atlas.c"' in workflow
+assert "/tmp/test_map_gm1_terrain_atlas_fast" in workflow
+assert '"xbox360/map_gm1_terrain_atlas.c"' in asset_workflow
+assert '"xbox360/tests/test_map_gm1_terrain_atlas.c"' in asset_workflow
+assert "/tmp/test_map_gm1_terrain_atlas" in asset_workflow
 assert '"xbox360/pe32_image.c"' in workflow
 assert '"xbox360/tests/test_pe32_image.c"' in workflow
 assert '"xbox360/win32_imports.c"' in workflow

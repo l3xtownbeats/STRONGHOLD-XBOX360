@@ -871,6 +871,11 @@ jobs:
             xbox360/tests/test_map_gm1_scene.c -o /tmp/test_map_gm1_scene_fast
           /tmp/test_map_gm1_scene_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c xbox360/map_gm1_crosswalk.c \
+            xbox360/map_gm1_terrain_atlas.c xbox360/tests/test_map_gm1_terrain_atlas.c \
+            -o /tmp/test_map_gm1_terrain_atlas_fast
+          /tmp/test_map_gm1_terrain_atlas_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/graph_pathfinder.c xbox360/tests/test_graph_pathfinder.c \
             -o /tmp/test_graph_pathfinder_fast
           /tmp/test_graph_pathfinder_fast
