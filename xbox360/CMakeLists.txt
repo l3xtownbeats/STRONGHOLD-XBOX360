@@ -10,6 +10,7 @@ set(STRONGHOLD_SOURCES
   recomp_call.c
   recomp_dispatch.c
   win32_imports.c
+  win32_hle.c
   pe32_image.c
   asset_probe.c
   shbe_decode.c
