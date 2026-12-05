@@ -1,0 +1,70 @@
+#include "win32_imports.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    uint8_t arena[64] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdWin32ImportBinding storage[3];
+    StrongholdWin32ImportTable table;
+    StrongholdPe32Import imports[2] = { 0 };
+    size_t unresolved = 99u;
+    uint32_t value = 0u;
+
+    assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u,
+                                        sizeof(arena)));
+    assert(stronghold_win32_import_table_init(&table, storage, 3u));
+    assert(stronghold_win32_import_bind_name(
+        &table, "KERNEL32.dll", "CreateFileA", 0x00400020u) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_ordinal(
+        &table, "USER32.dll", 17u, 0x00400024u) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_name(
+        &table, "kernel32.DLL", "createfilea", 0x00400028u) ==
+        STRONGHOLD_WIN32_IMPORT_DUPLICATE);
+    assert(stronghold_win32_import_bind_name(
+        &table, "KERNEL32.dll", "ReadFile", 0x0040002Cu) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+
+    strcpy(imports[0].module, "C:\\Windows\\System32\\kernel32.DLL");
+    strcpy(imports[0].name, "CreateFileA");
+    imports[0].iat_guest_va = 0x00400004u;
+    strcpy(imports[1].module, "user32.dll");
+    imports[1].by_ordinal = true;
+    imports[1].ordinal = 17u;
+    imports[1].iat_guest_va = 0x00400008u;
+
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, imports, 2u, &table, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x00400004u, &value));
+    assert(value == 0x00400020u);
+    assert(stronghold_guest_read32(&memory, 0x00400008u, &value));
+    assert(value == 0x00400024u);
+
+    strcpy(imports[1].module, "user32.dll");
+    imports[1].ordinal = 18u;
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, imports, 2u, &table, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_UNRESOLVED);
+    assert(unresolved == 1u);
+    /* First IAT slot remains unchanged: unresolved imports are transactional. */
+    assert(stronghold_guest_read32(&memory, 0x00400004u, &value));
+    assert(value == 0x00400020u);
+
+    imports[1].ordinal = 17u;
+    imports[1].iat_guest_va = 0x00400004u;
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, imports, 2u, &table, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_INVALID);
+    assert(!stronghold_win32_import_table_init(NULL, storage, 3u));
+    assert(!stronghold_win32_import_resolve(NULL, imports, &value));
+
+    puts("win32_imports: PASS");
+    return 0;
+}
