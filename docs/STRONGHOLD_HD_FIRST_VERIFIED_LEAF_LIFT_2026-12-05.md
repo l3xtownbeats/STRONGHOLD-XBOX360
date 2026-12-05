@@ -326,3 +326,8 @@ The translation implements REPNE SCASB as restartable guest-memory iterations: e
 The original executable contains a 56-byte helper at `0x0045AB10` (RVA/file offset `0x0005AB10`), SHA-256 `c2da5c2c4284a8460e2a3d4ba8bdb56faee1b21ca31437d841e6da6a1961a01e`, with one direct call at `0x0045F296`. It receives a descriptor pointer in ECX: destination at `[ECX+4]`, signed byte count at `[ECX+8]`, and fill dword at `[ECX+0xC]`.
 
 The translation reproduces the local stack frame and saved EBX/EDI, writes the low byte of the fill dword while the signed count is positive, and preserves the exact loop flags and partial-write behavior. The host test covers positive, zero, and negative counts, descriptor-read failure, initial stack-push failure, and a destination fault after one byte has committed.
+
+ 
+## Twelfth verified leaf: descriptor word fill
+
+The 57-byte routine at `0x0045AB50` (RVA/file offset `0x0005AB50`) has SHA-256 `f2049eac82e897cee9614ecb39a25b9b11d2ae25609d896f34ceb5475c9769dd` and one direct caller at `0x0045F266`. It shares the descriptor layout with the byte-fill helper but stores AX, subtracts two from the signed byte count, and advances EDI by two. Consequently, an odd positive byte count writes one complete final word beyond the nominal count; the translation preserves this observed behavior rather than rounding down.
