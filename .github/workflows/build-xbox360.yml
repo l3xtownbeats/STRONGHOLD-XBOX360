@@ -129,7 +129,7 @@ jobs:
           from pathlib import Path
           import hashlib
 
-          p = Path("build-xbox360/StrongholdXbox360.xex")
+          p = Path("build-xbox360/StrongholdHD.xex")
           if not p.is_file():
               raise SystemExit(f"XEX not found: {p}")
           data = p.read_bytes()
@@ -139,14 +139,14 @@ jobs:
           print(f"SHA256: {hashlib.sha256(data).hexdigest()}")
           PY
           python3 tools/release/inspect_xex2.py \
-            build-xbox360/StrongholdXbox360.xex "$HOME/xsdk/imports/imports.txt" \
+            build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --output build-xbox360/StrongholdXbox360.imports-sections.json
+            --output build-xbox360/StrongholdHD.imports-sections.json
           python3 tools/release/scan_console_safety.py \
             --source-root xbox360 --readme README.md \
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --xex build-xbox360/StrongholdXbox360.xex \
+            --xex build-xbox360/StrongholdHD.xex \
             --xex build-xbox360/default.xex \
             | tee build-xbox360/r101-xex.log
 
@@ -157,7 +157,7 @@ jobs:
           PACKAGE="dist/Stronghold360_Aurora"
           mkdir -p "$PACKAGE/data"
           install -m 0644 build-xbox360/default.xex "$PACKAGE/default.xex"
-          install -m 0644 build-xbox360/StrongholdXbox360.xex "$PACKAGE/StrongholdXbox360.xex"
+          install -m 0644 build-xbox360/StrongholdHD.xex "$PACKAGE/StrongholdHD.xex"
           cat > "$PACKAGE/INSTALL_RU.txt" <<'EOF'
           STRONGHOLD XBOX 360 — DEV BUILD
           Установка для Freeboot / RGH / JTAG:
@@ -183,16 +183,16 @@ jobs:
             cd dist
             zip -qr Stronghold360_Aurora_XEX2.zip Stronghold360_Aurora
           )
-          sha256sum build-xbox360/default.xex build-xbox360/StrongholdXbox360.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
+          sha256sum build-xbox360/default.xex build-xbox360/StrongholdHD.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
 
       - name: Upload XEX2 and symbols
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdXbox360-XEX2-${{ github.sha }}
+          name: StrongholdHD-XEX2-${{ github.sha }}
           path: |
-            build-xbox360/StrongholdXbox360.xex
+            build-xbox360/StrongholdHD.xex
             build-xbox360/default.xex
-            build-xbox360/StrongholdXbox360.elf
+            build-xbox360/StrongholdHD.elf
             dist/Stronghold360_Aurora_XEX2.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
