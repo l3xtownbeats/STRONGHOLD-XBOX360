@@ -1557,3 +1557,152 @@ void stronghold_hd_lift_0045AB10(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+ 
+/* Stronghold HD VA 0x0045AB50: descriptor word fill. The loop decrements
+ * the signed byte count by two and writes a full word while count > 0;
+ * odd positive counts therefore write one final word past the nominal byte
+ * count, exactly as the original instruction stream does.
+ */
+void stronghold_hd_lift_0045AB50(StrongholdX86CpuState *cpu)
+{
+    uint32_t destination = 0u, count = 0u, fill = 0u, value = 0u;
+    if (cpu == NULL)
+        return;
+
+    cpu->eip = UINT32_C(0x0045AB50);
+    if (cpu->memory == NULL ||
+        !stronghold_x86_push32(cpu, cpu->memory,
+                               cpu->gpr[STRONGHOLD_X86_EBP])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB51);
+    cpu->gpr[STRONGHOLD_X86_EBP] = cpu->gpr[STRONGHOLD_X86_ESP];
+    cpu->eip = UINT32_C(0x0045AB53);
+    cpu->gpr[STRONGHOLD_X86_ESP] -= 0x0Cu;
+
+    cpu->eip = UINT32_C(0x0045AB56);
+    if (!stronghold_guest_read32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_ECX] + 4u, &destination)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = destination;
+    cpu->eip = UINT32_C(0x0045AB59);
+    if (!stronghold_guest_read32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_ECX] + 8u, &count)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDX] = count;
+    cpu->eip = UINT32_C(0x0045AB5C);
+    if (!stronghold_guest_write32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_EBP] - 0x0Cu,
+            cpu->gpr[STRONGHOLD_X86_EAX])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    cpu->eip = UINT32_C(0x0045AB5F);
+    if (!stronghold_guest_read32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_ECX] + 0x0Cu, &fill)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = fill;
+    cpu->eip = UINT32_C(0x0045AB62);
+    if (!stronghold_x86_push32(cpu, cpu->memory,
+                               cpu->gpr[STRONGHOLD_X86_EBX])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB63);
+    if (!stronghold_x86_push32(cpu, cpu->memory,
+                               cpu->gpr[STRONGHOLD_X86_EDI])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB64);
+    if (!stronghold_guest_write32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_EBP] - 8u,
+            cpu->gpr[STRONGHOLD_X86_EDX])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB67);
+    if (!stronghold_guest_write32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_EBP] - 4u,
+            cpu->gpr[STRONGHOLD_X86_EAX])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB6A);
+    if (!stronghold_guest_read32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_EBP] - 0x0Cu, &destination)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDI] = destination;
+    cpu->eip = UINT32_C(0x0045AB6D);
+    if (!stronghold_guest_read32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_EBP] - 8u, &count)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EBX] = count;
+    cpu->eip = UINT32_C(0x0045AB70);
+    if (!stronghold_guest_read32(cpu->memory,
+            cpu->gpr[STRONGHOLD_X86_EBP] - 4u, &value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = value;
+
+    for (;;) {
+        cpu->eip = UINT32_C(0x0045AB73);
+        (void)stronghold_x86_sub32(
+            cpu, cpu->gpr[STRONGHOLD_X86_EBX], 0u);
+        if (stronghold_x86_condition(cpu, STRONGHOLD_X86_CC_LE))
+            break;
+
+        cpu->eip = UINT32_C(0x0045AB78);
+        if (!stronghold_guest_write16(cpu->memory,
+                cpu->gpr[STRONGHOLD_X86_EDI],
+                (uint16_t)cpu->gpr[STRONGHOLD_X86_EAX])) {
+            cpu->exception_code = UINT32_C(0xC0000005);
+            return;
+        }
+        cpu->eip = UINT32_C(0x0045AB7B);
+        cpu->gpr[STRONGHOLD_X86_EBX] = stronghold_x86_sub32(
+            cpu, cpu->gpr[STRONGHOLD_X86_EBX], 2u);
+        cpu->eip = UINT32_C(0x0045AB7E);
+        cpu->gpr[STRONGHOLD_X86_EDI] = stronghold_x86_add32(
+            cpu, cpu->gpr[STRONGHOLD_X86_EDI], 2u);
+        cpu->eip = UINT32_C(0x0045AB81);
+    }
+
+    cpu->eip = UINT32_C(0x0045AB83);
+    if (!stronghold_x86_pop32(cpu,cpu->memory,
+            &cpu->gpr[STRONGHOLD_X86_EDI])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB84);
+    if (!stronghold_x86_pop32(cpu,cpu->memory,
+            &cpu->gpr[STRONGHOLD_X86_EBX])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB85);
+    cpu->gpr[STRONGHOLD_X86_ESP] = cpu->gpr[STRONGHOLD_X86_EBP];
+    cpu->eip = UINT32_C(0x0045AB87);
+    if (!stronghold_x86_pop32(cpu,cpu->memory,
+            &cpu->gpr[STRONGHOLD_X86_EBP])) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->eip = UINT32_C(0x0045AB88);
+    if (!stronghold_x86_ret32(cpu,cpu->memory,0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
