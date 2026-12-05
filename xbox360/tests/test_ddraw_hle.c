@@ -150,19 +150,16 @@ int main(void)
     uint32_t surface=0u;
     assert(stronghold_guest_read32(&memory,OUT_SURFACE,&surface));
     if (surface == 0u) {
-        (void)fprintf(stderr,
-            "DDRAW_SURFACE_DEBUG eax=0x%08X exception=0x%08X method=0x%08X desc_flags=0x%08X width=%u height=%u caps=0x%08X heap_blocks=%zu dispatch_count=%zu\\n",
-            cpu.gpr[STRONGHOLD_X86_EAX], cpu.exception_code, method,
-            (unsigned)0u, (unsigned)0u, (unsigned)0u, (unsigned)0u,
-            runtime.process_heap.block_count, runtime.dispatch.count);
         uint32_t flags = 0u, width = 0u, height = 0u, caps = 0u;
         (void)stronghold_guest_read32(&memory, DDS_DESC + 4u, &flags);
         (void)stronghold_guest_read32(&memory, DDS_DESC + 8u, &height);
         (void)stronghold_guest_read32(&memory, DDS_DESC + 12u, &width);
         (void)stronghold_guest_read32(&memory, DDS_DESC + 104u, &caps);
         (void)fprintf(stderr,
-            "DDRAW_DESC flags=0x%08X width=%u height=%u caps=0x%08X\\n",
-            flags, width, height, caps);
+            "DDRAW_SURFACE_DEBUG eax=0x%08X exception=0x%08X method=0x%08X flags=0x%08X width=%u height=%u caps=0x%08X heap_blocks=%zu dispatch_count=%zu\\n",
+            cpu.gpr[STRONGHOLD_X86_EAX], cpu.exception_code, method,
+            flags, width, height, caps,
+            runtime.process_heap.block_count, runtime.dispatch.count);
     }
     assert(surface!=0u);
 
