@@ -37,8 +37,8 @@ int main(void)
 
     assert(stronghold_guest_address_space_overlaps(
         &space, UINT32_C(0x00400000), 1u));
-    assert(!stronghold_guest_address_space_overlaps(
-        &space, UINT32_C(0x016AAFFF), 1u) == false); /* final image byte */
+    assert(stronghold_guest_address_space_overlaps(
+        &space, UINT32_C(0x016AAFFF), 1u)); /* final image byte */
     assert(!stronghold_guest_address_space_overlaps(
         &space, UINT32_C(0x016CB000), UINT64_C(0x1000)));
 
