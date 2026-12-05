@@ -18,6 +18,7 @@ enum {
     PATH_VA = 0x00400100u,
     READ_BUFFER_VA = 0x00400300u,
     WRITE_BUFFER_VA = 0x00400400u,
+    FIND_DATA_VA = 0x00400600u,
     BYTES_READ_VA = 0x00400500u,
     BYTES_WRITTEN_VA = 0x00400504u,
     FILE_BACKEND_HANDLE = 0xABCDEF01u,
@@ -42,6 +43,11 @@ typedef struct {
     uint32_t create_directory_calls;
     char created_directory[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
     uint32_t create_directory_error;
+    uint32_t find_first_calls;
+    uint32_t find_next_calls;
+    uint32_t find_close_calls;
+    uint32_t find_next_index;
+    bool fail_find_first;
     bool fail_create_directory;
     bool fail_open;
 } FakeFileSystem;
@@ -161,6 +167,62 @@ static bool fake_close_file(
     return *last_error == 0u;
 }
 
+static bool fake_find_first(
+    void *user, const char *path_pattern, uint32_t *backend_handle,
+    StrongholdWin32HleFindData *data, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->find_first_calls;
+    if (fs->fail_find_first ||
+        strcmp(path_pattern, "game:/data/maps/*.map") != 0) {
+        *last_error = 2u;
+        return false;
+    }
+    *backend_handle = UINT32_C(0xFA110001);
+    fs->find_next_index = 0u;
+    memset(data, 0, sizeof(*data));
+    data->file_attributes = 0x20u;
+    data->creation_time = UINT64_C(0x0102030405060708);
+    data->last_access_time = UINT64_C(0x1112131415161718);
+    data->last_write_time = UINT64_C(0x2122232425262728);
+    data->file_size = UINT64_C(0x0000000200001234);
+    (void)strcpy(data->file_name, "alpha.map");
+    *last_error = 0u;
+    return true;
+}
+
+static bool fake_find_next(
+    void *user, uint32_t backend_handle,
+    StrongholdWin32HleFindData *data, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->find_next_calls;
+    if (backend_handle != UINT32_C(0xFA110001)) {
+        *last_error = 6u;
+        return false;
+    }
+    if (fs->find_next_index != 0u) {
+        *last_error = 18u;
+        return false;
+    }
+    ++fs->find_next_index;
+    memset(data, 0, sizeof(*data));
+    data->file_attributes = 0x20u;
+    data->file_size = 24u;
+    (void)strcpy(data->file_name, "beta.map");
+    *last_error = 0u;
+    return true;
+}
+
+static bool fake_find_close(
+    void *user, uint32_t backend_handle, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->find_close_calls;
+    *last_error = backend_handle == UINT32_C(0xFA110001) ? 0u : 6u;
+    return *last_error == 0u;
+}
+
 static bool fake_create_directory(
     void *user, const char *path, uint32_t *last_error)
 {
@@ -250,6 +312,8 @@ int main(void)
         &context, fake_path_exists, &fs);
     stronghold_win32_hle_set_create_directory(
         &context, fake_create_directory, &fs);
+    stronghold_win32_hle_set_find_ops(
+        &context, fake_find_first, fake_find_next, fake_find_close, &fs);
     assert(stronghold_win32_import_table_init(
         &imports, imports_storage, STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
     assert(stronghold_recomp_dispatch_init(
@@ -278,6 +342,12 @@ int main(void)
         resolve_import(&imports, "GetFileAttributesA");
     const uint32_t create_directory_va =
         resolve_import(&imports, "CreateDirectoryA");
+    const uint32_t find_first_va =
+        resolve_import(&imports, "FindFirstFileA");
+    const uint32_t find_next_va =
+        resolve_import(&imports, "FindNextFileA");
+    const uint32_t find_close_va =
+        resolve_import(&imports, "FindClose");
 
     static const char title_root[] = "game:\\";
     assert(stronghold_guest_write_bytes(
@@ -425,7 +495,53 @@ int main(void)
     assert(fs.close_calls == 1u);
     assert(!context.file_handles[0].active);
 
-    /* Relative traversal cannot escape the mounted title root. */
+    /* FindFirst/FindNext/FindClose use synthetic guest handles and the
+     * exact x86 WIN32_FIND_DATAA layout, never the backend HANDLE value. */
+    static const char search_pattern[] = "game:/data/maps/*.map";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, search_pattern, sizeof(search_pattern)));
+    const uint32_t find_first_args[] = {PATH_VA, FIND_DATA_VA};
+    invoke(&cpu, &memory, &dispatch, find_first_va, 2u, find_first_args);
+    const uint32_t find_handle = cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(find_handle == UINT32_C(0xE3000000));
+    assert(fs.find_first_calls == 1u);
+    assert(read32(&memory, FIND_DATA_VA) == 0x20u);
+    assert(read32(&memory, FIND_DATA_VA + 28u) == 2u);
+    assert(read32(&memory, FIND_DATA_VA + 32u) == 0x1234u);
+    char find_name[16] = {0};
+    assert(stronghold_guest_read_bytes(
+        &memory, FIND_DATA_VA + 44u, find_name, sizeof(find_name)));
+    assert(strcmp(find_name, "alpha.map") == 0);
+
+    const uint32_t find_next_args[] = {find_handle, FIND_DATA_VA};
+    invoke(&cpu, &memory, &dispatch, find_next_va, 2u, find_next_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, FIND_DATA_VA + 32u) == 24u);
+    memset(find_name, 0, sizeof(find_name));
+    assert(stronghold_guest_read_bytes(
+        &memory, FIND_DATA_VA + 44u, find_name, sizeof(find_name)));
+    assert(strcmp(find_name, "beta.map") == 0);
+
+    invoke(&cpu, &memory, &dispatch, find_next_va, 2u, find_next_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 18u);
+    const uint32_t find_close_args[] = {find_handle};
+    invoke(&cpu, &memory, &dispatch, find_close_va, 1u, find_close_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(context.tls_threads[0].last_error == 0u);
+    assert(fs.find_close_calls == 1u);
+    assert(!context.find_handles[0].active);
+    invoke(&cpu, &memory, &dispatch, find_close_va, 1u, find_close_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 6u);
+
+    fs.fail_find_first = true;
+    invoke(&cpu, &memory, &dispatch, find_first_va, 2u, find_first_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+    assert(context.tls_threads[0].last_error == 2u);
+    fs.fail_find_first = false;
+
+        /* Relative traversal cannot escape the mounted title root. */
     static const char escape_path[] = "..\\..\\etc\\hosts";
     assert(stronghold_guest_write_bytes(
         &memory, PATH_VA, escape_path, sizeof(escape_path)));
