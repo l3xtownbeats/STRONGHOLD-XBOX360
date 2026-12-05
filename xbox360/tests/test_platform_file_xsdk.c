@@ -102,7 +102,9 @@ NTSTATUS NtReadFile(
 {
     (void)event; (void)apc_routine; (void)apc_context;
     ++fake_file.read_calls;
-    if (!valid_handle(handle) || io_status == NULL || buffer == NULL ||
+    if (!valid_handle(handle))
+        return (NTSTATUS)0xC0000008u;
+    if (io_status == NULL || buffer == NULL ||
         byte_offset == NULL || *byte_offset < 0)
         return (NTSTATUS)0xC000000Du;
     const uint64_t offset = (uint64_t)*byte_offset;
@@ -124,8 +126,9 @@ NTSTATUS NtWriteFile(
 {
     (void)event; (void)apc_routine; (void)apc_context;
     ++fake_file.write_calls;
-    if (!valid_handle(handle) || io_status == NULL ||
-        (buffer == NULL && length != 0u) ||
+    if (!valid_handle(handle))
+        return (NTSTATUS)0xC0000008u;
+    if (io_status == NULL || (buffer == NULL && length != 0u) ||
         byte_offset == NULL || *byte_offset < 0)
         return (NTSTATUS)0xC000000Du;
     const uint64_t offset = (uint64_t)*byte_offset;
