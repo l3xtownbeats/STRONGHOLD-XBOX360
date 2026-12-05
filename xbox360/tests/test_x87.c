@@ -120,6 +120,51 @@ static void test_integer_conversions(
     }
 }
 
+static void test_signed_overflow_rounding(
+    StrongholdX86CpuState *cpu, StrongholdGuestMemory *memory)
+{
+    static const uint8_t positive_overflow[10] = {
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x7F, 0x40
+    };
+    static const uint8_t negative_overflow[10] = {
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x7F, 0xC0
+    };
+
+    /* RC=down: positive overflow saturates to the largest finite float. */
+    assert(stronghold_guest_write16(memory, CONTROL_VA, UINT16_C(0x077F)));
+    assert(stronghold_x87_fldcw(cpu, CONTROL_VA));
+    assert(stronghold_guest_write_bytes(
+        memory, EXT_IN_VA, positive_overflow, sizeof(positive_overflow)));
+    assert(stronghold_x87_fld_m80(cpu, EXT_IN_VA));
+    assert(stronghold_x87_fst_m32(cpu, FLOAT_OUT_VA, true));
+    assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0x7F7FFFFF));
+
+    /* RC=down: negative overflow rounds away from zero to -infinity. */
+    assert(stronghold_guest_write_bytes(
+        memory, EXT_IN_VA, negative_overflow, sizeof(negative_overflow)));
+    assert(stronghold_x87_fld_m80(cpu, EXT_IN_VA));
+    assert(stronghold_x87_fst_m32(cpu, FLOAT_OUT_VA, true));
+    assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0xFF800000));
+
+    /* RC=up: positive overflow goes to +infinity; negative saturates. */
+    assert(stronghold_guest_write16(memory, CONTROL_VA, UINT16_C(0x0B7F)));
+    assert(stronghold_x87_fldcw(cpu, CONTROL_VA));
+    assert(stronghold_guest_write_bytes(
+        memory, EXT_IN_VA, positive_overflow, sizeof(positive_overflow)));
+    assert(stronghold_x87_fld_m80(cpu, EXT_IN_VA));
+    assert(stronghold_x87_fst_m32(cpu, FLOAT_OUT_VA, true));
+    assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0x7F800000));
+
+    assert(stronghold_guest_write_bytes(
+        memory, EXT_IN_VA, negative_overflow, sizeof(negative_overflow)));
+    assert(stronghold_x87_fld_m80(cpu, EXT_IN_VA));
+    assert(stronghold_x87_fst_m32(cpu, FLOAT_OUT_VA, true));
+    assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0xFF7FFFFF));
+
+    assert(stronghold_guest_write16(memory, CONTROL_VA, UINT16_C(0x037F)));
+    assert(stronghold_x87_fldcw(cpu, CONTROL_VA));
+}
+
 static void test_stack_and_status(
     StrongholdX86CpuState *cpu, StrongholdGuestMemory *memory)
 {
@@ -193,6 +238,7 @@ int main(void)
 
     test_ieee_and_extended_round_trip(&cpu, &memory);
     test_integer_conversions(&cpu, &memory);
+    test_signed_overflow_rounding(&cpu, &memory);
     test_stack_and_status(&cpu, &memory);
     test_faults_and_indefinite_integer(&cpu, &memory);
 
