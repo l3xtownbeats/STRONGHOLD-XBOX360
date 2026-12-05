@@ -235,3 +235,10 @@
 - **Fix:** reuse the existing 128-byte baked-atlas path capacity for the GM1 registry path; retain compile-time references to the shared GM1 helpers inside the K3 branch's existing if (false) block; explicitly mark the K3-unused world object as read. No K3 runtime behavior is changed.
 - **Regression:** OPEN until exact-current-HEAD GATE-A builds all requested XEX2 targets and advances through artifact hashing/upload.
 - **Lesson:** every optional diagnostic target must compile the shared translation unit under its own preprocessor branch with -Wall -Wextra -Werror.
+
+
+### e0034 status addendum — superseded by target-scoped fix
+- The initial compile-only reference workaround recorded above was superseded before acceptance. Once the target-specific guards were applied, those K3 references became invalid because the GM1 helpers are intentionally not declared in K3.
+- Authoritative correction: d0026 / S0005 scopes the live GM1 loader to K2, the registry audit to the normal title, and MAP-world state to targets that retain it. The path capacity is now the public 512-byte STRONGHOLD_PLATFORM_PATH_BYTES contract.
+- Follow-up cleanup removes the temporary K3 no-op references and adds source-contract assertions for the actual target guards.
+- Do not treat the original workaround as accepted. Current exact-head GATE-A remains the regression gate.
