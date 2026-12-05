@@ -41,6 +41,20 @@ static bool identifier_equal(const char *left, const char *right)
     return *left == '\0' && *right == '\0';
 }
 
+static bool bounded_identifier_valid(const char *value, size_t capacity)
+{
+    if (value == NULL || capacity == 0u || value[0] == '\\0')
+        return false;
+    for (size_t i = 0u; i < capacity; ++i) {
+        const unsigned char ch = (unsigned char)value[i];
+        if (ch == 0u)
+            return true;
+        if (ch < 0x20u || ch > 0x7Eu)
+            return false;
+    }
+    return false;
+}
+
 static const char *module_basename(const char *module)
 {
     const char *base = module;
@@ -136,7 +150,10 @@ bool stronghold_win32_import_resolve(
 {
     if (table == NULL || import == NULL || guest_stub_va == NULL ||
         table->count > table->capacity ||
-        (table->capacity != 0u && table->bindings == NULL))
+        (table->capacity != 0u && table->bindings == NULL) ||
+        !bounded_identifier_valid(import->module, sizeof(import->module)) ||
+        (!import->by_ordinal &&
+         !bounded_identifier_valid(import->name, sizeof(import->name))))
         return false;
 
     for (size_t i = 0u; i < table->count; ++i) {
