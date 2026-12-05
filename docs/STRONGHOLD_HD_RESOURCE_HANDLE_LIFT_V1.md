@@ -38,6 +38,10 @@ write the literal guest LastError value `9` on invalid/pseudo-handle paths;
 the lift preserves that observed binary value rather than substituting the
 Win32 symbolic `ERROR_INVALID_HANDLE` value `6`.
 
+An active record whose handle word is already `0xFFFFFFFF` follows a separate
+source branch: no `CloseHandle` call is made, LastError is set to literal `9`,
+the active flag byte is cleared, and `0x005357E1` returns `EAX=0`.
+
 ### `0x005357E1` — OS-handle close and slot release
 
 This lift resolves the handle from the active entry and calls the guest
