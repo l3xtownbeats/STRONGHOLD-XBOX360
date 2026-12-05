@@ -63,9 +63,15 @@ int main(void)
     assert(stub_va == 0x00400044u);
     assert(stronghold_recomp_invoke(&dispatch, stub_va, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
-    assert(context.last_error == 0xDEADBEEFu);
     assert(cpu.eip == 0x00403000u);
     assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400028u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00404000u));
+    cpu.eip = 0x00400040u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xDEADBEEFu);
+    assert(cpu.eip == 0x00404000u);
 
     cpu.host_context = NULL;
     cpu.exception_code = 0u;
