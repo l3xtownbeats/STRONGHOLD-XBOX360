@@ -6,7 +6,7 @@
 
 int main(void)
 {
-    uint8_t arena[4096] = { 0 };
+    uint8_t arena[0x5000] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdGuestHeap heap;
     StrongholdGuestHeapBlock blocks[32];
@@ -14,7 +14,7 @@ int main(void)
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x100000u,
                                         sizeof(arena)));
-    assert(stronghold_guest_heap_init(&heap, &memory, 0x100400u, 0x800u,
+    assert(stronghold_guest_heap_init(&heap, &memory, 0x100400u, 0x3000u,
                                       blocks, 32u));
     assert(stronghold_guest_heap_alloc(&heap, 100u, 16u, &a));
     assert((a & 15u) == 0u);
@@ -36,14 +36,14 @@ int main(void)
     assert(stronghold_guest_heap_free(&heap, c));
     assert(!stronghold_guest_heap_free(&heap, c));
     assert(heap.block_count == 1u);
-    assert(heap.blocks[0].free && heap.blocks[0].size == 0x800u);
+    assert(heap.blocks[0].free && heap.blocks[0].size == 0x3000u);
 
-    assert(stronghold_guest_heap_alloc(&heap, 0x800u, 1u, &a));
+    assert(stronghold_guest_heap_alloc(&heap, 0x3000u, 1u, &a));
     assert(a == 0x100400u);
     assert(!stronghold_guest_heap_alloc(&heap, 1u, 3u, &b));
-    assert(!stronghold_guest_heap_init(NULL, &memory, 0x100400u, 0x800u,
+    assert(!stronghold_guest_heap_init(NULL, &memory, 0x100400u, 0x3000u,
                                        blocks, 32u));
-    assert(!stronghold_guest_heap_init(&heap, &memory, 0x100000u, 0x800u,
+    assert(!stronghold_guest_heap_init(&heap, &memory, 0x0FFF00u, 0x3000u,
                                        blocks, 32u));
     puts("guest_heap: PASS");
     return 0;
