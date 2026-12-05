@@ -73,6 +73,29 @@ assert '"xbox360/tests/test_win32_hle_file.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_file.c"' in asset_workflow
 assert "/tmp/test_win32_hle_file_fast" in workflow
 assert "/tmp/test_win32_hle_file" in asset_workflow
+platform_file_source = Path("xbox360/platform_file.c").read_text(encoding="utf-8")
+platform_file_test = Path("xbox360/tests/test_platform_file_xsdk.c").read_text(encoding="utf-8")
+for operation in (
+    "stronghold_platform_win32_file_open",
+    "stronghold_platform_win32_file_read",
+    "stronghold_platform_win32_file_write",
+    "stronghold_platform_win32_file_set_size",
+    "stronghold_platform_win32_file_flush",
+    "stronghold_platform_win32_file_close",
+):
+    assert f"bool {operation}(" in platform_file_source
+    assert operation in platform_file_test
+assert "NtCreateFile(" in platform_file_source
+assert "NtReadFile(" in platform_file_source
+assert "NtWriteFile(" in platform_file_source
+assert "NtSetInformationFile(" in platform_file_source
+assert "NtFlushBuffersFile(" in platform_file_source
+assert '"xbox360/tests/test_platform_file_xsdk.c"' in workflow
+assert '"xbox360/tests/test_platform_file_xsdk.c"' in asset_workflow
+assert '"xbox360/tests/fakes/xsdk/kernel.h"' in workflow
+assert '"xbox360/tests/fakes/xsdk/kernel.h"' in asset_workflow
+assert "/tmp/test_platform_file_xsdk_fast" in workflow
+assert "/tmp/test_platform_file_xsdk" in asset_workflow
 assert "stronghold_guest_read_bytes" in Path("xbox360/guest_memory.c").read_text(encoding="utf-8")
 assert "stronghold_guest_write_bytes" in Path("xbox360/guest_memory.c").read_text(encoding="utf-8")
 resource_lift = Path("xbox360/stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
