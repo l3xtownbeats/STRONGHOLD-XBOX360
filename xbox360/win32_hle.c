@@ -2674,10 +2674,7 @@ static bool locale_value(
     static const uint8_t ru_cp[] = "1251";
     static const uint8_t en_cp[] = "1252";
     static const uint8_t zero_text[] = "0";
-    static const uint8_t one_text[] = "1";
-    static const uint8_t two_text[] = "2";
     static const uint8_t three_text[] = "3";
-    static const uint8_t seven_text[] = "7";
     static const uint8_t eight_text[] = "8";
     static const uint8_t list_sep[] = ";";
     static const uint8_t decimal_ru[] = ",";
