@@ -82,6 +82,8 @@ typedef bool (*StrongholdWin32HleFlushFile)(
     void *user, uint32_t backend_handle, uint32_t *last_error);
 typedef bool (*StrongholdWin32HleCloseFile)(
     void *user, uint32_t backend_handle, uint32_t *last_error);
+typedef bool (*StrongholdWin32HlePathExists)(
+    void *user, const char *path, bool directory);
 
 typedef struct {
     uint32_t guest_handle;
@@ -153,6 +155,8 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleFlushFile flush_file;
     StrongholdWin32HleCloseFile close_file;
     void *file_ops_user;
+    StrongholdWin32HlePathExists path_exists;
+    void *path_exists_user;
     /* Immutable process-start snapshot returned by GetStartupInfoA. */
     uint32_t startup_standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool startup_standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
@@ -197,6 +201,10 @@ void stronghold_win32_hle_set_file_ops(
     StrongholdWin32HleSetFileSize set_file_size,
     StrongholdWin32HleFlushFile flush_file,
     StrongholdWin32HleCloseFile close_file,
+    void *user);
+void stronghold_win32_hle_set_path_exists(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HlePathExists path_exists,
     void *user);
 void stronghold_win32_hle_set_standard_handles(
     StrongholdWin32HleContext *context,
