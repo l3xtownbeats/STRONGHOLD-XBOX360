@@ -60,7 +60,10 @@ assert "stronghold_x86_fs_read32(cpu, 0u, &frame_va)" in seh_source
 assert "STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN" in seh_source
 assert "STRONGHOLD_WIN32_SEH_WALK_TOO_DEEP" in seh_source
 assert "stronghold_guest_memory_contains" in seh_source
-assert "test_win32_seh" in seh_test and "CYCLE" not in seh_test
+assert "win32_seh: PASS" in seh_test
+assert "Self-links" in seh_test and "backward links" in seh_test
+assert "STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN" in seh_test
+assert "CYCLE" not in seh_test
 assert "STRONGHOLD_WIN32_SEH_WALK_CAPACITY" in seh_test
 assert "STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION" in seh_test
 for workflow_text in (asset_workflow, workflow):
