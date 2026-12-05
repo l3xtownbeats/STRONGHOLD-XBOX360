@@ -118,8 +118,10 @@ python3 tools/prepare_xbox360_assets.py /path/to/App_Executables ./Stronghold360
 
 The script preserves every relative path and original byte, verifies SHA-256
 after each copy, skips files already identical, and writes
-`Stronghold360/ASSET_MANIFEST.json`. MAP, GM1, TGX, MLB and TEX files are
-tagged for the existing native-reader path; Bink files are retained but marked
-as awaiting the video adapter; other files are retained and flagged for format
-review. Nothing is silently converted or discarded. This is asset staging,
+`Stronghold360/ASSET_MANIFEST.json`. The manifest deliberately distinguishes
+MAP preview parsing, MLB/TEX diagnostic probing, GM1/TGX host-bake inputs,
+Bink video-adapter work, and formats still requiring review. These labels
+describe the verified current code paths; they do not imply complete gameplay
+support. Nothing is silently converted or discarded. This is asset staging,
 not a claim that every copied format is already supported by the runtime.
+The staging regression tests run before the expensive Xenon toolchain build in CI.
