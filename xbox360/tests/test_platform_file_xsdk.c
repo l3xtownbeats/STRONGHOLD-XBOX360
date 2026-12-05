@@ -210,6 +210,11 @@ int main(void)
     assert((fake_file.last_options & FILE_NON_DIRECTORY_FILE) != 0u);
 
     assert(stronghold_platform_win32_file_read(
+        NULL, backend_handle, 0u, read_buffer, 0u,
+        &bytes_read, &last_error));
+    assert(bytes_read == 0u && last_error == 0u);
+
+    assert(stronghold_platform_win32_file_read(
         NULL, backend_handle, 2u, read_buffer, sizeof(read_buffer),
         &bytes_read, &last_error));
     assert(bytes_read == 4u && memcmp(read_buffer, "RONG", 4u) == 0);
@@ -250,6 +255,9 @@ int main(void)
     assert(!stronghold_platform_win32_file_read(
         NULL, FAKE_HANDLE, 0u, read_buffer, sizeof(read_buffer),
         &bytes_read, &last_error));
+    assert(last_error == 6u);
+    assert(!stronghold_platform_win32_file_read(
+        NULL, FAKE_HANDLE, 0u, NULL, 0u, &bytes_read, &last_error));
     assert(last_error == 6u);
 
     puts("platform_file_xsdk: PASS");
