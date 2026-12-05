@@ -48,6 +48,7 @@ typedef struct {
     uint32_t find_close_calls;
     uint32_t find_next_index;
     bool fail_find_first;
+    bool fail_find_close;
     bool fail_create_directory;
     bool fail_open;
 } FakeFileSystem;
@@ -219,8 +220,16 @@ static bool fake_find_close(
 {
     FakeFileSystem *const fs = (FakeFileSystem *)user;
     ++fs->find_close_calls;
-    *last_error = backend_handle == UINT32_C(0xFA110001) ? 0u : 6u;
-    return *last_error == 0u;
+    if (backend_handle != UINT32_C(0xFA110001)) {
+        *last_error = 6u;
+        return false;
+    }
+    if (fs->fail_find_close) {
+        *last_error = 5u; /* ERROR_ACCESS_DENIED */
+        return false;
+    }
+    *last_error = 0u;
+    return true;
 }
 
 static bool fake_create_directory(
@@ -526,11 +535,17 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(context.tls_threads[0].last_error == 18u);
     const uint32_t find_close_args[] = {find_handle};
+    fs.fail_find_close = true;
+    invoke(&cpu, &memory, &dispatch, find_close_va, 1u, find_close_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 5u);
+    assert(context.find_handles[0].active);
+    fs.fail_find_close = false;
     invoke(&cpu, &memory, &dispatch, find_close_va, 1u, find_close_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(context.tls_threads[0].last_error == 0u);
-    assert(fs.find_close_calls == 1u);
-    assert(!context.find_handles[0].active);
+    assert(fs.find_close_calls == 2u);
+    assert(!context.find_handles[0].active;
     invoke(&cpu, &memory, &dispatch, find_close_va, 1u, find_close_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(context.tls_threads[0].last_error == 6u);

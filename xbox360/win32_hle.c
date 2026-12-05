@@ -1772,11 +1772,13 @@ void stronghold_win32_hle_find_close(StrongholdX86CpuState *cpu)
     uint32_t error = 0u;
     const bool closed = context->find_close(
         context->find_ops_user, find->backend_handle, &error);
-    memset(find, 0, sizeof(*find));
     if (closed) {
+        /* Clear the synthetic handle only after the backend confirms closure. */
+        memset(find, 0, sizeof(*find));
         set_thread_last_error_value(context, cpu, 0u);
         cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
     } else {
+        /* Preserve the mapping after a backend error so the guest can retry. */
         return_file_failure(context, cpu, error != 0u ? error : 6u, 0u);
     }
 }
