@@ -227,3 +227,11 @@
 - **Fix:** compile the live tileset visitor/loader only for K2; compile the full GM1 registry audit only in the normal title; guard StrongholdMapWorld declaration/reset in K2/K3 targets; move the single 512-byte platform path capacity declaration to platform_file.h.
 - **Regression:** OPEN until a fresh exact-head XEX2 matrix builds K1/K2/K3/K4, StrongholdXbox360, StrongholdHD alias and Xenia profile, then passes retail import and R101 checks.
 - **Lesson:** shared translation units must scope static helpers and state to each target's actual compile definitions; use one public platform contract for buffer capacities.
+
+ 
+## e0034 — 2026-12-06 — K3 diagnostic target broke the XSDK build
+- **Symptom:** Fast Track PR run 47573881277 passed host tests, static analysis, R101 and XSDK dependency/toolchain setup, then failed while compiling main.c for StrongholdK3, StrongholdXeniaProfile and StrongholdXbox360.
+- **Compiler findings:** STRONGHOLD_PLATFORM_PATH_BYTES was not declared; the existing bounded path capacity is STRONGHOLD_BAKED_ATLAS_PATH_BYTES. With STRONGHOLD_K3_MAP_ONLY, the K3 preprocessor branch also removed the only references to shared GM1 helper functions and the runtime_map_world local, triggering -Werror/unused warnings.
+- **Fix:** reuse the existing 128-byte baked-atlas path capacity for the GM1 registry path; retain compile-time references to the shared GM1 helpers inside the K3 branch's existing if (false) block; explicitly mark the K3-unused world object as read. No K3 runtime behavior is changed.
+- **Regression:** OPEN until exact-current-HEAD GATE-A builds all requested XEX2 targets and advances through artifact hashing/upload.
+- **Lesson:** every optional diagnostic target must compile the shared translation unit under its own preprocessor branch with -Wall -Wextra -Werror.
