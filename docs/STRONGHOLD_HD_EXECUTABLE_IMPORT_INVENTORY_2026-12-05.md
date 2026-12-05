@@ -70,7 +70,24 @@ The extracted executable has **185 imported symbols across 14 DLL descriptors**:
 
 Several imports are ordinal-based (including WSOCK32 and DPLAYX). Their meaning must be resolved against the exact DLL export tables, not guessed from ordinal values.
 
-The current native HLE test covers only `GetLastError` and `SetLastError`. This is a small ABI proof, not coverage of the 185 imports. The next HLE inventory pass must classify each import by module, name/ordinal, calling convention, parameter width, ownership/lifetime, and required host service. Bink/Miles and DirectDraw/DirectPlay remain separate platform-porting boundaries.
+## Current HLE registry coverage
+
+The current registry exposes **30 of the executable's 185 imports by exact module/name**:
+
+| Module | Imports in HD EXE | Registered HLE exports | Coverage |
+|---|---:|---:|---:|
+| `KERNEL32.dll` | 87 | 24 | 24/87 (27.6%) |
+| `WINMM.dll` | 6 | 6 | 6/6 (100%) |
+| All other modules | 92 | 0 | 0/92 |
+| **Total** | **185** | **30** | **30/185 (16.2%)** |
+
+The 24 Kernel32 exports are: `GetLastError`, `SetLastError`, `GetProcessHeap`, `HeapCreate`, `HeapDestroy`, `TlsAlloc`, `TlsFree`, `TlsGetValue`, `TlsSetValue`, `GetCurrentThreadId`, `GetCurrentProcessId`, `InterlockedIncrement`, `InterlockedDecrement`, `InterlockedExchange`, `InitializeCriticalSection`, `DeleteCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, and `VirtualFree`.
+
+The six WinMM exports are: `timeGetDevCaps`, `timeBeginPeriod`, `timeSetEvent`, `timeKillEvent`, `timeEndPeriod`, and `timeGetTime`.
+
+Native regression run `47523394327` passed the HLE registry test, which verifies exact module/name resolution, deterministic guest stub VAs, actual PE IAT binding, unresolved-import fail-closed behavior, and Kernel32 dispatch. This validates the registered subset and the tested call paths; it is **not** full Win32/WinMM behavioral compatibility or proof that all game call patterns are covered.
+
+The remaining 155 imports still require classification by name/ordinal, calling convention, parameter width, ownership/lifetime, and host-service dependency. In particular, User32 (30), Miles (34), Bink (11), WSOCK32 (4), ADVAPI32 (3), OLE32 (3), comdlg32 (2), SHFOLDER, DDRAW, DPLAYX, GDI32, and SHELL32 remain outside this HLE registry. Bink/Miles and DirectDraw/DirectPlay remain separate platform-porting boundaries.
 
 ## Acceptance boundary
 
