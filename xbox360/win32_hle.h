@@ -101,6 +101,7 @@ typedef struct {
     bool active;
 } StrongholdWin32HleMutexHandle;
 typedef void (*StrongholdWin32HleYield)(void *user);
+typedef bool (*StrongholdWin32HleDelayMs)(void *user, uint32_t milliseconds);
 typedef bool (*StrongholdWin32HleClockRead)(void *user, uint64_t *now_us);
 typedef bool (*StrongholdWin32HleInvokeGuestTimer)(
     void *user, uint32_t callback_va, const uint32_t args[5]);
@@ -138,6 +139,8 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleCriticalSection critical_sections[64];
     StrongholdWin32HleYield yield;
     void *yield_user;
+    StrongholdWin32HleDelayMs delay_ms;
+    void *delay_user;
     void *handle_ops_user;
     StrongholdWin32HleCloseHandle close_handle;
     StrongholdWin32HleSetStdHandle set_std_handle;
@@ -183,6 +186,10 @@ bool stronghold_win32_hle_attach_process_heap(
 void stronghold_win32_hle_set_yield(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleYield yield,
+    void *user);
+void stronghold_win32_hle_set_delay_ms(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleDelayMs delay_ms,
     void *user);
 void stronghold_win32_hle_set_handle_ops(
     StrongholdWin32HleContext *context,
