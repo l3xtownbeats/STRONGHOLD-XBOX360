@@ -697,7 +697,7 @@ bool stronghold_platform_visit_gm1(
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
                 char filename[120];
-                if (utf16_ascii_name(entry->file_name, name_bytes,
+                if (ochar_ascii_name(entry->file_name, name_bytes,
                                      filename, sizeof(filename)) &&
                     is_gm1_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
