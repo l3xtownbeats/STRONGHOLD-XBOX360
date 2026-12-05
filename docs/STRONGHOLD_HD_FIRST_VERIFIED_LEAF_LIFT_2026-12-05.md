@@ -102,3 +102,15 @@ The run also passed the PE32 mapper/import inventory, guest memory, CPU flags, g
 ## Precise faulting-instruction EIP
 
 The three leaf translations set the guest EIP to the current instruction before each operation that can fault. A failed `RET` reports the address of the RET opcode (`0x0045A3D2`, `0x0045A5E2`, or `0x0045A5F6`); a failed guest operand access in the memory-ADD leaf reports the ADD opcode (`0x0045A5F4`). Regression tests cover successful data effects followed by a faulting `RET`, preserving completed instruction effects while leaving ESP unchanged. This matches x86 synchronous-fault instruction ordering more closely than reporting only the function entry VA.
+
+
+## Fourth verified leaf: VA 0x00459F10
+
+```asm
+00459F10: 8b 44 24 04    mov eax, DWORD PTR [esp+0x4]
+00459F14: 69 c0 fa 00 00 00    imul eax, eax, 0xfa
+00459F1A: 8d 84 08 50 01 00 00    lea eax, [eax+ecx+0x150]
+00459F21: c2 04 00       ret 0x4
+```
+
+The exact HD executable contains 40 direct calls to this address. The hand translation models signed 32-bit multiplication by 250, sets CF/OF on signed truncation overflow, preserves the other architecturally undefined arithmetic flags deterministically, performs the flag-neutral LEA, and executes `RET 4`. Its tests cover positive and negative inputs, signed overflow, flag preservation, and a stack-argument fault.
