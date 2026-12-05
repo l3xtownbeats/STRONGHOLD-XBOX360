@@ -53,8 +53,9 @@ bool stronghold_win32_hle_attach_process_heap(
     StrongholdGuestHeap *heap,
     uint32_t guest_handle);
 
-/* Minimal stdcall-compatible Kernel32 HLE entry points.
- * Install their guest stub VAs in the import table and dispatch table. */
+/* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
+ * intentionally incomplete; install only implemented stubs in the import
+ * table and dispatch table, leaving all other imports unresolved. */
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
