@@ -481,7 +481,8 @@ static bool walk_imports(
     if (image->import_directory_rva == 0u &&
         image->import_directory_size == 0u)
         return true;
-    if (image->import_directory_size < PE_IMPORT_DESCRIPTOR_BYTES ||
+    if ((image->import_directory_rva & 3u) != 0u ||
+        image->import_directory_size < PE_IMPORT_DESCRIPTOR_BYTES ||
         !image_rva_fits(image, image->import_directory_rva,
                         image->import_directory_size))
         return false;
@@ -525,6 +526,10 @@ static bool walk_imports(
 
         const uint32_t lookup_rva =
             original_thunk != 0u ? original_thunk : first_thunk;
+        /* PE32 IMAGE_THUNK_DATA and FirstThunk entries are DWORD-aligned.
+         * Reject malformed tables before reading or exposing any IAT slot. */
+        if ((lookup_rva & 3u) != 0u || (first_thunk & 3u) != 0u)
+            return false;
         bool thunk_terminator = false;
         for (uint32_t thunk_index = 0u;
              thunk_index < PE_MAX_THUNKS_PER_DESCRIPTOR;
