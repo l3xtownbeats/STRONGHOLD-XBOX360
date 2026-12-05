@@ -230,3 +230,11 @@
 - The temporary K3 no-op references described above were not retained as the final fix.
 - S0005 / d0026 applies the correct target-scoping solution: K2-only live GM1 loader, normal-title-only GM1 audit, K2/K3-excluded MAP-world state, and the public 512-byte platform path bound.
 - Follow-up cleanup removes the invalid K3 references and tests the actual guards. Keep W01 OPEN until exact-current-HEAD GATE-A compiles the complete target matrix and exact-artifact Xenia runs.
+
+
+## b0034 — OPEN — GM1 registry path bound drifted from platform contract
+- **Resource:** xbox360/main.c and tools/tests/test_workflow_policy.py.
+- **Observed:** HEAD f65a7f791e7f606a42df6f967cfce96e51fa04b5 used STRONGHOLD_PLATFORM_PATH_BYTES in the baked-atlas page helper and STRONGHOLD_BAKED_ATLAS_PATH_BYTES (128) in the game:/data/gm registry audit.
+- **Cause:** path-buffer replacement changed the first matching occurrence, and the source-contract test checked only for a global occurrence.
+- **Fix:** restore the atlas-specific bound and assert the 512-byte platform bound inside audit_runtime_gm1_registry.
+- **Clear condition:** exact-head Host policy and strict XEX2 target matrix pass.

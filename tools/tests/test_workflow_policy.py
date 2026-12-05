@@ -724,7 +724,14 @@ assert "height=%u logical=%u" not in main_source
 assert "*world_storage = candidate_world_storage" in main_source
 assert "free(runtime_map_world_storage);" in main_source
 assert "STRONGHOLD_K3_MAP_ONLY" in main_source
-assert "char path[STRONGHOLD_PLATFORM_PATH_BYTES];" in main_source
+atlas_path_source = main_source.split(
+    "static bool load_baked_tile_atlas_page(", 1
+)[1].split("static bool load_baked_tile_atlas(", 1)[0]
+assert "char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];" in atlas_path_source
+audit_path_source = main_source.split(
+    "static bool audit_runtime_gm1_registry(void)", 1
+)[1].split("#endif", 1)[0]
+assert "char path[STRONGHOLD_PLATFORM_PATH_BYTES];" in audit_path_source
 platform_file_header = Path("xbox360/platform_file.h").read_text(encoding="utf-8")
 assert "STRONGHOLD_PLATFORM_PATH_BYTES = 512" in platform_file_header
 assert "#if defined(STRONGHOLD_K2_DEMO_ONLY)\ntypedef struct {" in main_source

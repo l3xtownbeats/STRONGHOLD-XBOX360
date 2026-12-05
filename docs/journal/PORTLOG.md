@@ -265,3 +265,11 @@
 - **Finding:** the first K3 warning workaround added dead references to GM1 helpers and MAP-world state. The concurrent target-scoping fix in S0005/d0026 correctly removes those declarations from K3, so retaining the dead references would itself cause undeclared-symbol errors.
 - **Correction:** remove the temporary K3 no-op references; use the authoritative 512-byte STRONGHOLD_PLATFORM_PATH_BYTES contract; retain the K2-only loader, normal-title-only audit and K2/K3-excluded MAP-world guards.
 - **Regression:** added Fast Track policy assertions for the actual compile guards and path-capacity contract. Exact-head GATE-A is pending; no XEX2 or Xenia acceptance is claimed.
+
+
+## [S0005] W01 addendum — distinguish atlas and platform path buffers at call sites
+- **Base HEAD:** f65a7f791e7f606a42df6f967cfce96e51fa04b5.
+- **Finding:** concurrent change used 512-byte STRONGHOLD_PLATFORM_PATH_BYTES for the baked-atlas helper and 128-byte STRONGHOLD_BAKED_ATLAS_PATH_BYTES for original GM1 resource paths.
+- **Fix:** restore the baked-atlas-specific bound in load_baked_tile_atlas_page and use the public 512-byte platform bound in audit_runtime_gm1_registry.
+- **Test strengthening:** policy now inspects each owning function body, preventing a global unrelated occurrence from satisfying the contract.
+- **Next:** fresh exact-head Fast Track must pass Host/static/R101/XEX2 and exact-artifact Xenia.

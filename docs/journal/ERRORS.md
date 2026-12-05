@@ -242,3 +242,11 @@
 - Authoritative correction: d0026 / S0005 scopes the live GM1 loader to K2, the registry audit to the normal title, and MAP-world state to targets that retain it. The path capacity is now the public 512-byte STRONGHOLD_PLATFORM_PATH_BYTES contract.
 - Follow-up cleanup removes the temporary K3 no-op references and adds source-contract assertions for the actual target guards.
 - Do not treat the original workaround as accepted. Current exact-head GATE-A remains the regression gate.
+
+
+## e0036 — 2026-12-06 — GM1 registry and baked-atlas paths used each other's capacity constants
+- **Symptom:** after a concurrent target-scoping update, the baked-atlas loader used the 512-byte platform path bound while the GM1 registry audit used the 128-byte baked-atlas bound.
+- **Cause:** the prior edit replaced the first matching path declaration in main.c rather than the declaration inside audit_runtime_gm1_registry; the policy check only searched for the platform constant anywhere in main.c.
+- **Fix:** restore STRONGHOLD_BAKED_ATLAS_PATH_BYTES in load_baked_tile_atlas_page and use STRONGHOLD_PLATFORM_PATH_BYTES in audit_runtime_gm1_registry. Strengthen test_workflow_policy.py to assert each constant in its owning function body.
+- **Regression:** OPEN until fresh exact-head Host tests and strict XEX2 target matrix pass.
+- **Lesson:** buffer contracts must be tested at the owning call site/function, not by a global substring search.

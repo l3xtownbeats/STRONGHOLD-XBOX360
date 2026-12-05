@@ -250,3 +250,10 @@
 - Compile failed in shared main.c: platform path-size token was private to platform_file.c; K2 live-GM1 helper and normal-title GM1 audit were unused in other targets; preview-only target retained unused StrongholdMapWorld state.
 - Scope each helper/state object to the build definitions that own its call sites, and publish the platform path capacity in platform_file.h.
 - Pass condition: exact-head XEX2 matrix builds all targets, XEX2 inspection/retail-import checks pass, and R101 remains green.
+
+
+## v0045 — OPEN — verify path capacities at their owning call sites
+- HEAD f65a7f791e7f606a42df6f967cfce96e51fa04b5 had the 128-byte baked-atlas and 512-byte platform path capacities applied to the wrong main.c declarations.
+- Restore STRONGHOLD_BAKED_ATLAS_PATH_BYTES in load_baked_tile_atlas_page and use STRONGHOLD_PLATFORM_PATH_BYTES in audit_runtime_gm1_registry.
+- Strengthen policy checks to inspect each function body separately.
+- Pass condition: fresh exact-head Host tests and complete strict XEX2 matrix pass.
