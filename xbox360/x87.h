@@ -37,5 +37,6 @@ bool stronghold_x87_fnstcw(StrongholdX86CpuState *cpu, uint32_t guest_va);
 bool stronghold_x87_fnstsw(StrongholdX86CpuState *cpu, uint32_t guest_va);
 uint16_t stronghold_x87_status_word(const StrongholdX86CpuState *cpu);
 uint16_t stronghold_x87_control_word(const StrongholdX86CpuState *cpu);
+uint16_t stronghold_x87_fnstsw_ax(StrongholdX86CpuState *cpu);
 
 #endif
