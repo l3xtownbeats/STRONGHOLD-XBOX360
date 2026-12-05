@@ -33,6 +33,8 @@ assert "python3 tools/tests/test_map_corpus_probe.py /tmp/map_corpus_probe_fast"
 assert '"xbox360/map_gm1_draw_list.c"' in workflow
 assert '"xbox360/tests/test_map_gm1_draw_list.c"' in workflow
 assert "/tmp/test_map_gm1_draw_list_fast" in workflow, "typed MAP-to-GM1 draw-list regression must run in Fast Track"
+assert '"xbox360/tests/test_map_gm1_crosswalk.c"' in workflow
+assert "/tmp/test_map_gm1_crosswalk_fast" in workflow, "GM1 resource descriptor regression must run in Fast Track"
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
 assert "XENIA Canary — real XEX runtime profile" in workflow
