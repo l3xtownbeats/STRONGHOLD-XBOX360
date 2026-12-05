@@ -143,6 +143,41 @@ int main(void)
          STRONGHOLD_PAD_START, &out);
     assert((out.actions & STRONGHOLD_ACTION_MENU_APPLY) != 0u);
 
+    /* A diagonal D-pad edge consumes the menu frame; it cannot confirm. */
+    tick(&commands, &pad, &sample, 34u,
+         STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_RIGHT |
+             STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_RIGHT |
+             STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_NAVIGATE) != 0u);
+    assert(out.menu_x == 1 && out.menu_y == -1);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_CONFIRM) == 0u);
+    tick(&commands, &pad, &sample, 35u, STRONGHOLD_PAD_LB, 0u,
+         STRONGHOLD_PAD_LB, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_PREVIOUS_PAGE) != 0u);
+    tick(&commands, &pad, &sample, 36u, STRONGHOLD_PAD_RB, 0u,
+         STRONGHOLD_PAD_RB, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_NEXT_PAGE) != 0u);
+
+    /* IDLE retains the global A=confirm contract. */
+    stronghold_pad_commands_set_mode(&commands, STRONGHOLD_CONTROL_IDLE);
+    tick(&commands, &pad, &sample, 37u, STRONGHOLD_PAD_A, 0u,
+         STRONGHOLD_PAD_A, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CONFIRM) != 0u);
+
+    /* A diagonal 6%+6% stick deflection exceeds the 8% radial threshold. */
+    stronghold_pad_commands_set_mode(&commands, STRONGHOLD_CONTROL_IDLE);
+    sample.right_x = 1966;
+    sample.right_y = 1966;
+    tick(&commands, &pad, &sample, 38u, STRONGHOLD_PAD_B, 0u,
+         STRONGHOLD_PAD_B, &out);
+    tick(&commands, &pad, &sample, 39u, 0u, STRONGHOLD_PAD_B, 0u, &out);
+    sample.right_x = 0;
+    sample.right_y = 0;
+    tick(&commands, &pad, &sample, 40u, STRONGHOLD_PAD_B, 0u,
+         STRONGHOLD_PAD_B, &out);
+    assert((out.actions & STRONGHOLD_ACTION_QUICK_CANCEL) == 0u);
+
     puts("PASS: contextual categories, template, squads, LT/RT, quick-cancel, menu isolation");
     return 0;
 }
