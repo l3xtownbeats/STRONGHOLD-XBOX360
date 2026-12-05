@@ -438,3 +438,13 @@ The RS route is host-tested as a composed input/geometry adapter only. It still 
 Branch: `integration/gamepad-comfort-v6`; current source HEAD at this journal entry: `cabb5bc079d6386aa8064f9f41c473d637bda524`. PR #35 remains OPEN/unmerged. `main`, PR #36, NAND and `ARHIVE/` remain untouched.
 
 Next: inspect the newest Fast Track run after this journal commit; require strict C17, analyzer, ASan/UBSan, and full host suite to pass. If GATE-A advances, verify whether it reaches XEX2 build; separately keep Xenia and physical-console validation open.
+
+
+### REV.37 CI addendum — run 47517312581 (2026-12-05)
+
+- GAMEPAD CORE V6: SUCCESS, including strict C17, GCC `-fanalyzer`, ASan and UBSan for the composed RS focus route.
+- SMOKE FIRST: SUCCESS.
+- GATE-A host test step reached `CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=55`; MAP/80,400 tile, controller, command, group, camera, queue, unit-selection, rendering and other listed host tests passed. It then failed only at `tools/tests/test_public_asset_exclusion.py`, which reports proprietary multipart RAR files under `ARHIVE/`.
+- GATE-A stopped before host static analysis, R101 and XEX2 toolchain/build. Therefore this run does not compile the updated renderer `main.c` into XEX. G3, GATE-B, Xenia canary and release/publisher jobs were skipped.
+- Run 47517329178 on the subsystem journal commit was still in progress at the time of this addendum; inspect its final jobs before claiming more.
+- No changes to `ARHIVE/`, `main`, PR #36 or NAND. PR #35 remains open and unmerged.
