@@ -106,3 +106,14 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Added an exact half-cell test: a focus point halfway between cells rounds deterministically away from zero to the nearest MAP tile.
 - Latest PR head: `688e534a7c5895359a4efb3470626853fb4a6a52`.
 - Fast Track run `47448364929` has been queued for this head; no test result is claimed until its jobs finish.
+
+
+## 2026-12-05 — Native Gameplay Bridge V1 (host adapter boundary)
+
+- Added `native_gameplay_bridge.h/.c` and linked the adapter into the main C17 title target.
+- The bridge routes camera/focus state and context-specific menu, build, squad, cancel, reset and mode intents only through callbacks supplied by a future original-game host.
+- Confirm is routed exclusively by the active context (menu, build/template or squad); zoom-cycle/fine-zoom intents are acknowledged only by the camera callback.
+- Missing host callbacks are reported as unsupported; callbacks that reject a transaction are reported as failed. Neither condition is reported as successful gameplay.
+- Added strict host tests for action routing, context-exclusive confirm, zoom dispatch, missing callbacks and failed build transactions. Fast Track now compiles/runs this test and watches all three new source/test paths.
+- **Integration limit:** this is a typed dispatch seam, not the original Stronghold runtime. No original executable entry points, building catalogue IDs, economy callbacks, unit handles, path/order functions, terrain lookup, or world-unit scale have been fabricated. The actual engine host still must be reverse-engineered/source-integrated and supply these callbacks.
+- Current branch head at journal update: `7f26b4a8c4a4aa04f24966c9a4a953dabea7d5df`. CI was triggered for preceding commits; final test/XEX result for this exact head is pending. PR #36 remains draft and is four commits behind `main`; no mergeability or physical-console claim is made.
