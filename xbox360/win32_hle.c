@@ -329,6 +329,22 @@ void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = result;
 }
 
+
+void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    /* Win32 GetCurrentProcess returns the pseudo-handle (HANDLE)-1. */
+    cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+}
+
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
