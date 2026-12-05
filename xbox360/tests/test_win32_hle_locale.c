@@ -16,6 +16,8 @@ enum {
     STACK_VA = 0x00401000u,
     RETURN_VA = 0x00402000u,
     VERSION_INFO_VA = 0x00403000u,
+    LOCALE_TEXT_VA = 0x00404000u,
+    LOCALE_TYPE_VA = 0x00404200u,
     OSVERSIONINFOA_BYTES = 148u,
     OSVERSIONINFOEXA_BYTES = 156u
 };
@@ -117,6 +119,16 @@ int main(void)
     const uint32_t get_version = resolve_import(&imports, "GetVersionExA");
     const uint32_t is_debugger =
         resolve_import(&imports, "IsDebuggerPresent");
+    const uint32_t get_locale_info =
+        resolve_import(&imports, "GetLocaleInfoA");
+    const uint32_t is_valid_locale =
+        resolve_import(&imports, "IsValidLocale");
+    const uint32_t compare_string =
+        resolve_import(&imports, "CompareStringA");
+    const uint32_t get_string_type =
+        resolve_import(&imports, "GetStringTypeA");
+    const uint32_t lcmap_string =
+        resolve_import(&imports, "LCMapStringA");
 
     invoke(&cpu, &memory, &dispatch, get_acp, 0u, NULL);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1251u);
@@ -174,6 +186,129 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, get_version, 1u, null_version_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(context.tls_threads[0].last_error == 87u);
+
+    /* GetLocaleInfoA uses the guest ACP (1251) and returns NUL-inclusive
+     * lengths. LOCALE_SNATIVELANGNAME for Russian is seven CP1251 bytes. */
+    static const uint8_t russian_native_language[] = {
+        0xF0u, 0xF3u, 0xF1u, 0xF1u, 0xEAu, 0xE8u, 0xE9u, 0x00u
+    };
+    const uint32_t locale_info_query[] = {
+        0x0419u, 0x0004u, 0u, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, get_locale_info, 4u, locale_info_query);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == sizeof(russian_native_language));
+
+    const uint32_t locale_info_text[] = {
+        0x0419u, 0x0004u, LOCALE_TEXT_VA,
+        (uint32_t)sizeof(russian_native_language)
+    };
+    invoke(&cpu, &memory, &dispatch, get_locale_info, 4u, locale_info_text);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == sizeof(russian_native_language));
+    uint8_t locale_text[sizeof(russian_native_language)] = {0};
+    assert(stronghold_guest_read_bytes(
+        &memory, LOCALE_TEXT_VA, locale_text, sizeof(locale_text)));
+    assert(memcmp(locale_text, russian_native_language,
+                  sizeof(locale_text)) == 0);
+
+    /* LOCALE_RETURN_NUMBER returns a DWORD, not an ANSI decimal string. */
+    const uint32_t locale_info_number[] = {
+        0x0419u, 0x2000000Bu, LOCALE_TYPE_VA, sizeof(uint32_t)
+    };
+    invoke(&cpu, &memory, &dispatch, get_locale_info, 4u, locale_info_number);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == sizeof(uint32_t));
+    assert(read32(&memory, LOCALE_TYPE_VA) == 1251u);
+
+    const uint32_t locale_info_short[] = {
+        0x0419u, 0x0004u, LOCALE_TEXT_VA, 2u
+    };
+    invoke(&cpu, &memory, &dispatch, get_locale_info, 4u, locale_info_short);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 122u);
+
+    const uint32_t valid_russian[] = {0x0419u, 1u};
+    invoke(&cpu, &memory, &dispatch, is_valid_locale, 2u, valid_russian);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    const uint32_t invalid_locale[] = {0x0407u, 1u};
+    invoke(&cpu, &memory, &dispatch, is_valid_locale, 2u, invalid_locale);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    /* CP1251 case folding must equate Russian uppercase/lowercase text. */
+    static const uint8_t russian_upper[] = {
+        0xD0u, 0xC5u, 0xD7u, 0xFCu, 0x00u /* РЕЧЬ */
+    };
+    static const uint8_t russian_lower[] = {
+        0xF0u, 0xE5u, 0xF7u, 0xFCu, 0x00u /* речь */
+    };
+    assert(stronghold_guest_write_bytes(
+        &memory, LOCALE_TEXT_VA, russian_upper, sizeof(russian_upper)));
+    assert(stronghold_guest_write_bytes(
+        &memory, LOCALE_TEXT_VA + 0x20u,
+        russian_lower, sizeof(russian_lower)));
+    const uint32_t compare_args[] = {
+        0x0419u, 1u, LOCALE_TEXT_VA, UINT32_MAX,
+        LOCALE_TEXT_VA + 0x20u, UINT32_MAX
+    };
+    invoke(&cpu, &memory, &dispatch, compare_string, 6u, compare_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u); /* CSTR_EQUAL */
+    const uint32_t compare_bad_flags[] = {
+        0x0419u, 0x80000000u, LOCALE_TEXT_VA, UINT32_MAX,
+        LOCALE_TEXT_VA + 0x20u, UINT32_MAX
+    };
+    invoke(&cpu, &memory, &dispatch, compare_string, 6u, compare_bad_flags);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 1004u);
+
+    /* GetStringTypeA returns one WORD per CP1251 byte, including NUL. */
+    static const uint8_t classification_input[] = {
+        0xC0u, 0xE0u, (uint8_t)'5', (uint8_t)'!', 0u
+    };
+    assert(stronghold_guest_write_bytes(
+        &memory, LOCALE_TEXT_VA, classification_input,
+        sizeof(classification_input)));
+    const uint32_t classification_args[] = {
+        0x0419u, 1u, LOCALE_TEXT_VA, UINT32_MAX, LOCALE_TYPE_VA
+    };
+    invoke(&cpu, &memory, &dispatch, get_string_type, 5u,
+           classification_args);
+    uint16_t classification[5] = {0};
+    for (uint32_t i = 0u; i < 5u; ++i)
+        assert(stronghold_guest_read16(
+            &memory, LOCALE_TYPE_VA + i * 2u, &classification[i]));
+    assert(classification[0] == 0x0101u); /* C1_ALPHA | C1_UPPER */
+    assert(classification[1] == 0x0102u); /* C1_ALPHA | C1_LOWER */
+    assert(classification[2] == 0x0084u); /* C1_DIGIT | C1_XDIGIT */
+    assert(classification[3] == 0x0010u); /* C1_PUNCT */
+    assert(classification[4] == 0x0020u); /* C1_CNTRL: NUL */
+
+    /* LCMapStringA case conversion preserves the trailing NUL for cch=-1. */
+    static const uint8_t russian_upper_pair[] = {
+        0xA8u, 0xC6u, 0x00u /* ЁЖ */
+    };
+    assert(stronghold_guest_write_bytes(
+        &memory, LOCALE_TEXT_VA, russian_upper_pair,
+        sizeof(russian_upper_pair)));
+    const uint32_t map_query[] = {
+        0x0419u, 0x00000100u, LOCALE_TEXT_VA, UINT32_MAX, 0u, 0u
+    };
+    invoke(&cpu, &memory, &dispatch, lcmap_string, 6u, map_query);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 3u);
+    const uint32_t map_lower[] = {
+        0x0419u, 0x00000100u, LOCALE_TEXT_VA, UINT32_MAX,
+        LOCALE_TYPE_VA, 3u
+    };
+    invoke(&cpu, &memory, &dispatch, lcmap_string, 6u, map_lower);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 3u);
+    assert(read8(&memory, LOCALE_TYPE_VA) == 0xB8u);     /* ё */
+    assert(read8(&memory, LOCALE_TYPE_VA + 1u) == 0xE6u); /* ж */
+    assert(read8(&memory, LOCALE_TYPE_VA + 2u) == 0u);
+    const uint32_t map_upper[] = {
+        0x0419u, 0x00000200u, LOCALE_TYPE_VA, UINT32_MAX,
+        LOCALE_TEXT_VA + 0x20u, 3u
+    };
+    invoke(&cpu, &memory, &dispatch, lcmap_string, 6u, map_upper);
+    assert(read8(&memory, LOCALE_TEXT_VA + 0x20u) == 0xA8u);
+    assert(read8(&memory, LOCALE_TEXT_VA + 0x21u) == 0xC6u);
+    assert(read8(&memory, LOCALE_TEXT_VA + 0x22u) == 0u);
 
     puts("win32_hle_locale: PASS");
     return 0;
