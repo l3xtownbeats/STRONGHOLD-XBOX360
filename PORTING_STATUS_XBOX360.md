@@ -370,3 +370,17 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 The new modules are verified geometry/input components, not a complete RTS integration. The current XEX remains a diagnostic renderer. No RS-driven preview cursor draw pass, GPU highlight, original gameplay loop, placement validator, construction commit, army-order commit, or physical Xbox 360 acceptance has been demonstrated. Keep the 200×200 preview coordinate space separate from the 400×400 serialized gameplay MAP space.
 
 Branch: integration/gamepad-comfort-v6; PR #35 remains OPEN and unmerged. main, PR #36, NAND and proprietary archives remain untouched.
+
+
+## REV.35 — Mandatory incremental engineering journal protocol (2026-12-05)
+
+From this revision onward, every work session and every completed 'Далее' increment must leave a durable checkpoint before reporting completion. The checkpoint is written to this repository branch, not merely retained in chat:
+
+1. Update PORTING_STATUS_XBOX360.md with the exact files/modules changed, implementation scope, tests actually run and outcomes, CI run/job IDs, commit SHA, known failures, integration boundaries, and the next concrete continuation point.
+2. Update the relevant subsystem journal (for controller work: xbox360/GAMEPAD_CONTROL_V6.md) with API/behavior changes, test coverage and any constraints needed to resume safely.
+3. Commit both journal updates to integration/gamepad-comfort-v6 and verify the resulting branch HEAD and file contents after the write.
+4. Never record planned work as completed. Distinguish local/host tests, CI build, Xenia execution and physical-console acceptance. Record failed/skipped gates verbatim with cause.
+5. Preserve main, PR #36, ARHIVE proprietary inputs and NAND. Do not merge PR #35 or publish a release without explicit user authorization.
+6. End each increment with a concise resume marker: current branch/HEAD, last verified state, blockers and the next action.
+
+This is an in-session checkpoint protocol. It runs whenever work is performed in the conversation; it is not a background agent and cannot write new entries while no work session is active.
