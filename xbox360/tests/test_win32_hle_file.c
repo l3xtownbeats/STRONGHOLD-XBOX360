@@ -39,6 +39,10 @@ typedef struct {
     uint32_t set_size_calls;
     uint32_t flush_calls;
     uint32_t close_calls;
+    uint32_t create_directory_calls;
+    char created_directory[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
+    uint32_t create_directory_error;
+    bool fail_create_directory;
     bool fail_open;
 } FakeFileSystem;
 
@@ -157,6 +161,26 @@ static bool fake_close_file(
     return *last_error == 0u;
 }
 
+static bool fake_create_directory(
+    void *user, const char *path, uint32_t *last_error)
+{
+    FakeFileSystem *const fs = (FakeFileSystem *)user;
+    ++fs->create_directory_calls;
+    if (path == NULL || last_error == NULL ||
+        strlen(path) >= sizeof(fs->created_directory)) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    (void)strcpy(fs->created_directory, path);
+    if (fs->fail_create_directory) {
+        *last_error = fs->create_directory_error;
+        return false;
+    }
+    *last_error = 0u;
+    return true;
+}
+
 static bool fake_path_exists(void *user, const char *path, bool directory)
 {
     (void)user;
@@ -224,6 +248,8 @@ int main(void)
         fake_set_file_size, fake_flush_file, fake_close_file, &fs);
     stronghold_win32_hle_set_path_exists(
         &context, fake_path_exists, &fs);
+    stronghold_win32_hle_set_create_directory(
+        &context, fake_create_directory, &fs);
     assert(stronghold_win32_import_table_init(
         &imports, imports_storage, STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
     assert(stronghold_recomp_dispatch_init(
@@ -250,6 +276,8 @@ int main(void)
     const uint32_t close_va = resolve_import(&imports, "CloseHandle");
     const uint32_t attributes_va =
         resolve_import(&imports, "GetFileAttributesA");
+    const uint32_t create_directory_va =
+        resolve_import(&imports, "CreateDirectoryA");
 
     static const char title_root[] = "game:\\";
     assert(stronghold_guest_write_bytes(
@@ -282,6 +310,28 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, attributes_va, 1u, attributes_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
     assert(context.tls_threads[0].last_error == 2u); /* ERROR_FILE_NOT_FOUND */
+
+    /* CreateDirectoryA forwards guest path + optional security attributes to
+     * the backend and reports BOOL/LastError without claiming an open handle. */
+    static const char new_directory[] = "game:/data/new-folder";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, new_directory, sizeof(new_directory)));
+    const uint32_t create_directory_args[] = {PATH_VA, 0u};
+    invoke(&cpu, &memory, &dispatch, create_directory_va, 2u,
+           create_directory_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(fs.create_directory_calls == 1u);
+    assert(strcmp(fs.created_directory, new_directory) == 0);
+    assert(context.tls_threads[0].last_error == 0u);
+
+    fs.fail_create_directory = true;
+    fs.create_directory_error = 183u; /* ERROR_ALREADY_EXISTS */
+    invoke(&cpu, &memory, &dispatch, create_directory_va, 2u,
+           create_directory_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(fs.create_directory_calls == 2u);
+    assert(context.tls_threads[0].last_error == 183u);
+    fs.fail_create_directory = false;
 
     /* A Windows-relative path is resolved against game:\\ and normalized
      * to the forward-slash game:/ VFS namespace before the backend sees it. */
