@@ -39,6 +39,7 @@ typedef struct {
     bool exists;
     bool open_active;
     bool directory_active;
+    bool fail_directory_close;
     bool directory_query_started;
     bool created_directory_exists;
     bool created_directory_active;
@@ -295,6 +296,8 @@ NTSTATUS NtClose(HANDLE handle)
     ++fake_file.close_calls;
     if (handle == (HANDLE)FAKE_DIRECTORY_HANDLE &&
         fake_file.directory_active) {
+        if (fake_file.fail_directory_close)
+            return (NTSTATUS)0xC0000001u; /* STATUS_UNSUCCESSFUL */
         fake_file.directory_active = false;
         return STATUS_SUCCESS;
     }
@@ -648,6 +651,14 @@ int main(void)
     assert(!stronghold_platform_find_next_file(
         NULL, find_backend, &find_data, &find_error));
     assert(find_error == 18u); /* ERROR_NO_MORE_FILES */
+
+    /* A failed NtClose must not discard the native search state. The guest
+     * FindClose mapping can then retry the same opaque backend handle. */
+    fake_file.fail_directory_close = true;
+    assert(!stronghold_platform_find_close(
+        NULL, find_backend, &find_error));
+    assert(find_error != 0u && fake_file.directory_active);
+    fake_file.fail_directory_close = false;
     assert(stronghold_platform_find_close(
         NULL, find_backend, &find_error));
     assert(find_error == 0u && !fake_file.directory_active);
