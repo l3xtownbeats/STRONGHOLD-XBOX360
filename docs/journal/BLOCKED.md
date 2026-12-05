@@ -268,3 +268,11 @@
 - **Impact:** no GATE-A, exact-head XEX2 artifact, or Xenia report can be evaluated.
 - **Workaround:** append-only journal reconciliation commit to request a fresh push-triggered run. Do not cancel active diagnostic evidence jobs or substitute artifacts from an older HEAD.
 - **Clear condition:** Fast Track starts jobs on a known current HEAD and completes GATE-A, XEX2 inspection/upload, and exact-artifact Xenia validation.
+
+
+## b0040 — OPEN — W01 XEX build blocked by XSDK file ABI mismatch
+- **Resource:** xbox360/platform_file.c, xbox360/tests/fakes/xsdk/kernel.h, xbox360/tests/test_platform_file_xsdk.c and tools/tests/test_stream_reader_contract.py.
+- **Observed:** Fast Track run 47579236857 passed Host/static/R101 and XSDK dependency setup but failed the production XEX build at the platform file adapter. Xenia then failed its pre-execution scan because the failed build artifact contained no StrongholdHD.xex.
+- **Cause:** target XSDK uses uint64_t file metadata and const uint64_t * byte offsets; source and fake test code incorrectly used Win32 LARGE_INTEGER/QuadPart. A 32-bit target size_t comparison against UINT32_MAX was also diagnosed as always false.
+- **Workaround/fix:** mirror actual XSDK scalar ABI, preserve signed-64-bit bounds, conditionally guard size_t narrowing, and test high-offset rejection before Nt* calls.
+- **Clear condition:** exact-new-HEAD Fast Track builds and inspects StrongholdHD.xex; Xenia scans and executes that exact artifact. This diagnostic gate remains distinct from original Stronghold.exe guest execution.

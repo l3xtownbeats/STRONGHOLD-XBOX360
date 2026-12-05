@@ -295,3 +295,11 @@
 - No exact-head GATE-A result, StrongholdHD.xex XEX2 artifact, or exact-artifact Xenia report exists.
 - Pass condition: a new Fast Track run for the current descendant starts GATE-A, passes Host/static/R101, builds and inspects a non-empty XEX2, uploads StrongholdHD.xex with SHA-256, and Xenia consumes that exact artifact and reports the same hash.
 - Caveat: XEX2/Xenia diagnostic acceptance is distinct from original Stronghold.exe guest execution; production PE32/recompiler/HLE linkage remains an independent architectural blocker.
+
+
+## v0052 — OPEN — W01 XSDK scalar file ABI and XEX2 rebuild
+- **Failure evidence:** Fast Track PR run 47579236857 on predecessor HEAD 7603cda3ee2c048dbd644ad66ab25f67e6b077ce passed Host/static/R101 and XSDK setup, then failed the production XEX build in xbox360/platform_file.c because of LARGE_INTEGER/QuadPart mismatches and uint32 size_t type-limits.
+- **Current HEAD:** 4dbf3e2746acef040d8a7424ae56852da60c08a restored the Win32 LARGE_INTEGER fake shim, which does not match the pinned XSDK ABI. Its Native asset/TGX run passed, but the Fast Track push run was cancelled.
+- **Correction:** adapter and fake header/mocks now use uint64_t metadata and const uint64_t * byte offsets; high-offset rejection regressions and ABI contract assertions added.
+- **Pass condition:** fresh exact-current-HEAD Fast Track passes Host/static/R101, builds a non-empty StrongholdHD.xex with XEX2 inspection and SHA-256, and Xenia scans and executes that same artifact.
+- **Do not infer:** previous Xenia job did not execute Xenia; its malware scan failed because the build artifact contained no StrongholdHD.xex.

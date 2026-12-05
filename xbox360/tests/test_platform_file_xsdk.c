@@ -75,7 +75,7 @@ NTSTATUS KeDelayExecutionThread(
 NTSTATUS NtCreateFile(
     HANDLE *file_handle, uint32_t desired_access,
     const OBJECT_ATTRIBUTES *object_attributes, IO_STATUS_BLOCK *io_status,
-    const LARGE_INTEGER *allocation_size, uint32_t file_attributes,
+    const uint64_t *allocation_size, uint32_t file_attributes,
     uint32_t share_access, uint32_t create_disposition, uint32_t create_options)
 {
     (void)allocation_size;
@@ -141,7 +141,7 @@ NTSTATUS NtQueryInformationFile(
     FILE_NETWORK_OPEN_INFORMATION *const info =
         (FILE_NETWORK_OPEN_INFORMATION *)information;
     memset(info, 0, sizeof(*info));
-    info->end_of_file.QuadPart = (int64_t)fake_file.size;
+    info->end_of_file = (uint64_t)fake_file.size;
     if (io_status != NULL)
         io_status->information = sizeof(*info);
     return STATUS_SUCCESS;
@@ -150,16 +150,16 @@ NTSTATUS NtQueryInformationFile(
 NTSTATUS NtReadFile(
     HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
     IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
-    const LARGE_INTEGER *byte_offset)
+    const uint64_t *byte_offset)
 {
     (void)event; (void)apc_routine; (void)apc_context;
     ++fake_file.read_calls;
     if (!valid_handle(handle))
         return (NTSTATUS)0xC0000008u;
     if (io_status == NULL || buffer == NULL ||
-        byte_offset == NULL || byte_offset->QuadPart < 0)
+        byte_offset == NULL || *byte_offset > INT64_MAX)
         return (NTSTATUS)0xC000000Du;
-    const uint64_t offset = (uint64_t)byte_offset->QuadPart;
+    const uint64_t offset = *byte_offset;
     if (offset >= fake_file.size) {
         io_status->information = 0u;
         return (NTSTATUS)0xC0000011u;
@@ -174,16 +174,16 @@ NTSTATUS NtReadFile(
 NTSTATUS NtWriteFile(
     HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
     IO_STATUS_BLOCK *io_status, const void *buffer, uint32_t length,
-    const LARGE_INTEGER *byte_offset)
+    const uint64_t *byte_offset)
 {
     (void)event; (void)apc_routine; (void)apc_context;
     ++fake_file.write_calls;
     if (!valid_handle(handle))
         return (NTSTATUS)0xC0000008u;
     if (io_status == NULL || (buffer == NULL && length != 0u) ||
-        byte_offset == NULL || byte_offset->QuadPart < 0)
+        byte_offset == NULL || *byte_offset > INT64_MAX)
         return (NTSTATUS)0xC000000Du;
-    const uint64_t offset = (uint64_t)byte_offset->QuadPart;
+    const uint64_t offset = *byte_offset;
     if (offset > FAKE_FILE_CAPACITY ||
         length > FAKE_FILE_CAPACITY - (size_t)offset)
         return (NTSTATUS)0xC000007Fu;
@@ -206,10 +206,9 @@ NTSTATUS NtSetInformationFile(
         return (NTSTATUS)0xC000000Du;
     const FILE_END_OF_FILE_INFORMATION *const info =
         (const FILE_END_OF_FILE_INFORMATION *)information;
-    if (info->end_of_file.QuadPart < 0 ||
-        (uint64_t)info->end_of_file.QuadPart > FAKE_FILE_CAPACITY)
+    if (info->end_of_file > FAKE_FILE_CAPACITY)
         return (NTSTATUS)0xC000007Fu;
-    fake_file.size = (size_t)info->end_of_file.QuadPart;
+    fake_file.size = (size_t)info->end_of_file;
     if (io_status != NULL)
         io_status->information = 0u;
     return STATUS_SUCCESS;
@@ -279,7 +278,7 @@ NTSTATUS NtQueryDirectoryFile(
     first->next_entry_offset = fake_file.malformed_directory_record
         ? 4u : (uint32_t)first_entry_bytes;
     first->attributes = 0x20u;
-    first->end_of_file.QuadPart = 12;
+    first->end_of_file = 12u;
     first->file_name_length = (uint32_t)first_name_bytes;
     fake_write_utf16_name(first->file_name, first_name);
 
@@ -287,7 +286,7 @@ NTSTATUS NtQueryDirectoryFile(
         (FILE_DIRECTORY_INFORMATION *)((uint8_t *)buffer + first_entry_bytes);
     second->next_entry_offset = 0u;
     second->attributes = 0x20u;
-    second->end_of_file.QuadPart = 24;
+    second->end_of_file = 24u;
     second->file_name_length = (uint32_t)second_name_bytes;
     fake_write_utf16_name(second->file_name, second_name);
     io_status->information = total_bytes;
@@ -416,6 +415,12 @@ int main(void)
         NULL, backend_handle, 2u, read_buffer, sizeof(read_buffer),
         &bytes_read, &last_error));
     assert(bytes_read == 4u && memcmp(read_buffer, "RONG", 4u) == 0);
+    const uint32_t reads_before_invalid_offset = fake_file.read_calls;
+    assert(!stronghold_platform_win32_file_read(
+        NULL, backend_handle, UINT64_MAX, read_buffer, sizeof(read_buffer),
+        &bytes_read, &last_error));
+    assert(bytes_read == 0u && last_error == 87u);
+    assert(fake_file.read_calls == reads_before_invalid_offset);
 
     assert(stronghold_platform_win32_file_read(
         NULL, backend_handle, 999u, read_buffer, sizeof(read_buffer),
@@ -427,10 +432,21 @@ int main(void)
         &bytes_written, &last_error));
     assert(bytes_written == 2u);
     assert(fake_file.bytes[10] == 'X' && fake_file.bytes[11] == 'Y');
+    const uint32_t writes_before_invalid_offset = fake_file.write_calls;
+    assert(!stronghold_platform_win32_file_write(
+        NULL, backend_handle, UINT64_MAX, replacement, sizeof(replacement),
+        &bytes_written, &last_error));
+    assert(bytes_written == 0u && last_error == 87u);
+    assert(fake_file.write_calls == writes_before_invalid_offset);
 
     assert(hle_context.set_file_size(
         NULL, backend_handle, 11u, &last_error));
     assert(fake_file.size == 11u && fake_file.set_size_calls == 1u);
+    const uint32_t set_size_calls_before_invalid = fake_file.set_size_calls;
+    assert(!stronghold_platform_win32_file_set_size(
+        NULL, backend_handle, UINT64_MAX, &last_error));
+    assert(last_error == 87u);
+    assert(fake_file.set_size_calls == set_size_calls_before_invalid);
 
     assert(hle_context.flush_file(
         NULL, backend_handle, &last_error));

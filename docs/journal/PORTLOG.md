@@ -323,3 +323,13 @@
 - **Conclusion:** W01 remains OPEN/BLOCKED before GATE-A scheduling. There is no exact-head XEX2 artifact and no exact-artifact Xenia execution to validate.
 - **Action:** append-only journal reconciliation commit to request a fresh push-triggered Fast Track run; no runtime source or build configuration changed.
 - **Architecture boundary:** current production CMake still excludes the PE32 loader/recompiler/Win32-HLE path. Even a future diagnostic XEX2 build must not be reported as original Stronghold.exe guest execution.
+
+
+## [S0009] 2026-12-06 — W01 GATE-A XSDK file ABI correction
+- **Base HEAD:** 4dbf3e2746acef040d8a7424ae56852da60c08a8 on integration/gamepad-native-v6.
+- **Prior Fast Track evidence:** run 47579236857 passed early regressions, generated lifter verification, Host tests, Host static analysis, R101, pinned XSDK dependency setup and SDL-xenon setup, then failed the production XEX build in xbox360/platform_file.c. The follow-on Xenia job did not execute Xenia; its pre-execution scan failed because the uploaded artifact had no StrongholdHD.xex.
+- **ABI diagnosis:** the pinned XSDK represents file metadata as uint64_t and declares NtReadFile/NtWriteFile byte_offset as const uint64_t *. LARGE_INTEGER is not available in the target SDK. The XDK cross-target size_t is 32-bit, so comparing it directly against UINT32_MAX is an always-false -Werror.
+- **Fix in this package:** remove LARGE_INTEGER from the runtime adapter, fake header and test mocks; use scalar uint64_t fields/offsets; reject values above INT64_MAX; conditionally check size_t narrowing only on hosts with size_t wider than uint32_t; add invalid high-offset read/write/set-size regressions; update the stream-reader ABI contract.
+- **Current-head CI:** HEAD 4dbf3e2746acef040d8a7424ae56852da60c08a has a successful Native asset/TGX run 47580149764, but its Fast Track push run 47580149750 was cancelled. No current-head GATE-A, XEX2 or Xenia acceptance exists.
+- **Architecture boundary:** production CMake still excludes the PE32/recompiler/Win32-HLE guest path. No original-game execution is claimed.
+- **Next:** exact-new-HEAD Fast Track must pass Host/static/R101, build and inspect the XEX2, then Xenia must scan and execute that exact artifact. W01 remains OPEN.

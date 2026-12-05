@@ -158,3 +158,11 @@
 - **Decision:** compile the live tileset loader only for K2, compile the registry audit only for the normal title, and only declare/reset StrongholdMapWorld state in targets that pass it to the MAP preview loader. Publish STRONGHOLD_PLATFORM_PATH_BYTES in platform_file.h so callers use the platform's actual bounded path capacity.
 - **Reason:** keep -Wall -Wextra -Werror clean without fake calls or dead references; keep path sizing single-sourced at the platform boundary. No target's intended runtime branch is changed.
 - **Review:** update each guard alongside its owning call site whenever target-specific main.c branches change.
+
+
+## d0043 — 2026-12-06 — Match file adapter and test fake to pinned XSDK scalar ABI [DECIDED]
+- **Question:** should the platform file adapter use Win32 LARGE_INTEGER wrappers or the actual pinned XSDK declarations?
+- **Decision:** use the pinned XSDK ABI exactly: file metadata and NtReadFile/NtWriteFile byte offsets are uint64_t scalars/pointers. The fake XSDK header and Nt* test mocks must use the same declarations; no LARGE_INTEGER compatibility shim.
+- **Reason:** the XSDK compiler diagnosed LARGE_INTEGER as undefined, .QuadPart as invalid, and the byte-offset parameter as const uint64_t *. The previous fake shim concealed a type/layout mismatch and left invalid member access in tests.
+- **Bounds:** preserve the signed 64-bit file-offset ceiling and reject oversized host size_t requests only where size_t can exceed the XDK's uint32_t I/O length.
+- **Revisit if:** the pinned XSDK revision or its kernel.h declarations change.

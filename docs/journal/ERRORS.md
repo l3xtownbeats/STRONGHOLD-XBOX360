@@ -265,3 +265,11 @@
 - **Fix:** update the test to require the exact StrongholdHD XEX scan, retail import inspection, Aurora installation path and SHA-256; explicitly reject retired StrongholdXbox360.xex/default.xex references.
 - **Regression:** OPEN until a fresh exact-head Host suite, static analysis, R101, XEX2 build/inspection and exact-artifact Xenia check pass.
 - **Lesson:** one-XEX migration must update every manual-build policy assertion, not only Fast Track and distribution scripts.
+
+
+## e0040 — 2026-12-06 — Platform file adapter and fake tests diverged from XSDK scalar ABI
+- **Symptom:** GATE-A XEX compilation failed in platform_file.c: the XDK does not expose Win32 LARGE_INTEGER/.QuadPart members; NtReadFile/NtWriteFile offsets are const uint64_t *; the 32-bit target also diagnosed size_t > UINT32_MAX as always false under -Werror. The fake header retained a Win32 LARGE_INTEGER union, so test code mirrored the wrong ABI.
+- **Cause:** production and test code modeled XDK file fields/offsets using a Win32 compatibility type instead of the pinned SDK declarations.
+- **Fix:** use scalar uint64_t metadata and offsets end-to-end; remove LARGE_INTEGER from fake declarations/mocks; preserve INT64_MAX bounds; add conditional size_t narrowing validation and invalid high-offset tests for read/write/set-size.
+- **Regression:** exact-head Host suite includes test_platform_file_xsdk.c and test_stream_reader_contract.py; acceptance awaits the next Fast Track run.
+- **Lesson:** fake platform headers and their mocks must mirror the target SDK declarations exactly, not a convenient Win32 lookalike.
