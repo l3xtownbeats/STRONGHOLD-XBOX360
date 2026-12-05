@@ -789,3 +789,229 @@ void stronghold_hd_lift_0054AAC5(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+
+/* Stronghold HD VA 0x00467F70 — periodic WinMM audio callback.
+ *
+ * Verified bytes from the exact pinned HD executable:
+ *   467F70..467F8B  gate on global audio state
+ *   467F8B..467F9C  compare callback busy state; set re-entry guard
+ *   467F9C..467FB3  query Miles AIL_sample_status through the live PE IAT
+ *   467FB3..467FC2  status != 4: call 0x0041E890
+ *   467FCF..467FD4  status == 4: call 0x00467360
+ *   467FC2/467FD4  clear 0x008586DC
+ *   467FCC/467FDE  RET 0x14
+ *
+ * The IAT target at 0x005522FC and both internal callees are dispatched from
+ * the runtime table. No host function pointer is made from a guest VA.
+ */
+enum {
+    STRONGHOLD_HD_AUDIO_FLAG_A = 0x008586D8u,
+    STRONGHOLD_HD_AUDIO_REENTRY = 0x008586DCu,
+    STRONGHOLD_HD_AUDIO_ENABLED = 0x009DDE28u,
+    STRONGHOLD_HD_AUDIO_SKIP = 0x009DDF7Cu,
+    STRONGHOLD_HD_AUDIO_SAMPLE_ACTIVE = 0x009DDE40u,
+    STRONGHOLD_HD_AUDIO_SAMPLE_HANDLE = 0x009DDF90u,
+    STRONGHOLD_HD_AUDIO_OBJECT = 0x009DDE20u,
+    STRONGHOLD_HD_AIL_SAMPLE_STATUS_IAT = 0x005522FCu,
+    STRONGHOLD_X86_STATUS_UNSUPPORTED = 0xE0000001u
+};
+
+static bool stronghold_hd_audio_read32(
+    StrongholdX86CpuState *cpu, uint32_t instruction_va,
+    uint32_t guest_va, uint32_t *value)
+{
+    cpu->eip = instruction_va;
+    if (cpu->memory == NULL ||
+        !stronghold_guest_read32(cpu->memory, guest_va, value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return false;
+    }
+    return true;
+}
+
+static bool stronghold_hd_audio_write32(
+    StrongholdX86CpuState *cpu, uint32_t instruction_va,
+    uint32_t guest_va, uint32_t value)
+{
+    cpu->eip = instruction_va;
+    if (cpu->memory == NULL ||
+        !stronghold_guest_write32(cpu->memory, guest_va, value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return false;
+    }
+    return true;
+}
+
+static bool stronghold_hd_audio_call(
+    StrongholdX86CpuState *cpu,
+    uint32_t call_instruction_va,
+    uint32_t return_va,
+    uint32_t target_va)
+{
+    if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
+        target_va == 0u) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
+    cpu->eip = return_va;
+    if (!stronghold_x86_call32(cpu, cpu->memory, target_va)) {
+        cpu->eip = call_instruction_va;
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return false;
+    }
+
+    const StrongholdRecompDispatchResult result =
+        stronghold_recomp_step(cpu->dispatch, cpu);
+    if (result != STRONGHOLD_RECOMP_DISPATCH_OK ||
+        cpu->exception_code != 0u || cpu->eip != return_va) {
+        if (cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
+    return true;
+}
+
+static void stronghold_hd_audio_callback_return(
+    StrongholdX86CpuState *cpu, uint32_t ret_va)
+{
+    cpu->eip = ret_va;
+    if (cpu->memory == NULL ||
+        !stronghold_x86_ret32(cpu, cpu->memory, 0x14u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+void stronghold_hd_lift_00467F70(StrongholdX86CpuState *cpu)
+{
+    uint32_t value = 0u;
+    uint32_t sample_handle = 0u;
+    uint32_t sample_status_stub = 0u;
+
+    if (cpu == NULL)
+        return;
+
+    /* CMP [0x8586D8],0; JNE 0x467FDE */
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467F70),
+            STRONGHOLD_HD_AUDIO_FLAG_A, &value))
+        return;
+    (void)stronghold_x86_sub32(cpu, value, 0u);
+    if (cpu->zf == 0u) {
+        stronghold_hd_audio_callback_return(cpu, UINT32_C(0x00467FDE));
+        return;
+    }
+
+    /* CMP [0x8586DC],0; JNE 0x467FDE */
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467F79),
+            STRONGHOLD_HD_AUDIO_REENTRY, &value))
+        return;
+    (void)stronghold_x86_sub32(cpu, value, 0u);
+    if (cpu->zf == 0u) {
+        stronghold_hd_audio_callback_return(cpu, UINT32_C(0x00467FDE));
+        return;
+    }
+
+    /* CMP [0x9DDE28],0; JE 0x467FDE */
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467F82),
+            STRONGHOLD_HD_AUDIO_ENABLED, &value))
+        return;
+    (void)stronghold_x86_sub32(cpu, value, 0u);
+    if (cpu->zf != 0u) {
+        stronghold_hd_audio_callback_return(cpu, UINT32_C(0x00467FDE));
+        return;
+    }
+
+    /* CMP [0x9DDF7C],0; MOV [0x8586DC],1 */
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467F8B),
+            STRONGHOLD_HD_AUDIO_SKIP, &value))
+        return;
+    (void)stronghold_x86_sub32(cpu, value, 0u);
+    if (!stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x00467F92),
+            STRONGHOLD_HD_AUDIO_REENTRY, 1u))
+        return;
+
+    /* JNE 0x467FD4: guard is set then cleared on this path. */
+    if (cpu->zf == 0u)
+        goto callback_stream_cleanup;
+
+    /* CMP [0x9DDE40],0; JE 0x467FD4 */
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467F9E),
+            STRONGHOLD_HD_AUDIO_SAMPLE_ACTIVE, &value))
+        goto callback_fault;
+    (void)stronghold_x86_sub32(cpu, value, 0u);
+    if (cpu->zf == 0u) {
+        /* MOV EAX,[0x9DDF90]; PUSH EAX; CALL DWORD PTR [0x5522FC].
+         * The IAT is read at runtime so the PE loader's resolved stub is honored. */
+        if (!stronghold_hd_audio_read32(
+                cpu, UINT32_C(0x00467FA7),
+                STRONGHOLD_HD_AUDIO_SAMPLE_HANDLE, &sample_handle) ||
+            !stronghold_hd_audio_read32(
+                cpu, UINT32_C(0x00467FAD),
+                STRONGHOLD_HD_AIL_SAMPLE_STATUS_IAT, &sample_status_stub))
+            goto callback_fault;
+
+        cpu->gpr[STRONGHOLD_X86_EAX] = sample_handle;
+        cpu->eip = UINT32_C(0x00467FAE); /* PUSH EAX */
+        if (!stronghold_x86_push32(cpu, cpu->memory, sample_handle)) {
+            cpu->exception_code = UINT32_C(0xC0000005);
+            goto callback_fault;
+        }
+        if (!stronghold_hd_audio_call(
+                cpu, UINT32_C(0x00467FAD),
+                UINT32_C(0x00467FB3), sample_status_stub))
+            goto callback_fault;
+
+        /* CMP EAX,4; MOV ECX,0x9DDE20 */
+        (void)stronghold_x86_sub32(
+            cpu, cpu->gpr[STRONGHOLD_X86_EAX], 4u);
+        cpu->gpr[STRONGHOLD_X86_ECX] = STRONGHOLD_HD_AUDIO_OBJECT;
+
+        if (cpu->zf != 0u) {
+            /* JE 0x467FCF; CALL 0x467360 */
+            if (!stronghold_hd_audio_call(
+                    cpu, UINT32_C(0x00467FCF),
+                    UINT32_C(0x00467FD4), UINT32_C(0x00467360)))
+                goto callback_fault;
+            goto callback_stream_cleanup;
+        }
+
+        /* CALL 0x41E890 */
+        if (!stronghold_hd_audio_call(
+                cpu, UINT32_C(0x00467FBD),
+                UINT32_C(0x00467FC2), UINT32_C(0x0041E890)))
+            goto callback_fault;
+        goto callback_idle_cleanup;
+    }
+
+    /* Sample inactive: branch directly to the streaming cleanup address. */
+    goto callback_stream_cleanup;
+
+callback_idle_cleanup:
+    if (!stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x00467FC2),
+            STRONGHOLD_HD_AUDIO_REENTRY, 0u))
+        return;
+    stronghold_hd_audio_callback_return(cpu, UINT32_C(0x00467FCC));
+    return;
+
+callback_stream_cleanup:
+    if (!stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x00467FD4),
+            STRONGHOLD_HD_AUDIO_REENTRY, 0u))
+        return;
+    stronghold_hd_audio_callback_return(cpu, UINT32_C(0x00467FDE));
+    return;
+
+callback_fault:
+    /* Do not leave the original callback's re-entry guard stuck when an
+     * unresolved Mss32/internal guest target fails closed. Preserve the fault
+     * code and restore only the guard word owned by this callback. */
+    (void)stronghold_guest_write32(
+        cpu->memory, STRONGHOLD_HD_AUDIO_REENTRY, 0u);
+}
