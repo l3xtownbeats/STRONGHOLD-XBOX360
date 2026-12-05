@@ -109,7 +109,28 @@ static void test_valid_image_and_imports(void)
     assert(image.import_directory_rva == 0x2000u);
     assert(image.sections[0].mapped_size == 0x200u);
     assert(image.sections[1].virtual_address == 0x2000u);
+    assert(image.import_directory_size == 0x28u);
     assert(arena[0x1000u] == 0xC3u);
+
+    uint32_t probe32 = 0u;
+    uint16_t probe16 = 0u;
+    uint8_t probe8 = 0u;
+    assert(stronghold_guest_read32(&memory, TEST_BASE + 0x2000u, &probe32) &&
+           probe32 == 0x2040u);
+    assert(stronghold_guest_read32(&memory, TEST_BASE + 0x200Cu, &probe32) &&
+           probe32 == 0x2030u);
+    assert(stronghold_guest_read32(&memory, TEST_BASE + 0x2010u, &probe32) &&
+           probe32 == 0x2060u);
+    assert(stronghold_guest_read8(&memory, TEST_BASE + 0x2030u, &probe8) &&
+           probe8 == 'K');
+    assert(stronghold_guest_read32(&memory, TEST_BASE + 0x2040u, &probe32) &&
+           probe32 == 0x2070u);
+    assert(stronghold_guest_read32(&memory, TEST_BASE + 0x2044u, &probe32) &&
+           probe32 == 0x80000007u);
+    assert(stronghold_guest_read16(&memory, TEST_BASE + 0x2070u, &probe16) &&
+           probe16 == 2u);
+    assert(stronghold_guest_read8(&memory, TEST_BASE + 0x2072u, &probe8) &&
+           probe8 == 'G');
 
     size_t required = 0u;
     assert(stronghold_pe32_collect_imports(
