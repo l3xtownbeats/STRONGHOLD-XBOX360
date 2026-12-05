@@ -173,3 +173,24 @@ bool stronghold_win32_hle_runtime_attach_cpu(
         cpu->thread_id = 1u;
     return true;
 }
+
+bool stronghold_win32_hle_runtime_pump_timers(
+    StrongholdWin32HleRuntime *runtime,
+    size_t *callbacks_dispatched)
+{
+    if (callbacks_dispatched != NULL)
+        *callbacks_dispatched = 0u;
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL ||
+        runtime->context.clock_read == NULL ||
+        runtime->context.invoke_guest_timer == NULL)
+        return false;
+
+    uint32_t dispatched = 0u;
+    if (!stronghold_win32_hle_pump_timers(
+            &runtime->context, &dispatched))
+        return false;
+    if (callbacks_dispatched != NULL)
+        *callbacks_dispatched = (size_t)dispatched;
+    return true;
+}
