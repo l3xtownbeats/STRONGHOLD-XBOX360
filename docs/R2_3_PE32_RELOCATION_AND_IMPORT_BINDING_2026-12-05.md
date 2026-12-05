@@ -33,7 +33,7 @@ The asset/TGX CI lane passed the relocation-enabled PE32 test on commit `99eb2a7
 - The Win32 table binds imports to caller-supplied guest stub VAs; it does not implement Windows API semantics or native Xbox host services.
 - Forwarded exports, delay imports, TLS callbacks, exception/unwind metadata, loader lock semantics, DLL dependency ordering, and dynamic loading are not implemented here.
 - No Stronghold HD executable has been loaded by this code; no generated C has been executed on Xenon or Xenia.
-- The project audit records the Library HD executable as 2,787,616 bytes, while the inspected upstream `pc_decomp_strhld` input configuration expects 4,755,456 bytes and a published SHA-256 identity. The exact executable identity must be reconciled before reusing its address seeds/hooks or claiming reproducible lifting.
+- The Library HD executable is 2,787,616 bytes with SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`; the pinned upstream `pc_decomp_strhld/config/inputs.json` expects SHA-256 `8b581f48df4d14b65b596f3a34ca2ee37b388ed93e7b1e505cceb0b1dadbcede`. The hashes differ; the exact executable identity must be reconciled before reusing address seeds/hooks or claiming reproducible lifting. See `docs/STRONGHOLD_HD_EXECUTABLE_IMPORT_INVENTORY_2026-12-05.md`.
 
 ## Verified source-input follow-up
 
