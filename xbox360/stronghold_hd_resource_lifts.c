@@ -555,7 +555,7 @@ void stronghold_hd_lift_00535F06(StrongholdX86CpuState *cpu)
     }
 
     if (requested > INT32_MAX) {
-        if (!hd_handle_set_last_error(cpu, 22u)) /* ERROR_BAD_LENGTH / invalid count */
+        if (!hd_handle_set_last_error(cpu, 22u)) /* exact engine error literal observed in the PE */
             return;
         hd_file_read_return(cpu, UINT32_MAX);
         return;
@@ -589,7 +589,7 @@ void stronghold_hd_lift_00535F06(StrongholdX86CpuState *cpu)
         if (!hd_handle_set_last_error(
                 cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
             return;
-        if (!hd_handle_leave_critical_section(cpu, &current))
+        if (!hd_handle_leave_critical_section(cpu, &entry))
             return;
         hd_file_read_return(cpu, UINT32_MAX);
         return;
