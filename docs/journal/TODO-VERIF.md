@@ -180,3 +180,9 @@
 ## v0030 — OPEN — Asset-stage MAP scene-store token
 - Asset-stage policy matches the unquoted `/tmp/test_map_gm1_scene_store` binary path used in its GCC command and invocation.
 - Pass condition: current-head workflow policy passes and GATE-A proceeds.
+
+
+## v0031 — OPEN — Policy source-read ordering
+- Move main_source and cmake_source reads to the top of test_workflow_policy.py before the scene-store checks that consume them.
+- Retain the scene-store source/CMake assertions; remove later duplicate declarations.
+- Pass condition: current-head GATE-A policy completes without NameError and advances to Xenon lifter checks.

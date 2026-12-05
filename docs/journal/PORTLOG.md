@@ -168,3 +168,11 @@
 - The Fast Track scene-store temporary binary policy was already corrected to the actual unquoted shell spelling. The matching Asset-stage GCC command and invocation also use an unquoted `/tmp/test_map_gm1_scene_store` token.
 - **Fix:** align the Asset-stage policy assertion with its actual command token. No compile/run command or C test changed.
 - **Regression:** OPEN until current-head GATE-A passes the workflow policy and continues to the Xenon lifter freshness/selftest.
+
+
+## [S0003] 2026-12-06 — Move policy source reads before MAP scene-store assertions
+- **Base HEAD:** 0122772f2cc986888cb71e6d9ea8f50e6b255e98.
+- **Run:** Fast Track PR run 47566522601 on HEAD 0122772f2cc986888cb71e6d9ea8f50e6b255e98, GATE-A job 145819502076, failed at test_workflow_policy.py:499.
+- **Cause:** new MAP scene-store assertions referenced `cmake_source` and `main_source` before those names were assigned later in the script (near line 697).
+- **Fix:** promote the two source reads to the top-level initialization block and remove their later duplicate assignments. Assertions continue to validate the same CMake source list and main runtime wiring.
+- **Regression:** OPEN until exact-head GATE-A completes policy, generator freshness, lifter selftest, host tests and proceeds to XEX2.

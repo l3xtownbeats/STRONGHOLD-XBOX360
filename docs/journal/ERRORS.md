@@ -150,3 +150,10 @@
 - **Cause:** asset-staging-tests.yml compiles and runs `/tmp/test_map_gm1_scene_store` unquoted.
 - **Fix:** match that unquoted shell token. No runtime or build implementation changed.
 - **Regression:** OPEN until exact-head policy and GATE-A pass.
+
+
+## e0023 — 2026-12-06 — Workflow policy used source text before assignment
+- **Symptom:** Fast Track run 47566522601 failed at line 499 with NameError: cmake_source is not defined.
+- **Cause:** scene-store policy checks appeared earlier than the later main_source/cmake_source assignments.
+- **Fix:** move both file reads to the initial top-level setup; remove the later duplicate reads. No project CMake or runtime source changed.
+- **Regression:** OPEN until the next exact-head policy and GATE-A pass.

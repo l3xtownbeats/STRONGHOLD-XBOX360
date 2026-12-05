@@ -135,3 +135,10 @@
 - **Observed:** actual GCC command/invocation uses unquoted `/tmp/test_map_gm1_scene_store`.
 - **Fix:** assertion changed to match that token.
 - **Clear condition:** exact-head GATE-A policy passes.
+
+
+## b0021 — OPEN — Undefined cmake_source in scene-store policy block
+- **Resource:** tools/tests/test_workflow_policy.py.
+- **Observed:** run 47566522601 failed at line 499 because cmake_source had not yet been assigned.
+- **Fix:** define main_source/cmake_source in the initial read block ahead of their first use and remove later duplicates.
+- **Clear condition:** the policy script completes on exact-head Fast Track.

@@ -7,6 +7,8 @@ from pathlib import Path
 workflow_path = Path(".github/workflows/fast-track.yml")
 workflow = workflow_path.read_text(encoding="utf-8")
 asset_workflow = Path(".github/workflows/asset-staging-tests.yml").read_text(encoding="utf-8")
+main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+cmake_source = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 
 xref_script = Path("tools/tests/stronghold_hd_import_xref.py").read_text(encoding="utf-8")
 xref_test = Path("tools/tests/test_stronghold_hd_import_xref.py").read_text(encoding="utf-8")
@@ -694,8 +696,6 @@ assert "if: ${{ always() && needs.build.result != 'cancelled' && needs.build.res
 release_prep_job = workflow.split("  release-prep:", 1)[1].split("  release-lock:", 1)[0]
 assert "needs: [smoke, build]" in release_prep_job, "a failed source policy/build must continue to block release prep"
 # Production gamepad routing must not share face buttons/Back with asset-viewer shortcuts.
-main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
-cmake_source = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 production_target = cmake_source.split("add_executable(StrongholdXbox360", 1)[1].split("# Xenos GPU", 1)[0]
 assert "STRONGHOLD_DIAGNOSTIC_INPUT" not in production_target
 xenia_profile_target = cmake_source.split("add_executable(StrongholdXeniaProfile", 1)[1].split("xsdk_add_shaders", 1)[0]

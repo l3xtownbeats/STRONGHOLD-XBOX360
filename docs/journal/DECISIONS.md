@@ -113,3 +113,9 @@
 ## d0020 — 2026-12-06 — Scene-store executable paths mirror shell tokens [DECIDED]
 - **Decision:** both Fast Track and Asset-stage scene-store assertions match the unquoted temporary executable paths in their shell commands.
 - **Reason:** policy validates command tokens, not optional quote style.
+
+
+## d0021 — 2026-12-06 — Policy source files are loaded before use [DECIDED]
+- **Decision:** main_source and cmake_source are read during initial policy setup, before any assertions consume them.
+- **Reason:** Python executes top-to-bottom; assertions should not depend on declarations that occur later in the same module.
+- **Review:** when adding source-backed assertions, declare the source read before the first assertion.
