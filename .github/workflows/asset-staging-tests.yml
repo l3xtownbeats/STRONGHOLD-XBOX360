@@ -122,6 +122,11 @@ on:
       - "xbox360/guest_address_space.c"
       - "xbox360/guest_address_space.h"
       - "xbox360/tests/test_pe32_image.c"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "tools/experimental/pcrecomp_abi/**"
+      - "tools/experimental/stronghold_hd_lifted/**"
 
 permissions:
   contents: read
