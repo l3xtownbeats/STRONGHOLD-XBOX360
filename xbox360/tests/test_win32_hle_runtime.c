@@ -16,16 +16,16 @@ int main(void)
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x1000u,
                                         sizeof(arena)));
+    assert(stronghold_win32_hle_runtime_init(
+        &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
+        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+
     empty_image.image_base = 0x1000u;
     assert(stronghold_win32_hle_runtime_bind_image(
         &runtime, &empty_image, &unresolved) ==
         STRONGHOLD_WIN32_IMPORT_OK);
     assert(unresolved == SIZE_MAX);
-
-    assert(stronghold_win32_hle_runtime_init(
-        &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
-        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
-        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
 
     memset(imports, 0, sizeof(imports));
     (void)strcpy(imports[0].module, "KERNEL32.dll");
