@@ -139,6 +139,14 @@ int main(void)
     cpu.eip=method;
     assert(stronghold_recomp_step(&runtime.dispatch,&cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.eip==0x00409008u);
+    if (cpu.gpr[STRONGHOLD_X86_EAX] != 0u || cpu.exception_code != 0u) {
+        (void)fprintf(stderr,
+            "DirectDraw CreateSurface HRESULT=0x%08x exception=0x%08x ESP=0x%08x\n",
+            cpu.gpr[STRONGHOLD_X86_EAX], cpu.exception_code,
+            cpu.gpr[STRONGHOLD_X86_ESP]);
+    }
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(cpu.exception_code == 0u);
     uint32_t surface=0u;
     assert(stronghold_guest_read32(&memory,OUT_SURFACE,&surface));
     assert(surface!=0u);
