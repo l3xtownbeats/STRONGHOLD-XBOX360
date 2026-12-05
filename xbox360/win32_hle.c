@@ -104,6 +104,9 @@ bool stronghold_win32_hle_context_init(
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
     memset(context->tls_used, 0, sizeof(context->tls_used));
     memset(context->tls_threads, 0, sizeof(context->tls_threads));
+    memset(context->critical_sections, 0, sizeof(context->critical_sections));
+    context->yield = NULL;
+    context->yield_user = NULL;
     return true;
 }
 
@@ -120,6 +123,17 @@ bool stronghold_win32_hle_attach_process_heap(
     context->process_heap_handle = guest_handle;
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
     return true;
+}
+
+void stronghold_win32_hle_set_yield(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleYield yield,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->yield = yield;
+    context->yield_user = user;
 }
 
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
