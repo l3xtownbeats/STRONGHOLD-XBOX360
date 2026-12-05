@@ -88,14 +88,14 @@
         "xbox360/controller_runtime.c",
         "xbox360/controller_runtime.h",
         "xbox360/tests/test_controller_runtime.c",
-        "xbox360/tests/test_xam_pad_adapter.c",
-        "xbox360/tests/test_gamepad_state.c",
-        "xbox360/tests/test_pad_commands.c",
         "xbox360/map_cursor_bridge.c",
         "xbox360/map_cursor_bridge.h",
         "xbox360/map_tiles.c",
         "xbox360/map_tiles.h",
-        "xbox360/tests/test_map_cursor_bridge.c"
+        "xbox360/tests/test_map_cursor_bridge.c",
+        "xbox360/tests/test_xam_pad_adapter.c",
+        "xbox360/tests/test_gamepad_state.c",
+        "xbox360/tests/test_pad_commands.c"
       ]
     }
   ]
