@@ -47,7 +47,8 @@ assert "/tmp/test_map_gm1_placement_fast" in workflow
 assert '"xbox360/tests/test_map_gm1_scene.c"' in workflow
 assert "/tmp/test_map_gm1_scene_fast" in workflow
 assert '"xbox360/tools/audit_map_gm1_bindings.c"' in workflow
-assert "audit_map_gm1_bindings format-inputs/spot-check.map format-inputs/gm" in workflow
+assert "/tmp/audit_map_gm1_bindings \\" in workflow
+assert "format-inputs/spot-check.map format-inputs/gm" in workflow
 assert all(name in workflow for name in (
     "tile_land8.gm1", "tile_chevrons.gm1", "tile_sea8.gm1",
     "tile_cliffs.gm1", "tile_land3.gm1", "tile_goods.gm1",
