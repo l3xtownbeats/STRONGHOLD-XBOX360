@@ -103,7 +103,7 @@ if(STRONGHOLD_BUILD_XENIA_PROFILE)
   add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES})
   set_target_properties(StrongholdXeniaProfile PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdXeniaProfile PRIVATE -Wall -Wextra -Werror)
-  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1)
+  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1 STRONGHOLD_DIAGNOSTIC_INPUT=1)
   xsdk_add_shaders(StrongholdXeniaProfile tgx.vert tgx.frag)
   xsdk_add_xex(
     StrongholdXeniaProfile
