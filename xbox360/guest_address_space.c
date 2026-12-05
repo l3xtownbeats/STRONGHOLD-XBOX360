@@ -22,7 +22,8 @@ bool stronghold_guest_address_space_overlaps(
     const StrongholdGuestAddressSpace *space, uint32_t start, uint64_t size)
 {
     uint64_t end;
-    if (space == NULL || !valid_range(start, size, &end))
+    if (space == NULL || space->count > STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS ||
+        !valid_range(start, size, &end))
         return true;
     for (size_t i = 0u; i < space->count; ++i) {
         const StrongholdGuestAddressRegion *const region = &space->regions[i];
@@ -38,7 +39,9 @@ bool stronghold_guest_address_space_reserve(
     StrongholdGuestRegionKind kind)
 {
     uint64_t end;
-    if (space == NULL || kind == STRONGHOLD_GUEST_REGION_NONE ||
+    if (space == NULL ||
+        space->count > STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS ||
+        kind == STRONGHOLD_GUEST_REGION_NONE ||
         (unsigned)kind > (unsigned)STRONGHOLD_GUEST_REGION_MODULE ||
         space->count >= STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS ||
         !valid_range(start, size, &end) ||
@@ -58,6 +61,33 @@ bool stronghold_guest_address_space_reserve(
     space->regions[insert_at].kind = kind;
     ++space->count;
     return true;
+}
+
+bool stronghold_guest_address_space_release(
+    StrongholdGuestAddressSpace *space, uint32_t start, uint64_t size,
+    StrongholdGuestRegionKind kind)
+{
+    uint64_t end = 0u;
+    if (space == NULL ||
+        space->count > STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS ||
+        kind == STRONGHOLD_GUEST_REGION_NONE ||
+        (unsigned)kind > (unsigned)STRONGHOLD_GUEST_REGION_MODULE ||
+        !valid_range(start, size, &end))
+        return false;
+
+    for (size_t i = 0u; i < space->count; ++i) {
+        StrongholdGuestAddressRegion *const region = &space->regions[i];
+        if (region->start != start || region->end_exclusive != end ||
+            region->kind != kind)
+            continue;
+        for (size_t j = i + 1u; j < space->count; ++j)
+            space->regions[j - 1u] = space->regions[j];
+        --space->count;
+        memset(&space->regions[space->count], 0,
+               sizeof(space->regions[space->count]));
+        return true;
+    }
+    return false;
 }
 
 bool stronghold_guest_address_space_reserve_hd_image(
