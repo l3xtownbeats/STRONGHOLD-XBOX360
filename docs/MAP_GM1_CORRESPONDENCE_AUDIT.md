@@ -78,3 +78,20 @@ This confirms that `tile_data.gm1` is not a generic flat list of 321 interchange
 ## 6. Next evidence gate
 
 Recover the original game's GM1 resource registration/lookup order (from a verified resource index or executable-side references), then trace the selected section fields through that order. A candidate mapping must be corroborated against multiple maps and the GM1 entry metadata/pixels before generating UVs. Until then, leave the runtime lookup and `StrongholdMapTileUv[]` unpopulated.
+
+
+## 7. Typed host probe scope (REV.77 addendum)
+
+The host-only `map_corpus_probe` now emits typed numeric statistics only for the five sections whose element widths and 80,400-element payloads are explicitly documented above:
+
+| Section | Element width | Evidence basis |
+|---|---:|---|
+| 1001 | 2 bytes | Five-map decode/CRC audit and 80,400-value count |
+| 1002 | 2 bytes | Five-map decode/CRC audit and 80,400-value count |
+| 1003 | 4 bytes | Five-map decode/CRC audit and 80,400-value count |
+| 1036 | 2 bytes | Five-map decode/CRC audit and 80,400-value count |
+| 1037 | 1 byte | Five-map decode/CRC audit and 80,400-byte count |
+
+The probe deliberately does **not** assign a typed width or compute numeric statistics for sections 1004, 1005, 1008 or 1045. They are outside the evidence table above; earlier exploratory code had included some of them without an equivalent published width/CRC evidence record. The unverified height comparison between 1005 and 1045 has therefore been removed from the probe rather than treated as a confirmed relationship.
+
+The new statistics helper computes little-endian numeric distributions only. It does not infer terrain categories, texture indices, walkability, ownership, elevation semantics or GM1 resource identity. Any additional section may be promoted into the typed probe only after a reproducible corpus audit records its width, element count, decoded-size match and CRC result across representative MAP files.
