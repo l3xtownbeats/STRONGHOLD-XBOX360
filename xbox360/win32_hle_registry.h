@@ -23,6 +23,8 @@ typedef enum {
 /* Register the implemented non-clock Kernel32 HLE exports. Timing APIs are bound by clock_hle. Both caller-owned tables
  * must be empty; the synthetic guest stub VA range is dispatch-only and need
  * not be backed by guest memory. */
+size_t stronghold_win32_hle_implemented_export_count(void);
+
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
     StrongholdWin32ImportTable *imports,
     StrongholdRecompDispatch *dispatch,
