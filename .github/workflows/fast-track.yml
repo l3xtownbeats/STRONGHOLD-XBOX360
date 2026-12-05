@@ -88,6 +88,7 @@ on:
       - "xbox360/tests/test_stronghold_hd_lift_0045B110.c"
       - "xbox360/tests/test_stronghold_hd_lift_0045B140.c"
       - "xbox360/tests/test_stronghold_hd_lift_00467F70.c"
+      - "docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"
       - "xbox360/tests/test_stronghold_hd_lift_0054AAC5.c"
       - "xbox360/tests/test_stronghold_hd_lift_00548970.c"
       - "xbox360/recomp_cpu.c"
