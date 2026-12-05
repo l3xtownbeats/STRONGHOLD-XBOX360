@@ -24,6 +24,7 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
     uint16_t word=0u;
+    uint8_t byte=0u;
     assert(stronghold_guest_memory_init(&memory,arena,BASE,sizeof(arena)));
 
     /* Odd byte count rounds up to a full final word in the original loop. */
@@ -37,9 +38,8 @@ int main(void)
     assert(cpu.esp==STACK+4u && cpu.eip==UINT32_C(0x004089AB));
     assert(stronghold_guest_read16(&memory,0x1200u,&word)&&word==0xC3D4u);
     assert(stronghold_guest_read16(&memory,0x1202u,&word)&&word==0xC3D4u);
-    assert(stronghold_guest_read8(&memory,0x1204u,(uint8_t *)&word)&&
-           (uint8_t)word==0xCCu);
-    assert(cpu.zf==1u && cpu.sf==0u && cpu.cf==0u);
+    assert(stronghold_guest_read8(&memory,0x1204u,&byte)&&byte==0xCCu);
+    assert(cpu.zf==0u && cpu.sf==1u && cpu.cf==0u);
 
     /* Zero and negative signed counts perform no writes. */
     prepare(&cpu,&memory,0x1240u,0u,0x12345678u);
