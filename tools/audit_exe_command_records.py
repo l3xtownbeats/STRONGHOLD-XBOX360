@@ -104,6 +104,12 @@ def audit(path: Path):
             raise ValueError(f"{name}: record begins before .data")
         if pointer_offset + 4 > data_end:
             raise ValueError(f"{name}: pointer field extends beyond .data")
+        point_words = struct.unpack_from("<112I", data, record_start)
+        point_pairs = list(zip(point_words[::2], point_words[1::2]))
+        sentinel_count = sum(pair == (0xFFFFFFFF, 0xFFFFFFFF) for pair in point_pairs)
+        default_count = sum(pair == (1, 1) for pair in point_pairs)
+        other_pairs = [pair for pair in point_pairs if pair not in ((0xFFFFFFFF, 0xFFFFFFFF), (1, 1))]
+        flag_words = [u32(data, record_start + 0x1C0 + index * 4) for index in range(8)]
         records.append({
             "name": name,
             "family": "BLD" if name.startswith("UC_BLD_") else "MAP",
@@ -111,6 +117,18 @@ def audit(path: Path):
             "string_va": f"0x{string_va:08X}",
             "record_file_offset": record_start,
             "pointer_file_offset": pointer_offset,
+            "point_pair_count": len(point_pairs),
+            "point_pair_sentinel_count": sentinel_count,
+            "point_pair_default_1_1_count": default_count,
+            "point_pair_other_count": len(other_pairs),
+            "point_pair_other_bounds": {
+                "x_min": min((pair[0] for pair in other_pairs), default=None),
+                "x_max": max((pair[0] for pair in other_pairs), default=None),
+                "y_min": min((pair[1] for pair in other_pairs), default=None),
+                "y_max": max((pair[1] for pair in other_pairs), default=None),
+            },
+            "flag_words_0x1C0_to_0x1DF": flag_words,
+            "anchor_xy_0x1E0": [u32(data, record_start + 0x1E0), u32(data, record_start + 0x1E4)],
             "candidate_editor_command_id": u32(data, record_start + 0x1E8),
             "record_tail_dwords": [
                 f"0x{u32(data, record_start + off):08X}"
@@ -148,6 +166,21 @@ def audit(path: Path):
             "candidate_id_ranges": ranges(record["candidate_editor_command_id"] for record in members),
         }
 
+    total_pairs = sum(record["point_pair_count"] for record in records)
+    sentinel_pairs = sum(record["point_pair_sentinel_count"] for record in records)
+    default_pairs = sum(record["point_pair_default_1_1_count"] for record in records)
+    other_pairs_count = sum(record["point_pair_other_count"] for record in records)
+    other_bounds = [
+        pair for record in records
+        for pair in (record["point_pair_other_bounds"],)
+        if pair["x_min"] is not None
+    ]
+    flag_histogram = {}
+    for record in records:
+        for value in record["flag_words_0x1C0_to_0x1DF"]:
+            key = str(value)
+            flag_histogram[key] = flag_histogram.get(key, 0) + 1
+
     return {
         "input": path.name,
         "bytes": len(data),
@@ -155,6 +188,26 @@ def audit(path: Path):
         "format": "PE32",
         "image_base": f"0x{image_base:08X}",
         "record_size": RECORD_SIZE,
+        "record_layout": [
+            {"field": "point_pairs", "offset": "0x000", "bytes": 0x1C0, "element_count": 56, "element_type": "u32 x/u32 y"},
+            {"field": "flag_words", "offset": "0x1C0", "bytes": 0x20, "element_count": 8, "element_type": "u32"},
+            {"field": "anchor_xy", "offset": "0x1E0", "bytes": 8, "element_count": 2, "element_type": "u32"},
+            {"field": "candidate_editor_command_id", "offset": "0x1E8", "bytes": 4, "element_count": 1, "element_type": "u32"},
+            {"field": "name_pointer", "offset": "0x1EC", "bytes": 4, "element_count": 1, "element_type": "PE32 VA"},
+        ],
+        "point_pair_summary": {
+            "total": total_pairs,
+            "sentinel_ffffffff": sentinel_pairs,
+            "default_1_1": default_pairs,
+            "other": other_pairs_count,
+            "other_bounds": {
+                "x_min": min((item["x_min"] for item in other_bounds), default=None),
+                "x_max": max((item["x_max"] for item in other_bounds), default=None),
+                "y_min": min((item["y_min"] for item in other_bounds), default=None),
+                "y_max": max((item["y_max"] for item in other_bounds), default=None),
+            },
+        },
+        "flag_word_value_histogram": dict(sorted(flag_histogram.items(), key=lambda item: int(item[0]))),
         "pointer_field_offset": POINTER_OFFSET,
         "token_count": len(tokens),
         "pointer_record_count": len(records),
