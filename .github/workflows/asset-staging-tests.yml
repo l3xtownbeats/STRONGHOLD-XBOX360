@@ -1,0 +1,26 @@
+name: Asset staging regression tests
+
+on:
+  push:
+    branches:
+      - integration/gamepad-native-v6
+    paths:
+      - "tools/prepare_xbox360_assets.py"
+      - "tests/test_prepare_xbox360_assets.py"
+      - ".github/workflows/asset-staging-tests.yml"
+  pull_request:
+    paths:
+      - "tools/prepare_xbox360_assets.py"
+      - "tests/test_prepare_xbox360_assets.py"
+      - ".github/workflows/asset-staging-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  asset-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run byte-preserving staging tests
+        run: python3 -m unittest discover -s tests -p 'test_prepare_xbox360_assets.py' -v
