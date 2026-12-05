@@ -1242,8 +1242,8 @@ class Lifter:
             lane = 1 if m[4] == "h" else 0
             if self._is_xmm(d):
                 return [f"c->xmm[{self._xi(d)}].u64[{lane}] ="
-                        f" rd64({self.addr_expr(insn, s)});"]
-            return [f"wr64({self.addr_expr(insn, d)},"
+                        f" rd64(c, {self.addr_expr(insn, s)});"]
+            return [f"wr64(c, {self.addr_expr(insn, d)},
                     f" c->xmm[{self._xi(s)}].u64[{lane}]);"]
 
         # ---- packed shifts ----
@@ -1514,7 +1514,7 @@ class Lifter:
                 return [f"{{ float _a = {src};"
                         f" c->xmm[{n}].f64[0] = _a; c->xmm[{n}].f64[1] = _b; }}"]
             return [f"{{ uint32_t _p = {self.addr_expr(insn, s)};"
-                    f" float _a = rdf32(_p), _b = rdf32(_p + 4u);"
+                    f" float _a = rdf32(c, _p), _b = rdf32(c, _p + 4u);"
                     f" c->xmm[{n}].f64[0] = _a; c->xmm[{n}].f64[1] = _b; }}"]
 
         # cvtpd2ps is the other way: two doubles in, two floats into the low 64
