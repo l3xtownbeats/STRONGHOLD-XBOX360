@@ -137,10 +137,26 @@ static bool dd_bind(
     uint32_t guest_va,
     StrongholdRecompFunction function)
 {
-    return context != NULL && context->dispatch != NULL &&
-           stronghold_recomp_bind(
-               context->dispatch, guest_va, function) ==
-               STRONGHOLD_RECOMP_DISPATCH_OK;
+    if (context == NULL || context->dispatch == NULL ||
+        guest_va == 0u || function == NULL)
+        return false;
+
+    /* build_vtable first installs argc-correct fallback callbacks for every
+     * COM slot, then replaces selected slots with their concrete methods.
+     * Keep the generic dispatcher globally duplicate-safe; replacement is
+     * deliberately local to this DirectDraw vtable builder. */
+    for (size_t i = 0u; i < context->dispatch->count; ++i) {
+        StrongholdRecompEntry *const entry =
+            &context->dispatch->entries[i];
+        if (entry->guest_va == guest_va) {
+            entry->function = function;
+            return true;
+        }
+    }
+
+    return stronghold_recomp_bind(
+        context->dispatch, guest_va, function) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK;
 }
 
 static void ddraw_stub1(StrongholdX86CpuState *cpu)
