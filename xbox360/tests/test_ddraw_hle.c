@@ -115,6 +115,21 @@ int main(void)
     assert(stronghold_guest_read32(&memory, device_vtable + 21u * 4u, &method));
     const uint32_t set_mode[] = { device, 1920u, 1080u, 16u, 60u, 0u };
     stack_call(&memory, &cpu, ESP, 0x00409004u, set_mode, 6u, method);
+    if (cpu.gpr[STRONGHOLD_X86_EAX] != 0u) {
+        size_t match_count = 0u;
+        size_t match_index = SIZE_MAX;
+        for (size_t i = 0u; i < runtime.dispatch.count; ++i) {
+            if (runtime.dispatch.entries[i].guest_va == method) {
+                ++match_count;
+                match_index = i;
+            }
+        }
+        (void)fprintf(stderr,
+            "DDRAW_SETMODE_DEBUG method=0x%08X eax=0x%08X exception=0x%08X bound=%u dispatch_count=%zu matches=%zu index=%zu\\n",
+            method, cpu.gpr[STRONGHOLD_X86_EAX], cpu.exception_code,
+            runtime.context.ddraw_methods_bound ? 1u : 0u,
+            runtime.dispatch.count, match_count, match_index);
+    }
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
     /* Primary+flip surface. */
