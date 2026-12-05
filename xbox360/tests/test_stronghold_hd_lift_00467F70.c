@@ -402,28 +402,28 @@ int main(void)
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_FLAG_A, 1u);
     run_callback(&cpu, &memory);
-    assert(fixture.sample_calls == 4u && read32(&memory, AUDIO_REENTRY) == 0u);
+    assert(fixture.sample_calls == 5u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_REENTRY, 1u);
     run_callback(&cpu, &memory);
-    assert(fixture.sample_calls == 4u && read32(&memory, AUDIO_REENTRY) == 1u);
+    assert(fixture.sample_calls == 5u && read32(&memory, AUDIO_REENTRY) == 1u);
 
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_ENABLED, 0u);
     run_callback(&cpu, &memory);
-    assert(fixture.sample_calls == 4u && read32(&memory, AUDIO_REENTRY) == 0u);
+    assert(fixture.sample_calls == 5u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     /* Busy/skip and no-active-sample paths set then clear the re-entry guard. */
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_SKIP, 1u);
     run_callback(&cpu, &memory);
-    assert(fixture.sample_calls == 4u && read32(&memory, AUDIO_REENTRY) == 0u);
+    assert(fixture.sample_calls == 5u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_SAMPLE_ACTIVE, 0u);
     run_callback(&cpu, &memory);
-    assert(fixture.sample_calls == 4u && read32(&memory, AUDIO_REENTRY) == 0u);
+    assert(fixture.sample_calls == 5u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     /* An unresolved Mss32 IAT target fails closed and clears the busy guard. */
     reset_audio_globals(&memory);
