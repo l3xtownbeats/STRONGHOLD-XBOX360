@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    name: "RAR5 + WebM quality + Xbox runtime pack"
+    name: "RAR5 + WebM quality + dual-resolution Xbox runtime pack"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -85,7 +85,7 @@ jobs:
             --output hd-video-webm-probe.json \
             --decode-seconds 2 \
             --decode-sample-limit 8
-      - name: Build 720p30 H.264/AAC Xbox runtime candidate
+      - name: Build 720p30 fallback + optional 1080p30 H.264/AAC runtime tiers
         run: |
           set -euo pipefail
           python3 tools/hd_video_runtime_pack.py \
@@ -102,7 +102,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: stronghold-hd-video-runtime-720p30-${{ github.run_id }}
+          name: stronghold-hd-video-runtime-dual-${{ github.run_id }}
           path: ${{ runner.temp }}/hd-video-runtime-720p30/
           if-no-files-found: error
           compression-level: 0
