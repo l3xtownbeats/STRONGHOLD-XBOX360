@@ -40,9 +40,34 @@ static void test_every_preview_pixel(void)
     }
 }
 
+
+static void test_subpixel_tile_height(void)
+{
+    const uint32_t width = 640u;
+    const uint32_t height = 480u;
+    const double by_width = ((double)width - 16.0) / 400.0;
+    const double by_height = ((double)height - 16.0) / 200.0;
+    const double half_w = by_width < by_height ? by_width : by_height;
+    const double half_h = half_w * 0.5;
+    const uint32_t half_w_q16 = (uint32_t)llround(half_w * Q16);
+    const uint32_t half_h_q16 = (uint32_t)llround(half_h * Q16);
+    const int32_t px = round_pixel((double)width * 0.5);
+    const int32_t py = round_pixel((double)height * 0.5 +
+        (100.0 + 100.0 - 199.0) * half_h);
+
+    assert(half_h_q16 > 0u && half_h_q16 < Q16);
+    StrongholdMapPreviewHit hit;
+    assert(stronghold_map_preview_cursor_to_tile(
+        px, py, width, height, half_w_q16, half_h_q16, &hit));
+    assert(hit.tile_x == 100u);
+    assert(hit.tile_y == 100u);
+    assert(hit.preview_pixel_index == 20100u);
+}
+
 int main(void)
 {
     test_every_preview_pixel();
+    test_subpixel_tile_height();
 
     const double half_w = ((double)VIEW_W - 16.0) / 400.0;
     const uint32_t hw = (uint32_t)llround(half_w * Q16);
