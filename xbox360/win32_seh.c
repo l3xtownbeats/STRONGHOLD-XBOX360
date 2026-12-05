@@ -62,7 +62,9 @@ StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
 
         if (next_va != STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END &&
             ((next_va & 3u) != 0u ||
-             (uint64_t)next_va <= (uint64_t)frame_va)) {
+             (uint64_t)next_va <
+                 (uint64_t)frame_va + 2u * sizeof(uint32_t))) {
+            /* A successor may not overlap this 8-byte {Next, Handler} record. */
             return STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN;
         }
 
