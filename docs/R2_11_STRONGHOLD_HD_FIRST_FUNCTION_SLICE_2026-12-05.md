@@ -42,13 +42,14 @@ The function:
 4. Otherwise applies the original unsigned branch/fallback mapping.
 5. Pops the return address only; the caller remains responsible for argument cleanup.
 
-The C translation uses only integer operations and bounded guest-memory reads. The host regression test binds the function at its original guest VA and checks a table hit, all relevant unsigned boundaries, EIP/ESP behavior and dispatch-depth cleanup.
+The C translation uses only integer operations and bounded guest-memory reads. The host regression test binds the function at its original guest VA and checks a table hit, unsigned boundary/fallback cases, EIP/ESP behavior, dispatch-depth cleanup, final EFLAGS for the table-hit and fallback paths, table-read fault handling, and the faulting guest-stack PUSH path. The translation now models the original XOR/CMP/INC/ADD/SBB/AND flag effects and retains the PUSH/POP constant materialization as bounded guest-stack accesses.
 
 **Important limitation:** the table at `0x0063EB50` lies in the executable's large zero-filled `.data` tail and is initialized by other game code. The regression test supplies synthetic table entries. That initialization path is not yet lifted, so this function is not yet proven useful in a complete game boot.
 
 ## Status
 
 - The manual translation and host test are in `tools/experimental/stronghold_hd_lifted/`.
+- Native asset/TGX CI run `47523036484` passed the `stronghold_hd_sub_53D6FC` host regression test, including the flag and fault-ordering checks.
 - The pcrecomp lifter is patched for the bounded integer ABI, but the Capstone function-catalog run has not yet been executed in this analysis environment.
 - x87 and SSE/MMX instructions remain fail-closed.
 - The function is not linked into the production XEX.
