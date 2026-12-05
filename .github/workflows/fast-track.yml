@@ -8,6 +8,9 @@ on:
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "tools/research/extract_map_editor_catalog.py"
+      - "tools/tests/test_extract_map_editor_catalog.py"
+      - "docs/research/ORIGINAL_MAP_EDITOR_CATALOG_REV1.md"
       - "tools/tests/test_workflow_policy.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
@@ -383,6 +386,7 @@ jobs:
             ./build/test_unit_selection
             ./build/test_gm1_collections
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
+            python3 -m unittest tools.tests.test_extract_map_editor_catalog
             python3 tools/tests/test_console_file_io.py
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tgx_decode.c xbox360/tests/test_tgx_decode_palette.c -o build/test_tgx_decode_palette
             ./build/test_tgx_decode_palette
