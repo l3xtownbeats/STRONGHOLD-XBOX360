@@ -13,7 +13,7 @@ A read-only inspection of the original PC executable's `.rdata` and `.data` sect
 - the pointer-slot virtual address;
 - the three preceding DWORDs, retained as opaque metadata.
 
-The third DWORD in these records forms a contiguous-looking sequence from `0x8c` through `0xdb` in the observed catalog. This is recorded as raw evidence only; it is **not** named an enum, MAP section ID, GM1 index, object ID, or gameplay flag without a code-path proof.
+The third DWORD has 67 unique observed values spanning `0x8c` through `0xdb`; values `0xc7`–`0xd3` are absent. This is recorded as raw evidence only; it is **not** named an enum, MAP section ID, GM1 index, object ID, or gameplay flag without a code-path proof.
 
 ## Recovered labels
 
