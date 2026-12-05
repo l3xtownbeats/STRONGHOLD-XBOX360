@@ -147,7 +147,6 @@ jobs:
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdHD.xex \
-            --xex build-xbox360/default.xex \
             | tee build-xbox360/r101-xex.log
 
       - name: Assemble Aurora folder package
@@ -156,7 +155,6 @@ jobs:
           set -euo pipefail
           PACKAGE="dist/Stronghold360_Aurora"
           mkdir -p "$PACKAGE/data"
-          install -m 0644 build-xbox360/default.xex "$PACKAGE/default.xex"
           install -m 0644 build-xbox360/StrongholdHD.xex "$PACKAGE/StrongholdHD.xex"
           cat > "$PACKAGE/INSTALL_RU.txt" <<'EOF'
           STRONGHOLD XBOX 360 — DEV BUILD
@@ -164,7 +162,7 @@ jobs:
           1. Скопируйте папку Stronghold360_Aurora в Hdd1:\Games\
           2. Добавьте оригинальные игровые ресурсы Stronghold 1 в папку data.
           3. Сохраните структуру каталогов оригинальной папки data: gm, gfx, gfx8, fx, maps, help.
-          4. В Aurora выполните сканирование игр или запустите default.xex вручную.
+          4. В Aurora добавьте папку в путь сканирования или запустите StrongholdHD.xex вручную.
 
           ВАЖНО:
           Это тестовая нативная XEX2-сборка порта, а не завершённая игра.
@@ -183,7 +181,7 @@ jobs:
             cd dist
             zip -qr Stronghold360_Aurora_XEX2.zip Stronghold360_Aurora
           )
-          sha256sum build-xbox360/default.xex build-xbox360/StrongholdHD.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
+          sha256sum build-xbox360/StrongholdHD.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
 
       - name: Upload XEX2 and symbols
         uses: actions/upload-artifact@v4
@@ -191,7 +189,6 @@ jobs:
           name: StrongholdHD-XEX2-${{ github.sha }}
           path: |
             build-xbox360/StrongholdHD.xex
-            build-xbox360/default.xex
             build-xbox360/StrongholdHD.elf
             dist/Stronghold360_Aurora_XEX2.zip
             dist/SHA256SUMS.txt
