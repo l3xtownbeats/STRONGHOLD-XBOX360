@@ -86,3 +86,14 @@ The three translations now cover:
 - stack argument + guest-memory arithmetic + flags + `RET 4` (`0x0045A5F0`).
 
 They remain isolated host-tested lifts, not yet linked into the production XEX.
+
+
+## Regression evidence
+
+Native asset/TGX CI run `47522187755` passed on the same branch head that includes all three lift tests. Its log contains explicit PASS lines for:
+
+- `stronghold_hd_lift_0045A3D0`
+- `stronghold_hd_lift_0045A5E0`
+- `stronghold_hd_lift_0045A5F0`
+
+The run also passed the PE32 mapper/import inventory, guest memory, CPU flags, guest call/dispatch, heap, Kernel32 HLE, HLE registry, TGX, GM1 and MAP regression checks. This is host CI evidence only; it is not an XEX or console boot test.
