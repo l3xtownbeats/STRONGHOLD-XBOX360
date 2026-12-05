@@ -102,7 +102,6 @@ static void test_failed_game_host_transaction_is_not_reported_as_success(void)
     assert(d.delivered_actions == 0u);
 }
 
-
 static void test_confirm_is_routed_by_active_context(void)
 {
     StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
@@ -125,6 +124,23 @@ static void test_confirm_is_routed_by_active_context(void)
     assert(f.squad_calls == 1u && f.build_calls == 0u);
 }
 
+static void test_unrouted_context_and_unknown_bits_are_reported(void)
+{
+    StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
+    StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
+    out.context = STRONGHOLD_PAD_CONTEXT_IDLE;
+    const uint32_t unknown = UINT32_C(1) << 31;
+    out.actions = STRONGHOLD_ACTION_CONFIRM | unknown;
+    FakeHost f; memset(&f, 0, sizeof(f));
+    StrongholdNativeGameplayHost h = full_host(&f);
+    StrongholdNativeGameplayDispatch d;
+
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_PARTIAL);
+    assert(d.unsupported_actions == out.actions);
+    assert(d.delivered_actions == 0u && d.failed_actions == 0u);
+    assert(f.menu_calls == 0u && f.build_calls == 0u && f.squad_calls == 0u);
+}
 
 static void test_zoom_intents_are_acknowledged_by_camera_host(void)
 {
@@ -148,6 +164,7 @@ int main(void)
     test_missing_original_host_callbacks_are_explicit();
     test_failed_game_host_transaction_is_not_reported_as_success();
     test_confirm_is_routed_by_active_context();
+    test_unrouted_context_and_unknown_bits_are_reported();
     test_zoom_intents_are_acknowledged_by_camera_host();
     puts("PASS: native gameplay bridge routes only to supplied host callbacks");
     return 0;
