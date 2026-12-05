@@ -1767,3 +1767,62 @@ void stronghold_hd_lift_0045AB50(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu,cpu->memory,0u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+/* Stronghold HD VA 0x0046B2B0:
+ * MOV EDX,[ESP+4]; XOR EAX,EAX;
+ * CMP DWORD PTR [ECX+EDX*4+0x6A4],0FFFFFFFFh;
+ * SETNE AL; RET 4.
+ * Exact binary: Stronghold.exe SHA-256
+ * 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0.
+ * Direct CALL inventory: 66 call sites.
+ */
+void stronghold_hd_lift_0046B2B0(StrongholdX86CpuState *cpu)
+{
+    uint32_t esp;
+    uint32_t index;
+    uint32_t slot_va;
+    uint32_t slot_value;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->exception_code != 0u)
+        return;
+    if (cpu->memory == NULL) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* 0046B2B0: MOV EDX,[ESP+4] */
+    cpu->eip = UINT32_C(0x0046B2B0);
+    esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (esp > UINT32_MAX - 4u ||
+        !stronghold_guest_read32(cpu->memory, esp + 4u, &index)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDX] = index;
+
+    /* 0046B2B4: XOR EAX,EAX */
+    cpu->eip = UINT32_C(0x0046B2B4);
+    cpu->gpr[STRONGHOLD_X86_EAX] = stronghold_x86_logic32(cpu, 0u);
+
+    /* 0046B2B6: CMP [ECX+EDX*4+0x6A4],FFFFFFFFh.
+     * x86 effective-address arithmetic wraps modulo 2^32. */
+    cpu->eip = UINT32_C(0x0046B2B6);
+    slot_va = cpu->gpr[STRONGHOLD_X86_ECX] + index * 4u +
+              UINT32_C(0x6A4);
+    if (!stronghold_guest_read32(cpu->memory, slot_va, &slot_value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    (void)stronghold_x86_sub32(cpu, slot_value, UINT32_MAX);
+
+    /* 0046B2BE: SETNE AL. SETcc leaves EFLAGS unchanged. */
+    cpu->eip = UINT32_C(0x0046B2BE);
+    cpu->gpr[STRONGHOLD_X86_EAX] = cpu->zf == 0u ? 1u : 0u;
+
+    /* 0046B2C1: RET 4 */
+    cpu->eip = UINT32_C(0x0046B2C1);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
