@@ -928,7 +928,7 @@ static bool load_baked_tile_atlas_page(
     uint32_t page_index,
     StrongholdImage *image)
 {
-    char path[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
     if (!stronghold_baked_atlas_path(page_index, path, sizeof(path)))
         return false;
     return load_shbe_image(path, "GM1 baked atlas", image);
@@ -1058,7 +1058,7 @@ static bool audit_runtime_gm1_registry(void)
             continue;
         }
 
-        char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
+        char path[STRONGHOLD_PLATFORM_PATH_BYTES];
         const int written = snprintf(
             path, sizeof(path), "game:/data/gm/%s", resource.filename);
         if (written <= 0 || (size_t)written >= sizeof(path)) {
