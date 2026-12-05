@@ -191,6 +191,9 @@ assert "void stronghold_win32_hle_get_console_mode(" in file_hle_source
 assert "GetConsoleMode" in locale_hle_test
 assert "EnumSystemLocalesA" in locale_hle_test
 assert "LCID_SUPPORTED" in locale_hle_test
+assert "STRONGHOLD_TEST_MODE=alpha" in locale_hle_test
+assert "STRONGHOLD_TEST_MODE=omega" in locale_hle_test
+assert "SetEnvironmentVariableA" in locale_hle_test
 assert "Russian (Russia)" in locale_hle_test
 assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
 assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
