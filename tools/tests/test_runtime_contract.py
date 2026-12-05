@@ -39,6 +39,11 @@ assert "load_runtime_gm1_tileset(" in main
 assert "audit_runtime_gm1_registry();" in main
 assert "stronghold_tgx_decode_" not in main, "TGX decode remains encapsulated by the GM1 decoder"
 assert "stronghold_shbe_decode_rgba8(" in main
+assert "static void append_overlay_text(" in main
+assert "append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);" in main
+assert "append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);" in main
+assert '"%s\\n"' not in main[main.index("static void build_overlay("):main.index("static bool upload_rgba_image(")], "localized overlay strings must use bounded appends"
+assert "#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)" in main[main.rfind("runtime_map_world = (StrongholdMapWorld){ 0 };") - 160:main.rfind("runtime_map_world = (StrongholdMapWorld){ 0 };")], "K2/K3 must not reset an undeclared runtime_map_world"
 assert "half_tile_milli=%u,%u" in main
 assert "result.half_tile_width * 1000.0f" in main
 assert "result.half_tile_height * 1000.0f" in main

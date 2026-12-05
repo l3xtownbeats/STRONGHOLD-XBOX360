@@ -215,12 +215,32 @@ static const char *asset_status(bool found, bool valid)
     return valid ? "VALID" : "INVALID";
 }
 
+static void append_overlay_text(
+    char *buffer,
+    size_t buffer_size,
+    const char *text)
+{
+    if (buffer == NULL || buffer_size == 0u || text == NULL)
+        return;
+
+    size_t used = strlen(buffer);
+    if (used >= buffer_size)
+        return;
+
+    while (*text != '\0' && used + 1u < buffer_size)
+        buffer[used++] = *text++;
+    buffer[used] = '\0';
+}
+
 static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
     const StrongholdImage *image)
 {
+    if (buffer == NULL || buffer_size == 0u)
+        return;
+
     (void)snprintf(
         buffer,
         buffer_size,
@@ -231,8 +251,6 @@ static void build_overlay(
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
          "РУССКИЙ ТЕКСТ: ЖЯ\n"
-         "%s\n"
-         "%s\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -258,9 +276,13 @@ static void build_overlay(
         (unsigned)assets->tex_strings,
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
-        (unsigned)image->height,
-         runtime_ru_menu_line,
-         runtime_ru_mission_line);
+        (unsigned)image->height);
+
+    /* Append localized strings separately to avoid -Wformat-truncation while
+     * preserving strict bounds for every target's overlay buffer. */
+    append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
+    append_overlay_text(buffer, buffer_size, "\n");
+    append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
 }
 
 static bool upload_rgba_image(
