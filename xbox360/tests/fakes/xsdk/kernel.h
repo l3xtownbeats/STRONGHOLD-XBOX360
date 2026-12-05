@@ -78,7 +78,7 @@ enum {
 };
 NTSTATUS NtCreateFile(HANDLE *file_handle, uint32_t desired_access,
     const OBJECT_ATTRIBUTES *object_attributes, IO_STATUS_BLOCK *io_status,
-    const LARGE_INTEGER *allocation_size, uint32_t file_attributes,
+    const uint64_t *allocation_size, uint32_t file_attributes,
     uint32_t share_access, uint32_t create_disposition, uint32_t create_options);
 NTSTATUS NtWriteFile(HANDLE file_handle, HANDLE event, void *apc_routine,
     void *apc_context, IO_STATUS_BLOCK *io_status, const void *buffer,
