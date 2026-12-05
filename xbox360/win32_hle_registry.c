@@ -81,7 +81,6 @@ static const StrongholdWin32HleExport exports[] = {
     { "USER32.dll", "DestroyWindow", stronghold_user32_hle_destroy_window },
     { "USER32.dll", "ShowWindow", stronghold_user32_hle_show_window },
     { "USER32.dll", "UpdateWindow", stronghold_user32_hle_update_window },
-    { "USER32.dll", "PostMessageA", stronghold_user32_hle_post_message_a },
     { "USER32.dll", "PeekMessageA", stronghold_user32_hle_peek_message_a },
     { "USER32.dll", "WaitMessage", stronghold_user32_hle_wait_message },
     { "USER32.dll", "PostMessageA", stronghold_user32_hle_post_message_a },
