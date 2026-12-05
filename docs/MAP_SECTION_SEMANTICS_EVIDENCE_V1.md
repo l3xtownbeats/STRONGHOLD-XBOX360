@@ -16,9 +16,9 @@ A user-provided private Stronghold 2001 archive was extracted only into the loca
 
 ## Legal boundary
 
-`sourcehold-maps` is GPL-3.0. Treat it as an external research reference, not a permissively licensed code dependency. **Do not copy or translate its Python implementation into the Xbox C/C++ target** without an explicit GPL compatibility decision for the entire distributed target and its dependencies. The separate `sourcehold/Sourcehold` engine has an MIT license, but that does not change the license of this separate map tooling repository.
+`sourcehold-maps` is GPL-3.0. The target repository's existing `THIRD_PARTY_NOTICES.md` already declares that the project adapts OpenSHC code and is distributed under GPL-3.0, so GPL-3.0 is consistent with the project's currently declared license posture. This audit nevertheless imports no code from `sourcehold-maps`. Any future reuse or translation must preserve the upstream copyright/license notices, pin the exact source revision, record the derivative changes, and confirm the complete distributed source/dependency set remains GPL-3.0 compliant. The separate `sourcehold/Sourcehold` engine has an MIT license; that does not change the license of this separate map tooling repository.
 
-Use independently written implementations based on verified file-format facts, maintain provenance, and keep the GPL source separate. This document contains observations and short factual descriptions, not copied implementation code.
+This document contains factual format observations and evidence, not copied implementation code.
 
 ## Confirmed target-side implementation
 
