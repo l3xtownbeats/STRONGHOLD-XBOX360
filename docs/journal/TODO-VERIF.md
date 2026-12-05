@@ -164,3 +164,9 @@
 - GATE-A passed host tests/static analysis, then failed the generated Xenon lifter freshness check.
 - Tracked output is synchronized to deterministic generator output; generator `--check` remains enabled.
 - Pass condition: current-head generator `--check` and lifter `--selftest` pass, then continue to XSDK/XEX2.
+
+
+## v0028 — OPEN — Xenon pcrecomp wr64 generator anchor
+- Corrected the generator replacement literal to emit the closing quote in the generated wr64 Python f-string.
+- Tracked generated output already contains the corrected spelling.
+- Pass condition: exact-head `--check` plus lifter selftest pass; then XEX2 build can continue.

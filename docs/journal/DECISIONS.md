@@ -98,3 +98,8 @@
 - **Decision:** `lift32_cpu_xenon.py` is the exact output of `patch_pcrecomp_lifter_for_xenon.py` applied to vendored `lift32_cpu.py`.
 - **Reason:** freshness must be reproducible; hand-edited generated output is not a stable build input.
 - **Review:** update generated output only by rerunning the committed patch script when the source/replacement contract changes.
+
+
+## d0018 — 2026-12-06 — Generator owns the wr64 emitted quote [DECIDED]
+- **Decision:** fix the deterministic generator replacement itself rather than removing the valid closing quote from the generated lifter.
+- **Reason:** output must remain valid Python and exactly reproducible by the committed patch script.

@@ -115,3 +115,10 @@
 - **Finding:** tracked output had one extra manually-added x87 fallback line not present in the committed replacement recipe.
 - **Fix:** regenerate from the existing patch script and pinned vendored source; keep `--check` enabled.
 - **Clear condition:** current-head GATE-A passes freshness and Xenon lifter selftest.
+
+
+## b0018 — OPEN — malformed wr64 replacement literal
+- **Resource:** tools/patch_pcrecomp_lifter_for_xenon.py REPLACEMENTS tuple.
+- **Cause:** the wr64 replacement omitted the terminating generated f-string quote, so regeneration diverged from the corrected tracked output.
+- **Fix:** include the missing quote in the generator's replacement value.
+- **Clear condition:** current-head freshness check and Xenon lifter selftest both pass.

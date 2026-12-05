@@ -129,3 +129,10 @@
 - **Cause:** tracked `lift32_cpu_xenon.py` contained one redundant manually-added x87 fallback `RECOMP_TODO` line absent from deterministic generator output.
 - **Fix:** regenerated the tracked output from the committed generator and vendored source. No generator patch or base-source changes.
 - **Regression:** OPEN until exact-head freshness check and Xenon lifter `--selftest` pass.
+
+
+## e0020 — 2026-12-06 — Xenon lifter generator dropped wr64 closing quote
+- **Symptom:** regenerated Xenon lifter and source patch disagreed in the non-XMM `wr64` emission.
+- **Cause:** the new replacement literal in tools/patch_pcrecomp_lifter_for_xenon.py ended after the comma and omitted the generated f-string's closing double quote.
+- **Fix:** append the missing quote to the replacement value so deterministic output matches the tracked lift32_cpu_xenon.py.
+- **Regression:** OPEN until generator freshness and Xenon lifter selftest pass in GATE-A.

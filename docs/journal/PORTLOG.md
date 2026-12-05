@@ -146,3 +146,10 @@
 - **Cause:** tracked `third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py` differed from deterministic output of `tools/patch_pcrecomp_lifter_for_xenon.py` applied to the vendored `lift32_cpu.py` by one redundant manually-added x87 fallback `RECOMP_TODO` line.
 - **Fix:** tracked output is being set to the exact generator result. The generator and vendored upstream base remain unchanged; CI `--check` stays enabled.
 - **Regression:** OPEN until a fresh exact-head Fast Track passes generator `--check`, Xenon lifter selftest, then XEX2.
+
+
+## [S0003] 2026-12-06 — Fix Xenon lifter generator wr64 replacement
+- **Base HEAD:** c102fd9886180ec0c1c848ce3e363a0facd8d4f0.
+- **Finding:** the pcrecomp Xenon generator replacement for the non-XMM `wr64` path omitted the closing double quote in its replacement string. A manual correction in the tracked generated output restored it, but the generator itself would recreate malformed Python and fail the freshness gate.
+- **Fix:** add the closing quote to the committed replacement literal. The tracked generated file already contains the correct output; no manual/generated runtime behavior change beyond keeping generator and output consistent.
+- **Regression:** OPEN until GATE-A `patch_pcrecomp_lifter_for_xenon.py --check` and `lift32_cpu_xenon.py --selftest` both pass on the exact new HEAD.

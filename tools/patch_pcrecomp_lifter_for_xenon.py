@@ -119,7 +119,7 @@ REPLACEMENTS = (
     ('f" rd64({self.addr_expr(insn, s)});"',
      'f" rd64(c, {self.addr_expr(insn, s)});"'),
     ('f"wr64({self.addr_expr(insn, d)},"',
-     'f"wr64(c, {self.addr_expr(insn, d)},'),
+     'f"wr64(c, {self.addr_expr(insn, d)},"'),
     ('f" float _a = rdf32(_p), _b = rdf32(_p + 4u);"',
      'f" float _a = rdf32(c, _p), _b = rdf32(c, _p + 4u);"'),
 )
