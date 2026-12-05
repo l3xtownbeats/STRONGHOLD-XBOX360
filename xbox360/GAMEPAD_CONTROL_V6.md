@@ -138,3 +138,10 @@ geometry adapter rather than claiming live cursor/gameplay integration.
 ## Slice H — Persistent checkpoint protocol (2026-12-05)
 
 Every completed engineering increment must update PORTING_STATUS_XBOX360.md and this subsystem journal before the assistant reports completion. Record exact changed paths, tests and outcomes, CI IDs, commit SHA, blockers, integration boundaries and the next resume action. Verify the branch HEAD and written journal content after updates. Never convert plans into completed claims; distinguish host tests, CI, Xenia and physical Xbox 360 evidence. This protocol is executed during active work sessions and is not a background process between conversations.
+
+
+## Slice I — RS focus cursor in the diagnostic MAP renderer (V7.4, 2026-12-05)
+
+The diagnostic renderer now retains the preview mesh's Q16 half-tile extents, initializes the screen-relative RS focus cursor at viewport center, and updates it from translated XAM samples using the existing 8% radial deadzone/linear RS response. On a valid 200×200 preview diamond hit, draw_frame overlays a green '+' and a label with tile coordinates and preview pixel index. The geometry remains strictly the 200×200 preview lattice; it is not the serialized 400×400 gameplay MAP.
+
+This path is diagnostic-only. It does not claim integration with the original gameplay scheduler, world camera, placement validator or command commit. The render loop is vblank-paced; no physical-console acceptance is recorded. CI run 47516454722 (commit 8ed4c32f87196d7c8c31889eead6eb5761fd3477) was pending when this slice was written; check its result before claiming build verification.
