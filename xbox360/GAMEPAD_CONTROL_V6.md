@@ -20,10 +20,10 @@ The patch aligns the existing C17 input primitives with the approved Xbox 360 RT
 - LB/RB select the next/previous squad group in SQUAD.
 - RT sets Attack/Chase in SQUAD and advances the build catalogue in BUILD.
 - LT tap cycles zoom presets in IDLE/BUILD/TEMPLATE; in SQUAD it toggles Patrol/Hold. LT + LS-Y is fine zoom and consumes the tap.
-- B cancels; a clean second B within 12 simulation frames performs the universal reset. Any intervening button, trigger or stick movement invalidates the double-tap.
+- B cancels; a clean second B within 12 simulation frames performs the universal reset. Any intervening button, trigger or stick movement beyond the 8% radial activity threshold invalidates the double-tap.
 - Back opens the pause/menu context; Start opens quick settings or applies settings in MENU.
-- MENU owns D-pad/A/B/Back/Start. Navigation plus A in the same frame performs navigation only.
-- A is suppressed on the same frame as a context change to prevent accidental commits.
+- MENU owns D-pad/A/B/Back/Start/LB/RB. D-pad diagonals move both axes and consume the frame; navigation plus A performs navigation only. LB/RB emit previous/next-page actions.
+- A confirms in IDLE/BUILD/SQUAD; TEMPLATE confirmation returns to BUILD. A is suppressed on the same frame as a context change to prevent accidental commits.
 
 ## Test command
 
