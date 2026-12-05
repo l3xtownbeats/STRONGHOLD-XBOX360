@@ -80,6 +80,7 @@ int main(void)
         .time_kill_event = CLOCK_STUB_BASE +
             8u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE
     };
+    uint32_t direct_draw_create_va = 0u;
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
     uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
@@ -132,6 +133,12 @@ int main(void)
     assert(imports.count == TEST_TOTAL_HLE_IMPORTS);
     assert(dispatch.count == TEST_TOTAL_HLE_IMPORTS);
 
+    (void)strcpy(import.module, "DDRAW.dll");
+    (void)strcpy(import.name, "DirectDrawCreate");
+    assert(stronghold_win32_import_resolve(
+        &imports, &import, &direct_draw_create_va));
+    assert(direct_draw_create_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
+
     (void)strcpy(import.module, "KERNEL32.dll");
     (void)strcpy(import.name, "GetLastError");
     assert(stronghold_win32_import_resolve(&imports, &import,
@@ -177,9 +184,10 @@ int main(void)
     (void)strcpy(import.name, "MessageBoxA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &message_box_va));
-    assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
-    assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+    assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                               2u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_tick_count_va == clock_stubs.get_tick_count);
     assert(qpc_va == clock_stubs.query_performance_counter);
     assert(qpf_va == clock_stubs.query_performance_frequency);
