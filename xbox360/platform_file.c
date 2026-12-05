@@ -187,14 +187,15 @@ bool stronghold_platform_win32_file_open(
     status = NtQueryInformationFile(
         handle, &io_status, &information, sizeof(information),
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
-    if (!NT_SUCCESS(status)) {
+    if (!NT_SUCCESS(status) || information.end_of_file < 0) {
         (void)NtClose(handle);
-        *last_error = ntstatus_to_win32_error(status);
+        *last_error = ntstatus_to_win32_error(
+            NT_SUCCESS(status) ? (NTSTATUS)0xC000000Du : status);
         return false;
     }
 
     *backend_handle = handle;
-    *file_size = information.end_of_file;
+    *file_size = (uint64_t)information.end_of_file;
     return true;
 }
 
@@ -218,10 +219,11 @@ bool stronghold_platform_win32_file_read(
     if (requested == 0u)
         return true;
 
+    const int64_t byte_offset = (int64_t)offset;
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         backend_handle, 0u, NULL, NULL, &io_status,
-        destination, (uint32_t)requested, &offset);
+        destination, (uint32_t)requested, &byte_offset);
     if ((uint32_t)status == 0xC0000011u) { /* EOF is a successful zero-byte read. */
         *bytes_read = 0u;
         *last_error = 0u;
@@ -256,10 +258,11 @@ bool stronghold_platform_win32_file_write(
     if (requested == 0u)
         return true;
 
+    const int64_t byte_offset = (int64_t)offset;
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtWriteFile(
         backend_handle, 0u, NULL, NULL, &io_status,
-        source, (uint32_t)requested, &offset);
+        source, (uint32_t)requested, &byte_offset);
     if (!NT_SUCCESS(status) || io_status.information > requested) {
         *last_error = ntstatus_to_win32_error(status);
         return false;
@@ -274,7 +277,8 @@ bool stronghold_platform_win32_file_set_size(
     uint32_t *last_error)
 {
     (void)user;
-    if (last_error == NULL || backend_handle == 0u) {
+    if (last_error == NULL || backend_handle == 0u ||
+        new_size > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
