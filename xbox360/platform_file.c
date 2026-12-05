@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "xsdk/kernel.h"
+#include "win32_hle.h"
 
 enum {
     STRONGHOLD_PLATFORM_PATH_BYTES = 512,
@@ -335,6 +336,24 @@ bool stronghold_platform_win32_file_close(
     *last_error = 0u;
     return true;
 }
+
+bool stronghold_platform_bind_win32_hle_file_ops(
+    struct StrongholdWin32HleContext *context)
+{
+    if (context == NULL)
+        return false;
+    stronghold_win32_hle_set_file_ops(
+        context,
+        stronghold_platform_win32_file_open,
+        stronghold_platform_win32_file_read,
+        stronghold_platform_win32_file_write,
+        stronghold_platform_win32_file_set_size,
+        stronghold_platform_win32_file_flush,
+        stronghold_platform_win32_file_close,
+        NULL);
+    return true;
+}
+
 
 
 uint8_t *stronghold_platform_read_file(
