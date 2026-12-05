@@ -107,7 +107,7 @@ int main(void)
     };
     static const uint32_t mixed_categories[8] = {
         0xC0FFEE00u, 0xC0FFEE01u, 0xC0FFEE00u, 0xC0FFEE00u,
-        0xC0FFEE00u, 0xC0FFEE01u, 0xC0FFEE00u, 0xC0FFEE01u
+        0xC0FFEE01u, 0xC0FFEE01u, 0xC0FFEE01u, 0xC0FFEE01u
     };
 
     assert(stronghold_guest_memory_init(
