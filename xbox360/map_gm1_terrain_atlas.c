@@ -102,8 +102,7 @@ bool stronghold_map_gm1_terrain_atlas_build(
             !stronghold_gm1_get_entry_info(
                 resource_files[resource], resource_sizes[resource], 0u, &first) ||
             first.entry_count != descriptor.record_count ||
-            first.data_type != descriptor.gm1_type ||
-            descriptor.global_last >= UINT32_MAX)
+            first.data_type != descriptor.gm1_type)
             return false;
         if (descriptor.global_last + 1u > uv_count)
             uv_count = descriptor.global_last + 1u;
