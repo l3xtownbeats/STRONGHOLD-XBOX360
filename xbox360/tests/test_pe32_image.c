@@ -426,6 +426,38 @@ static void test_rejects_unsupported_relocation_atomically(void)
     free(file);
 }
 
+static void assert_relocation_target_overlap_rejected(uint16_t second_entry)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
+    assert(arena != NULL);
+    memset(arena, 0xA5, TEST_IMAGE_BYTES);
+
+    /* The fixture's first HIGHLOW entry targets RVA 0x1010. The second
+     * entry either duplicates it or starts two bytes into that dword. */
+    put_u16(file + 0x48Au, second_entry);
+    const uint32_t load_base = TEST_BASE + 0x00100000u;
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, load_base, TEST_IMAGE_BYTES));
+    assert(!stronghold_pe32_map_image_at(
+        file, file_size, &memory, load_base, &image));
+    for (size_t i = 0u; i < TEST_IMAGE_BYTES; ++i)
+        assert(arena[i] == 0xA5u);
+
+    free(arena);
+    free(file);
+}
+
+static void test_rejects_duplicate_and_overlapping_relocation_targets_atomically(void)
+{
+    assert_relocation_target_overlap_rejected(0x3010u);
+    assert_relocation_target_overlap_rejected(0x3012u);
+}
+
+
 static void test_rejects_bad_headers_without_touching_arena(void)
 {
     size_t file_size = 0u;
@@ -642,6 +674,7 @@ int main(void)
     test_highlow_relocation_at_nonpreferred_base();
     test_highlow_relocation_at_xenon_base_preserves_guest_little_endian();
     test_rejects_unsupported_relocation_atomically();
+    test_rejects_duplicate_and_overlapping_relocation_targets_atomically();
     test_rejects_bad_headers_without_touching_arena();
     test_accepts_unaligned_raw_section_size();
     test_rejects_image_outside_guest_arena();
