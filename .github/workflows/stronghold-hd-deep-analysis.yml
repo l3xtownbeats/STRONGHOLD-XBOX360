@@ -1,0 +1,193 @@
+name: Stronghold HD deep PE32 and HLE analysis
+
+on:
+  push:
+    branches: [integration/gamepad-native-v6]
+    paths:
+      - ".github/workflows/stronghold-hd-deep-analysis.yml"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/tests/test_live_hle_import_coverage.py"
+      - "tools/tests/stronghold_hd_import_xref.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+      - "xbox360/win32_hle_registry.c"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd-deep-analysis-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deep-analysis:
+    name: "Full basic-block CFG, import coverage, and SEH IAT xrefs"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout analysis tooling and HLE registry
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/stronghold_hd_recomp_prepare.py
+            tools/requirements-pcrecomp.txt
+            tools/tests/test_live_hle_import_coverage.py
+            tools/tests/stronghold_hd_import_xref.py
+            third_party/pcrecomp
+            xbox360/win32_hle_registry.c
+          sparse-checkout-cone-mode: false
+
+      - name: Install RAR5 extractor
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y 7zip
+          if command -v 7zz >/dev/null 2>&1; then
+            SEVENZIP="$(command -v 7zz)"
+          elif command -v 7z >/dev/null 2>&1; then
+            SEVENZIP="$(command -v 7z)"
+          else
+            dpkg -L 7zip || true
+            echo "7-Zip executable not found" >&2
+            exit 1
+          fi
+          echo "SEVENZIP=$SEVENZIP" >> "$GITHUB_ENV"
+
+      - name: Download and verify the requested HD RAR volume set
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/stronghold-hd"
+          REPORT="build/stronghold-hd-deep-analysis"
+          mkdir -p "$SRC/volumes" "$SRC/extracted" "$REPORT"
+          curl -fsSL --retry 5 --retry-all-errors \
+            "https://api.github.com/repos/l3xtownbeats/STRONGHOLD-XBOX360/contents/ARHIVE?ref=main" \
+            -o "$SRC/index.json"
+          python3 - "$SRC/index.json" "$SRC/volumes" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          index_path, output_dir = map(Path, sys.argv[1:])
+          items = json.loads(index_path.read_text(encoding="utf-8"))
+          parts = [x for x in items if re.fullmatch(r"Stronghold HD\.part\d{2}\.rar", x.get("name", ""))]
+          parts.sort(key=lambda x: x["name"])
+          if len(parts) != 23:
+              raise SystemExit(f"expected 23 HD RAR volumes, found {len(parts)}")
+          for item in parts:
+              target = output_dir / item["name"]
+              subprocess.run([
+                  "curl", "-fL", "--retry", "5", "--retry-all-errors",
+                  "--connect-timeout", "20", item["download_url"], "-o", str(target)
+              ], check=True)
+              if target.stat().st_size != item["size"]:
+                  raise SystemExit(f"size mismatch for {item['name']}")
+          print(f"HD_RAR_VOLUMES_PASS count={len(parts)} bytes={sum(x['size'] for x in parts)}")
+          PY
+          "$SEVENZIP" t "$SRC/volumes/Stronghold HD.part01.rar"
+          "$SEVENZIP" x "$SRC/volumes/Stronghold HD.part01.rar" -o"$SRC/extracted" -y
+
+      - name: Verify the exact Library-pinned PE32 input
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/stronghold-hd/extracted"
+          mapfile -t EXES < <(find "$SRC" -type f -iname Stronghold.exe -print)
+          test "${#EXES[@]}" -eq 1
+          EXE="${EXES[0]}"
+          test "$(stat -c '%s' "$EXE")" = "2787616"
+          test "$(sha256sum "$EXE" | cut -d' ' -f1)" = \
+            "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          echo "exe=$EXE" >> "$GITHUB_OUTPUT"
+          echo "LOCKED_STRONGHOLD_HD_PE32_PASS"
+
+      - name: Install pinned pcrecomp dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input \
+            -r tools/requirements-pcrecomp.txt
+          python3 -c "import capstone, pefile; print('PASS: Capstone', capstone.__version__, 'pefile')"
+
+      - name: Recover full basic-block CFG with instruction detail
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          FULL="$RUNNER_TEMP/stronghold-hd-full-cfg"
+          REPORT="build/stronghold-hd-deep-analysis"
+          mkdir -p "$FULL"
+          python3 tools/stronghold_hd_recomp_prepare.py "$EXE" \
+            --out-dir "$FULL" --min-size 1 --full
+          python3 - "$FULL/functions.json" "$REPORT/full-cfg-summary.json" <<'PY'
+          import collections, json, sys
+          from pathlib import Path
+          source, output = map(Path, sys.argv[1:])
+          data = json.loads(source.read_text(encoding="utf-8"))
+          functions = data["functions"]
+          blocks = [b for f in functions for b in f.get("blocks", [])]
+          instructions = [i for b in blocks for i in b.get("instructions", [])]
+          mnemonics = collections.Counter(i["mnemonic"].lower() for i in instructions)
+          summary = {
+              "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "full_cfg": True,
+              "functions": len(functions),
+              "blocks": len(blocks),
+              "multi_block_functions": sum(len(f.get("blocks", [])) > 1 for f in functions),
+              "instructions": len(instructions),
+              "blocks_with_multiple_successors": sum(len(set(b.get("successors", []))) > 1 for b in blocks),
+              "call_instructions": sum(m == "call" for m in mnemonics.values()),
+              "conditional_branch_instructions": sum(n for m, n in mnemonics.items() if m.startswith("j") and m not in ("jmp",)),
+              "returns": sum(n for m, n in mnemonics.items() if m in ("ret", "retn", "retf")),
+              "top_mnemonics": mnemonics.most_common(30),
+              "full_cfg_json_uploaded": False
+          }
+          output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+          print(f"FULL_CFG_PASS functions={len(functions)} blocks={len(blocks)} instructions={len(instructions)}")
+          PY
+
+      - name: Audit live Win32 HLE named-import coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          REPORT="build/stronghold-hd-deep-analysis"
+          set +e
+          python3 tools/tests/test_live_hle_import_coverage.py \
+            --pe "$EXE" --registry xbox360/win32_hle_registry.c \
+            > "$REPORT/live-hle-import-coverage.txt" 2>&1
+          STATUS=$?
+          set -e
+          echo "$STATUS" > "$REPORT/live-hle-import-coverage.exit"
+          cat "$REPORT/live-hle-import-coverage.txt"
+          if [[ "$STATUS" -eq 0 ]]; then
+            echo "LIVE_HLE_NAMED_IMPORT_COVERAGE_PASS"
+          else
+            echo "LIVE_HLE_NAMED_IMPORT_COVERAGE_INCOMPLETE: unresolved imports recorded; analysis continues"
+          fi
+
+      - name: Audit exact RaiseException and RtlUnwind IAT references
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          python3 tools/tests/stronghold_hd_import_xref.py "$EXE" \
+            --output build/stronghold-hd-deep-analysis/stronghold-hd-seh-xref.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("build/stronghold-hd-deep-analysis/stronghold-hd-seh-xref.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          for item in d["imports"]:
+              print(f"SEH_IAT_XREF {item['module']}!{item['name']} refs={item['iat_reference_count']} thunk_callers={item['thunk_direct_call_count']}")
+          PY
+
+      - name: Upload metadata-only deep analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-HD-Deep-Analysis-${{ github.sha }}
+          path: build/stronghold-hd-deep-analysis/
+          if-no-files-found: warn
+          retention-days: 30
