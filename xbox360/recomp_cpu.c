@@ -47,6 +47,9 @@ void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu)
         return;
     memset(cpu, 0, sizeof(*cpu));
     cpu->eflags = STRONGHOLD_X86_FIXED;
+    cpu->x87_cw = UINT16_C(0x037F);
+    cpu->x87_top = 0u;
+    cpu->fpu_top = 0;
 }
 
 bool stronghold_x86_cpu_bind_runtime(
