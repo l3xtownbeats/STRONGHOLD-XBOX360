@@ -24,6 +24,9 @@ on:
       - "xbox360/map_gm1_binding.c"
       - "xbox360/map_gm1_binding.h"
       - "xbox360/tests/test_map_gm1_binding.c"
+      - "xbox360/map_gm1_placement.c"
+      - "xbox360/map_gm1_placement.h"
+      - "xbox360/tests/test_map_gm1_placement.c"
       - "xbox360/main.c"
       - "xbox360/platform_file.c"
       - "xbox360/platform_file.h"
@@ -83,3 +86,5 @@ jobs:
           /tmp/test_map_gm1_draw_list
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_binding.c xbox360/map_gm1_binding.c -o /tmp/test_map_gm1_binding
           /tmp/test_map_gm1_binding
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_placement.c xbox360/map_gm1_placement.c -o /tmp/test_map_gm1_placement
+          /tmp/test_map_gm1_placement
