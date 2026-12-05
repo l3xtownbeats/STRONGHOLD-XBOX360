@@ -309,21 +309,29 @@ bool stronghold_win32_hle_set_main_module(
     uint32_t guest_base,
     const char *module_name)
 {
+    static const char virtual_root[] = "game:\\";
     if (context == NULL || guest_base == 0u || module_name == NULL)
         return false;
+    const char *const basename = path_basename(module_name);
+    if (basename == NULL || basename[0] == '\0')
+        return false;
+
     size_t length = 0u;
-    while (module_name[length] != '\0') {
-        const unsigned char value = (unsigned char)module_name[length];
+    while (basename[length] != '\0') {
+        const unsigned char value = (unsigned char)basename[length];
         if (value < 0x20u || value > 0x7Eu ||
-            length + 1u >= sizeof(context->main_module_name))
+            length + 1u >= sizeof(context->main_module_name) ||
+            sizeof(virtual_root) - 1u + length + 1u >=
+                sizeof(context->main_module_path))
             return false;
         ++length;
     }
-    if (length == 0u)
-        return false;
 
     lock_metadata(&guest_tls_metadata_lock, context);
-    memcpy(context->main_module_name, module_name, length + 1u);
+    memcpy(context->main_module_name, basename, length + 1u);
+    memcpy(context->main_module_path, virtual_root, sizeof(virtual_root) - 1u);
+    memcpy(context->main_module_path + sizeof(virtual_root) - 1u,
+           basename, length + 1u);
     context->main_module_base = guest_base;
     unlock_metadata(&guest_tls_metadata_lock);
     return true;
@@ -537,6 +545,96 @@ void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = result;
 }
+
+void stronghold_win32_hle_get_module_file_name_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[3];
+    char module_path[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH] = {0};
+    uint32_t module_base = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 12u))
+        return;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    module_base = context->main_module_base;
+    const bool module_path_valid =
+        module_base != 0u && context->main_module_path[0] != '\0';
+    if (module_path_valid)
+        memcpy(module_path, context->main_module_path, sizeof(module_path));
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    if (!module_path_valid ||
+        (args[0] != 0u && args[0] != module_base)) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) = 126u; /* ERROR_MOD_NOT_FOUND */
+        unlock_metadata(&guest_tls_metadata_lock);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (args[1] == 0u) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) = 87u; /* ERROR_INVALID_PARAMETER */
+        unlock_metadata(&guest_tls_metadata_lock);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (args[2] == 0u) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) = 122u; /* ERROR_INSUFFICIENT_BUFFER */
+        unlock_metadata(&guest_tls_metadata_lock);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    size_t path_length = 0u;
+    while (path_length < sizeof(module_path) &&
+           module_path[path_length] != '\0')
+        ++path_length;
+    if (path_length == sizeof(module_path)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    const size_t copy_length = path_length < (size_t)args[2]
+        ? path_length : (size_t)args[2] - 1u;
+    for (size_t i = 0u; i < copy_length; ++i) {
+        const uint64_t address = (uint64_t)args[1] + i;
+        if (address > UINT32_MAX ||
+            !stronghold_guest_write8(
+                context->memory, (uint32_t)address,
+                (uint8_t)module_path[i])) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+    }
+    const uint64_t terminator_address = (uint64_t)args[1] + copy_length;
+    if (terminator_address > UINT32_MAX ||
+        !stronghold_guest_write8(
+            context->memory, (uint32_t)terminator_address, 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    if ((size_t)args[2] <= path_length) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) =
+            122u; /* ERROR_INSUFFICIENT_BUFFER */
+        unlock_metadata(&guest_tls_metadata_lock);
+        cpu->gpr[STRONGHOLD_X86_EAX] = args[2];
+        return;
+    }
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)path_length;
+}
+
 
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
 {
