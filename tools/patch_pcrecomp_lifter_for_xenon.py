@@ -12,7 +12,7 @@ REPLACEMENTS = (
      '    def fpu(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {insn.mnemonic}");\']\n'),
     ('    def sse(self, insn):\n',
      '    def sse(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");\']\n'),
-    ('#include "cpu.h"', '#include "recomp_pcrecomp_abi.h"'),
+    ('#include "cpu.h"', '#include "recomp_pcrecomp_abi_guestmem.h"'),
     ('f"rd8({a})"', 'f"rd8(c, {a})"'),
     ('f"rd16({a})"', 'f"rd16(c, {a})"'),
     ('f"rd32({a})"', 'f"rd32(c, {a})"'),
