@@ -67,6 +67,9 @@ def test_all_titles_bind_exact_or_punctuation_only() -> None:
         (maps / "Благословение крестьян.map").write_bytes(make_map(300))
         (maps / "Нужны союзники.map").write_bytes(make_map(200))
         (maps / "Вам не страшен серый волк.map").write_bytes(make_map(400))
+        (maps / "Blessing the Peasants.map").write_bytes((maps / "Благословение крестьян.map").read_bytes())
+        (maps / "Need an Ally.map").write_bytes((maps / "Нужны союзники.map").read_bytes())
+        (maps / "Who's afraid of the big bad wolf.map").write_bytes((maps / "Вам не страшен серый волк.map").read_bytes())
         report = audit.build_report(tex, maps)
         result = report["result"]
         assert result["map_files_scanned"] == 3
@@ -75,6 +78,7 @@ def test_all_titles_bind_exact_or_punctuation_only() -> None:
         assert result["exact_filename_matches"] == 1
         assert result["punctuation_only_matches"] == 2
         assert result["unmatched_titles"] == 0
+        assert result["english_ascii_counterparts_byte_identical"] == 3
         assert report["standalone_missions"][0]["map_side"] == 300
 
 
