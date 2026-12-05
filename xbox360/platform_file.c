@@ -217,14 +217,14 @@ bool stronghold_platform_win32_file_read(
             *last_error = 87u;
         return false;
     }
-    if (requested == 0u)
-        return true;
-
+    uint8_t zero_length_buffer = 0u;
+    void *const read_target =
+        requested == 0u ? (void *)&zero_length_buffer : destination;
     const int64_t byte_offset = (int64_t)offset;
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         backend_handle, 0u, NULL, NULL, &io_status,
-        destination, (uint32_t)requested, &byte_offset);
+        read_target, (uint32_t)requested, &byte_offset);
     if ((uint32_t)status == 0xC0000011u) { /* EOF is a successful zero-byte read. */
         *bytes_read = 0u;
         *last_error = 0u;
@@ -256,14 +256,14 @@ bool stronghold_platform_win32_file_write(
             *last_error = 87u;
         return false;
     }
-    if (requested == 0u)
-        return true;
-
+    const uint8_t zero_length_buffer = 0u;
+    const void *const write_source =
+        requested == 0u ? (const void *)&zero_length_buffer : source;
     const int64_t byte_offset = (int64_t)offset;
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtWriteFile(
         backend_handle, 0u, NULL, NULL, &io_status,
-        source, (uint32_t)requested, &byte_offset);
+        write_source, (uint32_t)requested, &byte_offset);
     if (!NT_SUCCESS(status) || io_status.information > requested) {
         *last_error = ntstatus_to_win32_error(status);
         return false;
