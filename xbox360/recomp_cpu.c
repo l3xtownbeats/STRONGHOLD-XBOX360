@@ -16,8 +16,7 @@ bool stronghold_x86_condition(const StrongholdX86CpuState *cpu,
 {
     bool cf, pf, zf, sf, of;
 
-    if (cpu == NULL || condition < STRONGHOLD_X86_CC_O ||
-        condition > STRONGHOLD_X86_CC_G) {
+    if (cpu == NULL || (unsigned)condition > (unsigned)STRONGHOLD_X86_CC_G) {
         return false;
     }
 
