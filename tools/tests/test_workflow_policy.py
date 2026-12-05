@@ -17,6 +17,10 @@ assert '"xbox360/tests/test_recomp_dispatch.c"' in asset_workflow
 assert "/tmp/test_recomp_dispatch" in asset_workflow, "guest generated-function dispatch regression must run in asset-stage"
 assert '"xbox360/tests/test_win32_hle_heap.c"' in asset_workflow
 assert "/tmp/test_win32_hle_heap" in asset_workflow, "Kernel32 heap/VirtualAlloc HLE must run in asset-stage regression"
+assert '"xbox360/clock_hle.h"' in workflow
+assert '"xbox360/clock_hle.c"' in workflow
+assert '"xbox360/tests/test_clock_hle.c"' in workflow
+assert "/tmp/test_clock_hle_fast" in workflow, "Stronghold HD clock/WinMM HLE must run in Fast Track"
 
 expected_concurrency = (
     "concurrency:\n"
@@ -91,7 +95,7 @@ assert "uint8_t x87_raw[8][10]" in cpu_header and "double st[8]" not in cpu_head
 cmake_sources = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8").split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
 assert all(name not in cmake_sources for name in (
     "recomp_cpu.c", "recomp_call.c", "recomp_dispatch.c",
-    "win32_imports.c", "win32_hle.c", "pe32_image.c",
+    "win32_imports.c", "win32_hle.c", "clock_hle.c", "pe32_image.c",
 )), "experimental x86 recompiler/HLE modules must stay out of the production XEX until their ABI gates close"
 scanner = Path("tools/release/scan_runtime_contract.py").read_text(encoding="utf-8")
 assert "EXCLUDED_FILES" not in scanner, "all xbox360 runtime headers must remain in the precision/file-API scan"
