@@ -53,6 +53,10 @@ StrongholdClockHleBindResult stronghold_clock_hle_bind_imports(
     size_t *failed_index);
 
 /* Monotonic time is supplied by the platform host in microseconds. */
+/* Default host adapter over the project's CLOCK_MONOTONIC microsecond source. */
+bool stronghold_clock_hle_platform_monotonic_read(
+    void *user, uint64_t *now_us);
+
 void stronghold_clock_hle_get_tick_count(StrongholdX86CpuState *cpu);
 void stronghold_clock_hle_query_performance_counter(StrongholdX86CpuState *cpu);
 void stronghold_clock_hle_query_performance_frequency(StrongholdX86CpuState *cpu);
