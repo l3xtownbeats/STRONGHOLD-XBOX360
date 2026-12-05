@@ -216,6 +216,17 @@ assert "xbox360/win32_imports.c" in asset_workflow
 assert "xbox360/win32_hle_registry.c" in asset_workflow
 assert "xbox360/win32_imports.c" in workflow
 assert "xbox360/win32_hle_registry.c" in workflow
+assert '"xbox360/user32_hle.c"' in asset_workflow
+assert '"xbox360/user32_hle.c"' in workflow
+for workflow_text in (workflow, asset_workflow):
+    registry_compile_lines = [
+        line for line in workflow_text.splitlines()
+        if "xbox360/win32_hle_registry.c" in line and '"' not in line
+    ]
+    assert registry_compile_lines
+    assert all("xbox360/user32_hle.c" in line for line in registry_compile_lines), (
+        "every host HLE registry link must include its native USER32 callback definitions"
+    )
 assert "invoke_guest_import" in platform_file_test
 assert "resolve_guest_import" in platform_file_test
 assert "CreateFileA" in platform_file_test and "ReadFile" in platform_file_test
