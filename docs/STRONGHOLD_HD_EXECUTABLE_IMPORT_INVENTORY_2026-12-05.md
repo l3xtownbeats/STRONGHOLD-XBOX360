@@ -96,6 +96,19 @@ Latest relevant evidence:
 - Native asset/TGX run `47546583304` completed successfully on branch head `3e7ffc0a289e`.
 - Host-side passes do not demonstrate complete game startup, Xenia gameplay, or physical Freeboot/RGH/JTAG execution.
 
+## 2026-12-05 — GetStartupInfoA runtime regression
+
+The native test suite now has an explicit guest-dispatch test for the existing KERNEL32!GetStartupInfoA handler:
+
+- Validates the 68-byte x86 STARTUPINFOA size and zero-initialization of fields not populated by this runtime.
+- Validates STARTF_USESTDHANDLES and all three startup handle values after the configured handles are captured.
+- Validates stdcall stack cleanup and guest return-address restoration.
+- Validates an out-of-range guest structure pointer reports STATUS_ACCESS_VIOLATION rather than writing outside guest memory.
+
+Evidence: host CI run 47552683028, commit 0c7d5c86d46583570906067b087baf2475e47545, completed successfully. The log includes win32_hle_runtime: PASS; that test binary executes the new test_get_startup_info_a case.
+
+This is a host-side HLE regression result only. It does not establish that the full Stronghold HD PE image starts, that all 185 imports are resolved, or that the game runs on Xenia or physical Xenon hardware.
+
 ## Acceptance boundary
 
 - Archive hash and extracted executable/DLL hashes were computed from the Library source archive.
