@@ -70,6 +70,8 @@ typedef struct {
 typedef struct {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
+    uint32_t main_module_base;
+    char main_module_name[64];
     StrongholdGuestHeap *process_heap;
     uint32_t process_heap_handle;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
@@ -116,6 +118,10 @@ void stronghold_win32_hle_set_standard_handles(
     uint32_t input_handle,
     uint32_t output_handle,
     uint32_t error_handle);
+bool stronghold_win32_hle_set_main_module(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_base,
+    const char *module_name);
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -138,6 +144,7 @@ void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
