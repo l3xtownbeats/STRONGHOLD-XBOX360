@@ -90,11 +90,9 @@ for name in StrongholdHD.xex CHANGELOG.md; do
   install -m 0644 "$stage/$name" "$output_dir/$name"
 done
 
-(
-  cd "$output_dir"
-  sha256sum "$archive_name" StrongholdHD.xex CHANGELOG.md RELEASE_ARCHIVE.json
-) > "$output_dir/SHA256SUMS.txt.tmp"
-mv "$output_dir/SHA256SUMS.txt.tmp" "$output_dir/SHA256SUMS.txt"
+# Keep SHA256SUMS.txt from split_release.py intact: it is the inner archive
+# recovery manifest and must retain the whole-ZIP plus every volume digest.
+# RELEASE_ASSET_SHA256.txt below separately hashes the published outer assets.
 
 split_state="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$output_dir/RELEASE_ARCHIVE.json")"
 archive_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["whole_sha256"])' "$output_dir/RELEASE_ARCHIVE.json")"
