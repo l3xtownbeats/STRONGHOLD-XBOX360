@@ -41,7 +41,7 @@ assert '"KERNEL32.dll", "GetModuleHandleA", stronghold_win32_hle_get_module_hand
 assert '"KERNEL32.dll", "GetModuleFileNameA", stronghold_win32_hle_get_module_file_name_a' in registry_source
 assert '"KERNEL32.dll", "SetCurrentDirectoryA", stronghold_win32_hle_set_current_directory_a' in registry_source
 assert '"KERNEL32.dll", "GetStartupInfoA", stronghold_win32_hle_get_startup_info_a' in registry_source
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 39" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 42" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_get_module_file_name_a(" in hle_source
 assert "void stronghold_win32_hle_set_current_directory_a(" in hle_source
