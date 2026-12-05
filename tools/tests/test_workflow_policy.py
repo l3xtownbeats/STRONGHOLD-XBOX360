@@ -326,10 +326,10 @@ assert "stronghold_user32_hle_dispatch_message_a(" in user32_hle_source
 assert "queue_message(" in user32_hle_source
 assert "find_class_by_atom(" in user32_hle_source
 assert "'\\0'" in user32_hle_source
-assert "RegisterClassA" in user32_hle_test
-assert "CreateWindowExA" in user32_hle_test
-assert "GetMessageA" in user32_hle_test
-assert "PostQuitMessage" in user32_hle_test
+assert "stronghold_user32_hle_register_class_a(&cpu)" in user32_hle_test
+assert "stronghold_user32_hle_create_window_ex_a(&cpu)" in user32_hle_test
+assert "stronghold_user32_hle_get_message_a(&cpu)" in user32_hle_test
+assert "stronghold_user32_hle_post_quit_message(&cpu)" in user32_hle_test
 
 assert "void stronghold_gdi32_hle_get_device_caps(" in user32_hle_source
 assert "USER32_SCREEN_HDC" in user32_hle_source
