@@ -72,3 +72,12 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     }
     return STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND;
 }
+
+StrongholdRecompDispatchResult stronghold_recomp_step(
+    const StrongholdRecompDispatch *dispatch,
+    StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL)
+        return STRONGHOLD_RECOMP_DISPATCH_INVALID;
+    return stronghold_recomp_invoke(dispatch, cpu->eip, cpu);
+}
