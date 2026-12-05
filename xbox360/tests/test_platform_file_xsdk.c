@@ -260,7 +260,7 @@ NTSTATUS NtQueryDirectoryFile(
 
     const bool maps = strcmp(fake_file.path, "game:\\data\\maps") == 0;
     const char *const first_name = maps ? "alpha.map" : "terrain.gm1";
-    const char *const second_name = "ignore.txt";
+    const char *const second_name = maps ? "beta.map" : "ignore.txt";
     const size_t header_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
     const size_t first_name_bytes = strlen(first_name) * 2u;
     const size_t second_name_bytes = strlen(second_name) * 2u;
@@ -588,6 +588,37 @@ int main(void)
         NULL, "game:/../outside", &directory_last_error));
     assert(directory_last_error == 123u);
     assert(fake_file.create_calls == nt_create_calls_before_escape);
+
+    /* Native NtQueryDirectoryFile search returns both matching MAPs and EOF. */
+    StrongholdWin32HleFindData find_data = {0};
+    uint32_t find_backend = 0u;
+    last_error = UINT32_MAX;
+    assert(hle_context.find_first != NULL && hle_context.find_next != NULL &&
+           hle_context.find_close != NULL);
+    assert(hle_context.find_first(
+        NULL, "game:/data/maps/*.map", &find_backend,
+        &find_data, &last_error));
+    assert(find_backend != 0u);
+    assert(strcmp(find_data.file_name, "alpha.map") == 0);
+    assert(find_data.file_attributes == 0x20u);
+    assert(find_data.file_size == 12u);
+    assert(last_error == 0u);
+    assert(hle_context.find_next(NULL, find_backend, &find_data, &last_error));
+    assert(strcmp(find_data.file_name, "beta.map") == 0);
+    assert(find_data.file_size == 24u);
+    assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
+    assert(last_error == 18u);
+    assert(hle_context.find_close(NULL, find_backend, &last_error));
+    assert(last_error == 0u && !fake_file.directory_active);
+    assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
+    assert(last_error == 6u);
+
+    const uint32_t opens_before_bad_pattern = fake_file.create_calls;
+    assert(!hle_context.find_first(
+        NULL, "game:/../outside/*.map", &find_backend,
+        &find_data, &last_error));
+    assert(last_error == 123u);
+    assert(fake_file.create_calls == opens_before_bad_pattern);
 
     DirectoryVisitFixture map_visit = {0};
     assert(stronghold_platform_visit_maps(
