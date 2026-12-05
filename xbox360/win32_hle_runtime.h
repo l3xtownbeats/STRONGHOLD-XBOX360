@@ -38,6 +38,26 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
     uint32_t guest_stub_base,
     uint32_t guest_stub_stride);
 
+/* Map a PE32 image into the caller's guest address space and bind its imports
+ * using this runtime's explicit export registry. On unresolved imports the
+ * PE mapping/reservation is retained so the caller can audit and retry. */
+StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
+    StrongholdWin32HleRuntime *runtime,
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGuestAddressSpace *address_space,
+    StrongholdPe32Image *image,
+    size_t *unresolved_index);
+
+/* Enumerate all unresolved imports from an already mapped PE image. The
+ * output buffer is caller-owned; FULL reports the required unresolved count. */
+StrongholdWin32ImportResult stronghold_win32_hle_runtime_audit_image_imports(
+    StrongholdWin32HleRuntime *runtime,
+    const StrongholdPe32Image *image,
+    StrongholdPe32Import *unresolved_imports,
+    size_t unresolved_capacity,
+    size_t *unresolved_count);
+
 /* All imports are resolved before any IAT slot is changed. Unsupported
  * imports return UNRESOLVED and preserve every IAT slot. */
 StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_image(
