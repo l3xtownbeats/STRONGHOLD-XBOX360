@@ -365,18 +365,7 @@ static bool bind_runtime_map_gm1_commands(
     const StrongholdMapGm1DrawCommand *commands,
     size_t command_count)
 {
-    static const struct {
-        const char *name;
-        uint32_t expected_records;
-        uint32_t expected_type;
-    } resources[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = {
-        { "tile_land8.gm1", 512u, 3u },
-        { "tile_chevrons.gm1", 512u, 5u },
-        { "tile_sea8.gm1", 1060u, 3u },
-        { "tile_cliffs.gm1", 49u, 5u },
-        { "tile_land3.gm1", 315u, 3u },
-        { "tile_goods.gm1", 1032u, 3u }
-    };
+    enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
     enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
 
     StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
@@ -386,9 +375,17 @@ static bool bind_runtime_map_gm1_commands(
     for (uint32_t resource = 0u;
          resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
          ++resource) {
+        StrongholdMapGm1ResourceInfo info = { 0 };
+        if (!stronghold_map_gm1_get_resource_info(
+                (StrongholdMapGm1Resource)resource, &info)) {
+            xsdk_log_write("GM1 bind: missing descriptor for resource %u",
+                           (unsigned)resource);
+            loaded = false;
+            break;
+        }
         char path[STRONGHOLD_PLATFORM_PATH_BYTES];
         const int written = snprintf(
-            path, sizeof(path), "game:/data/gm/%s", resources[resource].name);
+            path, sizeof(path), "game:/data/gm/%s", info.filename);
         if (written <= 0 || (size_t)written >= sizeof(path)) {
             loaded = false;
             break;
@@ -406,8 +403,8 @@ static bool bind_runtime_map_gm1_commands(
         StrongholdGm1EntryInfo first = { 0 };
         bool resource_ok = stronghold_gm1_get_entry_info(
             file_data, file_size, 0u, &first) &&
-            first.entry_count == resources[resource].expected_records &&
-            first.data_type == resources[resource].expected_type;
+            first.entry_count == info.record_count &&
+            first.data_type == info.gm1_type;
 
         if (resource_ok && first.data_type == 3u) {
             StrongholdGm1TileCollections decoded = { 0 };
@@ -450,7 +447,7 @@ static bool bind_runtime_map_gm1_commands(
         free(file_data);
         if (!resource_ok) {
             xsdk_log_write("GM1 bind: resource validation failed for %s",
-                           resources[resource].name);
+                           info.filename);
             loaded = false;
             break;
         }
