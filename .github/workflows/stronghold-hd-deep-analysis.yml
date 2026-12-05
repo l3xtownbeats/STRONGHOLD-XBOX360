@@ -137,7 +137,7 @@ jobs:
               "multi_block_functions": sum(len(f.get("blocks", [])) > 1 for f in functions),
               "instructions": len(instructions),
               "blocks_with_multiple_successors": sum(len(set(b.get("successors", []))) > 1 for b in blocks),
-              "call_instructions": sum(m == "call" for m in mnemonics.values()),
+              "call_instructions": mnemonics.get("call", 0),
               "conditional_branch_instructions": sum(n for m, n in mnemonics.items() if m.startswith("j") and m not in ("jmp",)),
               "returns": sum(n for m, n in mnemonics.items() if m in ("ret", "retn", "retf")),
               "top_mnemonics": mnemonics.most_common(30),
