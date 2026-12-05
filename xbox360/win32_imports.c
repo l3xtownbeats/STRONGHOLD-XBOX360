@@ -41,6 +41,11 @@ static bool identifier_equal(const char *left, const char *right)
     return *left == '\0' && *right == '\0';
 }
 
+static bool symbol_equal(const char *left, const char *right)
+{
+    return left != NULL && right != NULL && strcmp(left, right) == 0;
+}
+
 static bool bounded_identifier_valid(const char *value, size_t capacity)
 {
     if (value == NULL || capacity == 0u || value[0] == '\0')
@@ -108,7 +113,7 @@ static StrongholdWin32ImportResult add_binding(
         if (binding->by_ordinal == by_ordinal &&
             module_equal(binding->module, module_copy) &&
             (by_ordinal ? binding->ordinal == ordinal :
-             identifier_equal(binding->name, name_copy)))
+             symbol_equal(binding->name, name_copy)))
             return STRONGHOLD_WIN32_IMPORT_DUPLICATE;
     }
     if (table->count == table->capacity)
@@ -161,7 +166,7 @@ bool stronghold_win32_import_resolve(
         if (binding->by_ordinal == import->by_ordinal &&
             module_equal(binding->module, import->module) &&
             (import->by_ordinal ? binding->ordinal == import->ordinal :
-             identifier_equal(binding->name, import->name))) {
+             symbol_equal(binding->name, import->name))) {
             *guest_stub_va = binding->guest_stub_va;
             return true;
         }
