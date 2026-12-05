@@ -90,11 +90,20 @@ assert "/tmp/test_win32_hle_file" in asset_workflow
 
 # Keep the documented PE32 import coverage synchronized with the exact source
 # import inventory and the two real HLE registration tables.
-import_inventory = Path("docs/STRONGHOLD_HD_PE32_IMPORT_INVENTORY_2026-12-05.md").read_text(encoding="utf-8")
-complete_imports = import_inventory.split("## Complete import list", 1)[1].split("\\n## Engineering implications", 1)[0]
+import_inventory_lines = Path(
+    "docs/STRONGHOLD_HD_PE32_IMPORT_INVENTORY_2026-12-05.md"
+).read_text(encoding="utf-8").splitlines()
+in_complete_import_list = False
 import_module = ""
 guest_imports = set()
-for line in complete_imports.splitlines():
+for line in import_inventory_lines:
+    if line == "## Complete import list":
+        in_complete_import_list = True
+        continue
+    if in_complete_import_list and line.startswith("## "):
+        break
+    if not in_complete_import_list:
+        continue
     module_match = re.match(r"^### `([^`]+)`", line)
     if module_match:
         import_module = module_match.group(1).lower()
@@ -105,28 +114,30 @@ for line in complete_imports.splitlines():
     if import_module:
         for imported_name in re.findall(r"`([^`]+)`", line):
             guest_imports.add((import_module, imported_name))
-registry_pairs = set(re.findall(
-    r'\{\s*"([^"]+)",\s*"([^"]+)",\s*[A-Za-z0-9_]+\s*\}',
-    registry_source
-))
-registry_pairs = {(module.lower(), name) for module, name in registry_pairs}
+registry_pairs = {
+    (module.lower(), name)
+    for module, name in re.findall(
+        r'\{\s*"([^"]+)",\s*"([^"]+)",\s*[A-Za-z0-9_]+\s*\}',
+        registry_source
+    )
+}
 clock_source = Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
 clock_pairs = {
     (module.lower(), name)
     for module, name in re.findall(
-        r'\{\s*"(KERNEL32\\.dll|WINMM\\.dll)",\s*"([^"]+)"',
+        r'\{\s*"(KERNEL32\.dll|WINMM\.dll)",\s*"([^"]+)"',
         clock_source
     )
 }
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 52
+assert len(registry_pairs) == 62
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 61
-assert len(matched_imports) == 60
-assert len(guest_imports - registered_pairs) == 125
-assert "| **Total** | **185** | **60** | **60/185 (32.43%)** |" in Path(
+assert len(registered_pairs) == 71
+assert len(matched_imports) == 70
+assert len(guest_imports - registered_pairs) == 115
+assert "| **Total** | **185** | **70** | **70/185 (37.84%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
