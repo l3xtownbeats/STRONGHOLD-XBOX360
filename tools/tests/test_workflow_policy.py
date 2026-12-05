@@ -694,7 +694,17 @@ assert "#include \"map_world.h\"" in main_source
 assert "stronghold_map_world_load(" in main_source
 assert "stronghold_map_world_get_tile_by_index(" in main_source
 assert "MAP_WORLD_RUNTIME=READY" in main_source
-assert "candidate1005=%u candidate1045=%u" in main_source
+assert "s1001=%u s1002=%u s1003=%u s1004=%u s1005=%u s1006=%u s1008=%u s1036=%u s1037=%u s1045=%u" in main_source
+map_world_header = Path("xbox360/map_world.h").read_text(encoding="utf-8")
+map_world_source = Path("xbox360/map_world.c").read_text(encoding="utf-8")
+map_world_test = Path("xbox360/tests/test_map_world.c").read_text(encoding="utf-8")
+assert all(f"section_{sid}" in map_world_header for sid in (
+    "1001", "1002", "1003", "1004", "1005", "1006", "1008", "1036", "1037", "1045"
+))
+assert "MAP_WORLD_LAYER_COUNT = 10u" in map_world_source
+assert "ten source-verified MAP layers" in map_world_test
+assert "STRONGHOLD_MAP_WORLD_SECTION_1036_BYTES" in map_world_header
+assert "STRONGHOLD_MAP_WORLD_SECTION_1037_BYTES" in map_world_header
 assert main_source.index("MAP_WORLD_RUNTIME=READY") > main_source.index("*world_storage = candidate_world_storage")
 assert "{ 1003u, 4u }" not in main_source and "{ 1005u, 1u }" not in main_source
 assert "height=%u logical=%u" not in main_source

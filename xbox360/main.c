@@ -769,11 +769,13 @@ static bool load_map_preview(
             uint32_t section_id;
             uint8_t element_width;
         } tile_layers[] = {
-            { 1001u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
+            { 1001u, 2u }, /* Sourcehold uint16 tile stream; semantics unverified */
             { 1002u, 2u }, /* GM1 global record-reference stream */
-            { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1006u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1008u, 2u }  /* candidate 2-byte stream; meaning pending G2 */
+            { 1004u, 2u }, /* Sourcehold uint16 tile stream; semantics unverified */
+            { 1006u, 1u }, /* Sourcehold uint8 tile stream; semantics unverified */
+            { 1008u, 2u }, /* Sourcehold raw uint16 tile stream */
+            { 1036u, 2u }, /* Sourcehold uint16 tile stream; semantics unverified */
+            { 1037u, 1u }  /* Sourcehold uint8 tile stream; semantics unverified */
         };
 
         xsdk_log_write(
@@ -827,12 +829,19 @@ static bool load_map_preview(
             *world = candidate_world;
             *world_storage = candidate_world_storage;
             xsdk_log_write(
-                "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=OK tile1003=%u candidate1005=%u candidate1045=%u",
+                "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=OK s1001=%u s1002=%u s1003=%u s1004=%u s1005=%u s1006=%u s1008=%u s1036=%u s1037=%u s1045=%u",
                 (unsigned)world->map_version_tag,
                 (unsigned)world->section_count,
                 (unsigned)world->storage_bytes,
+                (unsigned)sample.section_1001,
+                (unsigned)sample.section_1002,
                 (unsigned)sample.section_1003,
+                (unsigned)sample.section_1004,
                 (unsigned)sample.section_1005,
+                (unsigned)sample.section_1006,
+                (unsigned)sample.section_1008,
+                (unsigned)sample.section_1036,
+                (unsigned)sample.section_1037,
                 (unsigned)sample.section_1045);
             candidate_world_storage = NULL;
         } else {
