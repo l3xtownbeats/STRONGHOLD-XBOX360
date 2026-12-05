@@ -3587,6 +3587,36 @@ void stronghold_win32_hle_exit_process(StrongholdX86CpuState *cpu)
     cpu->exception_code = STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
 }
 
+void stronghold_win32_hle_terminate_process(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+
+    /* This single-title runtime only models the current process. The
+     * GetCurrentProcess pseudo-handle is the sole supported target. */
+    if (args[0] != UINT32_MAX) {
+        set_thread_last_error_value(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    context->process_exit_requested = true;
+    context->process_exit_code = args[1];
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+    cpu->exception_code = STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
+}
+
 
 void stronghold_win32_hle_terminate_process(StrongholdX86CpuState *cpu)
 {
