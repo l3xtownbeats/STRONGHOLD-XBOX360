@@ -36,6 +36,8 @@ int main(void)
     assert(stronghold_win32_hle_runtime_init(
         &runtime, &memory, base, stride) == STRONGHOLD_WIN32_HLE_RUNTIME_OK);
     assert(runtime.imports.count == STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
+    assert(runtime.imports.capacity ==
+           STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
     assert(runtime.dispatch.count == STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
     assert(runtime.dispatch.capacity ==
            STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES);
