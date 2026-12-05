@@ -1969,7 +1969,9 @@ void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu)
 
 void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu)
 {
-    finish_noarg_u32(cpu, 0x0419u);
+    /* The bundled Russian Windows profile uses Russian user locale while
+     * retaining the English system locale, matching the verified PC port. */
+    finish_noarg_u32(cpu, 0x0409u);
 }
 
 void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu)
@@ -2085,12 +2087,18 @@ void stronghold_win32_hle_exit_process(StrongholdX86CpuState *cpu)
 
 void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
 {
+    enum {
+        OSVERSIONINFOA_BYTES = 148u,
+        OSVERSIONINFOEXA_BYTES = 156u,
+        OSVERSIONINFOA_CSD_OFFSET = 20u,
+        OSVERSIONINFOA_CSD_BYTES = 128u,
+        OSVERSIONINFOEXA_PRODUCT_TYPE_OFFSET = 154u
+    };
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[1];
     if (cpu == NULL)
         return;
-    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
-        args[0] == 0u) {
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
         raise_guest_access_violation(cpu);
         return;
     }
@@ -2098,41 +2106,46 @@ void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
         return;
 
     uint32_t size = 0u;
-    if (!stronghold_guest_read32(context->memory, args[0], &size) ||
-        size < 148u) {
+    if (args[0] == 0u ||
+        !stronghold_guest_read32(context->memory, args[0], &size)) {
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (size != OSVERSIONINFOA_BYTES &&
+        size != OSVERSIONINFOEXA_BYTES) {
         set_thread_last_error_value(context, cpu, 122u);
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
     }
 
-    const struct {
-        uint32_t size;
-        uint32_t major;
-        uint32_t minor;
-        uint32_t build;
-        uint32_t platform;
-    } info = {
-        .size = size,
-        .major = 5u,
-        .minor = 1u,
-        .build = 2600u,
-        .platform = 2u
-    };
-
-    if (!stronghold_guest_write32(context->memory, args[0] + 0u, info.size) ||
-        !stronghold_guest_write32(context->memory, args[0] + 4u, info.major) ||
-        !stronghold_guest_write32(context->memory, args[0] + 8u, info.minor) ||
-        !stronghold_guest_write32(context->memory, args[0] + 12u, info.build) ||
-        !stronghold_guest_write32(context->memory, args[0] + 16u, info.platform) ||
-        !stronghold_guest_write8(context->memory, args[0] + 20u, 0u)) {
+    /* Match the PC port's Win32 compatibility profile: Windows 8 / 6.2. */
+    uint8_t cleared[OSVERSIONINFOEXA_BYTES - 4u] = {0};
+    if (!stronghold_guest_write_bytes(
+            context->memory, args[0] + 4u, cleared, size - 4u) ||
+        !stronghold_guest_write32(context->memory, args[0], size) ||
+        !stronghold_guest_write32(context->memory, args[0] + 4u, 6u) ||
+        !stronghold_guest_write32(context->memory, args[0] + 8u, 2u) ||
+        !stronghold_guest_write32(context->memory, args[0] + 12u, 9200u) ||
+        !stronghold_guest_write32(context->memory, args[0] + 16u, 2u) ||
+        !stronghold_guest_write8(
+            context->memory, args[0] + OSVERSIONINFOA_CSD_OFFSET, 0u)) {
         raise_guest_access_violation(cpu);
         return;
     }
 
+    if (size == OSVERSIONINFOEXA_BYTES &&
+        !stronghold_guest_write8(
+            context->memory,
+            args[0] + OSVERSIONINFOEXA_PRODUCT_TYPE_OFFSET, 1u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    (void)OSVERSIONINFOA_CSD_BYTES;
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
-
 void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
