@@ -16,6 +16,22 @@ enum {
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + TEST_CLOCK_HLE_IMPORTS
 };
 
+typedef struct {
+    uint32_t closed_handle, close_calls, close_error;
+    bool close_success;
+    uint32_t std_handle_type, std_handle_value, std_handle_calls;
+    bool std_handle_success;
+    uint32_t std_handle_error;
+} FakeHandleOps;
+static bool fake_close_handle(void *user,uint32_t handle,uint32_t *error){
+    FakeHandleOps *f=(FakeHandleOps*)user; f->closed_handle=handle; ++f->close_calls;
+    *error=f->close_error; return f->close_success;
+}
+static bool fake_set_std_handle(void *user,uint32_t type,uint32_t handle,uint32_t *error){
+    FakeHandleOps *f=(FakeHandleOps*)user; f->std_handle_type=type; f->std_handle_value=handle;
+    ++f->std_handle_calls; *error=f->std_handle_error; return f->std_handle_success;
+}
+
 static bool fake_clock_read(void *user, uint64_t *now_us)
 {
     if (user == NULL || now_us == NULL)
@@ -51,6 +67,8 @@ int main(void)
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
     uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
+    uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
+    FakeHandleOps fake_handles = { .close_success = true, .std_handle_success = true };
     uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
     size_t registered = 0u;
@@ -63,6 +81,7 @@ int main(void)
         &dispatch, dispatch_storage, TEST_TOTAL_HLE_IMPORTS));
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &context;
+    stronghold_win32_hle_set_handle_ops(&context, fake_close_handle, fake_set_std_handle, &fake_handles);
     assert(stronghold_win32_import_table_init(
         &imports, import_storage, TEST_TOTAL_HLE_IMPORTS));
 
@@ -71,8 +90,8 @@ int main(void)
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered);
     assert(registry_result == STRONGHOLD_WIN32_HLE_REGISTRY_OK);
     assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
-    assert(registered == 24u);
-    assert(imports.count == 24u && dispatch.count == 24u);
+    assert(imports.count == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+    assert(dispatch.count == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
 
     size_t clock_failed_index = SIZE_MAX;
     assert(stronghold_clock_hle_bind_imports(
@@ -190,6 +209,36 @@ int main(void)
     assert(stronghold_guest_read64(&memory, 0x1040u, &clock_probe));
     assert(clock_probe == fake_now_us);
     assert(cpu.eip == 0x00408100u && cpu.esp == 0x1030u);
+
+    cpu.esp = 0x1034u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408180u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xDEADBEEFu));
+    cpu.eip = close_handle_va;
+    fake_handles.close_success = true;
+    assert(stronghold_recomp_step(&dispatch, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u && fake_handles.close_calls == 1u);
+    assert(fake_handles.closed_handle == 0xDEADBEEFu);
+    assert(cpu.eip == 0x00408180u && cpu.esp == 0x103Cu);
+
+    cpu.esp = 0x1040u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408190u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xCAFEBABEu));
+    cpu.eip = close_handle_va;
+    fake_handles.close_success = false; fake_handles.close_error = 6u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0u && fake_handles.close_calls == 2u);
+    assert(context.tls_threads[0].last_error == 6u);
+    assert(cpu.eip == 0x00408190u && cpu.esp == 0x1048u);
+
+    cpu.esp = 0x104Cu;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081A0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xFFFFFFF4u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0u));
+    cpu.eip = set_std_handle_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u && fake_handles.std_handle_calls == 1u);
+    assert(fake_handles.std_handle_type == 0xFFFFFFF4u && fake_handles.std_handle_value == 0u);
+    assert(cpu.eip == 0x004081A0u && cpu.esp == 0x1058u);
 
     cpu.esp = 0x1034u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
