@@ -173,6 +173,23 @@ sleep_hle_test = Path("xbox360/tests/test_win32_hle_sleep.c").read_text(encoding
 assert "stronghold_win32_hle_set_delay_ms" in sleep_hle_test
 assert "stronghold_win32_hle_set_yield" in sleep_hle_test
 assert "SleepEx" in sleep_hle_test and "SwitchToThread" in sleep_hle_test
+user32_hle_source = Path("xbox360/user32_hle.c").read_text(encoding="utf-8")
+user32_hle_test = Path("xbox360/tests/test_user32_hle.c").read_text(encoding="utf-8")
+assert "stronghold_user32_hle_register_class_a(" in user32_hle_source
+assert "stronghold_user32_hle_create_window_ex_a(" in user32_hle_source
+assert "stronghold_user32_hle_get_message_a(" in user32_hle_source
+assert "stronghold_user32_hle_dispatch_message_a(" in user32_hle_source
+assert "queue_message(" in user32_hle_source
+assert "find_class_by_atom(" in user32_hle_source
+assert "'\\0'" in user32_hle_source
+assert "RegisterClassA" in user32_hle_test
+assert "CreateWindowExA" in user32_hle_test
+assert "GetMessageA" in user32_hle_test
+assert "PostQuitMessage" in user32_hle_test
+assert '"xbox360/tests/test_user32_hle.c"' in workflow
+assert '"xbox360/tests/test_user32_hle.c"' in asset_workflow
+assert "/tmp/test_user32_hle_fast" in workflow
+assert "/tmp/test_user32_hle" in asset_workflow
 assert "stronghold_win32_hle_sleep(" in file_hle_source
 assert "stronghold_win32_hle_sleep_ex(" in file_hle_source
 assert "stronghold_win32_hle_switch_to_thread(" in file_hle_source
