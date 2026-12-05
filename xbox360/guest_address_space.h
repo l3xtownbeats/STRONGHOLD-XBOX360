@@ -40,6 +40,12 @@ bool stronghold_guest_address_space_reserve(
     StrongholdGuestAddressSpace *space, uint32_t start, uint64_t size,
     StrongholdGuestRegionKind kind);
 
+/* Release an exact reservation. Start and kind must match; size is checked
+ * against the stored end to prevent accidental removal of an adjacent region. */
+bool stronghold_guest_address_space_release(
+    StrongholdGuestAddressSpace *space, uint32_t start, uint64_t size,
+    StrongholdGuestRegionKind kind);
+
 /* Reserve the verified, relocation-stripped Stronghold HD PE32 image range.
  * This exact range belongs to the audited 2,787,616-byte executable whose
  * SHA-256 is 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0. */
