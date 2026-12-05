@@ -316,3 +316,93 @@ void stronghold_win32_hle_virtual_free(StrongholdX86CpuState *cpu)
         stronghold_guest_heap_free(context->process_heap, args[0]);
     cpu->gpr[STRONGHOLD_X86_EAX] = success ? 1u : 0u;
 }
+
+void stronghold_win32_hle_heap_create(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[3], size = 0u, arena_address = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 3u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 12u))
+        return;
+    if (context->process_heap == NULL ||
+        (args[0] & ~HEAP_NO_SERIALIZE) != 0u)
+        goto failed;
+
+    if (args[2] != 0u) {
+        size = args[2];
+        if (args[1] > size)
+            goto failed;
+    } else {
+        size = args[1] > DEFAULT_PRIVATE_HEAP_SIZE
+            ? args[1] : DEFAULT_PRIVATE_HEAP_SIZE;
+    }
+    if (size == 0u || size > MAX_PRIVATE_HEAP_SIZE ||
+        size > UINT32_MAX - (GUEST_PAGE_SIZE - 1u))
+        goto failed;
+    size = (size + GUEST_PAGE_SIZE - 1u) & ~(GUEST_PAGE_SIZE - 1u);
+
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
+        StrongholdWin32HlePrivateHeap *const slot =
+            &context->private_heaps[i];
+        if (slot->active)
+            continue;
+        if (!stronghold_guest_heap_alloc(
+                context->process_heap, size, GUEST_PAGE_SIZE,
+                &arena_address))
+            goto failed;
+        if (!stronghold_guest_heap_init(
+                &slot->heap, context->memory, arena_address, size,
+                slot->blocks, STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS)) {
+            (void)stronghold_guest_heap_free(
+                context->process_heap, arena_address);
+            goto failed;
+        }
+        slot->handle = 0x48450000u | (uint32_t)(i + 1u);
+        slot->arena_address = arena_address;
+        slot->arena_size = size;
+        slot->active = true;
+        cpu->gpr[STRONGHOLD_X86_EAX] = slot->handle;
+        return;
+    }
+failed:
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+void stronghold_win32_hle_heap_destroy(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (context->process_heap == NULL ||
+        args[0] == context->process_heap_handle) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
+        StrongholdWin32HlePrivateHeap *const slot =
+            &context->private_heaps[i];
+        if (slot->active && slot->handle == args[0]) {
+            if (!stronghold_guest_heap_free(
+                    context->process_heap, slot->arena_address)) {
+                cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+                return;
+            }
+            memset(slot, 0, sizeof(*slot));
+            cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+            return;
+        }
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
