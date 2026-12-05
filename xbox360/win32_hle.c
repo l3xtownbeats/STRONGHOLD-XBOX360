@@ -509,8 +509,9 @@ static bool normalize_guest_file_path(
                      sizeof(current_directory));
     unlock_metadata(&guest_tls_metadata_lock);
 
+    const size_t source_length = strlen(source);
     const bool has_game_prefix =
-        source[0] != '\0' &&
+        source_length >= 5u &&
         (source[0] == 'g' || source[0] == 'G') &&
         (source[1] == 'a' || source[1] == 'A') &&
         (source[2] == 'm' || source[2] == 'M') &&
