@@ -9,6 +9,7 @@ typedef struct {
 } StrongholdWin32HleExport;
 
 static const StrongholdWin32HleExport exports[] = {
+    { "DDRAW.dll", "DirectDrawCreate", stronghold_ddraw_hle_direct_draw_create },
     { "KERNEL32.dll", "GetLastError", stronghold_win32_hle_get_last_error },
     { "KERNEL32.dll", "SetLastError", stronghold_win32_hle_set_last_error },
     { "KERNEL32.dll", "GetProcessHeap", stronghold_win32_hle_get_process_heap },
