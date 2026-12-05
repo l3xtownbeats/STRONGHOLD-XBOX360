@@ -337,6 +337,24 @@ static void test_runtime_pe_load_and_import_audit(void)
     uint32_t get_module_handle_va = 0u;
     assert(stronghold_win32_import_resolve(
         &runtime.imports, &get_module_handle, &get_module_handle_va));
+    StrongholdPe32Import load_library = { 0 };
+    (void)strcpy(load_library.module, "KERNEL32.dll");
+    (void)strcpy(load_library.name, "LoadLibraryA");
+    uint32_t load_library_va = 0u;
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &load_library, &load_library_va));
+    StrongholdPe32Import free_library = { 0 };
+    (void)strcpy(free_library.module, "KERNEL32.dll");
+    (void)strcpy(free_library.name, "FreeLibrary");
+    uint32_t free_library_va = 0u;
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &free_library, &free_library_va));
+    StrongholdPe32Import get_module_file_name = { 0 };
+    (void)strcpy(get_module_file_name.module, "KERNEL32.dll");
+    (void)strcpy(get_module_file_name.name, "GetModuleFileNameA");
+    uint32_t get_module_file_name_va = 0u;
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &get_module_file_name, &get_module_file_name_va));
     StrongholdX86CpuState guest_cpu;
     stronghold_x86_cpu_reset(&guest_cpu);
     assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &guest_cpu));
@@ -368,6 +386,82 @@ static void test_runtime_pe_load_and_import_audit(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(guest_cpu.eax == TEST_PE_BASE);
     assert(guest_cpu.eip == 0x0040F010u);
+
+    static const char gdi_module_name[] = "GDI32.dll";
+    const uint32_t gdi_module_name_va = TEST_PE_BASE + 0x2280u;
+    for (size_t i = 0u; i < sizeof(gdi_module_name); ++i)
+        assert(stronghold_guest_write8(
+            &memory, gdi_module_name_va + (uint32_t)i,
+            (uint8_t)gdi_module_name[i]));
+
+    guest_cpu.esp = TEST_PE_BASE + 0x2F18u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F018u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u, gdi_module_name_va));
+    guest_cpu.eip = get_module_handle_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_MODULE_GDI32);
+    assert(guest_cpu.eip == 0x0040F018u);
+    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F20u);
+
+    /* LoadLibraryA and FreeLibrary must share the same GDI32 module handle
+     * that GetModuleHandleA and GetModuleFileNameA expose. */
+    guest_cpu.esp = TEST_PE_BASE + 0x2F28u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F028u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u, gdi_module_name_va));
+    guest_cpu.eip = load_library_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_MODULE_GDI32);
+    assert(runtime.context.builtin_module_refcounts[4] == 2u);
+    assert(guest_cpu.eip == 0x0040F028u);
+    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F30u);
+
+    guest_cpu.esp = TEST_PE_BASE + 0x2F38u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F038u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u, STRONGHOLD_WIN32_HLE_MODULE_GDI32));
+    guest_cpu.eip = free_library_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == 1u);
+    assert(runtime.context.builtin_module_refcounts[4] == 1u);
+    assert(guest_cpu.eip == 0x0040F038u);
+    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F40u);
+
+    const uint32_t gdi_module_path_va = TEST_PE_BASE + 0x2300u;
+    guest_cpu.esp = TEST_PE_BASE + 0x2F48u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F048u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u, STRONGHOLD_WIN32_HLE_MODULE_GDI32));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 8u, gdi_module_path_va));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 12u, 128u));
+    guest_cpu.eip = get_module_file_name_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    static const char expected_gdi_module_path[] =
+        "C:\\Windows\\System32\\gdi32.dll";
+    assert(guest_cpu.eax == sizeof(expected_gdi_module_path) - 1u);
+    assert(guest_cpu.eip == 0x0040F048u);
+    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F58u);
+    char actual_gdi_module_path[128] = { 0 };
+    for (size_t i = 0u; i < sizeof(actual_gdi_module_path); ++i) {
+        uint8_t value = 0u;
+        assert(stronghold_guest_read8(
+            &memory, gdi_module_path_va + (uint32_t)i, &value));
+        actual_gdi_module_path[i] = (char)value;
+        if (value == 0u)
+            break;
+    }
+    assert(strcmp(actual_gdi_module_path, expected_gdi_module_path) == 0);
 
     static const char unknown_module[] = "other.dll";
     const uint32_t unknown_module_va = TEST_PE_BASE + 0x2240u;
