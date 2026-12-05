@@ -281,9 +281,9 @@ void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu)
         return;
 
     size_t index = 0u;
-    uint32_t error = 120u; /* ERROR_CALL_NOT_IMPLEMENTED */
-    bool success = standard_handle_index(args[0], &index) &&
-        context->set_std_handle != NULL &&
+    const bool valid_type = standard_handle_index(args[0], &index);
+    uint32_t error = valid_type ? 120u : 87u;
+    bool success = valid_type && context->set_std_handle != NULL &&
         context->set_std_handle(
             context->handle_ops_user, args[0], args[1], &error);
     if (success) {
