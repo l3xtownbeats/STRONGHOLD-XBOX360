@@ -31,7 +31,6 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
     uint32_t count=0u;
-    uint16_t value=0u;
     static const uint16_t left_diff[]={ 'a','b','C',0 };
     static const uint16_t right_diff[]={ 'a','b','D',0 };
     static const uint16_t equal[]={ 'f','o','x',0 };
