@@ -107,6 +107,15 @@ def main() -> int:
         assert report["section_count"] == 5
         assert set(report["sections"]) == {str(value) for value in SECTION_IDS}
 
+        expected_widths = {"1001": 2, "1002": 2, "1003": 4, "1036": 2, "1037": 1}
+        for section_id, width in expected_widths.items():
+            section = report["sections"][section_id]
+            assert section["decode_ok"] is True
+            assert section["crc_ok"] is True
+            assert section["uncompressed_bytes"] == TILE_COUNT * width
+            assert section["stats"]["element_width"] == width
+            assert section["stats"]["element_count"] == TILE_COUNT
+
         s1001 = report["sections"]["1001"]["stats"]
         assert s1001["element_width"] == 2
         assert s1001["element_count"] == TILE_COUNT
