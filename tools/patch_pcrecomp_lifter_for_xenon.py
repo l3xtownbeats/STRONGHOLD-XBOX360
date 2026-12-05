@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Reproduce the Xenon-safe pcrecomp lifter from the pinned upstream source."""
+from __future__ import annotations
+import argparse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu.py"
+OUTPUT = ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
+REPLACEMENTS = (
+    ('#include "cpu.h"', '#include "recomp_pcrecomp_abi.h"'),
+    ('f"rd8({a})"', 'f"rd8(c, {a})"'),
+    ('f"rd16({a})"', 'f"rd16(c, {a})"'),
+    ('f"rd32({a})"', 'f"rd32(c, {a})"'),
+    ('f"wr8({a}, {val});"', 'f"wr8(c, {a}, {val});"'),
+    ('f"wr16({a}, {val});"', 'f"wr16(c, {a}, {val});"'),
+    ('f"wr32({a}, {val});"', 'f"wr32(c, {a}, {val});"'),
+    ('atomic_xadd32(%s, %s)', 'atomic_xadd32(c, %s, %s)'),
+    ('atomic_xadd32({a}, _v)', 'atomic_xadd32(c, {a}, _v)'),
+    ('atomic_cmpxchg32({a}, c->eax, {self.src(insn,s)})',
+     'atomic_cmpxchg32(c, {a}, c->eax, {self.src(insn,s)})'),
+    ('rd32({addr})', 'rd32(c, {addr})'),
+    ('c->%s = rd16(_a + %d); }', 'c->%s = rd16(c, _a + %d); }'),
+    ('"rd%d(_a)" % (sz * 8)', '"rd%d(c, _a)" % (sz * 8)'),
+    ('f"rdf80({a})"', 'f"rdf80(c, {a})"'),
+    ('f"rdf32({a})"', 'f"rdf32(c, {a})"'),
+    ('f"rdf64({a})"', 'f"rdf64(c, {a})"'),
+    ('f"rdi16({a})"', 'f"rdi16(c, {a})"'),
+    ('f"rdi32({a})"', 'f"rdi32(c, {a})"'),
+    ('f"rdi64({a})"', 'f"rdi64(c, {a})"'),
+    ('f"{st}({a}, *fst(c, 0)){pop}"',
+     'f"{st}(c, {a}, *fst(c, 0)){pop}"'),
+    ('f"{st}({self.addr_expr(insn, d)}, {rd_(insn, s)});"',
+     'f"{st}(c, {self.addr_expr(insn, d)}, {rd_(insn, s)});"'),
+    ('f"rdss({self.addr_expr(insn, op)})"',
+     'f"rdss(c, {self.addr_expr(insn, op)})"'),
+    ('f"rdsd({self.addr_expr(insn, op)})"',
+     'f"rdsd(c, {self.addr_expr(insn, op)})"'),
+    ('f"rdxm({self.addr_expr(insn, op)})"',
+     'f"rdxm(c, {self.addr_expr(insn, op)})"'),
+    ('f"rdxm({self.addr_expr(insn, s)}).u64[0];"',
+     'f"rdxm(c, {self.addr_expr(insn, s)}).u64[0];"'),
+    ('f"wrsd({self.addr_expr(insn, d)}, c->xmm[{self._xi(s)}].f64[0]);"',
+     'f"wrsd(c, {self.addr_expr(insn, d)}, c->xmm[{self._xi(s)}].f64[0]);"'),
+    ('f"wrxm({self.addr_expr(insn, d)}, c->xmm[{self._xi(s)}]);"',
+     'f"wrxm(c, {self.addr_expr(insn, d)}, c->xmm[{self._xi(s)}]);"'),
+    ('f" rd64({self.addr_expr(insn, s)});"',
+     'f" rd64(c, {self.addr_expr(insn, s)});"'),
+    ('f"wr64({self.addr_expr(insn, d)},"',
+     'f"wr64(c, {self.addr_expr(insn, d)},'),
+    ('f" float _a = rdf32(_p), _b = rdf32(_p + 4u);"',
+     'f" float _a = rdf32(c, _p), _b = rdf32(c, _p + 4u);"'),
+)
+
+def build():
+    if not SOURCE.is_file():
+        raise SystemExit(f"missing pinned upstream lifter: {SOURCE}")
+    text = SOURCE.read_text(encoding="utf-8")
+    for old, new in REPLACEMENTS:
+        if old not in text:
+            raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
+        text = text.replace(old, new)
+    return text
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    generated = build()
+    if args.check:
+        if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != generated:
+            raise SystemExit("Xenon lifter is stale; rerun without --check")
+        print("pcrecomp Xenon lifter patch: PASS")
+        return 0
+    OUTPUT.write_text(generated, encoding="utf-8")
+    print(f"wrote {OUTPUT.relative_to(ROOT)}")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
