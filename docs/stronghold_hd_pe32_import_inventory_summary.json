@@ -78,7 +78,8 @@
         "raw_size": "0x00067000",
         "characteristics": "0x40000040"
       }
-    ]
+    ],
+    "iat_address_note": "objdump import-table vma fields are IAT RVAs; guest IAT VA = ImageBase + IAT RVA."
   },
   "imports": {
     "modules": 14,
@@ -176,27 +177,32 @@
     {
       "module": "WSOCK32.dll",
       "ordinal": 52,
-      "iat_va": "0x00152230"
+      "iat_rva": "0x00152230",
+      "iat_va": "0x00552230"
     },
     {
       "module": "WSOCK32.dll",
       "ordinal": 57,
-      "iat_va": "0x00152234"
+      "iat_rva": "0x00152234",
+      "iat_va": "0x00552234"
     },
     {
       "module": "WSOCK32.dll",
       "ordinal": 115,
-      "iat_va": "0x00152238"
+      "iat_rva": "0x00152238",
+      "iat_va": "0x00552238"
     },
     {
       "module": "WSOCK32.dll",
       "ordinal": 116,
-      "iat_va": "0x0015223c"
+      "iat_rva": "0x0015223c",
+      "iat_va": "0x0055223c"
     },
     {
       "module": "DPLAYX.dll",
       "ordinal": 1,
-      "iat_va": "0x00152018"
+      "iat_rva": "0x00152018",
+      "iat_va": "0x00552018"
     }
   ],
   "limitations": [
