@@ -1,4 +1,5 @@
 #include "map_directory.h"
+#include "map_section_stats.h"
 
 #include <inttypes.h>
 #include <limits.h>
@@ -7,7 +8,9 @@
 #include <string.h>
 
 enum { MAP_PROBE_MAX_FILE_BYTES = 8 * 1024 * 1024 };
-static const uint32_t section_ids[] = {1001u, 1005u, 1036u, 1037u, 1045u};
+static const uint32_t section_ids[] = {
+    1001u, 1002u, 1003u, 1004u, 1005u, 1008u, 1036u, 1037u, 1045u
+};
 
 static void json_string(const char *value)
 {
@@ -37,64 +40,51 @@ static const StrongholdMapSectionInfo *find_section(
 
 static uint8_t section_element_width(uint32_t id)
 {
-    return (id == 1005u || id == 1037u || id == 1045u) ? 1u : 2u;
+    if (id == 1005u || id == 1037u || id == 1045u)
+        return 1u;
+    if (id == 1003u)
+        return 4u;
+    return 2u;
 }
 
-static void print_section_stats(const uint8_t *data, size_t byte_count, uint8_t width)
+static bool print_section_stats(const uint8_t *data, size_t byte_count,
+                                 uint8_t width)
 {
-    uint8_t seen[65536] = {0};
-    uint32_t histogram[256] = {0};
-    const size_t element_count = byte_count / width;
-    uint32_t minimum = UINT32_MAX;
-    uint32_t maximum = 0u;
-    uint32_t zero_count = 0u;
-    uint32_t greater_than_255 = 0u;
-    uint32_t greater_equal_512 = 0u;
-    uint32_t distinct_count = 0u;
-    uint64_t sum = 0u;
+    StrongholdMapSectionStats stats;
+    if (stronghold_map_section_stats(data, byte_count, width, &stats) !=
+        STRONGHOLD_MAP_STATS_OK)
+        return false;
 
-    for (size_t i = 0u; i < element_count; ++i) {
-        const size_t offset = i * width;
-        const uint32_t value = width == 1u
-            ? data[offset]
-            : (uint32_t)data[offset] | ((uint32_t)data[offset + 1u] << 8);
-        if (value < minimum)
-            minimum = value;
-        if (value > maximum)
-            maximum = value;
-        if (value == 0u)
-            ++zero_count;
-        if (value > 255u)
-            ++greater_than_255;
-        if (value >= 512u)
-            ++greater_equal_512;
-        if (seen[value] == 0u) {
-            seen[value] = 1u;
-            ++distinct_count;
-        }
-        if (width == 1u)
-            ++histogram[value];
-        sum += value;
-    }
-
-    printf("{\"element_width\":%u,\"element_count\":%zu,"
+    printf("{\"element_width\":%u,\"element_count\":%u,"
            "\"min\":%" PRIu32 ",\"max\":%" PRIu32
            ",\"zero_count\":%" PRIu32 ",\"distinct_count\":%" PRIu32
            ",\"sum\":%" PRIu64 ",\"gt255\":%" PRIu32
            ",\"ge512\":%" PRIu32,
-           (unsigned)width, element_count, minimum, maximum, zero_count,
-           distinct_count, sum, greater_than_255, greater_equal_512);
+           (unsigned)stats.element_width, (unsigned)stats.element_count,
+           stats.minimum, stats.maximum, stats.zero_count,
+           stats.distinct_count, stats.sum, stats.greater_than_255,
+           stats.greater_equal_512);
 
-    if (width == 1u) {
+    fputs(",\"bit_ones\":[", stdout);
+    const uint32_t bit_count = (uint32_t)width * 8u;
+    for (uint32_t bit = 0u; bit < bit_count; ++bit) {
+        if (bit != 0u)
+            putchar(',');
+        printf("%" PRIu32, stats.bit_one_counts[bit]);
+    }
+    putchar(']');
+
+    if (stats.has_u8_histogram) {
         fputs(",\"histogram\":[", stdout);
         for (size_t i = 0u; i < 256u; ++i) {
             if (i != 0u)
                 putchar(',');
-            printf("%" PRIu32, histogram[i]);
+            printf("%" PRIu32, stats.histogram[i]);
         }
         putchar(']');
     }
     putchar('}');
+    return true;
 }
 
 static bool decode_section_copy(
@@ -231,13 +221,16 @@ static bool probe_section(
            ",\"crc_ok\":%s",
            valid ? "true" : "false", (uintmax_t)decoded_size,
            crc_matches ? "true" : "false");
+    bool stats_ok = false;
     if (valid) {
         fputs(",\"stats\":", stdout);
-        print_section_stats(decoded, decoded_size, width);
+        stats_ok = print_section_stats(decoded, decoded_size, width);
+        if (!stats_ok)
+            fputs("null", stdout);
     }
     putchar('}');
     free(decoded);
-    return valid;
+    return valid && stats_ok;
 }
 
 int main(int argc, char **argv)
