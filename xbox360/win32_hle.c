@@ -133,6 +133,13 @@ bool stronghold_win32_hle_context_init(
     memset(context->critical_sections, 0, sizeof(context->critical_sections));
     context->yield = NULL;
     context->yield_user = NULL;
+    context->clock_read = NULL;
+    context->clock_user = NULL;
+    context->invoke_guest_timer = NULL;
+    context->timer_user = NULL;
+    memset(context->timers, 0, sizeof(context->timers));
+    memset(context->period_refcounts, 0, sizeof(context->period_refcounts));
+    context->next_timer_id = 1u;
     return true;
 }
 
@@ -160,6 +167,21 @@ void stronghold_win32_hle_set_yield(
         return;
     context->yield = yield;
     context->yield_user = user;
+}
+
+void stronghold_win32_hle_set_clock(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleClockRead clock_read,
+    void *clock_user,
+    StrongholdWin32HleInvokeGuestTimer invoke_guest_timer,
+    void *timer_user)
+{
+    if (context == NULL)
+        return;
+    context->clock_read = clock_read;
+    context->clock_user = clock_user;
+    context->invoke_guest_timer = invoke_guest_timer;
+    context->timer_user = timer_user;
 }
 
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
