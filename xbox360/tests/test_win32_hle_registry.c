@@ -20,8 +20,11 @@ int main(void)
     StrongholdRecompEntry dispatch_storage[STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
     StrongholdRecompDispatch dispatch;
     StrongholdPe32Import import = { 0 };
+    StrongholdPe32Import pe_imports[2] = { 0 };
     StrongholdWin32HleRegistryResult registry_result;
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
+    uint32_t iat_probe = 0u;
+    size_t unresolved_index = SIZE_MAX;
     size_t registered = 0u;
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x1000u, sizeof(arena)));
@@ -52,6 +55,40 @@ int main(void)
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     (void)strcpy(import.name, "CreateFileA");
     assert(!stronghold_win32_import_resolve(&imports, &import, &get_last_error_va));
+
+    (void)strcpy(pe_imports[0].module, "KERNEL32.dll");
+    (void)strcpy(pe_imports[0].name, "GetLastError");
+    pe_imports[0].iat_guest_va = 0x1060u;
+    (void)strcpy(pe_imports[1].module, "kernel32.DLL");
+    (void)strcpy(pe_imports[1].name, "SetLastError");
+    pe_imports[1].iat_guest_va = 0x1064u;
+
+    /* The real PE IAT binder consumes the registry output. Known imports are
+       both patched to the registered guest stubs. */
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x11111111u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x22222222u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 2u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1060u, &iat_probe));
+    assert(iat_probe == get_last_error_va);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == set_last_error_va);
+
+    /* A single unimplemented symbol aborts binding before either IAT slot is
+       changed; the registry does not silently substitute a success stub. */
+    (void)strcpy(pe_imports[1].name, "CreateFileA");
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 2u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_UNRESOLVED);
+    assert(unresolved_index == 1u);
+    assert(stronghold_guest_read32(&memory, 0x1060u, &iat_probe));
+    assert(iat_probe == 0x33333333u);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == 0x44444444u);
 
     context.last_error = 0x1234u;
     cpu.esp = 0x1008u;
