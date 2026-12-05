@@ -19,6 +19,7 @@ enum {
     LOCALE_TEXT_VA = 0x00404000u,
     LOCALE_TYPE_VA = 0x00404200u,
     FILETIME_VA = 0x00404300u,
+    CONSOLE_MODE_VA = 0x00404340u,
     FAT_DATE_VA = 0x00404320u,
     FAT_TIME_VA = 0x00404322u,
     OSVERSIONINFOA_BYTES = 148u,
@@ -95,6 +96,8 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, GUEST_BASE, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
+    stronghold_win32_hle_set_standard_handles(
+        &context, 0x100u, 0x104u, 0x108u);
     assert(stronghold_win32_import_table_init(
         &imports, import_storage,
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
@@ -124,6 +127,8 @@ int main(void)
         resolve_import(&imports, "IsDebuggerPresent");
     const uint32_t file_time_to_dos =
         resolve_import(&imports, "FileTimeToDosDateTime");
+    const uint32_t get_console_mode =
+        resolve_import(&imports, "GetConsoleMode");
     const uint32_t get_locale_info =
         resolve_import(&imports, "GetLocaleInfoA");
     const uint32_t is_valid_locale =
@@ -334,6 +339,33 @@ int main(void)
     /* FILETIME before the DOS epoch is rejected instead of wrapping. */
     assert(stronghold_guest_write64(&memory, FILETIME_VA, 0u));
     invoke(&cpu, &memory, &dispatch, file_time_to_dos, 3u, filetime_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 87u);
+
+    /* Configured standard handles expose separate input/output console modes. */
+    const uint32_t input_mode_args[] = {
+        UINT32_C(0xFFFFFFF6), CONSOLE_MODE_VA
+    };
+    invoke(&cpu, &memory, &dispatch, get_console_mode, 2u, input_mode_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, CONSOLE_MODE_VA) == 0x00C7u);
+
+    const uint32_t output_mode_args[] = {
+        UINT32_C(0xFFFFFFF5), CONSOLE_MODE_VA
+    };
+    invoke(&cpu, &memory, &dispatch, get_console_mode, 2u, output_mode_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(read32(&memory, CONSOLE_MODE_VA) == 0x0003u);
+
+    const uint32_t invalid_console_type[] = {0x12345678u, CONSOLE_MODE_VA};
+    invoke(&cpu, &memory, &dispatch, get_console_mode, 2u, invalid_console_type);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.tls_threads[0].last_error == 87u);
+
+    const uint32_t null_console_mode[] = {
+        UINT32_C(0xFFFFFFF6), 0u
+    };
+    invoke(&cpu, &memory, &dispatch, get_console_mode, 2u, null_console_mode);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(context.tls_threads[0].last_error == 87u);
 
