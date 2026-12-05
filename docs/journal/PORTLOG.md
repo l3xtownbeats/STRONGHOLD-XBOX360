@@ -221,3 +221,12 @@
 - **Fix:** encode opaque red/green as `0xFC00` and `0x83E0` in little-endian fixture bytes. Production decoder and runtime code are unchanged.
 - **Regression:** OPEN until fresh GATE-A and Asset-stage execute the corrected fixture and continue beyond host tests.
 - **Previous blocker:** b0026 checkout manifest mismatch is cleared by `CHECKOUT_MANIFEST_PASS` on this run.
+
+
+## [S0004] 2026-12-06 — W01 GATE-A UTF-16LE source-contract matcher
+- **HEAD tested:** b73c166315b2df636e21d5e3252cc392bec54ffc.
+- **CI run:** Fast Track PR 47570866404. Checkout manifest PASS (9 blocks / 49 paths); fast regressions, Python syntax, Capstone install and Xenon lifter verification PASS.
+- **GM1 fixture correction:** `test_asset_probe` now passes; host output includes `PASS: MLB/TEX, TGX RLE, GM1 sprites and diamond tiles, and MAP PKWARE-DCL preview decoding`.
+- **Next failure:** `tools/tests/test_console_file_io.py:19` expected the UTF-16LE high-byte expression on one line; `platform_file.c` correctly formats it over two lines.
+- **Fix:** change the source-contract assertion to a whitespace-tolerant regular expression. It still requires explicit byte casts, offset+1, and high-byte shift.
+- **Regression:** OPEN until fresh GATE-A host suite passes and proceeds to XSDK/XEX2.

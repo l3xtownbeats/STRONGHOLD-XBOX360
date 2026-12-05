@@ -194,3 +194,11 @@
 - **Fix:** change fixture words to `0xFC00`/`0x83E0`, preserving the intended opaque ARGB1555 test. No production decoder change.
 - **Regression:** OPEN until fresh host CI passes `test_asset_probe` and GATE-A continues to XEX2.
 - **Lesson:** fixture alpha bits must match the declared ARGB1555 pixel format; RGB555 test literals are not interchangeable.
+
+
+## e0030 — 2026-12-06 — UTF-16LE source assertion depended on formatting
+- **Symptom:** Fast Track run 47570866404 passed the checkout manifest and all earlier host binaries, including `test_asset_probe`, then failed `tools/tests/test_console_file_io.py:19` with AssertionError.
+- **Cause:** the test required `const uint16_t high = ...` as one literal line, while `platform_file.c` expresses the same safe extraction over two lines.
+- **Fix:** replace the brittle literal substring with a whitespace-tolerant regex preserving the exact casts, `byte_offset + 1u`, and `<< 8` semantics.
+- **Regression:** OPEN until the exact-head host suite passes the source-contract test and continues to XEX2.
+- **Lesson:** source-contract tests should pin semantic token order, not clang-format line wrapping.

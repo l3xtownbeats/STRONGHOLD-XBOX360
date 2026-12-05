@@ -1,0 +1,15 @@
+Fast Track PR run 47570866404
+HEAD: b73c166315b2df636e21d5e3252cc392bec54ffc
+CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49
+Fast regression checks: SUCCESS
+Python syntax: SUCCESS
+Capstone install: SUCCESS
+Generated Xenon lifter check/selftest: SUCCESS
+Host output:
+PASS: MLB/TEX, TGX RLE, GM1 sprites and diamond tiles, and MAP PKWARE-DCL preview decoding
+PASS: GM1 multi-part collection reconstruction, offsets and bounds checks
+PASS: paired MAP parser, section CRC/layout path, per-tile CSV, and 1036/1037 focus report
+Failure:
+tools/tests/test_console_file_io.py:19 AssertionError; the one-line substring expected for the UTF-16LE high byte expression did not match platform_file.c's valid two-line formatting.
+Fix: regex tolerates whitespace while still pinning uint16_t/uint8_t casts, byte_offset + 1u and << 8.
+XSDK/XEX2: SKIPPED; no XEX artifact.

@@ -178,3 +178,18 @@
 - **Cause:** fixture expected opaque output from RGB555 literals while decoder contract is ARGB1555 and uses bit 15 as alpha.
 - **Fix:** fixture values changed to 0xFC00/0x83E0; production code unchanged.
 - **Clear condition:** exact-head GATE-A and Asset-stage pass `test_asset_probe` and host suite.
+
+
+## b0028 — OPEN — GATE-A UTF-16LE test assertion formatting mismatch
+- **Resource:** `tools/tests/test_console_file_io.py`.
+- **Observed:** run 47570866404 failed at line 19 after checkout manifest and all earlier host tests passed.
+- **Cause:** one-line substring assertion did not accept the same expression formatted over two lines in `platform_file.c`.
+- **Fix:** whitespace-tolerant regex preserving byte-safe cast, `byte_offset + 1u`, and high-byte shift.
+- **Clear condition:** exact-head GATE-A passes `test_console_file_io.py` and the full host suite.
+
+## b0027 status addendum — CLEARED
+- `test_asset_probe` passed on run 47570866404 after fixture correction; the generic GM1/TGX/MAP success line was emitted before the next, unrelated UTF-16LE policy assertion failed.
+- No production GM1 decoder change was required.
+
+## b0026 status addendum — CLEARED
+- Run 47570480362 emitted `CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49`; all nine manifest blocks match the workflow after commit 43b00a1.

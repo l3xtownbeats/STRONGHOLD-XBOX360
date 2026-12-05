@@ -218,3 +218,10 @@
 - The next blocker is `test_asset_probe`: TYPE_MISC1 fixture had RGB555 values but asserted opaque ARGB1555 output.
 - Fixture changed to opaque ARGB1555 red/green values 0xFC00 and 0x83E0.
 - Pass condition: fresh exact-head GATE-A and Asset-stage both pass the GM1 fixture and continue through the complete host suite.
+
+
+## v0038 — OPEN — GATE-A host suite after UTF-16LE policy matcher correction
+- On HEAD b73c166315b2df636e21d5e3252cc392bec54ffc, checkout manifest PASS and all GM1/TGX/MAP host binaries passed; the GM1 TYPE_MISC1 fixture is now correct.
+- The next failure was a brittle source assertion in `test_console_file_io.py` that expected the UTF-16LE high-byte expression on one line.
+- Replaced with a whitespace-tolerant regex retaining the required cast/offset/shift semantics.
+- Pass condition: fresh exact-head GATE-A passes full host suite, static analysis, and continues through XEX2 build/upload.
