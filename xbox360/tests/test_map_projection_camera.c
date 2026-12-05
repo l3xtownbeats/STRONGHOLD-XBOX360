@@ -1,4 +1,5 @@
 #include "map_projection.h"
+#include "map_tiles.h"
 #include "camera.h"
 #include <assert.h>
 #include <limits.h>
@@ -19,6 +20,39 @@ int main(void)
     assert(!stronghold_map_project_tile(0, 0, 0, 8, 0, 0, &p));
     assert(!stronghold_map_project_vertex(400, 400, 65535, 65535,
                                           INT_MAX, INT_MAX, &p));
+
+    /* Inverse projection snaps the RS focus to the real 80,400-cell MAP diamond. */
+    uint16_t focus_x = 0u, focus_y = 0u;
+    assert(stronghold_map_unproject_pixel(640, 3240, 16, 8, 640, 40,
+                                          &focus_x, &focus_y));
+    assert(focus_x == 200u && focus_y == 200u);
+    assert(!stronghold_map_unproject_pixel(640, 40, 16, 8, 640, 40,
+                                           &focus_x, &focus_y));
+    assert(focus_x == 0u && focus_y == 0u);
+    assert(!stronghold_map_unproject_pixel(INT32_MIN, INT32_MAX, 16, 8,
+                                           INT32_MAX, INT32_MIN,
+                                           &focus_x, &focus_y));
+    assert(!stronghold_map_unproject_pixel(0, 0, 0, 8, 0, 0,
+                                           &focus_x, &focus_y));
+
+    /* Exact half-cell ties round away from zero deterministically. */
+    assert(stronghold_map_unproject_pixel(648, 3244, 16, 8, 640, 40,
+                                          &focus_x, &focus_y));
+    assert(focus_x == 201u && focus_y == 200u);
+    assert(!stronghold_map_unproject_pixel(640, 3240, 16, 8, 640, 40,
+                                           &focus_x, &focus_x));
+
+    for (uint32_t index = 0u;
+         index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
+        StrongholdMapTilePosition position;
+        StrongholdMapPixel projected;
+        assert(stronghold_map_tile_position(index, &position));
+        assert(stronghold_map_project_tile(position.tile_x, position.tile_y,
+            16, 8, 640, 40, &projected));
+        assert(stronghold_map_unproject_pixel(projected.x, projected.y,
+            16, 8, 640, 40, &focus_x, &focus_y));
+        assert(focus_x == position.tile_x && focus_y == position.tile_y);
+    }
 
     StrongholdCamera c = {0};
     stronghold_camera_step(&c, 500, -250, 10, 100, 100);
@@ -57,6 +91,6 @@ int main(void)
     c.zoom_q16 = STRONGHOLD_CAMERA_ZOOM_MAX_Q16;
     stronghold_camera_zoom_step(&c, 1000, 4096);
     assert(c.zoom_q16 == STRONGHOLD_CAMERA_ZOOM_MAX_Q16 && c.zoom_remainder == 0);
-    puts("PASS: tile [0,399], vertex [0,400], fixed-point camera and continuous zoom");
+    puts("PASS: 80,400 MAP diamond focus round-trips, boundaries, fixed-point camera and zoom");
     return 0;
 }

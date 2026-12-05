@@ -34,6 +34,7 @@ set(STRONGHOLD_SOURCES
   build_order_queue.c
   unit_movement.c
   unit_selection.c
+  gameplay_dispatch.c
   xenia_headless_present.c
   platform_file.c
   third_party/zlib_blast/blast.c
@@ -137,7 +138,7 @@ endif()
 option(STRONGHOLD_BUILD_K4 "Build the standalone K4 Xenos frame/gamepad title" OFF)
 if(STRONGHOLD_BUILD_K4)
   find_package(SDL3 CONFIG REQUIRED)
-  add_executable(StrongholdK4 k4_frame.c)
+  add_executable(StrongholdK4 k4_frame.c gamepad_state.c pad_commands.c camera.c map_projection.c map_tiles.c)
   set_target_properties(StrongholdK4 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdK4 PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(StrongholdK4 PRIVATE SDL3::SDL3-static)
