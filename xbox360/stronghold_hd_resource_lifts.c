@@ -28,8 +28,7 @@ enum {
     HD_RETURN_HLE_INIT_CS = 0xFEE10010u,
     HD_RETURN_HLE_ENTER_CS = 0xFEE10011u,
     HD_RETURN_HLE_LEAVE_CS = 0xFEE10012u,
-    HD_ERROR_INVALID_HANDLE = 6u,
-    HD_ERROR_INVALID_PARAMETER = 87u,
+    HD_ENGINE_INVALID_HANDLE_LAST_ERROR = 9u,
     HD_ERROR_CALL_NOT_IMPLEMENTED = 120u
 };
 
@@ -97,6 +96,10 @@ static bool hd_handle_get_raw(
         return false;
     if (!stronghold_guest_read32(cpu->memory, entry->entry_va, handle))
         return hd_handle_fault(cpu);
+    /* 0x5425D3 treats a still-flagged entry with HANDLE == INVALID_HANDLE_VALUE
+     * as invalid and sets the engine-visible LastError value to 9. */
+    if (*handle == UINT32_MAX)
+        return false;
     return true;
 }
 
@@ -268,7 +271,7 @@ static int32_t hd_handle_release_slot(
         (entry->flags & 1u) == 0u ||
         !stronghold_guest_read32(cpu->memory, entry->entry_va, &handle) ||
         handle == UINT32_MAX) {
-        (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_PARAMETER);
+        (void)hd_handle_set_last_error(cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         return -1;
     }
@@ -284,15 +287,18 @@ static int32_t hd_handle_release_slot(
             UINT32_C(0xFFFFFFF4)  /* STD_ERROR_HANDLE */
         };
         const uint32_t args[2] = { std_handle_types[entry->index], 0u };
-        uint32_t result = 0u;
+        /* The original helper calls SetStdHandle and continues without
+         * branching on its BOOL result. Preserve that behavior. */
         if (!hd_call_iat_stdcall(
                 cpu, HD_SET_STD_HANDLE_IAT_VA, args, 2u,
-                HD_RETURN_005357E1, &result) || result == 0u)
+                HD_RETURN_005357E1, NULL))
             return -1;
     }
 
     if (!stronghold_guest_write32(
-            cpu->memory, entry->entry_va, UINT32_MAX))
+            cpu->memory, entry->entry_va, UINT32_MAX) ||
+        !stronghold_guest_write8(
+            cpu->memory, entry->entry_va + HD_HANDLE_FLAG_OFFSET, 0u))
         return (int32_t)(hd_handle_fault(cpu), -1);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
     return 0;
@@ -309,7 +315,7 @@ static int32_t hd_handle_close_index(
 
     if (!hd_handle_get_raw(cpu, index, &entry, &handle)) {
         if (cpu->exception_code == 0u)
-            (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_PARAMETER);
+            (void)hd_handle_set_last_error(cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         return -1;
     }
@@ -386,7 +392,7 @@ void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu)
 
     /* -2 is the engine's invalid/special pseudo-handle. */
     if (index == UINT32_C(0xFFFFFFFE)) {
-        (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_HANDLE);
+        (void)hd_handle_set_last_error(cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
             cpu->exception_code = UINT32_C(0xC0000005);
@@ -396,7 +402,7 @@ void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu)
     if (!hd_handle_lookup(cpu, index, &entry) ||
         (entry.flags & 1u) == 0u) {
         if (cpu->exception_code == 0u)
-            (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_HANDLE);
+            (void)hd_handle_set_last_error(cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
             cpu->exception_code = UINT32_C(0xC0000005);
@@ -410,7 +416,7 @@ void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu)
     StrongholdHdHandleEntry current;
     uint32_t current_handle = 0u;
     if (!hd_handle_get_raw(cpu, index, &current, &current_handle)) {
-        (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_HANDLE);
+        (void)hd_handle_set_last_error(cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
     } else {
         /* cdecl nested call: the caller retains and then removes its argument. */
