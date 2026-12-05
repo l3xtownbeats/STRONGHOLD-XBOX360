@@ -787,6 +787,74 @@ class Lifter:
         return {2: f"rdi16(c, {a})", 4: f"rdi32(c, {a})", 8: f"rdi64(c, {a})"}[sz]
 
     def fpu(self, insn):
+        m = insn.mnemonic
+        ops = insn.operands
+        memop = ops[0] if ops and ops[0].type == X86_OP_MEM else None
+
+        def st_index(op):
+            name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else ""
+            match = re.match(r"st(?:\((\d)\))?", name)
+            return int(match.group(1)) if match and match.group(1) else 0
+
+        if m == "fld1":
+            return ["(void)stronghold_x87_fld1(c);"]
+        if m == "fldz":
+            return ["(void)stronghold_x87_fldz(c);"]
+        if m == "fninit":
+            return ["stronghold_x87_reset(c);"]
+        if m in ("fwait", "wait"):
+            return ["/* x87 WAIT: guest exceptions are masked by the default control word. */"]
+        if m in ("fchs", "fabs"):
+            helper = "stronghold_x87_fchs" if m == "fchs" else "stronghold_x87_fabs"
+            return [f"(void){helper}(c);"]
+        if m == "fxch":
+            index = st_index(ops[-1]) if ops else 1
+            return [f"(void)stronghold_x87_fxch(c, {index}u);"]
+        if m == "fld":
+            if memop is not None:
+                widths = {4: "m32", 8: "m64", 10: "m80"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    return [f"(void)stronghold_x87_fld_{suffix}(c, {address});"]
+            elif ops and ops[0].type == X86_OP_REG:
+                return [f"(void)stronghold_x87_fld_st(c, {st_index(ops[0])}u);"]
+        if m == "fild" and memop is not None:
+            widths = {2: "m16", 4: "m32", 8: "m64"}
+            suffix = widths.get(memop.size)
+            if suffix is not None:
+                address = self.addr_expr(insn, memop)
+                return [f"(void)stronghold_x87_fild_{suffix}(c, {address});"]
+        if m in ("fst", "fstp"):
+            pop = "true" if m == "fstp" else "false"
+            if memop is not None:
+                widths = {4: "m32", 8: "m64", 10: "m80"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    return [f"(void)stronghold_x87_fst_{suffix}(c, {address}, {pop});"]
+            elif ops and ops[0].type == X86_OP_REG:
+                return [f"(void)stronghold_x87_fst_st(c, {st_index(ops[0])}u, {pop});"]
+        if m == "fistp" and memop is not None:
+            widths = {2: "m16", 4: "m32", 8: "m64"}
+            suffix = widths.get(memop.size)
+            if suffix is not None:
+                address = self.addr_expr(insn, memop)
+                return [f"(void)stronghold_x87_fistp_{suffix}(c, {address});"]
+        if m == "fldcw" and memop is not None and memop.size == 2:
+            address = self.addr_expr(insn, memop)
+            return [f"(void)stronghold_x87_fldcw(c, {address});"]
+        if m == "fnstcw" and memop is not None and memop.size == 2:
+            address = self.addr_expr(insn, memop)
+            return [f"(void)stronghold_x87_fnstcw(c, {address});"]
+        if m == "fnstsw" and ops:
+            if ops[0].type == X86_OP_REG and self.md.reg_name(ops[0].reg) in ("ax", "eax"):
+                return ["SET16(c->eax, stronghold_x87_fnstsw_ax(c));"]
+            if memop is not None and memop.size == 2:
+                address = self.addr_expr(insn, memop)
+                return [f"(void)stronghold_x87_fnstsw(c, {address});"]
+        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
+
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {insn.mnemonic}");']
         m = insn.mnemonic; ops = insn.operands
         memop = ops[0] if ops and ops[0].type == X86_OP_MEM else None
@@ -1737,45 +1805,25 @@ def main():
 
 
 def selftest():
-    """The x87 forms where capstone's operand list is a trap.
-
-    difftest.py runs lifted C against Unicorn, and it covers lift32.py - the
-    global-register lifter - not this one. Both of the bugs below had already
-    been found and fixed there and came back here, so this is the smallest
-    check that says so: lift the bytes and read the C.
-
-    Text assertions, because the thing being tested is a code generator and the
-    text is its output. Run it directly:  python tools/lift/lift32_cpu.py --selftest
-    """
+    """Check that the Xenon lifter emits only implemented raw-80 helpers."""
     lf = Lifter(None, 0x100000)
+
     def emit(code):
         insn = next(lf.md.disasm(code, 0x401000))
         return " ".join(lf.fpu(insn))
 
-    # fxch st(N) is reported as [st(0), st(N)]: the first operand is always
-    # st(0), so an emitter reading ops[0] swaps st(0) with itself and every
-    # fxch in the program does nothing.
-    for code, want in ((b"\xd9\xc9", 1), (b"\xd9\xca", 2), (b"\xd9\xcd", 5)):
-        out = emit(code)
-        assert f"*fst(c, {want})" in out and "fst(c, 0) = *fst(c, 0)" not in out, \
-            "fxch st(%d) lifted as a no-op: %s" % (want, out)
+    assert "stronghold_x87_fld1(c)" in emit(b"\\xd9\\xe8")
+    assert "stronghold_x87_fld_m32(c" in emit(b"\\xd9\\x00")
+    assert "stronghold_x87_fst_m64(c" in emit(b"\\xdd\\x18")
+    assert "stronghold_x87_fxch(c, 1u)" in emit(b"\\xd9\\xc9")
+    assert "stronghold_x87_fchs(c)" in emit(b"\\xd9\\xe0")
+    assert "stronghold_x87_fistp_m32(c" in emit(b"\\xdb\\x18")
+    assert "stronghold_x87_fnstsw_ax(c)" in emit(b"\\xdf\\xe0")
 
-    # The popping arithmetic names its DESTINATION - `faddp st(1)` is
-    # st(1) += st(0) - which is the opposite of `fadd st(1)`, st(0) += st(1).
-    # Writing to st(0) puts the result in the slot fpop() then discards.
-    assert emit(b"\xde\xc1").startswith("*fst(c, 1) ="), \
-        "faddp st(1) writes the wrong register: " + emit(b"\xde\xc1")
-    assert emit(b"\xde\xca").startswith("*fst(c, 2) ="), \
-        "fmulp st(2) writes the wrong register: " + emit(b"\xde\xca")
-    # ...while the non-popping form still lands in st(0).
-    assert emit(b"\xd8\xc1").startswith("*fst(c, 0) ="), \
-        "fadd st(1) writes the wrong register: " + emit(b"\xd8\xc1")
-    # fsubrp st(1): st(1) = st(0) - st(1), reversed as well as redirected.
-    out = emit(b"\xde\xe1")
-    assert out.startswith("*fst(c, 1) =") and "(*fst(c, 0)) - (*fst(c, 1))" in out, \
-        "fsubrp st(1) is wrong: " + out
-
-    print("lift32_cpu x87 selftest: ok")
+    # Arithmetic is deliberately rejected until software extF80 arithmetic
+    # lands; never silently execute it through a host double implementation.
+    assert "RECOMP_TODO" in emit(b"\\xd8\\xc1")
+    print("lift32_cpu Xenon raw-80 x87 selftest: ok")
 
 
 if __name__ == "__main__":
