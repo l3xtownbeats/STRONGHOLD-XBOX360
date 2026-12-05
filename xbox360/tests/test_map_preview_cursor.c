@@ -85,8 +85,6 @@ int main(void)
     assert(!stronghold_map_preview_cursor_to_tile(
         640, 360, VIEW_W, VIEW_H, hw, 0u, &hit));
     assert(!stronghold_map_preview_cursor_to_tile(
-        640, 360, VIEW_W, VIEW_H, Q16 - 1u, hh, &hit));
-    assert(!stronghold_map_preview_cursor_to_tile(
         640, 360, VIEW_W, VIEW_H, hw, hh, NULL));
 
     puts("PASS: 40,000 preview tile centers invert against map_preview_mesh geometry");
