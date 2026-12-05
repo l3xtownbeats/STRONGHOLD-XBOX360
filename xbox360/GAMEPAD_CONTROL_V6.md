@@ -170,3 +170,7 @@ Host C17 Release and ASan/UBSan tests were run locally for the V6 controller sli
 - The archive gate is intentionally not bypassed here: do not delete, replace, whitelist, or alter protected source archives as part of controller work. Resolve the repository's public/private source-archive policy separately with owner review.
 - Because GATE-A is fail-fast, pinned XSDK fetch/build and XEX2 build did not run in these two workflows. No XDK, Xenia gameplay, or physical-console PASS is claimed.
 - Local standalone controller slice: C17 Release 2/2 and ASan/UBSan 2/2 passed. This supplements, but does not replace, repository Fast Track or hardware verification.
+
+## Production input isolation
+
+The production `StrongholdXbox360` target leaves `STRONGHOLD_DIAGNOSTIC_INPUT` undefined. Legacy asset-viewer shortcuts (Y/X/B layer switching, A recenter, Back-to-exit and LB+D-pad atlas paging) are confined to the Xenia diagnostic profile and dedicated viewer targets. In the production title, face buttons and D-pad belong to the V6 command router; Back is reserved for its pause request. The overlay labels that the RTS gameplay host is not yet attached, so command generation is not misrepresented as completed building or squad gameplay.
