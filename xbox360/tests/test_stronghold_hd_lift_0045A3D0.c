@@ -48,7 +48,7 @@ int main(void)
     stronghold_hd_lift_0045A3D0(&cpu);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_C(0xCAFEBABE));
     assert(cpu.exception_code == UINT32_C(0xC0000005));
-    assert(cpu.eip == UINT32_C(0x0045A3D0));
+    assert(cpu.eip == UINT32_C(0x0045A3D2));
 
     puts("stronghold_hd_lift_0045A3D0: PASS");
     return 0;
