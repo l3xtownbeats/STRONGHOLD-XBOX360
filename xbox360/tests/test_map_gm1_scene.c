@@ -4,8 +4,49 @@
 #include <stdio.h>
 #include <string.h>
 
+
+static void test_complete_serialized_map(void)
+{
+    const size_t count = STRONGHOLD_MAP_SERIALIZED_TILE_COUNT;
+    StrongholdMapGm1PlacedPart *placed =
+        (StrongholdMapGm1PlacedPart *)calloc(count, sizeof(*placed));
+    StrongholdMapGm1ScenePart *scene =
+        (StrongholdMapGm1ScenePart *)calloc(count, sizeof(*scene));
+    assert(placed != NULL && scene != NULL);
+
+    for (uint32_t i = 0u; i < (uint32_t)count; ++i) {
+        StrongholdMapTilePosition position;
+        assert(stronghold_map_tile_position(i, &position));
+        placed[i].tile_x = position.tile_x;
+        placed[i].tile_y = position.tile_y;
+        placed[i].serialized_index = i;
+        placed[i].local_x = i % 31u;
+        placed[i].local_y = i % 17u;
+        placed[i].width = 30u;
+        placed[i].height = 16u;
+        placed[i].kind = STRONGHOLD_GM1_BINDING_IMAGE;
+        placed[i].image_index = i;
+    }
+
+    assert(stronghold_map_build_gm1_scene(placed, count, scene, count));
+    for (uint32_t i = 0u; i < (uint32_t)count; ++i) {
+        StrongholdMapTilePosition position;
+        assert(stronghold_map_tile_position(i, &position));
+        assert(scene[i].serialized_index == i);
+        assert(scene[i].tile_x == position.tile_x);
+        assert(scene[i].tile_y == position.tile_y);
+        assert(scene[i].lattice_x == position.lattice_x);
+        assert(scene[i].lattice_y == position.lattice_y);
+        assert(scene[i].image_index == i);
+    }
+
+    free(scene);
+    free(placed);
+}
+
 int main(void)
 {
+    test_complete_serialized_map();
     StrongholdMapGm1PlacedPart placed[3] = { 0 };
     StrongholdMapGm1ScenePart scene[3];
     memset(scene, 0xA5, sizeof(scene));
