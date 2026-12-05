@@ -36,7 +36,7 @@ static NTSTATUS k4_open_fault_log(void)
     static const char *const paths[] = {
         "device:\\storage\\StrongholdXbox360.log"
     };
-    static const LARGE_INTEGER reserve_bytes = { .QuadPart = 64 * 1024 };
+    static const uint64_t reserve_bytes = UINT64_C(64) * UINT64_C(1024);
     NTSTATUS last_status = STATUS_NOT_IMPLEMENTED;
 
     for (size_t i = 0u; i < sizeof(paths) / sizeof(paths[0]); ++i) {
