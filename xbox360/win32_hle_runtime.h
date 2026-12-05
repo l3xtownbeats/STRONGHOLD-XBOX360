@@ -1,0 +1,47 @@
+#ifndef STRONGHOLD_WIN32_HLE_RUNTIME_H
+#define STRONGHOLD_WIN32_HLE_RUNTIME_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "win32_hle.h"
+#include "win32_hle_registry.h"
+
+typedef enum {
+    STRONGHOLD_WIN32_HLE_RUNTIME_OK = 0,
+    STRONGHOLD_WIN32_HLE_RUNTIME_INVALID,
+    STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR
+} StrongholdWin32HleRuntimeResult;
+
+/* Fixed-capacity host-side runtime. It owns no guest pointers or allocations;
+ * the guest image and memory arena remain caller-owned. */
+typedef struct {
+    StrongholdWin32HleContext context;
+    StrongholdWin32ImportBinding import_storage[
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+    StrongholdWin32ImportTable imports;
+    StrongholdRecompEntry dispatch_storage[
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+    StrongholdRecompDispatch dispatch;
+    bool initialized;
+} StrongholdWin32HleRuntime;
+
+StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
+    StrongholdWin32HleRuntime *runtime,
+    StrongholdGuestMemory *memory,
+    uint32_t guest_stub_base,
+    uint32_t guest_stub_stride);
+
+/* All imports are resolved before any IAT slot is changed. Unsupported
+ * imports return UNRESOLVED and preserve every IAT slot. */
+StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_imports(
+    StrongholdWin32HleRuntime *runtime,
+    const StrongholdPe32Import *imports,
+    size_t import_count,
+    size_t *unresolved_index);
+
+bool stronghold_win32_hle_runtime_attach_cpu(
+    StrongholdWin32HleRuntime *runtime,
+    StrongholdX86CpuState *cpu);
+
+#endif
