@@ -495,7 +495,7 @@ assert "/tmp/test_map_gm1_scene_store_fast" in workflow
 assert '"xbox360/map_gm1_scene_store.c"' in asset_workflow
 assert '"xbox360/map_gm1_scene_store.h"' in asset_workflow
 assert '"xbox360/tests/test_map_gm1_scene_store.c"' in asset_workflow
-assert '"/tmp/test_map_gm1_scene_store"' in asset_workflow
+assert "/tmp/test_map_gm1_scene_store" in asset_workflow
 assert "map_gm1_scene_store.c" in cmake_source
 assert "stronghold_map_gm1_scene_store_replace" in main_source
 assert "stronghold_map_gm1_scene_store_clear" in main_source

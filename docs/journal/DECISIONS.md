@@ -108,3 +108,8 @@
 ## d0019 — 2026-12-06 — Match temporary executable names as shell tokens [DECIDED]
 - **Decision:** policy checks temporary executable paths using the exact spelling in the shell command, without requiring quotes that the workflow does not use.
 - **Reason:** quote style is not part of executable identity; exact tokens are.
+
+
+## d0020 — 2026-12-06 — Scene-store executable paths mirror shell tokens [DECIDED]
+- **Decision:** both Fast Track and Asset-stage scene-store assertions match the unquoted temporary executable paths in their shell commands.
+- **Reason:** policy validates command tokens, not optional quote style.

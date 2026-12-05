@@ -175,3 +175,8 @@
 ## v0029 — OPEN — MAP GM1 scene-store test token
 - The policy now matches the unquoted /tmp/test_map_gm1_scene_store_fast spelling used by the actual workflow compile/run block.
 - Pass condition: exact-head policy and GATE-A succeed, including the following Xenon lifter gates.
+
+
+## v0030 — OPEN — Asset-stage MAP scene-store token
+- Asset-stage policy matches the unquoted `/tmp/test_map_gm1_scene_store` binary path used in its GCC command and invocation.
+- Pass condition: current-head workflow policy passes and GATE-A proceeds.

@@ -143,3 +143,10 @@
 - **Cause:** fast-track.yml names and executes `/tmp/test_map_gm1_scene_store_fast` without quotes, but the policy searched for a quoted spelling.
 - **Fix:** update the policy to match the actual unquoted shell token. No build or runtime source changed.
 - **Regression:** OPEN until the next exact-head Fast Track passes the assertion.
+
+
+## e0022 — 2026-12-06 — Asset-stage scene-store temporary binary matcher
+- **Symptom:** after the Fast Track scene-store token was fixed, static inspection found the corresponding Asset-stage assertion still expected quote characters.
+- **Cause:** asset-staging-tests.yml compiles and runs `/tmp/test_map_gm1_scene_store` unquoted.
+- **Fix:** match that unquoted shell token. No runtime or build implementation changed.
+- **Regression:** OPEN until exact-head policy and GATE-A pass.

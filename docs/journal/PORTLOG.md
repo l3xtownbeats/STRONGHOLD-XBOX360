@@ -161,3 +161,10 @@
 - **Cause:** the workflow compiles and runs `/tmp/test_map_gm1_scene_store_fast` as an unquoted shell token, while the policy assertion required literal quote characters.
 - **Fix:** match the actual unquoted command token. The GCC compile/run command and the MAP scene-store test remain unchanged.
 - **Regression:** OPEN until a fresh exact-head GATE-A passes fast policy and continues through the Xenon lifter freshness/selftest and XEX2 build.
+
+
+## [S0003] 2026-12-06 — Align Asset-stage scene-store executable token
+- **Base HEAD:** ed60fe93b061d16338f4a57a1335c56c0cd46d7d.
+- The Fast Track scene-store temporary binary policy was already corrected to the actual unquoted shell spelling. The matching Asset-stage GCC command and invocation also use an unquoted `/tmp/test_map_gm1_scene_store` token.
+- **Fix:** align the Asset-stage policy assertion with its actual command token. No compile/run command or C test changed.
+- **Regression:** OPEN until current-head GATE-A passes the workflow policy and continues to the Xenon lifter freshness/selftest.

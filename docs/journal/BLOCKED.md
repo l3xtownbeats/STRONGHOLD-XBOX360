@@ -128,3 +128,10 @@
 - **Observed:** run 47565610767 failed at policy line 494; compile/run command uses an unquoted temporary binary path.
 - **Fix:** match the unquoted path token in the workflow.
 - **Clear condition:** current-head GATE-A passes policy.
+
+
+## b0020 — OPEN — Asset-stage scene-store assertion quote mismatch
+- **Resource:** tools/tests/test_workflow_policy.py Asset-stage scene-store executable assertion.
+- **Observed:** actual GCC command/invocation uses unquoted `/tmp/test_map_gm1_scene_store`.
+- **Fix:** assertion changed to match that token.
+- **Clear condition:** exact-head GATE-A policy passes.
