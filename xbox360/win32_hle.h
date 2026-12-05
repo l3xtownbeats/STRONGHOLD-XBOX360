@@ -12,9 +12,7 @@ typedef struct {
     uint32_t last_error;
 } StrongholdWin32HleContext;
 
-enum {
-    STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION = 0xC0000005u
-};
+#define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
 
 bool stronghold_win32_hle_context_init(
     StrongholdWin32HleContext *context,
