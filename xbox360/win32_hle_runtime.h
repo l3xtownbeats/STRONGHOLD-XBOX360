@@ -6,6 +6,7 @@
 
 #include "win32_hle.h"
 #include "win32_hle_registry.h"
+#include "clock_hle.h"
 #include "pe32_loader.h"
 
 typedef enum {
@@ -16,13 +17,17 @@ typedef enum {
 
 /* Fixed-capacity host-side runtime. It owns no guest pointers or allocations;
  * the guest image and memory arena remain caller-owned. */
+enum { STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS =
+    STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 9 };
+
 typedef struct {
     StrongholdWin32HleContext context;
+    StrongholdClockHleGuestDispatcher timer_dispatcher;
     StrongholdWin32ImportBinding import_storage[
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+        STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS];
     StrongholdWin32ImportTable imports;
     StrongholdRecompEntry dispatch_storage[
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
+        STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS];
     StrongholdRecompDispatch dispatch;
     bool initialized;
 } StrongholdWin32HleRuntime;
