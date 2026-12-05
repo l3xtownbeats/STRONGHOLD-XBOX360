@@ -242,10 +242,10 @@ static void build_overlay(
         "DATA: %s  FOLDERS: %u/6\n"
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings)\n"
-        "IMAGE: %s (%ux%u)\\n"
-         "РУССКИЙ ТЕКСТ: ЖЯ\\n"
-         "%s\\n"
-         "%s\\n"
+        "IMAGE: %s (%ux%u)\n"
+         "РУССКИЙ ТЕКСТ: ЖЯ\n"
+         "%s\n"
+         "%s\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -266,7 +266,9 @@ static void build_overlay(
         (unsigned)assets->tex_strings,
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
-        (unsigned)image->height,\n         runtime_ru_menu_line,\n         runtime_ru_mission_line);
+        (unsigned)image->height,
+         runtime_ru_menu_line,
+         runtime_ru_mission_line);
 }
 
 static bool upload_rgba_image(
