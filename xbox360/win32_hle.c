@@ -1,6 +1,7 @@
 #include "win32_hle.h"
 
 #include "recomp_call.h"
+#include "platform_file.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -1370,6 +1371,63 @@ void stronghold_win32_hle_get_system_directory_a(StrongholdX86CpuState *cpu)
         return;
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = written;
+}
+
+void stronghold_win32_hle_get_time_zone_information(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        args[0] == 0u) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    uint8_t zero[172] = {0};
+    if (!stronghold_guest_write_bytes(
+            context->memory, args[0], zero, sizeof(zero))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* TIME_ZONE_ID_UNKNOWN */
+}
+
+void stronghold_win32_hle_get_file_attributes_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    char path[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        args[0] == 0u ||
+        !read_guest_ascii_string(context, args[0], path, sizeof(path))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    const bool directory =
+        stronghold_platform_path_exists(path, true);
+    const bool file =
+        stronghold_platform_path_exists(path, false);
+    if (directory || file) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] =
+            directory ? 0x10u : 0x20u; /* DIRECTORY / ARCHIVE */
+        return;
+    }
+
+    set_thread_last_error_value(context, cpu, 2u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
 }
 
 void stronghold_win32_hle_get_windows_directory_a(StrongholdX86CpuState *cpu)
