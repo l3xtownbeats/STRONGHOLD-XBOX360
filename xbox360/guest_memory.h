@@ -25,6 +25,9 @@ bool stronghold_guest_read32(const StrongholdGuestMemory *memory,
                              uint32_t address, uint32_t *value);
 bool stronghold_guest_read64(const StrongholdGuestMemory *memory,
                              uint32_t address, uint64_t *value);
+bool stronghold_guest_read_bytes(const StrongholdGuestMemory *memory,
+                                 uint32_t address, void *destination,
+                                 size_t length);
 
 bool stronghold_guest_write8(StrongholdGuestMemory *memory,
                              uint32_t address, uint8_t value);
@@ -34,6 +37,9 @@ bool stronghold_guest_write32(StrongholdGuestMemory *memory,
                               uint32_t address, uint32_t value);
 bool stronghold_guest_write64(StrongholdGuestMemory *memory,
                               uint32_t address, uint64_t value);
+bool stronghold_guest_write_bytes(StrongholdGuestMemory *memory,
+                                  uint32_t address, const void *source,
+                                  size_t length);
 
 
 /* Atomic guest-word operations share one lock across the HLE and lifted-code
