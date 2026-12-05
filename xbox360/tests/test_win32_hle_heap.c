@@ -51,9 +51,9 @@ int main(void)
     StrongholdGuestHeap heap;
     StrongholdGuestHeapBlock heap_blocks[64];
     StrongholdWin32HleContext context;
-    StrongholdWin32ImportBinding import_storage[7];
+    StrongholdWin32ImportBinding import_storage[9];
     StrongholdWin32ImportTable imports;
-    StrongholdRecompEntry dispatch_storage[7];
+    StrongholdRecompEntry dispatch_storage[9];
     StrongholdRecompDispatch dispatch;
     StrongholdX86CpuState cpu;
     const uint32_t heap_handle = 0x48454150u;
@@ -68,8 +68,8 @@ int main(void)
     assert(stronghold_win32_hle_context_init(&context, &memory));
     assert(stronghold_win32_hle_attach_process_heap(
         &context, &heap, heap_handle));
-    assert(stronghold_win32_import_table_init(&imports, import_storage, 7u));
-    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 7u));
+    assert(stronghold_win32_import_table_init(&imports, import_storage, 9u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 9u));
 
     register_api(&imports, &dispatch, "GetProcessHeap", 0x00400040u,
                  stronghold_win32_hle_get_process_heap);
@@ -85,11 +85,37 @@ int main(void)
                  stronghold_win32_hle_virtual_alloc);
     register_api(&imports, &dispatch, "VirtualFree", 0x00400058u,
                  stronghold_win32_hle_virtual_free);
+    register_api(&imports, &dispatch, "HeapCreate", 0x0040005Cu,
+                 stronghold_win32_hle_heap_create);
+    register_api(&imports, &dispatch, "HeapDestroy", 0x00400060u,
+                 stronghold_win32_hle_heap_destroy);
 
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
     call_api(&cpu, &memory, &dispatch, 0x00400040u, return_va, stack_va, NULL, 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == heap_handle);
+
+    args[0] = 0u; args[1] = 0x2000u; args[2] = 0x4000u;
+    call_api(&cpu, &memory, &dispatch, 0x0040005Cu, return_va, stack_va, args, 3u);
+    const uint32_t private_heap = cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(private_heap != 0u && private_heap != heap_handle);
+    args[0] = private_heap; args[1] = 0x8u; args[2] = 64u;
+    call_api(&cpu, &memory, &dispatch, 0x00400044u, return_va, stack_va, args, 3u);
+    const uint32_t private_allocation = cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(private_allocation != 0u);
+    assert(stronghold_guest_read32(&memory, private_allocation, &value) && value == 0u);
+    args[0] = private_heap; args[1] = 0u; args[2] = private_allocation;
+    call_api(&cpu, &memory, &dispatch, 0x00400048u, return_va, stack_va, args, 3u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    args[0] = private_heap;
+    call_api(&cpu, &memory, &dispatch, 0x00400060u, return_va, stack_va, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    args[0] = private_heap; args[1] = 0u; args[2] = private_allocation;
+    call_api(&cpu, &memory, &dispatch, 0x00400050u, return_va, stack_va, args, 3u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+    args[0] = heap_handle;
+    call_api(&cpu, &memory, &dispatch, 0x00400060u, return_va, stack_va, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
     args[0] = heap_handle;
     args[1] = 0x8u; /* HEAP_ZERO_MEMORY */
