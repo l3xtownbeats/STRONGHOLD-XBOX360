@@ -463,6 +463,8 @@ static bool platform_wildcard_match(const char *pattern, const char *name)
     return *pattern == '\0';
 }
 
+static bool title_directory_path_is_safe(const char *path);
+
 static bool platform_split_find_pattern(
     const char *source,
     char directory[STRONGHOLD_PLATFORM_PATH_BYTES],
@@ -490,6 +492,8 @@ static bool platform_split_find_pattern(
     }
     memcpy(directory, normalized, directory_length);
     directory[directory_length] = '\0';
+    if (!title_directory_path_is_safe(directory))
+        return false;
     memcpy(pattern, slash + 1, pattern_length + 1u);
     return true;
 }
