@@ -613,22 +613,8 @@ void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
-/* Serialize guest Interlocked operations through one host lock. Guest words
- * remain little-endian in the byte arena; never cast a guest VA to a host ptr. */
-static volatile uint32_t guest_atomic_lock;
-
-static void lock_guest_atomic(void)
-{
-    while (__sync_lock_test_and_set(&guest_atomic_lock, 1u) != 0u) {
-        /* bounded work is in the caller; this is a short critical section */
-    }
-}
-
-static void unlock_guest_atomic(void)
-{
-    __sync_lock_release(&guest_atomic_lock);
-}
-
+/* Kernel32 Interlocked APIs share the same bounded guest-memory atomic
+ * primitives used by pcrecomp-lifted LOCK instructions. */
 static bool guest_interlocked_update(
     StrongholdWin32HleContext *context,
     uint32_t address,
@@ -637,29 +623,23 @@ static bool guest_interlocked_update(
     uint32_t *result)
 {
     uint32_t old_value = 0u;
-    uint32_t new_value = 0u;
+    bool ok = false;
     if (context == NULL || context->memory == NULL || result == NULL)
         return false;
-    lock_guest_atomic();
-    const bool read_ok =
-        stronghold_guest_read32(context->memory, address, &old_value);
-    if (!read_ok) {
-        unlock_guest_atomic();
-        return false;
+    if (operation == 0u) {
+        ok = stronghold_guest_atomic_xadd32(
+            context->memory, address, 1u, &old_value);
+        *result = old_value + 1u;
+    } else if (operation == 1u) {
+        ok = stronghold_guest_atomic_xadd32(
+            context->memory, address, UINT32_MAX, &old_value);
+        *result = old_value - 1u;
+    } else {
+        ok = stronghold_guest_atomic_xchg32(
+            context->memory, address, operand, &old_value);
+        *result = old_value;
     }
-    if (operation == 0u)
-        new_value = old_value + 1u;
-    else if (operation == 1u)
-        new_value = old_value - 1u;
-    else
-        new_value = operand;
-    const bool write_ok =
-        stronghold_guest_write32(context->memory, address, new_value);
-    unlock_guest_atomic();
-    if (!write_ok)
-        return false;
-    *result = operation == 2u ? old_value : new_value;
-    return true;
+    return ok;
 }
 
 void stronghold_win32_hle_interlocked_increment(StrongholdX86CpuState *cpu)
