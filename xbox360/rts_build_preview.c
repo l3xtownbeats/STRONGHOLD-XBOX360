@@ -1,5 +1,6 @@
 #include "rts_build_preview.h"
 #include <string.h>
+#include <stdio.h>
 static const char *reason_text(StrongholdBuildValidation v) {
  switch(v) {
  case STRONGHOLD_BUILD_VALIDATION_OK: return "Можно строить";
@@ -22,6 +23,7 @@ void stronghold_build_preview_update(StrongholdBuildPreviewState *s,
  memset(o,0,sizeof(*o)); o->frame_number=frame; o->tile_x=x; o->tile_y=y;
  o->validation=v; o->reason_ru=reason_text(v);
  if(!s || !c) return;
+ o->context=c->context; o->category=c->category; o->template_kind=c->template_kind;
  if(c->context!=STRONGHOLD_PAD_CONTEXT_BUILD &&
     c->context!=STRONGHOLD_PAD_CONTEXT_TEMPLATE) {
   s->initialized=false; s->stable_ms=0; return;
@@ -47,4 +49,17 @@ void stronghold_build_preview_update(StrongholdBuildPreviewState *s,
      s->stable_ms>=STRONGHOLD_BUILD_CONFIRM_DWELL_MS) o->confirm_accepted=true;
   else o->confirm_blocked=true;
  }
+}
+
+bool stronghold_build_preview_format_log(
+ const StrongholdBuildPreviewOutput *o, char *buffer, size_t buffer_size) {
+ if(!o || !buffer || buffer_size==0u) return false;
+ int n=snprintf(buffer,buffer_size,
+  "frame=%llu context=%u category=%u template=%u tile=(%d,%d) validation=%u color=%u visible=%u stable_ms=%u confirm=%u blocked=%u reason=%s",
+  (unsigned long long)o->frame_number,(unsigned)o->context,(unsigned)o->category,
+  (unsigned)o->template_kind,(int)o->tile_x,(int)o->tile_y,
+  (unsigned)o->validation,(unsigned)o->color,o->visible?1u:0u,
+  (unsigned)o->stable_ms,o->confirm_accepted?1u:0u,
+  o->confirm_blocked?1u:0u,o->reason_ru?o->reason_ru:"");
+ return n>=0 && (size_t)n<buffer_size;
 }

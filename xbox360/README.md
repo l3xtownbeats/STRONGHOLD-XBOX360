@@ -65,7 +65,7 @@ The first clean build must compile the cross-toolchain. Later builds on the same
 
 This does not yet execute the original campaign or reproduce all game systems.
 
-The controller-side build-preview slice (`rts_build_preview.c`) provides Russian validation hints and a deterministic 300 ms stable-target confirmation gate. It accepts a validation result from a future verified gameplay/map host; it does not invent water, slope, occupancy or enemy-zone semantics and does not place buildings. It is host-tested but is not yet wired to an original Stronghold gameplay loop. The Sourcehold project is a useful parser/UI reference, but its upstream game loop is incomplete and its renderer relies on SDL_Renderer; SDL-xenon does not supply an Xbox video/GPU renderer.
+The controller-side build-preview slice (`rts_build_preview.c`) provides Russian validation hints and a deterministic 300 ms stable-target confirmation gate. It accepts a validation result from a future verified gameplay/map host; it does not invent water, slope, occupancy or enemy-zone semantics and does not place buildings. It is host-tested but is not yet wired to an original Stronghold gameplay loop. Its frame output can be serialized with a deterministic diagnostic formatter; platform logging remains a caller responsibility. The Sourcehold project is a useful parser/UI reference, but its upstream game loop is incomplete and its renderer relies on SDL_Renderer; SDL-xenon does not supply an Xbox video/GPU renderer.
 
 Next engineering stages:
 

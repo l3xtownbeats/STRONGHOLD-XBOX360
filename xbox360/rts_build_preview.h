@@ -2,6 +2,7 @@
 #define STRONGHOLD_RTS_BUILD_PREVIEW_H
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
 #include "pad_commands.h"
 typedef enum {
  STRONGHOLD_BUILD_VALIDATION_UNAVAILABLE=0, STRONGHOLD_BUILD_VALIDATION_OK,
@@ -23,6 +24,9 @@ typedef struct {
 } StrongholdBuildPreviewState;
 typedef struct {
  bool visible, confirm_accepted, confirm_blocked;
+ StrongholdPadContext context;
+ StrongholdBuildCategory category;
+ StrongholdTemplateKind template_kind;
  StrongholdBuildHintColor color;
  StrongholdBuildValidation validation;
  uint32_t stable_ms;
@@ -38,4 +42,7 @@ void stronghold_build_preview_update(
  StrongholdBuildPreviewState *state, const StrongholdPadCommandOutput *commands,
  uint64_t frame_number, int32_t tile_x, int32_t tile_y, uint32_t frame_delta_ms,
  StrongholdBuildValidation validation, StrongholdBuildPreviewOutput *output);
+/* Deterministic per-frame record; caller forwards it to the platform logger. */
+bool stronghold_build_preview_format_log(
+ const StrongholdBuildPreviewOutput *output, char *buffer, size_t buffer_size);
 #endif

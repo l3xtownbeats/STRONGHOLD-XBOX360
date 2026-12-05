@@ -51,6 +51,19 @@ static void test_invalid_unavailable_and_context(void) {
  stronghold_build_preview_update(&s,&c,6,8,9,100,STRONGHOLD_BUILD_VALIDATION_OK,&o);
  assert(!o.visible && !o.confirm_accepted && !s.initialized);
 }
+static void test_frame_log(void) {
+ StrongholdBuildPreviewState s; StrongholdBuildPreviewOutput o; StrongholdPadCommandOutput c=build();
+ char log[320]; stronghold_build_preview_init(&s);
+ stronghold_build_preview_update(&s,&c,987,12,19,0,STRONGHOLD_BUILD_VALIDATION_OK,&o);
+ assert(stronghold_build_preview_format_log(&o,log,sizeof(log)));
+ assert(strstr(log,"frame=987")!=NULL);
+ assert(strstr(log,"context=1")!=NULL);
+ assert(strstr(log,"category=1")!=NULL);
+ assert(strstr(log,"tile=(12,19)")!=NULL);
+ assert(strstr(log,"validation=1")!=NULL);
+ assert(strstr(log,"reason=Можно строить")!=NULL);
+ assert(!stronghold_build_preview_format_log(&o,log,1u));
+}
 static void test_delta_clamp(void) {
  StrongholdBuildPreviewState s; StrongholdBuildPreviewOutput o; StrongholdPadCommandOutput c=build();
  stronghold_build_preview_init(&s);
@@ -59,6 +72,6 @@ static void test_delta_clamp(void) {
  assert(o.stable_ms==100);
 }
 int main(void) {
- test_dwell_gate(); test_target_and_template_reset(); test_invalid_unavailable_and_context(); test_delta_clamp();
+ test_dwell_gate(); test_target_and_template_reset(); test_invalid_unavailable_and_context(); test_delta_clamp(); test_frame_log();
  puts("PASS: deterministic RTS build preview hints and 300 ms confirmation gate"); return 0;
 }
