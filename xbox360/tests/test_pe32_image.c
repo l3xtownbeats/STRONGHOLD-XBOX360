@@ -230,6 +230,60 @@ static void test_valid_image_and_imports(void)
 }
 
 
+static void test_staged_load_maps_then_binds_imports(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdGuestAddressSpace address_space;
+    StrongholdPe32Image image = { 0 };
+    stronghold_guest_address_space_init(&address_space);
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+
+    StrongholdWin32ImportBinding storage[2] = { 0 };
+    StrongholdWin32ImportTable bindings = { 0 };
+    assert(stronghold_win32_import_table_init(&bindings, storage, 2u));
+    assert(stronghold_win32_import_bind_name(
+        &bindings, "KERNEL32.dll", "GetTickCount",
+        TEST_BASE + 0x1100u) == STRONGHOLD_WIN32_IMPORT_OK);
+
+    size_t unresolved = SIZE_MAX;
+    assert(stronghold_pe32_load_image(
+        file, file_size, &memory, &address_space, &bindings,
+        &image, &unresolved) == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED);
+    assert(unresolved == 1u);
+    assert(address_space.count == 1u);
+    assert(image.entry_point_va == TEST_BASE + 0x1000u);
+
+    uint32_t value = 0u;
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &value));
+    assert(value == TEST_BASE + 0x1100u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2064u, &value));
+    assert(value == 0x80000007u);
+
+    /* Add the missing ordinal export and resume binding without remapping. */
+    assert(stronghold_win32_import_bind_ordinal(
+        &bindings, "KERNEL32.dll", 7u,
+        TEST_BASE + 0x1120u) == STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_pe32_bind_image_imports(
+        &memory, &image, &bindings, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(address_space.count == 1u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2064u, &value));
+    assert(value == TEST_BASE + 0x1120u);
+
+    free(arena);
+    free(file);
+}
+
 static void test_empty_import_directory_and_invalid_binding_table(void)
 {
     size_t file_size = 0u;
@@ -542,6 +596,7 @@ static void test_reserved_map_rolls_back_after_mapper_rejection(void)
 int main(void)
 {
     test_valid_image_and_imports();
+    test_staged_load_maps_then_binds_imports();
     test_empty_import_directory_and_invalid_binding_table();
     test_rejects_iat_slots_in_unmapped_image_gaps();
     test_highlow_relocation_at_nonpreferred_base();
