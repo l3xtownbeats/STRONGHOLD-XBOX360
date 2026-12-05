@@ -34,6 +34,13 @@ typedef struct {
 } StrongholdWin32HleTlsThread;
 
 typedef struct {
+    uint32_t guest_address;
+    uint32_t owner_thread_id;
+    uint32_t recursion_count;
+    bool active;
+} StrongholdWin32HleCriticalSection;
+
+typedef struct {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
     StrongholdGuestHeap *process_heap;
@@ -41,6 +48,7 @@ typedef struct {
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
+    StrongholdWin32HleCriticalSection critical_sections[64];
 } StrongholdWin32HleContext;
 
 #define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
@@ -70,6 +78,10 @@ void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_increment(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_decrement(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_exchange(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_initialize_critical_section(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_delete_critical_section(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_enter_critical_section(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_leave_critical_section(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_alloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_free(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_realloc(StrongholdX86CpuState *cpu);
