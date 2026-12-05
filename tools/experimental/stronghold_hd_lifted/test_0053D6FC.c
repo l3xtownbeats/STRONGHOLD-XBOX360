@@ -1,0 +1,79 @@
+#include "../pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
+
+#include <assert.h>
+#include <stdio.h>
+
+void stronghold_hd_sub_53D6FC(CPU *c);
+
+enum {
+    TEST_IMAGE_BASE = 0x00400000u,
+    TEST_IMAGE_SIZE = 0x00250000u,
+    TEST_STACK = 0x00400100u,
+    TEST_RETURN = 0x00401234u,
+    TEST_FUNCTION = 0x0053D6FCu,
+    TEST_TABLE = 0x0063EB50u
+};
+
+static void run_case(StrongholdX86CpuState *cpu,
+                     StrongholdGuestMemory *memory,
+                     const StrongholdRecompDispatch *dispatch,
+                     uint32_t input, uint32_t expected_eax,
+                     uint32_t expected_ecx)
+{
+    assert(stronghold_guest_write32(memory, TEST_STACK, TEST_RETURN));
+    assert(stronghold_guest_write32(memory, TEST_STACK + 4u, input));
+    cpu->esp = TEST_STACK;
+    cpu->eip = TEST_FUNCTION;
+    cpu->exception_code = 0u;
+
+    assert(stronghold_recomp_step(dispatch, cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu->eax == expected_eax);
+    assert(cpu->ecx == expected_ecx);
+    assert(cpu->eip == TEST_RETURN);
+    assert(cpu->esp == TEST_STACK + 4u);
+    assert(cpu->dispatch_depth == 0u);
+    assert(cpu->exception_code == 0u);
+}
+
+int main(void)
+{
+    static uint8_t arena[TEST_IMAGE_SIZE];
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdRecompEntry entries[1];
+    StrongholdRecompDispatch dispatch;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_IMAGE_BASE, sizeof(arena)));
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_recomp_dispatch_init(&dispatch, entries, 1u) != 0);
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
+    assert(stronghold_recomp_bind(
+        &dispatch, TEST_FUNCTION, stronghold_hd_sub_53D6FC) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+
+    for (uint32_t i = 0u; i < 0x2Du; ++i) {
+        assert(stronghold_guest_write32(
+            &memory, TEST_TABLE + i * 8u, 0xFFFFFFFFu));
+        assert(stronghold_guest_write32(
+            &memory, TEST_TABLE + i * 8u + 4u, 0u));
+    }
+    assert(stronghold_guest_write32(
+        &memory, TEST_TABLE + 7u * 8u, 0xDEADBEEFu));
+    assert(stronghold_guest_write32(
+        &memory, TEST_TABLE + 7u * 8u + 4u, 0xCAFEBABEu));
+
+    run_case(&cpu, &memory, &dispatch, 0xDEADBEEFu, 0xCAFEBABEu, 7u);
+    run_case(&cpu, &memory, &dispatch, 0x00000013u, 13u, 0u);
+    run_case(&cpu, &memory, &dispatch, 0x00000024u, 13u, 0x11u);
+    run_case(&cpu, &memory, &dispatch, 0x00000012u, 22u, 0x0Eu);
+    run_case(&cpu, &memory, &dispatch, 0x00000025u, 22u, 0x0Eu);
+    run_case(&cpu, &memory, &dispatch, 0x000000BBu, 22u, 0x0Eu);
+    run_case(&cpu, &memory, &dispatch, 0x000000BCu, 8u, 0x0Eu);
+    run_case(&cpu, &memory, &dispatch, 0x000000CAu, 8u, 0x0Eu);
+    run_case(&cpu, &memory, &dispatch, 0x000000CBu, 22u, 0x0Eu);
+
+    puts("stronghold_hd_sub_53D6FC: PASS");
+    return 0;
+}
