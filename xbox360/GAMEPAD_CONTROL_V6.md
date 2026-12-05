@@ -86,3 +86,24 @@ This commit changes the reusable input/command core and its host tests. It does 
 5. Route build/order actions through the original game's detailed validators and commit callbacks.
 
 No fake map APIs, guessed game symbols, NAND access, or replacement economy/pathfinding are added.
+
+
+## Slice E — isometric screen-to-world cursor bridge
+
+`map_cursor_bridge.c/.h` inverts the existing isometric projection and the
+verified 80,400-entry serialized MAP tile ordering. The caller supplies pointer
+coordinates, explicit pixel scroll offsets, projection origin and half-tile
+dimensions; the bridge returns the 400×400 tile coordinate and serialized
+index only when the pointer lies inside a valid tile diamond and the result is
+inside the map.
+
+The conversion is deliberately independent of the camera structure: scroll
+units are explicitly pixels, so the real renderer adapter must convert its
+camera state into those same units. The host test round-trips the first,
+middle and final serialized tiles and checks scroll compensation.
+
+This is a geometry adapter, **not** a gameplay placement validator. It does
+not infer terrain/building semantics from MAP sections, does not approve
+buildability, and does not commit construction or army orders. The native
+simulation and its original validators remain the required next integration
+point.
