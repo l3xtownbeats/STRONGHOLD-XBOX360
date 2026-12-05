@@ -36,3 +36,18 @@ Do not use the 317-entry pilot as the final lifting bounds file and do not claim
 6. Only lift functions with verified bounds; preserve alias entries and shared tails rather than clamping them to the next guessed start.
 
 The pilot confirms that a simple objdump sweep is useful for inventory but cannot replace the pcrecomp recovery pipeline.
+
+
+## Reproducible pcrecomp recovery command
+
+The pinned pcrecomp recursive-descent disassembler and PE analyzer are now vendored under `third_party/pcrecomp/` at revision `904ac3129d0c9d05efbeec19a1dce6abbe7f5d26` (MIT license preserved). The local preparation driver verifies the exact executable size and SHA-256 before invoking it:
+
+```sh
+python3 -m pip install -r tools/requirements-pcrecomp.txt
+python3 tools/stronghold_hd_recomp_prepare.py /path/to/Stronghold.exe \
+  --out-dir build/stronghold-hd-recomp
+```
+
+It emits `functions.json`, `funcs.txt` and `manifest.json` locally. The `funcs.txt` record format is compatible with the pinned CPU lifter's bounds reader. The catalog is not checked into Git and the private executable is not copied into the repository.
+
+**Execution status:** the driver and upstream sources are committed, but the recursive-descent run has not yet been executed in this environment because Capstone/pefile are not installed. The current 317-entry objdump pilot remains only a lower-bound diagnostic. The generated C is still gated on the Xenon-specific guest-memory/CPU ABI adapter.
