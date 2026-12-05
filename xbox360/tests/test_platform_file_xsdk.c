@@ -50,6 +50,20 @@ static bool valid_handle(HANDLE handle)
     return handle == (HANDLE)FAKE_HANDLE && fake_file.open_active;
 }
 
+
+static uint32_t fake_delay_calls;
+static int64_t fake_delay_interval;
+
+NTSTATUS KeDelayExecutionThread(
+    uint32_t wait_mode, uint32_t alertable, const int64_t *interval)
+{
+    ++fake_delay_calls;
+    if (wait_mode != 0u || alertable != 0u || interval == NULL)
+        return (NTSTATUS)0xC000000Du;
+    fake_delay_interval = *interval;
+    return STATUS_SUCCESS;
+}
+
 NTSTATUS NtCreateFile(
     HANDLE *file_handle, uint32_t desired_access,
     const OBJECT_ATTRIBUTES *object_attributes, IO_STATUS_BLOCK *io_status,
@@ -319,6 +333,14 @@ int main(void)
     assert(hle_context.flush_file == stronghold_platform_win32_file_flush);
     assert(hle_context.close_file == stronghold_platform_win32_file_close);
     assert(hle_context.file_ops_user == NULL);
+    assert(hle_context.delay_ms == stronghold_platform_delay_ms);
+    assert(hle_context.delay_user == NULL);
+    const uint32_t delay_calls_before = fake_delay_calls;
+    assert(hle_context.delay_ms(hle_context.delay_user, 250u));
+    assert(fake_delay_calls == delay_calls_before + 1u);
+    assert(fake_delay_interval == -INT64_C(2500000));
+    assert(hle_context.delay_ms(hle_context.delay_user, 0u));
+    assert(fake_delay_interval == 0);
     uint32_t backend_handle = 0u;
     uint64_t file_size = 0u;
     uint32_t last_error = UINT32_MAX;
