@@ -151,6 +151,18 @@ StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_imports(
         &runtime->imports, unresolved_index);
 }
 
+
+StrongholdRecompDispatchResult stronghold_win32_hle_runtime_register_guest_function(
+    StrongholdWin32HleRuntime *runtime,
+    uint32_t guest_va,
+    StrongholdRecompFunction function)
+{
+    if (runtime == NULL || !runtime->initialized ||
+        guest_va == 0u || function == NULL)
+        return STRONGHOLD_RECOMP_DISPATCH_INVALID;
+    return stronghold_recomp_bind(&runtime->dispatch, guest_va, function);
+}
+
 bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
     StrongholdX86CpuState *cpu)
