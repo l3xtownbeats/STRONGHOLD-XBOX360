@@ -1,6 +1,7 @@
 #include "pe32_image.h"
 #include "guest_address_space.h"
 #include "win32_imports.h"
+#include "pe32_loader.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -173,6 +174,32 @@ static void test_valid_image_and_imports(void)
     size_t unresolved_index = SIZE_MAX;
     assert(stronghold_win32_bind_pe_imports(
         &memory, imports, written, &binding_table, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &probe32));
+    assert(probe32 == TEST_BASE + 0x1100u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2064u, &probe32));
+    assert(probe32 == TEST_BASE + 0x1120u);
+
+    /* The loader orchestration repeats collection internally and owns its
+     * bounded temporary import array; unresolved symbols leave the IAT intact. */
+    assert(stronghold_guest_write32(
+        &memory, TEST_BASE + 0x2060u, 0x2070u));
+    assert(stronghold_guest_write32(
+        &memory, TEST_BASE + 0x2064u, 0x80000007u));
+    StrongholdWin32ImportTable partial_table = binding_table;
+    partial_table.count = 1u;
+    assert(stronghold_pe32_bind_image_imports(
+        &memory, &image, &partial_table, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_UNRESOLVED);
+    assert(unresolved_index == 1u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &probe32));
+    assert(probe32 == 0x2070u);
+    assert(stronghold_pe32_bind_image_imports(
+        &memory, &image, &binding_table, &unresolved_index) ==
         STRONGHOLD_WIN32_IMPORT_OK);
     assert(unresolved_index == SIZE_MAX);
     assert(stronghold_guest_read32(
