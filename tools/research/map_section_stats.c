@@ -5,6 +5,8 @@
 
 static uint32_t read_le_value(const uint8_t *p, uint8_t width)
 {
+    if (width == 1u)
+        return p[0];
     uint32_t value = (uint32_t)p[0] | ((uint32_t)p[1] << 8);
     if (width >= 3u)
         value |= (uint32_t)p[2] << 16;
