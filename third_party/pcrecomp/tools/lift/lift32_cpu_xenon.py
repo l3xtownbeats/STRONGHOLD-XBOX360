@@ -1310,7 +1310,7 @@ class Lifter:
             if self._is_xmm(d):
                 return [f"c->xmm[{self._xi(d)}].u64[{lane}] ="
                         f" rd64(c, {self.addr_expr(insn, s)});"]
-            return [f"wr64(c, {self.addr_expr(insn, d)},
+            return [f"wr64(c, {self.addr_expr(insn, d)},"
                     f" c->xmm[{self._xi(s)}].u64[{lane}]);"]
 
         # ---- packed shifts ----
