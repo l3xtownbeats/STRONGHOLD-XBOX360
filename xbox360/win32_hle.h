@@ -17,6 +17,7 @@ enum {
     STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3,
     STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260,
     STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES = 64,
+    STRONGHOLD_WIN32_HLE_MAX_FIND_HANDLES = 32,
     STRONGHOLD_WIN32_HLE_MAX_FILE_PATH = 512,
     STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER = 8 * 1024 * 1024,
     STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES = 16,
@@ -100,6 +101,30 @@ typedef struct {
     bool writable;
     bool active;
 } StrongholdWin32HleFileHandle;
+
+typedef struct StrongholdWin32HleFindData {
+    uint32_t file_attributes;
+    uint64_t creation_time;
+    uint64_t last_access_time;
+    uint64_t last_write_time;
+    uint64_t file_size;
+    char file_name[260];
+} StrongholdWin32HleFindData;
+
+typedef struct {
+    uint32_t guest_handle;
+    uint32_t backend_handle;
+    bool active;
+} StrongholdWin32HleFindHandle;
+
+typedef bool (*StrongholdWin32HleFindFirst)(
+    void *user, const char *path_pattern, uint32_t *backend_handle,
+    StrongholdWin32HleFindData *data, uint32_t *last_error);
+typedef bool (*StrongholdWin32HleFindNext)(
+    void *user, uint32_t backend_handle,
+    StrongholdWin32HleFindData *data, uint32_t *last_error);
+typedef bool (*StrongholdWin32HleFindClose)(
+    void *user, uint32_t backend_handle, uint32_t *last_error);
 
 typedef struct {
     uint32_t guest_handle;
@@ -195,6 +220,12 @@ typedef struct StrongholdWin32HleContext {
     uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     StrongholdWin32HleFileHandle file_handles[STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES];
+    StrongholdWin32HleFindHandle find_handles[STRONGHOLD_WIN32_HLE_MAX_FIND_HANDLES];
+    uint32_t next_find_guest_handle;
+    StrongholdWin32HleFindFirst find_first;
+    StrongholdWin32HleFindNext find_next;
+    StrongholdWin32HleFindClose find_close;
+    void *find_ops_user;
     StrongholdWin32HleMutexHandle mutex_handles[STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES];
     uint32_t next_mutex_guest_handle;
     StrongholdWin32HleOpenFile open_file;
@@ -278,6 +309,12 @@ void stronghold_win32_hle_set_path_exists(
 void stronghold_win32_hle_set_create_directory(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleCreateDirectory create_directory,
+    void *user);
+void stronghold_win32_hle_set_find_ops(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleFindFirst find_first,
+    StrongholdWin32HleFindNext find_next,
+    StrongholdWin32HleFindClose find_close,
     void *user);
 void stronghold_win32_hle_set_standard_handles(
     StrongholdWin32HleContext *context,
@@ -415,6 +452,9 @@ void stronghold_win32_hle_get_windows_directory_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_time_zone_information(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_file_attributes_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_create_directory_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_find_first_file_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_find_next_file_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_find_close(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_console_cp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_console_output_cp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_environment_variable_a(StrongholdX86CpuState *cpu);
