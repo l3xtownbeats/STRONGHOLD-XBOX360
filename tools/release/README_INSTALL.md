@@ -20,13 +20,12 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 2. Extract `Stronghold360` into `Hdd1:\\Games\\Stronghold360\\`.
 3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\Stronghold360\\data\\`.
 4. The resulting directory must contain:
-   - `default.xex`
-   - `StrongholdXbox360.xex`
+   - `default.xex` — единственный исполняемый файл для запуска
    - `data\\stronghold.mlb`
    - `data\\sh.tex`
    - `data\\gm\\`, `data\\gfx\\`, `data\\gfx8\\`, `data\\fx\\`, `data\\maps\\`, `data\\help\\`, and, for the complete original file set, `data\\binks\\`.
 5. In Aurora, add the folder as a manual scan path or use the file manager to launch `default.xex`. In XeXMenu, browse to the same folder and launch `default.xex`. For DashLaunch Default, select `Hdd1:\\Games\\Stronghold360\\default.xex`.
-6. The release includes both XEX names; CI requires `cmp StrongholdXbox360.xex default.xex = 0`.
+6. В каталоге должен находиться ровно один исполняемый файл — `default.xex`. Запускайте именно его.
 
 
 ### Optional 720p front-end background from a legally owned video
@@ -113,7 +112,7 @@ No Aurora plugin is included; the project does not own or distribute an Aurora p
 
 - Verify the SHA-256 manifest attached to the same GitHub Release.
 - The release description lists the SHA-256 hash of every downloadable Release asset.
-- `default.xex` must be byte-identical to `StrongholdXbox360.xex`.
+- В релизе должен находиться ровно один XEX2 — `default.xex`. Это точка запуска Aurora/DashLaunch для JTAG/RGH.
 - The archive's internal `CHANGELOG.md` lists hashes of the payload binaries and README. Because an archive cannot contain its own final hash without a self-referential archive rebuild, the GitHub Release description is the external hash anchor for the ZIP and every separately attached asset.
 
 ## 6. Single download source
