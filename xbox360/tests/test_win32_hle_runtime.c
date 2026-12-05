@@ -342,7 +342,7 @@ int main(void)
         assert(value == 0xBBBBBBBBu);
     }
 
-    /* Runtime-level audit preserves both unresolved names and ordinals. */
+    /* USER32 CreateWindowExA is implemented; only ordinal 77 remains missing. */
     memset(imports, 0, sizeof(imports));
     (void)strcpy(imports[0].module, "USER32.dll");
     (void)strcpy(imports[0].name, "CreateWindowExA");
@@ -352,9 +352,8 @@ int main(void)
     assert(stronghold_win32_audit_pe_imports(
         imports, 2u, &runtime.imports, missing, 2u, &missing_count) ==
         STRONGHOLD_WIN32_IMPORT_OK);
-    assert(missing_count == 2u);
-    assert(strcmp(missing[0].name, "CreateWindowExA") == 0);
-    assert(missing[1].by_ordinal && missing[1].ordinal == 77u);
+    assert(missing_count == 1u);
+    assert(missing[0].by_ordinal && missing[0].ordinal == 77u);
 
     memset(imports, 0, sizeof(imports));
     (void)strcpy(imports[0].module, "KERNEL32.dll");
