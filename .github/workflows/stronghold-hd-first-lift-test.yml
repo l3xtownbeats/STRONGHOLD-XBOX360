@@ -39,6 +39,7 @@ jobs:
           run-id: 47572666784
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: build/source-intake
+          merge-multiple: true
 
       - name: Verify source identity and compile generated C
         shell: bash
