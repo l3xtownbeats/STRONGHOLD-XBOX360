@@ -172,15 +172,15 @@ assert all(source in "\n".join(audio_asset_command) for source in (
     "xbox360/win32_hle.c", "xbox360/win32_hle_registry.c",
     "xbox360/stronghold_hd_resource_lifts.c",
 ))
-assert "stronghold_hd_lift_00535878" in audio_callback_test
-assert "audio_release_handle" not in audio_callback_test
-assert "HD_HANDLE_COUNT_VA" in audio_callback_test and "HD_HANDLE_PAGES_VA" in audio_callback_test
 audio_callback_lift = Path("xbox360/stronghold_hd_lifts.c").read_text(encoding="utf-8")
 assert "stronghold_hd_lift_00467F70" in audio_callback_lift
 assert "STRONGHOLD_HD_AIL_SAMPLE_STATUS_IAT" in audio_callback_lift
 assert "stronghold_recomp_step(cpu->dispatch, cpu)" in audio_callback_lift
 audio_callback_test = Path("xbox360/tests/test_stronghold_hd_lift_00467F70.c").read_text(encoding="utf-8")
 assert "fixture.sample_status = 4u" in audio_callback_test
+assert "stronghold_hd_lift_00535878" in audio_callback_test
+assert "audio_release_handle" not in audio_callback_test
+assert "HD_HANDLE_COUNT_VA" in audio_callback_test and "HD_HANDLE_PAGES_VA" in audio_callback_test
 assert "fixture.sample_status = 2u" in audio_callback_test
 assert "unresolved Mss32" in audio_callback_test or "0x00A20000u" in audio_callback_test
 assert "/tmp/test_stronghold_hd_lift_0045B110_fast" in workflow
