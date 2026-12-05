@@ -500,4 +500,16 @@ assert workflow.count("python3 tools/tests/test_public_asset_exclusion.py") == 1
 assert "if: ${{ always() && needs.build.result != 'cancelled' && needs.build.result != 'skipped' }}" in workflow
 release_prep_job = workflow.split("  release-prep:", 1)[1].split("  release-lock:", 1)[0]
 assert "needs: [smoke, build]" in release_prep_job, "a failed source policy/build must continue to block release prep"
+# Production gamepad routing must not share face buttons/Back with asset-viewer shortcuts.
+main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+cmake_source = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+production_target = cmake_source.split("add_executable(StrongholdXbox360", 1)[1].split("# Xenos GPU", 1)[0]
+assert "STRONGHOLD_DIAGNOSTIC_INPUT" not in production_target
+xenia_profile_target = cmake_source.split("add_executable(StrongholdXeniaProfile", 1)[1].split("xsdk_add_shaders", 1)[0]
+assert "STRONGHOLD_DIAGNOSTIC_INPUT=1" in xenia_profile_target
+assert "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED" in main_source
+assert "V6 INPUT: LS CAMERA  RS FOCUS" in main_source
+assert "const bool atlas_page_chord_down = false;" in main_source
+assert re.search(r"#if defined\\(STRONGHOLD_K2_DEMO_ONLY\\) \\|\\| defined\\(STRONGHOLD_K3_MAP_ONLY\\) \\|\\| defined\\(STRONGHOLD_DIAGNOSTIC_INPUT\\)\\s+ /".replace("\\s+ /", "\\s+"), main_source) is None or "Diagnostic viewers may exit with Back" in main_source
+assert "Diagnostic viewers may exit with Back; production reserves it for the V6 pause request." in main_source
 print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
