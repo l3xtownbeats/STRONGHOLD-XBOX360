@@ -204,24 +204,6 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/logo1.shbe"
 };
 
-static int32_t shape_stick_axis(int16_t raw)
-{
-    const int32_t dead_zone = 7849;
-    int32_t value = raw;
-    const int32_t sign = value < 0 ? -1 : 1;
-    if (value < 0)
-        value = -value;
-    if (value <= dead_zone)
-        return 0;
-
-    const int32_t range = 32767 - dead_zone;
-    const int32_t scaled = ((value - dead_zone) * 1000) / range;
-    const int32_t squared = (scaled * scaled) / 1000;
-    const int32_t cubed = (squared * scaled) / 1000;
-    // 35% linear response keeps fine positioning usable; 65% cubic
-    // response suppresses accidental drift around the dead-zone edge.
-    return sign * ((35 * scaled + 65 * cubed) / 100);
-}
 
 static const char *asset_status(bool found, bool valid)
 {
@@ -1863,10 +1845,10 @@ int main(void)
                 ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
             v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
                 ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
-            const int32_t v6_pan_speed_pixels =
-                4 + ((int32_t)input.gamepad.left_trigger * 26) / 255;
-            int32_t v6_camera_speed_fp = v6_pan_speed_pixels * 65536;
-            if ((v6_raw_buttons & 0x0200u) != 0u &&
+            /* LB gives the documented 1.3x camera boost. LT is reserved
+             * for zoom gestures and never changes pan speed. */
+            int32_t v6_camera_speed_fp = 4 * 65536;
+            if ((v6_raw_buttons & 0x0100u) != 0u &&
                 v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
                 v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
             stronghold_gamepad_update_masked(
@@ -2043,11 +2025,6 @@ int main(void)
             a_was_down = a_down;
 
             if (show_baked_atlas) {
-                const uint16_t buttons = atlas_buttons;
-                const int32_t zoom_axis = (buttons & 0x0100u) != 0u
-                    ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
-                stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
-
                 const uint32_t view_width = camera_view_extent(
                     width, baked_atlas_image.width, camera_state.zoom_q16);
                 const uint32_t view_height = camera_view_extent(
@@ -2057,7 +2034,6 @@ int main(void)
                 if (recenter_camera)
                     stronghold_camera_center(&camera_state, max_x, max_y);
 
-                // LT continuously accelerates camera pan from 4 to 30 pixels/frame.
                 /* V6 owns camera movement through the common radial-deadzone
                  * controller pipeline. D-pad remains a category command; only
                  * the explicit LB+D-pad chord is retained for atlas paging. */
