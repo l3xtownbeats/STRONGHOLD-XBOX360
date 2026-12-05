@@ -122,7 +122,6 @@ static void prepare_callback(StrongholdX86CpuState *cpu,
 }
 
 static void run_callback(StrongholdX86CpuState *cpu,
-                         StrongholdRecompDispatch *dispatch,
                          StrongholdGuestMemory *memory)
 {
     prepare_callback(cpu, memory);
@@ -175,7 +174,7 @@ int main(void)
     /* AIL_sample_status == 4 selects the stream/refill function. */
     reset_audio_globals(&memory);
     fixture.sample_status = 4u;
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 1u);
     assert(fixture.sample_handle == 0x1234ABCDu);
     assert(fixture.stream_calls == 1u);
@@ -185,7 +184,7 @@ int main(void)
     /* Any other sample status selects the idle/stop function. */
     reset_audio_globals(&memory);
     fixture.sample_status = 2u;
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 2u);
     assert(fixture.stream_calls == 1u);
     assert(fixture.idle_calls == 1u);
@@ -194,28 +193,28 @@ int main(void)
     /* The callback's first three source gates return without touching guard. */
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_FLAG_A, 1u);
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 2u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_REENTRY, 1u);
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 2u && read32(&memory, AUDIO_REENTRY) == 1u);
 
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_ENABLED, 0u);
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 2u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     /* Busy/skip and no-active-sample paths set then clear the re-entry guard. */
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_SKIP, 1u);
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 2u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     reset_audio_globals(&memory);
     write32(&memory, AUDIO_SAMPLE_ACTIVE, 0u);
-    run_callback(&cpu, &dispatch, &memory);
+    run_callback(&cpu, &memory);
     assert(fixture.sample_calls == 2u && read32(&memory, AUDIO_REENTRY) == 0u);
 
     /* An unresolved Mss32 IAT target fails closed and clears the busy guard. */
