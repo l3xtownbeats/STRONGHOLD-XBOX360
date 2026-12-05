@@ -230,6 +230,41 @@ static void test_valid_image_and_imports(void)
 }
 
 
+static void test_empty_import_directory_and_invalid_binding_table(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+
+    /* A PE with no import directory needs no binding storage. */
+    put_u32(file + TEST_OPTIONAL_OFFSET + 96u + 8u, 0u);
+    put_u32(file + TEST_OPTIONAL_OFFSET + 96u + 12u, 0u);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+
+    StrongholdWin32ImportTable empty_table = { 0 };
+    assert(stronghold_win32_import_table_init(&empty_table, NULL, 0u));
+    size_t unresolved = 0u;
+    assert(stronghold_pe32_bind_image_imports(
+        &memory, &image, &empty_table, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved == SIZE_MAX);
+
+    /* Even the zero-import fast path rejects corrupted table metadata. */
+    empty_table.count = 1u;
+    assert(stronghold_pe32_bind_image_imports(
+        &memory, &image, &empty_table, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_INVALID);
+    assert(unresolved == SIZE_MAX);
+
+    free(arena);
+    free(file);
+}
+
 static void test_rejects_iat_slots_in_unmapped_image_gaps(void)
 {
     size_t file_size = 0u;
@@ -507,6 +542,7 @@ static void test_reserved_map_rolls_back_after_mapper_rejection(void)
 int main(void)
 {
     test_valid_image_and_imports();
+    test_empty_import_directory_and_invalid_binding_table();
     test_rejects_iat_slots_in_unmapped_image_gaps();
     test_highlow_relocation_at_nonpreferred_base();
     test_rejects_unsupported_relocation_atomically();
