@@ -5,6 +5,7 @@
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
 #include "map_gm1_placement.h"
+#include "map_gm1_scene.h"
 #include "map_tiles.h"
 
 #include <inttypes.h>
@@ -141,6 +142,8 @@ int main(int argc, char **argv)
     StrongholdMapGm1Catalog catalog = { 0 };
     StrongholdMapGm1DrawCommand *commands = NULL;
     StrongholdMapGm1Binding *bindings = NULL;
+    StrongholdMapGm1PlacedPart *placed_records = NULL;
+    StrongholdMapGm1ScenePart *scene_records = NULL;
 
     if (map_data == NULL)
         return fail("map-read", argv[1]);
@@ -273,6 +276,22 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
+    if (draw_stats.command_count >
+            SIZE_MAX / sizeof(*placed_records) ||
+        draw_stats.command_count > SIZE_MAX / sizeof(*scene_records)) {
+        exit_code = fail("allocation", "scene size overflow");
+        goto cleanup;
+    }
+    placed_records = (StrongholdMapGm1PlacedPart *)calloc(
+        draw_stats.command_count, sizeof(*placed_records));
+    scene_records = (StrongholdMapGm1ScenePart *)calloc(
+        draw_stats.command_count, sizeof(*scene_records));
+    if (draw_stats.command_count != 0u &&
+        (placed_records == NULL || scene_records == NULL)) {
+        exit_code = fail("allocation", "scene records");
+        goto cleanup;
+    }
+
     if (!stronghold_map_bind_gm1_draw_commands(
             commands, draw_stats.command_count, banks,
             bindings, draw_stats.command_count)) {
@@ -315,16 +334,15 @@ int main(int argc, char **argv)
             goto cleanup;
         }
 
-        StrongholdMapGm1PlacedPart placed = { 0 };
         if (!stronghold_map_gm1_place_bound_part(
                 command, &bindings[i], collection,
-                &resource->entries[command->local_record], &placed)) {
+                &resource->entries[command->local_record], &placed_records[i])) {
             exit_code = fail("gm1-placement", "local rectangle or part contract failed");
             goto cleanup;
         }
-        if (placed.tile_x != command->tile_x ||
-            placed.tile_y != command->tile_y ||
-            placed.serialized_index != command->serialized_index) {
+        if (placed_records[i].tile_x != command->tile_x ||
+            placed_records[i].tile_y != command->tile_y ||
+            placed_records[i].serialized_index != command->serialized_index) {
             exit_code = fail("gm1-placement", "MAP tile anchor changed");
             goto cleanup;
         }
@@ -333,6 +351,13 @@ int main(int argc, char **argv)
 
     if (placed_parts != draw_stats.command_count) {
         exit_code = fail("gm1-placement", "not all commands placed");
+        goto cleanup;
+    }
+
+    if (!stronghold_map_build_gm1_scene(
+            placed_records, placed_parts, scene_records,
+            draw_stats.command_count)) {
+        exit_code = fail("gm1-scene", "MAP lattice/painter-order validation failed");
         goto cleanup;
     }
 
@@ -346,7 +371,7 @@ int main(int argc, char **argv)
         "MAP_GM1_BINDING_AUDIT_V1,status=PASS,map_bytes=%zu,"
         "map_section_1002_bytes=%zu,cells=%u,unique_ids=%u,"
         "mapped=%u,unmapped=%u,type3=%u,type5=%u,multipart_part_refs=%u,"
-        "collection_bindings=%u,image_bindings=%u,placements=%u\n",
+        "collection_bindings=%u,image_bindings=%u,placements=%u,scene_parts=%u\n",
         map_size, decoded_size,
         (unsigned)layer.element_count,
         (unsigned)unique_global_ids,
@@ -357,6 +382,7 @@ int main(int argc, char **argv)
         (unsigned)metadata_stats.multipart_part_references,
         (unsigned)collection_bindings,
         (unsigned)image_bindings,
+        (unsigned)placed_parts,
         (unsigned)placed_parts);
     for (uint32_t resource = 0u;
          resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
@@ -375,6 +401,8 @@ int main(int argc, char **argv)
     exit_code = 0;
 
 cleanup:
+    free(scene_records);
+    free(placed_records);
     free(bindings);
     free(commands);
     stronghold_map_gm1_catalog_free(&catalog);
