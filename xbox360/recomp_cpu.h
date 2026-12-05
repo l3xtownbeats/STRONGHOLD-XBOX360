@@ -101,6 +101,7 @@ typedef struct StrongholdX86CpuState {
     struct StrongholdGuestMemory *memory;
     const struct StrongholdRecompDispatch *dispatch;
     void *host_context; /* host-only HLE context; never a guest address */
+    void *win32_hle_context; /* optional Win32 HLE context for native HD adapters */
 } StrongholdX86CpuState;
 
 typedef StrongholdX86CpuState CPU;
