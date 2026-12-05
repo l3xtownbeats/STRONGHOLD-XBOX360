@@ -56,9 +56,9 @@ int main(void)
     /* Keep the nine clock stubs immediately after the 42 Kernel32 HLE stubs.
      * The old 0xF0000200 base overlapped the expanded HLE registry. */
     StrongholdClockHleStubAddresses clock_stubs = {
-        .get_tick_count = 0xF0000270u,
-        .query_performance_counter = 0xF0000280u,
-        .query_performance_frequency = 0xF0000290u,
+        .get_tick_count = 0xF0000300u,
+        .query_performance_counter = 0xF0000310u,
+        .query_performance_frequency = 0xF0000320u,
         .time_get_time = 0xF00002A0u,
         .time_begin_period = 0xF00002B0u,
         .time_end_period = 0xF00002C0u,
