@@ -509,6 +509,9 @@ jobs:
             tools/bake
             tools/release
             tools/research
+            tools/stronghold_hd_pe32_inventory.py
+            tools/stronghold_hd_recomp_prepare.py
+            tools/patch_pcrecomp_lifter_for_xenon.py
             tools/experimental/pcrecomp_abi
             tools/experimental/stronghold_hd_lifted
             tools/requirements-pcrecomp.txt
