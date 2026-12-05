@@ -714,13 +714,14 @@ static bool audit_runtime_gm1_registry(void)
     static const struct {
         const char *name;
         uint32_t expected_records;
+        uint32_t expected_type;
     } resources[] = {
-        { "tile_land8.gm1", 512u },
-        { "tile_chevrons.gm1", 512u },
-        { "tile_sea8.gm1", 1060u },
-        { "tile_cliffs.gm1", 49u },
-        { "tile_land3.gm1", 315u },
-        { "tile_goods.gm1", 1032u }
+        { "tile_land8.gm1", 512u, 3u },
+        { "tile_chevrons.gm1", 512u, 5u },
+        { "tile_sea8.gm1", 1060u, 3u },
+        { "tile_cliffs.gm1", 49u, 5u },
+        { "tile_land3.gm1", 315u, 3u },
+        { "tile_goods.gm1", 1032u, 3u }
     };
     enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
     uint32_t passed = 0u;
@@ -742,30 +743,66 @@ static bool audit_runtime_gm1_registry(void)
             continue;
         }
 
-        StrongholdGm1Tileset tileset = { 0 };
-        const bool tiles_ok = stronghold_gm1_decode_tiles(
-            file_data, file_size, &tileset);
-        const bool count_ok = tiles_ok &&
-            tileset.tile_count == resources[i].expected_records;
+        StrongholdGm1EntryInfo first = { 0 };
+        const bool header_ok = stronghold_gm1_get_entry_info(
+            file_data, file_size, 0u, &first);
+        const bool identity_ok = header_ok &&
+            first.entry_count == resources[i].expected_records &&
+            first.data_type == resources[i].expected_type;
 
-        StrongholdGm1TileCollections collections = { 0 };
-        const bool collections_ok = stronghold_gm1_decode_tile_collections(
-            file_data, file_size, &collections);
+        uint32_t decoded_records = 0u;
+        bool payload_ok = false;
+        uint32_t collection_count = 0u;
 
+        if (identity_ok && resources[i].expected_type == 3u) {
+            /* Type 3: RGB555 diamond records plus multipart TGX collections. */
+            StrongholdGm1Tileset tileset = { 0 };
+            StrongholdGm1TileCollections collections = { 0 };
+            const bool tiles_ok = stronghold_gm1_decode_tiles(
+                file_data, file_size, &tileset);
+            const bool collections_ok = stronghold_gm1_decode_tile_collections(
+                file_data, file_size, &collections);
+            decoded_records = tileset.tile_count;
+            collection_count = collections.collection_count;
+            payload_ok = tiles_ok && collections_ok &&
+                decoded_records == resources[i].expected_records;
+            stronghold_gm1_tile_collections_free(&collections);
+            stronghold_gm1_tileset_free(&tileset);
+        } else if (identity_ok && resources[i].expected_type == 5u) {
+            /*
+             * Type 5 is ARGB1555 with seven omitted transparent rows.
+             * It is not a type-3 diamond/TGX collection stream.
+             * Decode every record using the dedicated image decoder.
+             */
+            payload_ok = true;
+            for (uint32_t entry = 0u; entry < first.entry_count; ++entry) {
+                StrongholdGm1Image image = { 0 };
+                if (!stronghold_gm1_decode_image(
+                        file_data, file_size, entry, &image)) {
+                    payload_ok = false;
+                    break;
+                }
+                ++decoded_records;
+                stronghold_gm1_image_free(&image);
+            }
+            payload_ok = payload_ok &&
+                decoded_records == resources[i].expected_records;
+        }
+
+        const bool resource_ok = identity_ok && payload_ok;
         xsdk_log_write(
-            "GM1 registry: %s bytes=%u tiles=%u/%u collections=%u collection_decode=%s status=%s",
+            "GM1 registry: %s bytes=%u type=%u records=%u/%u collections=%u payload=%s status=%s",
             resources[i].name,
             (unsigned)file_size,
-            (unsigned)tileset.tile_count,
+            (unsigned)(header_ok ? first.data_type : 0u),
+            (unsigned)decoded_records,
             (unsigned)resources[i].expected_records,
-            (unsigned)collections.collection_count,
-            collections_ok ? "OK" : "REJECTED",
-            count_ok ? "PASS" : "FAIL");
+            (unsigned)collection_count,
+            payload_ok ? "OK" : "FAIL",
+            resource_ok ? "PASS" : "FAIL");
 
-        if (count_ok)
+        if (resource_ok)
             ++passed;
-        stronghold_gm1_tile_collections_free(&collections);
-        stronghold_gm1_tileset_free(&tileset);
         free(file_data);
     }
 
