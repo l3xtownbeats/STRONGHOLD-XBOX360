@@ -1,0 +1,35 @@
+#ifndef STRONGHOLD_WIN32_HLE_REGISTRY_H
+#define STRONGHOLD_WIN32_HLE_REGISTRY_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "recomp_dispatch.h"
+#include "win32_imports.h"
+
+enum {
+    STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 143,
+    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE = 0xF0000000u,
+    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE = 16u
+};
+
+typedef enum {
+    STRONGHOLD_WIN32_HLE_REGISTRY_OK = 0,
+    STRONGHOLD_WIN32_HLE_REGISTRY_INVALID,
+    STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY,
+    STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED
+} StrongholdWin32HleRegistryResult;
+
+/* Register the implemented non-clock Kernel32 HLE exports. Timing APIs are bound by clock_hle. Both caller-owned tables
+ * must be empty; the synthetic guest stub VA range is dispatch-only and need
+ * not be backed by guest memory. */
+size_t stronghold_win32_hle_implemented_export_count(void);
+
+StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
+    StrongholdWin32ImportTable *imports,
+    StrongholdRecompDispatch *dispatch,
+    uint32_t guest_stub_base,
+    uint32_t guest_stub_stride,
+    size_t *registered_count);
+
+#endif

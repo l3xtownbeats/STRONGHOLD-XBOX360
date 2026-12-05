@@ -3,14 +3,42 @@ project(StrongholdXbox360 C)
 
 include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
+# The x86 PE/recompiler/HLE modules remain isolated host-tested porting
+# components. They are deliberately not linked into the production XEX until
+# CPU/FPU ABI, PE loading, imports and differential-lift gates are closed.
 set(STRONGHOLD_SOURCES
   main.c
+  pe32_bootstrap.c
+  user32_hle.c
+  ddraw_hle.c
+  ../game/mlb_reader.c
+  ../game/text_encoding.c
+  ../game/mission_text_runtime.c
+  ../game/tex_reader.c
+  ../game/locale_runtime.c
+  ../game/campaign_text.c
+  ../game/main_menu_text.c
+  ../game/dialog_text.c
+  guest_address_space.c
+  guest_memory.c
+  x87.c
+  guest_heap.c
   asset_probe.c
   shbe_decode.c
+  tgx_decode.c
+  gm1_decode.c
+  map_gm1_crosswalk.c
+  map_gm1_draw_list.c
+  map_gm1_catalog.c
+  map_gm1_binding.c
+  map_gm1_placement.c
+  map_gm1_scene.c
+  map_gm1_terrain_atlas.c
   baked_atlas_pages.c
   map_decode.c
   map_directory.c
   map_tiles.c
+  map_world.c
   map_graph_builder.c
   map_projection.c
   map_render.c
@@ -27,7 +55,11 @@ set(STRONGHOLD_SOURCES
   resource_budget.c
   camera.c
   gamepad_state.c
+  rts_input.c
+  rts_simulation.c
   pad_commands.c
+  rts_build_preview.c
+  native_gameplay_bridge.c
   control_groups.c
   graph_pathfinder.c
   economy_inventory.c
@@ -41,6 +73,7 @@ set(STRONGHOLD_SOURCES
 
 add_executable(StrongholdXbox360 ${STRONGHOLD_SOURCES})
 set_target_properties(StrongholdXbox360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_definitions(StrongholdXbox360 PRIVATE STRONGHOLD_XSDK_TARGET=1)
 target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
 
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
@@ -56,11 +89,12 @@ xsdk_add_xex(
   VERSION 0.2.0.0
 )
 
-# Aurora and most dashboard file browsers look for default.xex in a title folder.
+# Ship one user-facing XEX2 with the game name. Keep the CMake target name
+# internal; the release package contains only StrongholdHD.xex.
 add_custom_command(TARGET StrongholdXbox360 POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "$<TARGET_FILE_DIR:StrongholdXbox360>/StrongholdXbox360.xex"
-    "$<TARGET_FILE_DIR:StrongholdXbox360>/default.xex"
+    "$<TARGET_FILE_DIR:StrongholdXbox360>/StrongholdHD.xex"
   VERBATIM
 )
 
@@ -73,7 +107,7 @@ if(STRONGHOLD_BUILD_XENIA_PROFILE)
   add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES})
   set_target_properties(StrongholdXeniaProfile PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdXeniaProfile PRIVATE -Wall -Wextra -Werror)
-  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1)
+  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1 STRONGHOLD_DIAGNOSTIC_INPUT=1)
   xsdk_add_shaders(StrongholdXeniaProfile tgx.vert tgx.frag)
   xsdk_add_xex(
     StrongholdXeniaProfile
@@ -83,8 +117,9 @@ if(STRONGHOLD_BUILD_XENIA_PROFILE)
   )
 endif()
 
-# K2 displays the offline-baked GM1 atlas. Runtime GM1/TGX decoding is not linked
-# into any Xbox 360 title; source assets are decoded and SHA-256 checked on the host.
+# K2 displays the offline-baked GM1 atlas. The bounded TGX decoder source is
+# linked into the title, but live GM1 file/record parsing and registry lookup
+# are not yet wired; the current atlas path remains host-baked SHBE.
 option(STRONGHOLD_BUILD_K2 "Build the standalone K2 pre-baked GM1 atlas viewer" OFF)
 if(STRONGHOLD_BUILD_K2)
   add_executable(StrongholdK2 ${STRONGHOLD_SOURCES})
@@ -137,7 +172,7 @@ endif()
 option(STRONGHOLD_BUILD_K4 "Build the standalone K4 Xenos frame/gamepad title" OFF)
 if(STRONGHOLD_BUILD_K4)
   find_package(SDL3 CONFIG REQUIRED)
-  add_executable(StrongholdK4 k4_frame.c)
+  add_executable(StrongholdK4 k4_frame.c gamepad_state.c pad_commands.c camera.c map_projection.c map_tiles.c)
   set_target_properties(StrongholdK4 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdK4 PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(StrongholdK4 PRIVATE SDL3::SDL3-static)

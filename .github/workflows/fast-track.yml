@@ -2,24 +2,200 @@ name: Stronghold Xbox 360 Fast Track
 
 on:
   push:
-    branches: [main]
+    branches: [main, integration/gamepad-native-v6]
   pull_request:
     branches: [main]
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "tools/research/map_section_stats.c"
+      - "tools/research/map_section_stats.h"
+      - "tools/research/test_map_section_stats.c"
+      - "tools/tests/test_map_corpus_probe.py"
+      - "tools/research/gm1_registry_crosswalk.py"
+      - "tools/tests/test_gm1_registry_crosswalk.py"
+      - "docs/GM1_RESOURCE_REGISTRY_2001.csv"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
+      - "xbox360/main.c"
+      - "xbox360/tests/test_gm1_collections.c"
+      - "xbox360/tests/test_gm1_tileset.c"
+      - "xbox360/tgx_decode.h"
+      - "xbox360/tests/test_gm1_misc_decode.c"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/release/verify_xenia_exact_xex.py"
+      - "tools/tests/test_verify_xenia_exact_xex.py"
+      - "tools/tests/stronghold_hd_import_xref.py"
+      - "tools/tests/test_stronghold_hd_import_xref.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
+      - "docs/STRONGHOLD_HD_WINMM_CLOCK_HLE_V1.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
+      - "xbox360/gamepad_state.c"
+      - "xbox360/gamepad_state.h"
+      - "xbox360/pad_commands.c"
+      - "xbox360/native_gameplay_bridge.c"
+      - "xbox360/native_gameplay_bridge.h"
+      - "xbox360/tests/test_native_gameplay_bridge.c"
+      - "xbox360/rts_build_preview.c"
+      - "xbox360/rts_build_preview.h"
+      - "xbox360/tests/test_rts_build_preview.c"
+      - "xbox360/pad_commands.h"
+      - "xbox360/tests/test_gamepad_state.c"
+      - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/rts_input.c"
+      - "xbox360/rts_input.h"
+      - "xbox360/rts_simulation.c"
+      - "xbox360/rts_simulation.h"
+      - "xbox360/tests/test_rts_simulation.c"
+      - "xbox360/map_projection.c"
+      - "xbox360/map_projection.h"
+      - "xbox360/map_tiles.c"
+      - "xbox360/map_tiles.h"
+      - "xbox360/map_world.c"
+      - "xbox360/map_world.h"
+      - "xbox360/tests/test_map_world.c"
+      - "xbox360/tests/test_map_tiles.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/tests/test_map_directory.c"
+      - "xbox360/map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_crosswalk.h"
+      - "xbox360/map_gm1_draw_list.c"
+      - "xbox360/map_gm1_draw_list.h"
+      - "xbox360/tests/test_map_gm1_draw_list.c"
+      - "xbox360/tests/test_map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_catalog.c"
+      - "xbox360/map_gm1_catalog.h"
+      - "xbox360/tests/test_map_gm1_catalog.c"
+      - "xbox360/map_gm1_binding.c"
+      - "xbox360/map_gm1_binding.h"
+      - "xbox360/map_gm1_placement.c"
+      - "xbox360/map_gm1_placement.h"
+      - "xbox360/map_gm1_scene.c"
+      - "xbox360/map_gm1_scene.h"
+      - "xbox360/tests/test_map_gm1_binding.c"
+      - "xbox360/tests/test_map_gm1_placement.c"
+      - "xbox360/tests/test_map_gm1_scene.c"
+      - "xbox360/tools/audit_map_gm1_bindings.c"
+      - "xbox360/tests/test_map_projection_camera.c"
+      - "xbox360/k4_frame.c"
+      - "xbox360/CMakeLists.txt"
+      - "xbox360/guest_memory.c"
+      - "xbox360/guest_heap.c"
+      - "xbox360/guest_heap.h"
+      - "xbox360/tests/test_guest_heap.c"
+      - "xbox360/guest_memory.h"
+      - "xbox360/tests/test_guest_memory.c"
+      - "xbox360/tests/test_guest_memory_atomic.c"
+      - "xbox360/stronghold_hd_lifts.c"
+      - "xbox360/stronghold_hd_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00459F10.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A000.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00401000.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00401040.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045B110.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045B140.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0046B2B0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0046B2D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0046B450.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00467F70.c"
+      - "xbox360/stronghold_hd_resource_lifts.c"
+      - "xbox360/stronghold_hd_resource_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_resource_lifts.c"
+      - "docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"
+      - "xbox360/tests/test_stronghold_hd_lift_0054AAC5.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00548970.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045AB10.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045AB50.c"
+      - "xbox360/recomp_cpu.c"
+      - "xbox360/recomp_cpu.h"
+      - "xbox360/tests/test_recomp_cpu.c"
+      - "xbox360/win32_seh.c"
+      - "xbox360/win32_seh.h"
+      - "xbox360/tests/test_win32_seh.c"
+      - "xbox360/x87.c"
+      - "xbox360/x87.h"
+      - "xbox360/tests/test_x87.c"
+      - "xbox360/tests/test_recomp_flags.c"
+      - "xbox360/recomp_call.c"
+      - "xbox360/recomp_call.h"
+      - "xbox360/tests/test_recomp_call.c"
+      - "xbox360/recomp_dispatch.c"
+      - "xbox360/recomp_dispatch.h"
+      - "xbox360/tests/test_recomp_dispatch.c"
+      - "xbox360/win32_imports.c"
+      - "xbox360/win32_imports.h"
+      - "xbox360/tests/test_win32_imports.c"
+      - "xbox360/win32_hle.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/clock_hle.h"
+      - "xbox360/clock_hle.c"
+      - "xbox360/monotonic_clock.c"
+      - "xbox360/tests/test_clock_hle.c"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/tests/test_win32_hle_locale.c"
+      - "xbox360/tests/test_win32_hle_sleep.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/tests/test_user32_hle.c"
+      - "xbox360/tests/test_platform_file_xsdk.c"
+      - "xbox360/tests/fakes/xsdk/kernel.h"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
+      - "xbox360/win32_hle.h"
+      - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_win32_hle_heap.c"
+      - "xbox360/tests/test_win32_hle_tls.c"
+      - "xbox360/tests/test_win32_hle_interlocked.c"
+      - "xbox360/tests/test_win32_hle_critical_section.c"
+      - "tools/stronghold_hd_pe32_inventory.py"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/experimental/pcrecomp_abi/**"
+      - "tools/experimental/stronghold_hd_lifted/**"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+      - "xbox360/pe32_image.c"
+      - "xbox360/pe32_image.h"
+      - "xbox360/tests/test_pe32_image.c"
+      - "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
+      - "xbox360/tests/fakes/SDL3/**"
+      - "xbox360/tests/fakes/xsdk/**"
+      - "game/**"
+      - "tools/tests/test_k4_controller_syntax.sh"
   workflow_dispatch:
+    inputs:
+      run_k4_diagnostic:
+        description: "Run the optional K4 controller diagnostic (outside W01)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
-  group: stronghold-fast-track-v3-${{ github.ref }}
+  group: stronghold-fast-track-v5-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -137,6 +313,178 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  k4-diagnostic:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_k4_diagnostic }}
+    needs: [smoke]
+    name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout K4 sources only (no source archives or game payloads)
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            README.md
+            xbox360
+            game
+            tools/release
+          sparse-checkout-cone-mode: true
+
+      - name: Verify source-level NAND/flash safety
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
+          python3 tools/release/scan_runtime_contract.py --source-root xbox360
+
+      - name: Install pinned XSDK dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
+
+      - name: Restore pinned XSDK compiler cache
+        id: k4-xsdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-k4-${{ env.XSDK_REV }}
+
+      - name: Fetch pinned XSDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/xsdk"
+          git -C "$HOME/xsdk" remote add origin https://github.com/xenosworks/xsdk.git
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
+          git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+
+      - name: Apply pinned NT-only XSDK logger patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
+          if grep -En '\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
+            echo "FAIL: non-NT logger reference remains in XSDK runtime"
+            exit 1
+          fi
+          grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
+
+      - name: Build C-only XSDK compiler on cache miss
+        if: steps.k4-xsdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$HOME/xsdk"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path.home() / "xsdk/tools/toolchain/build.sh"
+          script = source.with_name("build-c-only.sh")
+          text = source.read_text()
+          final_cpp_stage = 'configure_and_make gcc "$WORK/src/$GCC" all install -- "${GCC_COMMON[@]}" --enable-languages=c,c++ --enable-threads=posix'
+          if final_cpp_stage not in text:
+              raise SystemExit("Pinned XSDK toolchain script changed; refusing an unverified edit")
+          script.write_text(text.replace(final_cpp_stage, "# C-only title: skip GCC C++/libstdc++ stage."))
+          script.chmod(0o755)
+          PY
+          PREFIX="$XSDK_PREFIX" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build-c-only.sh
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+
+      - name: Verify and cache XSDK compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      - name: Save pinned XSDK compiler cache
+        if: steps.k4-xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Build required XSDK libraries and C-only toolchain file
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a build/host/libxsc.so
+          sed 's/-lstdc++ //' "$HOME/xsdk/cmake/xsdk.cmake" > "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          test -s "$HOME/xsdk/tools/elf2xex.py"
+
+      - name: Restore pinned SDL-xenon cache
+        id: k4-sdl-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: $HOME/SDL-xenon
+          key: ${{ runner.os }}-sdl-xenon-k4-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+
+      - name: Build pinned SDL-xenon for Xbox 360
+        if: steps.k4-sdl-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/SDL-xenon"
+          git -C "$HOME/SDL-xenon" remote add origin https://github.com/xenosworks/SDL-xenon.git
+          git -C "$HOME/SDL-xenon" fetch --depth 1 origin "$SDL_XENON_REV"
+          git -C "$HOME/SDL-xenon" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
+          cmake -S "$HOME/SDL-xenon" -B "$HOME/SDL-xenon/build-xsdk" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$HOME/SDL-xenon/build-xsdk" --parallel "$(nproc)"
+          test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
+
+      - name: Save pinned SDL-xenon cache
+        if: steps.k4-sdl-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: $HOME/SDL-xenon
+          key: ${{ runner.os }}-sdl-xenon-${{ env.SDL_XENON_REV }}-${{ env.XSDK_REV }}
+
+      - name: Verify SDL-xenon revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$HOME/SDL-xenon" rev-parse HEAD)" = "$SDL_XENON_REV"
+          test -s "$HOME/SDL-xenon/build-xsdk/libSDL3.a"
+
+      - name: Configure and build K4 controller XEX only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S xbox360 -B build-k4 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_BUILD_K4=ON \
+            -DSDL3_DIR="$HOME/SDL-xenon/build-xsdk"
+          cmake --build build-k4 --target StrongholdK4 --parallel "$(nproc)" 2>&1 | tee k4-build.log
+          test -s build-k4/StrongholdK4.xex
+          python3 tools/release/inspect_xex2.py build-k4/StrongholdK4.xex \
+            "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output k4-imports-sections.json
+
+      - name: Upload K4 diagnostic XEX and build evidence (not a release)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-K4-Diagnostic-${{ github.sha }}
+          path: |
+            build-k4/StrongholdK4.xex
+            k4-build.log
+            k4-imports-sections.json
+          if-no-files-found: warn
+          retention-days: 7
+
   build:
     needs: [smoke]
     name: "GATE-A BUILD — host tests then XEX2"
@@ -150,32 +498,370 @@ jobs:
           sparse-checkout: |
             .github
             paths.yaml
+            docs
             xbox360
+            game
             tools/tests
             tools/gm1-reference
             tools/bake
             tools/release
             tools/research
+            tools/experimental/pcrecomp_abi
+            tools/experimental/stronghold_hd_lifted
+            third_party/pcrecomp
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
         shell: bash
         run: |
           set -euo pipefail
+          printf '#include "recomp_cpu.h"\n_Static_assert(sizeof(((StrongholdX86CpuState*)0)->x87_raw) == 80, "x87 payload must remain raw 80-bit registers");\nint main(void) { return 0; }\n' | gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 -x c -fsyntax-only -
+          bash tools/tests/test_k4_controller_syntax.sh
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \
+            -o /tmp/test_guest_memory_fast
+          /tmp/test_guest_memory_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/tests/test_guest_memory_atomic.c \
+            -o /tmp/test_guest_memory_atomic_fast
+          /tmp/test_guest_memory_atomic_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            tools/experimental/pcrecomp_abi/tests/test_pcrecomp_abi.c \
+            -o /tmp/test_pcrecomp_guestmem_abi_fast
+          /tmp/test_pcrecomp_guestmem_abi_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            tools/experimental/stronghold_hd_lifted/stronghold_hd_0053D6FC.c \
+            tools/experimental/stronghold_hd_lifted/test_0053D6FC.c \
+            -o /tmp/test_stronghold_hd_0053D6FC_fast
+          /tmp/test_stronghold_hd_0053D6FC_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c \
+            tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c \
+            tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c \
+            -o /tmp/test_stronghold_hd_leaf_fast
+          /tmp/test_stronghold_hd_leaf_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/tests/test_guest_heap.c -o /tmp/test_guest_heap_fast
+          /tmp/test_guest_heap_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c \
+            -o /tmp/test_recomp_cpu_fast
+          /tmp/test_recomp_cpu_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/win32_seh.c \
+            xbox360/tests/test_win32_seh.c -o /tmp/test_win32_seh_fast
+          /tmp/test_win32_seh_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/x87.c \
+            xbox360/tests/test_x87.c -o /tmp/test_x87_fast
+          /tmp/test_x87_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c \
+            xbox360/tests/test_recomp_flags.c -o /tmp/test_recomp_flags_fast
+          /tmp/test_recomp_flags_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/tests/test_recomp_call.c -o /tmp/test_recomp_call_fast
+          /tmp/test_recomp_call_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A3D0.c \
+            -o /tmp/test_stronghold_hd_lift_0045A3D0_fast
+          /tmp/test_stronghold_hd_lift_0045A3D0_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A5E0.c \
+            -o /tmp/test_stronghold_hd_lift_0045A5E0_fast
+          /tmp/test_stronghold_hd_lift_0045A5E0_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A5F0.c \
+            -o /tmp/test_stronghold_hd_lift_0045A5F0_fast
+          /tmp/test_stronghold_hd_lift_0045A5F0_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00459F10.c \
+            -o /tmp/test_stronghold_hd_lift_00459F10_fast
+          /tmp/test_stronghold_hd_lift_00459F10_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A000.c \
+            -o /tmp/test_stronghold_hd_lift_0045A000_fast
+          /tmp/test_stronghold_hd_lift_0045A000_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00401000.c \
+            -o /tmp/test_stronghold_hd_lift_00401000_fast
+          /tmp/test_stronghold_hd_lift_00401000_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00401040.c \
+            -o /tmp/test_stronghold_hd_lift_00401040_fast
+          /tmp/test_stronghold_hd_lift_00401040_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045B110.c \
+            -o /tmp/test_stronghold_hd_lift_0045B110_fast
+          /tmp/test_stronghold_hd_lift_0045B110_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045B140.c \
+            -o /tmp/test_stronghold_hd_lift_0045B140_fast
+          /tmp/test_stronghold_hd_lift_0045B140_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0046B2B0.c \
+            -o /tmp/test_stronghold_hd_lift_0046B2B0_fast
+          /tmp/test_stronghold_hd_lift_0046B2B0_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0046B2D0.c \
+            -o /tmp/test_stronghold_hd_lift_0046B2D0_fast
+          /tmp/test_stronghold_hd_lift_0046B2D0_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0046B450.c \
+            -o /tmp/test_stronghold_hd_lift_0046B450_fast
+          /tmp/test_stronghold_hd_lift_0046B450_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/stronghold_hd_lifts.c xbox360/stronghold_hd_resource_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00467F70.c \
+            -o /tmp/test_stronghold_hd_lift_00467F70_fast
+          /tmp/test_stronghold_hd_lift_00467F70_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/monotonic_clock.c xbox360/clock_hle.c \
+            xbox360/stronghold_hd_resource_lifts.c \
+            xbox360/tests/test_stronghold_hd_resource_lifts.c \
+            -o /tmp/test_stronghold_hd_resource_lifts_fast
+          /tmp/test_stronghold_hd_resource_lifts_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0054AAC5.c \
+            -o /tmp/test_stronghold_hd_lift_0054AAC5_fast
+          /tmp/test_stronghold_hd_lift_0054AAC5_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00548970.c \
+            -o /tmp/test_stronghold_hd_lift_00548970_fast
+          /tmp/test_stronghold_hd_lift_00548970_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045AB10.c \
+            -o /tmp/test_stronghold_hd_lift_0045AB10_fast
+          /tmp/test_stronghold_hd_lift_0045AB10_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045AB50.c \
+            -o /tmp/test_stronghold_hd_lift_0045AB50_fast
+          /tmp/test_stronghold_hd_lift_0045AB50_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            xbox360/tests/test_recomp_dispatch.c \
+            -o /tmp/test_recomp_dispatch_fast
+          /tmp/test_recomp_dispatch_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/win32_imports.c \
+            xbox360/tests/test_win32_imports.c \
+            -o /tmp/test_win32_imports_fast
+          /tmp/test_win32_imports_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle.c -o /tmp/test_win32_hle_fast
+          /tmp/test_win32_hle_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/monotonic_clock.c xbox360/clock_hle.c \
+            xbox360/tests/test_clock_hle.c -o /tmp/test_clock_hle_fast
+          /tmp/test_clock_hle_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle_heap.c -o /tmp/test_win32_hle_heap_fast
+          /tmp/test_win32_hle_heap_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle_tls.c -o /tmp/test_win32_hle_tls_fast
+          /tmp/test_win32_hle_tls_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle_interlocked.c \
+            -o /tmp/test_win32_hle_interlocked_fast
+          /tmp/test_win32_hle_interlocked_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle_critical_section.c \
+            -o /tmp/test_win32_hle_critical_section_fast
+          /tmp/test_win32_hle_critical_section_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/win32_hle_registry.c xbox360/clock_hle.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/monotonic_clock.c \
+            xbox360/tests/test_win32_hle_registry.c \
+            -o /tmp/test_win32_hle_registry_fast
+          /tmp/test_win32_hle_registry_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_win32_hle_file.c -o /tmp/test_win32_hle_file_fast
+          /tmp/test_win32_hle_file_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_win32_hle_locale.c -o /tmp/test_win32_hle_locale_fast
+          /tmp/test_win32_hle_locale_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_win32_hle_sleep.c -o /tmp/test_win32_hle_sleep_fast
+          /tmp/test_win32_hle_sleep_fast
+
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360/tests/fakes -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/win32_hle_registry.c xbox360/platform_file.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_platform_file_xsdk.c \
+            -o /tmp/test_platform_file_xsdk_fast
+          /tmp/test_platform_file_xsdk_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_address_space.c xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/win32_hle_registry.c xbox360/win32_hle_runtime.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/clock_hle.c xbox360/monotonic_clock.c \
+            xbox360/tests/test_win32_hle_runtime.c \
+            -o /tmp/test_win32_hle_runtime_fast
+          /tmp/test_win32_hle_runtime_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
+            xbox360/recomp_call.c xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_user32_hle.c -o /tmp/test_user32_hle_fast
+          /tmp/test_user32_hle_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_address_space.c xbox360/guest_memory.c \
+            xbox360/guest_heap.c xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/win32_hle_registry.c xbox360/win32_hle_runtime.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/clock_hle.c xbox360/monotonic_clock.c \
+            xbox360/pe32_bootstrap.c xbox360/tests/test_pe32_bootstrap.c \
+            -o /tmp/test_pe32_bootstrap_fast
+          /tmp/test_pe32_bootstrap_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_address_space.c xbox360/guest_memory.c \
+            xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/win32_imports.c xbox360/tests/test_pe32_image.c \
+            -o /tmp/test_pe32_image_fast
+          /tmp/test_pe32_image_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/mlb_reader.c game/text_encoding.c game/mission_text_runtime.c \
+            game/tests/test_mission_text_runtime.c -o /tmp/test_mission_text_runtime_fast
+          /tmp/test_mission_text_runtime_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/mlb_reader.c game/tests/test_mlb_reader.c -o /tmp/test_mlb_reader_fast
+          /tmp/test_mlb_reader_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/tests/test_tex_reader.c -o /tmp/test_tex_reader_fast
+          /tmp/test_tex_reader_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/tests/test_locale_runtime.c -o /tmp/test_locale_runtime_fast
+          /tmp/test_locale_runtime_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/campaign_text.c game/tests/test_campaign_text.c \
+            -o /tmp/test_campaign_text_fast
+          /tmp/test_campaign_text_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/main_menu_text.c game/tests/test_main_menu_text.c \
+            -o /tmp/test_main_menu_text_fast
+          /tmp/test_main_menu_text_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/dialog_text.c game/tests/test_dialog_text.c \
+            -o /tmp/test_dialog_text_fast
+          /tmp/test_dialog_text_fast
           python3 tools/tests/test_xenia_profile.py
           python3 tools/tests/test_workflow_policy.py
+          python3 tools/tests/test_stronghold_hd_import_xref.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tests/test_gm1_misc_decode.c \
+            -o /tmp/test_gm1_misc_decode_fast
+          /tmp/test_gm1_misc_decode_fast
+          python3 tools/tests/test_gm1_registry_crosswalk.py
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c xbox360/map_directory.c -o /tmp/map_directory_probe.o
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Itools/research \
+            -c tools/research/map_section_stats.c -o /tmp/map_section_stats.o
           # Pinned Mark Adler blast.c is third-party; keep strict warnings but
           # exclude its upstream analyzer false-positive path from -fanalyzer.
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             -c xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o
-          cc /tmp/map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o \
-            -o /tmp/map_corpus_probe_fast
+          cc /tmp/map_corpus_probe.o /tmp/map_directory_probe.o \
+            /tmp/map_section_stats.o /tmp/blast_probe.o -o /tmp/map_corpus_probe_fast
+          python3 tools/tests/test_map_corpus_probe.py /tmp/map_corpus_probe_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Itools/research \
+            tools/research/map_section_stats.c tools/research/test_map_section_stats.c \
+            -o /tmp/test_map_section_stats_fast
+          /tmp/test_map_section_stats_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o /tmp/test_resource_budget_fast
@@ -195,6 +881,38 @@ jobs:
             xbox360/tests/test_map_render_terrain.c -o /tmp/test_map_render_terrain_fast
           /tmp/test_map_render_terrain_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_gm1_crosswalk.c \
+            xbox360/map_gm1_draw_list.c xbox360/tests/test_map_gm1_draw_list.c \
+            -o /tmp/test_map_gm1_draw_list_fast
+          /tmp/test_map_gm1_draw_list_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_gm1_crosswalk.c xbox360/tests/test_map_gm1_crosswalk.c \
+            -o /tmp/test_map_gm1_crosswalk_fast
+          /tmp/test_map_gm1_crosswalk_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_catalog.c \
+            xbox360/tests/test_map_gm1_catalog.c -o /tmp/test_map_gm1_catalog_fast
+          /tmp/test_map_gm1_catalog_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_binding.c \
+            xbox360/tests/test_map_gm1_binding.c -o /tmp/test_map_gm1_binding_fast
+          /tmp/test_map_gm1_binding_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_binding.c \
+            xbox360/map_gm1_placement.c xbox360/tests/test_map_gm1_placement.c \
+            -o /tmp/test_map_gm1_placement_fast
+          /tmp/test_map_gm1_placement_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_gm1_scene.c \
+            xbox360/tests/test_map_gm1_scene.c -o /tmp/test_map_gm1_scene_fast
+          /tmp/test_map_gm1_scene_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c xbox360/map_gm1_crosswalk.c \
+            xbox360/map_gm1_terrain_atlas.c xbox360/tests/test_map_gm1_terrain_atlas.c \
+            -o /tmp/test_map_gm1_terrain_atlas_fast
+          /tmp/test_map_gm1_terrain_atlas_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/graph_pathfinder.c xbox360/tests/test_graph_pathfinder.c \
             -o /tmp/test_graph_pathfinder_fast
           /tmp/test_graph_pathfinder_fast
@@ -210,10 +928,22 @@ jobs:
             xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
             xbox360/tests/test_build_order_queue.c -o /tmp/test_build_order_queue_fast
           /tmp/test_build_order_queue_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/rts_input.c xbox360/rts_simulation.c \
+            xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_fast
+          /tmp/test_rts_simulation_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/unit_movement.c xbox360/tests/test_unit_movement.c -o /tmp/test_unit_movement_fast
           /tmp/test_unit_movement_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o /tmp/test_unit_selection_fast
           /tmp/test_unit_selection_fast
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/rts_input.c xbox360/rts_simulation.c \
+            xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_analyzer_fast
+          /tmp/test_rts_simulation_analyzer_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
@@ -224,7 +954,7 @@ jobs:
             xbox360/tests/test_map_graph_builder.c -o /tmp/test_map_graph_builder_fast
           /tmp/test_map_graph_builder_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-            xbox360/map_projection.c xbox360/camera.c \
+            xbox360/map_projection.c xbox360/map_tiles.c xbox360/camera.c \
             xbox360/tests/test_map_projection_camera.c -o /tmp/test_camera_extremes_fast
           /tmp/test_camera_extremes_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
@@ -267,6 +997,23 @@ jobs:
           else
             echo "OPTIONAL_MEDIA_TOOLS=UNAVAILABLE; M7 video bake remains gated"
           fi
+      - name: Python tool syntax checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            tools/stronghold_hd_pe32_inventory.py \
+            tools/stronghold_hd_recomp_prepare.py \
+            tools/patch_pcrecomp_lifter_for_xenon.py \
+            third_party/pcrecomp/tools/disasm/disasm32.py \
+            third_party/pcrecomp/tools/pe/pe_analyze.py \
+            third_party/pcrecomp/tools/lift/lift32_cpu.py
+      - name: Verify generated Xenon pcrecomp lifter
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/patch_pcrecomp_lifter_for_xenon.py --check
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py --selftest
       - name: Host tests (fail fast)
         shell: bash
         run: |
@@ -294,6 +1041,11 @@ jobs:
             (cd build/asset-probe-fixture && ../test_asset_probe)
             ./build/test_map_directory
             ./build/test_map_tiles
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c \
+              xbox360/third_party/zlib_blast/blast.c xbox360/tests/test_map_world.c \
+              -o build/test_map_world
+            ./build/test_map_world
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_render.c \
               xbox360/map_mesh.c xbox360/terrain_mesh.c xbox360/terrain_xenos.c xbox360/tests/test_map_render_terrain.c \
@@ -351,10 +1103,18 @@ jobs:
               xbox360/tests/test_pad_commands.c -o build/test_pad_commands
             ./build/test_pad_commands
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/native_gameplay_bridge.c xbox360/tests/test_native_gameplay_bridge.c \
+              -o build/test_native_gameplay_bridge
+            ./build/test_native_gameplay_bridge
+             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/rts_build_preview.c xbox360/tests/test_rts_build_preview.c \
+              -o build/test_rts_build_preview
+            ./build/test_rts_build_preview
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/control_groups.c xbox360/tests/test_control_groups.c \
               -o build/test_control_groups
             ./build/test_control_groups
-            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/map_tiles.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
             ./build/test_map_projection_camera
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
@@ -381,7 +1141,7 @@ jobs:
             python3 tools/tests/test_gm1_tgx_reference_to_shbe.py
             python3 tools/tests/test_xenos_sampling.py
             python3 tools/tests/test_asset_manifest.py
-            python3 tools/tests/test_public_asset_exclusion.py
+            # This mandatory source-policy check is deferred until diagnostic XEX artifacts exist.
             python3 tools/tests/test_verify_archive_lock.py
             python3 tools/tests/test_r101_safety.py
             python3 tools/tests/test_xsdk_retail_patch.py
@@ -637,8 +1397,8 @@ jobs:
             --output build-xbox360/xex-inspection/StrongholdXeniaProfile.imports-sections.json \
             | tee build/logs/xenia-profile-retail-check.log
           echo "XENIA_PROFILE_XEX2_BUILD_PASS: offscreen Xenos telemetry title built and retail-import checked" | tee build/logs/xenia-profile-build.log
-          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
-          echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
+          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/StrongholdHD.xex
+          echo "STRONGHOLD_LAUNCH_XEX_CMP_PASS: byte-identical build image" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdXbox360.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -647,7 +1407,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
+          for name in ("StrongholdXbox360.xex", "StrongholdHD.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -658,13 +1418,18 @@ jobs:
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdXbox360.xex \
-            --xex build-xbox360/default.xex \
+            --xex build-xbox360/StrongholdHD.xex \
             --xex build-xbox360/StrongholdK1.xex \
             --xex build-xbox360/StrongholdK2.xex \
             --xex build-xbox360/StrongholdK3.xex \
             --xex build-xbox360/StrongholdK4.xex \
             --xex build-xbox360/StrongholdXeniaProfile.xex | tee build/logs/r101-xex.log
 
+      - name: Public source-archive exclusion gate (release blocker)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_public_asset_exclusion.py
       - name: Upload XEX2 and concise logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -672,7 +1437,7 @@ jobs:
           name: Stronghold360-build-${{ github.sha }}
           path: |
             build-xbox360/StrongholdXbox360.xex
-            build-xbox360/default.xex
+            build-xbox360/StrongholdHD.xex
             build-xbox360/StrongholdK1.xex
             build-xbox360/StrongholdK2.xex
             build-xbox360/StrongholdK3.xex
@@ -686,7 +1451,7 @@ jobs:
   xenia-profile:
     name: "XENIA Canary — real XEX runtime profile"
     needs: [build]
-    if: ${{ needs.build.result == 'success' }}
+    if: ${{ always() && needs.build.result != 'cancelled' && needs.build.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -699,7 +1464,12 @@ jobs:
         with:
           sparse-checkout: |
             tools/release/verify_xenia_profile.py
+            tools/release/verify_xenia_exact_xex.py
+            tools/tests/test_verify_xenia_exact_xex.py
           sparse-checkout-cone-mode: false
+      - name: Host-test exact XEX identity verifier
+        shell: bash
+        run: python3 tools/tests/test_verify_xenia_exact_xex.py
       - name: Download the exact XEX2 build artifact
         uses: actions/download-artifact@v4
         with:
@@ -729,11 +1499,65 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
-          test -n "$XEX" && test -s "$XEX"
-          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$XEX"
-          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage and generated XEX scanned before execution"
-          echo "$XEX" > build-xenia/xex-path.txt
+          EXACT_XEX="$(find build-artifact -type f -name StrongholdHD.xex -print -quit)"
+          PROFILE_XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
+          test -n "$EXACT_XEX" && test -s "$EXACT_XEX"
+          test -n "$PROFILE_XEX" && test -s "$PROFILE_XEX"
+          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$EXACT_XEX" "$PROFILE_XEX"
+          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage, exact GATE-A XEX and profile XEX scanned before execution"
+          echo "$EXACT_XEX" > build-xenia/exact-xex-path.txt
+          echo "$PROFILE_XEX" > build-xenia/xex-path.txt
+      - name: Run exact GATE-A StrongholdHD.xex in Xenia
+        shell: bash
+        run: |
+          set -euo pipefail
+          XEX="$(cat build-xenia/exact-xex-path.txt)"
+          HASH_LOG="$(find build-artifact -type f -path '*/logs/xex2-hash.log' -print -quit)"
+          test -n "$HASH_LOG" && test -s "$HASH_LOG"
+          HOST_LOG="$RUNNER_TEMP/xenia-exact-host.log"
+          XEX_DIR="$(dirname "$XEX")"
+          GAME_GUEST_LOG="$XEX_DIR/StrongholdXbox360.log"
+          GUEST_LOG=""
+          rm -f "$GAME_GUEST_LOG"
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          export HOME="$RUNNER_TEMP/xenia-exact-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-exact-config"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" build-xenia/exact
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout --signal=INT --kill-after=10s 45s \
+            emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
+            --log_file=stdout --log_level=3 "$XEX" > "$HOST_LOG" 2>&1
+          STATUS=$?
+          set -e
+          cp "$HOST_LOG" build-xenia/exact/xenia-host-exact.log
+          if [[ "$STATUS" -ne 0 && "$STATUS" -ne 124 ]]; then
+            echo "XENIA_EXACT_XEX_EXIT_FAIL: emulator returned $STATUS"
+            tail -n 120 "$HOST_LOG"
+            exit "$STATUS"
+          fi
+          GUEST_LOG="$(find "$HOME" -type f -name StrongholdXbox360.log -size +0c -print -quit)"
+          if [[ -z "$GUEST_LOG" && -s "$GAME_GUEST_LOG" ]]; then
+            GUEST_LOG="$GAME_GUEST_LOG"
+          fi
+          if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
+            echo "XENIA_EXACT_XEX_GUEST_LOG_MISSING: StrongholdXbox360.log not found in Xenia HOME or artifact directory"
+            find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\n' | sort
+            tail -n 120 "$HOST_LOG"
+            exit 1
+          fi
+          echo "XENIA_EXACT_XEX_GUEST_LOG_FOUND: $GUEST_LOG"
+          cp "$GUEST_LOG" build-xenia/exact/xenia-guest-exact.log
+          python3 tools/release/verify_xenia_exact_xex.py \
+            --log build-xenia/exact/xenia-guest-exact.log \
+            --xex "$XEX" \
+            --build-hash-log "$HASH_LOG" \
+            --source-head "$GITHUB_SHA" \
+            --xenia-revision "$XENIA_REV" \
+            --exit-status "$STATUS" \
+            --output build-xenia/exact/xenia-exact-xex.json
       - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
         shell: bash
         run: |
@@ -832,8 +1656,12 @@ jobs:
           test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["manifest_sha256"])')" = "$EXPECTED_MANIFEST_SHA256"
           test -s private-assets/data/gm/tile_land8.gm1
           test -s private-assets/data/maps/spot-check.map
-          mkdir -p format-inputs
+          mkdir -p format-inputs/gm
           cp private-assets/data/gm/tile_land8.gm1 format-inputs/tile_land8.gm1
+          for asset in tile_land8.gm1 tile_chevrons.gm1 tile_sea8.gm1 tile_cliffs.gm1 tile_land3.gm1 tile_goods.gm1; do
+            test -s "private-assets/data/gm/$asset"
+            cp "private-assets/data/gm/$asset" "format-inputs/gm/$asset"
+          done
           cp private-assets/data/maps/spot-check.map format-inputs/spot-check.map
       - name: Compile and run single format spot-check
         shell: bash
@@ -883,6 +1711,39 @@ jobs:
           print("PASS: original GM1 (512 TYPE_TILE records; exact 366,384-byte layout; 512/512 overlay RLE decode)")
           PY
 
+      - name: Compile and run real MAP-to-GM1 binding and scene audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            xbox360/map_directory.c xbox360/map_tiles.c \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_draw_list.c \
+            xbox360/map_gm1_catalog.c xbox360/map_gm1_binding.c \
+            xbox360/map_gm1_placement.c xbox360/map_gm1_scene.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            xbox360/tools/audit_map_gm1_bindings.c \
+            -o /tmp/audit_map_gm1_bindings
+          /tmp/audit_map_gm1_bindings \
+            format-inputs/spot-check.map format-inputs/gm \
+            | tee report/map_gm1_bindings.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          line = next(
+              line for line in Path("report/map_gm1_bindings.txt").read_text().splitlines()
+              if line.startswith("MAP_GM1_BINDING_AUDIT_V1,")
+          )
+          fields = dict(item.split("=", 1) for item in line.split(",")[1:])
+          assert fields["status"] == "PASS", fields
+          assert fields["cells"] == "80400", fields
+          assert fields["mapped"] == "80400", fields
+          assert fields["unmapped"] == "0", fields
+          assert fields["placements"] == "80400", fields
+          assert fields["scene_parts"] == "80400", fields
+          assert int(fields["unique_ids"]) > 0, fields
+          print("PASS: real MAP section 1002 -> six GM1 resources -> multipart/image placement -> MAP lattice scene")
+          PY
+
       - name: Upload spot-check logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -907,20 +1768,18 @@ jobs:
         with:
           name: Stronghold360-build-${{ github.sha }}
           path: release-prep/build
-      - name: Normalize nested XEX paths and enforce byte identity
+      - name: Select the single JTAG launch executable
         shell: bash
         run: |
           set -euo pipefail
-          xex_path="$(find release-prep/build -type f -name StrongholdXbox360.xex -print -quit)"
-          default_path="$(find release-prep/build -type f -name default.xex -print -quit)"
-          test -n "$xex_path" && test -s "$xex_path"
-          test -n "$default_path" && test -s "$default_path"
+          stronghold_path="$(find release-prep/build -type f -name StrongholdHD.xex -print -quit)"
+          test -n "$stronghold_path" && test -s "$stronghold_path"
+          test "$(head -c 4 "$stronghold_path")" = "XEX2"
           mkdir -p release-prep/normalized
-          cp "$xex_path" release-prep/normalized/StrongholdXbox360.xex
-          cp "$default_path" release-prep/normalized/default.xex
-          cmp release-prep/normalized/StrongholdXbox360.xex release-prep/normalized/default.xex
-          echo "PREP_RELEASE_XEX_CMP_PASS"
-      - name: Upload normalized XEX pair
+          cp "$stronghold_path" release-prep/normalized/StrongholdHD.xex
+          test "$(find release-prep/normalized -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
+          echo "PREP_RELEASE_SINGLE_STRONGHOLD_XEX_PASS"
+      - name: Upload single StrongholdHD.xex launch image
         uses: actions/upload-artifact@v4
         with:
           name: Stronghold360-normalized-${{ github.sha }}
@@ -946,8 +1805,7 @@ jobs:
           path: |
             release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
-            release-prep/distribution/StrongholdXbox360.xex
-            release-prep/distribution/default.xex
+            release-prep/distribution/StrongholdHD.xex
             release-prep/distribution/CHANGELOG.md
             release-prep/distribution/SHA256SUMS.txt
             release-prep/distribution/RELEASE_ASSET_SHA256.txt
@@ -1088,11 +1946,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # No intermediate GitHub Releases. Only the final v1.0 job may publish,
+  # and it remains blocked until every full-game acceptance gate is closed.
   publish-pre-release:
-    name: "PUBLISH [DIAG] pre-N — every green CI commit"
+    name: "PUBLISH [DIAG] pre-N — disabled by project release policy"
     runs-on: ubuntu-latest
     needs: [build, xenia-profile, spot-check, release-prep, release-lock]
-    if: ${{ always() && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' }}
+    if: ${{ false }}
     permissions:
       contents: write
     steps:
@@ -1115,11 +1975,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
-            source="$(find build-artifact -type f -name "$name" -print -quit)"
-            test -n "$source" && test -s "$source"
-            cp "$source" "release-input/$name"
-          done
+          source="$(find build-artifact -type f -name StrongholdHD.xex -print -quit)"
+          test -n "$source" && test -s "$source"
+          cp "$source" release-input/StrongholdHD.xex
+          test "$(find release-input -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
           bash tools/release/package_prerelease.sh release-input release-out "$GITHUB_SHA" "$GITHUB_RUN_ID"
       - name: Publish diagnostic pre-release — GitHub Releases only
         uses: softprops/action-gh-release@v2
@@ -1135,12 +1994,7 @@ jobs:
             release-out/RELEASE_ARCHIVE.json
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
-            release-out/StrongholdXbox360.xex
-            release-out/default.xex
-            release-out/StrongholdK1.xex
-            release-out/StrongholdK2.xex
-            release-out/StrongholdK3.xex
-            release-out/StrongholdK4.xex
+            release-out/StrongholdHD.xex
             release-out/CHANGELOG.md
             release-out/SHA256SUMS.txt
 
@@ -1169,10 +2023,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in StrongholdHD.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
-          cmp release-assets/StrongholdXbox360.xex release-assets/default.xex
+          test "$(find release-assets -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
           archive="Stronghold360-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
@@ -1193,8 +2047,7 @@ jobs:
           files: |
             release-assets/Stronghold360-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
-            release-assets/StrongholdXbox360.xex
-            release-assets/default.xex
+            release-assets/StrongholdHD.xex
             release-assets/CHANGELOG.md
             release-assets/SHA256SUMS.txt
             release-assets/RELEASE_ASSET_SHA256.txt

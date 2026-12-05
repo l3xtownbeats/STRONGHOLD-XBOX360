@@ -1,0 +1,124 @@
+# ERRORS — append-only
+
+## e0001 — 2026-12-05 — GATE-A policy test NameError
+- **Symptom:** Fast Track run 47553475802 on HEAD 0e71b9ae40ed6b5feca833cdec8b6f3d6731ee12 failed at tools/tests/test_workflow_policy.py:226 with NameError: header_source.
+- **Cause:** A stale policy assertion referenced a variable removed by an earlier refactor.
+- **Fix:** Commit a4df69583eb73e7212653d1c519f0eae3e32f1f2 replaced it with a direct read of xbox360/win32_hle.h.
+- **Regression:** OPEN — current-head GATE-A must pass; older failure is not a current-head regression result.
+- **Lesson:** Policy scripts must be run in the same sparse checkout as the workflow.
+
+## e0002 — 2026-12-05 — GM1 atlas type-limits warning
+- **Symptom:** asset-stage run 47554540235 on HEAD 69797c417cb32f4943a9b2cb7c2b9ba3c5d62bfb failed at xbox360/map_gm1_terrain_atlas.c:106 under -Werror=type-limits.
+- **Cause:** descriptor.global_last is uint16_t, so comparison against UINT32_MAX is statically unreachable.
+- **Fix:** Commit 2358860328bb4324e44f2c4aaff843325bc3cc6c6 removed the impossible comparison. The uint16_t value promotes safely for global_last + 1u.
+- **Regression:** asset-stage run 47554655113 completed SUCCESS on descendant HEAD f90df7c357a1d40c4cf729325267139fadfed2a3.
+- **Lesson:** bounds checks must match the declared field width; avoid impossible comparisons under strict compiler warnings.
+
+## e0003 — 2026-12-05 — policy test source initialization order
+- **Symptom:** policy script used platform_file_source before assignment at the source check around lines 266-268.
+- **Cause:** an assertion was placed before the read_text initialization of the source variable.
+- **Fix:** commit f90df7c357a1d40c4cf729325267139fadfed2a3 moved initialization above the first use.
+- **Regression:** OPEN — current-head Fast Track/GATE-A has not yet run; asset-stage alone does not execute all Fast Track policy checks.
+- **Lesson:** policy tests must initialize source text before every assertion that reads it.
+
+
+## e0004 — 2026-12-05 — stale GetLocaleInfoA policy expectation
+- **Symptom:** Fast Track run 47554655108 on HEAD f90df7c357a1d40c4cf729325267139fadfed2a3 failed at tools/tests/test_workflow_policy.py:229 because the policy required the literal English label "Russian (Russia)" in test_win32_hle_locale.c.
+- **Cause:** The regression test queries LCID 0x0419 with LCType 0x0004 (LOCALE_SNATIVELANGNAME) and verifies the CP1251 bytes of the native language name "русский". This API constant returns the native language name, not an English locale display label.
+- **Fix:** Commit accb44d2d18e5b38ee0597cafdb4879f270b8786 changed the policy assertion to require the LOCALE_SNATIVELANGNAME marker and the russian_native_language[] fixture; the runtime HLE and byte-exact test were left unchanged.
+- **Regression:** Native asset/TGX run 47555094635 completed SUCCESS on HEAD accb44d2d18e5b38ee0597cafdb4879f270b8786. Full Fast Track/GATE-A is still OPEN.
+- **Lesson:** Policy expectations must match the specific Win32 LCTYPE, not a different English display-name field.
+
+
+## e0005 — 2026-12-05 — GetDeviceCaps TECHNOLOGY capability index
+- Symptom: asset-stage on intermediate HEAD e39e7f0b2e73ec413d93e2b068bfc80def1e578f failed in test_user32_hle.c:165 because GetDeviceCaps output did not match the capability-index fixture.
+- Cause: the implementation used index 1 (DT_RASDISPLAY) where the regression expected the distinct TECHNOLOGY capability at index 2.
+- Fix: commit 6f1e31186308ea29928013bd8851916b0a0c938b changed the switch constant to GDI32_TECHNOLOGY = 2. The following asset-stage run 47557209693 on descendant HEAD 2d5261d72feda1b9c539ae7b6580f2b7097e688c passed; run 47557289539 on f5d7cb10c289021ed54caa62b05721a9f01d084d also passed.
+- Regression: PASS on the two descendant runs above.
+- Lesson: do not use adjacent GetDeviceCaps indices interchangeably.
+
+## e0006 — 2026-12-05 — W02 SEH IAT audit implementation boundary
+- Symptom: the HD executable imports RaiseException and RtlUnwind but the current HLE registry does not register either API.
+- Cause: runtime attach does not yet initialize the guest TIB/FS:[0] registration chain, and the dispatch table does not contain the original verified exception-handler bodies.
+- Fix in this package: add static IAT xref discovery, exact-input hashing, report and synthetic tests. No API success stub was added.
+- Regression: seven local synthetic tests PASS; asset-stage run 47557289539 PASS on exact package HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- Lesson: import discovery is not semantic implementation; SEH must be built as a coherent runtime subsystem.
+
+
+## e0007 — 2026-12-06 — GATE-A registry-count policy false negative
+- **Symptom:** Fast Track push run 47557289552 and PR run 47557299677 both failed at tools/tests/test_workflow_policy.py:70.
+- **Cause:** the registry-row matcher included Kernel32, User32 and DirectDraw handler namespaces but omitted GDI32. Actual registry rows = 143; header constant = 143; policy matcher count = 142. The missing entry is GDI32!GetDeviceCaps.
+- **Fix:** include `gdi32` in the matcher. This changes only the test's namespace enumeration; HLE registry/runtime code is untouched.
+- **Regression:** OPEN until corrected-head Fast Track passes the exact policy script and reaches GATE-A XEX2 upload.
+- **Lesson:** policy assertions must enumerate every module family represented in the production export table.
+
+
+## e0007 — 2026-12-06 — GDI32 export policy false negative
+- **Symptom:** Fast Track runs 47557289552 and 47557299677 failed at tools/tests/test_workflow_policy.py:70.
+- **Cause:** source matcher omitted the GDI32 handler namespace; the registry/header both contain 143 entries but matcher counted 142. Omitted row: GDI32!GetDeviceCaps.
+- **Fix:** include gdi32; runtime registry unchanged.
+
+## e0008 — 2026-12-06 — Fast Track v3 queue split
+- **Symptom:** current-head Fast Track runs stayed pending with zero jobs while K4 jobs held old v3 concurrency.
+- **Cause:** workflow group used github.ref, distinguishing refs/heads and refs/pull/.../merge for the same source branch.
+- **Fix:** v4 group key uses github.head_ref || github.ref_name; cancellation remains false.
+- **Regression:** verify v4 group starts GATE-A and shares one source-branch queue.
+
+## e0009 — 2026-12-06 — FS-relative guest-memory test compile dependency
+- **Symptom:** asset-stage run 47558191816 failed because test_recomp_cpu.c instantiated StrongholdGuestMemory while recomp_cpu.h only forward-declares it.
+- **Fix:** direct guest_memory.h include and policy assertion. The current-head asset-stage passed after this correction.
+
+## e0010 — 2026-12-06 — NT_TIB test arena undersized
+- **Symptom:** asset-stage run 47558519056 failed at test_win32_hle_runtime.c:600 because attach_cpu could not allocate a 0x1000-byte TIB in a 128-byte arena.
+- **Fix:** increase only the test arena to 0x4000 bytes and assert this capacity in policy. No runtime semantics were weakened.
+- **Regression:** current-head asset-stage push 47558628984 and PR 47558635581 both SUCCESS.
+
+
+## e0011 — 2026-12-06 — Fast Track flags-test policy regex
+- **Symptom:** Fast Track run 47558793386 on HEAD 3bdcd0b350bc9ea57bc537c3e5f236a922c58761 failed at tools/tests/test_workflow_policy.py:57 before the XSDK/XEX2 build.
+- **Cause:** the policy regex expected whitespace between recomp_cpu.c and test_recomp_flags.c, but the workflow uses a literal shell line-continuation backslash between those tokens.
+- **Fix:** commit d4280ee07ccc292c4a509fb3b0e2c98d7558699a updates the regex to accept the backslash plus newline/indentation. The corrected regex was checked against the actual workflow text.
+- **Regression:** Native asset/TGX run 47559199758 completed SUCCESS on exact HEAD a4c57f05e5c93db6cd2dd4b89296380694409d1e. Fast Track remains pending; this does not prove XEX2.
+- **Lesson:** policy tests parsing YAML shell commands must model escaped line continuations, not only plain whitespace.
+
+
+## e0012 — 2026-12-06 — Optional K4 compiler held the W01 workflow lock
+- **Symptom:** corrected source branch Fast Track stayed PENDING with no jobs while an earlier Fast Track run continued its K4 XSDK compiler build after GATE-A had failed.
+- **Cause:** source-branch concurrency was set at workflow scope, so the unrelated 60-minute K4 diagnostic held the same v4 lock as required W01 builds.
+- **Fix:** migrate to v5 source-branch key and make K4 run only on manual workflow_dispatch when run_k4_diagnostic=true (default false). Required push/PR W01 runs skip K4.
+- **Safety:** preserve cancel-in-progress=false and do not cancel existing evidence jobs.
+- **Regression:** OPEN until the v5 run begins GATE-A and reaches a terminal result.
+
+
+## e0013 — 2026-12-06 — Terrain-atlas workflow matcher assumed YAML quotes
+- **Symptom:** Fast Track run 47561213570 failed in tools/tests/test_workflow_policy.py:490.
+- **Cause:** policy required quoted source/test path strings, while the actual GCC shell command contains unquoted `xbox360/map_gm1_terrain_atlas.c` and `xbox360/tests/test_map_gm1_terrain_atlas.c`. Both files are present and the test is compiled/run.
+- **Fix:** match the real unquoted tokens; no workflow command or runtime code changes.
+- **Regression:** OPEN until corrected-head policy and GATE-A pass.
+
+
+## e0014 — 2026-12-06 — Asset-stage terrain-atlas matcher also expected quotes
+- **Cause:** after Fast Track assertion correction, two adjacent policy checks still required quoted terrain-atlas source/test tokens in asset_workflow. The actual Asset-stage GCC command uses the same paths unquoted.
+- **Fix:** change the two assertions to match their actual unquoted spelling. The command remains unchanged.
+- **Regression:** OPEN until current-head Fast Track passes the policy script.
+
+
+## e0015 — 2026-12-06 — x87 Asset-stage path matcher assumed quotes
+- **Symptom:** Fast Track run 47561677569 failed at tools/tests/test_workflow_policy.py:511 after prior test binaries passed.
+- **Cause:** x87.c appears quoted in Asset-stage path filters; tests/test_x87.c is only present as an unquoted compile operand.
+- **Fix:** match x87 test source unquoted in asset_workflow, preserving the quoted x87.c path assertion.
+- **Regression:** OPEN until exact-head policy and GATE-A pass.
+
+
+## e0016 — 2026-12-06 — Audio-leaf policy sliced path-filter occurrence
+- **Symptom:** Fast Track run 47562064283 failed at tools/tests/test_workflow_policy.py:584.
+- **Cause:** the filename test_stronghold_hd_lift_00467F70.c first occurs in the workflow path list and later in the GCC command. split(..., 1) selected the first occurrence, so the counted source list was not the audio build command.
+- **Fix:** use rsplit(..., 1) for both Fast Track and Asset-stage extraction; the last occurrence anchors the source window to the GCC operand.
+- **Regression:** OPEN until exact-head policy and GATE-A pass.
+
+
+## e0017 — 2026-12-06 — Doubled backslash in Xenia profile find format
+- **Symptom:** Fast Track run 47562699889 failed at policy line 449.
+- **Cause:** Xenia profile file listing contained a doubled backslash in GNU find `-printf '%p %s bytes\\n'`.
+- **Fix:** use one `\n` escape; this produces a line break and satisfies the workflow escape policy.
+- **Regression:** OPEN until corrected-head GATE-A passes.

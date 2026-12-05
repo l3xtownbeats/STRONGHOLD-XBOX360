@@ -1,0 +1,519 @@
+name: Native asset and TGX regression tests
+
+on:
+  push:
+    branches:
+      - integration/gamepad-native-v6
+    paths:
+      - "tools/prepare_xbox360_assets.py"
+      - "tools/stronghold_hd_direct_call_inventory.py"
+      - "tools/stronghold_hd_reachable_cfg_probe.py"
+      - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/stronghold_hd_import_xref.py"
+      - "tools/tests/test_stronghold_hd_import_xref.py"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
+      - "tools/tests/test_stronghold_hd_direct_call_inventory.py"
+      - "tools/tests/test_stronghold_hd_reachable_cfg_probe.py"
+      - "tests/test_prepare_xbox360_assets.py"
+      - ".github/workflows/asset-staging-tests.yml"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/tgx_decode.h"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tests/test_gm1_collections.c"
+      - "xbox360/tests/test_gm1_misc_decode.c"
+      - "xbox360/tests/test_gm1_tileset.c"
+      - "xbox360/map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_crosswalk.h"
+      - "xbox360/tests/test_map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_draw_list.c"
+      - "xbox360/map_gm1_draw_list.h"
+      - "xbox360/tests/test_map_gm1_draw_list.c"
+      - "xbox360/map_gm1_binding.c"
+      - "xbox360/map_gm1_binding.h"
+      - "xbox360/tests/test_map_gm1_binding.c"
+      - "xbox360/map_gm1_placement.c"
+      - "xbox360/map_gm1_placement.h"
+      - "xbox360/tests/test_map_gm1_placement.c"
+      - "xbox360/map_gm1_scene.c"
+      - "xbox360/map_gm1_scene.h"
+      - "xbox360/tests/test_map_gm1_scene.c"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/map_tiles.c"
+      - "xbox360/map_tiles.h"
+      - "xbox360/map_world.c"
+      - "xbox360/map_world.h"
+      - "xbox360/tests/test_map_directory.c"
+      - "xbox360/tests/test_map_tiles.c"
+      - "xbox360/tests/test_map_world.c"
+      - "xbox360/guest_address_space.c"
+      - "xbox360/guest_address_space.h"
+      - "xbox360/tests/test_guest_address_space.c"
+      - "xbox360/guest_memory.c"
+      - "xbox360/guest_memory.h"
+      - "xbox360/guest_heap.c"
+      - "xbox360/guest_heap.h"
+      - "xbox360/tests/test_guest_heap.c"
+      - "xbox360/pe32_image.c"
+      - "xbox360/pe32_image.h"
+      - "xbox360/win32_imports.c"
+      - "xbox360/win32_imports.h"
+      - "xbox360/stronghold_hd_lifts.c"
+      - "xbox360/stronghold_hd_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00459F10.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A000.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00401000.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00401040.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045B110.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045B140.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0046B2B0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0046B2D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0046B450.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00467F70.c"
+      - "xbox360/stronghold_hd_resource_lifts.c"
+      - "xbox360/stronghold_hd_resource_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_resource_lifts.c"
+      - "docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"
+      - "xbox360/tests/test_stronghold_hd_lift_0054AAC5.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00548970.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045AB10.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045AB50.c"
+      - "xbox360/recomp_cpu.c"
+      - "xbox360/recomp_cpu.h"
+      - "xbox360/tests/test_recomp_cpu.c"
+      - "xbox360/win32_seh.c"
+      - "xbox360/win32_seh.h"
+      - "xbox360/tests/test_win32_seh.c"
+      - "xbox360/recomp_call.c"
+      - "xbox360/recomp_call.h"
+      - "xbox360/recomp_dispatch.c"
+      - "xbox360/recomp_dispatch.h"
+      - "xbox360/tests/test_recomp_dispatch.c"
+      - "xbox360/tests/test_recomp_call.c"
+      - "xbox360/recomp_dispatch.c"
+      - "xbox360/recomp_dispatch.h"
+      - "xbox360/win32_hle.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
+      - "xbox360/tests/test_ddraw_hle.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/tests/test_win32_hle_locale.c"
+      - "xbox360/tests/test_win32_hle_sleep.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/tests/test_user32_hle.c"
+      - "xbox360/tests/test_ddraw_hle.c"
+      - "xbox360/tests/test_platform_file_xsdk.c"
+      - "xbox360/tests/fakes/xsdk/kernel.h"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
+      - "xbox360/win32_hle.h"
+      - "xbox360/clock_hle.h"
+      - "xbox360/clock_hle.c"
+      - "xbox360/monotonic_clock.c"
+      - "xbox360/tests/test_clock_hle.c"
+      - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_win32_hle_heap.c"
+      - "xbox360/tests/test_win32_imports.c"
+      - "xbox360/tests/test_guest_memory.c"
+      - "xbox360/pe32_loader.c"
+      - "xbox360/pe32_loader.h"
+      - "xbox360/tests/test_pe32_image.c"
+      - "xbox360/win32_imports.c"
+      - "xbox360/win32_imports.h"
+      - "xbox360/tests/test_win32_imports.c"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/win32_hle.c"
+      - "xbox360/win32_hle.h"
+      - "xbox360/clock_hle.h"
+      - "xbox360/clock_hle.c"
+      - "xbox360/monotonic_clock.c"
+      - "xbox360/tests/test_clock_hle.c"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "tools/experimental/pcrecomp_abi/**"
+      - "tools/experimental/stronghold_hd_lifted/**"
+      - "xbox360/stronghold_hd_lifts.c"
+      - "xbox360/stronghold_hd_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
+      - "xbox360/main.c"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
+      - "xbox360/tests/test_tgx_decode_palette.c"
+      - "xbox360/guest_address_space.c"
+      - "xbox360/guest_address_space.h"
+      - "xbox360/tests/test_guest_address_space.c"
+      - "xbox360/recomp_cpu.c"
+      - "xbox360/tests/test_recomp_cpu.c"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tests/test_gm1_collections.c"
+      - "xbox360/tests/test_gm1_tileset.c"
+      - "xbox360/map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_crosswalk.h"
+      - "xbox360/tests/test_map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_draw_list.c"
+      - "xbox360/map_gm1_draw_list.h"
+      - "xbox360/tests/test_map_gm1_draw_list.c"
+      - "xbox360/map_gm1_binding.c"
+      - "xbox360/map_gm1_binding.h"
+      - "xbox360/tests/test_map_gm1_binding.c"
+      - "xbox360/main.c"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
+  pull_request:
+    paths:
+      - "tools/prepare_xbox360_assets.py"
+      - "tests/test_prepare_xbox360_assets.py"
+      - ".github/workflows/asset-staging-tests.yml"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/tgx_decode.h"
+      - "xbox360/tests/test_tgx_decode_palette.c"
+      - "xbox360/pe32_image.c"
+      - "xbox360/pe32_image.h"
+      - "xbox360/guest_address_space.c"
+      - "xbox360/guest_address_space.h"
+      - "xbox360/pe32_loader.c"
+      - "xbox360/pe32_loader.h"
+      - "xbox360/tests/test_pe32_image.c"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/user32_hle.c"
+      - "xbox360/ddraw_hle.c"
+      - "xbox360/x87.c"
+      - "xbox360/win32_hle_runtime.c"
+      - "xbox360/win32_hle_runtime.h"
+      - "xbox360/tests/test_win32_hle_runtime.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "tools/experimental/pcrecomp_abi/**"
+      - "tools/experimental/stronghold_hd_lifted/**"
+
+permissions:
+  contents: read
+
+jobs:
+  asset-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run byte-preserving staging tests
+        run: python3 -m unittest discover -s tests -p 'test_prepare_xbox360_assets.py' -v
+      - name: Test Stronghold HD direct-control-flow inventory parser
+        run: python3 -m unittest discover -s tools/tests -p 'test_stronghold_hd_direct_call_inventory.py' -v
+      - name: Test Stronghold HD entry-rooted control-flow probe
+        run: python3 -m unittest discover -s tools/tests -p 'test_stronghold_hd_reachable_cfg_probe.py' -v
+      - name: Compile and run native TGX decoder regression
+        run: |
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/tests/test_tgx_decode_palette.c xbox360/tgx_decode.c \
+            -o /tmp/test_tgx_decode_palette
+          /tmp/test_tgx_decode_palette
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/tests/test_gm1_collections.c xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            -o /tmp/test_gm1_collections
+          /tmp/test_gm1_collections
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_gm1_misc_decode.c xbox360/gm1_decode.c -o /tmp/test_gm1_misc_decode
+          /tmp/test_gm1_misc_decode
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_gm1_tileset.c xbox360/gm1_decode.c xbox360/tgx_decode.c -o /tmp/test_gm1_tileset
+          /tmp/test_gm1_tileset
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_crosswalk.c xbox360/map_gm1_crosswalk.c -o /tmp/test_map_gm1_crosswalk
+          /tmp/test_map_gm1_crosswalk
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_draw_list.c xbox360/map_gm1_draw_list.c xbox360/map_gm1_crosswalk.c xbox360/map_tiles.c -o /tmp/test_map_gm1_draw_list
+          /tmp/test_map_gm1_draw_list
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_binding.c xbox360/map_gm1_binding.c -o /tmp/test_map_gm1_binding
+          /tmp/test_map_gm1_binding
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_placement.c xbox360/map_gm1_placement.c -o /tmp/test_map_gm1_placement
+          /tmp/test_map_gm1_placement
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_scene.c xbox360/map_gm1_scene.c xbox360/map_tiles.c -o /tmp/test_map_gm1_scene
+          /tmp/test_map_gm1_scene
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_directory.c xbox360/third_party/zlib_blast/blast.c \
+            xbox360/tests/test_map_directory.c -o /tmp/test_map_directory
+          /tmp/test_map_directory
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o /tmp/test_map_tiles
+          /tmp/test_map_tiles
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c \
+            xbox360/third_party/zlib_blast/blast.c xbox360/tests/test_map_world.c \
+            -o /tmp/test_map_world
+          /tmp/test_map_world
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c xbox360/map_gm1_crosswalk.c \
+            xbox360/map_gm1_terrain_atlas.c xbox360/tests/test_map_gm1_terrain_atlas.c \
+            -o /tmp/test_map_gm1_terrain_atlas
+          /tmp/test_map_gm1_terrain_atlas
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A3D0.c \
+            -o /tmp/test_stronghold_hd_lift_0045A3D0
+          /tmp/test_stronghold_hd_lift_0045A3D0
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A5E0.c \
+            -o /tmp/test_stronghold_hd_lift_0045A5E0
+          /tmp/test_stronghold_hd_lift_0045A5E0
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A5F0.c \
+            -o /tmp/test_stronghold_hd_lift_0045A5F0
+          /tmp/test_stronghold_hd_lift_0045A5F0
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00459F10.c \
+            -o /tmp/test_stronghold_hd_lift_00459F10
+          /tmp/test_stronghold_hd_lift_00459F10
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045A000.c \
+            -o /tmp/test_stronghold_hd_lift_0045A000
+          /tmp/test_stronghold_hd_lift_0045A000
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00401000.c \
+            -o /tmp/test_stronghold_hd_lift_00401000
+          /tmp/test_stronghold_hd_lift_00401000
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00401040.c \
+            -o /tmp/test_stronghold_hd_lift_00401040
+          /tmp/test_stronghold_hd_lift_00401040
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045B110.c \
+            -o /tmp/test_stronghold_hd_lift_0045B110
+          /tmp/test_stronghold_hd_lift_0045B110
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045B140.c \
+            -o /tmp/test_stronghold_hd_lift_0045B140
+          /tmp/test_stronghold_hd_lift_0045B140
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0046B2B0.c \
+            -o /tmp/test_stronghold_hd_lift_0046B2B0
+          /tmp/test_stronghold_hd_lift_0046B2B0
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0046B2D0.c \
+            -o /tmp/test_stronghold_hd_lift_0046B2D0
+          /tmp/test_stronghold_hd_lift_0046B2D0
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0046B450.c \
+            -o /tmp/test_stronghold_hd_lift_0046B450
+          /tmp/test_stronghold_hd_lift_0046B450
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/stronghold_hd_lifts.c xbox360/stronghold_hd_resource_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_00467F70.c \
+            -o /tmp/test_stronghold_hd_lift_00467F70
+          /tmp/test_stronghold_hd_lift_00467F70
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/monotonic_clock.c xbox360/clock_hle.c \
+            xbox360/stronghold_hd_resource_lifts.c \
+            xbox360/tests/test_stronghold_hd_resource_lifts.c \
+            -o /tmp/test_stronghold_hd_resource_lifts
+          /tmp/test_stronghold_hd_resource_lifts
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0054AAC5.c \
+            -o /tmp/test_stronghold_hd_lift_0054AAC5
+          /tmp/test_stronghold_hd_lift_0054AAC5
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c xbox360/stronghold_hd_lifts.c xbox360/tests/test_stronghold_hd_lift_00548970.c -o /tmp/test_stronghold_hd_lift_00548970
+          /tmp/test_stronghold_hd_lift_00548970
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045AB10.c \
+            -o /tmp/test_stronghold_hd_lift_0045AB10
+          /tmp/test_stronghold_hd_lift_0045AB10
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/stronghold_hd_lifts.c \
+            xbox360/tests/test_stronghold_hd_lift_0045AB50.c \
+            -o /tmp/test_stronghold_hd_lift_0045AB50
+          /tmp/test_stronghold_hd_lift_0045AB50
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \
+            -o /tmp/test_guest_memory
+          /tmp/test_guest_memory
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_address_space.c xbox360/guest_memory.c \
+            xbox360/pe32_image.c xbox360/win32_imports.c \
+            xbox360/pe32_loader.c xbox360/tests/test_pe32_image.c \
+            -o /tmp/test_pe32_image
+          /tmp/test_pe32_image
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c \
+            -o /tmp/test_recomp_cpu
+          /tmp/test_recomp_cpu
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/win32_seh.c \
+            xbox360/tests/test_win32_seh.c -o /tmp/test_win32_seh
+          /tmp/test_win32_seh
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/tests/test_recomp_call.c -o /tmp/test_recomp_call
+          /tmp/test_recomp_call
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            xbox360/tests/test_recomp_dispatch.c -o /tmp/test_recomp_dispatch
+          /tmp/test_recomp_dispatch
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/tests/test_guest_heap.c -o /tmp/test_guest_heap
+          /tmp/test_guest_heap
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle.c -o /tmp/test_win32_hle
+          /tmp/test_win32_hle
+          # Clock imports and WinMM scheduling share the same bounded guest HLE.
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/monotonic_clock.c xbox360/clock_hle.c \
+            xbox360/tests/test_clock_hle.c -o /tmp/test_clock_hle
+          /tmp/test_clock_hle
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle_heap.c -o /tmp/test_win32_hle_heap
+          /tmp/test_win32_hle_heap
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/clock_hle.c xbox360/monotonic_clock.c \
+            xbox360/tests/test_win32_hle_registry.c \
+            -o /tmp/test_win32_hle_registry
+          /tmp/test_win32_hle_registry
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/x87.c \
+            xbox360/tests/test_x87.c -o /tmp/test_x87
+          /tmp/test_x87
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_win32_hle_file.c -o /tmp/test_win32_hle_file
+          /tmp/test_win32_hle_file
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_win32_hle_locale.c -o /tmp/test_win32_hle_locale
+          /tmp/test_win32_hle_locale
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_win32_hle_sleep.c -o /tmp/test_win32_hle_sleep
+          /tmp/test_win32_hle_sleep
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_hle.c xbox360/user32_hle.c \
+            xbox360/tests/test_user32_hle.c -o /tmp/test_user32_hle
+          /tmp/test_user32_hle
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_address_space.c xbox360/guest_memory.c \
+            xbox360/guest_heap.c xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/win32_hle_runtime.c xbox360/clock_hle.c \
+            xbox360/monotonic_clock.c xbox360/tests/test_ddraw_hle.c \
+            -o /tmp/test_ddraw_hle
+          /tmp/test_ddraw_hle
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/win32_hle_registry.c xbox360/platform_file.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/tests/test_platform_file_xsdk.c \
+            -o /tmp/test_platform_file_xsdk
+          /tmp/test_platform_file_xsdk
+          # Compile the real Xenon-only HLE branch against the narrow fake
+          # XSDK declaration surface, without pulling XDK headers into host tests.
+          cc -std=c17 -Wall -Wextra -Werror -DSTRONGHOLD_XSDK_TARGET=1 \
+            -Ixbox360/tests/fakes -Ixbox360 -fsyntax-only xbox360/win32_hle.c
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_address_space.c xbox360/guest_memory.c xbox360/guest_heap.c \
+            xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c xbox360/ddraw_hle.c \
+            xbox360/win32_hle_runtime.c xbox360/clock_hle.c \
+            xbox360/monotonic_clock.c \
+            xbox360/tests/test_win32_hle_runtime.c \
+            -o /tmp/test_win32_hle_runtime
+          /tmp/test_win32_hle_runtime
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            tools/experimental/stronghold_hd_lifted/stronghold_hd_0053D6FC.c \
+            tools/experimental/stronghold_hd_lifted/test_0053D6FC.c \
+            -o /tmp/test_stronghold_hd_0053D6FC
+          /tmp/test_stronghold_hd_0053D6FC
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/guest_address_space.c xbox360/tests/test_guest_address_space.c -o /tmp/test_guest_address_space
+          /tmp/test_guest_address_space
+          python3 tools/tests/test_stronghold_hd_import_xref.py

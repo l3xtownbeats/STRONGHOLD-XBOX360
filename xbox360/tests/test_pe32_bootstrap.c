@@ -1,0 +1,137 @@
+#include "pe32_bootstrap.h"
+#include "recomp_call.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum {
+    TEST_FILE_BYTES = 0x600u,
+    TEST_IMAGE_BYTES = 0x3000u,
+    TEST_BASE = 0x00400000u,
+    TEST_NT_OFFSET = 0x80u,
+    TEST_OPTIONAL_OFFSET = 0x98u,
+    TEST_SECTION_TABLE_OFFSET = 0x178u,
+    TEST_ENTRY_VA = TEST_BASE + 0x1000u
+};
+
+static void put16(uint8_t *p, uint16_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+}
+
+static void put32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+static uint8_t *make_test_pe(size_t *size_out)
+{
+    uint8_t *file = (uint8_t *)calloc(TEST_FILE_BYTES, 1u);
+    assert(file != NULL);
+    *size_out = TEST_FILE_BYTES;
+
+    put16(file, 0x5A4Du);
+    put32(file + 0x3Cu, TEST_NT_OFFSET);
+    put32(file + TEST_NT_OFFSET, 0x00004550u);
+
+    uint8_t *coff = file + TEST_NT_OFFSET + 4u;
+    put16(coff + 0u, STRONGHOLD_PE32_MACHINE_I386);
+    put16(coff + 2u, 2u);
+    put16(coff + 16u, 224u);
+
+    uint8_t *optional = file + TEST_OPTIONAL_OFFSET;
+    put16(optional, 0x010Bu);
+    put32(optional + 16u, 0x1000u);
+    put32(optional + 20u, 0x1000u);
+    put32(optional + 24u, 0x2000u);
+    put32(optional + 28u, TEST_BASE);
+    put32(optional + 32u, 0x1000u);
+    put32(optional + 36u, 0x200u);
+    put32(optional + 56u, TEST_IMAGE_BYTES);
+    put32(optional + 60u, 0x200u);
+    put16(optional + 68u, 2u);
+    put32(optional + 92u, 16u);
+    put32(optional + 96u + 8u, 0x2000u);
+    put32(optional + 96u + 12u, 0x28u);
+
+    uint8_t *text = file + TEST_SECTION_TABLE_OFFSET;
+    memcpy(text, ".text", 5u);
+    put32(text + 8u, 0x100u);
+    put32(text + 12u, 0x1000u);
+    put32(text + 16u, 0x200u);
+    put32(text + 20u, 0x200u);
+    put32(text + 36u, 0x60000020u);
+    file[0x200u] = 0xC3u;
+
+    uint8_t *idata = text + 40u;
+    memcpy(idata, ".idata", 6u);
+    put32(idata + 8u, 0x100u);
+    put32(idata + 12u, 0x2000u);
+    put32(idata + 16u, 0x200u);
+    put32(idata + 20u, 0x400u);
+    put32(idata + 36u, 0xC0000040u);
+
+    put32(file + 0x400u, 0x2040u);
+    put32(file + 0x40Cu, 0x2030u);
+    put32(file + 0x410u, 0x2060u);
+    memcpy(file + 0x430u, "KERNEL32.dll", 13u);
+
+    put32(file + 0x440u, 0x2070u);
+    put32(file + 0x444u, 0u);
+    put32(file + 0x460u, 0x2070u);
+    put32(file + 0x464u, 0u);
+
+    put16(file + 0x470u, 0u);
+    memcpy(file + 0x472u, "GetTickCount", 13u);
+    return file;
+}
+
+static void entry_return(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL || cpu->memory == NULL ||
+        !stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+}
+
+int main(void)
+{
+    StrongholdPe32Bootstrap bootstrap;
+    assert(stronghold_pe32_bootstrap_init(&bootstrap));
+
+    size_t file_size = 0u;
+    uint8_t *const pe = make_test_pe(&file_size);
+    assert(stronghold_pe32_bootstrap_load(
+        &bootstrap, pe, file_size) ==
+        STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(bootstrap.image_loaded);
+    assert(bootstrap.imports_resolved);
+    assert(stronghold_pe32_bootstrap_entry_point(&bootstrap) == TEST_ENTRY_VA);
+    assert(stronghold_pe32_bootstrap_stack_pointer(&bootstrap) != 0u);
+    assert(bootstrap.runtime.process_heap_initialized);
+
+    const uint32_t entry = stronghold_pe32_bootstrap_entry_point(&bootstrap);
+    assert(stronghold_pe32_bootstrap_register_function(
+        &bootstrap, entry, entry_return) ==
+        STRONGHOLD_PE32_BOOTSTRAP_OK);
+
+    const uint32_t return_va = 0x0040F100u;
+    assert(stronghold_guest_write32(
+        &bootstrap.memory, bootstrap.cpu.esp, return_va));
+    assert(stronghold_pe32_bootstrap_step(&bootstrap) ==
+           STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(bootstrap.cpu.exception_code == 0u);
+    assert(bootstrap.cpu.eip == return_va);
+
+    free(pe);
+    stronghold_pe32_bootstrap_destroy(&bootstrap);
+    puts("pe32_bootstrap: PASS");
+    return 0;
+}

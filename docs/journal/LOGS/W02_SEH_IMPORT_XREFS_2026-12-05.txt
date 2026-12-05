@@ -1,0 +1,21 @@
+W02 static import-xref audit — locked source
+Stronghold.exe size: 2787616 bytes
+Stronghold.exe SHA-256: 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0
+ImageBase: 0x00400000
+
+KERNEL32!RaiseException
+  IAT RVA: 0x0015211C
+  IAT VA:  0x0055211C
+  IAT CALL: 0x00537031  call DWORD PTR ds:0x55211c
+  IAT CALL: 0x0054CB5A  call DWORD PTR ds:0x55211c
+
+KERNEL32!RtlUnwind
+  IAT RVA: 0x00152114
+  IAT VA:  0x00552114
+  THUNK:   0x0054E296  jmp DWORD PTR ds:0x552114
+  CALLER:  0x005371F5  call 0x54e296
+  CALLER:  0x00541046  call 0x54e296
+  CALLER:  0x00549C5B  call 0x54e296
+
+FS:[0] reference instruction count in the disassembly: 127
+Interpretation: instruction-reference count only, not the count of distinct live frames or active handlers.

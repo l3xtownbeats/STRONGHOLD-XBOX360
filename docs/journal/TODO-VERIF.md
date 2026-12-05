@@ -1,0 +1,160 @@
+# TODO-VERIF — OPEN / VERIFIED / REFUTED
+
+## v0001 — OPEN — GATE-A on exact HEAD
+- **Target:** integration/gamepad-native-v6, evaluated at f90df7c357a1d40c4cf729325267139fadfed2a3.
+- **Method:** current Fast Track must complete GATE-A; verify host/static analysis and XEX2 build on the same SHA.
+- **Current evidence:** run 47554655108 is PENDING with no jobs started. Older run 47553475802 belongs to a previous HEAD and failed its policy test.
+- **Pass condition:** GATE-A SUCCESS on the exact final HEAD.
+
+## v0002 — OPEN — Stronghold XEX2 artifact
+- **Method:** list artifacts from the successful GATE-A run; download the artifact; confirm StrongholdHD.xex exists, is non-empty, is XEX2, and record byte count + SHA-256.
+- **Pass condition:** same exact HEAD as v0001.
+
+## v0003 — OPEN — Xenia Canary execution
+- **Method:** confirm Xenia Canary downloads the exact v0002 artifact and uploads a runtime report with guest execution/log evidence.
+- **Pass condition:** Xenia job SUCCESS on the same commit and exact XEX SHA. Download success alone is not a pass.
+
+## v0004 — OPEN — release tags s1..s12
+- **Method:** enumerate remote tag refs and compare names/targets against W01-W12 acceptance records.
+- **Current evidence:** tag-list endpoint was not exposed by the connected GitHub tools in this session. No tag existence or target is inferred.
+- **Pass condition:** authoritative tag/ref list reconciled.
+
+## v0005 — OPEN — CI correction chain
+- **Method:** verify the current-head Fast Track actually executes both the corrected uint16_t atlas source and policy-test initialization order.
+- **Current evidence:** asset-stage run 47554655113 SUCCESS on HEAD f90df7c357a1d40c4cf729325267139fadfed2a3; Fast Track remains PENDING.
+- **Pass condition:** GATE-A passes on exact current HEAD.
+
+
+## v0006 — OPEN — Russian LOCALE_SNATIVELANGNAME policy alignment
+- **Target:** tools/tests/test_workflow_policy.py and xbox360/tests/test_win32_hle_locale.c.
+- **Finding:** The test queries LCID 0x0419 / LCType 0x0004 and compares the CP1251 fixture russian_native_language[]; the previous policy expected "Russian (Russia)".
+- **Fix:** Commit accb44d2d18e5b38ee0597cafdb4879f270b8786 now checks for LOCALE_SNATIVELANGNAME and russian_native_language[].
+- **Pass condition:** full Fast Track policy test and GATE-A succeed on the same exact HEAD. Asset-stage PASS alone does not close this item.
+
+
+## v0007 — VERIFIED — RaiseException / RtlUnwind static IAT xrefs
+- Input: Stronghold.exe, 2,787,616 bytes, SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0.
+- Method: tools/tests/stronghold_hd_import_xref.py with GNU objdump -p and objdump -d -Mintel; exact ImageBase + IAT RVA matching.
+- Result: RaiseException IAT VA 0x0055211C has two direct indirect-call sites (0x00537031, 0x0054CB5A). RtlUnwind IAT VA 0x00552114 has one IAT tail-jump thunk at 0x0054E296 and three direct CALL sites (0x005371F5, 0x00541046, 0x00549C5B). The .text disassembly has 127 FS:[0] reference instructions.
+- Regression: seven synthetic unit tests PASS locally; asset-stage run 47557289539 completed SUCCESS on exact HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d and its log contains the xref-test invocation.
+- Limit: static xrefs are not dynamic call frequencies and do not implement SEH. W02 import implementation remains OPEN pending W03.
+
+## v0008 — OPEN — MSVC SEH registration record and handler formats
+- Target: exact locked Stronghold HD executable.
+- Method: inspect observed FS:[0] registration sites, handler entrypoints, scope-table metadata and unwind paths; validate recovered fields against concrete guest instruction accesses.
+- Pass condition: field offsets, frame ownership, handler ABI and nested/unwind behavior are byte-verified and documented.
+
+## v0009 — VERIFIED (main-thread base only) — Guest TIB / FS:[0] runtime ownership
+- A bounded 4-KiB guest NT_TIB is reserved as GUEST_REGION_RUNTIME before PE mapping; CPU attachment installs fs_base.
+- ExceptionList is initialized to 0xFFFFFFFF and Self to the TIB guest VA. StackBase/StackLimit remain zero until the guest scheduler owns a verified stack mapping.
+- Checked FS-relative 8/16/32-bit reads/writes reject zero base, overflow and unmapped ranges with STATUS_ACCESS_VIOLATION.
+- Asset-stage run 47558635581 SUCCESS on HEAD 0b54107977d9dbc4389765ddd7bf1c84458f499c; recomp_cpu, recomp_call, recomp_dispatch and win32_hle_runtime tests all PASS.
+- Scope: one main guest thread only. Per-thread TIB isolation, exception-record/context dispatch, handler search and unwind are still OPEN; RaiseException/RtlUnwind remain unbound.
+
+## v0010 — OPEN — GATE-A / XEX2 / Xenia on exact HEAD
+- Target: current HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- Evidence: asset-stage PASS run 47557289539; Fast Track push run 47557289552 is PENDING with no jobs started at report time.
+- Pass condition: GATE-A SUCCESS + non-empty StrongholdHD.xex XEX2 artifact + Xenia Canary execution of that exact artifact SHA.
+
+
+## v0011 — OPEN — W01 current-head XEX2 / Xenia gate
+- **Target HEAD:** b9a0ae0a5fd9662c6c53984b68f80006bc9c2ef4.
+- **Asset regression:** PR asset-stage run 47557563422 completed SUCCESS on this exact HEAD; current W02 scanner test was already exercised in push asset-stage run 47557289539 on f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- **Fast Track:** push run 47557553569 is PENDING with no jobs started.
+- **Pass condition:** GATE-A produces non-empty StrongholdHD.xex; record byte count/SHA-256; Xenia Canary executes that exact artifact.
+
+
+## v0012 — OPEN — GDI32 registry-count policy correction
+- **Target:** tools/tests/test_workflow_policy.py registry_entries matcher.
+- **Finding:** the two Fast Track runs 47557289552 and 47557299677 failed at line 70 because the matcher omitted `gdi32`; actual registry rows and header constant are both 143.
+- **Fix:** matcher now includes `gdi32`; no runtime table or HLE behavior changed.
+- **Pass condition:** corrected-head Fast Track runs the complete policy test and GATE-A proceeds to XEX2.
+
+## v0013 — OPEN — exact XEX artifact consumed by Xenia
+- **Project decision:** d0001 requires Xenia to execute the same `StrongholdHD.xex` built by GATE-A and to report that file's SHA-256.
+- **Observed workflow boundary:** the current Xenia profile job downloads the build artifact but runs `StrongholdXeniaProfile.xex`, a separate offscreen diagnostic target. This does not close the exact `StrongholdHD.xex` execution check.
+- **Pass condition:** a Xenia report explicitly binds execution to the accepted `StrongholdHD.xex` hash, or d0001 is formally revised with a technically justified acceptance contract. Do not infer game execution from a profile-only pass.
+
+
+## v0012 — VERIFIED — GDI32 registry-policy row count
+- Matcher includes GDI32!GetDeviceCaps; registry/header cardinality = 143.
+- The false-negative policy assertion is corrected; Fast Track re-run remains separate.
+
+## v0013 — OPEN — exact Xenia artifact identity
+- d0001 requires Xenia to execute the exact StrongholdHD.xex artifact from GATE-A and record its SHA-256.
+- Current Xenia job uses StrongholdXeniaProfile.xex, a separate diagnostic target.
+- Pass condition: report binds execution to accepted StrongholdHD.xex hash, or d0001 is formally revised with an evidence-backed contract.
+
+## v0014 — OPEN — Fast Track v4 source-branch concurrency
+- Group key migrates from v3/github.ref to v4/github.head_ref || github.ref_name.
+- cancel-in-progress remains false.
+- Pass condition: corrected v4 Fast Track starts GATE-A; push/PR events share the source branch key.
+
+## v0015 — VERIFIED — guest-memory include for FS-relative CPU test
+- test_recomp_cpu.c directly includes guest_memory.h; policy test pins this dependency.
+- Asset-stage on the later corrected HEAD completed SUCCESS.
+
+## v0016 — VERIFIED — NT_TIB runtime test arena capacity
+- Test fixture now uses a 0x4000-byte guest arena for a 0x1000-byte NT_TIB.
+- Policy test asserts the capacity. Asset-stage runs 47558628984 and 47558635581 both SUCCESS.
+
+## v0017 — OPEN — W01 GATE-A / XEX2 / Xenia
+- Pass condition: exact-head GATE-A SUCCESS, non-empty StrongholdHD.xex XEX2 with size and SHA-256, then Xenia execution of that same artifact SHA.
+
+
+## v0018 — OPEN — W01 GATE-A on exact current HEAD
+- **Target HEAD:** a4c57f05e5c93db6cd2dd4b89296380694409d1e.
+- **Host evidence:** asset-stage run 47559199758 SUCCESS on this exact HEAD.
+- **Fast Track:** PR run 47559199753 PENDING with no jobs at report time.
+- **Pass condition:** Fast Track executes GATE-A on this HEAD and uploads a non-empty StrongholdHD.xex; record XEX2 magic, byte count and SHA-256.
+ 
+## v0019 — OPEN — Xenia must execute the accepted StrongholdHD.xex
+- The current workflow's Xenia profile job selects StrongholdXeniaProfile.xex, a separate offscreen diagnostic target.
+- d0001 requires Xenia to execute the exact StrongholdHD.xex emitted by GATE-A and report its SHA-256.
+- Pass condition: Xenia report binds execution to the accepted StrongholdHD.xex hash; a profile-only pass does not close this item.
+
+## v0020 — OPEN — production XEX source integration boundary
+- Current xbox360/CMakeLists.txt STRONGHOLD_SOURCES includes pe32_bootstrap.c but excludes the PE32 loader, x86 recomp CPU/call/dispatch, Win32 import binder/HLE and runtime modules.
+- StrongholdHD.xex is presently copied from StrongholdXbox360.xex and is not the original Stronghold.exe guest executing through x86-to-PPC recompilation.
+- Pass condition: production build includes a verified guest boot path and the same executable is run on Xenia/console. Until then, XEX2 build success is native diagnostic-shell evidence only.
+
+
+## v0019 — OPEN — W01 v5 queue independence from K4
+- **Finding:** workflow-level v4 concurrency remained held by the K4 diagnostic after GATE-A had failed, preventing the next source-branch Fast Track from starting.
+- **Fix:** v5 concurrency key plus manual-only K4 diagnostic (workflow_dispatch.run_k4_diagnostic, default false); policy test pins both.
+- **Pass condition:** new v5 push/PR Fast Track starts GATE-A without waiting for a K4 job; K4 remains manually runnable.
+
+## v0018 — VERIFIED — W04 bounded x86 SEH registration-chain inspection
+- `win32_seh.c` / `win32_seh.h` walk FS:[0] with bounded guest-memory reads and a 128-record maximum.
+- Verified first two registration fields (Next, Handler) against locked-PE prologues at 0x00540F14 and 0x00549CAD; the handler-specific scope/cookie fields remain unresolved.
+- Hostile-input test covers empty/two-frame chains, no partial writes on output-capacity failure, self/backward/cyclic links, unaligned/unmapped frames, unmapped handler, zero FS base, and maximum depth.
+- Asset-stage run 47559470899 SUCCESS on HEAD 3133f93dca0b9512816410c6e7b82e47214d8dd6.
+- Scope: inspection only. EXCEPTION_RECORD/CONTEXT, handler dispatch/search, MSVC scope tables and unwind are still OPEN; RaiseException/RtlUnwind remain unresolved.
+
+
+## v0021 — OPEN — terrain-atlas Fast Track source matcher
+- Fast Track run 47561213570 passed prior host binaries and failed policy line 490 because the matcher expected quote characters not present in the shell command.
+- Matcher now checks actual unquoted source/test tokens.
+- Pass condition: next GATE-A policy test completes and proceeds to XEX2.
+
+
+## v0022 — OPEN — Asset-stage terrain-atlas matcher
+- Align both asset_workflow source/test assertions with the unquoted GCC shell command. The next exact-head Fast Track must pass all policy checks.
+
+
+## v0023 — OPEN — x87 Asset-stage policy token
+- The Asset-stage path uses a quoted x87.c filter but its test source appears only unquoted in GCC shell.
+- Policy matcher updated to reflect these actual forms.
+- Pass: next exact-head Fast Track policy succeeds.
+
+
+## v0024 — OPEN — audio leaf compile-command extraction
+- The policy now selects the final occurrence of test_stronghold_hd_lift_00467F70.c before validating the Fast Track/Asset-stage compiler source list.
+- This replaces first-occurrence split with rsplit; actual compiler commands are unchanged.
+- Pass condition: next exact-head policy check passes and GATE-A proceeds to XEX2.
+
+
+## v0025 — OPEN — Xenia profile find output escape
+- Corrected the only remaining doubled backslash in fast-track.yml, in the profile HOME-file listing.
+- The exact-XEX file listing already used one backslash; both find calls now share the valid GNU find newline form.
+- Pass condition: exact-head Fast Track passes the global workflow escape assertion.

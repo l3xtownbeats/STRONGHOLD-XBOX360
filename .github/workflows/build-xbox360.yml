@@ -30,6 +30,27 @@ jobs:
           set -euo pipefail
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
           python3 tools/release/scan_runtime_contract.py --source-root xbox360
+          python3 -m unittest discover -s tests -p 'test_prepare_xbox360_assets.py' -v
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/tests/test_tgx_decode_palette.c xbox360/tgx_decode.c \
+            -o /tmp/test_tgx_decode_palette
+          /tmp/test_tgx_decode_palette
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/tests/test_gm1_collections.c xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            -o /tmp/test_gm1_collections
+          /tmp/test_gm1_collections
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_gm1_misc_decode.c xbox360/gm1_decode.c -o /tmp/test_gm1_misc_decode
+          /tmp/test_gm1_misc_decode
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_gm1_tileset.c xbox360/gm1_decode.c xbox360/tgx_decode.c -o /tmp/test_gm1_tileset
+          /tmp/test_gm1_tileset
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_crosswalk.c xbox360/map_gm1_crosswalk.c -o /tmp/test_map_gm1_crosswalk
+          /tmp/test_map_gm1_crosswalk
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_binding.c xbox360/map_gm1_binding.c -o /tmp/test_map_gm1_binding
+          /tmp/test_map_gm1_binding
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_placement.c xbox360/map_gm1_placement.c -o /tmp/test_map_gm1_placement
+          /tmp/test_map_gm1_placement
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_scene.c xbox360/map_gm1_scene.c xbox360/map_tiles.c -o /tmp/test_map_gm1_scene
+          /tmp/test_map_gm1_scene
 
       - name: Install toolchain build dependencies
         run: |

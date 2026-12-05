@@ -88,8 +88,30 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
         s->selected_group = (uint8_t)((s->selected_group + 3u) & 3u);
         o->actions |= STRONGHOLD_RTS_ACT_GROUP_CHANGED;
     }
-    if (o->pressed & STRONGHOLD_RTS_BUTTON_A) o->actions |= STRONGHOLD_RTS_ACT_CONFIRM;
-    if (o->pressed & STRONGHOLD_RTS_BUTTON_X) o->actions |= STRONGHOLD_RTS_ACT_AUTO_TEMPLATE;
+    if (o->pressed & STRONGHOLD_RTS_BUTTON_A) {
+        o->actions |= STRONGHOLD_RTS_ACT_CONFIRM;
+        o->confirm_order_mode = s->order_mode;
+    }
+    if ((o->pressed & STRONGHOLD_RTS_BUTTON_X) != 0u &&
+        s->mode == STRONGHOLD_RTS_BUILD) {
+        o->actions |= STRONGHOLD_RTS_ACT_AUTO_TEMPLATE;
+        switch (s->category) {
+        case STRONGHOLD_RTS_FOOD:
+            o->auto_template = STRONGHOLD_RTS_TEMPLATE_FARM;
+            break;
+        case STRONGHOLD_RTS_TROOPS:
+            o->auto_template = STRONGHOLD_RTS_TEMPLATE_BARRACKS;
+            break;
+        case STRONGHOLD_RTS_SUPPORT:
+            o->auto_template = STRONGHOLD_RTS_TEMPLATE_WORKSHOP;
+            break;
+        case STRONGHOLD_RTS_DEFENCE:
+        default:
+            o->auto_template = STRONGHOLD_RTS_TEMPLATE_TOWER;
+            break;
+        }
+    }
+    o->confirm_order_mode = s->order_mode;
     if (o->pressed & STRONGHOLD_RTS_BUTTON_BACK) o->actions |= STRONGHOLD_RTS_ACT_PAUSE_MENU;
     if (o->pressed & STRONGHOLD_RTS_BUTTON_START) o->actions |= STRONGHOLD_RTS_ACT_QUICK_SETTINGS;
     if (o->pressed & (1u << 15)) {

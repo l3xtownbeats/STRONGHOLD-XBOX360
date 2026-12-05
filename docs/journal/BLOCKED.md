@@ -1,0 +1,109 @@
+# BLOCKED — append-only
+
+## b0001 — OPEN — W01 Fast Track concurrency
+- **Resource:** GitHub Actions concurrency for integration/gamepad-native-v6.
+- **Observed blocker:** old run 47553475802 remained IN_PROGRESS on an older commit; K4 diagnostic job 145778452894 was compiling the pinned C-only XSDK compiler. Current Fast Track run 47554655108 for HEAD f90df7c357a1d40c4cf729325267139fadfed2a3 remained PENDING with no jobs started.
+- **What is required:** previous branch-scoped workflow must release its concurrency slot so the queued current-head Fast Track can execute GATE-A.
+- **Workaround:** keep W01 OPEN; do not substitute K4, REV.91, asset-stage, or stale-head artifacts. Existing K4 job is already building the pinned compiler cache, which the next run should be able to reuse.
+- **Status:** OPEN at session close. Scheduling/resource blocker, not a game-runtime failure.
+- **Clear condition:** current-head GATE-A starts and reaches a terminal result. Record any subsequent compile/test failure separately.
+
+
+## b0002 — OPEN — current-head W01 Fast Track queued
+- **Resource:** GitHub Actions concurrency group for integration/gamepad-native-v6.
+- **Observed:** current HEAD accb44d2d18e5b38ee0597cafdb4879f270b8786 has asset-stage PASS (run 47555094635), but its Fast Track run 47555094556 is PENDING with no jobs started. The previous Fast Track run 47554655108 remains IN_PROGRESS because K4 job 145782298475 is still running the pinned XSDK C-only compiler build.
+- **Required:** free the previous branch-scoped workflow run so the Fast Track for the current HEAD can execute GATE-A.
+- **Workaround:** keep W01 OPEN. The K4 XEX is only a controller diagnostic; do not use it in place of StrongholdHD.xex.
+- **Status:** OPEN at this journal update.
+- **Clear condition:** current-head Fast Track starts and GATE-A reaches a terminal result.
+
+
+## b0003 — OPEN — RaiseException / RtlUnwind implementation depends on W03
+- Resource/prerequisite: guest TIB and FS:[0], guest EXCEPTION_RECORD/CONTEXT, registration-chain traversal, handler search phase, unwind phase and actual guest handler bodies.
+- Observed: the locked HD executable contains two direct RaiseException IAT callsites, one RtlUnwind tail-jump thunk with three direct callers, and 127 FS:[0] reference instructions. The current runtime attach path does not establish the guest FS:[0] chain.
+- Required: complete the W03 SEH/TIB runtime and its nested-frame/unwind regression tests before binding these imports.
+- Workaround: leave both imports unresolved and fail closed; continue with W03. Never return success or silently swallow a guest exception.
+- Status: OPEN at S0001 close. W02 static callsite-discovery module is complete, but import coverage remains 123/185 (62 unresolved) and W02 as a whole is not GREEN.
+
+
+## b0004 — OPEN — W01 current-head Fast Track not started
+- **HEAD:** b9a0ae0a5fd9662c6c53984b68f80006bc9c2ef4.
+- **Evidence:** asset-stage PR run 47557563422 is SUCCESS on this HEAD. Fast Track push run 47557553569 remains PENDING with no jobs started.
+- **Required:** allow Fast Track to run GATE-A; then verify the exact StrongholdHD.xex artifact and Xenia execution.
+- **Workaround:** keep W01 OPEN; current asset-stage success does not create an XEX2 artifact or prove PE guest entry.
+- **Status:** OPEN.
+
+
+## b0005 — RESOLVED — GDI32 omitted from policy registry count
+- **Resource:** tools/tests/test_workflow_policy.py registry_entries matcher.
+- **Observed:** two Fast Track runs failed before host tests/XEX2 because the policy count saw 142 entries while the actual table/header had 143.
+- **Correction:** include the `gdi32` handler namespace in the matcher; no HLE/runtime implementation was modified.
+- **Resolution condition:** corrected-head Fast Track must rerun the policy assertion and GATE-A. The policy source correction is committed separately; W01 remains OPEN until full XEX2/Xenia acceptance.
+
+
+## b0005 — RESOLVED — GDI32 omitted from policy registry count
+- Matcher now includes gdi32; registry/header cardinality remains 143. No runtime table change.
+
+## b0006 — OPEN — stale Fast Track v3 concurrency slots
+- **Resource:** GitHub Actions workflow-wide group stronghold-fast-track-v3-${{ github.ref }}.
+- **Observed:** current-head Fast Track push 47558629008 and PR 47558635590 had no jobs; old K4 jobs 145790929243 and 145790663858 were still compiling the pinned XSDK compiler.
+- **Fix:** migrate new runs to v4 keyed by github.head_ref || github.ref_name; keep cancellation disabled.
+- **Clear condition:** the new v4 Fast Track starts GATE-A on the corrected HEAD.
+
+## b0007 — RESOLVED — NT_TIB runtime test arena capacity
+- The runtime requires a 0x1000-byte guest TIB page. The undersized 128-byte fixture is now 0x4000 bytes.
+- Asset-stage exact-head runs 47558628984 and 47558635581 both SUCCESS.
+
+
+## b0008 — OPEN — W01 Fast Track not started on exact HEAD
+- **Resource:** GitHub Actions Fast Track run/runner queue for source branch integration/gamepad-native-v6.
+- **Observed:** HEAD a4c57f05e5c93db6cd2dd4b89296380694409d1e has asset-stage PASS (run 47559199758); PR Fast Track run 47559199753 is PENDING with no jobs at report time.
+- **Required:** current-head Fast Track must start and reach the GATE-A BUILD job.
+- **Workaround:** keep W01 OPEN; do not promote asset-stage, a prior-head run or K4 to GATE-A.
+- **Clear condition:** Fast Track creates jobs for this exact HEAD and GATE-A reaches a terminal result.
+
+## b0009 — OPEN — exact Xenia artifact mismatch
+- **Required:** Xenia must execute the exact GATE-A StrongholdHD.xex and report that file's SHA-256.
+- **Observed:** the current xenia-profile job selects StrongholdXeniaProfile.xex, a separate offscreen telemetry target.
+- **Workaround:** retain the profile run as diagnostic/performance evidence only; do not use it to close v0019.
+- **Clear condition:** add/verify an exact StrongholdHD.xex Xenia smoke run or revise d0001 with an evidence-backed alternative contract.
+
+
+## b0010 — OPEN — K4 diagnostic held source-branch Fast Track lock
+- **Resource:** GitHub Actions workflow-level concurrency.
+- **Observed:** old v4 Fast Track 47558793386 had GATE-A failed but K4 diagnostic still compiling; newer source-branch Fast Track remained pending with zero jobs.
+- **Fix:** v5 queue key; K4 now runs only on explicit manual workflow_dispatch input run_k4_diagnostic=true, default false.
+- **Clear condition:** v5 Fast Track starts GATE-A and completes the policy/host gate. Existing v3/v4 runs remain untouched.
+
+
+## b0011 — OPEN — terrain-atlas policy source quoting mismatch
+- **Resource:** tools/tests/test_workflow_policy.py source-token assertion.
+- **Observed:** run 47561213570 failed at line 490; the actual build command compiles the source/test without quotes, while the policy matcher required quotes.
+- **Fix:** match unquoted path tokens; no runtime/build command change.
+- **Clear condition:** exact-head Fast Track policy check passes.
+
+
+## b0012 — OPEN — Asset-stage terrain-atlas source quoting mismatch
+- Asset-stage compiles the terrain-atlas source and test without quotes; policy expected quoted path strings.
+- Corrected both asset_workflow assertions to match actual command tokens.
+- Clear condition: next exact-head Fast Track passes policy and proceeds to GATE-A.
+
+
+## b0013 — OPEN — x87 test source quoting mismatch
+- **Observed:** run 47561677569 failed at policy line 511; test_x87.c has no quoted occurrence in asset_workflow.
+- **Fix:** match the unquoted source token. No runtime/build command changed.
+- **Clear condition:** current-head policy run passes.
+
+
+## b0014 — OPEN — audio callback policy used path-filter occurrence
+- **Resource:** tools/tests/test_workflow_policy.py audio_fast_command/audio_asset_command extraction.
+- **Observed:** run 47562064283 failed at line 584 because split(..., 1) selected the first path-filter occurrence of the audio test filename rather than its later GCC operand.
+- **Fix:** use rsplit(..., 1) so policy extracts the final compile-command context in both workflows.
+- **Clear condition:** current-head Fast Track policy passes.
+
+
+## b0015 — OPEN — doubled backslash in Xenia profile listing
+- **Resource:** .github/workflows/fast-track.yml Xenia profile guest-log fallback listing.
+- **Observed:** run 47562699889 failed the workflow policy assertion at line 449.
+- **Fix:** replace the doubled backslash before n with a single GNU find newline escape.
+- **Clear condition:** current-head policy and GATE-A pass.

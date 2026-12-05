@@ -1,0 +1,5 @@
+# pcrecomp pinned source toolchain dependencies
+capstone>=5.0.1,<6
+pefile>=2023.2.7
+# Optional differential validation of lifted functions:
+unicorn>=2.0,<3

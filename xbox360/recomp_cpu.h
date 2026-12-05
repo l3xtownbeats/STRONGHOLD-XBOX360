@@ -1,0 +1,147 @@
+#ifndef STRONGHOLD_RECOMP_CPU_H
+#define STRONGHOLD_RECOMP_CPU_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+struct StrongholdGuestMemory;
+struct StrongholdRecompDispatch;
+
+/* 128-bit XMM register with the lane views used by x86 SSE/SSE2. */
+typedef union {
+    float f32[4];
+    uint32_t u32[4];
+    uint64_t u64[2];
+    int32_t i32[4];
+    uint16_t u16[8];
+    int16_t i16[8];
+    uint8_t u8[16];
+    int8_t i8[16];
+    int64_t i64[2];
+} StrongholdXmm;
+typedef StrongholdXmm XMM;
+
+/* Register numbering matches 32-bit x86 encoding: EAX, ECX, EDX, EBX,
+ * ESP, EBP, ESI, EDI. The anonymous union provides both indexed access for
+ * the runtime and named fields for pcrecomp-generated C. */
+typedef enum {
+    STRONGHOLD_X86_EAX = 0,
+    STRONGHOLD_X86_ECX,
+    STRONGHOLD_X86_EDX,
+    STRONGHOLD_X86_EBX,
+    STRONGHOLD_X86_ESP,
+    STRONGHOLD_X86_EBP,
+    STRONGHOLD_X86_ESI,
+    STRONGHOLD_X86_EDI
+} StrongholdX86Register;
+
+enum {
+    STRONGHOLD_X86_CF = 1u << 0,
+    STRONGHOLD_X86_FIXED = 1u << 1,
+    STRONGHOLD_X86_PF = 1u << 2,
+    STRONGHOLD_X86_AF = 1u << 4,
+    STRONGHOLD_X86_ZF = 1u << 6,
+    STRONGHOLD_X86_SF = 1u << 7,
+    STRONGHOLD_X86_TF = 1u << 8,
+    STRONGHOLD_X86_IF = 1u << 9,
+    STRONGHOLD_X86_DF = 1u << 10,
+    STRONGHOLD_X86_OF = 1u << 11
+};
+
+typedef enum {
+    STRONGHOLD_X86_CC_O = 0,
+    STRONGHOLD_X86_CC_NO,
+    STRONGHOLD_X86_CC_B,
+    STRONGHOLD_X86_CC_AE,
+    STRONGHOLD_X86_CC_E,
+    STRONGHOLD_X86_CC_NE,
+    STRONGHOLD_X86_CC_BE,
+    STRONGHOLD_X86_CC_A,
+    STRONGHOLD_X86_CC_S,
+    STRONGHOLD_X86_CC_NS,
+    STRONGHOLD_X86_CC_P,
+    STRONGHOLD_X86_CC_NP,
+    STRONGHOLD_X86_CC_L,
+    STRONGHOLD_X86_CC_GE,
+    STRONGHOLD_X86_CC_LE,
+    STRONGHOLD_X86_CC_G
+} StrongholdX86Condition;
+
+typedef struct StrongholdX86CpuState {
+    union {
+        struct {
+            uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+        };
+        uint32_t gpr[8];
+    };
+    uint32_t eip;
+
+    /* Eagerly maintained x86 condition bits used by lifted code. */
+    uint32_t cf, zf, sf, of, pf, af;
+
+    /* pcrecomp-compatible x87/SSE execution state. The x87 register payload
+     * is also retained in x87_raw as ten-byte extended-precision snapshots. */
+    int fpu_top;
+    StrongholdXmm xmm[8];
+    uint32_t fpu_sw;
+    uint8_t x87_raw[8][10];
+    uint8_t x87_top;
+    uint8_t x87_valid; /* one occupancy bit per physical 80-bit register */
+    uint16_t x87_cw;   /* x87 control word; reset value 0x037F */
+
+    union {
+        struct { uint16_t cs, ds, es, fs, gs, ss; };
+        uint16_t segment[6];
+    };
+    uint32_t fs_base; /* guest VA of the simulated TIB, never a host pointer */
+
+    /* Packed compatibility cache; cf/zf/sf/of/pf/af are authoritative. */
+    uint32_t eflags;
+    uint32_t exception_code;
+    uint32_t thread_id;
+    uint32_t dispatch_depth;
+    struct StrongholdGuestMemory *memory;
+    const struct StrongholdRecompDispatch *dispatch;
+    void *host_context; /* host-only HLE context; never a guest address */
+    void *win32_hle_context; /* optional Win32 HLE context for native HD adapters */
+} StrongholdX86CpuState;
+
+typedef StrongholdX86CpuState CPU;
+
+#define STRONGHOLD_X86_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
+
+/* Bounded FS-relative reads/writes used by generated SEH/TIB prologues.
+ * fs_base is a guest VA; no host segment register or pointer is dereferenced. */
+bool stronghold_x86_fs_read8(StrongholdX86CpuState *cpu,
+                             uint32_t offset, uint8_t *value);
+bool stronghold_x86_fs_read16(StrongholdX86CpuState *cpu,
+                              uint32_t offset, uint16_t *value);
+bool stronghold_x86_fs_read32(StrongholdX86CpuState *cpu,
+                              uint32_t offset, uint32_t *value);
+bool stronghold_x86_fs_write8(StrongholdX86CpuState *cpu,
+                              uint32_t offset, uint8_t value);
+bool stronghold_x86_fs_write16(StrongholdX86CpuState *cpu,
+                               uint32_t offset, uint16_t value);
+bool stronghold_x86_fs_write32(StrongholdX86CpuState *cpu,
+                               uint32_t offset, uint32_t value);
+
+void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
+bool stronghold_x86_cpu_bind_runtime(
+    StrongholdX86CpuState *cpu,
+    struct StrongholdGuestMemory *memory,
+    const struct StrongholdRecompDispatch *dispatch);
+uint32_t stronghold_x86_eflags_pack(const StrongholdX86CpuState *cpu);
+void stronghold_x86_eflags_unpack(StrongholdX86CpuState *cpu, uint32_t value);
+
+/* Deterministic 32-bit guest arithmetic primitives. */
+uint32_t stronghold_x86_add32(StrongholdX86CpuState *cpu,
+                              uint32_t left, uint32_t right);
+uint32_t stronghold_x86_sub32(StrongholdX86CpuState *cpu,
+                              uint32_t left, uint32_t right);
+uint32_t stronghold_x86_logic32(StrongholdX86CpuState *cpu, uint32_t result);
+uint32_t stronghold_x86_inc32(StrongholdX86CpuState *cpu, uint32_t value);
+uint32_t stronghold_x86_dec32(StrongholdX86CpuState *cpu, uint32_t value);
+bool stronghold_x86_condition(const StrongholdX86CpuState *cpu,
+                              StrongholdX86Condition condition);
+
+#endif

@@ -1,0 +1,213 @@
+{
+  "schema": "stronghold-hd-pe32-import-inventory-summary-v1",
+  "audit_date": "2026-12-05",
+  "source": {
+    "archive": "Stronghold HD.rar",
+    "archive_bytes": 132672590,
+    "archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+    "executable": "Stronghold.exe",
+    "executable_bytes": 2787616,
+    "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+  },
+  "method": "GNU objdump -p; complete named and ordinal import table inventory",
+  "pe32": {
+    "machine": "i386",
+    "machine_id": "0x014c",
+    "magic": "0x010b",
+    "timestamp_utc": "2013-10-31T10:19:01Z",
+    "image_base": "0x00400000",
+    "entry_rva": "0x001394d4",
+    "entry_va": "0x005394d4",
+    "size_of_image": "0x012ab000",
+    "size_of_headers": "0x00001000",
+    "section_alignment": "0x1000",
+    "file_alignment": "0x1000",
+    "subsystem": "WINDOWS_GUI",
+    "characteristics": "0x0103",
+    "relocations_stripped": true,
+    "import_directory": {
+      "rva": "0x00164264",
+      "size": "0x0000012c"
+    },
+    "iat_directory": {
+      "rva": "0x00152000",
+      "size": "0x0000031c"
+    },
+    "base_relocation_directory": {
+      "rva": "0x00000000",
+      "size": "0x00000000"
+    },
+    "tls_directory": {
+      "rva": "0x00000000",
+      "size": "0x00000000"
+    },
+    "delay_import_directory": {
+      "rva": "0x00000000",
+      "size": "0x00000000"
+    },
+    "sections": [
+      {
+        "name": ".text",
+        "rva": "0x00001000",
+        "virtual_size": "0x001507b6",
+        "raw_offset": "0x00001000",
+        "raw_size": "0x00151000",
+        "characteristics": "0x60000020"
+      },
+      {
+        "name": ".rdata",
+        "rva": "0x00152000",
+        "virtual_size": "0x000134e0",
+        "raw_offset": "0x00152000",
+        "raw_size": "0x00014000",
+        "characteristics": "0x40000040"
+      },
+      {
+        "name": ".data",
+        "rva": "0x00166000",
+        "virtual_size": "0x010dd240",
+        "raw_offset": "0x00166000",
+        "raw_size": "0x000da000",
+        "characteristics": "0xc0000040"
+      },
+      {
+        "name": ".rsrc",
+        "rva": "0x01244000",
+        "virtual_size": "0x000662b8",
+        "raw_offset": "0x00240000",
+        "raw_size": "0x00067000",
+        "characteristics": "0x40000040"
+      }
+    ],
+    "iat_address_note": "objdump import-table vma fields are IAT RVAs; guest IAT VA = ImageBase + IAT RVA."
+  },
+  "imports": {
+    "modules": 14,
+    "total": 185,
+    "named": 180,
+    "ordinal": 5
+  },
+  "module_counts": [
+    {
+      "module": "SHFOLDER.dll",
+      "named": 1,
+      "ordinal": 0,
+      "total": 1
+    },
+    {
+      "module": "WSOCK32.dll",
+      "named": 0,
+      "ordinal": 4,
+      "total": 4
+    },
+    {
+      "module": "WINMM.dll",
+      "named": 6,
+      "ordinal": 0,
+      "total": 6
+    },
+    {
+      "module": "DDRAW.dll",
+      "named": 1,
+      "ordinal": 0,
+      "total": 1
+    },
+    {
+      "module": "DPLAYX.dll",
+      "named": 0,
+      "ordinal": 1,
+      "total": 1
+    },
+    {
+      "module": "KERNEL32.dll",
+      "named": 87,
+      "ordinal": 0,
+      "total": 87
+    },
+    {
+      "module": "USER32.dll",
+      "named": 30,
+      "ordinal": 0,
+      "total": 30
+    },
+    {
+      "module": "GDI32.dll",
+      "named": 1,
+      "ordinal": 0,
+      "total": 1
+    },
+    {
+      "module": "comdlg32.dll",
+      "named": 2,
+      "ordinal": 0,
+      "total": 2
+    },
+    {
+      "module": "ADVAPI32.dll",
+      "named": 3,
+      "ordinal": 0,
+      "total": 3
+    },
+    {
+      "module": "SHELL32.dll",
+      "named": 1,
+      "ordinal": 0,
+      "total": 1
+    },
+    {
+      "module": "ole32.dll",
+      "named": 3,
+      "ordinal": 0,
+      "total": 3
+    },
+    {
+      "module": "binkw32.dll",
+      "named": 11,
+      "ordinal": 0,
+      "total": 11
+    },
+    {
+      "module": "mss32.dll",
+      "named": 34,
+      "ordinal": 0,
+      "total": 34
+    }
+  ],
+  "ordinal_imports": [
+    {
+      "module": "WSOCK32.dll",
+      "ordinal": 52,
+      "iat_rva": "0x00152230",
+      "iat_va": "0x00552230"
+    },
+    {
+      "module": "WSOCK32.dll",
+      "ordinal": 57,
+      "iat_rva": "0x00152234",
+      "iat_va": "0x00552234"
+    },
+    {
+      "module": "WSOCK32.dll",
+      "ordinal": 115,
+      "iat_rva": "0x00152238",
+      "iat_va": "0x00552238"
+    },
+    {
+      "module": "WSOCK32.dll",
+      "ordinal": 116,
+      "iat_rva": "0x0015223c",
+      "iat_va": "0x0055223c"
+    },
+    {
+      "module": "DPLAYX.dll",
+      "ordinal": 1,
+      "iat_rva": "0x00152018",
+      "iat_va": "0x00552018"
+    }
+  ],
+  "limitations": [
+    "Static import inventory only; not a C-loader parse of this proprietary EXE.",
+    "No Win32/Miles/Bink API behavior implemented by this inventory.",
+    "Upstream pcrecomp reference expects a different Stronghold.exe SHA-256; do not reuse its address seeds/hooks."
+  ]
+}

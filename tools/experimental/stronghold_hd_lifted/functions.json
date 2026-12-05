@@ -1,0 +1,20 @@
+{
+  "input_executable": {
+    "size_bytes": 2787616,
+    "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+  },
+  "functions": [
+    {
+      "symbol": "sub_53D6FC",
+      "guest_va": "0x0053D6FC",
+      "rva": "0x0013D6FC",
+      "file_offset": "0x0013D6FC",
+      "length_bytes": 59,
+      "sha256": "f5ce307e45aaa4e28db03c73dbbf41e5e2de904788cdea7a2f833149062abd1c",
+      "translation": "manual_integer_c",
+      "instruction_families": ["integer", "conditional-branch", "stack", "guest-memory"],
+      "fpu_sse_mmx": false,
+      "production_linked": false
+    }
+  ]
+}

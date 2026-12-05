@@ -1,0 +1,34 @@
+{
+  "schema": "stronghold-hd-bink-miles-iat-xref-summary-v1",
+  "audit_date": "2026-12-05",
+  "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+  "image_base": "0x00400000",
+  "method": "GNU objdump -d -Mintel; static code references to actual imported IAT guest VAs",
+  "totals": {
+    "symbols": 45,
+    "iat_references": 75,
+    "direct_calls": 56,
+    "jumps": 3,
+    "loads_or_other": 16,
+    "unreferenced_symbols": 0
+  },
+  "modules": {
+    "binkw32.dll": {
+      "symbols": 11,
+      "iat_references": 18,
+      "direct_calls": 14,
+      "jumps": 0,
+      "loads_or_other": 4,
+      "unreferenced_symbols": 0
+    },
+    "Mss32.dll": {
+      "symbols": 34,
+      "iat_references": 57,
+      "direct_calls": 42,
+      "jumps": 3,
+      "loads_or_other": 12,
+      "unreferenced_symbols": 0
+    }
+  },
+  "note": "These are static IAT references, not runtime call frequencies or proof of parameter types."
+}

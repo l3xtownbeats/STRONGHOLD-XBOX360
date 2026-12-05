@@ -1,0 +1,227 @@
+#include "win32_hle.h"
+#include "win32_imports.h"
+#include "recomp_dispatch.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    uint8_t arena[512] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext context;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32ImportBinding import_storage[2];
+    StrongholdWin32ImportTable import_table;
+    StrongholdRecompEntry dispatch_storage[2];
+    StrongholdRecompDispatch dispatch;
+    StrongholdPe32Import imported_symbol = { 0 };
+    uint32_t stub_va = 0u;
+
+    assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u,
+                                        sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&context, &memory));
+    assert(stronghold_win32_import_table_init(&import_table, import_storage, 2u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 2u));
+    assert(stronghold_win32_import_bind_name(
+        &import_table, "KERNEL32.dll", "GetLastError", 0x00400040u) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_name(
+        &import_table, "KERNEL32.dll", "SetLastError", 0x00400044u) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_recomp_bind(&dispatch, 0x00400040u,
+                                  stronghold_win32_hle_get_last_error) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(&dispatch, 0x00400044u,
+                                  stronghold_win32_hle_set_last_error) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.host_context = &context;
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    cpu.eip = 0x00401000u;
+    context.last_error = 0x00000005u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00402000u));
+    strcpy(imported_symbol.module, "kernel32.DLL");
+    strcpy(imported_symbol.name, "GetLastError");
+    assert(stronghold_win32_import_resolve(&import_table, &imported_symbol,
+                                           &stub_va));
+    assert(stub_va == 0x00400040u);
+    cpu.eip = stub_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 5u);
+    assert(cpu.eip == 0x00402000u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400024u);
+
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00403000u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0xDEADBEEFu));
+    strcpy(imported_symbol.name, "SetLastError");
+    assert(stronghold_win32_import_resolve(&import_table, &imported_symbol,
+                                           &stub_va));
+    assert(stub_va == 0x00400044u);
+    assert(stronghold_recomp_invoke(&dispatch, stub_va, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eip == 0x00403000u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400028u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00404000u));
+    cpu.eip = 0x00400040u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xDEADBEEFu);
+    assert(cpu.eip == 0x00404000u);
+
+    /* TerminateProcess is supported for GetCurrentProcess's pseudo-handle
+     * only; foreign process handles fail without setting the process exit flag. */
+    cpu.memory = &memory;
+    cpu.host_context = &context;
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    cpu.exception_code = 0u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405000u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, UINT32_MAX));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x13572468u));
+    stronghold_win32_hle_terminate_process(&cpu);
+    assert(context.process_exit_requested);
+    assert(context.process_exit_code == 0x13572468u);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
+    assert(cpu.eip == 0x00405000u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x0040002Cu);
+
+    context.process_exit_requested = false;
+    context.process_exit_code = 0u;
+    cpu.exception_code = 0u;
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405100u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x12345678u));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x89ABCDEFu));
+    stronghold_win32_hle_terminate_process(&cpu);
+    assert(!context.process_exit_requested);
+    assert(context.process_exit_code == 0u);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(cpu.eip == 0x00405100u);
+
+    /* A rejected foreign process handle must expose ERROR_INVALID_HANDLE. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405200u));
+    cpu.eip = 0x00400040u;
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+    assert(cpu.eip == 0x00405200u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400024u);
+
+    /* Built-in modules use stable opaque handles and resident base references.
+     * External audio/video DLLs remain unavailable until their real adapters exist. */
+    assert(context.builtin_module_refcounts[0] == 1u);
+    memcpy(arena + 0x30u, "kernel32", sizeof("kernel32"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405300u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_get_module_handle_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == STRONGHOLD_WIN32_HLE_MODULE_KERNEL32);
+    assert(context.builtin_module_refcounts[0] == 1u);
+
+    memcpy(arena + 0x30u, "KERNEL32.DLL", sizeof("KERNEL32.DLL"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405310u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == STRONGHOLD_WIN32_HLE_MODULE_KERNEL32);
+    assert(context.builtin_module_refcounts[0] == 2u);
+    assert(cpu.exception_code == 0u);
+
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405320u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    stronghold_win32_hle_free_library(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(context.builtin_module_refcounts[0] == 1u);
+
+    /* A GetModuleHandle result has no releasable LoadLibrary reference. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405330u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    stronghold_win32_hle_free_library(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405331u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+
+    memcpy(arena + 0x30u, "mss32.dll", sizeof("mss32.dll"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405340u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405341u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 126u);
+
+    /* GetModuleFileNameA resolves resident HMODULEs to their modeled
+     * Windows system paths; these are guest names, not Xbox physical files. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405370u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x00400100u));
+    assert(stronghold_guest_write32(&memory, 0x0040002Cu, 96u));
+    stronghold_win32_hle_get_module_file_name_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] ==
+           (uint32_t)strlen("C:\\Windows\\System32\\kernel32.dll"));
+    assert(strcmp((const char *)arena + 0x100u,
+                  "C:\\Windows\\System32\\kernel32.dll") == 0);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.eip == 0x00405370u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400030u);
+
+    /* Short buffers remain bounded, null-terminated and report error 122. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405371u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    assert(stronghold_guest_write32(&memory, 0x00400028u, 0x00400180u));
+    assert(stronghold_guest_write32(&memory, 0x0040002Cu, 8u));
+    stronghold_win32_hle_get_module_file_name_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 8u);
+    assert(strcmp((const char *)arena + 0x180u, "C:\\Wind") == 0);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405372u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 122u);
+
+    memcpy(arena + 0x30u, "game:\\kernel32.dll", sizeof("game:\\kernel32.dll"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405350u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    context.builtin_module_refcounts[0] = UINT32_MAX;
+    memcpy(arena + 0x30u, "kernel32.dll", sizeof("kernel32.dll"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405360u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405361u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 8u);
+    context.builtin_module_refcounts[0] = 1u;
+
+    cpu.host_context = NULL;
+    cpu.exception_code = 0u;
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+
+    assert(!stronghold_win32_hle_context_init(NULL, &memory));
+    assert(!stronghold_win32_hle_context_init(&context, NULL));
+    puts("win32_hle: PASS");
+    return 0;
+}

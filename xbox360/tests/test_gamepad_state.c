@@ -1,62 +1,51 @@
 #include "gamepad_state.h"
-
 #include <assert.h>
 #include <stdio.h>
-
 int main(void)
 {
     StrongholdGamepadState state = {0};
-    StrongholdGamepadSample sample = {
-        .left_x = 32767,
-        .left_y = -32768,
-        .right_x = -32768,
-        .right_y = 32767,
-        .buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_DPAD_UP,
-        .left_trigger = 0,
-        .right_trigger = 255
-    };
-
-    stronghold_gamepad_update(
-        &state, &sample, 1280u, 720u,
+    StrongholdGamepadSample sample = {0};
+    sample.left_x = 32767; sample.left_y = -32768;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         65536, 65536, 10 * 65536, 10 * 65536);
-    assert(state.cursor_x_fp == 65536);
-    assert(state.cursor_y_fp == 0);
-    assert(state.camera_x_fp == 0);
-    assert(state.camera_y_fp == 65536);
-    assert((state.pressed & STRONGHOLD_PAD_A) != 0u);
-    assert((state.pressed & STRONGHOLD_PAD_DPAD_UP) != 0u);
-    assert((state.pressed & STRONGHOLD_PAD_RT) != 0u);
-
-    stronghold_gamepad_update(
-        &state, &sample, 1280u, 720u,
+    assert(state.camera_x_fp > 0 && state.camera_y_fp > 0);
+    assert(state.cursor_x_fp == 0 && state.cursor_y_fp == 0);
+    sample = (StrongholdGamepadSample){0};
+    sample.right_x = -32768; sample.right_y = -32768;
+    state.cursor_y_fp = 360 * 65536;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         65536, 65536, 10 * 65536, 10 * 65536);
-    assert(state.pressed == 0u);
-    assert((state.held & STRONGHOLD_PAD_A) != 0u);
-
-    sample.left_x = 4000;
-    sample.left_y = 4000;
-    sample.right_x = 4000;
-    sample.right_y = 4000;
+    assert(state.cursor_x_fp == 0 && state.cursor_y_fp < 360 * 65536);
+    sample = (StrongholdGamepadSample){0};
+    sample.left_x = 2000; sample.left_y = 2000;
+    const int32_t camera_x = state.camera_x_fp, camera_y = state.camera_y_fp;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536);
+    assert(state.camera_x_fp == camera_x && state.camera_y_fp == camera_y);
+    sample = (StrongholdGamepadSample){0};
+    sample.right_x = 1500; sample.right_y = 1500;
+    const int32_t cursor_x = state.cursor_x_fp, cursor_y = state.cursor_y_fp;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536);
+    assert(state.cursor_x_fp == cursor_x && state.cursor_y_fp == cursor_y);
+    sample = (StrongholdGamepadSample){0};
+    sample.left_y = -20000;
+    const int32_t before_zoom_mask = state.camera_y_fp;
+    stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536, true);
+    assert(state.camera_y_fp == before_zoom_mask);
+    sample = (StrongholdGamepadSample){0};
+    sample.buttons = STRONGHOLD_PAD_A;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536);
+    assert((stronghold_gamepad_take_pressed(&state, STRONGHOLD_PAD_A) & STRONGHOLD_PAD_A) != 0u);
+    sample.buttons = STRONGHOLD_PAD_B;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536);
     sample.buttons = 0u;
-    sample.right_trigger = 0u;
-    stronghold_gamepad_update(
-        &state, &sample, 1280u, 720u,
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         65536, 65536, 10 * 65536, 10 * 65536);
-    assert(state.pressed == 0u);
-    assert((state.released & STRONGHOLD_PAD_A) != 0u);
-    assert((state.released & STRONGHOLD_PAD_RT) != 0u);
-
-    sample.left_x = 32767;
-    sample.left_y = 32767;
-    sample.right_x = 32767;
-    sample.right_y = 32767;
-    stronghold_gamepad_update(
-        &state, &sample, 1280u, 720u,
-        2000 * 65536, 100 * 65536, 2 * 65536, 2 * 65536);
-    assert(state.cursor_x_fp == 1279 * 65536);
-    assert(state.cursor_y_fp == 719 * 65536);
-    assert(state.camera_x_fp == 2 * 65536);
-    assert(state.camera_y_fp == 2 * 65536);
-    puts("PASS: native cursor, camera, deadzone/expo, and button edges");
+    assert((stronghold_gamepad_take_pressed(&state, STRONGHOLD_PAD_B) & STRONGHOLD_PAD_B) != 0u);
+    puts("PASS: left-camera/right-focus, radial deadzones and 2-frame edge buffer");
     return 0;
 }

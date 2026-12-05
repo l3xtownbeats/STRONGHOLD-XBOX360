@@ -1,0 +1,94 @@
+# DECISIONS — append-only
+
+## d0001 — 2026-12-05 — W01 artifact identity [DECIDED]
+- **Question:** Which build output can satisfy W01?
+- **Decision:** Only GATE-A output StrongholdHD.xex, built from the exact current branch HEAD and uploaded as a non-empty XEX2 artifact, is eligible. Xenia must consume that exact artifact and record its SHA-256.
+- **Reason:** K4 is a controller-only diagnostic XEX; historical REV.91 packages and host-test binaries are not the current Stronghold HD executable.
+- **Review condition:** Only if the workflow's documented artifact contract changes and source/HEAD identity remains verifiable.
+
+## d0002 — 2026-12-05 — No gate bypass [DECIDED]
+- **Decision:** A green asset-stage or K4 diagnostic build cannot substitute for GATE-A + Stronghold XEX2 + Xenia Canary on one exact HEAD.
+- **Reason:** These gates prove different layers.
+- **Review condition:** None; this is W01 acceptance.
+
+## d0003 — 2026-12-05 — Minimal CI-unblocking fixes [DECIDED]
+- **Decision:** A source change outside the immediate runtime critical path may be fixed only when it blocks the required W01 CI path; use the smallest type-correct change and keep its existing regression test.
+- **Reason:** The atlas commit introduced a GCC -Werror failure from comparing a uint16_t field with UINT32_MAX. The check was impossible; removing it preserves the field's actual range and unblocks validation.
+- **Review condition:** Revisit if the source field width or registry format changes.
+
+
+## d0004 — 2026-12-05 — No fake RaiseException/RtlUnwind success [DECIDED]
+- **Question:** Should the two remaining Kernel32 exception imports receive minimal success-return handlers to improve import coverage?
+- **Decision:** No. Keep both unresolved until W03 provides guest TIB/FS:[0], exception record/context, frame search/unwind, and execution of verified guest handlers.
+- **Reason:** the locked EXE has concrete MSVC exception paths and FS:[0] registration code; returning success without unwinding guest frames would corrupt guest control flow.
+- **Review condition:** Revisit after W03's nested-frame and unwind regression suite passes.
+
+
+## d0005 — 2026-12-06 — Registry policy must count GDI32 exports [DECIDED]
+- **Question:** Should the Fast Track policy matcher keep counting only Kernel32/User32/DirectDraw rows, or enumerate all callback families in the registry?
+- **Decision:** Include the GDI32 handler namespace in the registry row matcher.
+- **Reason:** the real registry contains 143 rows, including GDI32!GetDeviceCaps, and the header declares 143. The previous matcher counted 142 and failed the workflow despite a correct runtime table.
+- **Review condition:** Revisit only if the registry gains or changes a callback namespace; matcher and declared cardinality must remain consistent.
+
+
+## d0005 — 2026-12-06 — Count every registry callback family [DECIDED]
+- **Decision:** include the GDI32 handler namespace in policy registry-row matching.
+- **Reason:** real registry/header count is 143; excluding GDI32!GetDeviceCaps counted only 142.
+- **Review:** if registry families change, keep matcher cardinality synchronized.
+
+## d0006 — 2026-12-06 — Fast Track v4 source-branch concurrency [DECIDED]
+- **Decision:** use `stronghold-fast-track-v4-${{ github.head_ref || github.ref_name }}`.
+- **Reason:** push and PR merge refs differ for one source branch; this expression shares a group for both events. The v4 namespace bypasses stale v3 slots.
+- **Safety:** keep `cancel-in-progress: false`; do not cancel previously running evidence jobs or force-update branch refs.
+- **Review:** revisit if a dedicated cache-warming/reusable build workflow replaces the current arrangement.
+
+## d0007 — 2026-12-06 — Direct guest-memory dependency in FS test [DECIDED]
+- **Decision:** include guest_memory.h directly in test_recomp_cpu.c.
+- **Reason:** recomp_cpu.h intentionally forward-declares StrongholdGuestMemory; the test instantiates the complete structure and calls its API.
+
+## d0008 — 2026-12-06 — TIB fixture must include one full page [DECIDED]
+- **Decision:** the runtime attachment fixture uses a 0x4000-byte arena.
+- **Reason:** the NT_TIB is 0x1000 bytes and must be allocated in bounded guest memory; a 128-byte arena was invalid for this test path.
+- **Review:** only change if the test stops attaching a CPU/TIB or tests a deliberate allocation-failure path.
+
+
+## d0009 — 2026-12-06 — QEMU PPC is not an XEX2 acceptance emulator [DECIDED]
+- **Question:** Should qemu-ppc be counted as a W01 execution test for the Xbox 360 XEX2?
+- **Decision:** No. qemu-ppc may be used only for a separate PowerPC Linux ELF smoke test when that binary and its Linux ABI are the explicit target. It is not an Xbox 360 XEX2/Xenon/Xenos runtime test.
+- **Reason:** W01 acceptance requires GATE-A's real XEX2 artifact and Xenia Canary execution of the exact artifact; a generic PPC Linux user-mode or machine emulation run does not validate Xbox kernel imports, XEX2 loading or Xenos presentation.
+- **Review condition:** Revisit only if a QEMU target explicitly models the required Xbox 360 machine/kernel/XEX environment; otherwise use Xenia for host-side XEX execution.
+
+
+## d0010 — 2026-12-06 — K4 diagnostic is not part of W01 [DECIDED]
+- **Question:** Should the optional K4 XSDK/SDL controller diagnostic share the mandatory W01 Fast Track workflow lock?
+- **Decision:** K4 runs only when manually dispatched with run_k4_diagnostic=true; default is false. W01 push/PR runs skip K4.
+- **Reason:** K4 is a separate controller probe, not part of GATE-A → StrongholdHD.xex → Xenia acceptance. Keeping a 60-minute compiler lane in the workflow-wide source-branch lock can block W01 after GATE-A has already terminated.
+- **Safety:** no existing evidence run is cancelled; keep cancel-in-progress=false. K4 remains available for explicit manual diagnostics.
+- **Review condition:** revisit if K4 is moved to a dedicated independent workflow.
+
+
+## d0011 — 2026-12-06 — Match shell source tokens as written [DECIDED]
+- **Decision:** the terrain-atlas policy test must match unquoted source paths because the workflow compiles them unquoted.
+- **Reason:** policy checks should validate the actual build command, not require a cosmetic YAML quoting style.
+- **Review condition:** if commands move to a helper script, validate the helper invocation and its sources instead.
+
+
+## d0012 — 2026-12-06 — Asset-stage matcher mirrors shell tokens [DECIDED]
+- **Decision:** match the unquoted terrain-atlas source/test spellings in asset_workflow.
+- **Reason:** the actual shell commands are authoritative; path quote style in YAML is not a separate contract.
+
+
+## d0013 — 2026-12-06 — Source/test path tokens mirror workflow [DECIDED]
+- **Decision:** x87 Asset-stage assertion keeps x87.c quoted as a path-filter item, but matches test_x87.c unquoted in the build command.
+- **Reason:** policy should reflect actual YAML path-list and shell-token forms independently.
+
+
+## d0014 — 2026-12-06 — Select audio leaf compile command by final filename occurrence [DECIDED]
+- **Decision:** use rsplit rather than split when extracting the audio leaf compiler block.
+- **Reason:** the filename also occurs earlier in each workflow path-filter list; the final occurrence is the GCC command input.
+- **Review:** replace text slicing with parsed YAML/shell command structure if this style of policy grows.
+
+
+## d0015 — 2026-12-06 — Single GNU find newline escape [DECIDED]
+- **Decision:** both Xenia profile and exact-XEX file listings use a single backslash-n in GNU find `-printf`.
+- **Reason:** one backslash produces a newline; doubled backslashes violate the shell escape policy and print a literal slash-n.
