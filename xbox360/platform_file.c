@@ -189,7 +189,7 @@ bool stronghold_platform_win32_file_open(
     status = NtQueryInformationFile(
         handle, &io_status, &information, sizeof(information),
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
-    if (!NT_SUCCESS(status) || information.end_of_file < 0) {
+    if (!NT_SUCCESS(status) || information.end_of_file.QuadPart < 0) {
         (void)NtClose(handle);
         *last_error = ntstatus_to_win32_error(
             NT_SUCCESS(status) ? (NTSTATUS)0xC000000Du : status);
@@ -197,7 +197,7 @@ bool stronghold_platform_win32_file_open(
     }
 
     *backend_handle = handle;
-    *file_size = (uint64_t)information.end_of_file;
+    *file_size = (uint64_t)information.end_of_file.QuadPart;
     return true;
 }
 
@@ -221,7 +221,7 @@ bool stronghold_platform_win32_file_read(
     uint8_t zero_length_buffer = 0u;
     void *const read_target =
         requested == 0u ? (void *)&zero_length_buffer : destination;
-    const int64_t byte_offset = (int64_t)offset;
+    const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         backend_handle, 0u, NULL, NULL, &io_status,
@@ -260,7 +260,7 @@ bool stronghold_platform_win32_file_write(
     const uint8_t zero_length_buffer = 0u;
     const void *const write_source =
         requested == 0u ? (const void *)&zero_length_buffer : source;
-    const int64_t byte_offset = (int64_t)offset;
+    const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtWriteFile(
         backend_handle, 0u, NULL, NULL, &io_status,
@@ -286,7 +286,7 @@ bool stronghold_platform_win32_file_set_size(
         return false;
     }
     const FILE_END_OF_FILE_INFORMATION information = {
-        .end_of_file = new_size
+        .end_of_file = { .QuadPart = (int64_t)new_size }
     };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtSetInformationFile(
@@ -378,10 +378,10 @@ uint8_t *stronghold_platform_read_file(
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
     uint8_t *bytes = NULL;
-    if (NT_SUCCESS(status) && information.end_of_file > 0 &&
-        (uint64_t)information.end_of_file <= (uint64_t)max_bytes &&
-        (uint64_t)information.end_of_file <= UINT32_MAX) {
-        const size_t file_bytes = (size_t)information.end_of_file;
+    if (NT_SUCCESS(status) && information.end_of_file.QuadPart > 0 &&
+        (uint64_t)information.end_of_file.QuadPart <= (uint64_t)max_bytes &&
+        (uint64_t)information.end_of_file.QuadPart <= UINT32_MAX) {
+        const size_t file_bytes = (size_t)information.end_of_file.QuadPart;
         bytes = (uint8_t *)malloc(file_bytes);
         if (bytes != NULL) {
             memset(&io_status, 0, sizeof(io_status));
@@ -437,8 +437,8 @@ bool stronghold_platform_stream_open(
         file, &io_status, &information, sizeof(information),
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
-    if (!NT_SUCCESS(status) || information.end_of_file <= 0 ||
-        (uint64_t)information.end_of_file > max_bytes) {
+    if (!NT_SUCCESS(status) || information.end_of_file.QuadPart <= 0 ||
+        (uint64_t)information.end_of_file.QuadPart > max_bytes) {
         const NTSTATUS close_status = NtClose(file);
         if (!NT_SUCCESS(close_status))
             return false;
@@ -446,7 +446,7 @@ bool stronghold_platform_stream_open(
     }
 
     stream->handle = file;
-    stream->size = information.end_of_file;
+    stream->size = (uint64_t)information.end_of_file.QuadPart;
     stream->position = 0u;
     return true;
 }
@@ -475,7 +475,7 @@ bool stronghold_platform_stream_read_at(
 
     if (offset > INT64_MAX)
         return false;
-    const int64_t byte_offset = (int64_t)offset;
+    const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         (HANDLE)stream->handle, 0u, NULL, NULL, &io_status,
@@ -522,26 +522,20 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
     return NT_SUCCESS(status);
 }
 
-static bool utf16_ascii_name(
+static bool ochar_ascii_name(
     const char *source, size_t source_bytes,
     char *destination, size_t destination_bytes)
 {
     if (source == NULL || destination == NULL ||
-        (source_bytes & 1u) != 0u ||
-        source_bytes == 0u || source_bytes / 2u >= destination_bytes)
+        source_bytes == 0u || source_bytes >= destination_bytes)
         return false;
-
-    const size_t units = source_bytes / 2u;
-    for (size_t i = 0u; i < units; ++i) {
-        const size_t byte_offset = i * 2u;
-        const uint16_t low = (uint8_t)source[byte_offset];
-        const uint16_t high = (uint16_t)(uint8_t)source[byte_offset + 1u] << 8;
-        const uint16_t ch = (uint16_t)(low | high);
-        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\')
+    for (size_t i = 0u; i < source_bytes; ++i) {
+        const unsigned char ch = (unsigned char)source[i];
+        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\\\')
             return false;
         destination[i] = (char)ch;
     }
-    destination[units] = '\0';
+    destination[source_bytes] = '\\0';
     return true;
 }
 
@@ -609,7 +603,7 @@ bool stronghold_platform_visit_maps(
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
                 char filename[120];
-                if (utf16_ascii_name((const char *)entry->file_name, name_bytes,
+                if (ochar_ascii_name(entry->file_name, name_bytes,
                                      filename, sizeof(filename)) &&
                     is_map_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
