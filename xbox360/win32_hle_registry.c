@@ -28,6 +28,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "GetSystemTimeAsFileTime", stronghold_win32_hle_get_system_time_as_file_time },
     { "KERNEL32.dll", "GetSystemDirectoryA", stronghold_win32_hle_get_system_directory_a },
     { "KERNEL32.dll", "GetWindowsDirectoryA", stronghold_win32_hle_get_windows_directory_a },
+    { "KERNEL32.dll", "GetTimeZoneInformation", stronghold_win32_hle_get_time_zone_information },
+    { "KERNEL32.dll", "GetFileAttributesA", stronghold_win32_hle_get_file_attributes_a },
     { "KERNEL32.dll", "GetConsoleCP", stronghold_win32_hle_get_console_cp },
     { "KERNEL32.dll", "GetConsoleOutputCP", stronghold_win32_hle_get_console_output_cp },
     { "KERNEL32.dll", "SetHandleCount", stronghold_win32_hle_set_handle_count },
