@@ -265,6 +265,16 @@ int main(void)
         stronghold_hd_lift_00535878) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
 
+    assert(stronghold_recomp_bind(
+        &dispatch, UINT32_C(0x00535F06),
+        stronghold_hd_lift_00535F06) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    /* Test seam for the still-separate inner cdecl file-reader routine. */
+    assert(stronghold_recomp_bind(
+        &dispatch, UINT32_C(0x00535945),
+        fake_hd_guest_file_read) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+
     invoke_resource_release(&cpu, &memory, 7u);
     assert(ops.close_calls == 1u);
     assert(ops.closed_handle == 0x11112222u);
