@@ -3,15 +3,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(STRONGHOLD_PE32_DEBUG_TRACE)
-#include <stdio.h>
-#define PE32_TRACE_FAIL(stage) do { \
-    (void)fprintf(stderr, "PE32_IMPORT_FAIL=%s\\n", stage); \
-    return false; \
-} while (0)
-#else
 #define PE32_TRACE_FAIL(stage) do { (void)(stage); return false; } while (0)
-#endif
 
 enum {
     PE_DOS_HEADER_MIN_BYTES = 64u,
@@ -569,9 +561,10 @@ bool stronghold_pe32_collect_imports(
     if (!walk_imports(memory, image, NULL, 0u, &required))
         return false;
     *import_count = required;
-    if (required == 0u)
+    /* NULL requests a successful count-only pass, including nonempty imports. */
+    if (imports == NULL)
         return true;
-    if (imports == NULL || capacity < required)
+    if (capacity < required)
         return false;
 
     size_t written = 0u;
