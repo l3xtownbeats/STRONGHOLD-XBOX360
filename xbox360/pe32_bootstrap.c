@@ -1,0 +1,192 @@
+#include "pe32_bootstrap.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+static bool bootstrap_reserve_runtime_regions(
+    StrongholdPe32Bootstrap *bootstrap)
+{
+    if (!stronghold_guest_address_space_reserve_hd_image(
+            &bootstrap->address_space))
+        return false;
+
+    if (!stronghold_guest_address_space_reserve(
+            &bootstrap->address_space,
+            STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE,
+            STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE,
+            STRONGHOLD_GUEST_REGION_HEAP))
+        return false;
+
+    if (!stronghold_guest_address_space_reserve(
+            &bootstrap->address_space,
+            STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE,
+            STRONGHOLD_PE32_BOOTSTRAP_STACK_SIZE,
+            STRONGHOLD_GUEST_REGION_STACK))
+        return false;
+
+    return true;
+}
+
+bool stronghold_pe32_bootstrap_init(
+    StrongholdPe32Bootstrap *bootstrap)
+{
+    if (bootstrap == NULL)
+        return false;
+
+    memset(bootstrap, 0, sizeof(*bootstrap));
+    bootstrap->guest_arena_size =
+        STRONGHOLD_PE32_BOOTSTRAP_GUEST_ARENA_SIZE;
+    bootstrap->guest_arena = (uint8_t *)calloc(
+        bootstrap->guest_arena_size, 1u);
+    if (bootstrap->guest_arena == NULL)
+        return false;
+
+    if (!stronghold_guest_memory_init(
+            &bootstrap->memory,
+            bootstrap->guest_arena,
+            0u,
+            bootstrap->guest_arena_size)) {
+        stronghold_pe32_bootstrap_destroy(bootstrap);
+        return false;
+    }
+
+    stronghold_guest_address_space_init(&bootstrap->address_space);
+    if (!bootstrap_reserve_runtime_regions(bootstrap)) {
+        stronghold_pe32_bootstrap_destroy(bootstrap);
+        return false;
+    }
+
+    if (stronghold_win32_hle_runtime_init(
+            &bootstrap->runtime,
+            &bootstrap->memory,
+            STRONGHOLD_PE32_BOOTSTRAP_IMPORT_STUB_BASE,
+            STRONGHOLD_PE32_BOOTSTRAP_IMPORT_STUB_STRIDE) !=
+            STRONGHOLD_WIN32_HLE_RUNTIME_OK) {
+        stronghold_pe32_bootstrap_destroy(bootstrap);
+        return false;
+    }
+
+    if (!stronghold_win32_hle_runtime_attach_process_heap(
+            &bootstrap->runtime)) {
+        stronghold_pe32_bootstrap_destroy(bootstrap);
+        return false;
+    }
+
+    stronghold_win32_hle_set_standard_handles(
+        &bootstrap->runtime.context,
+        STRONGHOLD_PE32_BOOTSTRAP_STDIN_HANDLE,
+        STRONGHOLD_PE32_BOOTSTRAP_STDOUT_HANDLE,
+        STRONGHOLD_PE32_BOOTSTRAP_STDERR_HANDLE);
+    return true;
+}
+
+void stronghold_pe32_bootstrap_destroy(
+    StrongholdPe32Bootstrap *bootstrap)
+{
+    if (bootstrap == NULL)
+        return;
+    free(bootstrap->guest_arena);
+    *bootstrap = (StrongholdPe32Bootstrap){0};
+}
+
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
+    StrongholdPe32Bootstrap *bootstrap,
+    const uint8_t *pe32_bytes,
+    size_t pe32_size)
+{
+    if (bootstrap == NULL || bootstrap->guest_arena == NULL ||
+        pe32_bytes == NULL || pe32_size == 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    size_t unresolved_index = SIZE_MAX;
+    const StrongholdPe32LoadResult load_result =
+        stronghold_win32_hle_runtime_load_image(
+            &bootstrap->runtime,
+            pe32_bytes,
+            pe32_size,
+            &bootstrap->address_space,
+            &bootstrap->image,
+            &unresolved_index);
+
+    if (load_result != STRONGHOLD_PE32_LOAD_READY &&
+        load_result != STRONGHOLD_PE32_LOAD_IMPORTS_FAILED)
+        return STRONGHOLD_PE32_BOOTSTRAP_IMAGE;
+
+    bootstrap->image_loaded = true;
+
+    StrongholdWin32ImportResult audit_result =
+        stronghold_win32_hle_runtime_audit_image_imports(
+            &bootstrap->runtime,
+            &bootstrap->image,
+            bootstrap->unresolved_imports,
+            STRONGHOLD_PE32_MAX_IMPORTS,
+            &bootstrap->unresolved_count);
+    if (audit_result != STRONGHOLD_WIN32_IMPORT_OK ||
+        bootstrap->unresolved_count != 0u ||
+        load_result == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED) {
+        bootstrap->imports_resolved = false;
+        bootstrap->execution_ready = false;
+        return STRONGHOLD_PE32_BOOTSTRAP_IMPORTS_UNRESOLVED;
+    }
+
+    bootstrap->imports_resolved = true;
+    stronghold_x86_cpu_reset(&bootstrap->cpu);
+    if (!stronghold_win32_hle_runtime_attach_cpu(
+            &bootstrap->runtime, &bootstrap->cpu))
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+
+    bootstrap->cpu.eip = bootstrap->image.entry_point_va;
+    bootstrap->cpu.esp =
+        STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE +
+        STRONGHOLD_PE32_BOOTSTRAP_STACK_SIZE - 16u;
+    bootstrap->cpu.thread_id = 1u;
+    bootstrap->cpu_attached = true;
+    bootstrap->execution_ready = false;
+    return STRONGHOLD_PE32_BOOTSTRAP_OK;
+}
+
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_register_function(
+    StrongholdPe32Bootstrap *bootstrap,
+    uint32_t guest_va,
+    StrongholdRecompFunction function)
+{
+    if (bootstrap == NULL || !bootstrap->image_loaded ||
+        !bootstrap->imports_resolved || guest_va == 0u || function == NULL)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    if (stronghold_win32_hle_runtime_register_guest_function(
+            &bootstrap->runtime, guest_va, function) !=
+            STRONGHOLD_RECOMP_DISPATCH_OK)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    if (guest_va == bootstrap->image.entry_point_va)
+        bootstrap->execution_ready = true;
+    return STRONGHOLD_PE32_BOOTSTRAP_OK;
+}
+
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_step(
+    StrongholdPe32Bootstrap *bootstrap)
+{
+    if (bootstrap == NULL || !bootstrap->image_loaded ||
+        !bootstrap->imports_resolved || !bootstrap->cpu_attached ||
+        !bootstrap->execution_ready)
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+
+    if (stronghold_recomp_step(
+            &bootstrap->runtime.dispatch, &bootstrap->cpu) !=
+            STRONGHOLD_RECOMP_DISPATCH_OK)
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+    return STRONGHOLD_PE32_BOOTSTRAP_OK;
+}
+
+uint32_t stronghold_pe32_bootstrap_entry_point(
+    const StrongholdPe32Bootstrap *bootstrap)
+{
+    return bootstrap != NULL ? bootstrap->image.entry_point_va : 0u;
+}
+
+uint32_t stronghold_pe32_bootstrap_stack_pointer(
+    const StrongholdPe32Bootstrap *bootstrap)
+{
+    return bootstrap != NULL ? bootstrap->cpu.esp : 0u;
+}
