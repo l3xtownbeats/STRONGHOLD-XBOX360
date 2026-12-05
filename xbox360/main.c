@@ -693,6 +693,78 @@ static bool load_runtime_gm1_tileset(StrongholdImage *image)
     return load_baked_tile_atlas(image);
 }
 
+/*
+ * Load the six exact GM1 resources referenced by the audited MAP-1002
+ * crosswalk. Each file is decoded and released before the next one is opened,
+ * keeping peak memory bounded. This is a startup integrity pass, not terrain
+ * rendering: the crosswalk does not yet establish all map-layer semantics.
+ */
+static bool audit_runtime_gm1_registry(void)
+{
+    static const struct {
+        const char *name;
+        uint32_t expected_records;
+    } resources[] = {
+        { "tile_land8.gm1", 512u },
+        { "tile_chevrons.gm1", 512u },
+        { "tile_sea8.gm1", 1060u },
+        { "tile_cliffs.gm1", 49u },
+        { "tile_land3.gm1", 315u },
+        { "tile_goods.gm1", 1032u }
+    };
+    enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
+    uint32_t passed = 0u;
+
+    for (size_t i = 0u; i < sizeof(resources) / sizeof(resources[0]); ++i) {
+        char path[STRONGHOLD_PLATFORM_PATH_BYTES];
+        const int written = snprintf(
+            path, sizeof(path), "game:/data/gm/%s", resources[i].name);
+        if (written <= 0 || (size_t)written >= sizeof(path)) {
+            xsdk_log_write("GM1 registry: invalid path for %s", resources[i].name);
+            continue;
+        }
+
+        size_t file_size = 0u;
+        uint8_t *file_data = stronghold_platform_read_file(
+            path, MAX_GM1_RESOURCE_BYTES, &file_size);
+        if (file_data == NULL) {
+            xsdk_log_write("GM1 registry: missing/unreadable %s", path);
+            continue;
+        }
+
+        StrongholdGm1Tileset tileset = { 0 };
+        const bool tiles_ok = stronghold_gm1_decode_tiles(
+            file_data, file_size, &tileset);
+        const bool count_ok = tiles_ok &&
+            tileset.tile_count == resources[i].expected_records;
+
+        StrongholdGm1TileCollections collections = { 0 };
+        const bool collections_ok = stronghold_gm1_decode_tile_collections(
+            file_data, file_size, &collections);
+
+        xsdk_log_write(
+            "GM1 registry: %s bytes=%u tiles=%u/%u collections=%u collection_decode=%s status=%s",
+            resources[i].name,
+            (unsigned)file_size,
+            (unsigned)tileset.tile_count,
+            (unsigned)resources[i].expected_records,
+            (unsigned)collections.collection_count,
+            collections_ok ? "OK" : "REJECTED",
+            count_ok ? "PASS" : "FAIL");
+
+        if (count_ok)
+            ++passed;
+        stronghold_gm1_tile_collections_free(&collections);
+        stronghold_gm1_tileset_free(&tileset);
+        free(file_data);
+    }
+
+    xsdk_log_write("GM1 registry audit: %u/%u exact resources passed",
+                   (unsigned)passed,
+                   (unsigned)(sizeof(resources) / sizeof(resources[0])));
+    return passed == (uint32_t)(sizeof(resources) / sizeof(resources[0]));
+}
+
 static bool baked_atlas_path_exists(const char *path, void *context)
 {
     (void)context;
@@ -1224,6 +1296,7 @@ int main(void)
 #else
     load_startup_image(&image);
     (void)load_first_map_preview_profiled(&map_preview_image);
+    (void)audit_runtime_gm1_registry();
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
     uint32_t baked_atlas_page_count = 1u;
