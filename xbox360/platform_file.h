@@ -5,6 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Maximum byte length for normalized platform paths, including the terminator. */
+enum { STRONGHOLD_PLATFORM_PATH_BYTES = 512 };
+
 typedef bool (*StrongholdMapPathVisitor)(const char *path, void *context);
 typedef bool (*StrongholdAssetPathVisitor)(const char *path, void *context);
 

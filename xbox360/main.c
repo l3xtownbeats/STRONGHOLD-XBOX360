@@ -939,6 +939,7 @@ static bool load_baked_tile_atlas(StrongholdImage *image)
     return load_baked_tile_atlas_page(0u, image);
 }
 
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
 typedef struct {
     StrongholdImage *image;
     bool loaded;
@@ -1031,7 +1032,11 @@ static bool load_runtime_gm1_tileset(StrongholdImage *image)
         return true;
     return load_baked_tile_atlas(image);
 }
+#endif
 
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && \
+    !defined(STRONGHOLD_K3_MAP_ONLY) && \
+    !defined(STRONGHOLD_XENIA_PROFILE)
 /*
  * Load the six exact GM1 resources referenced by the audited MAP-1002
  * crosswalk. Each file is decoded and released before the next one is opened,
@@ -1147,6 +1152,7 @@ static bool audit_runtime_gm1_registry(void)
     return passed == (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT &&
         catalog_complete;
 }
+#endif
 
 static bool baked_atlas_path_exists(const char *path, void *context)
 {
@@ -1633,7 +1639,9 @@ int main(void)
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
     bool map_preview_gpu_ready = false;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     StrongholdMapWorld runtime_map_world = { 0 };
+#endif
     uint8_t *runtime_map_world_storage = NULL;
     TgxRenderer renderer = { 0 };
 
@@ -1734,7 +1742,11 @@ int main(void)
         release_image(&baked_atlas_image);
         free(runtime_map_world_storage);
         runtime_map_world_storage = NULL;
-        runtime_map_world = (StrongholdMapWorld){ 0 };
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+    #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+    runtime_map_world = (StrongholdMapWorld){ 0 };
+#endif
+#endif
         stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
         stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
         xsdk_text_close();
