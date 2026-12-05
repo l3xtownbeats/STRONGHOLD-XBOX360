@@ -27,8 +27,8 @@ assert '"xbox360/clock_hle.c"' in workflow
 assert '"xbox360/tests/test_clock_hle.c"' in workflow
 assert "/tmp/test_clock_hle_fast" in workflow, "Stronghold HD clock/WinMM HLE must run in Fast Track"
 assert "xbox360/monotonic_clock.c" in workflow
-assert "stronghold_clock_hle_platform_monotonic_read" in guest_dispatch_source
 guest_dispatch_source = Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
+assert "stronghold_clock_hle_platform_monotonic_read" in guest_dispatch_source
 assert "stronghold_clock_hle_guest_dispatch_timer" in guest_dispatch_source
 registry_source = Path("xbox360/win32_hle_registry.c").read_text(encoding="utf-8")
 assert "stronghold_clock_hle_" not in registry_source, "clock imports must remain isolated in the dedicated clock HLE binder"
@@ -38,6 +38,21 @@ assert '"KERNEL32.dll", "SetStdHandle", stronghold_win32_hle_set_std_handle' in 
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 26" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_close_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_set_std_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+resource_lift = Path("xbox360/stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
+resource_test = Path("xbox360/tests/test_stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
+assert "stronghold_hd_lift_005357E1" in resource_lift
+assert "stronghold_hd_lift_00535878" in resource_lift
+assert "HD_HANDLE_COUNT_VA = 0x016420C8u" in resource_lift
+assert "HD_HANDLE_PAGES_VA = 0x016420E0u" in resource_lift
+assert "HD_CLOSE_HANDLE_IAT_VA = 0x0055207Cu" in resource_lift
+assert "stronghold_hd_lift_00535878" in resource_test
+assert "CloseHandle" in resource_test and "SetStdHandle" in resource_test
+assert '"xbox360/stronghold_hd_resource_lifts.c"' in workflow
+assert '"xbox360/stronghold_hd_resource_lifts.c"' in asset_workflow
+assert '"xbox360/tests/test_stronghold_hd_resource_lifts.c"' in workflow
+assert '"xbox360/tests/test_stronghold_hd_resource_lifts.c"' in asset_workflow
+assert "/tmp/test_stronghold_hd_resource_lifts_fast" in workflow
+assert "/tmp/test_stronghold_hd_resource_lifts" in asset_workflow
 asset_registry_build = asset_workflow.split("-o /tmp/test_win32_hle_registry", 1)[0][-900:]
 assert "xbox360/clock_hle.c" in asset_registry_build
 assert "xbox360/monotonic_clock.c" in asset_registry_build
