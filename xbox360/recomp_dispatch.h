@@ -47,4 +47,9 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     uint32_t guest_va,
     StrongholdX86CpuState *cpu);
 
+/* Dispatch the guest function currently selected by CPU.EIP. */
+StrongholdRecompDispatchResult stronghold_recomp_step(
+    const StrongholdRecompDispatch *dispatch,
+    StrongholdX86CpuState *cpu);
+
 #endif
