@@ -106,8 +106,8 @@
     }
   ],
   "ci_evidence": {
-    "run_id": 47523409957,
+    "run_id": 47524168351,
     "conclusion": "success",
-    "note": "Host asset-staging log emitted PASS for all seven leaf tests; this is not a production XEX or console run."
+    "note": "Asset-staging host regression log emitted PASS for all eight byte-pinned leaf tests, the clock HLE, Win32 HLE registry, experimental pcrecomp leaf, and guest-address-space/PE32 tests. This is not a production XEX or physical-console run."
   }
 }
