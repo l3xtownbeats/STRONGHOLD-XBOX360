@@ -35,7 +35,7 @@ The module-aware HLE registry contains **142 unique callbacks**: 92 KERNEL32, 49
 
 Implemented areas include:
 
-- **Process, thread and startup:** process/thread pseudo-handles and IDs, main-module path/name, bounded LoadLibraryA/FreeLibrary reference management for the four resident HLE modules (KERNEL32, USER32, WINMM and DDRAW), command line, startup info, version profile and debugger query. Unsupported DLLs continue to fail with ERROR_MOD_NOT_FOUND.
+- **Process, thread and startup:** process/thread pseudo-handles and IDs; `GetModuleHandleA`/`GetModuleFileNameA` for the main EXE and four resident HLE modules; bounded `LoadLibraryA`/`FreeLibrary` reference management for KERNEL32, USER32, WINMM and DDRAW; command line, startup info, version profile and debugger query. Resident HLE DLLs report modeled `C:\Windows\System32` paths; these are guest compatibility names, not physical Xbox files. Unsupported DLLs continue to fail with `ERROR_MOD_NOT_FOUND`.
 - **Memory and synchronization:** process/private heaps, VirtualAlloc/VirtualFree, TLS, interlocked operations and critical sections.
 - **File and handle I/O:** `CreateDirectoryA`, `FindFirstFileA`, `FindNextFileA`, `FindClose`, CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. Directory enumeration uses a bounded `NtQueryDirectoryFile` cursor with separate guest and kernel handles; `CreateDirectoryA` uses the title-volume NtCreateFile backend.
 - **Locale and ANSI strings:** Russian and English LCIDs; ACP/OEM code pages; GetLocaleInfoA; IsValidLocale; CompareStringA; GetStringTypeA; and LCMapStringA with bounded CP1251 handling.
