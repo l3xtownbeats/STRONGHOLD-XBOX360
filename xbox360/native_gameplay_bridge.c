@@ -57,7 +57,11 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
         result->focus_unsupported = true;
     }
 
-    const uint32_t menu = commands->actions & MENU_ACTIONS;
+    uint32_t menu = commands->actions & MENU_ACTIONS;
+    if (commands->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_SETTINGS)
+        menu |= commands->actions & STRONGHOLD_ACTION_CONFIRM;
     if (menu != 0u)
         record_callback(menu, host->menu_actions != NULL,
             host->menu_actions != NULL && host->menu_actions(host->context, menu), result);
