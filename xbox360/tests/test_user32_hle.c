@@ -1,0 +1,150 @@
+#include "win32_hle.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static void put_stack(
+    StrongholdGuestMemory *memory,
+    uint32_t esp,
+    uint32_t return_va,
+    const uint32_t *args,
+    size_t count)
+{
+    assert(stronghold_guest_write32(memory, esp, return_va));
+    for (size_t i = 0; i < count; ++i)
+        assert(stronghold_guest_write32(
+            memory, esp + 4u + (uint32_t)i * 4u, args[i]));
+}
+
+static void init_cpu(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32HleContext *context,
+    StrongholdGuestMemory *memory,
+    uint32_t esp)
+{
+    stronghold_x86_cpu_reset(cpu);
+    cpu->host_context = context;
+    cpu->memory = memory;
+    cpu->gpr[STRONGHOLD_X86_ESP] = esp;
+}
+
+int main(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext context;
+    StrongholdX86CpuState cpu;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&context, &memory));
+
+    enum {
+        ESP = 0x0040E000u,
+        WNDCLASS = 0x00401000u,
+        CLASS_NAME = 0x00401200u,
+        WINDOW_TITLE = 0x00401300u,
+        MSG = 0x00401400u
+    };
+
+    assert(stronghold_guest_write_bytes(
+        &memory, CLASS_NAME, "StrongholdWnd", 13u));
+    assert(stronghold_guest_write_bytes(
+        &memory, WINDOW_TITLE, "Stronghold", 10u));
+
+    /* WNDCLASSA: style, wndproc, extras, hInstance, icon, cursor, brush,
+       menu name, class name. */
+    assert(stronghold_guest_write32(&memory, WNDCLASS + 4u, 0x00405000u));
+    assert(stronghold_guest_write32(&memory, WNDCLASS + 36u, CLASS_NAME));
+
+    const uint32_t class_args[] = { WNDCLASS };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409000u, class_args, 1u);
+    stronghold_user32_hle_register_class_a(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] != 0u);
+    const uint32_t atom = cpu.gpr[STRONGHOLD_X86_EAX];
+
+    const uint32_t create_args[] = {
+        0u, CLASS_NAME, WINDOW_TITLE, 0x10000000u, 10u, 20u, 1280u, 720u,
+        0u, 0u, 0u, 0u
+    };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409004u, create_args, 12u);
+    stronghold_user32_hle_create_window_ex_a(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] != 0u);
+    const uint32_t hwnd = cpu.gpr[STRONGHOLD_X86_EAX];
+
+    const uint32_t show_args[] = { hwnd, 1u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409008u, show_args, 2u);
+    stronghold_user32_hle_show_window(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    const uint32_t focus_args[] = { hwnd };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Cu, focus_args, 1u);
+    stronghold_user32_hle_set_focus(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == hwnd);
+
+    init_cpu(&cpu, &context, &memory, ESP);
+    stronghold_user32_hle_get_focus(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == hwnd);
+
+    const uint32_t metric_args[] = { 0u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409010u, metric_args, 1u);
+    stronghold_user32_hle_get_system_metrics(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1280u);
+
+    const uint32_t metric_args_y[] = { 1u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409014u, metric_args_y, 1u);
+    stronghold_user32_hle_get_system_metrics(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 720u);
+
+    const uint32_t cursor_set[] = { 123u, 234u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409018u, cursor_set, 2u);
+    stronghold_user32_hle_set_cursor_pos(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+
+    const uint32_t cursor_out[] = { MSG };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040901Cu, cursor_out, 1u);
+    stronghold_user32_hle_get_cursor_pos(&cpu);
+    uint32_t cursor_x = 0u, cursor_y = 0u;
+    assert(stronghold_guest_read32(&memory, MSG, &cursor_x));
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &cursor_y));
+    assert(cursor_x == 123u && cursor_y == 234u);
+
+    stronghold_win32_hle_set_user32_key_state(
+        &context, 0x41u, (int16_t)0x8001);
+    const uint32_t key_arg[] = { 0x41u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409020u, key_arg, 1u);
+    stronghold_user32_hle_get_async_key_state(&cpu);
+    assert((cpu.gpr[STRONGHOLD_X86_EAX] & 0x8000u) != 0u);
+
+    const uint32_t post_quit[] = { 7u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409024u, post_quit, 1u);
+    stronghold_user32_hle_post_quit_message(&cpu);
+
+    const uint32_t get_msg[] = { MSG, 0u, 0u, 0u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409028u, get_msg, 4u);
+    stronghold_user32_hle_get_message_a(&cpu);
+    uint32_t msg_code = 0u, msg_wparam = 0u;
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &msg_code));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &msg_wparam));
+    assert(msg_code == 0x12u && msg_wparam == 7u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    assert(atom != 0u);
+    printf("user32_hle: PASS\n");
+    return 0;
+}
