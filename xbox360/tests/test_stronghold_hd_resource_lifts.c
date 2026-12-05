@@ -27,6 +27,7 @@ enum {
     HD_GET_LAST_ERROR_IAT_VA = 0x00552080u,
     HD_SET_LAST_ERROR_IAT_VA = 0x005520ACu,
     HD_SET_STD_HANDLE_IAT_VA = 0x005520BCu,
+    HD_SET_FILE_POINTER_IAT_VA = 0x00552118u,
     HD_STACK_VA = 0x00A00000u,
     HD_RETURN_VA = 0x0040F000u,
     HD_HANDLE_ENTRY_SIZE = 64u,
@@ -111,6 +112,8 @@ static void patch_handle_iat(StrongholdGuestMemory *memory,
             resolve_import(imports, "SetLastError"));
     write32(memory, HD_SET_STD_HANDLE_IAT_VA,
             resolve_import(imports, "SetStdHandle"));
+    write32(memory, HD_SET_FILE_POINTER_IAT_VA,
+            resolve_import(imports, "SetFilePointer"));
 }
 
 static void init_handle_entry(StrongholdGuestMemory *memory,
@@ -209,6 +212,45 @@ static void invoke_file_read(
     assert(cpu->gpr[STRONGHOLD_X86_ESP] == HD_STACK_VA + 4u);
 }
 
+
+static void invoke_handle_lookup(
+    StrongholdX86CpuState *cpu,
+    StrongholdGuestMemory *memory,
+    uint32_t index)
+{
+    cpu->eip = UINT32_C(0x005425D3);
+    cpu->gpr[STRONGHOLD_X86_ESP] = HD_STACK_VA;
+    cpu->exception_code = 0u;
+    write32(memory, HD_STACK_VA, HD_RETURN_VA);
+    write32(memory, HD_STACK_VA + 4u, index);
+    stronghold_hd_lift_005425D3(cpu);
+    assert(cpu->exception_code == 0u);
+    assert(cpu->eip == HD_RETURN_VA);
+    assert(cpu->gpr[STRONGHOLD_X86_ESP] == HD_STACK_VA + 4u);
+}
+
+static void invoke_file_seek(
+    StrongholdX86CpuState *cpu,
+    StrongholdGuestMemory *memory,
+    uint32_t index,
+    uint32_t low_distance,
+    uint32_t high_distance,
+    uint32_t move_method)
+{
+    cpu->eip = UINT32_C(0x005428A0);
+    cpu->gpr[STRONGHOLD_X86_ESP] = HD_STACK_VA;
+    cpu->exception_code = 0u;
+    write32(memory, HD_STACK_VA, HD_RETURN_VA);
+    write32(memory, HD_STACK_VA + 4u, index);
+    write32(memory, HD_STACK_VA + 8u, low_distance);
+    write32(memory, HD_STACK_VA + 12u, high_distance);
+    write32(memory, HD_STACK_VA + 16u, move_method);
+    stronghold_hd_lift_005428A0(cpu);
+    assert(cpu->exception_code == 0u);
+    assert(cpu->eip == HD_RETURN_VA);
+    assert(cpu->gpr[STRONGHOLD_X86_ESP] == HD_STACK_VA + 4u);
+}
+
 int main(void)
 {
     StrongholdGuestMemory memory;
@@ -218,7 +260,7 @@ int main(void)
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
     StrongholdWin32ImportTable imports;
     StrongholdRecompEntry dispatch_storage[
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 4u];
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 6u];
     StrongholdRecompDispatch dispatch;
     HandleOpsFixture ops = {
         .close_success = true,
@@ -238,7 +280,7 @@ int main(void)
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
     assert(stronghold_recomp_dispatch_init(
         &dispatch, dispatch_storage,
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 4u));
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 6u));
     stronghold_x86_cpu_reset(&cpu);
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.win32_hle_context = &hle_context;
@@ -273,6 +315,15 @@ int main(void)
     assert(stronghold_recomp_bind(
         &dispatch, UINT32_C(0x00535945),
         fake_hd_guest_file_read) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+
+    assert(stronghold_recomp_bind(
+        &dispatch, UINT32_C(0x005425D3),
+        stronghold_hd_lift_005425D3) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch, UINT32_C(0x005428A0),
+        stronghold_hd_lift_005428A0) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
 
     invoke_resource_release(&cpu, &memory, 7u);
@@ -420,6 +471,62 @@ int main(void)
     invoke_file_read(&cpu, &memory, 11u, 0u, 1u);
     assert(cpu.eax == UINT32_MAX);
     assert(hle_context.tls_threads[0].last_error == 22u);
+
+
+    /* Exact 0x005425D3 handle-table lookup and 0x005428A0 SetFilePointer
+     * wrapper. The HLE file handle is backed by the same guest handle value. */
+    const uint32_t hle_file_handle = UINT32_C(0xE1000042);
+    hle_context.file_handles[0] = (StrongholdWin32HleFileHandle){
+        .guest_handle = hle_file_handle,
+        .backend_handle = 42u,
+        .size = UINT64_C(0x200000100),
+        .position = 10u,
+        .writable = false,
+        .active = true
+    };
+    init_handle_entry(&memory, 14u, hle_file_handle);
+    invoke_handle_lookup(&cpu, &memory, 14u);
+    assert(cpu.eax == hle_file_handle);
+    invoke_handle_lookup(&cpu, &memory, 99u);
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 9u);
+    invoke_handle_lookup(&cpu, &memory, UINT32_C(0xFFFFFFFE));
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 9u);
+
+    init_handle_entry(&memory, 16u, hle_file_handle);
+    assert(stronghold_guest_write8(
+        &memory, entry_va(16u) + HD_HANDLE_FLAGS_OFFSET, 0x03u));
+    invoke_file_seek(&cpu, &memory, 16u, 5u, 0u, 1u); /* FILE_CURRENT */
+    assert(cpu.eax == 15u && cpu.edx == 0u);
+    assert(hle_context.file_handles[0].position == 15u);
+    uint8_t seek_flags = 0u;
+    assert(stronghold_guest_read8(
+        &memory, entry_va(16u) + HD_HANDLE_FLAGS_OFFSET, &seek_flags));
+    assert(seek_flags == 0x01u);
+
+    /* A non-zero initial high DWORD is passed by address to the HLE API and
+     * returned in EDX, matching the original wrapper's EDX:EAX result. */
+    assert(stronghold_guest_write8(
+        &memory, entry_va(16u) + HD_HANDLE_FLAGS_OFFSET, 0x03u));
+    invoke_file_seek(&cpu, &memory, 16u, 0u, 1u, 0u); /* FILE_BEGIN + 2^32 */
+    assert(cpu.eax == 0u && cpu.edx == 1u);
+    assert(hle_context.file_handles[0].position == UINT64_C(0x100000000));
+
+    /* Invalid move method is reported by the real SetFilePointer HLE; the
+     * guest wrapper still clears its transient seek flag and returns -1. */
+    assert(stronghold_guest_write8(
+        &memory, entry_va(16u) + HD_HANDLE_FLAGS_OFFSET, 0x03u));
+    invoke_file_seek(&cpu, &memory, 16u, 0u, 0u, 3u);
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 87u);
+    assert(stronghold_guest_read8(
+        &memory, entry_va(16u) + HD_HANDLE_FLAGS_OFFSET, &seek_flags));
+    assert(seek_flags == 0x01u);
+
+    invoke_file_seek(&cpu, &memory, 99u, 0u, 0u, 0u);
+    assert(cpu.eax == UINT32_MAX && cpu.edx == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 9u);
 
     puts("stronghold_hd_resource_lifts: PASS");
     return 0;
