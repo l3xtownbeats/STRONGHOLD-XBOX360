@@ -30,7 +30,8 @@ typedef struct {
     uint16_t section_count;
     uint16_t optional_header_size;
     uint16_t subsystem;
-    uint32_t image_base;
+    uint32_t image_base; /* Actual mapped guest base. */
+    uint32_t preferred_image_base;
     uint32_t entry_point_rva;
     uint32_t entry_point_va;
     uint32_t section_alignment;
@@ -53,14 +54,23 @@ typedef struct {
     bool by_ordinal;
 } StrongholdPe32Import;
 
-/* Parse and map a PE32/i386 image into a caller-owned guest VA arena.
- * The arena base must equal the preferred ImageBase. Relocations are not
- * applied: a different base is rejected rather than guessed. The loader
- * validates the full image before modifying guest memory. */
+/* Map at the PE preferred ImageBase. */
 bool stronghold_pe32_map_image(
     const uint8_t *file_data,
     size_t file_size,
     StrongholdGuestMemory *memory,
+    StrongholdPe32Image *image);
+
+
+/* Map at an explicit guest VA. IMAGE_REL_BASED_HIGHLOW relocations are
+ * applied when load_base differs from the preferred ImageBase. Unsupported
+ * relocation types and missing relocation data fail closed. The destination
+ * arena is unchanged on any validation or relocation failure. */
+bool stronghold_pe32_map_image_at(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGuestMemory *memory,
+    uint32_t load_base,
     StrongholdPe32Image *image);
 
 /* Enumerate the mapped PE import table without resolving or patching the IAT.
