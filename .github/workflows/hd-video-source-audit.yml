@@ -21,7 +21,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hd-video-source-audit
+  group: hd-video-runtime-dual-v2
   cancel-in-progress: false
 jobs:
   verify:
@@ -94,7 +94,8 @@ jobs:
             --expected-count 174 \
             --crf 18 \
             --max-rate 6M \
-            --audio-rate 160k
+            --audio-rate 160k \
+            --preset fast
       - name: Remove extracted proprietary WebM masters
         if: always()
         run: rm -rf "${RUNNER_TEMP}/hd-video-source"
