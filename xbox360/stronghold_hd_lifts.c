@@ -1002,7 +1002,7 @@ void stronghold_hd_lift_004664A0(StrongholdX86CpuState *cpu)
         return;
     (void)stronghold_x86_sub32(cpu, object_enabled, 0u);
     if (cpu->zf != 0u) {
-        cpu->eip = UINT32_C(0x0046645B);
+        cpu->eip = UINT32_C(0x0046655B);
         if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
             cpu->exception_code = UINT32_C(0xC0000005);
         return;
