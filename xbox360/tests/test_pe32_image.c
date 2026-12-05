@@ -394,69 +394,6 @@ static void test_reserved_map_success_and_collision_rejection(void)
     uint8_t *file = make_pe32(&file_size);
     uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
     assert(arena != NULL);
-    StrongholdGuestMemory memory = { 0 };
-    StrongholdGuestAddressSpace space;
-    StrongholdPe32Image image = { 0 };
-    stronghold_guest_address_space_init(&space);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
-    assert(stronghold_pe32_map_image_reserved(
-        file, file_size, &memory, &space, &image));
-    assert(space.count == 1u);
-    assert(stronghold_guest_address_space_overlaps(
-        &space, TEST_BASE, TEST_IMAGE_BYTES));
-    assert(arena[0x1000u] == 0xC3u);
-
-    StrongholdGuestAddressSpace collision;
-    stronghold_guest_address_space_init(&collision);
-    assert(stronghold_guest_address_space_reserve(
-        &collision, TEST_BASE + 0x1000u, 0x1000u,
-        STRONGHOLD_GUEST_REGION_STACK));
-    memset(arena, 0xA5, TEST_IMAGE_BYTES);
-    StrongholdPe32Image rejected = { 0 };
-    assert(!stronghold_pe32_map_image_reserved(
-        file, file_size, &memory, &collision, &rejected));
-    assert(collision.count == 1u);
-    assert(arena[0] == 0xA5u && arena[0x1000u] == 0xA5u);
-
-    free(arena);
-    free(file);
-}
-
-static void test_reserved_map_rolls_back_after_mapper_rejection(void)
-{
-    size_t file_size = 0u;
-    uint8_t *file = make_pe32(&file_size);
-    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
-    assert(arena != NULL);
-    memset(arena, 0xA5, TEST_IMAGE_BYTES);
-    /* Preflight accepts headers; full mapper rejects entry outside sections. */
-    put_u32(file + TEST_OPTIONAL_OFFSET + 16u, 0x2FF0u);
-
-    StrongholdGuestMemory memory = { 0 };
-    StrongholdGuestAddressSpace space;
-    StrongholdPe32Image image = { 0 };
-    stronghold_guest_address_space_init(&space);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
-    assert(!stronghold_pe32_map_image_reserved(
-        file, file_size, &memory, &space, &image));
-    assert(space.count == 0u);
-    assert(!stronghold_guest_address_space_overlaps(
-        &space, TEST_BASE, TEST_IMAGE_BYTES));
-    for (size_t i = 0u; i < TEST_IMAGE_BYTES; ++i)
-        assert(arena[i] == 0xA5u);
-
-    free(arena);
-    free(file);
-}
-
-static void test_reserved_map_success_and_collision_rejection(void)
-{
-    size_t file_size = 0u;
-    uint8_t *file = make_pe32(&file_size);
-    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
-    assert(arena != NULL);
 
     StrongholdGuestMemory memory = { 0 };
     StrongholdGuestAddressSpace address_space;
