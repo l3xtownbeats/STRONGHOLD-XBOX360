@@ -103,6 +103,15 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(cpu.eip == 0x00405100u);
 
+    /* A rejected foreign process handle must expose ERROR_INVALID_HANDLE. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405200u));
+    cpu.eip = 0x00400040u;
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+    assert(cpu.eip == 0x00405200u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400024u);
+
     cpu.host_context = NULL;
     cpu.exception_code = 0u;
     stronghold_win32_hle_get_last_error(&cpu);
