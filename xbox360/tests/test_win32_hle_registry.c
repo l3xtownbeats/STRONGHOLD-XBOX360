@@ -75,6 +75,8 @@ int main(void)
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
     uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u;
     uint32_t set_current_directory_va = 0u;
+    uint32_t create_mutex_va = 0u;
+    uint32_t message_box_va = 0u;
     FakeHandleOps fake_handles = { .close_success = true, .std_handle_success = true };
     uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
@@ -151,6 +153,13 @@ int main(void)
     (void)strcpy(import.name, "SetCurrentDirectoryA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &set_current_directory_va));
+    (void)strcpy(import.name, "CreateMutexA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &create_mutex_va));
+    (void)strcpy(import.module, "USER32.dll");
+    (void)strcpy(import.name, "MessageBoxA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &message_box_va));
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
@@ -226,6 +235,25 @@ int main(void)
     assert(iat_probe == create_file_va);
 
     (void)strcpy(pe_imports[1].name, "CreateMutexA");
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == create_mutex_va);
+
+    (void)strcpy(pe_imports[1].module, "USER32.dll");
+    (void)strcpy(pe_imports[1].name, "MessageBoxA");
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
+    assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == message_box_va);
+
     assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
     assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
     assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
