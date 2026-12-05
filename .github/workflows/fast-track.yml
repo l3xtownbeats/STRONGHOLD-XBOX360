@@ -1230,6 +1230,9 @@ jobs:
             xbox360/pad_commands.h
             xbox360/xam_pad_adapter.c
             xbox360/xam_pad_adapter.h
+            xbox360/controller_runtime.c
+            xbox360/controller_runtime.h
+            xbox360/tests/test_controller_runtime.c
             xbox360/tests/test_xam_pad_adapter.c
             xbox360/tests/test_gamepad_state.c
             xbox360/tests/test_pad_commands.c
@@ -1254,6 +1257,13 @@ jobs:
             -o build-test-xam-pad-adapter
           ./build-test-xam-pad-adapter
 
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/xam_pad_adapter.c xbox360/controller_runtime.c \
+            xbox360/tests/test_controller_runtime.c \
+            -o build-test-controller-runtime
+          ./build-test-controller-runtime
+
       - name: Run GCC static analyzer
         shell: bash
         run: |
@@ -1272,6 +1282,13 @@ jobs:
             xbox360/xam_pad_adapter.c xbox360/tests/test_xam_pad_adapter.c \
             -o build-test-xam-pad-adapter-analyzer
           ./build-test-xam-pad-adapter-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/xam_pad_adapter.c xbox360/controller_runtime.c \
+            xbox360/tests/test_controller_runtime.c \
+            -o build-test-controller-runtime-analyzer
+          ./build-test-controller-runtime-analyzer
 
       - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
         shell: bash
@@ -1297,6 +1314,14 @@ jobs:
             xbox360/xam_pad_adapter.c xbox360/tests/test_xam_pad_adapter.c \
             -o build-test-xam-pad-adapter-sanitize
           ./build-test-xam-pad-adapter-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/xam_pad_adapter.c xbox360/controller_runtime.c \
+            xbox360/tests/test_controller_runtime.c \
+            -o build-test-controller-runtime-sanitize
+          ./build-test-controller-runtime-sanitize
 
       - name: Emit gamepad-specific summary
         if: success()
