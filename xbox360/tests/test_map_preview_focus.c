@@ -51,11 +51,13 @@ int main(void)
 
     /* A centered RS sample must remain inside the radial deadzone. */
     sample.right_x = 0;
+    const int32_t centered_x_fp = state.cursor_x_fp;
+    const int32_t centered_y_fp = state.cursor_y_fp;
     stronghold_gamepad_update(
         &state, &sample, VIEW_W, VIEW_H,
         32 << 16, 0, 0, 0);
-    assert(state.cursor_x_fp ==
-        ((int32_t)(state.cursor_x_fp >> 16) << 16));
+    assert(state.cursor_x_fp == centered_x_fp);
+    assert(state.cursor_y_fp == centered_y_fp);
 
     puts("PASS: RS focus input -> screen cursor -> 200x200 preview tile");
     return 0;
