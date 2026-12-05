@@ -1,6 +1,7 @@
 #include "pe32_image.h"
 
 #include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #if defined(STRONGHOLD_PE32_DEBUG_TRACE)
 #include <stdio.h>
@@ -161,10 +162,79 @@ static bool section_virtual_overlap(const StrongholdPe32Section *a,
                (uint64_t)a->virtual_address + a->mapped_size;
 }
 
-bool stronghold_pe32_map_image(
+static uint16_t staging_read_u16(const uint8_t *p)
+{
+    return read_u16(p);
+}
+
+static uint32_t staging_read_u32(const uint8_t *p)
+{
+    return read_u32(p);
+}
+
+static void staging_write_u32(uint8_t *p, uint32_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+    p[2] = (uint8_t)(value >> 16);
+    p[3] = (uint8_t)(value >> 24);
+}
+
+static bool apply_base_relocations(uint8_t *staging,
+                                   const StrongholdPe32Image *image,
+                                   uint32_t load_base)
+{
+    if (staging == NULL || image == NULL)
+        return false;
+    const uint32_t delta = load_base - image->preferred_image_base;
+    if (delta == 0u)
+        return true;
+    if (image->base_relocation_rva == 0u ||
+        image->base_relocation_size < 8u ||
+        !image_rva_is_mapped(image, image->base_relocation_rva,
+                             image->base_relocation_size))
+        return false;
+
+    size_t consumed = 0u;
+    while (consumed < image->base_relocation_size) {
+        if ((size_t)image->base_relocation_size - consumed < 8u)
+            return false;
+        const uint32_t block_rva = image->base_relocation_rva + (uint32_t)consumed;
+        const uint8_t *const block = staging + block_rva;
+        const uint32_t page_rva = staging_read_u32(block);
+        const uint32_t block_size = staging_read_u32(block + 4u);
+        if (block_size < 8u || (block_size & 1u) != 0u ||
+            block_size > image->base_relocation_size - consumed ||
+            (page_rva & 0xFFFu) != 0u ||
+            page_rva >= image->size_of_image)
+            return false;
+        const uint32_t entry_count = (block_size - 8u) / 2u;
+        for (uint32_t i = 0u; i < entry_count; ++i) {
+            const uint16_t entry = staging_read_u16(block + 8u + (size_t)i * 2u);
+            const uint16_t type = (uint16_t)(entry >> 12);
+            const uint32_t offset = (uint32_t)(entry & 0x0FFFu);
+            if (type == 0u)
+                continue; /* IMAGE_REL_BASED_ABSOLUTE padding. */
+            if (type != 3u)
+                return false; /* Only IMAGE_REL_BASED_HIGHLOW is supported. */
+            const uint64_t target_rva64 = (uint64_t)page_rva + offset;
+            if (target_rva64 > UINT32_MAX ||
+                !image_rva_is_mapped(image, (uint32_t)target_rva64, 4u))
+                return false;
+            const uint32_t target_rva = (uint32_t)target_rva64;
+            const uint32_t original = staging_read_u32(staging + target_rva);
+            staging_write_u32(staging + target_rva, original + delta);
+        }
+        consumed += block_size;
+    }
+    return consumed == image->base_relocation_size;
+}
+
+bool stronghold_pe32_map_image_at(
     const uint8_t *file_data,
     size_t file_size,
     StrongholdGuestMemory *memory,
+    uint32_t load_base,
     StrongholdPe32Image *image)
 {
     if (image == NULL)
@@ -197,7 +267,7 @@ bool stronghold_pe32_map_image(
         return false;
 
     const uint32_t entry_rva = read_u32(file_data + optional_offset + 16u);
-    const uint32_t image_base = read_u32(file_data + optional_offset + 28u);
+    const uint32_t preferred_base = read_u32(file_data + optional_offset + 28u);
     const uint32_t section_alignment = read_u32(file_data + optional_offset + 32u);
     const uint32_t file_alignment = read_u32(file_data + optional_offset + 36u);
     const uint32_t size_of_image = read_u32(file_data + optional_offset + 56u);
@@ -216,7 +286,9 @@ bool stronghold_pe32_map_image(
         size_of_headers > file_size || size_of_headers > size_of_image ||
         size_of_image % section_alignment != 0u ||
         size_of_headers % file_alignment != 0u ||
-        (uint64_t)image_base + size_of_image > UINT64_C(0x100000000) ||
+        (uint64_t)preferred_base + size_of_image > UINT64_C(0x100000000) ||
+        (uint64_t)load_base + size_of_image > UINT64_C(0x100000000) ||
+        (uint64_t)load_base + entry_rva > UINT32_MAX ||
         entry_rva >= size_of_image ||
         directory_count > max_directories)
         return false;
@@ -241,7 +313,8 @@ bool stronghold_pe32_map_image(
           !((uint64_t)import_rva + import_size <= size_of_image))) ||
         (reloc_rva == 0u) != (reloc_size == 0u) ||
         (reloc_size != 0u &&
-         !((uint64_t)reloc_rva + reloc_size <= size_of_image)))
+         !((uint64_t)reloc_rva + reloc_size <= size_of_image)) ||
+        (load_base != preferred_base && reloc_size == 0u))
         return false;
 
     const size_t section_table_offset = optional_offset + optional_size;
@@ -256,9 +329,10 @@ bool stronghold_pe32_map_image(
     parsed.section_count = section_count;
     parsed.optional_header_size = optional_size;
     parsed.subsystem = subsystem;
-    parsed.image_base = image_base;
+    parsed.image_base = load_base;
+    parsed.preferred_image_base = preferred_base;
     parsed.entry_point_rva = entry_rva;
-    parsed.entry_point_va = image_base + entry_rva;
+    parsed.entry_point_va = load_base + entry_rva;
     parsed.section_alignment = section_alignment;
     parsed.file_alignment = file_alignment;
     parsed.size_of_image = size_of_image;
@@ -313,23 +387,51 @@ bool stronghold_pe32_map_image(
         (reloc_rva != 0u &&
          !image_rva_is_mapped(&parsed, reloc_rva, reloc_size)) ||
         memory == NULL || memory->bytes == NULL ||
-        memory->guest_base != image_base ||
+        memory->guest_base != load_base ||
         memory->size < size_of_image)
         return false;
 
-    /* ImageBase must match the arena base; relocations are intentionally not applied. */
-    memset(memory->bytes, 0, size_of_image);
-    memcpy(memory->bytes, file_data, size_of_headers);
+    uint8_t *const staging = (uint8_t *)calloc(size_of_image, 1u);
+    if (staging == NULL)
+        return false;
+    memcpy(staging, file_data, size_of_headers);
     for (uint16_t i = 0u; i < section_count; ++i) {
         const StrongholdPe32Section *const section = &parsed.sections[i];
         if (section->raw_size != 0u) {
-            memcpy(memory->bytes + section->virtual_address,
+            memcpy(staging + section->virtual_address,
                    file_data + section->raw_offset, section->raw_size);
         }
     }
+    if (!apply_base_relocations(staging, &parsed, load_base)) {
+        free(staging);
+        return false;
+    }
 
+    memcpy(memory->bytes, staging, size_of_image);
+    free(staging);
     *image = parsed;
     return true;
+}
+
+bool stronghold_pe32_map_image(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGuestMemory *memory,
+    StrongholdPe32Image *image)
+{
+    if (file_data == NULL ||
+        !range_fits(file_size, 0u, PE_DOS_HEADER_MIN_BYTES) ||
+        read_u16(file_data) != 0x5A4Du)
+        return false;
+    const uint32_t nt_offset = read_u32(file_data + 0x3Cu);
+    if (!range_fits(file_size, nt_offset, 4u + PE_COFF_HEADER_BYTES))
+        return false;
+    const size_t optional_offset = (size_t)nt_offset + 4u + PE_COFF_HEADER_BYTES;
+    if (!range_fits(file_size, optional_offset, 32u))
+        return false;
+    const uint32_t preferred_base = read_u32(file_data + optional_offset + 28u);
+    return stronghold_pe32_map_image_at(
+        file_data, file_size, memory, preferred_base, image);
 }
 
 static bool walk_imports(
