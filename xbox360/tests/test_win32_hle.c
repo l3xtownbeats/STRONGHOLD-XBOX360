@@ -1,4 +1,6 @@
 #include "win32_hle.h"
+#include "win32_imports.h"
+#include "recomp_dispatch.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -9,17 +11,43 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
+    StrongholdWin32ImportBinding import_storage[2];
+    StrongholdWin32ImportTable import_table;
+    StrongholdRecompEntry dispatch_storage[2];
+    StrongholdRecompDispatch dispatch;
+    StrongholdPe32Import imported_symbol = { 0 };
+    uint32_t stub_va = 0u;
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u,
                                         sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
+    assert(stronghold_win32_import_table_init(&import_table, import_storage, 2u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 2u));
+    assert(stronghold_win32_import_bind_name(
+        &import_table, "KERNEL32.dll", "GetLastError", 0x00400040u) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_name(
+        &import_table, "KERNEL32.dll", "SetLastError", 0x00400044u) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_recomp_bind(&dispatch, 0x00400040u,
+                                  stronghold_win32_hle_get_last_error) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(&dispatch, 0x00400044u,
+                                  stronghold_win32_hle_set_last_error) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
     cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
     cpu.eip = 0x00401000u;
     context.last_error = 0x00000005u;
     assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00402000u));
-    stronghold_win32_hle_get_last_error(&cpu);
+    strcpy(imported_symbol.module, "kernel32.DLL");
+    strcpy(imported_symbol.name, "GetLastError");
+    assert(stronghold_win32_import_resolve(&import_table, &imported_symbol,
+                                           &stub_va));
+    assert(stub_va == 0x00400040u);
+    assert(stronghold_recomp_invoke(&dispatch, stub_va, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 5u);
     assert(cpu.eip == 0x00402000u);
     assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400024u);
@@ -27,7 +55,12 @@ int main(void)
     cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
     assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00403000u));
     assert(stronghold_guest_write32(&memory, 0x00400024u, 0xDEADBEEFu));
-    stronghold_win32_hle_set_last_error(&cpu);
+    strcpy(imported_symbol.name, "SetLastError");
+    assert(stronghold_win32_import_resolve(&import_table, &imported_symbol,
+                                           &stub_va));
+    assert(stub_va == 0x00400044u);
+    assert(stronghold_recomp_invoke(&dispatch, stub_va, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(context.last_error == 0xDEADBEEFu);
     assert(cpu.eip == 0x00403000u);
     assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400028u);
