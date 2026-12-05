@@ -7,14 +7,14 @@
 int main(void)
 {
     const StrongholdGm1TileCollection land8[] = {
-        { 0u, 3u, 10u, 10u, 0u, NULL },
-        { 3u, 2u, 10u, 10u, 0u, NULL }
+        { 0u, 3u, 10u, 10u, 0u, 0u, 0u, NULL },
+        { 3u, 2u, 10u, 10u, 0u, 0u, 0u, NULL }
     };
     const StrongholdGm1TileCollection sea8[] = {
-        { 0u, 2u, 10u, 10u, 0u, NULL }
+        { 0u, 2u, 10u, 10u, 0u, 0u, 0u, NULL }
     };
     const StrongholdGm1TileCollection land3[] = {
-        { 0u, 4u, 10u, 10u, 0u, NULL }
+        { 0u, 4u, 10u, 10u, 0u, 0u, 0u, NULL }
     };
     const StrongholdGm1TileCollection goods[] = {
         { 0u, 2u, 10u, 10u, 0u, NULL }
