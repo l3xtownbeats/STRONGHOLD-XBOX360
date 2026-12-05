@@ -77,6 +77,9 @@ on:
       - "xbox360/recomp_cpu.c"
       - "xbox360/recomp_cpu.h"
       - "xbox360/tests/test_recomp_cpu.c"
+      - "xbox360/win32_seh.c"
+      - "xbox360/win32_seh.h"
+      - "xbox360/tests/test_win32_seh.c"
       - "xbox360/recomp_call.c"
       - "xbox360/recomp_call.h"
       - "xbox360/recomp_dispatch.c"
@@ -372,6 +375,10 @@ jobs:
             xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c \
             -o /tmp/test_recomp_cpu
           /tmp/test_recomp_cpu
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/win32_seh.c \
+            xbox360/tests/test_win32_seh.c -o /tmp/test_win32_seh
+          /tmp/test_win32_seh
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
             xbox360/tests/test_recomp_call.c -o /tmp/test_recomp_call
