@@ -158,6 +158,57 @@ jobs:
           print(f"FULL_CFG_PASS functions={len(functions)} blocks={len(blocks)} instructions={len(instructions)}")
           PY
 
+      - name: Extract exact HD stream-reader CFG and call sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          FULL="$RUNNER_TEMP/stronghold-hd-full-cfg/functions.json"
+          OUT="build/stronghold-hd-deep-analysis"
+          python3 - "$FULL" "$OUT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          source, output = Path(sys.argv[1]), Path(sys.argv[2])
+          data = json.loads(source.read_text(encoding="utf-8"))
+          functions = data.get("functions", [])
+          target = 0x00535945
+          matches = [f for f in functions if int(f.get("address", -1)) == target]
+          if len(matches) != 1:
+              nearby = sorted(
+                  (abs(int(f.get("address", 0)) - target), int(f.get("address", 0)), int(f.get("size", 0)))
+                  for f in functions if abs(int(f.get("address", 0)) - target) < 0x1000
+              )[:20]
+              raise SystemExit(
+                  f"expected one exact function at 0x{target:08X}; found {len(matches)}; "
+                  f"nearby recovered entries={nearby}"
+              )
+          fn = matches[0]
+          blocks = fn.get("blocks", [])
+          instructions = [i for b in blocks for i in b.get("instructions", [])]
+          calls = []
+          for ins in instructions:
+              mnemonic = str(ins.get("mnemonic", "")).lower()
+              if mnemonic.startswith("call"):
+                  calls.append({
+                      "address": ins.get("address"),
+                      "instruction": ins.get("instruction"),
+                      "operands": ins.get("op_str", ins.get("operands")),
+                  })
+          payload = {
+              "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "target_va": target,
+              "recovered_function": fn,
+              "block_count": len(blocks),
+              "instruction_count": len(instructions),
+              "call_sites": calls,
+              "status": "exact recovered CFG; review before implementing guest-visible semantics",
+          }
+          path = output / "hd_stream_reader_00535945.json"
+          path.write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+          print(f"HD_STREAM_READER_CFG_PASS blocks={len(blocks)} instructions={len(instructions)} calls={len(calls)}")
+          for item in calls:
+              print(f"HD_STREAM_READER_CALL {item}")
+          PY
+
       - name: Audit HLE and bundled DLL import coverage
         shell: bash
         run: |
