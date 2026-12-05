@@ -373,7 +373,7 @@ int main(void)
     }
     assert(read32(&memory, entry_va(11u) + HD_HANDLE_LOCK_COUNT_OFFSET) == 1u);
     bool file_cs_found = false;
-    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_CRITICAL_SECTIONS; ++i) {
+    for (size_t i = 0u; i < 64u; ++i) {
         if (hle_context.critical_sections[i].guest_address ==
                 entry_va(11u) + HD_HANDLE_CS_OFFSET) {
             file_cs_found = true;
