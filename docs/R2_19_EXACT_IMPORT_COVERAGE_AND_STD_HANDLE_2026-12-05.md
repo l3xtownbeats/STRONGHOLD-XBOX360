@@ -29,7 +29,7 @@ The exact PE import directory contains 185 symbols across 14 DLLs:
 | mss32.dll | 34 | 0 | 34 |
 | **Total** | **185** | **38** | **147** |
 
-The 38 bound imports are 29 registered Kernel32 APIs plus nine clock/WinMM APIs. The nine clock APIs comprise three Kernel32 functions (GetTickCount, QueryPerformanceCounter, QueryPerformanceFrequency) and all six imported WinMM functions. The import resolver continues to fail closed for the remaining 149 symbols.
+The 38 bound imports are 29 registered Kernel32 APIs plus nine clock/WinMM APIs. The nine clock APIs comprise three Kernel32 functions (GetTickCount, QueryPerformanceCounter, QueryPerformanceFrequency) and all six imported WinMM functions. The import resolver continues to fail closed for the remaining 147 symbols.
 
 ## New implementation: GetStdHandle
 
