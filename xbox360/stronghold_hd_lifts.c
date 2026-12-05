@@ -93,3 +93,56 @@ void stronghold_hd_lift_0045A5F0(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+/* Stronghold HD VA 0x00459F10:
+ * MOV EAX,[ESP+4]; IMUL EAX,EAX,250; LEA EAX,[EAX+ECX+0x150]; RET 4.
+ * The pinned HD executable contains 40 direct CALL sites to this leaf.
+ */
+void stronghold_hd_lift_00459F10(StrongholdX86CpuState *cpu)
+{
+    uint32_t argument = 0u;
+    uint32_t esp = 0u;
+    uint32_t old_flags = 0u;
+    int64_t signed_argument = 0;
+    int64_t product = 0;
+    uint32_t result = 0u;
+    bool overflow = false;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* MOV EAX, [ESP+4] */
+    esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (esp > UINT32_MAX - 4u ||
+        !stronghold_guest_read32(cpu->memory, esp + 4u, &argument)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = argument;
+
+    /* IMUL EAX,EAX,250: CF/OF report signed truncation; other arithmetic
+     * flags are architecturally undefined and are preserved deterministically. */
+    signed_argument = argument <= UINT32_C(0x7FFFFFFF)
+        ? (int64_t)argument
+        : (int64_t)argument - INT64_C(0x100000000);
+    product = signed_argument * INT64_C(250);
+    result = (uint32_t)(uint64_t)product;
+    overflow = product < INT32_MIN || product > INT32_MAX;
+    old_flags = stronghold_x86_eflags_pack(cpu);
+    old_flags &= ~(STRONGHOLD_X86_CF | STRONGHOLD_X86_OF);
+    if (overflow)
+        old_flags |= STRONGHOLD_X86_CF | STRONGHOLD_X86_OF;
+    stronghold_x86_eflags_unpack(cpu, old_flags);
+
+    /* LEA EAX,[EAX+ECX+0x150] does not change EFLAGS. */
+    result += cpu->gpr[STRONGHOLD_X86_ECX] + UINT32_C(0x150);
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+
+    /* RET 4 */
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
