@@ -6,6 +6,7 @@
 /* Hand-verified translation of Stronghold HD Stronghold.exe VA 0x0045A3D0.
  * Exact original bytes: 8B C1 C3 (mov eax, ecx; ret).
  * This function is not present in the production XEX target yet. */
+void stronghold_hd_lift_00401000(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_0045A3D0(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_0045A5E0(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_0045A5F0(StrongholdX86CpuState *cpu);

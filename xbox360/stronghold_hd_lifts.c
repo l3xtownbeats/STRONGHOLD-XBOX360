@@ -13,6 +13,108 @@
  * This leaf is directly called from eight verified call sites in the same
  * executable. MOV does not modify EFLAGS; RET consumes one guest stack dword.
  */
+/* Stronghold HD VA 0x00401000: bounded 400x400 byte-table predicate.
+ * Exact 54-byte body SHA-256:
+ * 76bc1088fc5acf1488ef8c0e89a0272e29e9a37d151a850fb74d57b0cf3ed7ad
+ * The exact HD executable contains 28 direct CALL sites.
+ */
+void stronghold_hd_lift_00401000(StrongholdX86CpuState *cpu)
+{
+    uint32_t esp = 0u;
+    uint32_t x = 0u;
+    uint32_t y = 0u;
+    uint8_t cell = 0u;
+    uint32_t flags = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* MOV EDX,[ESP+4] */
+    cpu->eip = UINT32_C(0x00401000);
+    esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if ((uint64_t)esp + 4u > UINT32_MAX ||
+        !stronghold_guest_read32(cpu->memory, esp + 4u, &x)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EDX] = x;
+
+    /* CMP EDX,399; JA false */
+    cpu->eip = UINT32_C(0x00401004);
+    (void)stronghold_x86_sub32(cpu, x, UINT32_C(0x18F));
+    if (stronghold_x86_condition(cpu, STRONGHOLD_X86_CC_A))
+        goto false_result;
+
+    /* MOV EAX,[ESP+8] */
+    cpu->eip = UINT32_C(0x0040100C);
+    if ((uint64_t)esp + 8u > UINT32_MAX ||
+        !stronghold_guest_read32(cpu->memory, esp + 8u, &y)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = y;
+
+    /* CMP EAX,399; JA false */
+    cpu->eip = UINT32_C(0x00401010);
+    (void)stronghold_x86_sub32(cpu, y, UINT32_C(0x18F));
+    if (stronghold_x86_condition(cpu, STRONGHOLD_X86_CC_A))
+        goto false_result;
+
+    /* IMUL EAX,EAX,400. The unsigned range checks guarantee that the
+     * positive product fits; IMUL defines only CF/OF for this instruction. */
+    cpu->eip = UINT32_C(0x00401017);
+    flags = stronghold_x86_eflags_pack(cpu) &
+        ~(STRONGHOLD_X86_CF | STRONGHOLD_X86_OF);
+    stronghold_x86_eflags_unpack(cpu, flags);
+    cpu->gpr[STRONGHOLD_X86_EAX] = y * UINT32_C(400);
+
+    /* ADD EAX,EDX */
+    cpu->eip = UINT32_C(0x0040101D);
+    cpu->gpr[STRONGHOLD_X86_EAX] = stronghold_x86_add32(
+        cpu, cpu->gpr[STRONGHOLD_X86_EAX], x);
+
+    /* CMP BYTE PTR [EAX+ECX+0xBC],0 */
+    cpu->eip = UINT32_C(0x0040101F);
+    const uint32_t cell_va = cpu->gpr[STRONGHOLD_X86_EAX] +
+        cpu->gpr[STRONGHOLD_X86_ECX] + UINT32_C(0xBC);
+    if (!stronghold_guest_read8(cpu->memory, cell_va, &cell)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    stronghold_x86_cmp8(cpu, cell, 0u);
+    if (cpu->zf != 0u) {
+        cpu->eip = UINT32_C(0x00401031); /* XOR EAX,EAX */
+        cpu->gpr[STRONGHOLD_X86_EAX] =
+            stronghold_x86_logic32(cpu, 0u);
+        cpu->eip = UINT32_C(0x00401033); /* RET 8 */
+        if (!stronghold_x86_ret32(cpu, cpu->memory, 8u))
+            cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* MOV EAX,1 does not change flags. */
+    cpu->eip = UINT32_C(0x00401029);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+    cpu->eip = UINT32_C(0x0040102E); /* RET 8 */
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 8u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+    return;
+
+false_result:
+    /* XOR EAX,EAX; RET 8 */
+    cpu->eip = UINT32_C(0x00401031);
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        stronghold_x86_logic32(cpu, 0u);
+    cpu->eip = UINT32_C(0x00401033);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 8u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+
 void stronghold_hd_lift_0045A3D0(StrongholdX86CpuState *cpu)
 {
     if (cpu == NULL)
