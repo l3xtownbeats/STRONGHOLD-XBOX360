@@ -33,8 +33,8 @@ bool stronghold_map_preview_cursor_to_tile(
         screen_x < 0 || screen_y < 0 ||
         (uint32_t)screen_x >= screen_width ||
         (uint32_t)screen_y >= screen_height ||
-        half_tile_width_q16 < (uint32_t)Q16_ONE ||
-        half_tile_height_q16 < (uint32_t)Q16_ONE ||
+        half_tile_width_q16 == 0u ||
+        half_tile_height_q16 == 0u ||
         half_tile_width_q16 > MAX_VIEWPORT * (uint32_t)Q16_ONE ||
         half_tile_height_q16 > MAX_VIEWPORT * (uint32_t)Q16_ONE)
         return false;
