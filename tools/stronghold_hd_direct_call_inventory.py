@@ -80,7 +80,7 @@ def inspect_pe32(path: Path) -> dict[str, int]:
         "image_base": image_base,
         "entry_point_va": image_base + entry_rva,
         "text_va": image_base + text["virtual_address"],
-        "text_size": max(text["virtual_size"], text["raw_size"]),
+        "text_size": text["virtual_size"],
     }
 
 
