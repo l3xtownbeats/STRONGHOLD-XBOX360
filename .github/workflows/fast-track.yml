@@ -1235,6 +1235,9 @@ jobs:
             xbox360/tests/test_controller_runtime.c
             xbox360/map_cursor_bridge.c
             xbox360/map_cursor_bridge.h
+            xbox360/map_preview_cursor.c
+            xbox360/map_preview_cursor.h
+            xbox360/tests/test_map_preview_cursor.c
             xbox360/map_tiles.c
             xbox360/map_tiles.h
             xbox360/tests/test_map_cursor_bridge.c
@@ -1274,6 +1277,11 @@ jobs:
             xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor
           ./build-test-map-cursor
 
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
+            -lm -o build-test-map-preview-cursor
+          ./build-test-map-preview-cursor
+
       - name: Run GCC static analyzer
         shell: bash
         run: |
@@ -1304,6 +1312,11 @@ jobs:
             xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
             xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor-analyzer
           ./build-test-map-cursor-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
+            -lm -o build-test-map-preview-cursor-analyzer
+          ./build-test-map-preview-cursor-analyzer
 
       - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
         shell: bash
@@ -1343,6 +1356,12 @@ jobs:
             xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
             xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor-sanitize
           ./build-test-map-cursor-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
+            -lm -o build-test-map-preview-cursor-sanitize
+          ./build-test-map-preview-cursor-sanitize
 
       - name: Emit gamepad-specific summary
         if: success()
