@@ -20,6 +20,8 @@ void stronghold_hd_lift_0045B140(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_0054AAC5(StrongholdX86CpuState *cpu);
 
 /* Verified WinMM callback from Stronghold HD VA 0x00467F70 (RET 0x14). */
+void stronghold_hd_lift_004664A0(StrongholdX86CpuState *cpu);
+void stronghold_hd_lift_0041E890(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_00467F70(StrongholdX86CpuState *cpu);
 
 void stronghold_hd_lift_00548970(StrongholdX86CpuState *cpu);
