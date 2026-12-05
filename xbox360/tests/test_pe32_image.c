@@ -203,6 +203,30 @@ static void test_valid_image_and_imports(void)
 }
 
 
+static void test_rejects_iat_slots_in_unmapped_image_gaps(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+
+    /* The RVA is inside SizeOfImage but falls in the unmapped section gap. */
+    assert(stronghold_guest_write32(&memory, TEST_BASE + 0x2010u, 0x1800u));
+    StrongholdPe32Import imports[2] = { 0 };
+    size_t count = 0u;
+    assert(!stronghold_pe32_collect_imports(
+        &memory, &image, imports, 2u, &count));
+    assert(count == 0u);
+
+    free(arena);
+    free(file);
+}
+
 static void test_highlow_relocation_at_nonpreferred_base(void)
 {
     size_t file_size = 0u;
@@ -456,6 +480,7 @@ static void test_reserved_map_rolls_back_after_mapper_rejection(void)
 int main(void)
 {
     test_valid_image_and_imports();
+    test_rejects_iat_slots_in_unmapped_image_gaps();
     test_highlow_relocation_at_nonpreferred_base();
     test_rejects_unsupported_relocation_atomically();
     test_rejects_bad_headers_without_touching_arena();
