@@ -624,6 +624,13 @@ int main(void)
     assert(!fake_file.directory_active);
     fake_file.malformed_directory_record = false;
 
+    /* Open a fresh native search handle before exercising a transient close
+     * failure; the malformed-record path above already closed its own handle. */
+    assert(hle_context.find_first(
+        NULL, "game:/data/maps/*.map", &find_backend,
+        &find_data, &last_error));
+    assert(strcmp(find_data.file_name, "alpha.map") == 0);
+
     /* The XDK backend must preserve the native search state if NtClose fails. */
     fake_file.fail_directory_close = true;
     assert(!hle_context.find_close(NULL, find_backend, &last_error));
