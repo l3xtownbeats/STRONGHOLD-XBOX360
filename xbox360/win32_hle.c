@@ -1772,10 +1772,13 @@ void stronghold_win32_hle_find_close(StrongholdX86CpuState *cpu)
     uint32_t error = 0u;
     const bool closed = context->find_close(
         context->find_ops_user, find->backend_handle, &error);
-    if (closed)
-        memset(find, 0, sizeof(*find));
-    return_file_failure(context, cpu, closed ? 0u : (error != 0u ? error : 6u),
-                        closed ? 1u : 0u);
+    memset(find, 0, sizeof(*find));
+    if (closed) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+    } else {
+        return_file_failure(context, cpu, error != 0u ? error : 6u, 0u);
+    }
 }
 
 void stronghold_win32_hle_get_file_attributes_a(
