@@ -528,6 +528,7 @@ int main(void)
 
     test_runtime_pe_load_and_import_audit();
     test_process_heap_command_line();
+    test_get_startup_info_a();
 
     puts("win32_hle_runtime: PASS");
     return 0;
