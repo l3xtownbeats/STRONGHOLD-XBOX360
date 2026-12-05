@@ -40,6 +40,8 @@ typedef struct {
     bool active;
 } StrongholdWin32HleCriticalSection;
 
+typedef void (*StrongholdWin32HleYield)(void *user);
+
 typedef struct {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
@@ -49,6 +51,8 @@ typedef struct {
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
     StrongholdWin32HleCriticalSection critical_sections[64];
+    StrongholdWin32HleYield yield;
+    void *yield_user;
 } StrongholdWin32HleContext;
 
 #define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
@@ -60,6 +64,10 @@ bool stronghold_win32_hle_attach_process_heap(
     StrongholdWin32HleContext *context,
     StrongholdGuestHeap *heap,
     uint32_t guest_handle);
+void stronghold_win32_hle_set_yield(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleYield yield,
+    void *user);
 
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
