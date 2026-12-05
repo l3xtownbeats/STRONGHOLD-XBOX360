@@ -74,7 +74,7 @@ static void write_categories(StrongholdGuestMemory *memory,
 
 static void prepare(StrongholdX86CpuState *cpu,
                     StrongholdGuestMemory *memory,
-                    uint32_t entries[8], uint32_t categories[8],
+                    const uint32_t entries[8], const uint32_t categories[8],
                     uint32_t selected_key)
 {
     init_cpu(cpu, memory, TEST_OBJECT, TEST_STACK, 3u);
@@ -115,8 +115,8 @@ int main(void)
         &memory, arena, TEST_BASE, sizeof(arena)));
 
     /* Empty handle table: no active non-sentinel entries match. */
-    prepare(&cpu, &memory, (uint32_t *)empty_entries,
-            (uint32_t *)matching_categories, selected_key);
+    prepare(&cpu, &memory, empty_entries,
+            matching_categories, selected_key);
     stronghold_hd_lift_0046B450(&cpu);
     assert(cpu.exception_code == 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
@@ -127,7 +127,7 @@ int main(void)
     assert(cpu.zf == 1u && cpu.cf == 0u && cpu.sf == 0u && cpu.of == 0u);
 
     /* All eight entries are active and all category slots match the key. */
-    prepare(&cpu, &memory, (uint32_t *)full_entries,
+    prepare(&cpu, &memory, full_entries,
             (uint32_t *)matching_categories, selected_key);
     stronghold_hd_lift_0046B450(&cpu);
     assert(cpu.exception_code == 0u);
@@ -139,8 +139,8 @@ int main(void)
     assert(cpu.zf == 0u && cpu.cf == 0u && cpu.sf == 0u && cpu.of == 0u);
 
     /* Only two active slots have the requested global category. */
-    prepare(&cpu, &memory, (uint32_t *)mixed_entries,
-            (uint32_t *)mixed_categories, selected_key);
+    prepare(&cpu, &memory, mixed_entries,
+            mixed_categories, selected_key);
     stronghold_hd_lift_0046B450(&cpu);
     assert(cpu.exception_code == 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u);
@@ -201,7 +201,7 @@ int main(void)
         StrongholdGuestMemory short_memory;
         const uint32_t short_base = UINT32_C(0x00A10000);
         const uint32_t short_object = UINT32_C(0x00A11000);
-        const uint32_t selected_index = UINT32_C(0x16127);
+        const uint32_t selected_index = UINT32_C(0x1227);
         const uint32_t short_stack = UINT32_C(0x00A1F000);
         assert(stronghold_guest_memory_init(
             &short_memory, short_arena, short_base, sizeof(short_arena)));
