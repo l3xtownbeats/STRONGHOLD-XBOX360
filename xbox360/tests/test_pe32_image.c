@@ -80,7 +80,9 @@ static uint8_t *make_pe32(size_t *size_out)
     put_u32(idata + 12u, 0x2000u);
     put_u32(idata + 16u, 0x200u);
     put_u32(idata + 20u, 0x400u);
-    put_u32(idata + 36u, 0xC0000040u);
+    /* The real Stronghold HD IAT resides in read-only .rdata. The loader
+     * must still be able to apply import bindings to this mapped section. */
+    put_u32(idata + 36u, 0x40000040u);
 
     /* One IMAGE_IMPORT_DESCRIPTOR and a zero terminator. */
     put_u32(file + 0x400u, 0x2040u);
