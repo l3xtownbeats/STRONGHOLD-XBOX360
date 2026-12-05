@@ -4,8 +4,27 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Register numbering matches the 32-bit x86 encoding used by pcrecomp:
- * EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI. */
+struct StrongholdGuestMemory;
+struct StrongholdRecompDispatch;
+
+/* 128-bit XMM register with the lane views used by x86 SSE/SSE2. */
+typedef union {
+    float f32[4];
+    double f64[2];
+    uint32_t u32[4];
+    uint64_t u64[2];
+    int32_t i32[4];
+    uint16_t u16[8];
+    int16_t i16[8];
+    uint8_t u8[16];
+    int8_t i8[16];
+    int64_t i64[2];
+} StrongholdXmm;
+typedef StrongholdXmm XMM;
+
+/* Register numbering matches 32-bit x86 encoding: EAX, ECX, EDX, EBX,
+ * ESP, EBP, ESI, EDI. The anonymous union provides both indexed access for
+ * the runtime and named fields for pcrecomp-generated C. */
 typedef enum {
     STRONGHOLD_X86_EAX = 0,
     STRONGHOLD_X86_ECX,
@@ -49,28 +68,49 @@ typedef enum {
     STRONGHOLD_X86_CC_G
 } StrongholdX86Condition;
 
-/* This is an explicit guest CPU context, not a native PPC register frame.
- * Guest addresses remain 32-bit values and must be resolved via guest_memory. */
-typedef struct {
-    uint32_t gpr[8];
+typedef struct StrongholdX86CpuState {
+    union {
+        struct {
+            uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+        };
+        uint32_t gpr[8];
+    };
     uint32_t eip;
-    uint32_t eflags;
-    uint8_t x87[8][10]; /* Raw 80-bit x87 extended-precision registers. */
+
+    /* Eagerly maintained x86 condition bits used by lifted code. */
+    uint32_t cf, zf, sf, of, pf, af;
+
+    /* pcrecomp-compatible x87/SSE execution state. The x87 register payload
+     * is also retained in x87_raw as ten-byte extended-precision snapshots. */
+    double st[8];
+    int fpu_top;
+    StrongholdXmm xmm[8];
+    uint32_t fpu_sw;
+    uint8_t x87_raw[8][10];
     uint8_t x87_top;
-    uint8_t xmm[8][16];
-    uint16_t segment[6]; /* ES, CS, SS, DS, FS, GS */
-    uint32_t fs_base;
+
+    union {
+        struct { uint16_t cs, ds, es, fs, gs, ss; };
+        uint16_t segment[6];
+    };
+    uint32_t fs_base; /* guest VA of the simulated TIB, never a host pointer */
+
+    /* Packed compatibility cache; cf/zf/sf/of/pf/af are authoritative. */
+    uint32_t eflags;
     uint32_t exception_code;
-    uint32_t thread_id; /* guest-visible logical thread ID */
+    uint32_t thread_id;
+    struct StrongholdGuestMemory *memory;
+    const struct StrongholdRecompDispatch *dispatch;
     void *host_context; /* host-only HLE context; never a guest address */
 } StrongholdX86CpuState;
 
-void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
+typedef StrongholdX86CpuState CPU;
 
-/* Deterministic 32-bit guest arithmetic primitives for generated x86 code.
- * ADD/SUB update CF, PF, AF, ZF, SF and OF. LOGIC updates CF, PF, ZF, SF,
- * OF and preserves AF because x86 leaves AF undefined for logical ops.
- * INC/DEC preserve CF exactly as the x86 instructions do. */
+void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
+uint32_t stronghold_x86_eflags_pack(const StrongholdX86CpuState *cpu);
+void stronghold_x86_eflags_unpack(StrongholdX86CpuState *cpu, uint32_t value);
+
+/* Deterministic 32-bit guest arithmetic primitives. */
 uint32_t stronghold_x86_add32(StrongholdX86CpuState *cpu,
                               uint32_t left, uint32_t right);
 uint32_t stronghold_x86_sub32(StrongholdX86CpuState *cpu,
