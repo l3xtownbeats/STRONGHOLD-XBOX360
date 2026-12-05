@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <time.h>
 
 enum {
     HEAP_NO_SERIALIZE = 0x00000001u,
@@ -1974,6 +1975,112 @@ void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu)
 void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu)
 {
     finish_noarg_u32(cpu, 0u);
+}
+
+void stronghold_win32_hle_get_system_time_as_file_time(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        args[0] == 0u) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    const time_t now = time(NULL);
+    if (now < (time_t)0) {
+        set_thread_last_error_value(context, cpu, 1u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    const uint64_t filetime =
+        ((uint64_t)now + UINT64_C(11644473600)) *
+        UINT64_C(10000000);
+    if (!stronghold_guest_write32(
+            context->memory, args[0], (uint32_t)filetime) ||
+        !stronghold_guest_write32(
+            context->memory, args[0] + 4u,
+            (uint32_t)(filetime >> 32))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+void stronghold_win32_hle_set_unhandled_exception_filter(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    const uint32_t previous = context->unhandled_exception_filter_guest_va;
+    context->unhandled_exception_filter_guest_va = args[0];
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = previous;
+}
+
+void stronghold_win32_hle_unhandled_exception_filter(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    /*
+     * The filter address is retained exactly so a later SEH dispatcher can
+     * invoke it through the shared guest dispatch table. Until that callback
+     * path is wired, the documented safe result is EXCEPTION_CONTINUE_SEARCH.
+     */
+    (void)args[0];
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+void stronghold_win32_hle_exit_process(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    context->process_exit_requested = true;
+    context->process_exit_code = args[0];
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    cpu->exception_code = STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
 }
 
 void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
