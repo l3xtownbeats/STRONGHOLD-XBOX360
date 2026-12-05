@@ -373,6 +373,7 @@ int main(void)
     const uint32_t create_args[7] = {
         GUEST_PATH_VA, 0xC0000000u, 3u, 0u, 3u, 0x80u, 0u
     };
+    const uint32_t guest_create_calls_before = fake_file.create_calls;
     invoke_guest_import(
         &guest_cpu, &guest_memory, &dispatch,
         create_va, 7u, create_args);
@@ -380,7 +381,8 @@ int main(void)
     assert(guest_handle == UINT32_C(0xE1000000));
     assert(guest_hle.file_handles[0].active);
     assert(guest_hle.file_handles[0].backend_handle == FAKE_HANDLE);
-    assert(fake_file.create_calls >= 3u);
+    /* One guest CreateFileA must cross the platform adapter exactly once. */
+    assert(fake_file.create_calls == guest_create_calls_before + 1u);
 
     const uint32_t read_args[5] = {
         guest_handle, GUEST_READ_VA, 6u, GUEST_BYTES_READ_VA, 0u
