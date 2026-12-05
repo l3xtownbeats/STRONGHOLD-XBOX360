@@ -104,9 +104,12 @@ uint32_t stronghold_x86_sub32(StrongholdX86CpuState *cpu,
 
 uint32_t stronghold_x86_logic32(StrongholdX86CpuState *cpu, uint32_t result)
 {
+    /* x86 logical instructions define CF/OF/SF/ZF/PF but leave AF undefined.
+     * Preserve the prior AF value instead of inventing a deterministic clear. */
+    const uint32_t defined_flags = STRONGHOLD_X86_CF | STRONGHOLD_X86_PF |
+        STRONGHOLD_X86_ZF | STRONGHOLD_X86_SF | STRONGHOLD_X86_OF;
     if (cpu != NULL)
-        update_arithmetic_flags(cpu, STRONGHOLD_X86_ARITH_FLAGS,
-                                arithmetic_szp(result));
+        update_arithmetic_flags(cpu, defined_flags, arithmetic_szp(result));
     return result;
 }
 
