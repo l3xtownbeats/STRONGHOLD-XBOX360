@@ -100,6 +100,17 @@ void stronghold_win32_hle_set_clock(
     StrongholdWin32HleInvokeGuestTimer invoke_guest_timer,
     void *timer_user);
 
+/* Experimental WINMM.dll timing entry points. */
+void stronghold_win32_hle_time_get_time(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_time_get_dev_caps(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_time_begin_period(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_time_end_period(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_time_set_event(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
+bool stronghold_win32_hle_pump_timers(
+    StrongholdWin32HleContext *context,
+    size_t *callbacks_dispatched);
+
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
  * table and dispatch table, leaving all other imports unresolved. */
