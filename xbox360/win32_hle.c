@@ -1935,6 +1935,97 @@ void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = thread_id;
 }
 
+static void finish_noarg_u32(
+    StrongholdX86CpuState *cpu, uint32_t value)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = value;
+}
+
+void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 1251u);
+}
+
+void stronghold_win32_hle_get_oemcp(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 866u);
+}
+
+void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0x0419u);
+}
+
+void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0x0419u);
+}
+
+void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu)
+{
+    finish_noarg_u32(cpu, 0u);
+}
+
+void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        args[0] == 0u) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    uint32_t size = 0u;
+    if (!stronghold_guest_read32(context->memory, args[0], &size) ||
+        size < 148u) {
+        set_thread_last_error_value(context, cpu, 122u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    const struct {
+        uint32_t size;
+        uint32_t major;
+        uint32_t minor;
+        uint32_t build;
+        uint32_t platform;
+    } info = {
+        .size = size,
+        .major = 5u,
+        .minor = 1u,
+        .build = 2600u,
+        .platform = 2u
+    };
+
+    if (!stronghold_guest_write32(context->memory, args[0] + 0u, info.size) ||
+        !stronghold_guest_write32(context->memory, args[0] + 4u, info.major) ||
+        !stronghold_guest_write32(context->memory, args[0] + 8u, info.minor) ||
+        !stronghold_guest_write32(context->memory, args[0] + 12u, info.build) ||
+        !stronghold_guest_write32(context->memory, args[0] + 16u, info.platform) ||
+        !stronghold_guest_write8(context->memory, args[0] + 20u, 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
 void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
