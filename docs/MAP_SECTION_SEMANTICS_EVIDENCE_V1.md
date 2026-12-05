@@ -108,6 +108,7 @@ Independent local validation results (Python structural parser and PKWARE-DCL au
 
 - MAP framing + directory structure: **63/63 PASS**; parser failures 0.
 - Compressed sections: **2,385**.
+- Private local integrity report JSON SHA-256: `c1f20c103952781638988b67e48ff0a8d685e438bc92815038e0aaa28d238a91` (report retained outside the public repository).
 - PKWARE-DCL decompression, exact output-size checks and inner CRC32: **2,385/2,385 PASS**; failures 0.
 - Distinct section IDs observed: **90**.
 - Directory version metadata: 152 (2 maps), 154 (52), 155 (8), 158 (1).
