@@ -1,7 +1,7 @@
 # Original Stronghold EXE command-catalog audit
 
 **Date:** 2026-12-05  
-**Scope:** Read-only comparison of the original Stronghold 2001 and Stronghold HD PC executables. This records identifiers embedded in the EXEs; it is not a recovered source-code API or a runtime ABI.
+**Scope:** Read-only comparison and static-data inspection of the original Stronghold 2001 and Stronghold HD PC executables. This records identifiers embedded in the EXEs; it is not a recovered source-code API or a runtime ABI.
 
 ## Inputs and identity
 
@@ -186,14 +186,37 @@ UC_MAP_WATER
 UC_MAP_WOLF
 ```
 
+## New static-data finding: command descriptor records
+
+The HD PE32 image was parsed by section, and each of the 154 `UC_BLD_*` / `UC_MAP_*` strings was searched for as a little-endian pointer in initialized `.data`:
+
+- All 154 strings have exactly one pointer occurrence in `.data`.
+- Those pointer fields fall into six contiguous runs. Within each run, adjacent command pointers are exactly `0x1F0` (496) bytes apart.
+- The pointer is consistently at record offset `+0x1EC`, i.e. the final DWORD of a 496-byte record.
+- The six observed pointer runs (file offsets) are:
+
+| Records | First pointer offset | Last pointer offset |
+|---:|---:|---:|
+| 4 | `0x17398C` | `0x173F5C` |
+| 37 | `0x17778C` | `0x17BD4C` |
+| 23 | `0x17D67C` | `0x18011C` |
+| 7 | `0x181C3C` | `0x1827DC` |
+| 61 | `0x183F1C` | `0x18B35C` |
+| 21 | `0x18C0EC` | `0x18E7AC` |
+
+Example: the `UC_MAP_WATER` pointer is stored at file offset `0x1846DC`; the preceding three DWORDs are `0xB4, 0x1F7, 0x90`. The `UC_BLD_WOODCUTTER` pointer is at `0x177D5C`; its preceding DWORDs differ. This establishes a repeated fixed-size descriptor layout and a direct string-pointer field, but the other fields have **not** been semantically identified. The gaps between runs also mean the 154 records must not be treated as one uninterrupted array.
+
+This is a stronger static-data lead than the raw string list: the next reverse-engineering step is to identify code that indexes or walks these descriptor records, then determine whether their fields describe editor widgets, resource metadata, object templates, or some combination. Until that is proven, do not interpret `0x1F0` as a building footprint, object size, or runtime structure size, and do not infer numeric building IDs from the three preceding DWORDs.
+
 ## Consequences for Native Building System V1
 
-1. Use this list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
-2. Recover numeric object/building IDs and placement semantics separately from executable data/code references and real MAP/GM1 evidence.
-3. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
-4. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
-5. The matching token sets do not prove that the two executables are binary-compatible or that HD-only runtime changes are absent.
+1. Use the string list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
+2. Use the 496-byte descriptor records as a reverse-engineering target only; their semantics and runtime consumers remain unproven.
+3. Recover numeric object/building IDs and placement semantics separately from executable data/code references and real MAP/GM1 evidence.
+4. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
+5. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
+6. The matching token sets do not prove that the two executables are binary-compatible or that HD-only runtime changes are absent.
 
 ## Reproducibility
 
-The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The archive containers and executable members remain private inputs; no proprietary binary or game asset is committed here.
+The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The archive containers and executable members remain private inputs; no proprietary binary or game asset is committed here.
