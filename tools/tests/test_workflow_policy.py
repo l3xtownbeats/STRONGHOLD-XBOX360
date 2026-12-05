@@ -96,6 +96,23 @@ assert '"xbox360/tests/fakes/xsdk/kernel.h"' in workflow
 assert '"xbox360/tests/fakes/xsdk/kernel.h"' in asset_workflow
 assert "/tmp/test_platform_file_xsdk_fast" in workflow
 assert "/tmp/test_platform_file_xsdk" in asset_workflow
+platform_test_command = "\n".join(
+    line for workflow_text in (workflow, asset_workflow)
+    for line in workflow_text.splitlines()
+    if "test_platform_file_xsdk.c" in line or
+       "win32_imports.c" in line or
+       "win32_hle_registry.c" in line or
+       "platform_file.c" in line
+)
+assert "xbox360/win32_imports.c" in asset_workflow
+assert "xbox360/win32_hle_registry.c" in asset_workflow
+assert "xbox360/win32_imports.c" in workflow
+assert "xbox360/win32_hle_registry.c" in workflow
+assert "invoke_guest_import" in platform_file_test
+assert "resolve_guest_import" in platform_file_test
+assert "CreateFileA" in platform_file_test and "ReadFile" in platform_file_test
+assert "CloseHandle" in platform_file_test
+assert "stronghold_platform_bind_win32_hle_file_ops(&guest_hle)" in platform_file_test
 assert "stronghold_guest_read_bytes" in Path("xbox360/guest_memory.c").read_text(encoding="utf-8")
 assert "stronghold_guest_write_bytes" in Path("xbox360/guest_memory.c").read_text(encoding="utf-8")
 resource_lift = Path("xbox360/stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
