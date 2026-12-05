@@ -51,6 +51,8 @@ assert "test_fs_guest_memory" in cpu_fs_test
 assert "STRONGHOLD_X86_STATUS_ACCESS_VIOLATION" in cpu_fs_test
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c" in asset_workflow
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c" in workflow
+assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c" in asset_workflow
+assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c" in workflow
 assert '"xbox360/recomp_call.c"' in asset_workflow and '"xbox360/tests/test_recomp_call.c"' in asset_workflow
 assert '"xbox360/win32_hle.c"' in asset_workflow and '"xbox360/tests/test_win32_hle.c"' in asset_workflow
 assert "/tmp/test_recomp_call" in asset_workflow and "/tmp/test_win32_hle" in asset_workflow
