@@ -623,3 +623,32 @@ bool stronghold_pe32_get_image_range(
     *size_of_image = image_size;
     return true;
 }
+
+
+bool stronghold_pe32_map_image_reserved(
+    const uint8_t *file_data, size_t file_size,
+    StrongholdGuestMemory *memory,
+    StrongholdGuestAddressSpace *address_space,
+    StrongholdPe32Image *image)
+{
+    uint32_t preferred_base = 0u;
+    uint32_t image_size = 0u;
+    if (memory == NULL || address_space == NULL || image == NULL ||
+        !stronghold_pe32_get_image_range(
+            file_data, file_size, &preferred_base, &image_size) ||
+        memory->guest_base != preferred_base ||
+        memory->size < (size_t)image_size ||
+        !stronghold_guest_address_space_reserve(
+            address_space, preferred_base, image_size,
+            STRONGHOLD_GUEST_REGION_HD_IMAGE))
+        return false;
+
+    if (!stronghold_pe32_map_image(
+            file_data, file_size, memory, image)) {
+        (void)stronghold_guest_address_space_release(
+            address_space, preferred_base, image_size,
+            STRONGHOLD_GUEST_REGION_HD_IMAGE);
+        return false;
+    }
+    return true;
+}
