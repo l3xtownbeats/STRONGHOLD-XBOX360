@@ -74,6 +74,11 @@ on:
       - "xbox360/tests/test_win32_imports.c"
       - "xbox360/tests/test_guest_memory.c"
       - "xbox360/tests/test_pe32_image.c"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "tools/experimental/pcrecomp_abi/**"
+      - "tools/experimental/stronghold_hd_lifted/**"
       - "xbox360/stronghold_hd_lifts.c"
       - "xbox360/stronghold_hd_lifts.h"
       - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
@@ -231,5 +236,11 @@ jobs:
             xbox360/tests/test_win32_hle_registry.c \
             -o /tmp/test_win32_hle_registry
           /tmp/test_win32_hle_registry
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            tools/experimental/stronghold_hd_lifted/stronghold_hd_0053D6FC.c \
+            tools/experimental/stronghold_hd_lifted/test_0053D6FC.c \
+            -o /tmp/test_stronghold_hd_0053D6FC
+          /tmp/test_stronghold_hd_0053D6FC
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/guest_address_space.c xbox360/tests/test_guest_address_space.c -o /tmp/test_guest_address_space
           /tmp/test_guest_address_space
