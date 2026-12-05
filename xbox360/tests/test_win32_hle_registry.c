@@ -115,6 +115,12 @@ int main(void)
     assert(stronghold_win32_import_resolve(&imports, &import, &qpc_va));
     (void)strcpy(import.name, "QueryPerformanceFrequency");
     assert(stronghold_win32_import_resolve(&imports, &import, &qpf_va));
+    (void)strcpy(import.name, "CloseHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &close_handle_va));
+    (void)strcpy(import.name, "SetStdHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_std_handle_va));
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
