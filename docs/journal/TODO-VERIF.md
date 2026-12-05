@@ -152,3 +152,9 @@
 - The policy now selects the final occurrence of test_stronghold_hd_lift_00467F70.c before validating the Fast Track/Asset-stage compiler source list.
 - This replaces first-occurrence split with rsplit; actual compiler commands are unchanged.
 - Pass condition: next exact-head policy check passes and GATE-A proceeds to XEX2.
+
+
+## v0025 — OPEN — Xenia profile find output escape
+- Corrected the only remaining doubled backslash in fast-track.yml, in the profile HOME-file listing.
+- The exact-XEX file listing already used one backslash; both find calls now share the valid GNU find newline form.
+- Pass condition: exact-head Fast Track passes the global workflow escape assertion.

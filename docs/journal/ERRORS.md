@@ -115,3 +115,10 @@
 - **Cause:** the filename test_stronghold_hd_lift_00467F70.c first occurs in the workflow path list and later in the GCC command. split(..., 1) selected the first occurrence, so the counted source list was not the audio build command.
 - **Fix:** use rsplit(..., 1) for both Fast Track and Asset-stage extraction; the last occurrence anchors the source window to the GCC operand.
 - **Regression:** OPEN until exact-head policy and GATE-A pass.
+
+
+## e0017 — 2026-12-06 — Doubled backslash in Xenia profile find format
+- **Symptom:** Fast Track run 47562699889 failed at policy line 449.
+- **Cause:** Xenia profile file listing contained a doubled backslash in GNU find `-printf '%p %s bytes\\n'`.
+- **Fix:** use one `\n` escape; this produces a line break and satisfies the workflow escape policy.
+- **Regression:** OPEN until corrected-head GATE-A passes.

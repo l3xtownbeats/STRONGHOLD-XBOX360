@@ -87,3 +87,8 @@
 - **Decision:** use rsplit rather than split when extracting the audio leaf compiler block.
 - **Reason:** the filename also occurs earlier in each workflow path-filter list; the final occurrence is the GCC command input.
 - **Review:** replace text slicing with parsed YAML/shell command structure if this style of policy grows.
+
+
+## d0015 — 2026-12-06 — Single GNU find newline escape [DECIDED]
+- **Decision:** both Xenia profile and exact-XEX file listings use a single backslash-n in GNU find `-printf`.
+- **Reason:** one backslash produces a newline; doubled backslashes violate the shell escape policy and print a literal slash-n.

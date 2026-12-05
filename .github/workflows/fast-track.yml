@@ -1544,7 +1544,7 @@ jobs:
           fi
           if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
             echo "XENIA_EXACT_XEX_GUEST_LOG_MISSING: StrongholdXbox360.log not found in Xenia HOME or artifact directory"
-            find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\\n' | sort
+            find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\n' | sort
             tail -n 120 "$HOST_LOG"
             exit 1
           fi

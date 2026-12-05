@@ -100,3 +100,10 @@
 - **Observed:** run 47562064283 failed at line 584 because split(..., 1) selected the first path-filter occurrence of the audio test filename rather than its later GCC operand.
 - **Fix:** use rsplit(..., 1) so policy extracts the final compile-command context in both workflows.
 - **Clear condition:** current-head Fast Track policy passes.
+
+
+## b0015 — OPEN — doubled backslash in Xenia profile listing
+- **Resource:** .github/workflows/fast-track.yml Xenia profile guest-log fallback listing.
+- **Observed:** run 47562699889 failed the workflow policy assertion at line 449.
+- **Fix:** replace the doubled backslash before n with a single GNU find newline escape.
+- **Clear condition:** current-head policy and GATE-A pass.

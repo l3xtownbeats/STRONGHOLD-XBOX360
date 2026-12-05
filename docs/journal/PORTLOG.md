@@ -130,3 +130,11 @@
 - **Cause:** the audio leaf filename occurs in path filters before its GCC source operand. The policy used split(..., 1), so its last-eight-line window came from an unrelated YAML section, not the compiler command.
 - **Fix:** use rsplit(..., 1) for both Fast Track and Asset-stage command extraction. This selects the final occurrence of the filename, which is the actual GCC command. No build command, runtime C code or compiler input changed.
 - **Regression:** OPEN until a new exact-head Fast Track passes the full policy/host gate and reaches XEX2.
+
+
+## [S0003] 2026-12-06 — Xenia profile find output escape
+- **Base HEAD:** 8ef66a66b40c046156b54c1a2cee4ce8c6bc06a7.
+- **Run:** Fast Track push 47562699889, GATE-A job 145807458542, failed at tools/tests/test_workflow_policy.py:449.
+- **Cause:** the Xenia profile diagnostic used a doubled backslash before n in GNU find `-printf`, while the repository policy rejects doubled backslashes in workflow shell blocks.
+- **Fix:** changed the format to a single GNU find newline escape. The separate exact-XEX block already used the single-backslash spelling.
+- **Regression:** OPEN until a new exact-head Fast Track passes policy and reaches the XEX2 build.
