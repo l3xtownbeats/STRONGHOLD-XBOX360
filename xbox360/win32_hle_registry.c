@@ -140,6 +140,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "GetStringTypeA", stronghold_win32_hle_get_string_type_a },
     { "KERNEL32.dll", "LCMapStringA", stronghold_win32_hle_lcmap_string_a },
     { "KERNEL32.dll", "FileTimeToDosDateTime", stronghold_win32_hle_file_time_to_dos_date_time },
+    { "KERNEL32.dll", "GetConsoleMode", stronghold_win32_hle_get_console_mode },
 
 };
 
