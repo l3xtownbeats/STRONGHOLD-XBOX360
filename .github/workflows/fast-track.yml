@@ -73,9 +73,19 @@ on:
       - "game/**"
       - "paths.yaml"
   workflow_dispatch:
+    inputs:
+      release_action:
+        description: "Публикация только по ручному запуску; обычные CI/PR релизы не создают"
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - diagnostic_prerelease
+          - final_release
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: stronghold-fast-track-v3-${{ github.ref }}
@@ -1119,6 +1129,7 @@ jobs:
           retention-days: 7
 
   release-prep:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_action != 'none' }}
     needs: [smoke, build]
     name: "PREP-RELEASE — metadata and honest changelog"
     runs-on: ubuntu-latest
@@ -1183,6 +1194,7 @@ jobs:
 
   release-lock:
     name: "RELEASE-LOCK — authoritative gate ledger"
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_action != 'none' && needs.release-prep.result == 'success' }}
     needs: [release-prep]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1315,10 +1327,10 @@ jobs:
           retention-days: 30
 
   publish-pre-release:
-    name: "PUBLISH [DIAG] pre-N — every green CI commit"
+    name: "PUBLISH [DIAG] pre-N — manual only"
     runs-on: ubuntu-latest
     needs: [build, xenia-profile, spot-check, release-prep, release-lock]
-    if: ${{ always() && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_action == 'diagnostic_prerelease' && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' }}
     permissions:
       contents: write
     steps:
@@ -1371,10 +1383,10 @@ jobs:
             release-out/SHA256SUMS.txt
 
   publish-final-release:
-    name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
+    name: "PUBLISH v1.0 — manual only, after G1-G9 and milestone contour"
     runs-on: ubuntu-latest
     needs: [build, xenia-profile, spot-check, release-prep, release-lock]
-    if: ${{ needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_action == 'final_release' && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
     permissions:
       contents: write
     steps:
