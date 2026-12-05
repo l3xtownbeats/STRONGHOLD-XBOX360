@@ -90,14 +90,7 @@ xsdk_add_xex(
   VERSION 0.2.0.0
 )
 
-# Ship one user-facing XEX2 with the game name. Keep the CMake target name
-# internal; the release package contains only StrongholdHD.xex.
-add_custom_command(TARGET StrongholdHD POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "$<TARGET_FILE_DIR:StrongholdHD>/StrongholdHD.xex"
-    "$<TARGET_FILE_DIR:StrongholdHD>/StrongholdHD.xex"
-  VERBATIM
-)
+# The primary target itself emits StrongholdHD.xex; no alias/copy target exists.
 
 
 # Xenia's Linux Vulkan backend does not emulate the Xbox display LUT/vblank path.
