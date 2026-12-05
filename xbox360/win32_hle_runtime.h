@@ -22,8 +22,11 @@ enum {
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 9,
     /* 185 source imports plus room for runtime modules and future HLE. */
     STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS = 256,
-    /* Shared dispatch also hosts recovered game functions, not only HLE. */
-    STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES = 1024
+    STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES = 1024,
+    STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE = 0x02000000u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE = 16u * 1024u * 1024u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BLOCKS = 256u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_HANDLE = 0xE0000001u
 };
 
 typedef struct {
@@ -35,6 +38,10 @@ typedef struct {
     StrongholdRecompEntry dispatch_storage[
         STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES];
     StrongholdRecompDispatch dispatch;
+    StrongholdGuestHeap process_heap;
+    StrongholdGuestHeapBlock process_heap_blocks[
+        STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BLOCKS];
+    bool process_heap_initialized;
     bool initialized;
 } StrongholdWin32HleRuntime;
 
@@ -83,6 +90,9 @@ StrongholdRecompDispatchResult stronghold_win32_hle_runtime_register_guest_funct
     StrongholdWin32HleRuntime *runtime,
     uint32_t guest_va,
     StrongholdRecompFunction function);
+
+bool stronghold_win32_hle_runtime_attach_process_heap(
+    StrongholdWin32HleRuntime *runtime);
 
 bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
