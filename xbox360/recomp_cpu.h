@@ -108,6 +108,23 @@ typedef struct StrongholdX86CpuState {
 
 typedef StrongholdX86CpuState CPU;
 
+#define STRONGHOLD_X86_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
+
+/* Bounded FS-relative reads/writes used by generated SEH/TIB prologues.
+ * fs_base is a guest VA; no host segment register or pointer is dereferenced. */
+bool stronghold_x86_fs_read8(StrongholdX86CpuState *cpu,
+                             uint32_t offset, uint8_t *value);
+bool stronghold_x86_fs_read16(StrongholdX86CpuState *cpu,
+                              uint32_t offset, uint16_t *value);
+bool stronghold_x86_fs_read32(StrongholdX86CpuState *cpu,
+                              uint32_t offset, uint32_t *value);
+bool stronghold_x86_fs_write8(StrongholdX86CpuState *cpu,
+                              uint32_t offset, uint8_t value);
+bool stronghold_x86_fs_write16(StrongholdX86CpuState *cpu,
+                               uint32_t offset, uint16_t value);
+bool stronghold_x86_fs_write32(StrongholdX86CpuState *cpu,
+                               uint32_t offset, uint32_t value);
+
 void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
 bool stronghold_x86_cpu_bind_runtime(
     StrongholdX86CpuState *cpu,
