@@ -115,6 +115,9 @@ bool stronghold_win32_hle_pump_timers(
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
  * table and dispatch table, leaving all other imports unresolved. */
+void stronghold_win32_hle_get_tick_count(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_query_performance_counter(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_query_performance_frequency(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
