@@ -408,7 +408,6 @@ void stronghold_win32_hle_get_time_zone_information(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_file_attributes_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_console_cp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_console_output_cp(StrongholdX86CpuState *cpu);
-void stronghold_win32_hle_get_console_mode(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_environment_variable_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_system_info(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_version(StrongholdX86CpuState *cpu);
