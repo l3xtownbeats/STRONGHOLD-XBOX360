@@ -23,15 +23,15 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 | SHFOLDER.dll | 1 | 0 | 0/1 |
 | DDRAW.dll | 1 | 1 | 1/1 (100%) |
 | DPLAYX.dll | 1 | 0 | 0/1 |
-| GDI32.dll | 1 | 0 | 0/1 |
+| GDI32.dll | 1 | 1 | 1/1 (100%) |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **122** | **122/185 (65.95%)** |
+| **Total** | **185** | **123** | **123/185 (66.49%)** |
 
-**63 imports remain unresolved.** Five are ordinal imports and 58 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
+**62 imports remain unresolved.** Five are ordinal imports and 57 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
 ## Implemented HLE surface
 
-The module-aware HLE registry contains **142 unique callbacks**: 92 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 151 unique DLL/name pairs; 122 match imports in this exact executable.
+The module-aware HLE registry contains **143 unique callbacks**: 92 KERNEL32, 49 USER32, one GDI32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 152 unique DLL/name pairs; 123 match imports in this exact executable.
 
 Implemented areas include:
 
@@ -40,7 +40,7 @@ Implemented areas include:
 - **File and handle I/O:** `CreateDirectoryA`, `FindFirstFileA`, `FindNextFileA`, `FindClose`, CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. Directory enumeration uses a bounded `NtQueryDirectoryFile` cursor with separate guest and kernel handles; `CreateDirectoryA` uses the title-volume NtCreateFile backend.
 - **Locale and ANSI strings:** Russian and English LCIDs; ACP/OEM code pages; GetLocaleInfoA; IsValidLocale; CompareStringA; GetStringTypeA; and LCMapStringA with bounded CP1251 handling.
 - **Console and environment:** `GetConsoleMode` validates configured standard handles; `WriteConsoleA` writes bounded buffers only to configured stdout/stderr through an injected platform sink; `SetEnvironmentVariableA` mutates the bounded guest environment block; `EnumSystemLocalesA` iterates supported LCIDs through a guest stdcall callback. `TerminateProcess` exits the current process through the runtime process-exit state and rejects foreign handles.
-- **Windowing and input:** all 30 imported USER32 APIs, including class/window creation, message queue, focus, cursor, paint, geometry and display-setting calls.
+- **Windowing and input:** all 30 imported USER32 APIs, including class/window creation, message queue, focus, cursor, paint, geometry and display-setting calls. GDI32 `GetDeviceCaps` reports the modeled Xenos display DC's 1280×720, 32-bpp true-color format and 96 logical DPI; refresh rate remains unknown until measured on hardware.
 - **DirectDraw:** imported DDRAW!DirectDrawCreate, guest COM device/surface vtables, primary/backbuffer allocation, locking, flipping and an injected Xenos presentation callback.
 - **Timing:** GetTickCount, QueryPerformanceCounter, QueryPerformanceFrequency, plus all six imported WINMM timer APIs.
 
@@ -62,7 +62,7 @@ The 63 unresolved imports include:
 - **Miles Sound System (34):** audio engine, sample/stream playback and callback integration.
 - **Bink (11):** video playback and decoding.
 - **WSOCK32 (4)** and **DPLAYX (1 ordinal):** networking and multiplayer services.
-- **ADVAPI32 (3), OLE32 (3), comdlg32 (2), SHFOLDER (1), GDI32 (1), SHELL32 (1):** additional system services.
+- **ADVAPI32 (3), OLE32 (3), comdlg32 (2), SHFOLDER (1), SHELL32 (1):** additional system services.
 
 The original timer callback at guest VA `0x00467F70` has a host-tested manual leaf translation, but its transitive call graph and integration into the live startup/dispatch path are not yet proven. The Win32 HLE, PE32 loader and guest CPU/dispatch bootstrap are not yet connected as a complete production guest-execution pipeline in `STRONGHOLD_SOURCES`. The current native XEX therefore must not be represented as the completed Stronghold HD port.
 
