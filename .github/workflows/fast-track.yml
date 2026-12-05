@@ -1433,7 +1433,6 @@ jobs:
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdHD.xex \
-            --xex build-xbox360/StrongholdHD.xex \
             --xex build-xbox360/StrongholdK1.xex \
             --xex build-xbox360/StrongholdK2.xex \
             --xex build-xbox360/StrongholdK3.xex \
