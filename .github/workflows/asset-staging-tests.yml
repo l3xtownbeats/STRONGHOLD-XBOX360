@@ -97,6 +97,11 @@ on:
       - "xbox360/tgx_decode.c"
       - "xbox360/tgx_decode.h"
       - "xbox360/tests/test_tgx_decode_palette.c"
+      - "xbox360/pe32_image.c"
+      - "xbox360/pe32_image.h"
+      - "xbox360/guest_address_space.c"
+      - "xbox360/guest_address_space.h"
+      - "xbox360/tests/test_pe32_image.c"
 
 permissions:
   contents: read
