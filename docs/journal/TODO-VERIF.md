@@ -44,9 +44,12 @@
 - Method: inspect observed FS:[0] registration sites, handler entrypoints, scope-table metadata and unwind paths; validate recovered fields against concrete guest instruction accesses.
 - Pass condition: field offsets, frame ownership, handler ABI and nested/unwind behavior are byte-verified and documented.
 
-## v0009 — OPEN — Guest TIB / FS:[0] runtime ownership
-- Finding: StrongholdX86CpuState contains fs_base, but stronghold_win32_hle_runtime_attach_cpu does not initialize a guest TIB or FS:[0] chain.
-- Pass condition: guest TIB allocation, thread-local FS base, registration-chain read/write, bounds checks and thread-isolation tests exist before the two exception imports are bound.
+## v0009 — VERIFIED (main-thread base only) — Guest TIB / FS:[0] runtime ownership
+- A bounded 4-KiB guest NT_TIB is reserved as GUEST_REGION_RUNTIME before PE mapping; CPU attachment installs fs_base.
+- ExceptionList is initialized to 0xFFFFFFFF and Self to the TIB guest VA. StackBase/StackLimit remain zero until the guest scheduler owns a verified stack mapping.
+- Checked FS-relative 8/16/32-bit reads/writes reject zero base, overflow and unmapped ranges with STATUS_ACCESS_VIOLATION.
+- Asset-stage run 47558635581 SUCCESS on HEAD 0b54107977d9dbc4389765ddd7bf1c84458f499c; recomp_cpu, recomp_call, recomp_dispatch and win32_hle_runtime tests all PASS.
+- Scope: one main guest thread only. Per-thread TIB isolation, exception-record/context dispatch, handler search and unwind are still OPEN; RaiseException/RtlUnwind remain unbound.
 
 ## v0010 — OPEN — GATE-A / XEX2 / Xenia on exact HEAD
 - Target: current HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
