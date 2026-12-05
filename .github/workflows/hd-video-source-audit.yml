@@ -16,7 +16,6 @@ on:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
       - "tools/hd_video_webm_probe.py"
-      - "tools/hd_video_runtime_pack.py"
       - "tools/bink_original_name_map.json"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
 permissions:
@@ -37,7 +36,6 @@ jobs:
           sparse-checkout: |
             tools/bink_source_audit.py
             tools/hd_video_webm_probe.py
-            tools/hd_video_runtime_pack.py
             tools/bink_original_name_map.json
             ARHIVE/Stronghold HD VIDEO.part01.rar
             ARHIVE/Stronghold HD VIDEO.part02.rar
@@ -64,7 +62,7 @@ jobs:
       - name: Install RAR5 and video tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full ffmpeg zip
+          sudo apt-get install -y -qq p7zip-full ffmpeg
       - name: Verify all volumes and inventory members
         run: |
           set -euo pipefail
