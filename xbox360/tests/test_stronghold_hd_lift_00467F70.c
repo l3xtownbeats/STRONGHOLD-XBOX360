@@ -4,6 +4,8 @@
 #include "recomp_call.h"
 #include "recomp_dispatch.h"
 
+/* Exact HD callback branch fixture: Mss32/internal targets are bounded guest dispatch entries. */
+
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
