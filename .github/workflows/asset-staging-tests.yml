@@ -379,6 +379,10 @@ jobs:
             xbox360/tests/test_platform_file_xsdk.c \
             -o /tmp/test_platform_file_xsdk
           /tmp/test_platform_file_xsdk
+          # Compile the real Xenon-only HLE branch against the narrow fake
+          # XSDK declaration surface, without pulling XDK headers into host tests.
+          cc -std=c17 -Wall -Wextra -Werror -DSTRONGHOLD_XSDK_TARGET=1 \
+            -Ixbox360/tests/fakes -Ixbox360 -fsyntax-only xbox360/win32_hle.c
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_address_space.c xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/pe32_image.c xbox360/pe32_loader.c \
