@@ -8,6 +8,7 @@ set(STRONGHOLD_SOURCES
   guest_memory.c
   recomp_cpu.c
   recomp_dispatch.c
+  win32_imports.c
   pe32_image.c
   asset_probe.c
   shbe_decode.c
