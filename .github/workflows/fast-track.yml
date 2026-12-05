@@ -1569,20 +1569,18 @@ jobs:
         with:
           name: Stronghold360-build-${{ github.sha }}
           path: release-prep/build
-      - name: Normalize nested XEX paths and enforce byte identity
+      - name: Select the single JTAG launch executable
         shell: bash
         run: |
           set -euo pipefail
-          xex_path="$(find release-prep/build -type f -name StrongholdXbox360.xex -print -quit)"
           default_path="$(find release-prep/build -type f -name default.xex -print -quit)"
-          test -n "$xex_path" && test -s "$xex_path"
           test -n "$default_path" && test -s "$default_path"
+          test "$(head -c 4 "$default_path")" = "XEX2"
           mkdir -p release-prep/normalized
-          cp "$xex_path" release-prep/normalized/StrongholdXbox360.xex
           cp "$default_path" release-prep/normalized/default.xex
-          cmp release-prep/normalized/StrongholdXbox360.xex release-prep/normalized/default.xex
-          echo "PREP_RELEASE_XEX_CMP_PASS"
-      - name: Upload normalized XEX pair
+          test "$(find release-prep/normalized -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
+          echo "PREP_RELEASE_SINGLE_DEFAULT_XEX_PASS"
+      - name: Upload single default.xex launch image
         uses: actions/upload-artifact@v4
         with:
           name: Stronghold360-normalized-${{ github.sha }}
@@ -1608,7 +1606,6 @@ jobs:
           path: |
             release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
-            release-prep/distribution/StrongholdXbox360.xex
             release-prep/distribution/default.xex
             release-prep/distribution/CHANGELOG.md
             release-prep/distribution/SHA256SUMS.txt
@@ -1833,10 +1830,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
-          cmp release-assets/StrongholdXbox360.xex release-assets/default.xex
+          test "$(find release-assets -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
           archive="Stronghold360-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
@@ -1857,7 +1854,6 @@ jobs:
           files: |
             release-assets/Stronghold360-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
-            release-assets/StrongholdXbox360.xex
             release-assets/default.xex
             release-assets/CHANGELOG.md
             release-assets/SHA256SUMS.txt
