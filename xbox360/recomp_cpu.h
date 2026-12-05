@@ -60,6 +60,7 @@ typedef struct {
     uint16_t segment[6]; /* ES, CS, SS, DS, FS, GS */
     uint32_t fs_base;
     uint32_t exception_code;
+    void *host_context; /* host-only HLE context; never a guest address */
 } StrongholdX86CpuState;
 
 void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
