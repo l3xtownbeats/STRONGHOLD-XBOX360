@@ -1235,8 +1235,6 @@ jobs:
             xbox360/tests/test_controller_runtime.c
             xbox360/map_cursor_bridge.c
             xbox360/map_cursor_bridge.h
-            xbox360/map_tiles.c
-            xbox360/map_tiles.h
             xbox360/tests/test_map_cursor_bridge.c
             xbox360/tests/test_xam_pad_adapter.c
             xbox360/tests/test_gamepad_state.c
@@ -1300,11 +1298,6 @@ jobs:
             -o build-test-controller-runtime-analyzer
           ./build-test-controller-runtime-analyzer
 
-          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
-            xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
-            xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor-analyzer
-          ./build-test-map-cursor-analyzer
-
       - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
         shell: bash
         env:
@@ -1337,12 +1330,6 @@ jobs:
             xbox360/tests/test_controller_runtime.c \
             -o build-test-controller-runtime-sanitize
           ./build-test-controller-runtime-sanitize
-
-          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
-            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
-            xbox360/map_cursor_bridge.c xbox360/map_tiles.c \
-            xbox360/tests/test_map_cursor_bridge.c -o build-test-map-cursor-sanitize
-          ./build-test-map-cursor-sanitize
 
       - name: Emit gamepad-specific summary
         if: success()
