@@ -303,6 +303,60 @@ static void test_rejects_mismatched_guest_base(void)
     free(file);
 }
 
+
+static void test_fixed_base_image_without_relocations(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+
+    /* Match the real Stronghold HD loader constraint: stripped relocations. */
+    put_u16(file + TEST_NT_OFFSET + 4u + 18u, 0x0103u);
+    put_u32(file + TEST_OPTIONAL_OFFSET + 96u + 5u * 8u, 0u);
+    put_u32(file + TEST_OPTIONAL_OFFSET + 96u + 5u * 8u + 4u, 0u);
+
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(image.preferred_image_base == TEST_BASE);
+    assert(image.image_base == TEST_BASE);
+    assert(image.base_relocation_rva == 0u);
+    assert(image.base_relocation_size == 0u);
+    assert(arena[0x1000u] == 0xC3u);
+
+    free(arena);
+    free(file);
+}
+
+static void test_stripped_relocations_reject_nonpreferred_base_atomically(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
+    assert(arena != NULL);
+    memset(arena, 0xA5, TEST_IMAGE_BYTES);
+
+    put_u16(file + TEST_NT_OFFSET + 4u + 18u, 0x0103u);
+    put_u32(file + TEST_OPTIONAL_OFFSET + 96u + 5u * 8u, 0u);
+    put_u32(file + TEST_OPTIONAL_OFFSET + 96u + 5u * 8u + 4u, 0u);
+
+    const uint32_t load_base = TEST_BASE + 0x00100000u;
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, load_base, TEST_IMAGE_BYTES));
+    assert(!stronghold_pe32_map_image_at(
+        file, file_size, &memory, load_base, &image));
+    for (size_t i = 0u; i < TEST_IMAGE_BYTES; ++i)
+        assert(arena[i] == 0xA5u);
+
+    free(arena);
+    free(file);
+}
+
 int main(void)
 {
     test_valid_image_and_imports();
@@ -311,6 +365,8 @@ int main(void)
     test_rejects_bad_headers_without_touching_arena();
     test_accepts_unaligned_raw_section_size();
     test_rejects_mismatched_guest_base();
+    test_fixed_base_image_without_relocations();
+    test_stripped_relocations_reject_nonpreferred_base_atomically();
     puts("PASS: bounded PE32/i386 image map and import inventory");
     return 0;
 }
