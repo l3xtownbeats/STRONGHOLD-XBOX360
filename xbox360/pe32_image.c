@@ -492,8 +492,9 @@ static bool walk_imports(
             const uint64_t iat_slot64 =
                 (uint64_t)first_thunk + (uint64_t)thunk_index * 4u;
             if (lookup_slot64 > UINT32_MAX || iat_slot64 > UINT32_MAX ||
-                !image_rva_fits(image, (uint32_t)lookup_slot64, 4u) ||
-                !image_rva_fits(image, (uint32_t)iat_slot64, 4u))
+                !image_rva_is_mapped(image, (uint32_t)lookup_slot64, 4u) ||
+                !image_rva_is_mapped(image, (uint32_t)iat_slot64, 4u) ||
+                (uint64_t)image->image_base + iat_slot64 > UINT32_MAX)
                 return false;
 
             uint32_t thunk = 0u;
