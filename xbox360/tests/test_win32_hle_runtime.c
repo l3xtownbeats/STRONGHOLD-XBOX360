@@ -1,8 +1,21 @@
 #include "win32_hle_runtime.h"
+#include "recomp_call.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+static size_t timer_callback_calls;
+
+static void test_guest_timer_callback(StrongholdX86CpuState *cpu)
+{
+    ++timer_callback_calls;
+    if (cpu == NULL || cpu->memory == NULL ||
+        !stronghold_x86_ret32(cpu, cpu->memory, 20u)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+    }
+}
 
 int main(void)
 {
@@ -24,6 +37,8 @@ int main(void)
         &runtime, &memory, base, stride) == STRONGHOLD_WIN32_HLE_RUNTIME_OK);
     assert(runtime.imports.count == STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
     assert(runtime.dispatch.count == STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
+    assert(runtime.dispatch.capacity ==
+           STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES);
 
     empty_image.image_base = 0x1000u;
     assert(stronghold_win32_hle_runtime_bind_image(
@@ -89,6 +104,29 @@ int main(void)
     assert(stronghold_win32_hle_runtime_pump_timers(
         &runtime, &callbacks_dispatched));
     assert(callbacks_dispatched == 0u);
+
+    /* The same dispatch table has headroom for recovered game functions and
+     * executes WinMM guest callbacks on a private CPU snapshot. */
+    const uint32_t timer_callback_va = 0x00407000u;
+    assert(stronghold_recomp_bind(
+        &runtime.dispatch, timer_callback_va,
+        test_guest_timer_callback) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    timer_callback_calls = 0u;
+    runtime.context.timers[0] = (StrongholdWin32HleTimer){
+        .id = 1u,
+        .callback_va = timer_callback_va,
+        .user = 0xAABBCCDDu,
+        .delay_ms = 50u,
+        .next_due_us = 0u,
+        .active = true
+    };
+    cpu.esp = 0x1080u;
+    assert(stronghold_win32_hle_runtime_pump_timers(
+        &runtime, &callbacks_dispatched));
+    assert(callbacks_dispatched == 1u);
+    assert(timer_callback_calls == 1u);
+    assert(cpu.esp == 0x1080u);
+    assert(cpu.exception_code == 0u);
     runtime.context.last_error = 0x12345678u;
     cpu.esp = 0x1008u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00401234u));
