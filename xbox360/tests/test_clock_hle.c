@@ -35,16 +35,40 @@ static bool fake_clock_read(void *user, uint64_t *now_us)
     return true;
 }
 
-static bool fake_invoke_guest_timer(
-    void *user,
-    uint32_t callback_va,
-    const uint32_t args[5])
+static void test_guest_timer_callback(StrongholdX86CpuState *cpu)
 {
-    FakeClock *const fake = (FakeClock *)user;
+    if (cpu == NULL || cpu->host_context == NULL || cpu->memory == NULL) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    StrongholdWin32HleContext *const context =
+        (StrongholdWin32HleContext *)cpu->host_context;
+    FakeClock *const fake = (FakeClock *)context->clock_user;
+    if (fake == NULL) {
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+
+    const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    for (uint32_t i = 0u; i < 5u; ++i) {
+        const uint64_t address = (uint64_t)esp + 4u + (uint64_t)i * 4u;
+        if (address > UINT32_MAX ||
+            !stronghold_guest_read32(
+                cpu->memory, (uint32_t)address, &fake->callback_args[i])) {
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+            return;
+        }
+    }
+
     ++fake->calls;
-    fake->callback_va = callback_va;
-    memcpy(fake->callback_args, args, sizeof(fake->callback_args));
-    return !fake->callback_failure;
+    fake->callback_va = TIMER_CALLBACK_VA;
+    if (fake->callback_failure) {
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 20u))
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
 }
 
 static void prepare_call(
@@ -74,9 +98,6 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, GUEST_BASE, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
-    stronghold_win32_hle_set_clock(
-        &context, fake_clock_read, &fake,
-        fake_invoke_guest_timer, &fake);
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
 
@@ -84,7 +105,7 @@ int main(void)
      * EIP dispatcher; stub VAs are supplied by the caller, never guessed. */
     StrongholdWin32ImportBinding import_storage[9];
     StrongholdWin32ImportTable imports;
-    StrongholdRecompEntry dispatch_storage[9];
+    StrongholdRecompEntry dispatch_storage[10];
     StrongholdRecompDispatch dispatch;
     const StrongholdClockHleStubAddresses stub_addresses = {
         .get_tick_count = 0x00600000u,
@@ -101,12 +122,21 @@ int main(void)
     assert(stronghold_win32_import_table_init(
         &imports, import_storage, 9u));
     assert(stronghold_recomp_dispatch_init(
-        &dispatch, dispatch_storage, 9u));
+        &dispatch, dispatch_storage, 10u));
     assert(stronghold_clock_hle_bind_imports(
         &imports, &dispatch, &stub_addresses, &failed_index) ==
         STRONGHOLD_CLOCK_HLE_BIND_OK);
     assert(imports.count == 9u && dispatch.count == 9u);
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
+    assert(stronghold_recomp_bind(
+        &dispatch, TIMER_CALLBACK_VA, test_guest_timer_callback) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    StrongholdClockHleGuestDispatcher timer_executor = {
+        &cpu, &dispatch
+    };
+    stronghold_win32_hle_set_clock(
+        &context, fake_clock_read, &fake,
+        stronghold_clock_hle_guest_dispatch_timer, &timer_executor);
 
     StrongholdPe32Import import_probe = { 0 };
     (void)strcpy(import_probe.module, "kernel32.DLL");
