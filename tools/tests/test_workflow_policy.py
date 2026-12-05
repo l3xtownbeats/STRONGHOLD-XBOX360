@@ -511,10 +511,10 @@ assert "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED" in main_source
 assert "V6 INPUT: LS CAMERA  RS FOCUS" in main_source
 assert "const bool atlas_page_chord_down = false;" in main_source
 assert (
-    "#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)\\n"
-    "            /* Diagnostic viewers may exit with Back; production reserves it for the V6 pause request. */\\n"
-    "            if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)\\n"
-    "                running = false;\\n"
+    "#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)\n"
+    "            /* Diagnostic viewers may exit with Back; production reserves it for the V6 pause request. */\n"
+    "            if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)\n"
+    "                running = false;\n"
     "#endif"
 ) in main_source
 assert "Diagnostic viewers may exit with Back; production reserves it for the V6 pause request." in main_source
