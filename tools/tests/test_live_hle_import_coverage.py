@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify named PE32 imports from the real Stronghold HD EXE against Win32 HLE registry."""
+"""Audit PE32 imports against registered HLE, clock HLE, and bundled DLL exports."""
 
 from __future__ import annotations
 
@@ -8,9 +8,14 @@ import re
 import struct
 from pathlib import Path
 
+import pefile
 
-REGEX = re.compile(
+
+REGISTRY_REGEX = re.compile(
     rb'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*stronghold_[A-Za-z0-9_]+\s*\}'
+)
+CLOCK_REGEX = re.compile(
+    rb'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*stub_addresses->'
 )
 
 
@@ -32,7 +37,7 @@ def rva_to_file(data: bytes, sections: list[tuple[int, int, int, int]], rva: int
     raise ValueError(f"RVA 0x{rva:08X} is not mapped to a file section")
 
 
-def parse_imports(data: bytes) -> set[str]:
+def parse_imports(data: bytes) -> tuple[set[str], set[tuple[str, int]]]:
     if data[:2] != b"MZ":
         raise ValueError("not MZ/PE32")
     pe_off = u32(data, 0x3C)
@@ -47,7 +52,7 @@ def parse_imports(data: bytes) -> set[str]:
     data_dir = optional + 96
     import_rva = u32(data, data_dir + 8)
     if import_rva == 0:
-        return set()
+        return set(), set()
     sec_base = optional + opt_size
     sections = []
     for i in range(sections_count):
@@ -59,7 +64,8 @@ def parse_imports(data: bytes) -> set[str]:
         sections.append((virtual_addr, raw_size, raw_ptr, virtual_size))
 
     imp = rva_to_file(data, sections, import_rva)
-    imports: set[str] = set()
+    named: set[str] = set()
+    ordinal: set[tuple[str, int]] = set()
     for index in range(4096):
         d = imp + index * 20
         if d + 20 > len(data):
@@ -78,12 +84,14 @@ def parse_imports(data: bytes) -> set[str]:
         thunk_rva = oft or first_thunk
         thunk_off = rva_to_file(data, sections, thunk_rva)
         for j in range(1 << 16):
-            entry = u32(data, thunk_off + j * 4)
+            entry_off = thunk_off + j * 4
+            if entry_off + 4 > len(data):
+                raise ValueError("truncated import thunk table")
+            entry = u32(data, entry_off)
             if entry == 0:
                 break
             if entry & 0x80000000:
-                # Ordinal imports are intentionally reported separately; registry
-                # entries are name-based and cannot satisfy an ordinal assertion.
+                ordinal.add((module, entry & 0xFFFF))
                 continue
             ibn_off = rva_to_file(data, sections, entry & 0x7FFFFFFF)
             name_off2 = ibn_off + 2
@@ -91,15 +99,34 @@ def parse_imports(data: bytes) -> set[str]:
             if end2 < 0:
                 raise ValueError("unterminated imported symbol")
             symbol = data[name_off2:end2].decode("ascii", "strict").lower()
-            imports.add(f"{module}!{symbol}")
-    return imports
+            named.add(f"{module}!{symbol}")
+    return named, ordinal
 
 
-def parse_registry(path: Path) -> set[str]:
-    raw = path.read_bytes()
+def parse_name_pairs(path: Path, regex: re.Pattern[bytes]) -> set[str]:
     result = set()
-    for module, symbol in REGEX.findall(raw):
+    for module, symbol in regex.findall(path.read_bytes()):
         result.add(f"{module.decode('ascii').lower()}!{symbol.decode('ascii').lower()}")
+    return result
+
+
+def parse_bundled_exports(directory: Path | None) -> dict[str, dict[str, set]]:
+    result: dict[str, dict[str, set]] = {}
+    if directory is None:
+        return result
+    for path in directory.rglob("*"):
+        if not path.is_file() or path.suffix.lower() != ".dll":
+            continue
+        pe = pefile.PE(str(path), fast_load=False)
+        names: set[str] = set()
+        ordinals: set[int] = set()
+        export_dir = getattr(pe, "DIRECTORY_ENTRY_EXPORT", None)
+        if export_dir is not None:
+            for symbol in export_dir.symbols:
+                ordinals.add(int(symbol.ordinal))
+                if symbol.name:
+                    names.add(symbol.name.decode("ascii", "replace").lower())
+        result[path.name.lower()] = {"names": names, "ordinals": ordinals}
     return result
 
 
@@ -107,21 +134,53 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pe", required=True)
     ap.add_argument("--registry", default="xbox360/win32_hle_registry.c")
+    ap.add_argument("--clock-hle", default=None)
+    ap.add_argument("--bundled-dll-dir", default=None)
     ap.add_argument("--allow", action="append", default=[])
     args = ap.parse_args()
 
-    imports = parse_imports(Path(args.pe).read_bytes())
-    registry = parse_registry(Path(args.registry))
+    imports, ordinal_imports = parse_imports(Path(args.pe).read_bytes())
+    registry = parse_name_pairs(Path(args.registry), REGISTRY_REGEX)
+    clock = (
+        parse_name_pairs(Path(args.clock_hle), CLOCK_REGEX)
+        if args.clock_hle else set()
+    )
+    bundled = parse_bundled_exports(
+        Path(args.bundled_dll_dir) if args.bundled_dll_dir else None
+    )
     allow = {x.lower() for x in args.allow}
-    missing = sorted(imports - registry - allow)
+
+    bundled_names = set()
+    for item in imports:
+        module, symbol = item.split("!", 1)
+        exports = bundled.get(module)
+        if exports is not None and symbol in exports["names"]:
+            bundled_names.add(item)
+
+    bundled_ordinals = set()
+    for module, ordinal in ordinal_imports:
+        exports = bundled.get(module)
+        if exports is not None and ordinal in exports["ordinals"]:
+            bundled_ordinals.add((module, ordinal))
+
+    missing = sorted(imports - registry - clock - bundled_names - allow)
+    missing_ordinals = sorted(ordinal_imports - bundled_ordinals)
 
     print(f"PE_NAMED_IMPORTS={len(imports)}")
     print(f"HLE_REGISTRY_NAMES={len(registry)}")
+    print(f"CLOCK_HLE_NAMES={len(clock)}")
+    print(f"BUNDLED_DLLS={len(bundled)}")
+    print(f"BUNDLED_NAMED_RESOLVED={len(bundled_names)}")
     print(f"UNRESOLVED_NAMED={len(missing)}")
     for item in missing:
         print(f"UNRESOLVED {item}")
+    print(f"PE_ORDINAL_IMPORTS={len(ordinal_imports)}")
+    print(f"BUNDLED_ORDINALS_RESOLVED={len(bundled_ordinals)}")
+    print(f"UNRESOLVED_ORDINAL={len(missing_ordinals)}")
+    for module, ordinal in missing_ordinals:
+        print(f"UNRESOLVED_ORDINAL {module}#{ordinal}")
 
-    return 1 if missing else 0
+    return 1 if missing or missing_ordinals else 0
 
 
 if __name__ == "__main__":
