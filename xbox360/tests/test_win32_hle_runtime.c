@@ -12,6 +12,8 @@ int main(void)
     StrongholdPe32Image empty_image = { 0 };
     StrongholdX86CpuState cpu;
     StrongholdPe32Import imports[2];
+    StrongholdPe32Import missing[2];
+    size_t missing_count = 0u;
     size_t unresolved = SIZE_MAX;
     const uint32_t base = STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE;
     const uint32_t stride = STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE;
@@ -51,6 +53,24 @@ int main(void)
         assert(value == 0xBBBBBBBBu);
     }
 
+    /* Runtime-level audit preserves both unresolved names and ordinals. */
+    memset(imports, 0, sizeof(imports));
+    (void)strcpy(imports[0].module, "USER32.dll");
+    (void)strcpy(imports[0].name, "CreateWindowExA");
+    (void)strcpy(imports[1].module, "KERNEL32.dll");
+    imports[1].by_ordinal = true;
+    imports[1].ordinal = 77u;
+    assert(stronghold_win32_audit_pe_imports(
+        imports, 2u, &runtime.imports, missing, 2u, &missing_count) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(missing_count == 2u);
+    assert(strcmp(missing[0].name, "CreateWindowExA") == 0);
+    assert(missing[1].by_ordinal && missing[1].ordinal == 77u);
+
+    memset(imports, 0, sizeof(imports));
+    (void)strcpy(imports[0].module, "KERNEL32.dll");
+    (void)strcpy(imports[0].name, "GetLastError");
+    imports[0].iat_guest_va = 0x1020u;
     assert(stronghold_win32_hle_runtime_bind_imports(
         &runtime, imports, 1u, &unresolved) == STRONGHOLD_WIN32_IMPORT_OK);
     {
