@@ -53,8 +53,9 @@ at `0x00467F70`.
 The real callback is not yet a completed lift, and its audio/Miles callees
 are not all implemented. Until those guest functions are recovered and
 registered, the callback executor fails closed and the timer is disabled.
-The host scheduler must explicitly call the pump, and must supply a real
-monotonic clock and callback executor.
+The host scheduler must explicitly call the pump and bind the existing
+`stronghold_clock_hle_platform_monotonic_read` adapter (or another verified
+monotonic source) plus a guest callback executor.
 
 `clock_hle.c` remains outside the production `STRONGHOLD_SOURCES` list.
 These changes do not constitute a complete PE runtime, a full game XEX, a
