@@ -381,21 +381,6 @@ void stronghold_user32_hle_wait_message(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
-void stronghold_user32_hle_post_message_a(StrongholdX86CpuState *cpu)
-{
-    StrongholdWin32HleContext *const context = user32_context(cpu);
-    uint32_t args[4];
-    if (cpu == NULL || !user32_read_args(cpu, context, 4u, args)) {
-        if (cpu != NULL)
-            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
-        return;
-    }
-    if (!user32_finish(cpu, context, 16u))
-        return;
-    cpu->gpr[STRONGHOLD_X86_EAX] =
-        queue_message(context, args[0], args[1], args[2], args[3]) ? 1u : 0u;
-}
-
 void stronghold_user32_hle_get_message_a(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = user32_context(cpu);
@@ -768,10 +753,10 @@ void stronghold_user32_hle_begin_paint(StrongholdX86CpuState *cpu)
         !stronghold_guest_write32(context->memory, args[1] + 12u, 0u) ||
         !stronghold_guest_write32(
             context->memory, args[1] + 16u,
-            (uint32_t)(w != NULL ? w->width : 1280u)) ||
+            (w != NULL ? (uint32_t)w->width : UINT32_C(1280))) ||
         !stronghold_guest_write32(
             context->memory, args[1] + 20u,
-            (uint32_t)(w != NULL ? w->height : 720u))) {
+            (w != NULL ? (uint32_t)w->height : UINT32_C(720)))) {
         cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
         return;
     }
