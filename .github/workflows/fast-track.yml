@@ -428,8 +428,8 @@ jobs:
             xbox360/tests/test_win32_imports.c \
             -o /tmp/test_win32_imports_fast
           /tmp/test_win32_imports_fast
-          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-            xbox360/guest_memory.c xbox360/pe32_image.c \
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/guest_memory.c xbox360/pe32_image.c xbox360/win32_imports.c \
             xbox360/tests/test_pe32_image.c -o /tmp/test_pe32_image_fast
           /tmp/test_pe32_image_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \\
