@@ -1,6 +1,7 @@
 #include "clock_hle.h"
 
 #include "recomp_call.h"
+#include "monotonic_clock.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -15,6 +16,14 @@ enum {
 };
 
 #define STRONGHOLD_QPC_FREQUENCY UINT64_C(1000000)
+
+bool stronghold_clock_hle_platform_monotonic_read(
+    void *user,
+    uint64_t *now_us)
+{
+    (void)user;
+    return stronghold_monotonic_time_us(now_us);
+}
 
 typedef struct {
     uint32_t period_min_ms;
