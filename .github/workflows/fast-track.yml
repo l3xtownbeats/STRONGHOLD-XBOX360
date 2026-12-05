@@ -78,6 +78,9 @@ on:
       - "xbox360/map_gm1_placement.h"
       - "xbox360/map_gm1_scene.c"
       - "xbox360/map_gm1_scene.h"
+      - "xbox360/map_gm1_scene_store.c"
+      - "xbox360/map_gm1_scene_store.h"
+      - "xbox360/tests/test_map_gm1_scene_store.c"
       - "xbox360/tests/test_map_gm1_binding.c"
       - "xbox360/tests/test_map_gm1_placement.c"
       - "xbox360/tests/test_map_gm1_scene.c"
@@ -907,6 +910,10 @@ jobs:
             xbox360/map_tiles.c xbox360/map_gm1_scene.c \
             xbox360/tests/test_map_gm1_scene.c -o /tmp/test_map_gm1_scene_fast
           /tmp/test_map_gm1_scene_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_gm1_scene.c xbox360/map_gm1_scene_store.c \
+            xbox360/tests/test_map_gm1_scene_store.c -o /tmp/test_map_gm1_scene_store_fast
+          /tmp/test_map_gm1_scene_store_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/gm1_decode.c xbox360/tgx_decode.c xbox360/map_gm1_crosswalk.c \
             xbox360/map_gm1_terrain_atlas.c xbox360/tests/test_map_gm1_terrain_atlas.c \

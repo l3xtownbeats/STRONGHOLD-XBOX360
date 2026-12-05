@@ -42,6 +42,7 @@
 #include "map_gm1_binding.h"
 #include "map_gm1_placement.h"
 #include "map_gm1_scene.h"
+#include "map_gm1_scene_store.h"
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
@@ -89,6 +90,7 @@ typedef struct {
 
 static StrongholdTextureBudget runtime_texture_budget;
 static StrongholdMapGm1Catalog runtime_gm1_catalog;
+static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
 static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
@@ -492,16 +494,13 @@ static bool bind_runtime_map_gm1_commands(
     uint32_t direct_images = 0u;
     uint32_t placed_count = 0u;
     StrongholdMapGm1PlacedPart *placed_parts = NULL;
-    StrongholdMapGm1ScenePart *scene_parts = NULL;
     if (command_count > SIZE_MAX / sizeof(*placed_parts) ||
-        command_count > SIZE_MAX / sizeof(*scene_parts)) {
+        command_count > STRONGHOLD_MAP_GM1_SCENE_STORE_MAX_PARTS) {
         bound = false;
     } else if (command_count != 0u) {
         placed_parts = (StrongholdMapGm1PlacedPart *)calloc(
             command_count, sizeof(*placed_parts));
-        scene_parts = (StrongholdMapGm1ScenePart *)calloc(
-            command_count, sizeof(*scene_parts));
-        bound = placed_parts != NULL && scene_parts != NULL;
+        bound = bound && placed_parts != NULL;
     }
 
     for (size_t i = 0u; bound && i < command_count; ++i) {
@@ -545,19 +544,25 @@ static bool bind_runtime_map_gm1_commands(
     }
 
     const bool scene_ok = bound && placed_count == command_count &&
-        stronghold_map_build_gm1_scene(
-            placed_parts, placed_count, scene_parts, command_count);
+        stronghold_map_gm1_scene_store_replace(
+            &runtime_map_gm1_scene, placed_parts, placed_count);
+    const StrongholdMapGm1ScenePart *retained_scene = NULL;
+    size_t retained_scene_count = 0u;
+    uint64_t retained_scene_revision = 0u;
+    const bool scene_retained = scene_ok &&
+        stronghold_map_gm1_scene_store_view(
+            &runtime_map_gm1_scene, &retained_scene,
+            &retained_scene_count, &retained_scene_revision);
     xsdk_log_write(
         "GM1 bind: commands=%u collection-parts=%u direct-images=%u status=%s",
         (unsigned)command_count, (unsigned)collection_parts,
         (unsigned)direct_images, bound ? "PASS" : "FAIL");
     xsdk_log_write(
-        "GM1 scene: local parts=%u/%u lattice records=%u status=%s (no pixel/world projection inferred)",
-        (unsigned)placed_count, (unsigned)command_count,
-        (unsigned)(scene_ok ? placed_count : 0u),
-        scene_ok ? "PASS" : "FAIL");
-
-    free(scene_parts);
+        "GM1 scene store: retained=%u/%u revision=%llu status=%s (lattice records; no pixel projection inferred)",
+        (unsigned)retained_scene_count, (unsigned)command_count,
+        (unsigned long long)retained_scene_revision,
+        scene_retained ? "READY" : "FAILED");
+    (void)retained_scene;
     free(placed_parts);
     free(bindings);
     return scene_ok;
@@ -1730,6 +1735,7 @@ int main(void)
         free(runtime_map_world_storage);
         runtime_map_world_storage = NULL;
         runtime_map_world = (StrongholdMapWorld){ 0 };
+        stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
         stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
         xsdk_text_close();
         (void)xsdk_gpu_close();
@@ -2272,6 +2278,7 @@ int main(void)
 
     stronghold_map_gpu_destroy(&map_preview_gpu);
     close_russian_text_runtime();
+    stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
     stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
     free(runtime_map_world_storage);
     runtime_map_world_storage = NULL;
