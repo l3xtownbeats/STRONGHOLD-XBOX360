@@ -1,4 +1,5 @@
 #include "platform_file.h"
+#include "win32_hle.h"
 #include "xsdk/kernel.h"
 
 #include <assert.h>
@@ -189,6 +190,16 @@ NTSTATUS NtClose(HANDLE handle)
 
 int main(void)
 {
+    StrongholdWin32HleContext hle_context = {0};
+    assert(!stronghold_platform_bind_win32_hle_file_ops(NULL));
+    assert(stronghold_platform_bind_win32_hle_file_ops(&hle_context));
+    assert(hle_context.open_file == stronghold_platform_win32_file_open);
+    assert(hle_context.read_file == stronghold_platform_win32_file_read);
+    assert(hle_context.write_file == stronghold_platform_win32_file_write);
+    assert(hle_context.set_file_size == stronghold_platform_win32_file_set_size);
+    assert(hle_context.flush_file == stronghold_platform_win32_file_flush);
+    assert(hle_context.close_file == stronghold_platform_win32_file_close);
+    assert(hle_context.file_ops_user == NULL);
     uint32_t backend_handle = 0u;
     uint64_t file_size = 0u;
     uint32_t last_error = UINT32_MAX;
@@ -197,7 +208,7 @@ int main(void)
     uint8_t read_buffer[4] = { 0u };
     static const uint8_t replacement[2] = { 'X', 'Y' };
 
-    assert(stronghold_platform_win32_file_open(
+    assert(hle_context.open_file(
         NULL, "game:/data/sample.dat", 0xC0000000u, 3u, 3u, 0x80u,
         &backend_handle, &file_size, &last_error));
     assert(backend_handle == FAKE_HANDLE);
@@ -209,7 +220,7 @@ int main(void)
     assert((fake_file.last_options & FILE_SYNCHRONOUS_IO_NONALERT) != 0u);
     assert((fake_file.last_options & FILE_NON_DIRECTORY_FILE) != 0u);
 
-    assert(stronghold_platform_win32_file_read(
+    assert(hle_context.read_file(
         NULL, backend_handle, 0u, read_buffer, 0u,
         &bytes_read, &last_error));
     assert(bytes_read == 0u && last_error == 0u);
@@ -224,21 +235,21 @@ int main(void)
         &bytes_read, &last_error));
     assert(bytes_read == 0u && last_error == 0u);
 
-    assert(stronghold_platform_win32_file_write(
+    assert(hle_context.write_file(
         NULL, backend_handle, 10u, replacement, sizeof(replacement),
         &bytes_written, &last_error));
     assert(bytes_written == 2u);
     assert(fake_file.bytes[10] == 'X' && fake_file.bytes[11] == 'Y');
 
-    assert(stronghold_platform_win32_file_set_size(
+    assert(hle_context.set_file_size(
         NULL, backend_handle, 11u, &last_error));
     assert(fake_file.size == 11u && fake_file.set_size_calls == 1u);
 
-    assert(stronghold_platform_win32_file_flush(
+    assert(hle_context.flush_file(
         NULL, backend_handle, &last_error));
     assert(fake_file.flush_calls == 1u);
 
-    assert(!stronghold_platform_win32_file_open(
+    assert(!hle_context.open_file(
         NULL, "other:/outside.dat", 0x80000000u, 1u, 3u, 0u,
         &backend_handle, &file_size, &last_error));
     assert(last_error == 123u);
@@ -248,11 +259,11 @@ int main(void)
         0x40000000u, &backend_handle, &file_size, &last_error));
     assert(last_error == 50u);
 
-    assert(stronghold_platform_win32_file_close(
+    assert(hle_context.close_file(
         NULL, FAKE_HANDLE, &last_error));
     assert(fake_file.close_calls == 1u && last_error == 0u);
 
-    assert(!stronghold_platform_win32_file_read(
+    assert(!hle_context.read_file(
         NULL, FAKE_HANDLE, 0u, read_buffer, sizeof(read_buffer),
         &bytes_read, &last_error));
     assert(last_error == 6u);
