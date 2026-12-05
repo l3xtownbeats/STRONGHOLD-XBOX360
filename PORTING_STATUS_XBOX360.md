@@ -403,3 +403,10 @@ This is an in-session checkpoint protocol. It runs whenever work is performed in
 ### Resume point
 
 Inspect run 47516454722 first. If C compilation fails, correct the exact compiler error and rerun. If it passes to the known asset-exclusion failure, inspect Xenos text overlay coordinates/appearance in Xenia before promoting this renderer-only cursor. Then proceed to a proper overlay primitive only if Xenia evidence shows the text marker is inadequate. No physical Xbox 360 test is claimed.
+
+
+### REV.36 CI addendum — 2026-12-05
+
+- Run 47516454722 on source commit 8ed4c32f87196d7c8c31889eead6eb5761fd3477 completed: GAMEPAD CORE V6 SUCCESS; SMOKE FIRST SUCCESS; GATE-A FAILURE at tools/tests/test_public_asset_exclusion.py because proprietary multipart RAR files in ARHIVE/ are detected. G3, GATE-B, Xenia canary, PREP-RELEASE, RELEASE-LOCK and both publishers were SKIPPED.
+- The failing check occurs in the host-test phase before the XEX2 build step. Therefore this run does not establish that the edited main.c compiles into an XEX. No Xenia execution or console test is evidenced.
+- The renderer source correction for the mesh guard is present in commit 8ed4c32f; a later workflow run on the journal commit is still being monitored. Do not mark V7.4 build-verified until a job actually reaches and passes the XEX2 build.
