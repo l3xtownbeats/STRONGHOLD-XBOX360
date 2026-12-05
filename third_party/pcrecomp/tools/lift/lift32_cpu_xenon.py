@@ -787,6 +787,7 @@ class Lifter:
         return {2: f"rdi16(c, {a})", 4: f"rdi32(c, {a})", 8: f"rdi64(c, {a})"}[sz]
 
     def fpu(self, insn):
+        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {insn.mnemonic}");']
         m = insn.mnemonic; ops = insn.operands
         memop = ops[0] if ops and ops[0].type == X86_OP_MEM else None
 
@@ -1023,6 +1024,7 @@ class Lifter:
         return f"rdxm(c, {self.addr_expr(insn, op)})"
 
     def sse(self, insn):
+        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");']
         m = insn.mnemonic
         ops = insn.operands
         d = ops[0]
