@@ -32,25 +32,17 @@ for required in \
 do
   grep -Fxq "$required" "$tmp/contents.txt"
 done
-# Exactly one XEX2 executable is deployable from the end-user package.
-test "$(grep -Ec '^[^/]+/[^/]+\.xex
-! grep -Eq '(^|/)data/|stronghold\.mlb|\.tgx$|\.gm1$|\.map$' "$tmp/contents.txt"
-python3 "$repo_root/tools/release/verify_release_assets.py" "$tmp/out"
-(cd "$tmp/out" && sha256sum -c RELEASE_ASSET_SHA256.txt)
-grep -q 'this GitHub Actions staging artifact only' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'not an official public Release' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'not v1.0' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'Original archive SHA-256' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'cat Stronghold360-XEX2-FreeBoot.zip.part-\* > Stronghold360-XEX2-FreeBoot.zip' "$tmp/out/RELEASE_NOTES.md"
-echo "DISTRIBUTION_SPLIT_TEST_PASS: F-1 ZIP volumes, checksums, recovery, ZIP CRC and asset limit"
- "$tmp/contents.txt")" -eq 1
+# Exactly one executable is deployable from the end-user JTAG/RGH package.
+xex_count="$(grep -Ec '^[^/]+/[^/]+\\.xex$' "$tmp/contents.txt" || true)"
+test "$xex_count" -eq 1
 grep -Fxq "Stronghold360/default.xex" "$tmp/contents.txt"
-! grep -Eq '(^|/)data/|stronghold\.mlb|\.tgx$|\.gm1$|\.map$' "$tmp/contents.txt"
+! grep -Fxq "Stronghold360/StrongholdXbox360.xex" "$tmp/contents.txt"
+! grep -Eq '(^|/)data/|stronghold\\.mlb|\\.tgx$|\\.gm1$|\\.map$' "$tmp/contents.txt"
 python3 "$repo_root/tools/release/verify_release_assets.py" "$tmp/out"
 (cd "$tmp/out" && sha256sum -c RELEASE_ASSET_SHA256.txt)
 grep -q 'this GitHub Actions staging artifact only' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'not an official public Release' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'not v1.0' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'Original archive SHA-256' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'cat Stronghold360-XEX2-FreeBoot.zip.part-\* > Stronghold360-XEX2-FreeBoot.zip' "$tmp/out/RELEASE_NOTES.md"
-echo "DISTRIBUTION_SPLIT_TEST_PASS: F-1 ZIP volumes, checksums, recovery, ZIP CRC and asset limit"
+grep -q 'cat Stronghold360-XEX2-FreeBoot.zip.part-\\* > Stronghold360-XEX2-FreeBoot.zip' "$tmp/out/RELEASE_NOTES.md"
+echo "DISTRIBUTION_SINGLE_XEX_TEST_PASS: one default.xex, split ZIP, checksums, recovery and no game assets"
