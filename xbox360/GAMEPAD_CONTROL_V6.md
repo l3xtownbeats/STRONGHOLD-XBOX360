@@ -133,3 +133,8 @@ geometry adapter rather than claiming live cursor/gameplay integration.
 - CI run 47511907773: dedicated GAMEPAD CORE V6 job PASS; SMOKE FIRST PASS. GATE-A failed only at the public-asset exclusion test because proprietary multipart RAR archives remain in ARHIVE/. Earlier host tests in that job, including MAP/mesh/controller paths, passed in the log. G3, GATE-B and release/Xenia jobs were skipped.
 - The archives are intentionally preserved; do not delete or relocate them to satisfy the public repository check. Resolve the exclusion policy separately without modifying source payloads.
 - No live RS cursor rendering/highlight or gameplay-loop integration is claimed. The diagnostic renderer has no verified cursor draw pass; no physical Xbox 360 acceptance is claimed.
+
+
+## Slice H — Persistent checkpoint protocol (2026-12-05)
+
+Every completed engineering increment must update PORTING_STATUS_XBOX360.md and this subsystem journal before the assistant reports completion. Record exact changed paths, tests and outcomes, CI IDs, commit SHA, blockers, integration boundaries and the next resume action. Verify the branch HEAD and written journal content after updates. Never convert plans into completed claims; distinguish host tests, CI, Xenia and physical Xbox 360 evidence. This protocol is executed during active work sessions and is not a background process between conversations.
