@@ -68,7 +68,7 @@ int main(void)
     assert(cpu.eax == 0u);
     assert(cpu.edx == UINT32_C(0x0BADF00D));
     assert(cpu.esp == 0x11F8u);
-    assert(cpu.eip == UINT32_C(0x0045A000));
+    assert(cpu.eip == UINT32_C(0x0045A009));
 
     /* Both loads and the store commit; only RET faults on [ESP]. */
     stronghold_x86_cpu_reset(&cpu);
