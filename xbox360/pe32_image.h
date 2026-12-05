@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "guest_memory.h"
+#include "guest_address_space.h"
 
 enum {
     STRONGHOLD_PE32_MACHINE_I386 = 0x014Cu,
@@ -60,6 +61,14 @@ typedef struct {
 bool stronghold_pe32_get_image_range(
     const uint8_t *file_data, size_t file_size,
     uint32_t *preferred_base, uint32_t *size_of_image);
+
+/* Reserve the exact PE image VA range, then map at its preferred base.
+ * The reservation is rolled back if the mapper rejects the image. */
+bool stronghold_pe32_map_image_reserved(
+    const uint8_t *file_data, size_t file_size,
+    StrongholdGuestMemory *memory,
+    StrongholdGuestAddressSpace *address_space,
+    StrongholdPe32Image *image);
 
 /* Map at the PE preferred ImageBase. */
 bool stronghold_pe32_map_image(
