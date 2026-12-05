@@ -20,7 +20,9 @@ int main(void)
             STRONGHOLD_MAP_SERIALIZED_TILE_COUNT, sizeof(*commands));
     assert(layer_data != NULL && commands != NULL);
 
-    /* A small set of valid records plus one intentional crosswalk gap. */
+    /* Fill with a gap ID, then add six known valid records. */
+    for (uint32_t i = 0u; i < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++i)
+        put_u16(layer_data, i, 3000u);
     put_u16(layer_data, 0u, 0u);
     put_u16(layer_data, 1u, 512u);
     put_u16(layer_data, 2u, 1024u);
