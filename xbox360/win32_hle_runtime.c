@@ -23,7 +23,7 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
     if (!stronghold_win32_hle_context_init(&runtime->context, memory) ||
         !stronghold_win32_import_table_init(
             &runtime->imports, runtime->import_storage,
-            STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS) ||
+            STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS) ||
         stronghold_recomp_dispatch_init(
             &runtime->dispatch, runtime->dispatch_storage,
             STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES) == 0)
