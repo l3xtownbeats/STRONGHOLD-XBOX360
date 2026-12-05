@@ -16,7 +16,13 @@ enum {
     PAGE_EXECUTE_READWRITE = 0x40u,
     GUEST_PAGE_SIZE = 0x1000u,
     DEFAULT_PRIVATE_HEAP_SIZE = 0x10000u,
-    MAX_PRIVATE_HEAP_SIZE = 0x01000000u
+    MAX_PRIVATE_HEAP_SIZE = 0x01000000u,
+    STARTUP_INFO_A_SIZE = 68u,
+    STARTUP_INFO_A_FLAGS_OFFSET = 44u,
+    STARTUP_INFO_A_STD_INPUT_OFFSET = 56u,
+    STARTUP_INFO_A_STD_OUTPUT_OFFSET = 60u,
+    STARTUP_INFO_A_STD_ERROR_OFFSET = 64u,
+    STARTF_USESTDHANDLES = 0x00000100u
 };
 
 static StrongholdWin32HleTlsThread *find_tls_thread(
@@ -219,6 +225,10 @@ bool stronghold_win32_hle_context_init(
     memset(context->standard_handles, 0, sizeof(context->standard_handles));
     memset(context->standard_handle_valid, 0,
            sizeof(context->standard_handle_valid));
+    memset(context->startup_standard_handles, 0,
+           sizeof(context->startup_standard_handles));
+    memset(context->startup_standard_handle_valid, 0,
+           sizeof(context->startup_standard_handle_valid));
     context->clock_read = NULL;
     context->clock_user = NULL;
     context->invoke_guest_timer = NULL;
@@ -284,6 +294,12 @@ void stronghold_win32_hle_set_standard_handles(
     context->standard_handle_valid[0] = true;
     context->standard_handle_valid[1] = true;
     context->standard_handle_valid[2] = true;
+    context->startup_standard_handles[0] = input_handle;
+    context->startup_standard_handles[1] = output_handle;
+    context->startup_standard_handles[2] = error_handle;
+    context->startup_standard_handle_valid[0] = true;
+    context->startup_standard_handle_valid[1] = true;
+    context->startup_standard_handle_valid[2] = true;
     unlock_metadata(&guest_tls_metadata_lock);
 }
 
@@ -413,6 +429,59 @@ void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu)
         unlock_metadata(&guest_tls_metadata_lock);
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = result;
+}
+
+
+void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    uint32_t startup_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT] = {0u};
+    bool have_all_startup_handles = false;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args) ||
+        args[0] == 0u) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!zero_guest_range(context->memory, args[0], STARTUP_INFO_A_SIZE) ||
+        !stronghold_guest_write32(context->memory, args[0],
+                                  STARTUP_INFO_A_SIZE)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    have_all_startup_handles =
+        context->startup_standard_handle_valid[0] &&
+        context->startup_standard_handle_valid[1] &&
+        context->startup_standard_handle_valid[2];
+    if (have_all_startup_handles) {
+        memcpy(startup_handles, context->startup_standard_handles,
+               sizeof(startup_handles));
+    }
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    if (have_all_startup_handles &&
+        (!stronghold_guest_write32(
+             context->memory, args[0] + STARTUP_INFO_A_FLAGS_OFFSET,
+             STARTF_USESTDHANDLES) ||
+         !stronghold_guest_write32(
+             context->memory, args[0] + STARTUP_INFO_A_STD_INPUT_OFFSET,
+             startup_handles[0]) ||
+         !stronghold_guest_write32(
+             context->memory, args[0] + STARTUP_INFO_A_STD_OUTPUT_OFFSET,
+             startup_handles[1]) ||
+         !stronghold_guest_write32(
+             context->memory, args[0] + STARTUP_INFO_A_STD_ERROR_OFFSET,
+             startup_handles[2]))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    (void)finish_stdcall(cpu, context, 4u);
 }
 
 
