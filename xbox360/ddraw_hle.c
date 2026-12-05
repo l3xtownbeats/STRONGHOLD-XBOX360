@@ -202,64 +202,6 @@ static void ddraw_stub6(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = DDERR_UNSUPPORTED;
 }
 
-static bool ddraw_bind_methods(StrongholdWin32HleContext *context)
-{
-    if (context == NULL || context->dispatch == NULL ||
-        context->process_heap == NULL)
-        return false;
-    if (context->ddraw_methods_bound)
-        return true;
-
-    static const uint8_t device_argc[DD_DEVICE_VTABLE_SLOTS] = {
-        3,1,1,1,3,5,4,3,6,6,1,3,2,2,2,2,2,2,2,1,3,6,3,4,1,3,1,1,3,4,3
-    };
-    static const uint8_t surface_argc[DD_SURFACE_VTABLE_SLOTS] = {
-        3,1,1,2,2,6,3,6,2,3,3,3,3,2,2,2,2,2,2,3,
-        2,2,2,3,1,5,2,1,2,3,3,2,2,4,2,3,2,2,2,2
-    };
-
-    StrongholdRecompFunction device_known[] = {
-        ddraw_stub3
-    };
-    (void)device_known;
-
-    for (uint32_t i = 0u; i < DD_DEVICE_VTABLE_SLOTS; ++i) {
-        StrongholdRecompFunction function =
-            device_argc[i] == 1u ? ddraw_stub1 :
-            device_argc[i] == 2u ? ddraw_stub2 :
-            device_argc[i] == 3u ? ddraw_stub3 :
-            device_argc[i] == 4u ? ddraw_stub4 :
-            device_argc[i] == 5u ? ddraw_stub5 : ddraw_stub6;
-        if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + i * 4u, function))
-            return false;
-    }
-    for (uint32_t i = 0u; i < DD_SURFACE_VTABLE_SLOTS; ++i) {
-        StrongholdRecompFunction function =
-            surface_argc[i] == 1u ? ddraw_stub1 :
-            surface_argc[i] == 2u ? ddraw_stub2 :
-            surface_argc[i] == 3u ? ddraw_stub3 :
-            surface_argc[i] == 4u ? ddraw_stub4 :
-            surface_argc[i] == 5u ? ddraw_stub5 : ddraw_stub6;
-        if (!dd_bind(context, DD_SURFACE_VTABLE_BASE + i * 4u, function))
-            return false;
-    }
-
-    context->ddraw_device_vtable_guest_va = DD_DEVICE_VTABLE_BASE;
-    context->ddraw_surface_vtable_guest_va = DD_SURFACE_VTABLE_BASE;
-    context->ddraw_methods_bound = true;
-    return true;
-}
-
-static bool ddraw_init_vtable_memory(
-    StrongholdWin32HleContext *context)
-{
-    if (!ddraw_bind_methods(context))
-        return false;
-    /* Guest vtables live at the fixed synthetic addresses advertised above.
-     * These addresses are within the mapped XEX guest runtime arena. */
-    return true;
-}
-
 static bool ddraw_alloc_guest(
     StrongholdWin32HleContext *context,
     uint32_t bytes,
@@ -674,6 +616,16 @@ static void ddraw_surface_blt(
     cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
 }
 
+static void ddraw_surface_blt_method(StrongholdX86CpuState *cpu)
+{
+    ddraw_surface_blt(cpu, false);
+}
+
+static void ddraw_surface_blt_fast_method(StrongholdX86CpuState *cpu)
+{
+    ddraw_surface_blt(cpu, true);
+}
+
 static void ddraw_surface_flip(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *context =
@@ -911,59 +863,105 @@ static bool bind_slot(
 static bool build_vtable(
     StrongholdWin32HleContext *context)
 {
-    if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + 0u,
-                 ddraw_device_query_interface) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 1u,
-                 ddraw_device_add_ref) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 2u,
-                 ddraw_device_release) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 6u,
-                 ddraw_device_create_surface) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 12u,
-                 ddraw_device_get_display_mode) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 20u,
-                 ddraw_device_set_cooperative_level) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 21u,
-                 ddraw_device_set_display_mode) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 22u,
-                 ddraw_device_wait_vblank) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 11u,
-                 ddraw_device_get_caps) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 23u,
-                 ddraw_device_get_available_vid_mem) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 25u,
-                 ddraw_device_get_surface_from_dc)) {
+    if (context == NULL || context->dispatch == NULL ||
+        context->process_heap == NULL)
         return false;
-    }
+    if (context->ddraw_methods_bound)
+        return true;
 
     static const uint8_t device_argc[DD_DEVICE_VTABLE_SLOTS] = {
         3,1,1,1,3,5,4,3,6,6,1,3,2,2,2,2,2,2,2,1,3,6,3,4,1,3,1,1,3,4,3
     };
-    for (uint32_t i = 0u; i < DD_DEVICE_VTABLE_SLOTS; ++i) {
-        const uint32_t va = DD_DEVICE_VTABLE_BASE + i * 4u;
-        bool known = (i == 0u || i == 1u || i == 2u || i == 6u ||
-                      i == 11u || i == 12u || i == 20u || i == 21u ||
-                      i == 22u || i == 23u || i == 25u);
-        if (!known && !dd_bind(context, va, stub_for_argc(device_argc[i])))
-            return false;
-    }
-
     static const uint8_t surface_argc[DD_SURFACE_VTABLE_SLOTS] = {
-        3,1,1,2,2,6,3,5,2,3,3,3,3,2,2,2,2,2,2,3,
+        3,1,1,2,2,6,3,6,2,3,3,3,3,2,2,2,2,2,2,3,
         2,2,2,3,1,5,2,1,2,3,3,2,2,4,2,3,2,2,2,2
     };
-    const uint8_t known_slots[] = {0,1,2,5,7,11,12,14,16,17,21,22,25,26,27,32,36,39};
-    for (uint32_t i = 0u; i < DD_SURFACE_VTABLE_SLOTS; ++i) {
-        bool known = false;
-        for (size_t k = 0u; k < sizeof(known_slots); ++k)
-            if (known_slots[k] == i) { known = true; break; }
-        if (!known && !dd_bind(
-                context, DD_SURFACE_VTABLE_BASE + i * 4u,
-                stub_for_argc(surface_argc[i])))
+
+    for (uint32_t i = 0u; i < DD_DEVICE_VTABLE_SLOTS; ++i) {
+        StrongholdRecompFunction fn =
+            device_argc[i] == 1u ? ddraw_stub1 :
+            device_argc[i] == 2u ? ddraw_stub2 :
+            device_argc[i] == 3u ? ddraw_stub3 :
+            device_argc[i] == 4u ? ddraw_stub4 :
+            device_argc[i] == 5u ? ddraw_stub5 : ddraw_stub6;
+        if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + i * 4u, fn))
             return false;
     }
+    if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + 0u, ddraw_device_query_interface) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 1u, ddraw_device_add_ref) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 2u, ddraw_device_release) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 3u, ddraw_ok1) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 6u, ddraw_device_create_surface) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 11u, ddraw_device_get_caps) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 12u, ddraw_device_get_display_mode) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 18u, ddraw_ok2) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 19u, ddraw_ok1) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 20u, ddraw_device_set_cooperative_level) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 21u, ddraw_device_set_display_mode) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 22u, ddraw_device_wait_vblank) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 23u, ddraw_device_get_available_vid_mem) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 25u, ddraw_device_get_surface_from_dc) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 26u, ddraw_ok1) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 27u, ddraw_ok1))
+        return false;
+
+    for (uint32_t i = 0u; i < DD_SURFACE_VTABLE_SLOTS; ++i) {
+        StrongholdRecompFunction fn =
+            surface_argc[i] == 1u ? ddraw_stub1 :
+            surface_argc[i] == 2u ? ddraw_stub2 :
+            surface_argc[i] == 3u ? ddraw_stub3 :
+            surface_argc[i] == 4u ? ddraw_stub4 :
+            surface_argc[i] == 5u ? ddraw_stub5 : ddraw_stub6;
+        if (!dd_bind(context, DD_SURFACE_VTABLE_BASE + i * 4u, fn))
+            return false;
+    }
+    if (!dd_bind(context, DD_SURFACE_VTABLE_BASE + 0u, ddraw_surface_query_interface) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 1u, ddraw_surface_add_ref) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 2u, ddraw_surface_release) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 5u, ddraw_surface_blt_method) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 7u, ddraw_surface_blt_fast_method) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 11u, ddraw_surface_flip) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 12u, ddraw_surface_get_attached_surface) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 13u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 14u, ddraw_surface_get_caps) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 17u, ddraw_surface_get_dc) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 18u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 21u, ddraw_surface_get_pixel_format) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 22u, ddraw_surface_get_surface_desc) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 24u, ddraw_surface_is_lost) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 25u, ddraw_surface_lock) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 26u, ddraw_surface_release_dc) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 27u, ddraw_surface_restore) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 32u, ddraw_surface_unlock) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 36u, ddraw_surface_get_dd_interface) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 37u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 38u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 39u, ddraw_surface_set_surface_desc))
+        return false;
+
+    uint32_t device_table = 0u;
+    uint32_t surface_table = 0u;
+    if (!stronghold_guest_heap_alloc(
+            context->process_heap, DD_DEVICE_VTABLE_SLOTS * 4u, 4u, &device_table) ||
+        !stronghold_guest_heap_alloc(
+            context->process_heap, DD_SURFACE_VTABLE_SLOTS * 4u, 4u, &surface_table))
+        return false;
+
+    for (uint32_t i = 0u; i < DD_DEVICE_VTABLE_SLOTS; ++i)
+        if (!write_u32(context, device_table + i * 4u,
+                       DD_DEVICE_VTABLE_BASE + i * 4u))
+            return false;
+    for (uint32_t i = 0u; i < DD_SURFACE_VTABLE_SLOTS; ++i)
+        if (!write_u32(context, surface_table + i * 4u,
+                       DD_SURFACE_VTABLE_BASE + i * 4u))
+            return false;
+
+    context->ddraw_device_vtable_guest_va = device_table;
+    context->ddraw_surface_vtable_guest_va = surface_table;
+    context->ddraw_methods_bound = true;
     return true;
 }
+
 
 void stronghold_ddraw_hle_set_present(
     StrongholdWin32HleContext *context,
@@ -1016,8 +1014,3 @@ void stronghold_ddraw_hle_direct_draw_create(StrongholdX86CpuState *cpu)
 }
 
 /* Bind the specialized surface methods after the vtables exist. */
-__attribute__((constructor))
-static void stronghold_ddraw_translation_anchor(void)
-{
-    (void)bind_slot;
-}
