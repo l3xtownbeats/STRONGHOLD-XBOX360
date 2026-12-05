@@ -143,3 +143,31 @@ The audit releases each resource before opening the next one. This correction
 prevents a guaranteed false failure for the two type-5 resources; it does not
 claim a successful physical-console run. CI and on-device startup logs remain
 the acceptance evidence.
+
+
+## 8. MAP-lattice scene assembly (2026-12-05)
+
+The CPU pipeline now has an explicit scene-record stage after GM1 record binding
+and local multipart-rectangle validation:
+
+`MAP 1002 draw command -> GM1 record binding -> validated local part rectangle
+-> MAP-lattice scene record`.
+
+`xbox360/map_gm1_scene.c` resolves each command's serialized index through the
+exhaustively tested 80,400-cell MAP coordinate mapping. It verifies that the
+tile anchor carried by the draw command agrees with that mapping, then records
+the corresponding `lattice_x/lattice_y`, source rectangle, GM1 collection/part
+identity, and serialized painter order. Input order must be strictly increasing;
+duplicate or descending source indices are rejected. The complete input is
+preflighted before output is written.
+
+The scene adapter is linked into the Xenon title and invoked by the runtime
+GM1 binding path. Its regression is included in both native asset and Fast
+Track CI workflows.
+
+This is a deterministic scene-data assembly milestone, not a finished renderer.
+The lattice coordinates are not converted to screen pixels, world elevation,
+or camera space. No terrain heights, object origins, perspective, or draw
+offsets are inferred. Offline pixel comparison against original MAP previews
+and tracing the retail section-1002 consumer remain mandatory before claiming
+final MAP semantics or enabling a production terrain renderer.
