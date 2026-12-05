@@ -24,6 +24,7 @@
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
+#include "gm1_decode.h"
 #include "monotonic_clock.h"
 #include "map_decode.h"
 #include "map_gpu.h"
@@ -552,6 +553,86 @@ static bool load_baked_tile_atlas(StrongholdImage *image)
     return load_baked_tile_atlas_page(0u, image);
 }
 
+typedef struct {
+    StrongholdImage *image;
+    bool loaded;
+} RuntimeGm1LoadContext;
+
+static bool try_runtime_gm1_tileset(const char *path, void *opaque)
+{
+    RuntimeGm1LoadContext *context = (RuntimeGm1LoadContext *)opaque;
+    if (context == NULL || context->image == NULL || path == NULL)
+        return false;
+
+    size_t file_size = 0u;
+    uint8_t *file_data = stronghold_platform_read_file(
+        path, MAX_MAP_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdGm1Tileset tileset = { 0 };
+    const bool decoded = stronghold_gm1_decode_tiles(
+        file_data, file_size, &tileset);
+    free(file_data);
+    if (!decoded || tileset.tile_count == 0u || tileset.tile_count > 2048u) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    enum { ATLAS_COLUMNS = 32u };
+    const uint32_t rows =
+        (tileset.tile_count + ATLAS_COLUMNS - 1u) / ATLAS_COLUMNS;
+    const uint32_t width = ATLAS_COLUMNS * STRONGHOLD_GM1_TILE_WIDTH;
+    const uint32_t height = rows * STRONGHOLD_GM1_TILE_HEIGHT;
+    const size_t atlas_bytes = (size_t)width * height * 4u;
+    uint8_t *atlas = (uint8_t *)calloc(1u, atlas_bytes);
+    if (atlas == NULL) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    const size_t tile_bytes = STRONGHOLD_GM1_TILE_RGBA_BYTES;
+    for (uint32_t tile = 0u; tile < tileset.tile_count; ++tile) {
+        const uint32_t column = tile % ATLAS_COLUMNS;
+        const uint32_t row = tile / ATLAS_COLUMNS;
+        for (uint32_t y = 0u; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
+            const size_t source_offset =
+                (size_t)tile * tile_bytes +
+                (size_t)y * STRONGHOLD_GM1_TILE_WIDTH * 4u;
+            const size_t destination_offset =
+                ((size_t)row * STRONGHOLD_GM1_TILE_HEIGHT + y) *
+                    width * 4u +
+                (size_t)column * STRONGHOLD_GM1_TILE_WIDTH * 4u;
+            memcpy(atlas + destination_offset,
+                   tileset.rgba + source_offset,
+                   STRONGHOLD_GM1_TILE_WIDTH * 4u);
+        }
+    }
+
+    const bool uploaded = upload_rgba_image(
+        path, "Runtime GM1 terrain tileset", width, height,
+        atlas, atlas_bytes, context->image);
+    free(atlas);
+    stronghold_gm1_tileset_free(&tileset);
+    context->loaded = uploaded;
+    if (uploaded) {
+        xsdk_log_write(
+            "GM1 runtime: decoded %u original terrain tiles from %s into %ux%u atlas",
+            (unsigned)tileset.tile_count, path,
+            (unsigned)width, (unsigned)height);
+    }
+    return uploaded;
+}
+
+static bool load_runtime_gm1_tileset(StrongholdImage *image)
+{
+    RuntimeGm1LoadContext context = { image, false };
+    if (stronghold_platform_visit_gm1(
+            try_runtime_gm1_tileset, &context) && context.loaded)
+        return true;
+    return load_baked_tile_atlas(image);
+}
+
 static bool baked_atlas_path_exists(const char *path, void *context)
 {
     (void)context;
@@ -1046,7 +1127,7 @@ int main(void)
         load_startup_image(&image);
         (void)load_first_map_preview(&map_preview_image);
     }
-    (void)load_baked_tile_atlas(&baked_atlas_image);
+    (void)load_runtime_gm1_tileset(&baked_atlas_image);
     xsdk_log_write(
         "K2: standalone pre-baked GM1 atlas viewer; source=%s; no runtime GM1/TGX decoder",
         baked_atlas_image.loaded ? baked_atlas_image.path : "(SHBE atlas not found)");
