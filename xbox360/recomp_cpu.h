@@ -61,6 +61,7 @@ typedef struct {
     uint16_t segment[6]; /* ES, CS, SS, DS, FS, GS */
     uint32_t fs_base;
     uint32_t exception_code;
+    uint32_t thread_id; /* guest-visible logical thread ID */
     void *host_context; /* host-only HLE context; never a guest address */
 } StrongholdX86CpuState;
 
