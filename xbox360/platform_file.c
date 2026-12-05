@@ -531,11 +531,11 @@ static bool ochar_ascii_name(
         return false;
     for (size_t i = 0u; i < source_bytes; ++i) {
         const unsigned char ch = (unsigned char)source[i];
-        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\\\')
+        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\')
             return false;
         destination[i] = (char)ch;
     }
-    destination[source_bytes] = '\\0';
+    destination[source_bytes] = '\0';
     return true;
 }
 
