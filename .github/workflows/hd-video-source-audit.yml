@@ -1,4 +1,4 @@
-name: HD video archive intake (21 volumes)
+name: HD video source integrity and decode audit (no transcoding)
 on:
   push:
     branches:
@@ -7,7 +7,6 @@ on:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
       - "tools/hd_video_webm_probe.py"
-      - "tools/hd_video_runtime_pack.py"
       - "tools/bink_original_name_map.json"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
   pull_request:
@@ -23,11 +22,12 @@ on:
 permissions:
   contents: read
 concurrency:
+  # Replacing a queued pre-gate workflow cancels it; this audit must never transcode the masters.
   group: hd-video-runtime-flatmap-v3
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verify:
-    name: "RAR5 + WebM quality + dual-resolution Xbox runtime pack"
+    name: "RAR5 integrity + WebM stream/decode audit (read-only)"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -88,29 +88,9 @@ jobs:
             --output hd-video-webm-probe.json \
             --decode-seconds 2 \
             --decode-sample-limit 8
-      - name: Build 720p30 fallback + optional 1080p30 H.264/AAC runtime tiers
-        run: |
-          set -euo pipefail
-          python3 tools/hd_video_runtime_pack.py \
-            --root "${RUNNER_TEMP}/hd-video-source" \
-            --output-dir "${RUNNER_TEMP}/hd-video-runtime-720p30" \
-            --expected-count 174 \
-            --crf 18 \
-            --max-rate 6M \
-            --audio-rate 160k \
-            --preset fast
       - name: Remove extracted proprietary WebM masters
         if: always()
         run: rm -rf "${RUNNER_TEMP}/hd-video-source"
-      - name: Upload Xbox 360 runtime candidate
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stronghold-hd-video-runtime-flatmap-${{ github.run_id }}
-          path: ${{ runner.temp }}/hd-video-runtime-720p30/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
       - name: Upload metadata-only audit reports
         if: always()
         uses: actions/upload-artifact@v4
