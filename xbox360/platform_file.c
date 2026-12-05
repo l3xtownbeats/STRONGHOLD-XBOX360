@@ -522,23 +522,33 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
     return NT_SUCCESS(status);
 }
 
-static bool ochar_ascii_name(
+/* FILE_DIRECTORY_INFORMATION.file_name is a UTF-16LE byte sequence;
+ * file_name_length is a byte count, not a character count. Convert only
+ * printable ASCII names because the current XDK path adapter is ANSI-based. */
+static bool utf16_ascii_name(
     const char *source, size_t source_bytes,
     char *destination, size_t destination_bytes)
 {
     if (source == NULL || destination == NULL ||
-        source_bytes == 0u || source_bytes >= destination_bytes)
+        source_bytes == 0u || (source_bytes & 1u) != 0u ||
+        source_bytes / 2u >= destination_bytes)
         return false;
-    for (size_t i = 0u; i < source_bytes; ++i) {
-        const unsigned char ch = (unsigned char)source[i];
-        if (ch < 0x20u || ch > 0x7Eu || ch == '/' || ch == '\\')
+
+    const size_t units = source_bytes / 2u;
+    for (size_t i = 0u; i < units; ++i) {
+        const size_t byte_offset = i * 2u;
+        const uint16_t low = (uint8_t)source[byte_offset];
+        const uint16_t high =
+            (uint16_t)(uint8_t)source[byte_offset + 1u] << 8;
+        const uint16_t code_unit = (uint16_t)(low | high);
+        if (code_unit < 0x20u || code_unit > 0x7Eu ||
+            code_unit == '/' || code_unit == 0x5Cu)
             return false;
-        destination[i] = (char)ch;
+        destination[i] = (char)code_unit;
     }
-    destination[source_bytes] = '\0';
+    destination[units] = '\0';
     return true;
 }
-
 static bool is_map_name(const char *name)
 {
     const size_t length = strlen(name);
@@ -595,15 +605,19 @@ bool stronghold_platform_visit_maps(
             const FILE_DIRECTORY_INFORMATION *entry =
                 (const FILE_DIRECTORY_INFORMATION *)(buffer.bytes + offset);
             const size_t name_bytes = entry->file_name_length;
-            const size_t fixed_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+            const size_t fixed_bytes =
+                offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+            const size_t returned_bytes = (size_t)io_status.information;
 
-            if (name_bytes > sizeof(buffer.bytes) - offset - fixed_bytes)
+            if (offset > returned_bytes ||
+                fixed_bytes > returned_bytes - offset ||
+                name_bytes > returned_bytes - offset - fixed_bytes)
                 break;
 
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
                 char filename[120];
-                if (ochar_ascii_name(entry->file_name, name_bytes,
+                if (utf16_ascii_name(entry->file_name, name_bytes,
                                      filename, sizeof(filename)) &&
                     is_map_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
@@ -689,15 +703,19 @@ bool stronghold_platform_visit_gm1(
             const FILE_DIRECTORY_INFORMATION *entry =
                 (const FILE_DIRECTORY_INFORMATION *)(buffer.bytes + offset);
             const size_t name_bytes = entry->file_name_length;
-            const size_t fixed_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+            const size_t fixed_bytes =
+                offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+            const size_t returned_bytes = (size_t)io_status.information;
 
-            if (name_bytes > sizeof(buffer.bytes) - offset - fixed_bytes)
+            if (offset > returned_bytes ||
+                fixed_bytes > returned_bytes - offset ||
+                name_bytes > returned_bytes - offset - fixed_bytes)
                 break;
 
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
                 char filename[120];
-                if (ochar_ascii_name(entry->file_name, name_bytes,
+                if (utf16_ascii_name(entry->file_name, name_bytes,
                                      filename, sizeof(filename)) &&
                     is_gm1_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
