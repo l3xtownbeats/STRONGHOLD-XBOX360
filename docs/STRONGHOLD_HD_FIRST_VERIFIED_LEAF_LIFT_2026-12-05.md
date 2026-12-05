@@ -119,3 +119,15 @@ The exact HD executable contains 40 direct calls to this address. The hand trans
 ## Four-leaf regression evidence
 
 Native asset/TGX CI run `47522395273` passed with explicit PASS lines for all four byte-verified leaf translations, including the multiply/LEA leaf at `0x00459F10`. The same workflow also passed the direct-control-flow parsers, TGX/GM1/MAP regressions, PE32 mapping/import inventory, and guest CPU/stack/HLE tests. This remains host-side validation only.
+
+
+## Fifth verified leaf: VA 0x0045A000
+
+```asm
+0045A000: 8b 01                mov eax, DWORD PTR [ecx]
+0045A002: 8b 94 81 90 00 00 00 mov edx, DWORD PTR [ecx+eax*4+0x90]
+0045A009: 89 94 81 d0 00 00 00 mov DWORD PTR [ecx+eax*4+0xd0], edx
+0045A010: c3                   ret
+```
+
+The pinned HD executable has six direct calls to this address. The translation uses 32-bit wrapping effective-address arithmetic and preserves the original instruction/fault order: a fault on the first load leaves EAX unchanged; a fault on the indexed source load occurs after EAX changes but before EDX changes; a destination write fault occurs after EDX changes. All flags remain unchanged. The test exercises the successful copy and both fault paths.
