@@ -210,15 +210,20 @@ static bool ascii_case_equal(const char *left, const char *right)
 typedef struct {
     const char *short_name;
     const char *dll_name;
+    const char *system_path;
     uint32_t handle;
 } StrongholdWin32HleBuiltinModule;
 
 static const StrongholdWin32HleBuiltinModule builtin_modules[
     STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT] = {
-    { "kernel32", "kernel32.dll", STRONGHOLD_WIN32_HLE_MODULE_KERNEL32 },
-    { "user32", "user32.dll", STRONGHOLD_WIN32_HLE_MODULE_USER32 },
-    { "winmm", "winmm.dll", STRONGHOLD_WIN32_HLE_MODULE_WINMM },
-    { "ddraw", "ddraw.dll", STRONGHOLD_WIN32_HLE_MODULE_DDRAW }
+    { "kernel32", "kernel32.dll", "C:\\Windows\\System32\\kernel32.dll",
+      STRONGHOLD_WIN32_HLE_MODULE_KERNEL32 },
+    { "user32", "user32.dll", "C:\\Windows\\System32\\user32.dll",
+      STRONGHOLD_WIN32_HLE_MODULE_USER32 },
+    { "winmm", "winmm.dll", "C:\\Windows\\System32\\winmm.dll",
+      STRONGHOLD_WIN32_HLE_MODULE_WINMM },
+    { "ddraw", "ddraw.dll", "C:\\Windows\\System32\\ddraw.dll",
+      STRONGHOLD_WIN32_HLE_MODULE_DDRAW }
 };
 
 static int builtin_module_index_from_name(const char *name)
@@ -2635,16 +2640,31 @@ void stronghold_win32_hle_get_module_file_name_a(
     if (!finish_stdcall(cpu, context, 12u))
         return;
 
-    lock_metadata(&guest_tls_metadata_lock, context);
-    module_base = context->main_module_base;
-    const bool module_path_valid =
-        module_base != 0u && context->main_module_path[0] != '\0';
-    if (module_path_valid)
-        memcpy(module_path, context->main_module_path, sizeof(module_path));
-    unlock_metadata(&guest_tls_metadata_lock);
+    const int builtin_index = args[0] != 0u
+        ? builtin_module_index_from_handle(args[0]) : -1;
+    bool module_path_valid = false;
+    if (builtin_index >= 0) {
+        const char *const builtin_path =
+            builtin_modules[(size_t)builtin_index].system_path;
+        const size_t builtin_path_length = strlen(builtin_path);
+        if (builtin_path_length >= sizeof(module_path)) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        memcpy(module_path, builtin_path, builtin_path_length + 1u);
+        module_path_valid = true;
+    } else {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        module_base = context->main_module_base;
+        module_path_valid =
+            module_base != 0u && context->main_module_path[0] != '\0' &&
+            (args[0] == 0u || args[0] == module_base);
+        if (module_path_valid)
+            memcpy(module_path, context->main_module_path, sizeof(module_path));
+        unlock_metadata(&guest_tls_metadata_lock);
+    }
 
-    if (!module_path_valid ||
-        (args[0] != 0u && args[0] != module_base)) {
+    if (!module_path_valid) {
         lock_metadata(&guest_tls_metadata_lock, context);
         *thread_last_error(context, cpu, true) = 126u; /* ERROR_MOD_NOT_FOUND */
         unlock_metadata(&guest_tls_metadata_lock);
