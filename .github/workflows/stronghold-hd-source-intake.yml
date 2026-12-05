@@ -7,6 +7,7 @@ on:
       - ".github/workflows/stronghold-hd-source-intake.yml"
       - "tools/stronghold_hd_pe32_inventory.py"
       - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
   workflow_dispatch:
@@ -30,6 +31,7 @@ jobs:
           sparse-checkout: |
             tools/stronghold_hd_pe32_inventory.py
             tools/stronghold_hd_recomp_prepare.py
+            tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
             third_party/pcrecomp
           sparse-checkout-cone-mode: false
@@ -56,13 +58,13 @@ jobs:
             -o "$RUNNER_TEMP/stronghold-source/arhive-index.json"
 
           python3 - <<'PY'
-          import json
+          import json, os, re
           from pathlib import Path
-          p = Path("$RUNNER_TEMP/stronghold-source/arhive-index.json")
-          items = json.loads(p.read_text(encoding="utf-8"))
+          root = Path(os.environ["RUNNER_TEMP"]) / "stronghold-source"
+          items = json.loads((root / "arhive-index.json").read_text(encoding="utf-8"))
           groups = {
-              "hd": [x for x in items if __import__("re").fullmatch(r"Stronghold HD\\.part\\d{2}\\.rar", x.get("name", ""))],
-              "video": [x for x in items if __import__("re").fullmatch(r"Stronghold HD VIDEO\\.part\\d{2}\\.rar", x.get("name", ""))],
+              "hd": [x for x in items if re.fullmatch(r"Stronghold HD\.part\d{2}\.rar", x.get("name", ""))],
+              "video": [x for x in items if re.fullmatch(r"Stronghold HD VIDEO\.part\d{2}\.rar", x.get("name", ""))],
           }
           expected = {"hd": 23, "video": 21}
           for key, rows in groups.items():
@@ -70,20 +72,17 @@ jobs:
               if len(rows) != expected[key]:
                   raise SystemExit(f"{key}: expected {expected[key]} volumes, found {len(rows)}")
               print(f"{key}: {len(rows)} volumes, {sum(x['size'] for x in rows):,} bytes")
-          Path("$RUNNER_TEMP/stronghold-source/volume-index.json").write_text(
-              json.dumps(groups, indent=2) + "\\n", encoding="utf-8"
+          (root / "volume-index.json").write_text(
+              json.dumps(groups, indent=2) + "\n", encoding="utf-8"
           )
           PY
 
           python3 - <<'PY'
-          import json, subprocess
+          import json, os, subprocess
           from pathlib import Path
-          root = Path("$RUNNER_TEMP/stronghold-source")
-          groups = json.loads((root / "volume-index.json").read_text())
-          targets = {
-              "hd": root / "hd-volumes",
-              "video": root / "video-volumes",
-          }
+          root = Path(os.environ["RUNNER_TEMP"]) / "stronghold-source"
+          groups = json.loads((root / "volume-index.json").read_text(encoding="utf-8"))
+          targets = {"hd": root / "hd-volumes", "video": root / "video-volumes"}
           for group, rows in groups.items():
               for item in rows:
                   name, url, expected = item["name"], item["download_url"], item["size"]
@@ -158,7 +157,7 @@ jobs:
               },
               "source_payloads_uploaded": False
           }
-          Path(output).write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+          Path(output).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
           PY
           echo "exe=$EXE" >> "$GITHUB_OUTPUT"
           echo "STRONGHOLD_HD_SOURCE_IDENTITY_PASS exe_sha256=$EXE_SHA sh_tex_sha256=$TEX_SHA video_files=$VIDEO_COUNT"
@@ -189,12 +188,12 @@ jobs:
           set -euo pipefail
           EXE="${{ steps.source.outputs.exe }}"
           REPORT="build/stronghold-hd-source-report"
-          printf '0x0045A3D0 3 stronghold_hd_leaf_0045A3D0\\n' \
+          printf '0x0045A3D0 3 stronghold_hd_leaf_0045A3D0\n' \
             > "$REPORT/first-lift.funcs.txt"
           python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
             "$EXE" "$REPORT/first-lift.funcs.txt" \
             "$REPORT/first-lift.c" 0x0045A3D0
-          grep -q "void L_0045A3D0(CPU \\*c)" "$REPORT/first-lift.c"
+          grep -Fq 'void L_0045A3D0(CPU *c)' "$REPORT/first-lift.c"
           test -s "$REPORT/first-lift_list.h"
           echo "FIRST_EXACT_SOURCE_LIFT_PASS va=0x0045A3D0 bytes=3"
 
