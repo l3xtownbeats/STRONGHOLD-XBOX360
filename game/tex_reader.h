@@ -1,0 +1,85 @@
+#ifndef STRONGHOLD_TEX_READER_H
+#define STRONGHOLD_TEX_READER_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "tex_sections.h"
+
+enum {
+    STRONGHOLD_TEX_OFFSET_COUNT = 250,
+    STRONGHOLD_TEX_HEADER_BYTES = 1000
+};
+
+typedef enum {
+    STRONGHOLD_TEX_OK = 0,
+    STRONGHOLD_TEX_INVALID_ARGUMENT,
+    STRONGHOLD_TEX_TRUNCATED_HEADER,
+    STRONGHOLD_TEX_INVALID_OFFSETS,
+    STRONGHOLD_TEX_TRUNCATED_STRING,
+    STRONGHOLD_TEX_INVALID_UTF16,
+    STRONGHOLD_TEX_RECORD_LIMIT_EXCEEDED,
+    STRONGHOLD_TEX_OUT_OF_MEMORY
+} StrongholdTexStatus;
+
+typedef enum {
+    STRONGHOLD_TEX_ENCODING_UTF16LE = 0,
+    STRONGHOLD_TEX_ENCODING_CP1251_WIDENED = 1
+} StrongholdTexEncoding;
+
+typedef struct {
+    uint32_t first_record;
+    uint32_t record_count;
+} StrongholdTexSectionRange;
+
+typedef struct {
+    uint32_t byte_offset;
+    uint32_t code_units;
+} StrongholdTexRecord;
+
+typedef struct {
+    const uint8_t *bytes;
+    size_t byte_count;
+    StrongholdTexRecord *records;
+    uint32_t record_count;
+    uint32_t cyrillic_record_count;
+    StrongholdTexEncoding encoding;
+    StrongholdTexSectionRange sections[STRONGHOLD_TEX_FILE_SECTION_COUNT];
+} StrongholdTexFile;
+
+/*
+ * Opens a little-endian Stronghold sh.tex table. Offsets are relative to
+ * byte 0x3E8 and measured in UTF-16 code units. The reader detects native
+ * UTF-16LE and legacy CP1251 bytes widened into UTF-16 words. Each string is
+ * NUL terminated and may have a two-byte trailer; section end retains the
+ * legacy 9-byte convention. All reads are checked against raw_end.
+ *
+ * The input byte buffer remains owned by the caller and must outlive file.
+ * stronghold_tex_close() frees only the parsed record index.
+ */
+StrongholdTexStatus stronghold_tex_open(
+    const uint8_t *bytes, size_t byte_count, StrongholdTexFile *file);
+void stronghold_tex_close(StrongholdTexFile *file);
+
+bool stronghold_tex_get_record(
+    const StrongholdTexFile *file,
+    uint16_t section,
+    uint32_t index,
+    StrongholdTexRecord *record,
+    const uint8_t **text_utf16le);
+
+bool stronghold_tex_record_has_cyrillic(
+    const StrongholdTexFile *file,
+    const StrongholdTexRecord *record,
+    const uint8_t *text_utf16le);
+
+bool stronghold_tex_record_to_utf8(
+    const StrongholdTexFile *file,
+    const StrongholdTexRecord *record,
+    const uint8_t *text_utf16le,
+    char *output,
+    size_t output_capacity,
+    size_t *written_bytes);
+
+#endif
