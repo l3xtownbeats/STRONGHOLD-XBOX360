@@ -10,6 +10,7 @@ struct StrongholdRecompDispatch;
 /* 128-bit XMM register with the lane views used by x86 SSE/SSE2. */
 typedef union {
     float f32[4];
+    double f64[2];
     uint32_t u32[4];
     uint64_t u64[2];
     int32_t i32[4];
@@ -81,6 +82,7 @@ typedef struct StrongholdX86CpuState {
 
     /* pcrecomp-compatible x87/SSE execution state. The x87 register payload
      * is also retained in x87_raw as ten-byte extended-precision snapshots. */
+    double st[8];
     int fpu_top;
     StrongholdXmm xmm[8];
     uint32_t fpu_sw;
