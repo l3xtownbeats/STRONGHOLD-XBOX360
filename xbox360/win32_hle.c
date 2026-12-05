@@ -2541,7 +2541,7 @@ static uint8_t cp1251_upper(uint8_t value)
 {
     if (value >= (uint8_t)'a' && value <= (uint8_t)'z')
         return (uint8_t)(value - ((uint8_t)'a' - (uint8_t)'A'));
-    if (value >= 0xE0u && value <= 0xFFu)
+    if (value >= 0xE0u)
         return (uint8_t)(value - 0x20u);
     if (value == 0xB8u)
         return 0xA8u;
@@ -2581,7 +2581,7 @@ static uint16_t cp1251_ctype1(uint8_t value)
                 ? WIN32_C1_XDIGIT : 0u);
     if ((value >= 0xC0u && value <= 0xDFu) || value == 0xA8u)
         return WIN32_C1_ALPHA | WIN32_C1_UPPER;
-    if ((value >= 0xE0u && value <= 0xFFu) || value == 0xB8u)
+    if (value >= 0xE0u || value == 0xB8u)
         return WIN32_C1_ALPHA | WIN32_C1_LOWER;
     if (value < 0x80u)
         return WIN32_C1_PUNCT;
