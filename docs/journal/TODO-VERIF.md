@@ -279,3 +279,11 @@
 - A journal-only commit is being pushed to trigger a fresh exact-head Fast Track run.
 - Pass condition: exact-head GATE-A completes Host/static/R101 and the XEX2 build/inspection/upload; Xenia consumes that exact artifact and reports its SHA-256.
 - Caveat: current CMake still excludes PE32 loader/recompiler/HLE from the production XEX. A diagnostic StrongholdHD.xex is not acceptance of original Stronghold.exe guest execution.
+
+
+## v0050 — OPEN — exact HD file-read/seek wrapper slice
+- HEAD under test: c645a81bf1a61efb0b81a350fc04a6e248003034 on integration/gamepad-native-v6.
+- Implemented: host-tested exact-address lifts 0x00535F06, 0x005425D3, and 0x005428A0; added cdecl/critical-section, handle lookup, SetFilePointer and high-DWORD regression cases.
+- Evidence: Native asset/TGX run 47578330692 completed SUCCESS; host log reports stronghold_hd_resource_lifts: PASS.
+- Next gate: lift the real inner reader 0x00535945 (ReadFile, text/binary handling, CR/LF, seeking and error paths); the test-only callee used for 0x00535F06 is not production behavior.
+- Boundary: current CMake still excludes these experimental lifts from production StrongholdHD.xex; no original PE execution, exact-head XEX2 artifact, Xenia run or console acceptance is implied. Keep W01 and the release lock OPEN.
