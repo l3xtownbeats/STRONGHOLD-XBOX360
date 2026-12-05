@@ -50,6 +50,11 @@ assert "stronghold_hd_lift_00535878" in resource_lift
 assert "HD_HANDLE_COUNT_VA = 0x016420C8u" in resource_lift
 assert "HD_HANDLE_PAGES_VA = 0x016420E0u" in resource_lift
 assert "HD_CLOSE_HANDLE_IAT_VA = 0x0055207Cu" in resource_lift
+assert "HD_ENGINE_INVALID_HANDLE_LAST_ERROR = 9u" in resource_lift
+assert "stronghold_guest_write8(" in resource_lift
+resource_test = Path("xbox360/tests/test_stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
+assert "last_error == 9u" in resource_test
+assert "last_error == 6u" in resource_test
 assert "stronghold_hd_lift_00535878" in resource_test
 assert "CloseHandle" in resource_test and "SetStdHandle" in resource_test
 assert '"xbox360/stronghold_hd_resource_lifts.c"' in workflow
@@ -177,11 +182,18 @@ assert all(source in "\n".join(audio_asset_command) for source in (
 audio_callback_lift = Path("xbox360/stronghold_hd_lifts.c").read_text(encoding="utf-8")
 assert "stronghold_hd_lift_00467F70" in audio_callback_lift
 assert "STRONGHOLD_HD_AIL_SAMPLE_STATUS_IAT" in audio_callback_lift
+assert "0x00552300" in audio_callback_lift
+assert "AIL_end_sample" in audio_callback_lift
+assert "0x005522D8" not in audio_callback_lift
 assert "stronghold_x86_call32(cpu, cpu->memory, target_va)" in audio_callback_lift
 assert "dispatch->entries[i].function(cpu)" in audio_callback_lift
 assert "cpu->eip != return_va" in audio_callback_lift
 audio_callback_test = Path("xbox360/tests/test_stronghold_hd_lift_00467F70.c").read_text(encoding="utf-8")
 assert "fixture.sample_status = 4u" in audio_callback_test
+assert "AIL_END_SAMPLE_STUB_VA" in audio_callback_test
+assert "audio_end_sample" in audio_callback_test
+assert "0x00552300" in audio_callback_test
+assert "AIL_STOP_STUB_VA" not in audio_callback_test
 assert "stronghold_hd_lift_00535878" in audio_callback_test
 assert "audio_release_handle" not in audio_callback_test
 assert "HD_HANDLE_COUNT_VA" in audio_callback_test and "HD_HANDLE_PAGES_VA" in audio_callback_test
