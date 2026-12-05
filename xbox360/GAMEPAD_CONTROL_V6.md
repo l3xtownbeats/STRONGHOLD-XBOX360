@@ -150,3 +150,24 @@ This path is diagnostic-only. It does not claim integration with the original ga
 ### Slice I CI addendum — 2026-12-05
 
 Run 47516454722: GAMEPAD CORE V6 PASS, SMOKE FIRST PASS, GATE-A FAIL at public asset exclusion because proprietary multipart RAR archives in ARHIVE/ are present. The failure occurs before XEX2 build, so this is not evidence that the updated main.c compiled. Downstream Xenia/release jobs skipped. Preserve ARHIVE/; do not claim Xenia or physical-console validation.
+
+
+## Slice J — RS-to-preview composed host regression and subpixel geometry (V7.5, 2026-12-05)
+
+- Added `tests/test_map_preview_focus.c` to exercise the actual composition: `stronghold_gamepad_update` with RS-X input → Q16 screen cursor → `stronghold_map_preview_cursor_to_tile` → 200×200 preview pixel index. Assertions cover valid initial hit, positive horizontal focus movement, no unintended vertical motion, tile change, index formula, and centered-stick deadzone stability.
+- Added the test to GAMEPAD CORE V6 strict C17, GCC `-fanalyzer`, ASan and UBSan commands, and sparse checkout.
+- Updated `paths.yaml` checkout block 9 to include the new test after run 47517004107 identified the SSOT mismatch.
+- Expanded Fast Track PR path filters to cover XAM adapter, deterministic controller runtime, serialized MAP cursor bridge, their headers/tests, and MAP tile dependencies. A malformed first edit was corrected before this checkpoint; the workflow now uses ordinary quoted paths.
+- Relaxed `map_preview_cursor.c` dimension validation from a 1-pixel minimum to nonzero Q16 extents. This matches `map_preview_mesh.c`, which can validly produce subpixel half-tile heights at 640×480.
+- Added a 640×480 regression to `tests/test_map_preview_cursor.c`: derive exact mesh fit extents, select the rounded center of tile (100,100), and verify the inverse hit and serialized preview pixel index 20100.
+- Removed the old test assertion that rejected Q16-1 extents; the dedicated subpixel test now verifies the intended accepted case.
+
+### Validation status
+
+- GAMEPAD CORE V6 and SMOKE FIRST passed on run 47517004107 before the full GATE-A job stopped at the checkout manifest mismatch.
+- Run 47517166279 GAMEPAD CORE failed on the now-obsolete negative assertion for Q16-1 dimensions; the failure was reproduced from its log and the assertion removed. The RS composed route test itself had passed earlier in that same job.
+- The corrected source/test combination at HEAD `cabb5bc079d6386aa8064f9f41c473d637bda524` awaits the newest workflow verification. Do not claim XEX2 build, Xenia, or physical console success from host-only tests.
+
+### Resume point
+
+Inspect latest Fast Track workflow run after the REV.37 journal commit. Require the complete controller host/analyzer/sanitizer suite and GATE-A host suite to pass. If GATE-A still stops at the public proprietary-archive check, retain `ARHIVE/` untouched and record that XEX2 build did not execute. Preview cursor remains diagnostic-only, with no native gameplay commit integration.
