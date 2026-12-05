@@ -54,6 +54,13 @@ typedef struct {
     bool by_ordinal;
 } StrongholdPe32Import;
 
+/* Read the fixed guest reservation range before mapping. This preflight
+ * validates the PE32/i386 headers and section-table bounds; the full mapper
+ * performs the remaining structural checks before it writes guest memory. */
+bool stronghold_pe32_get_image_range(
+    const uint8_t *file_data, size_t file_size,
+    uint32_t *preferred_base, uint32_t *size_of_image);
+
 /* Map at the PE preferred ImageBase. */
 bool stronghold_pe32_map_image(
     const uint8_t *file_data,
