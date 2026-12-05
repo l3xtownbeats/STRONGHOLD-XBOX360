@@ -345,3 +345,12 @@
 - **Read-back:** source blob `047d55e240e4efa2b7dc64166b87bfb6dcf77a7a`; test blob `3a020d5eba14e510d449a44314e94ce81bba403b`.
 - **Validation state:** exact branch HEAD is the audit commit plus this journal update once committed. No CI run or host test result is currently available for these new changes; no XEX2, Xenia or console acceptance is claimed.
 - **Status:** GATE-C3 import-walker hardening remains OPEN pending exact-head CI. Original game execution remains unproven.
+
+
+## [S0011] 2026-12-06 — GATE-C3 malformed relocation block atomicity matrix
+- **Test commit:** `eb555a6b0c6f148c1286d28e26f4d1f135887586`.
+- **Coverage added:** relocation blocks with undersized length, odd length, length beyond the directory, truncated trailing block header, unaligned page RVA, page RVA at SizeOfImage, target in an unmapped section gap, and HIGHLOW target crossing the image end.
+- **Atomicity assertion:** each hostile input attempts mapping at a nonpreferred base and checks every byte of the destination guest arena remains `0xA5` after rejection.
+- **Scope:** tests only; relocation implementation unchanged. Existing unsupported-type and duplicate/partial-overlap cases remain registered in the same PE32 test executable.
+- **Validation:** GitHub source update accepted; exact-head CI/host test execution has not yet been reported. No test PASS, XEX2, Xenia or console result is claimed.
+- **Status:** GATE-C3 remains OPEN pending exact-head execution of the host PE32 suite and downstream build gates.
