@@ -100,6 +100,13 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, GUEST_BASE, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
+    uint64_t platform_now_before = 0u;
+    uint64_t platform_now_after = 0u;
+    assert(stronghold_clock_hle_platform_monotonic_read(
+        NULL, &platform_now_before));
+    assert(stronghold_clock_hle_platform_monotonic_read(
+        NULL, &platform_now_after));
+    assert(platform_now_after >= platform_now_before);
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
 
