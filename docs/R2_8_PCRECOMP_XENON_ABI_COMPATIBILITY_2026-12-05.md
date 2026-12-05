@@ -20,10 +20,10 @@ The default translator uses the global-register lifter, not lift32_cpu.py. Its r
 
 | Area | Pinned pcrecomp CPU ABI | Current Xenon guest runtime |
 |---|---|---|
-| GPRs | named eax/ecx/edx/ebx/esp/ebp/esi/edi fields | gpr[8] array |
+| GPRs | named eax/ecx/edx/ebx/esp/ebp/esi/edi fields | named aliases plus indexed gpr[8] view |
 | Flags | discrete cf/zf/sf/of/pf/af fields | packed EFLAGS plus helpers |
-| x87 | double st[8] plus fpu_top | raw 10-byte 80-bit slots |
-| XMM | typed XMM union with f32/f64/u32/u64/i32/u16/u8 views | byte arrays |
+| x87 | double working stack plus fpu_top | raw 10-byte 80-bit slots; no host double in the Xenon CPU state |
+| XMM | typed XMM union with f32/u32/u64/i32/u16/u8 views | 128-bit integer/float bit lanes; no f64 execution path |
 | Guest memory | rd/wr helpers cast guest addresses to host pointers | bounded StrongholdGuestMemory translation |
 | FS/TIB | direct FS intrinsics or flat fs_base pointer | explicit guest FS base and host HLE context |
 | Dispatch | pcrecomp runtime dispatch ABI | fixed-capacity guest-VA to C callback table |
@@ -53,15 +53,17 @@ These are material ABI differences, not just field renames. Copying generated C 
 The guest memory and heap, CPU state and integer flags, call/return, EIP dispatch, PE32 mapping, import binding and 24-function Kernel32 HLE components are implemented as isolated modules. The generated-code ABI bridge and project-specific lift driver are not yet implemented. No generated Stronghold game C or full-game XEX is claimed.
 
 
-## Xenon bounded-memory ABI bridge
+## Xenon bounded-memory ABI bridge — experimental only
 
-- `StrongholdX86CpuState` now exposes pcrecomp's named x86 GPRs, discrete condition flags, XMM lane union, segment registers, x87 working stack, FS guest base, and explicit guest-memory/dispatch pointers while retaining the indexed GPR view used by existing HLE code.
-- `recomp_pcrecomp_abi.h` adapts the pinned CPU helper layer. Every guest read/write helper takes `CPU *` and resolves the 32-bit guest VA through `StrongholdGuestMemory`; no guest VA is cast to a host pointer. FS-relative access also uses guest-VA bounds checks.
-- LOCKed x86 word operations and Kernel32 Interlocked operations share the same bounded guest-memory atomic primitives.
-- Generated direct CALL/JMP sites dispatch through the existing function table with a 1,024-level nested-dispatch guard. `RECOMP_TODO` sets a guest exception and returns instead of aborting the host process.
-- `lift32_cpu_xenon.py` is a deterministic Xenon patch of the pinned pcrecomp lifter; all emitted memory-helper calls now pass `CPU *`. `tools/patch_pcrecomp_lifter_for_xenon.py --check` verifies the patched file is reproducible from the pinned upstream source.
-- `test_pcrecomp_abi.c` exercises nested lifted calls, guest reads/writes, atomic operations, and fail-closed unsupported-instruction behavior.
+- `StrongholdX86CpuState` exposes named x86 GPR aliases plus the indexed register view, discrete arithmetic flags, raw ten-byte x87 register snapshots, 128-bit XMM lanes, segment registers, FS guest base, and explicit guest-memory/dispatch pointers. There is no host `double` in the Xenon CPU state.
+- The active integer-only adapter is `tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h`. The older upstream-shaped ABI is retained separately as `recomp_pcrecomp_abi_reference.h` for comparison only; neither header is part of the production XEX.
+- Every active guest read/write helper takes `CPU *` and resolves the 32-bit guest VA through `StrongholdGuestMemory`; no guest VA is cast to a host pointer. FS-relative access uses checked guest-VA addition.
+- LOCKed x86 32-bit operations and Kernel32 Interlocked operations share the same bounded guest-memory atomic primitives.
+- Generated direct CALL/JMP sites dispatch through the fixed-capacity function table with a 1,024-level nested-dispatch guard. `RECOMP_TODO` sets a guest exception and returns instead of aborting the host process.
+- `lift32_cpu_xenon.py` is a deterministic patch of the pinned pcrecomp lifter. All emitted memory-helper calls pass `CPU *`; its x87 and SSE/MMX lifter entry points currently emit `RECOMP_TODO` and do not generate floating-point helper calls. `tools/patch_pcrecomp_lifter_for_xenon.py --check` verifies reproducibility.
+- `tools/experimental/pcrecomp_abi/tests/test_pcrecomp_abi.c` exercises nested lifted calls, guest reads/writes, atomic operations, and fail-closed unsupported-instruction behavior.
+- `win32_hle_registry.c` provides a host-only helper to register the 24 implemented Kernel32 callbacks in both import and dispatch tables. It is not yet invoked by a PE startup/bootstrap path.
 
-**Known numerical limitation:** the current pcrecomp x87 working stack remains double-based. The ABI reads/writes ten-byte x87 memory operands through a double conversion; this is not bit-exact 80-bit arithmetic, and the raw ten-byte CPU snapshots are not yet synchronized at save/restore boundaries. SSE/XMM storage preserves all 128 bits.
+**Coverage limits:** x87, SSE and MMX execution are unsupported and fail closed. The actual executable imports 185 symbols; only 24 Kernel32 imports currently have HLE callbacks, leaving 161 unresolved. DirectDraw, Bink, Miles, WinMM and User32 adapters remain major blockers.
 
-This is the first compile-targetable bridge for pcrecomp output, not proof that the full Stronghold HD executable has been lifted or boots. The exact-input function-catalog run and first real-function compile are still pending.
+**Current gate:** the exact Stronghold.exe input is now hash-locked and its PE32 structure/imports have been inventoried. The Capstone recursive-descent function-catalog run and first real-function lift are still pending; the current analysis container does not have Capstone installed. No generated Stronghold game C or full-game XEX is claimed.
