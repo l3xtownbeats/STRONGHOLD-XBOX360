@@ -639,7 +639,7 @@ cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
 assert "uint8_t x87_raw[8][10]" in cpu_header and "double st[8]" not in cpu_header
 cmake_sources = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8").split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
 assert all(name in cmake_sources for name in (
-    "pe32_bootstrap.c", "pe32_image.c", "recomp_cpu.c", "recomp_call.c",
+    "pe32_bootstrap.c", "pe32_image.c", "pe32_loader.c", "recomp_cpu.c", "recomp_call.c",
     "recomp_dispatch.c", "win32_imports.c", "win32_hle.c",
     "win32_hle_registry.c", "win32_hle_runtime.c", "clock_hle.c",
     "win32_seh.c", "platform_file.c",
