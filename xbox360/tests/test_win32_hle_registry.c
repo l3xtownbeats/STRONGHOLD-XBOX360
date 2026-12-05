@@ -73,7 +73,7 @@ int main(void)
     uint32_t write_file_va = 0u, set_file_pointer_va = 0u;
     uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
-    uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u;
+    uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u, get_command_line_va = 0u;
     uint32_t set_current_directory_va = 0u;
     uint32_t create_mutex_va = 0u;
     uint32_t message_box_va = 0u;
@@ -147,6 +147,9 @@ int main(void)
     (void)strcpy(import.name, "GetStartupInfoA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_startup_info_va));
+    (void)strcpy(import.name, "GetCommandLineA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_command_line_va));
     (void)strcpy(import.name, "GetModuleFileNameA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_module_file_name_va));
