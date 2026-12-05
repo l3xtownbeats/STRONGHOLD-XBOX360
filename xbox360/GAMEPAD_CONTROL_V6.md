@@ -25,6 +25,21 @@ The patch aligns the existing C17 input primitives with the approved Xbox 360 RT
 - MENU owns D-pad/A/B/Back/Start/LB/RB. D-pad diagonals move both axes and consume the frame; navigation plus A performs navigation only. LB/RB emit previous/next-page actions.
 - A confirms in IDLE/BUILD/SQUAD; TEMPLATE confirmation returns to BUILD. A is suppressed on the same frame as a context change to prevent accidental commits.
 
+## Slice D — deterministic controller runtime
+
+`controller_runtime.c/.h` composes the XAM translator, gamepad state update
+and contextual command router behind one frame-level API. The caller supplies
+the simulation frame ID; duplicate and out-of-order IDs are rejected before
+input state or gesture timers advance. The runtime applies a mode transition
+at the end of the current tick, so it takes effect on the next tick boundary.
+The module does not invent a scheduler or claim that the diagnostic renderer
+is a 60 Hz RTS simulation. The real game loop must own the fixed 60 Hz clock
+and invoke this API exactly once for each accepted simulation frame.
+
+The runtime host test covers mode transition ordering, duplicate and
+out-of-order frame rejection, menu entry, invalid viewport and null input.
+Strict C17, GCC `-fanalyzer`, ASan and UBSan run this test in controller CI.
+
 ## Slice C — verified XAM snapshot adapter
 
 The pinned XSDK revision is `7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c`.
