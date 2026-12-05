@@ -179,10 +179,13 @@ def validate_manifest(root: Path, path: Path, ledger: dict[str, Any],
                 verify_file(root, file_ref, f"console evidence #{index + 1}", errors)
 
     release = data.get("release")
-    if not isinstance(release, dict) or release.get("xex_cmp") != 0:
-        errors.append("release.xex_cmp must be 0")
-    elif release.get("format") != "F-1-XEX2":
-        errors.append("release.format must be F-1-XEX2 while M-GOD is pending/open")
+    if not isinstance(release, dict):
+        errors.append("release evidence is missing")
+    else:
+        if release.get("xex_count") != 1 or release.get("primary_xex") != "StrongholdHD.xex":
+            errors.append("release must contain exactly one primary StrongholdHD.xex")
+        if release.get("format") != "F-1-XEX2":
+            errors.append("release.format must be F-1-XEX2 while M-GOD is pending/open")
     return errors
 
 
@@ -198,7 +201,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
 
     archive_name = "Stronghold360-XEX2-FreeBoot.zip"
     required = (
-        "StrongholdXbox360.xex", "default.xex", "CHANGELOG.md",
+        "StrongholdHD.xex", "CHANGELOG.md",
         "SHA256SUMS.txt", "RELEASE_ASSET_SHA256.txt",
         "RELEASE_ARCHIVE.json", "RELEASE_NOTES.md",
     )
@@ -224,7 +227,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
 
     part_names = {item.get("name") for item in parts if isinstance(item, dict)}
     expected_asset_inventory = {
-        "StrongholdXbox360.xex", "default.xex", "CHANGELOG.md",
+        "StrongholdHD.xex", "CHANGELOG.md",
         "SHA256SUMS.txt", "RELEASE_ARCHIVE.json",
     }
     if split:
@@ -242,10 +245,9 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
     if errors:
         return errors
 
-    main_xex = dist / "StrongholdXbox360.xex"
-    default_xex = dist / "default.xex"
-    if main_xex.read_bytes() != default_xex.read_bytes():
-        errors.append("staged StrongholdXbox360.xex and default.xex are not byte-identical")
+    main_xex = dist / "StrongholdHD.xex"
+    if main_xex.read_bytes()[:4] != b"XEX2":
+        errors.append("staged StrongholdHD.xex does not have XEX2 magic")
 
     inventory = dist / "RELEASE_ASSET_SHA256.txt"
     actual_inventory: set[str] = set()
@@ -320,8 +322,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
             with zipfile.ZipFile(assembled_path) as archive:
                 expected_members = {
                     "Stronghold360/",
-                    "Stronghold360/StrongholdXbox360.xex",
-                    "Stronghold360/default.xex",
+                    "Stronghold360/StrongholdHD.xex",
                     "Stronghold360/README.md",
                     "Stronghold360/CHANGELOG.md",
                     "Stronghold360/SHA256SUMS.txt",
@@ -330,12 +331,11 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
                     errors.append("ZIP contents do not match the legal XEX2-only package contract")
                 if archive.testzip() is not None:
                     errors.append("distribution ZIP has a CRC failure")
-                for name in ("StrongholdXbox360.xex", "default.xex"):
-                    if archive.read("Stronghold360/" + name) != (dist / name).read_bytes():
-                        errors.append(f"archive payload differs from staged {name}")
+                if archive.read("Stronghold360/StrongholdHD.xex") != main_xex.read_bytes():
+                    errors.append("archive payload differs from staged StrongholdHD.xex")
                 rows = archive.read("Stronghold360/SHA256SUMS.txt").decode("utf-8").splitlines()
                 expected_inner = {
-                    "StrongholdXbox360.xex", "default.xex", "README.md", "CHANGELOG.md"
+                    "StrongholdHD.xex", "README.md", "CHANGELOG.md"
                 }
                 actual_inner: set[str] = set()
                 for number, line in enumerate(rows, 1):
