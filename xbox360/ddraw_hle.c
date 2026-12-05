@@ -214,7 +214,7 @@ static bool ddraw_bind_methods(StrongholdWin32HleContext *context)
         3,1,1,1,3,5,4,3,6,6,1,3,2,2,2,2,2,2,2,1,3,6,3,4,1,3,1,1,3,4,3
     };
     static const uint8_t surface_argc[DD_SURFACE_VTABLE_SLOTS] = {
-        3,1,1,2,2,6,3,5,2,3,3,3,3,2,2,2,2,2,2,3,
+        3,1,1,2,2,6,3,6,2,3,3,3,3,2,2,2,2,2,2,3,
         2,2,2,3,1,5,2,1,2,3,3,2,2,4,2,3,2,2,2,2
     };
 
@@ -526,8 +526,8 @@ static void ddraw_device_get_available_vid_mem(StrongholdX86CpuState *cpu)
     StrongholdWin32HleContext *context =
         cpu != NULL ? (StrongholdWin32HleContext *)cpu->host_context : NULL;
     uint32_t out_total = 0u, out_free = 0u;
-    (void)read_arg(cpu, 3u, &out_total);
-    (void)read_arg(cpu, 4u, &out_free);
+    (void)read_arg(cpu, 2u, &out_total);
+    (void)read_arg(cpu, 3u, &out_free);
     if (context == NULL || !dd_finish(cpu, context, 16u))
         return;
     if (out_total) (void)write_u32(context, out_total, 64u * 1024u * 1024u);
@@ -736,10 +736,11 @@ static void ddraw_surface_get_pixel_format(StrongholdX86CpuState *cpu)
         return;
     if (!out || !write_u32(context, out + 0u, 32u) ||
         !write_u32(context, out + 4u, DDPIXELFORMAT_RGBT) ||
-        !write_u32(context, out + 8u, 16u) ||
-        !write_u32(context, out + 12u, 0xF800u) ||
-        !write_u32(context, out + 16u, 0x07E0u) ||
-        !write_u32(context, out + 20u, 0x001Fu)) {
+        !write_u32(context, out + 8u, 0u) ||
+        !write_u32(context, out + 12u, 16u) ||
+        !write_u32(context, out + 16u, 0xF800u) ||
+        !write_u32(context, out + 20u, 0x07E0u) ||
+        !write_u32(context, out + 24u, 0x001Fu)) {
         cpu->gpr[STRONGHOLD_X86_EAX] = DDERR_INVALIDPARAMS;
         return;
     }
