@@ -5,11 +5,25 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 ## Current build state
 
 - XEX2 probe build: CI PASS on pinned XSDK; this remains a diagnostic/native port scaffold, not a complete playable game.
-- Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
+- Latest successful CI: run [47443621785](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47443621785), PR head `8be977a00e974f6c9a76242460b4849a41bc3543` (CI merge commit `3117597c4c7ba4dcb5234f7cd1bd2cd08c962ed0`). GATE-A host tests, static analysis, pinned XSDK/XEX2 build, release staging and the separate Xenia diagnostic-profile job passed; private MAP/GM1 gates were skipped because the CI private-source mount is not configured. The dedicated `StrongholdXeniaProfile.xex` ran 41 offscreen windows at a minimum 59.953 FPS with zero >50 ms freezes and stable memory. The guest log explicitly reports `data=missing`, Russian bindings `0/8`, `0/7`, `0/21`, `0/5`, and `GENERATED_DIAGNOSTIC_ONLY` checkerboard fallback. This is a renderer/frame-loop diagnostic only; it does not run the release `default.xex`, original map, campaign or gameplay.
 - The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
 - Current deployment target: `Hdd1:\\Games\\Stronghold360\\`.
 - `default.xex` is intentionally a byte-for-byte copy of `StrongholdXbox360.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
 - The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
+
+## REV.93 — gamepad-to-RTS selection bridge
+
+- Added `xbox360/rts_input_router.c/.h` to coordinate normalized XInput edges, timed pad commands, unit type selection and the four control groups.
+- Host tests cover double-tap same-type selection, D-pad hold-to-assign, D-pad tap-to-select, and fail-closed missing-focus/group-storage cases. Fast Track run `47441877704` passed the GATE-A host/static-analysis/XEX2 job.
+- The router is an integration seam only: it is not yet wired to a live Stronghold world state or the diagnostic `main.c` loop. See [`docs/RTS_INPUT_ROUTER.md`](docs/RTS_INPUT_ROUTER.md).
+- Engine reuse limits and pinned reference decisions are recorded in [`docs/ENGINE_SOURCE_REUSE_AUDIT.md`](docs/ENGINE_SOURCE_REUSE_AUDIT.md).
+
+## REV.94 — bounded world runtime composition
+
+- Added `xbox360/world_runtime.c/.h` as a caller-owned, allocation-free world-state composition layer for live unit records, selection, four control groups and the REV.93 controller router.
+- The router now has a tested adapter that consumes the same world-owned roster: focus validation, rectangle selection, double-tap type selection, group assignment/selection, unit removal cleanup and capacity/duplicate guards.
+- Added `xbox360/tests/test_world_runtime.c`; Fast Track runs it with GCC `-fanalyzer` in both the fast regression and static-analysis passes. The native CMake/XEX2 target compiles the new module.
+- This is not yet wired into `main.c` or a verified MAP-to-world adapter. Buildings, terrain semantics, simulation ticks, command execution, campaigns and save/load remain unimplemented. See [the bounded world runtime contract](docs/WORLD_RUNTIME_V1.md).
 
 ## Private asset intake snapshot
 
@@ -59,6 +73,17 @@ Hdd1:\\Games\\Stronghold360\\
 Display profile: the pinned XSDK presents a 1280x720 Xenos frame and scales it through the hardware display scaler to the dashboard's configured output, including progressive 1920x1080 when the console is configured for 1080p. The XEX logs both render and output dimensions; interlaced 1080i is labelled separately. This is a 720p internal render with 1080p output scaling, not a claimed native 1920x1080 framebuffer or a completed hardware acceptance test. Full-screen source artwork is Lanczos-downscaled offline for the 720p frame and receives hardware bilinear filtering; gameplay tiles, atlases, glyphs and controls remain point-sampled.
 
 Copy MAP files from a legally owned Stronghold installation into `data/maps`. The deployment can combine original Stronghold 1 gameplay/UI assets with higher-resolution Definitive Edition splash, victory and credits artwork. Original frontend controls, fonts, icons and GM1 terrain stay from Stronghold 1; ED campaign/siege maps remain separate optional screens. Use `tools/bake/hybrid_visual_sources.py` with a locally held SHA-256 manifest to select and bake this set. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. The repository stores all 63 source-input RAR volumes in the separate top-level `ARHIVE/` folder: `ARHIVE/Stronghold.part01–28.rar`, `ARHIVE/binks.part1–3.rar`, and `ARHIVE/MAP + GM1 + TGX ED.part01–32.rar`. These are audit inputs, not release payloads: extracted proprietary game assets must not be copied into project releases or redistributed. The source-archive audit verifies volume numbering and SHA-256 for all three sets, tests and extracts the Stronghold and MAP/GM1/TGX archives into isolated CI directories, inventories and hashes their resource files, and probes all extracted MAP files with the production C parser. BINK receives a separate integrity and aggregate `.bik` inventory check without extraction or exposure of internal member names. Public archive presence alone does not satisfy R93 provenance: R93 remains pending until the original private asset repository, immutable commit and manifest digest are verified. Every production bake input must be present in that private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
+
+## Native Russian source text
+
+The selected Stronghold HD `sh.tex` and HD-layout `stronghold.mlb` now have bounded native
+PowerPC readers, indexed lookup and UTF-8 conversion. The HD `sh.tex` uses
+CP1251 text widened into 16-bit little-endian words; the reader detects this
+format and also supports native UTF-16LE. The XEX diagnostic overlay shows
+Russian UI/mission text previews and reports Cyrillic independently. This is
+the first runtime localization slice, not a claim of full
+menu/HUD/help/campaign translation. See
+[the Russian runtime and source audit](docs/NATIVE_RUSSIAN_TEXT_RUNTIME.md).
 
 ## Package a verified GM1 atlas for the console
 

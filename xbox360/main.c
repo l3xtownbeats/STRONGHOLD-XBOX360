@@ -19,6 +19,9 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "../game/campaign_text.h"
+#include "../game/main_menu_text.h"
+#include "../game/dialog_text.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -36,6 +39,7 @@
 #include "xenos_draw.h"
 #if defined(STRONGHOLD_XENIA_PROFILE)
 #include "xenia_headless_present.h"
+#include "xsdk/thread.h"
 static StrongholdXeniaPresent xenia_present_state;
 #endif
 #include "xsdk/gpu.h"
@@ -127,7 +131,15 @@ static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
-    const StrongholdImage *image)
+    const StrongholdImage *image,
+    const char *mission_text_preview,
+    const char *const main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT],
+    const char *const dialog_labels[STRONGHOLD_DIALOG_TEXT_COUNT],
+    const char *campaign_mission_name,
+    const char *economic_mission_name,
+    const char *campaign_brief,
+    const char *campaign_objective,
+    const char *campaign_hint)
 {
     (void)snprintf(
         buffer,
@@ -135,10 +147,26 @@ static void build_overlay(
         "STRONGHOLD / XBOX 360\n"
         "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
         "DATA: %s  FOLDERS: %u/6\n"
-        "MLB: %s (%u entries)\n"
-        "TEX: %s (%u strings)\n"
+        "RU UI: %s (%u strings)  RU MISSION: %s (%u strings)\n"
+        "MAIN MENU EXIT: %s\n"
+        "MAIN MENU CREDITS: %s\n"
+        "MAIN MENU TUTORIAL: %s\n"
+        "MAIN MENU COMBAT: %s\n"
+        "MAIN MENU ECONOMY: %s\n"
+        "MAIN MENU EDITOR: %s\n"
+        "MAIN MENU LOAD: %s\n"
+        "MAIN MENU SETTINGS: %s\n"
+        "QUIT DIALOG: %s / %s / %s\n"
+        "LOAD DIALOG: %s | %s | %s\n"
+        "CAMPAIGN MENU: %s\n"
+        "CAMPAIGN MISSION 01 NAME: %s\n"
+        "ECONOMIC MISSION 01 NAME: %s\n"
+        "CAMPAIGN 01 BRIEF: %s\n"
+        "CAMPAIGN 01 OBJECTIVE: %s\n"
+        "CAMPAIGN 01 HINT: %s\n"
+        "MLB TEXT: %s\n"
+        "MLB: %s (%u entries)  TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -153,6 +181,44 @@ static void build_overlay(
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
+        assets->russian_ui_text_found ? "YES" : "NO",
+        (unsigned)assets->tex_cyrillic_strings,
+        assets->russian_mission_text_found ? "YES" : "NO",
+        (unsigned)assets->mlb_cyrillic_strings,
+        main_menu_labels[0] != NULL ? main_menu_labels[0] : "(none)",
+        main_menu_labels[1] != NULL ? main_menu_labels[1] : "(none)",
+        main_menu_labels[2] != NULL ? main_menu_labels[2] : "(none)",
+        main_menu_labels[3] != NULL ? main_menu_labels[3] : "(none)",
+        main_menu_labels[4] != NULL ? main_menu_labels[4] : "(none)",
+        main_menu_labels[5] != NULL ? main_menu_labels[5] : "(none)",
+        main_menu_labels[6] != NULL ? main_menu_labels[6] : "(none)",
+        main_menu_labels[7] != NULL ? main_menu_labels[7] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_TITLE] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_TITLE] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_YES] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_YES] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_NO] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_QUIT_NO] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_TITLE] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_TITLE] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_SAVE_COLUMN] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_SAVE_COLUMN] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_DATE_COLUMN] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_LOAD_DATE_COLUMN] : "(none)",
+        dialog_labels[STRONGHOLD_DIALOG_TEXT_COMBAT_CAMPAIGN_TITLE] != NULL
+            ? dialog_labels[STRONGHOLD_DIALOG_TEXT_COMBAT_CAMPAIGN_TITLE] : "(none)",
+        campaign_mission_name != NULL && campaign_mission_name[0] != '\0'
+            ? campaign_mission_name : "(none)",
+        economic_mission_name != NULL && economic_mission_name[0] != '\0'
+            ? economic_mission_name : "(none)",
+        campaign_brief != NULL && campaign_brief[0] != '\0'
+            ? campaign_brief : "(none)",
+        campaign_objective != NULL && campaign_objective[0] != '\0'
+            ? campaign_objective : "(none)",
+        campaign_hint != NULL && campaign_hint[0] != '\0'
+            ? campaign_hint : "(none)",
+        mission_text_preview != NULL && mission_text_preview[0] != '\0'
+            ? mission_text_preview : "(none)",
         asset_status(assets->mlb_found, assets->mlb_valid),
         (unsigned)assets->mlb_entries,
         asset_status(assets->tex_found, assets->tex_valid),
@@ -511,6 +577,50 @@ static uint64_t runtime_time_us(void)
     }
     return now_us;
 }
+
+#if defined(STRONGHOLD_XENIA_PROFILE)
+enum { XENIA_PROFILE_FRAME_INTERVAL_US = 16667u };
+
+/*
+ * The headless Xenia canary has no VBlank to pace its offscreen swapchain.
+ * Bound this diagnostic loop to 60 Hz so software Vulkan does not accumulate
+ * an unbounded number of Xenos presents. The retail console path is untouched;
+ * its normal VdSwap interval controls presentation cadence.
+ */
+static bool xenia_profile_pace_frame(uint64_t *next_deadline_us)
+{
+    if (next_deadline_us == NULL || *next_deadline_us == 0u ||
+        *next_deadline_us > UINT64_MAX - XENIA_PROFILE_FRAME_INTERVAL_US)
+        return false;
+
+    const uint64_t deadline_us =
+        *next_deadline_us + XENIA_PROFILE_FRAME_INTERVAL_US;
+    *next_deadline_us = deadline_us;
+
+    for (;;) {
+        const uint64_t now_us = runtime_time_us();
+        if (now_us == 0u)
+            return false;
+        if (now_us >= deadline_us) {
+            if (now_us - deadline_us >= XENIA_PROFILE_FRAME_INTERVAL_US)
+                *next_deadline_us = now_us;
+            return true;
+        }
+
+        const uint64_t remaining_us = deadline_us - now_us;
+        const uint32_t sleep_ms = (uint32_t)(
+            remaining_us / 1000u + ((remaining_us % 1000u) != 0u));
+        const NTSTATUS status = xsdk_thread_sleep(sleep_ms == 0u ? 1u : sleep_ms);
+        if (!NT_SUCCESS(status)) {
+            xsdk_log_write(
+                "Xenia profile frame pacer: sleep failed: 0x%08X",
+                (unsigned)status);
+            return false;
+        }
+    }
+}
+#endif
+
 
 static uint32_t camera_view_extent(
     uint32_t screen_extent, uint32_t image_extent, int32_t zoom_q16)
@@ -1031,7 +1141,117 @@ int main(void)
         return 1;
     }
 
-    const StrongholdAssetProbe assets = stronghold_asset_probe();
+    StrongholdLocaleRuntime locale_runtime = {0};
+    StrongholdMissionTextRuntime mission_text_runtime = {0};
+    const StrongholdAssetProbe assets =
+        stronghold_asset_probe(&locale_runtime, &mission_text_runtime);
+    char main_menu_text_buffers[STRONGHOLD_MAIN_MENU_ITEM_COUNT]
+        [STRONGHOLD_ASSET_PREVIEW_BYTES] = {{0}};
+    const char *main_menu_labels[STRONGHOLD_MAIN_MENU_ITEM_COUNT] = {0};
+    uint32_t main_menu_bound_count = 0u;
+    char dialog_text_buffers[STRONGHOLD_DIALOG_TEXT_COUNT]
+        [STRONGHOLD_ASSET_PREVIEW_BYTES] = {{0}};
+    const char *dialog_labels[STRONGHOLD_DIALOG_TEXT_COUNT] = {0};
+    uint32_t dialog_bound_count = 0u;
+    char campaign_mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    uint32_t campaign_mission_names_bound_count = 0u;
+    char economic_mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    uint32_t economic_mission_names_bound_count = 0u;
+    char campaign_brief[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    char campaign_objective[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    char campaign_hint[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    const char *campaign_brief_display = "(unavailable)";
+    const char *campaign_objective_display = "(unavailable)";
+    const char *campaign_hint_display = "(unavailable)";
+    if (stronghold_campaign_text_get_utf8(
+            &locale_runtime, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u,
+            campaign_brief, sizeof(campaign_brief), NULL)) {
+        campaign_brief_display = campaign_brief;
+    }
+    if (stronghold_campaign_text_get_utf8(
+            &locale_runtime, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_OBJECTIVES, 0u,
+            campaign_objective, sizeof(campaign_objective), NULL)) {
+        campaign_objective_display = campaign_objective;
+    }
+    if (stronghold_campaign_text_get_utf8(
+            &locale_runtime, STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_HINTS, 0u,
+            campaign_hint, sizeof(campaign_hint), NULL)) {
+        campaign_hint_display = campaign_hint;
+    }
+    for (unsigned item = 0u;
+         item < (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT;
+         ++item) {
+        if (stronghold_main_menu_text_get_utf8(
+                &locale_runtime, (StrongholdMainMenuItem)item,
+                main_menu_text_buffers[item],
+                sizeof(main_menu_text_buffers[item]), NULL)) {
+            main_menu_labels[item] = main_menu_text_buffers[item];
+            ++main_menu_bound_count;
+        } else {
+            main_menu_labels[item] = "(unavailable)";
+        }
+    }
+    xsdk_log_write("RU_MAIN_MENU_BINDINGS=%u/%u source=game:/data/sh.tex",
+                   (unsigned)main_menu_bound_count,
+                   (unsigned)STRONGHOLD_MAIN_MENU_ITEM_COUNT);
+    for (unsigned id = 0u;
+         id < (unsigned)STRONGHOLD_DIALOG_TEXT_COUNT;
+         ++id) {
+        if (stronghold_dialog_text_get_utf8(
+                &locale_runtime, (StrongholdDialogTextId)id,
+                dialog_text_buffers[id],
+                sizeof(dialog_text_buffers[id]), NULL)) {
+            dialog_labels[id] = dialog_text_buffers[id];
+            ++dialog_bound_count;
+        } else {
+            dialog_labels[id] = "(unavailable)";
+        }
+    }
+    xsdk_log_write("RU_DIALOG_BINDINGS=%u/%u source=game:/data/sh.tex",
+                   (unsigned)dialog_bound_count,
+                   (unsigned)STRONGHOLD_DIALOG_TEXT_COUNT);
+    for (uint32_t mission = 1u; mission <= 21u; ++mission) {
+        char mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+        if (stronghold_military_mission_name_get_utf8(
+                &locale_runtime, mission,
+                mission_name, sizeof(mission_name), NULL)) {
+            ++campaign_mission_names_bound_count;
+            if (mission == 1u)
+                memcpy(campaign_mission_name, mission_name, sizeof(mission_name));
+        }
+    }
+    xsdk_log_write("RU_MILITARY_MISSION_NAMES=%u/21 source=game:/data/sh.tex",
+                   (unsigned)campaign_mission_names_bound_count);
+    for (uint32_t mission = 1u; mission <= 5u; ++mission) {
+        char mission_name[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+        if (stronghold_economic_mission_name_get_utf8(
+                &locale_runtime, mission,
+                mission_name, sizeof(mission_name), NULL)) {
+            ++economic_mission_names_bound_count;
+            if (mission == 1u)
+                memcpy(economic_mission_name, mission_name, sizeof(mission_name));
+        }
+    }
+    xsdk_log_write("RU_ECONOMIC_MISSION_NAMES=%u/5 source=game:/data/sh.tex",
+                   (unsigned)economic_mission_names_bound_count);
+    char mission_text_preview[STRONGHOLD_ASSET_PREVIEW_BYTES] = {0};
+    const char *mission_text_display = assets.mlb_preview;
+    uint32_t mission_text_preview_index = 0u;
+    if (stronghold_mission_text_first_nonempty_record(
+            &mission_text_runtime, &mission_text_preview_index) &&
+        stronghold_mission_text_get_utf8(
+            &mission_text_runtime, mission_text_preview_index,
+            mission_text_preview, sizeof(mission_text_preview), NULL)) {
+        mission_text_display = mission_text_preview;
+    }
+    xsdk_log_write(
+        "MISSION_TEXT_RUNTIME=%s records=%u cyrillic=%u",
+        mission_text_runtime.open ? "READY" : "UNAVAILABLE",
+        (unsigned)stronghold_mission_text_record_count(&mission_text_runtime),
+        (unsigned)stronghold_mission_text_cyrillic_record_count(&mission_text_runtime));
     StrongholdImage image = { 0 };
     StrongholdImage map_preview_image = { 0 };
     StrongholdImage baked_atlas_image = { 0 };
@@ -1130,6 +1350,8 @@ int main(void)
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
         xsdk_text_close();
+        stronghold_mission_text_close(&mission_text_runtime);
+        stronghold_locale_close(&locale_runtime);
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
         (void)runtime_fault_log_close();
@@ -1205,8 +1427,16 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[512];
-    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+    char overlay[2048];
+    build_overlay(overlay, sizeof(overlay), &assets, active_image,
+                          mission_text_display,
+                          main_menu_labels,
+                          dialog_labels,
+                          campaign_mission_name,
+                          economic_mission_name,
+                          campaign_brief_display,
+                          campaign_objective_display,
+                          campaign_hint_display);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1226,6 +1456,12 @@ int main(void)
         (unsigned)assets.tex_sections,
         (unsigned)assets.tex_strings,
         assets.tex_preview[0] != '\0' ? assets.tex_preview : "(none)");
+    xsdk_log_write(
+        "ASSET_RUSSIAN_STATUS ui=%u ui_cyrillic=%u mission=%u mission_cyrillic=%u",
+        assets.russian_ui_text_found ? 1u : 0u,
+        (unsigned)assets.tex_cyrillic_strings,
+        assets.russian_mission_text_found ? 1u : 0u,
+        (unsigned)assets.mlb_cyrillic_strings);
 
     xsdk_log_write(
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -1259,6 +1495,12 @@ int main(void)
     bool running = true;
     bool runtime_fault = false;
 #if defined(STRONGHOLD_XENIA_PROFILE)
+    uint64_t xenia_next_frame_deadline_us = runtime_time_us();
+    if (xenia_next_frame_deadline_us == 0u) {
+        runtime_log_line("FATAL", "xenia_profile_frame_clock", STATUS_UNSUCCESSFUL);
+        runtime_fault = true;
+        running = false;
+    }
     bool xenia_first_begin_logged = false;
     bool xenia_first_draw_logged = false;
     bool xenia_first_end_logged = false;
@@ -1343,7 +1585,15 @@ int main(void)
                                 width,
                                 height);
                     }
-                    build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                    build_overlay(overlay, sizeof(overlay), &assets, active_image,
+                          mission_text_display,
+                          main_menu_labels,
+                          dialog_labels,
+                          campaign_mission_name,
+                          economic_mission_name,
+                          campaign_brief_display,
+                          campaign_objective_display,
+                          campaign_hint_display);
                     if (show_baked_atlas)
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay), baked_atlas_page_index, baked_atlas_page_count);
@@ -1388,7 +1638,15 @@ int main(void)
                         if (renderer.ready)
                             write_quad_vertices_full(renderer.vertices);
 
-                        build_overlay(overlay, sizeof(overlay), &assets, active_image);
+                        build_overlay(overlay, sizeof(overlay), &assets, active_image,
+                          mission_text_display,
+                          main_menu_labels,
+                          dialog_labels,
+                          campaign_mission_name,
+                          economic_mission_name,
+                          campaign_brief_display,
+                          campaign_objective_display,
+                          campaign_hint_display);
                         append_baked_atlas_page_label(
                             overlay, sizeof(overlay),
                             baked_atlas_page_index, baked_atlas_page_count);
@@ -1513,6 +1771,16 @@ int main(void)
         xsdk_present_end();
 #endif
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        if (!xenia_profile_pace_frame(&xenia_next_frame_deadline_us)) {
+            xsdk_log_write("XENIA_PROFILE_PACING_FAIL");
+            runtime_log_line(
+                "FATAL", "xenia_profile_frame_pace", STATUS_UNSUCCESSFUL);
+            runtime_fault = true;
+            break;
+        }
+#endif
+
         const uint64_t frame_now_us = runtime_time_us();
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
@@ -1556,6 +1824,8 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+    stronghold_mission_text_close(&mission_text_runtime);
+    stronghold_locale_close(&locale_runtime);
     xsdk_text_close();
 
     status = xsdk_gpu_close();

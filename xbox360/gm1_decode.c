@@ -218,9 +218,27 @@ bool stronghold_gm1_decode_image(
         (size_t)entry_size > compressed_bytes - (size_t)entry_offset)
         return false;
 
-    const uint64_t pixels_64 = (uint64_t)header.width * (uint64_t)header.height;
-    if (pixels_64 == 0 || pixels_64 > GM1_MAX_PIXELS || pixels_64 > SIZE_MAX / 4u ||
-        header.width > 8192u || header.height > 8192u)
+    uint32_t decoded_height = header.height;
+    if (data_type == GM1_TYPE_MISC1) {
+        const uint64_t full_bytes =
+            (uint64_t)header.width * (uint64_t)header.height * 2u;
+        if ((uint64_t)entry_size != full_bytes) {
+            if (header.height <= 7u)
+                return false;
+            const uint32_t stored_height = (uint32_t)header.height - 7u;
+            const uint64_t stored_bytes =
+                (uint64_t)header.width * (uint64_t)stored_height * 2u;
+            if ((uint64_t)entry_size != stored_bytes)
+                return false;
+            decoded_height = stored_height;
+        }
+    }
+
+    const uint64_t pixels_64 =
+        (uint64_t)header.width * (uint64_t)decoded_height;
+    if (pixels_64 == 0 || pixels_64 > GM1_MAX_PIXELS ||
+        pixels_64 > SIZE_MAX / 4u || header.width > 8192u ||
+        decoded_height > 8192u)
         return false;
 
     const size_t pixel_count = (size_t)pixels_64;
@@ -250,7 +268,7 @@ bool stronghold_gm1_decode_image(
     case GM1_TYPE_MISC1:
     case GM1_TYPE_MISC2:
         ok = decode_555(
-            entry_data, entry_size, header.width, header.height, rgba, rgba_bytes);
+            entry_data, entry_size, header.width, decoded_height, rgba, rgba_bytes);
         break;
 
     case GM1_TYPE_TILE:
@@ -265,7 +283,8 @@ bool stronghold_gm1_decode_image(
     }
 
     image->width = header.width;
-    image->height = header.height;
+    image->height = decoded_height;
+    image->declared_height = header.height;
     image->rgba_bytes = rgba_bytes;
     image->rgba = rgba;
     return true;

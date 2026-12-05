@@ -10,7 +10,7 @@ The current XEX is a hardware bring-up and original-asset rendering milestone, n
 - initializes Xenos GPU presentation at 720p and polls the Xbox 360 controller through XAM;
 - supports Back to return to Aurora/dashboard;
 - draws original TGX artwork from the Stronghold data directory through a native Xenos textured quad;
-- validates the little-endian stronghold.mlb and sh.tex containers, including UTF-16LE text and Cyrillic previews;
+- validates the little-endian stronghold.mlb and sh.tex containers; the HD sh.tex reader detects CP1251-widened text and also supports native UTF-16LE, then renders bounded UTF-8 Cyrillic previews;
 - uses a bounds-checked TGX RLE decoder for literal, repeat, transparent and palette-indexed runs;
 - decodes GM1 interface/font/animation sprites and packed 30×16 isometric land diamonds from `gm/tile_land8.gm1`, with RGB555 and palette-bank support;
 - decodes the first MAP PKWARE-DCL section into its 256-colour indexed preview, using a bounded in-memory version of Mark Adler's blast decoder;
@@ -44,7 +44,7 @@ Create this folder on the console:
         help\
         binks\
 
-Copy the contents of the InstallShield installer's App_Executables directory into data. Do not leave an extra App_Executables folder level between default.xex and the data files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately; FMV playback is not ported yet.
+Copy the contents of the selected, legally owned Stronghold HD installation's App_Executables directory into data. Do not leave an extra App_Executables folder level between default.xex and the data files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately; FMV playback is not ported yet.
 
 In Aurora, add Hdd1:\Games\Stronghold360\default.xex as a manual path or launch it from the file manager. A GOD container would add no benefit at this stage and would complicate rebuilding/debugging the unsigned title.
 

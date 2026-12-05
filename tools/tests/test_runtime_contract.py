@@ -45,3 +45,40 @@ assert "STRONGHOLD_BAKED_ATLAS_MAX_PAGES = 16" in atlas_pages_header
 assert '"game:/data/bake/tile_land8-atlas-%03u.shbe"' in atlas_pages
 assert "stronghold_baked_atlas_count_pages(" in main
 print("PASS: Xbox runtime uses SHBE images; bounded atlas-page discovery; GM1/TGX decoders excluded")
+
+assert "../game/mission_text_runtime.c" in runtime_sources
+assert "../game/text_encoding.c" in runtime_sources
+mission_runtime = Path("game/mission_text_runtime.c").read_text(encoding="utf-8")
+assert "stronghold_mission_text_get_utf8" in mission_runtime
+assert "stronghold_mission_text_close(&mission_text_runtime)" in main
+assert "stronghold_asset_probe(&locale_runtime, &mission_text_runtime)" in main
+
+assert "stronghold_mission_text_first_nonempty_record" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "mission_text_display" in Path("xbox360/main.c").read_text(encoding="utf-8")
+
+main_menu_source = Path("game/main_menu_text.c").read_text(encoding="utf-8")
+main_menu_header = Path("game/main_menu_text.h").read_text(encoding="utf-8")
+assert "../game/main_menu_text.c" in runtime_sources
+assert "stronghold_main_menu_text_key" in main_menu_source
+assert "stronghold_main_menu_text_get_utf8" in main_menu_source
+assert "STRONGHOLD_MAIN_MENU_ITEM_COUNT" in main_menu_header
+assert "RU_MAIN_MENU_BINDINGS=%u/%u" in main
+assert "MAIN MENU EXIT: %s" in main
+assert "MAIN MENU SETTINGS: %s" in main
+assert "main_menu_labels" in main
+dialog_source = Path("game/dialog_text.c").read_text(encoding="utf-8")
+dialog_header = Path("game/dialog_text.h").read_text(encoding="utf-8")
+assert "../game/dialog_text.c" in runtime_sources
+assert "stronghold_dialog_text_get_utf8" in dialog_source
+assert "stronghold_military_mission_name_get_utf8" in dialog_source
+assert "stronghold_economic_mission_name_get_utf8" in dialog_source
+assert "RU_ECONOMIC_MISSION_NAMES=%u/5" in main
+assert "STRONGHOLD_DIALOG_TEXT_COUNT" in dialog_header
+assert "RU_MILITARY_MISSION_NAMES=%u/21" in main
+
+assert "../game/campaign_text.c" in runtime_sources
+campaign_source = Path("game/campaign_text.c").read_text(encoding="utf-8")
+assert "stronghold_campaign_text_resolve_section" in campaign_source
+assert "stronghold_campaign_text_get_utf8" in campaign_source
+assert "CAMPAIGN 01 BRIEF: %s" in main
+assert "STRONGHOLD_CAMPAIGN_MILITARY, 1u" in main

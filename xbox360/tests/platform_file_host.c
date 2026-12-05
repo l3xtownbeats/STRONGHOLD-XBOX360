@@ -1,6 +1,7 @@
 #include "../platform_file.h"
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 
 enum { HOST_STREAMS = 8 };
@@ -92,4 +93,40 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
     }
     *stream = (StrongholdPlatformStream){0};
     return success;
+}
+
+uint8_t *stronghold_platform_read_file(
+    const char *path, size_t max_bytes, size_t *size_out)
+{
+    if (size_out != NULL)
+        *size_out = 0u;
+    if (path == NULL || size_out == NULL || max_bytes == 0u)
+        return NULL;
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return NULL;
+    if (fseek(file, 0, SEEK_END) != 0) {
+        (void)fclose(file);
+        return NULL;
+    }
+    const long end = ftell(file);
+    if (end <= 0 || (uint64_t)end > (uint64_t)max_bytes ||
+        fseek(file, 0, SEEK_SET) != 0) {
+        (void)fclose(file);
+        return NULL;
+    }
+    const size_t bytes = (size_t)end;
+    uint8_t *buffer = (uint8_t *)malloc(bytes);
+    if (buffer == NULL) {
+        (void)fclose(file);
+        return NULL;
+    }
+    const size_t received = fread(buffer, 1u, bytes, file);
+    const int close_status = fclose(file);
+    if (received != bytes || close_status != 0) {
+        free(buffer);
+        return NULL;
+    }
+    *size_out = bytes;
+    return buffer;
 }

@@ -5,6 +5,14 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
 set(STRONGHOLD_SOURCES
   main.c
+  ../game/mlb_reader.c
+  ../game/text_encoding.c
+  ../game/mission_text_runtime.c
+  ../game/tex_reader.c
+  ../game/locale_runtime.c
+  ../game/campaign_text.c
+  ../game/main_menu_text.c
+  ../game/dialog_text.c
   asset_probe.c
   shbe_decode.c
   baked_atlas_pages.c
@@ -28,6 +36,8 @@ set(STRONGHOLD_SOURCES
   camera.c
   gamepad_state.c
   pad_commands.c
+  rts_input_router.c
+  world_runtime.c
   control_groups.c
   graph_pathfinder.c
   economy_inventory.c

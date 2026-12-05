@@ -49,19 +49,23 @@ static bool write_mlb(void)
 
 static bool write_tex(void)
 {
-    static const char sample[] = "MAIN MENU";
     FILE *file = fopen("game:/data/sh.tex", "wb");
     if (file == NULL)
         return false;
 
     bool ok = true;
-    for (unsigned i = 0; ok && i < 250; ++i)
-        ok = write_u32_le(file, i == 0 ? 0u : 11u);
+    for (unsigned i = 0u; ok && i < 250u; ++i)
+        ok = write_u32_le(file, i < 6u ? 0u : 17u);
 
-    for (size_t i = 0; ok && i < sizeof(sample) - 1; ++i)
-        ok = write_u16_le(file, (uint8_t)sample[i]);
-    ok = ok && write_u16_le(file, 0);
-    ok = ok && write_u16_le(file, 0);
+    /* Five empty Main Menu entries, then one real Cyrillic entry at index 5. */
+    for (unsigned i = 0u; ok && i < 5u; ++i)
+        ok = write_u16_le(file, 0u) && write_u16_le(file, 0u);
+    ok = ok && write_u16_le(file, 0x0416u); /* Ж */
+    ok = ok && write_u16_le(file, 0x042Fu); /* Я */
+    ok = ok && write_u16_le(file, 0u);     /* UTF-16 NUL */
+    ok = ok && write_u16_le(file, 0u);     /* per-string trailer */
+    for (unsigned i = 0u; ok && i < 3u; ++i)
+        ok = write_u16_le(file, 0u);       /* section trailer/padding */
 
     if (fclose(file) != 0)
         ok = false;
@@ -480,7 +484,9 @@ int main(void)
         return 1;
     }
 
-    const StrongholdAssetProbe probe = stronghold_asset_probe();
+    StrongholdLocaleRuntime locale = {0};
+    StrongholdMissionTextRuntime mission = {0};
+    const StrongholdAssetProbe probe = stronghold_asset_probe(&locale, &mission);
     const bool pass =
         probe.data_dir_found &&
         probe.ready &&
@@ -490,17 +496,23 @@ int main(void)
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
         probe.tex_found && probe.tex_valid &&
         probe.tex_sections == 249 &&
-        probe.tex_strings == 1 &&
-        strcmp(probe.tex_preview, "MAIN MENU") == 0;
+        probe.tex_strings == 6 &&
+        probe.tex_cyrillic_strings == 1 &&
+        probe.russian_ui_text_found &&
+        probe.russian_mission_text_found &&
+        strcmp(probe.tex_preview, "ЖЯ") == 0;
 
+    stronghold_mission_text_close(&mission);
+    stronghold_locale_close(&locale);
     if (!pass) {
         fprintf(stderr,
                 "FAIL: data=%d ready=%d dirs=%u mlb=%d/%d entries=%u sample='%s' "
-                "tex=%d/%d sections=%u strings=%u sample='%s'\n",
+                "tex=%d/%d sections=%u strings=%u cyrillic=%u ru_ui=%d ru_mission=%d sample='%s'\n",
                 probe.data_dir_found, probe.ready, (unsigned)probe.core_dirs_found,
                 probe.mlb_found, probe.mlb_valid, (unsigned)probe.mlb_entries,
                 probe.mlb_preview, probe.tex_found, probe.tex_valid,
-                (unsigned)probe.tex_sections, (unsigned)probe.tex_strings,
+                (unsigned)probe.tex_sections, (unsigned)probe.tex_strings, (unsigned)probe.tex_cyrillic_strings,
+                probe.russian_ui_text_found, probe.russian_mission_text_found,
                 probe.tex_preview);
         return 1;
     }
@@ -529,6 +541,6 @@ int main(void)
         return 1;
     }
 
-    puts("PASS: MLB/TEX, TGX RLE, GM1 sprites and diamond tiles, and MAP PKWARE-DCL preview decoding");
+    puts("PASS: persistent Russian MLB mission lookup, TEX UI lookup, TGX RLE, GM1 and MAP preview decoding");
     return 0;
 }

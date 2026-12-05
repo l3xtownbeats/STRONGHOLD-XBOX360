@@ -9,10 +9,27 @@ on:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_localization_extractor.py"
+      - "tools/localization/**"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
+      - "xbox360/asset_probe.c"
+      - "xbox360/asset_probe.h"
+      - "xbox360/main.c"
+      - "xbox360/CMakeLists.txt"
+      - "xbox360/rts_input_router.c"
+      - "xbox360/rts_input_router.h"
+      - "xbox360/tests/test_rts_input_router.c"
+      - "xbox360/world_runtime.c"
+      - "xbox360/world_runtime.h"
+      - "xbox360/tests/test_world_runtime.c"
+      - "docs/WORLD_RUNTIME_V1.md"
+      - "README.md"
+      - "xbox360/tests/test_asset_probe.c"
+      - "xbox360/tests/platform_file_host.c"
+      - "game/**"
   workflow_dispatch:
 
 permissions:
@@ -146,16 +163,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
             .github
             paths.yaml
             xbox360
+            game
+            docs
             tools/tests
             tools/gm1-reference
             tools/bake
             tools/release
             tools/research
+            tools/localization
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
@@ -166,6 +187,36 @@ jobs:
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
+          python3 tools/tests/test_localization_extractor.py
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/mlb_reader.c game/text_encoding.c game/mission_text_runtime.c \
+            game/tests/test_mission_text_runtime.c -o /tmp/test_mission_text_runtime_fast
+          /tmp/test_mission_text_runtime_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/mlb_reader.c game/tests/test_mlb_reader.c -o /tmp/test_mlb_reader_fast
+          /tmp/test_mlb_reader_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/tests/test_tex_reader.c -o /tmp/test_tex_reader_fast
+          /tmp/test_tex_reader_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/tests/test_locale_runtime.c -o /tmp/test_locale_runtime_fast
+          /tmp/test_locale_runtime_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/campaign_text.c game/tests/test_campaign_text.c \
+            -o /tmp/test_campaign_text_fast
+          /tmp/test_campaign_text_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/main_menu_text.c game/tests/test_main_menu_text.c \
+            -o /tmp/test_main_menu_text_fast
+          /tmp/test_main_menu_text_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Igame \
+            game/tex_reader.c game/text_encoding.c game/locale_runtime.c \
+            game/dialog_text.c game/tests/test_dialog_text.c \
+            -o /tmp/test_dialog_text_fast
+          /tmp/test_dialog_text_fast
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
@@ -214,6 +265,18 @@ jobs:
           /tmp/test_unit_movement_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o /tmp/test_unit_selection_fast
           /tmp/test_unit_selection_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input_router.c xbox360/tests/test_rts_input_router.c \
+            -o /tmp/test_rts_input_router_fast
+          /tmp/test_rts_input_router_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input_router.c xbox360/world_runtime.c \
+            xbox360/tests/test_world_runtime.c -o /tmp/test_world_runtime_fast
+          /tmp/test_world_runtime_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
@@ -276,7 +339,10 @@ jobs:
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-              xbox360/asset_probe.c xbox360/tests/platform_file_host.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
+              xbox360/asset_probe.c xbox360/tests/platform_file_host.c \
+              game/mlb_reader.c game/text_encoding.c game/mission_text_runtime.c \
+              game/tex_reader.c game/locale_runtime.c \
+              xbox360/tgx_decode.c xbox360/gm1_decode.c \
               xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
               xbox360/tests/test_asset_probe.c -o build/test_asset_probe
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
@@ -288,12 +354,16 @@ jobs:
               xbox360/gm1_decode.c xbox360/tgx_decode.c \
               xbox360/tests/test_gm1_collections.c -o build/test_gm1_collections
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/gm1_decode.c xbox360/tgx_decode.c \
+              xbox360/tests/test_gm1_misc1.c -o build/test_gm1_misc1
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_directory.c xbox360/map_tiles.c \
               xbox360/third_party/zlib_blast/blast.c \
               xbox360/tools/diff_stronghold_maps.c -o build/diff_stronghold_maps
             (cd build/asset-probe-fixture && ../test_asset_probe)
             ./build/test_map_directory
             ./build/test_map_tiles
+            ./build/test_gm1_misc1
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_render.c \
               xbox360/map_mesh.c xbox360/terrain_mesh.c xbox360/terrain_xenos.c xbox360/tests/test_map_render_terrain.c \
@@ -429,6 +499,12 @@ jobs:
           ./build/test_unit_movement_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o build/test_unit_selection_analyzer
           ./build/test_unit_selection_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input_router.c xbox360/world_runtime.c \
+            xbox360/tests/test_world_runtime.c -o build/test_world_runtime_analyzer
+          ./build/test_world_runtime_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o build/test_resource_budget_analyzer
@@ -684,7 +760,7 @@ jobs:
           retention-days: 7
 
   xenia-profile:
-    name: "XENIA Canary — real XEX runtime profile"
+    name: "XENIA Canary — offscreen diagnostic-profile XEX only"
     needs: [build]
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
