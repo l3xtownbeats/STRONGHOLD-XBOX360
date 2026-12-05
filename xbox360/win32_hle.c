@@ -1959,7 +1959,7 @@ void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu)
 
 void stronghold_win32_hle_get_oemcp(StrongholdX86CpuState *cpu)
 {
-    finish_noarg_u32(cpu, 866u);
+    finish_noarg_u32(cpu, 437u);
 }
 
 void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu)
@@ -2061,7 +2061,7 @@ void stronghold_win32_hle_unhandled_exception_filter(
      */
     (void)args[0];
     set_thread_last_error_value(context, cpu, 0u);
-    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 void stronghold_win32_hle_exit_process(StrongholdX86CpuState *cpu)
