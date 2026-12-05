@@ -18,7 +18,7 @@ assert "stronghold_platform_visit_maps(" in main
 assert "static bool utf16_ascii_name(\n    const char *source" in platform
 assert "const uint16_t low = (uint8_t)source[byte_offset]" in platform
 assert re.search(
-    r"const\\s+uint16_t\\s+high\\s*=\\s*\\(uint16_t\\)\\(uint8_t\\)source\\[byte_offset\\s*\\+\\s*1u\\]\\s*<<\\s*8",
+    r"const\s+uint16_t\s+high\s*=\s*\(uint16_t\)\(uint8_t\)source\[byte_offset\s*\+\s*1u\]\s*<<\s*8",
     platform,
 ), "UTF-16LE high-byte extraction must remain explicit and byte-safe"
 assert "utf16_ascii_name(entry->file_name, name_bytes" in platform
