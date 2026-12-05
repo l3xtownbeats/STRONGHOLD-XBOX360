@@ -6,6 +6,7 @@
 ## Implemented
 
 - Even parity calculation for the low result byte.
+- Guest x87 stack slots are represented as raw 10-byte 80-bit register payloads, avoiding host `double` ABI assumptions.
 - ADD32 result and CF/PF/AF/ZF/SF/OF updates.
 - SUB32 result and CF/PF/AF/ZF/SF/OF updates.
 - LOGIC32 result flag updates: CF and OF are cleared; PF/ZF/SF are set from the result; AF is preserved because x86 defines it as undefined for logical instructions.
@@ -21,6 +22,10 @@
 - logic zero-result flags and deterministic AF preservation;
 - INC/DEC carry preservation;
 - null CPU context returns the arithmetic result without attempting a state write.
+
+## CI corrective follow-up
+
+The first full Fast Track attempt exposed a runtime-contract rule against host `double` types in guest CPU state. The x87 slots were changed to raw 80-bit byte arrays. The same run exposed a doubled shell continuation in the guest-memory test command; the workflow was corrected and a policy assertion now prevents two consecutive backslashes from reappearing in shell command lines.
 
 ## Limits
 
