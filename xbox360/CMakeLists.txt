@@ -5,6 +5,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
 set(STRONGHOLD_SOURCES
   main.c
+  guest_address_space.c
   guest_memory.c
   guest_heap.c
   recomp_cpu.c
