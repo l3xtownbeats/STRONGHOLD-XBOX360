@@ -243,6 +243,8 @@ StrongholdWin32ImportResult stronghold_win32_bind_pe_imports(
                 *unresolved_index = i;
             return STRONGHOLD_WIN32_IMPORT_UNRESOLVED;
         }
+        if ((imports[i].iat_guest_va & 3u) != 0u)
+            return STRONGHOLD_WIN32_IMPORT_INVALID;
         if (!stronghold_guest_read32(memory, imports[i].iat_guest_va,
                                      &old_value))
             return STRONGHOLD_WIN32_IMPORT_MEMORY_ERROR;
