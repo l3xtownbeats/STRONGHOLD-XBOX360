@@ -141,6 +141,44 @@ int main(void)
     stronghold_user32_hle_get_system_metrics(&cpu);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 720u);
 
+    /* The display HDC shared by GetDC/BeginPaint has a single truthful
+     * Xenos mode contract. Physical refresh rate remains intentionally unknown. */
+    const uint32_t get_dc_args[] = { hwnd };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409016u, get_dc_args, 1u);
+    stronghold_user32_hle_get_dc(&cpu);
+    assert(cpu.exception_code == 0u);
+    const uint32_t screen_hdc = cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(screen_hdc == UINT32_C(0xE4000001));
+
+    const uint32_t cap_indices[] = { 2u, 8u, 10u, 12u, 14u, 24u, 88u, 90u, 116u };
+    const uint32_t cap_values[] = {
+        1u, 1280u, 720u, 32u, 1u, UINT32_MAX, 96u, 96u, 0u
+    };
+    for (size_t i = 0u; i < sizeof(cap_indices) / sizeof(cap_indices[0]); ++i) {
+        const uint32_t caps_args[] = { screen_hdc, cap_indices[i] };
+        init_cpu(&cpu, &context, &memory, ESP);
+        put_stack(&memory, ESP, 0x00409030u + (uint32_t)i * 4u,
+                  caps_args, 2u);
+        stronghold_gdi32_hle_get_device_caps(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == cap_values[i]);
+    }
+
+    /* Never report the Xenos display capabilities for an unrelated HDC. */
+    const uint32_t invalid_caps_args[] = { 0xDEADBEEFu, 8u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409058u, invalid_caps_args, 2u);
+    stronghold_gdi32_hle_get_device_caps(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    const uint32_t release_dc_args[] = { hwnd, screen_hdc };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040905Cu, release_dc_args, 2u);
+    stronghold_user32_hle_release_dc(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+
     const uint32_t cursor_set[] = { 123u, 234u };
     init_cpu(&cpu, &context, &memory, ESP);
     put_stack(&memory, ESP, 0x00409018u, cursor_set, 2u);
