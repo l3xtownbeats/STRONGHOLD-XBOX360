@@ -107,7 +107,7 @@ assert "tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c" in workfl
 assert "tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "/tmp/test_stronghold_hd_leaf_fast" in workflow, "first Stronghold HD integer leaf must run as a host-only regression"
 assert all(f"/tmp/test_stronghold_hd_lift_{va}_fast" in workflow for va in (
-    "0045A3D0", "0045A5E0", "0045A5F0", "00459F10", "0045A000", "00401040", "0045B110", "0045B140", "0054AAC5", "00548970", "0045AB10"
+    "0045A3D0", "0045A5E0", "0045A5F0", "00459F10", "0045A000", "00401040", "0045B110", "0045B140", "0054AAC5", "00548970", "0045AB10", "0045AB50"
 )), "all byte-verified Stronghold HD leaf lifts must run in Fast Track"
 assert '"xbox360/tests/test_stronghold_hd_lift_00459F10.c"' in workflow
 assert '"xbox360/tests/test_stronghold_hd_lift_00459F10.c"' in asset_workflow
@@ -119,6 +119,10 @@ assert '"xbox360/tests/test_stronghold_hd_lift_00548970.c"' in workflow
 assert '"xbox360/tests/test_stronghold_hd_lift_00548970.c"' in asset_workflow
 assert '"xbox360/tests/test_stronghold_hd_lift_0045AB10.c"' in workflow
 assert '"xbox360/tests/test_stronghold_hd_lift_0045AB10.c"' in asset_workflow
+assert '"xbox360/tests/test_stronghold_hd_lift_0045AB50.c"' in workflow
+assert '"xbox360/tests/test_stronghold_hd_lift_0045AB50.c"' in asset_workflow
+assert "/tmp/test_stronghold_hd_lift_0045AB50_fast" in workflow
+assert "/tmp/test_stronghold_hd_lift_0045AB50" in asset_workflow
 assert "/tmp/test_stronghold_hd_lift_0045AB10_fast" in workflow
 assert "/tmp/test_stronghold_hd_lift_0045AB10" in asset_workflow
 assert "/tmp/test_stronghold_hd_lift_00548970_fast" in workflow
