@@ -267,8 +267,9 @@ static void test_runtime_pe_load_and_import_audit(void)
 {
     size_t file_size = 0u;
     uint8_t *const file = make_test_pe32(&file_size);
+    enum { TEST_PE_RUNTIME_ARENA_BYTES = 0x04000000u };
     uint8_t *const arena =
-        (uint8_t *)calloc(TEST_PE_IMAGE_BYTES, 1u);
+        (uint8_t *)calloc(TEST_PE_RUNTIME_ARENA_BYTES, 1u);
     assert(arena != NULL);
 
     StrongholdGuestMemory memory;
@@ -279,8 +280,10 @@ static void test_runtime_pe_load_and_import_audit(void)
     size_t unresolved_index = SIZE_MAX;
     size_t unresolved_count = 0u;
 
+    /* Keep the guest arena larger than the image so its separately
+     * reserved NT_TIB page lives outside the mapped PE range. */
     assert(stronghold_guest_memory_init(
-        &memory, arena, TEST_PE_BASE, TEST_PE_IMAGE_BYTES));
+        &memory, arena, 0u, TEST_PE_RUNTIME_ARENA_BYTES));
     stronghold_guest_address_space_init(&address_space);
     assert(stronghold_win32_hle_runtime_init(
         &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
@@ -292,7 +295,13 @@ static void test_runtime_pe_load_and_import_audit(void)
         &runtime, file, file_size, &address_space,
         &image, &unresolved_index) == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED);
     assert(unresolved_index == 1u);
-    assert(address_space.count == 1u);
+    assert(runtime.tib_initialized && runtime.tib_address_reserved);
+    assert(runtime.tib_guest_va == 0x00001000u);
+    assert(address_space.count == 2u);
+    assert(address_space.regions[0].start == runtime.tib_guest_va);
+    assert(address_space.regions[0].kind == STRONGHOLD_GUEST_REGION_RUNTIME);
+    assert(address_space.regions[1].start == TEST_PE_BASE);
+    assert(address_space.regions[1].kind == STRONGHOLD_GUEST_REGION_HD_IMAGE);
     assert(image.entry_point_va == TEST_PE_BASE + 0x1000u);
 
     assert(stronghold_win32_hle_runtime_audit_image_imports(
@@ -328,7 +337,7 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(stronghold_guest_read32(
         &memory, TEST_PE_BASE + 0x2064u, &iat_value));
     assert(iat_value == ordinal_stub);
-    assert(address_space.count == 1u);
+    assert(address_space.count == 2u);
 
     /* The PE loader publishes the main-module base/name to GetModuleHandleA. */
     StrongholdPe32Import get_module_handle = { 0 };
@@ -358,6 +367,31 @@ static void test_runtime_pe_load_and_import_audit(void)
     StrongholdX86CpuState guest_cpu;
     stronghold_x86_cpu_reset(&guest_cpu);
     assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &guest_cpu));
+    assert(guest_cpu.fs_base == runtime.tib_guest_va);
+    uint32_t tib_exception_list = 0u;
+    uint32_t tib_self = 0u;
+    uint32_t tib_stack_base = UINT32_MAX;
+    uint32_t tib_stack_limit = UINT32_MAX;
+    assert(stronghold_guest_read32(
+        &memory, guest_cpu.fs_base + 0x00u, &tib_exception_list));
+    assert(stronghold_guest_read32(
+        &memory, guest_cpu.fs_base + 0x18u, &tib_self));
+    assert(stronghold_guest_read32(
+        &memory, guest_cpu.fs_base + 0x04u, &tib_stack_base));
+    assert(stronghold_guest_read32(
+        &memory, guest_cpu.fs_base + 0x08u, &tib_stack_limit));
+    assert(tib_exception_list == STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END);
+    assert(tib_self == guest_cpu.fs_base);
+    /* StackBase/StackLimit are deliberately unset until the guest scheduler
+     * owns a verified stack range. */
+    assert(tib_stack_base == 0u && tib_stack_limit == 0u);
+    uint32_t fs_chain_value = 0u;
+    assert(stronghold_x86_fs_write32(&guest_cpu, 0x00u, 0x00402000u));
+    assert(stronghold_x86_fs_read32(&guest_cpu, 0x00u, &fs_chain_value));
+    assert(fs_chain_value == 0x00402000u);
+    assert(stronghold_x86_fs_write32(
+        &guest_cpu, 0x00u,
+        STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END));
 
     guest_cpu.esp = TEST_PE_BASE + 0x2F00u;
     assert(stronghold_guest_write32(
