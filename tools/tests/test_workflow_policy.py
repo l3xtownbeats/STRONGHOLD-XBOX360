@@ -21,6 +21,13 @@ assert '"xbox360/clock_hle.h"' in workflow
 assert '"xbox360/clock_hle.c"' in workflow
 assert '"xbox360/tests/test_clock_hle.c"' in workflow
 assert "/tmp/test_clock_hle_fast" in workflow, "Stronghold HD clock/WinMM HLE must run in Fast Track"
+guest_dispatch_source = Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
+assert "stronghold_clock_hle_guest_dispatch_timer" in guest_dispatch_source
+assert "stronghold_x86_push32" in guest_dispatch_source
+assert "synthetic_return_va" in guest_dispatch_source
+clock_test_source = Path("xbox360/tests/test_clock_hle.c").read_text(encoding="utf-8")
+assert "test_guest_timer_callback" in clock_test_source
+assert "STRONGHOLD_RECOMP_DISPATCH_OK" in clock_test_source
 assert '"docs/STRONGHOLD_HD_WINMM_CLOCK_HLE_V1.md"' in workflow
 
 expected_concurrency = (
