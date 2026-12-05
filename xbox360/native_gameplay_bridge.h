@@ -31,6 +31,8 @@ typedef struct {
     uint32_t failed_actions;
     bool camera_delivered;
     bool focus_delivered;
+    bool camera_unsupported;
+    bool focus_unsupported;
     bool camera_failed;
     bool focus_failed;
 } StrongholdNativeGameplayDispatch;
