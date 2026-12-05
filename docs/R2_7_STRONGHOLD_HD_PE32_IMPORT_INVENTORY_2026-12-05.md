@@ -76,7 +76,7 @@ The current runtime has generic import resolution, ordinal support, IAT patching
 - VirtualAlloc currently supports a null requested base, MEM_RESERVE | MEM_COMMIT, common protection constants, page alignment and zero-filled memory. It does not yet track/enforce page protections, commit/decommit transitions or arbitrary requested addresses.
 - TLS supports 64 indices and 16 logical guest threads. The runtime must assign stable logical thread IDs; thread creation, thread teardown and thread-local destructor callbacks are not implemented.
 - GetCurrentProcessId returns a deterministic process ID of 1. GetCurrentThreadId returns the CPU context's logical thread ID (default 1).
-- Heap/TLS metadata is not yet synchronized for concurrent host threads. Critical sections, mutexes and Interlocked APIs remain unimplemented; do not claim multithreaded Win32 compatibility.
+- Heap/TLS metadata is not yet synchronized for concurrent host threads. The three imported Interlocked operations are serialized by one HLE spinlock over bounded little-endian guest reads/writes, but this does not synchronize with non-HLE writers. Critical sections and mutexes remain unimplemented; do not claim multithreaded Win32 compatibility.
 - The process heap must be initialized and attached by the future runtime bootstrap in a guest VA range that does not overlap the loaded PE image.
 
 These APIs are a bounded compatibility layer, not a complete Win32 implementation. Every unsupported import must still fail closed until its actual use is understood.
