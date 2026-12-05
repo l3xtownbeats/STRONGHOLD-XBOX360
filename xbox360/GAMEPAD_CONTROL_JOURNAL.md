@@ -117,3 +117,12 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Added strict host tests for action routing, context-exclusive confirm, zoom dispatch, missing callbacks and failed build transactions. Fast Track now compiles/runs this test and watches all three new source/test paths.
 - **Integration limit:** this is a typed dispatch seam, not the original Stronghold runtime. No original executable entry points, building catalogue IDs, economy callbacks, unit handles, path/order functions, terrain lookup, or world-unit scale have been fabricated. The actual engine host still must be reverse-engineered/source-integrated and supply these callbacks.
 - Current branch head at journal update: `7f26b4a8c4a4aa04f24966c9a4a953dabea7d5df`. CI was triggered for preceding commits; final test/XEX result for this exact head is pending. PR #36 remains draft and is four commits behind `main`; no mergeability or physical-console claim is made.
+
+
+## 2026-12-05 — Bridge regression fix (V1 follow-up)
+
+- Fast Track run `47461194431` exposed a real host-test regression in `test_routes_intents_without_fabricating_engine_calls`: the bridge's `MENU_ACTIONS` mask included generic `CONFIRM`, so a BUILD-context confirm was also delivered to the menu callback.
+- Corrected `MENU_ACTIONS` to contain only explicit menu actions. Generic `CONFIRM` is now routed only by the active MENU/PAUSE/SETTINGS, BUILD/TEMPLATE, or SQUAD context branches.
+- Fix commit: `0e6b2be9daf50c24f291e7c266bf7e76a0637d96`.
+- The same strict regression test is retained; it verifies that BUILD confirmation does not leak to the menu callback while explicit OPEN_PAUSE remains independently routed.
+- Validation run `47463429743` is in progress for this exact commit. No green result is claimed until Gate-A host tests and the K4 diagnostic build finish.
