@@ -53,6 +53,17 @@ bool stronghold_win32_import_resolve(
     const StrongholdPe32Import *import,
     uint32_t *guest_stub_va);
 
+/* Enumerate unresolved symbols without changing guest memory. If the output
+ * buffer is too small, FULL is returned and unresolved_count reports the
+ * required number of entries. */
+StrongholdWin32ImportResult stronghold_win32_audit_pe_imports(
+    const StrongholdPe32Import *imports,
+    size_t import_count,
+    const StrongholdWin32ImportTable *table,
+    StrongholdPe32Import *unresolved_imports,
+    size_t unresolved_capacity,
+    size_t *unresolved_count);
+
 /* Resolve every import before changing any IAT slot. The operation is
  * all-or-nothing for a valid bounded guest-memory arena. */
 StrongholdWin32ImportResult stronghold_win32_bind_pe_imports(
