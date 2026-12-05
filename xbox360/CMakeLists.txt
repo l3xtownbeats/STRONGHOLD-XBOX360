@@ -3,17 +3,14 @@ project(StrongholdXbox360 C)
 
 include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
+# The x86 PE/recompiler/HLE modules remain isolated host-tested porting
+# components. They are deliberately not linked into the production XEX until
+# CPU/FPU ABI, PE loading, imports and differential-lift gates are closed.
 set(STRONGHOLD_SOURCES
   main.c
   guest_address_space.c
   guest_memory.c
   guest_heap.c
-  recomp_cpu.c
-  recomp_call.c
-  recomp_dispatch.c
-  win32_imports.c
-  win32_hle.c
-  pe32_image.c
   asset_probe.c
   shbe_decode.c
   tgx_decode.c
