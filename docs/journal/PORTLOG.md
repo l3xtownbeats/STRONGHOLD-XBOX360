@@ -86,3 +86,13 @@
 - **Fix:** bump the required source-branch lock to v5 and make K4 opt-in through workflow_dispatch input run_k4_diagnostic (default false). Push/PR W01 runs skip K4; manual diagnostic runs can still request it.
 - **Safety:** cancel-in-progress=false remains unchanged. Existing evidence runs are not cancelled; no runtime source code is modified.
 - **Regression:** OPEN until v5 Fast Track starts GATE-A on the new HEAD and passes the exact-head policy/host suite.
+
+
+## [S0002] 2026-12-05 — W04 bounded SEH registration-chain inspection
+- **Verified source HEAD:** `3133f93dca0b9512816410c6e7b82e47214d8dd6`.
+- **Host CI:** asset-stage run 47559470899 SUCCESS; log confirms `win32_seh: PASS`, `recomp_cpu: PASS`, `recomp_dispatch: PASS`, and `win32_hle_runtime: PASS`.
+- Added a read-only walker for the x86 FS:[0] registration chain. It validates the two-DWORD Next/Handler prefix, mapped records/handler VAs, alignment, monotonic stack-link direction, duplicate/cycle rejection, a 128-record cap, and no partial output on insufficient caller capacity.
+- Hostile-input coverage includes empty and two-record chains, output-capacity failure, self/backward links, unaligned/unmapped frames, unmapped handler, zero FS base, and the depth limit.
+- Static xrefs on the exact PE support Next/Handler ordering at registration sites 0x00540F14 (handler 0x00540FA4) and 0x00549CAD (handler 0x00549C68). Additional scope/cookie data are explicitly not decoded yet.
+- **Still OPEN:** exception record/context construction, actual handler ABI and scope-table semantics, handler dispatch/search, unwind state restoration. RaiseException and RtlUnwind remain unresolved; no fake success handlers.
+- **Next:** W05 — recover and test actual handler/scope-table ABIs, then implement search and unwind as separate phases.
