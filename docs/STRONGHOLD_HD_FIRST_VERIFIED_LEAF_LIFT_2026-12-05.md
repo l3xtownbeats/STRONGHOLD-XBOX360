@@ -114,3 +114,8 @@ The three leaf translations set the guest EIP to the current instruction before 
 ```
 
 The exact HD executable contains 40 direct calls to this address. The hand translation models signed 32-bit multiplication by 250, sets CF/OF on signed truncation overflow, preserves the other architecturally undefined arithmetic flags deterministically, performs the flag-neutral LEA, and executes `RET 4`. Its tests cover positive and negative inputs, signed overflow, flag preservation, and a stack-argument fault.
+
+
+## Four-leaf regression evidence
+
+Native asset/TGX CI run `47522395273` passed with explicit PASS lines for all four byte-verified leaf translations, including the multiply/LEA leaf at `0x00459F10`. The same workflow also passed the direct-control-flow parsers, TGX/GM1/MAP regressions, PE32 mapping/import inventory, and guest CPU/stack/HLE tests. This remains host-side validation only.
