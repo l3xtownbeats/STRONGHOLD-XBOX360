@@ -1,0 +1,89 @@
+name: Stronghold HD first generated lift — host ABI check
+
+on:
+  push:
+    branches: [integration/gamepad-native-v6]
+    paths:
+      - ".github/workflows/stronghold-hd-first-lift-test.yml"
+      - "xbox360/recomp_cpu.h"
+      - "xbox360/guest_memory.h"
+      - "xbox360/recomp_dispatch.h"
+      - "xbox360/x87.h"
+      - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify-first-lift:
+    name: "Compile and execute exact-source lift L_0045A3D0"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout CPU ABI headers
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            xbox360/recomp_cpu.h
+            xbox360/guest_memory.h
+            xbox360/recomp_dispatch.h
+            xbox360/x87.h
+            tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h
+          sparse-checkout-cone-mode: false
+
+      - name: Download the source-intake artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15954649061
+          run-id: 47572666784
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: build/source-intake
+
+      - name: Verify source identity and compile generated C
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/source-intake")
+          identity = json.loads((root / "source-identity.json").read_text())
+          assert identity["verified_files"][0]["sha256"] == "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          assert identity["source_payloads_uploaded"] is False
+          source = (root / "first-lift.c").read_text()
+          assert "void L_0045A3D0(CPU *c)" in source
+          assert "c->eax = (uint32_t)(c->ecx);" in source
+          assert "c->esp += 4;" in source
+          PY
+
+          cat > build/source-intake/first-lift-harness.c <<'C'
+          #include <assert.h>
+          #include <stdint.h>
+          #include "recomp_pcrecomp_abi_guestmem.h"
+
+          void L_0045A3D0(CPU *cpu);
+
+          int main(void)
+          {
+              CPU cpu = {0};
+              cpu.eax = UINT32_C(0xDEADBEEF);
+              cpu.ecx = UINT32_C(0x12345678);
+              cpu.esp = UINT32_C(0x00100000);
+
+              L_0045A3D0(&cpu);
+
+              assert(cpu.eax == UINT32_C(0x12345678));
+              assert(cpu.esp == UINT32_C(0x00100004));
+              assert(cpu.exception_code == 0u);
+              return 0;
+          }
+          C
+
+          cc -std=c17 -Wall -Wextra -Werror \
+            -Itools/experimental/pcrecomp_abi -Ixbox360 \
+            build/source-intake/first-lift.c \
+            build/source-intake/first-lift-harness.c \
+            -o build/source-intake/first-lift-host-test
+          build/source-intake/first-lift-host-test
+          echo "FIRST_LIFT_HOST_ABI_PASS: mov eax,ecx; ret — registers and stack verified"
