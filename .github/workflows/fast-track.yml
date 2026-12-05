@@ -8,6 +8,9 @@ on:
     paths:
       - ".github/workflows/fast-track.yml"
       - "tools/research/map_corpus_probe.c"
+      - "tools/research/map_section_stats.c"
+      - "tools/research/map_section_stats.h"
+      - "tools/research/test_map_section_stats.c"
       - "tools/tests/test_workflow_policy.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "xbox360/map_directory.c"
@@ -363,12 +366,18 @@ jobs:
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c xbox360/map_directory.c -o /tmp/map_directory_probe.o
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Itools/research \
+            -c tools/research/map_section_stats.c -o /tmp/map_section_stats.o
           # Pinned Mark Adler blast.c is third-party; keep strict warnings but
           # exclude its upstream analyzer false-positive path from -fanalyzer.
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             -c xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o
-          cc /tmp/map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o \
-            -o /tmp/map_corpus_probe_fast
+          cc /tmp/map_corpus_probe.o /tmp/map_directory_probe.o \
+            /tmp/map_section_stats.o /tmp/blast_probe.o -o /tmp/map_corpus_probe_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Itools/research \
+            tools/research/map_section_stats.c tools/research/test_map_section_stats.c \
+            -o /tmp/test_map_section_stats_fast
+          /tmp/test_map_section_stats_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o /tmp/test_resource_budget_fast
