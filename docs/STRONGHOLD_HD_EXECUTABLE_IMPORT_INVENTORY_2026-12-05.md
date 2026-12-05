@@ -72,22 +72,30 @@ Several imports are ordinal-based (including WSOCK32 and DPLAYX). Their meaning 
 
 ## Current HLE coverage
 
-The current host-testable HLE layers cover **33 of the executable's 185 imports by exact module/name**:
+The current host-testable HLE layers match **110 of the executable's 185 imports (59.46%)** by exact DLL/name:
 
-| Module | Imports in HD EXE | Registered HLE exports | Coverage |
+| Module | Imports in HD EXE | Matched HLE imports | Coverage |
 |---|---:|---:|---:|
-| `KERNEL32.dll` | 87 | 27 | 27/87 (31.0%) |
+| `KERNEL32.dll` | 87 | 73 | 73/87 (83.91%) |
+| `USER32.dll` | 30 | 30 | 30/30 (100%) |
 | `WINMM.dll` | 6 | 6 | 6/6 (100%) |
-| All other modules | 92 | 0 | 0/92 |
-| **Total** | **185** | **33** | **33/185 (17.8%)** |
+| `DDRAW.dll` | 1 | 1 | 1/1 (100%) |
+| All other modules | 61 | 0 | 0/61 |
+| **Total** | **185** | **110** | **110/185 (59.46%)** |
 
-The 24 non-clock Kernel32 exports are: `GetLastError`, `SetLastError`, `GetProcessHeap`, `HeapCreate`, `HeapDestroy`, `TlsAlloc`, `TlsFree`, `TlsGetValue`, `TlsSetValue`, `GetCurrentThreadId`, `GetCurrentProcessId`, `InterlockedIncrement`, `InterlockedDecrement`, `InterlockedExchange`, `InitializeCriticalSection`, `DeleteCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, and `VirtualFree`. These are registered by `win32_hle_registry.c`.
+The module-aware registry contains 130 callbacks (80 KERNEL32, 49 USER32 and one DDRAW); the separate clock binder contributes nine registrations (three KERNEL32 timing APIs and six WINMM APIs). The registry and clock tables therefore contain 139 unique DLL/name pairs, of which 110 match imports in this exact executable. Registry size is not itself an import-coverage measure.
 
-Three additional Kernel32 timing imports—`GetTickCount`, `QueryPerformanceCounter`, and `QueryPerformanceFrequency`—are registered by the dedicated `clock_hle.c` binder. The six WinMM imports—`timeGetDevCaps`, `timeBeginPeriod`, `timeSetEvent`, `timeKillEvent`, `timeEndPeriod`, and `timeGetTime`—are registered by the same clock binder. All nine timing imports share an injected monotonic microsecond clock; QPC frequency is 1,000,000 ticks per second.
+Implemented areas include process/thread startup metadata; guest heaps, virtual memory, TLS, interlocked operations and critical sections; bounded file I/O and title-root VFS normalization; ANSI locale and CP1251 string APIs; all 30 imported USER32 APIs; DirectDraw device/surface callbacks; and WinMM/Kernel32 timing. The FILETIME-to-DOS date/time conversion is also implemented and regression-tested, but is not counted as an import unless present in the locked executable's import table.
 
-Native asset/TGX run `47524304372` passed the Kernel32 registry integration test, the clock HLE test, and the Stronghold HD lift regressions. The registry test verifies module/name resolution, deterministic stub VAs, actual PE IAT binding, unresolved-import fail-closed behavior, and Kernel32 dispatch. The clock test exercises the clock/WinMM slice and callback scheduler. This is host-side test evidence, not full Win32/WinMM behavioral compatibility or proof that all game call patterns are covered.
+**75 imports remain unresolved:** 70 named imports and five ordinal imports. They include 14 KERNEL32 imports, 34 Miles imports, 11 Bink imports, four WSOCK32 ordinals, one DPLAYX ordinal, and the remaining ADVAPI32, OLE32, comdlg32, SHFOLDER, GDI32 and SHELL32 imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
-The remaining 152 imports still require classification and implementation. In particular, User32 (30), Miles (34), Bink (11), WSOCK32 (4), ADVAPI32 (3), OLE32 (3), comdlg32 (2), SHFOLDER, DDRAW, DPLAYX, GDI32, and SHELL32 remain outside the current HLE coverage. Bink/Miles and DirectDraw/DirectPlay remain separate platform-porting boundaries.
+The KERNEL32 remainder is not treated as a blanket compatibility layer. Each new export must be matched against the exact locked executable, have bounded guest-memory semantics, and receive a regression test. Ordinal imports must be resolved against the exact DLL export tables rather than guessed from ordinal values.
+
+Latest relevant evidence:
+- Native asset/TGX regression run `47543788802` passed on the current branch head at the time of this audit.
+- Fast Track run `47543788857` was pending when checked; no result is claimed here.
+- Host-side passes do not demonstrate complete game startup, Xenia gameplay, or physical Freeboot/RGH/JTAG execution.
+
 ## Acceptance boundary
 
 - Archive hash and extracted executable/DLL hashes were computed from the Library source archive.
