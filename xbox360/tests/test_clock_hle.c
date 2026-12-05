@@ -37,6 +37,8 @@ static bool fake_clock_read(void *user, uint64_t *now_us)
 
 static void test_guest_timer_callback(StrongholdX86CpuState *cpu)
 {
+    /* This is an ABI fixture bound at the source callback VA. It tests the
+     * dispatcher stack contract; it is not a lift of the proprietary routine. */
     if (cpu == NULL || cpu->host_context == NULL || cpu->memory == NULL) {
         if (cpu != NULL)
             cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
