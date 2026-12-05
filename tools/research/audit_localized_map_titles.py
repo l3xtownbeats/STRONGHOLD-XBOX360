@@ -282,8 +282,10 @@ def main() -> int:
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["result"], ensure_ascii=False))
-    return 0 if report["result"]["structural_failures"] == 0 and
-        report["result"]["unmatched_titles"] == 0 else 1
+    return 0 if (
+        report["result"]["structural_failures"] == 0
+        and report["result"]["unmatched_titles"] == 0
+    ) else 1
 
 
 if __name__ == "__main__":
