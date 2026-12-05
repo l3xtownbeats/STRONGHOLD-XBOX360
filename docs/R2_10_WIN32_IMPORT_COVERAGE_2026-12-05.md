@@ -11,7 +11,7 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 
 | DLL | Imported symbols | Registered handlers matching this EXE | Current coverage |
 |---|---:|---:|---:|
-| KERNEL32.dll | 87 | 78 | 78/87 (89.66%) |
+| KERNEL32.dll | 87 | 79 | 79/87 (90.80%) |
 | USER32.dll | 30 | 30 | 30/30 (100%) |
 | mss32.dll | 34 | 0 | 0/34 |
 | binkw32.dll | 11 | 0 | 0/11 |
@@ -25,13 +25,13 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 | DPLAYX.dll | 1 | 0 | 0/1 |
 | GDI32.dll | 1 | 0 | 0/1 |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **115** | **115/185 (62.16%) |
+| **Total** | **185** | **116** | **116/185 (62.70%) |
 
-**70 imports remain unresolved.** Five are ordinal imports and 65 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
+**69 imports remain unresolved.** Five are ordinal imports and 64 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
 ## Implemented HLE surface
 
-The module-aware HLE registry contains **135 unique callbacks**: 85 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 144 unique DLL/name pairs; 115 match imports in this exact executable.
+The module-aware HLE registry contains **136 unique callbacks**: 86 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 145 unique DLL/name pairs; 116 match imports in this exact executable.
 
 Implemented areas include:
 
@@ -58,7 +58,7 @@ This is host-side test evidence only. It does not demonstrate a complete Strongh
 
 The 70 unresolved imports include:
 
-- **KERNEL32 (9):** `CreateDirectoryA`, `FindClose`, `FindNextFileA`, `FindFirstFileA`, `FreeLibrary`, `WriteConsoleA`, `RtlUnwind`, `RaiseException`, `LoadLibraryA`.
+- **KERNEL32 (8):** `FindClose`, `FindNextFileA`, `FindFirstFileA`, `FreeLibrary`, `WriteConsoleA`, `RtlUnwind`, `RaiseException`, `LoadLibraryA`.
 - **Miles Sound System (34):** audio engine, sample/stream playback and callback integration.
 - **Bink (11):** video playback and decoding.
 - **WSOCK32 (4)** and **DPLAYX (1 ordinal):** networking and multiplayer services.
