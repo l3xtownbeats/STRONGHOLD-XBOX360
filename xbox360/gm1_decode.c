@@ -482,6 +482,8 @@ bool stronghold_gm1_decode_tile_collections(
         out->part_count = first.parts;
         out->width = right - left;
         out->height = bottom - top;
+        out->origin_x = left;
+        out->origin_y = top;
         out->rgba_bytes = (size_t)pixels64 * 4u;
         out->rgba = (uint8_t *)calloc(1, out->rgba_bytes);
         if (out->rgba == NULL)
