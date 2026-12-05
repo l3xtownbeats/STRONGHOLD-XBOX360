@@ -16,7 +16,7 @@ enum {
 
 static void run_case(StrongholdX86CpuState *cpu,
                      StrongholdGuestMemory *memory,
-                     const StrongholdRecompDispatch *dispatch,
+                     StrongholdRecompDispatch *dispatch,
                      uint32_t input, uint32_t expected_eax,
                      uint32_t expected_ecx)
 {
