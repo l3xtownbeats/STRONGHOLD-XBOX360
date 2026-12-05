@@ -93,6 +93,7 @@
         "xbox360/map_preview_cursor.c",
         "xbox360/map_preview_cursor.h",
         "xbox360/tests/test_map_preview_cursor.c",
+        "xbox360/tests/test_map_preview_focus.c",
         "xbox360/map_tiles.c",
         "xbox360/map_tiles.h",
         "xbox360/tests/test_map_cursor_bridge.c",
