@@ -250,6 +250,8 @@ bool stronghold_win32_hle_context_init(
     memset(context->critical_sections, 0, sizeof(context->critical_sections));
     context->yield = NULL;
     context->yield_user = NULL;
+    context->delay_ms = NULL;
+    context->delay_user = NULL;
     context->handle_ops_user = NULL;
     context->close_handle = NULL;
     context->set_std_handle = NULL;
@@ -291,6 +293,17 @@ bool stronghold_win32_hle_attach_process_heap(
     context->process_heap_handle = guest_handle;
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
     return true;
+}
+
+void stronghold_win32_hle_set_delay_ms(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleDelayMs delay_ms,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->delay_ms = delay_ms;
+    context->delay_user = user;
 }
 
 void stronghold_win32_hle_set_yield(
@@ -1758,18 +1771,7 @@ void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = args[0];
 }
 
-static void stronghold_win32_hle_delay_ms(uint32_t milliseconds)
-{
-#if defined(STRONGHOLD_XSDK_TARGET)
-    const int64_t interval =
-        -(int64_t)milliseconds * INT64_C(10000);
-    (void)KeDelayExecutionThread(0u, 0u, &interval);
-#else
-    /* Host regression builds validate ABI/dispatch without sleeping. */
-    (void)milliseconds;
-#endif
-}
-
+static 
 void stronghold_win32_hle_sleep(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
@@ -1782,7 +1784,12 @@ void stronghold_win32_hle_sleep(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 4u))
         return;
-    stronghold_win32_hle_delay_ms(args[0]);
+    if (context->delay_ms == NULL ||
+        !context->delay_ms(context->delay_user, args[0])) {
+        set_thread_last_error_value(context, cpu, 120u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
@@ -1799,9 +1806,15 @@ void stronghold_win32_hle_sleep_ex(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 8u))
         return;
-    stronghold_win32_hle_delay_ms(args[0]);
+    if (args[1] != 0u || context->delay_ms == NULL ||
+        !context->delay_ms(context->delay_user, args[0])) {
+        set_thread_last_error_value(context, cpu,
+            args[1] != 0u ? 50u : 120u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
     set_thread_last_error_value(context, cpu, 0u);
-    cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* WAIT_OBJECT_0-style completion */
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* timeout completed; no APC delivered */
 }
 
 void stronghold_win32_hle_switch_to_thread(StrongholdX86CpuState *cpu)
@@ -1815,7 +1828,12 @@ void stronghold_win32_hle_switch_to_thread(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 0u))
         return;
-    stronghold_win32_hle_delay_ms(0u);
+    if (context->yield == NULL) {
+        set_thread_last_error_value(context, cpu, 120u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    context->yield(context->yield_user);
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
