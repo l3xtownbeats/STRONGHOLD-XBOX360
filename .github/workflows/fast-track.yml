@@ -451,6 +451,7 @@ jobs:
             tools/release
             tools/research
             tools/experimental/pcrecomp_abi
+            tools/experimental/stronghold_hd_lifted
             third_party/pcrecomp
           sparse-checkout-cone-mode: true
 
