@@ -5,6 +5,39 @@
 #include <stdint.h>
 
 #include "win32_hle.h"
+#include "win32_imports.h"
+#include "recomp_dispatch.h"
+
+typedef struct {
+    uint32_t get_tick_count;
+    uint32_t query_performance_counter;
+    uint32_t query_performance_frequency;
+    uint32_t time_get_time;
+    uint32_t time_begin_period;
+    uint32_t time_end_period;
+    uint32_t time_get_dev_caps;
+    uint32_t time_set_event;
+    uint32_t time_kill_event;
+} StrongholdClockHleStubAddresses;
+
+typedef enum {
+    STRONGHOLD_CLOCK_HLE_BIND_OK = 0,
+    STRONGHOLD_CLOCK_HLE_BIND_INVALID,
+    STRONGHOLD_CLOCK_HLE_BIND_FULL,
+    STRONGHOLD_CLOCK_HLE_BIND_CONFLICT,
+    STRONGHOLD_CLOCK_HLE_BIND_IMPORT_ERROR,
+    STRONGHOLD_CLOCK_HLE_BIND_DISPATCH_ERROR
+} StrongholdClockHleBindResult;
+
+/* Bind the nine verified Kernel32/WinMM imports to caller-reserved guest stub
+ * VAs and register their HLE handlers. No fixed addresses are assumed. The
+ * operation validates capacity, duplicates and address collisions before
+ * publishing any new entries. */
+StrongholdClockHleBindResult stronghold_clock_hle_bind_imports(
+    StrongholdWin32ImportTable *imports,
+    StrongholdRecompDispatch *dispatch,
+    const StrongholdClockHleStubAddresses *stub_addresses,
+    size_t *failed_index);
 
 /* Monotonic time is supplied by the platform host in microseconds. */
 void stronghold_clock_hle_get_tick_count(StrongholdX86CpuState *cpu);
