@@ -31,6 +31,12 @@ bool stronghold_platform_stream_read(
     void *destination, size_t capacity, size_t *bytes_read);
 bool stronghold_platform_stream_close(StrongholdPlatformStream *stream);
 
+struct StrongholdWin32HleContext;
+
+/* Bind the Nt*-backed file operations to a Win32 HLE runtime context. */
+bool stronghold_platform_bind_win32_hle_file_ops(
+    struct StrongholdWin32HleContext *context);
+
 /* Nt* backed Win32-HLE file operations. Backend handles remain opaque to guest code. */
 bool stronghold_platform_win32_file_open(
     void *user, const char *path, uint32_t desired_access,
