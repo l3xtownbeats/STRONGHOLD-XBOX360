@@ -82,7 +82,8 @@ bool stronghold_map_gm1_catalog_add_resource(
             }
             for (uint32_t part = 0u; part < parts; ++part) {
                 const uint32_t index = cursor + part;
-                if (entries[index].part != part) {
+                if (entries[index].part != part ||
+                    entries[index].parts != parts) {
                     valid = false;
                     break;
                 }
@@ -99,10 +100,14 @@ bool stronghold_map_gm1_catalog_add_resource(
     } else if (valid && descriptor.gm1_type == 5u) {
         for (uint32_t i = 0u; i < first.entry_count; ++i) {
             const StrongholdGm1EntryInfo *const entry = &entries[i];
+            if (entry->height <= 7u || entry->part != 0u ||
+                entry->parts != 0u) {
+                valid = false;
+                break;
+            }
             const uint64_t expected_size =
                 (uint64_t)entry->width * (uint64_t)(entry->height - 7u) * 2u;
-            if (entry->height <= 7u || entry->part != 0u ||
-                entry->parts != 0u || expected_size != entry->entry_size) {
+            if (expected_size != entry->entry_size) {
                 valid = false;
                 break;
             }
@@ -195,25 +200,39 @@ bool stronghold_map_gm1_catalog_analyze_draw_list(
         (command_count != 0u && commands == NULL))
         return false;
 
-    uint8_t seen_records[STRONGHOLD_MAP_GM1_RESOURCE_COUNT]
-                        [STRONGHOLD_MAP_GM1_MAX_RECORDS] = {{0}};
-    uint8_t seen_collections[STRONGHOLD_MAP_GM1_RESOURCE_COUNT]
-                            [STRONGHOLD_MAP_GM1_MAX_RECORDS] = {{0}};
+    const size_t seen_bytes =
+        (size_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT *
+        (size_t)STRONGHOLD_MAP_GM1_MAX_RECORDS;
+    if (seen_bytes > SIZE_MAX / 2u)
+        return false;
+    /* This scratch space is bounded (~24 KiB) and kept off the Xenon stack. */
+    uint8_t *const seen = (uint8_t *)calloc(2u * seen_bytes, sizeof(*seen));
+    if (seen == NULL)
+        return false;
+    uint8_t (*const seen_records)[STRONGHOLD_MAP_GM1_MAX_RECORDS] =
+        (uint8_t (*)[STRONGHOLD_MAP_GM1_MAX_RECORDS])seen;
+    uint8_t (*const seen_collections)[STRONGHOLD_MAP_GM1_MAX_RECORDS] =
+        (uint8_t (*)[STRONGHOLD_MAP_GM1_MAX_RECORDS])(seen + seen_bytes);
 
+    bool valid = true;
     for (size_t i = 0u; i < command_count; ++i) {
         StrongholdMapGm1ResolvedRecord resolved = { 0 };
         const StrongholdMapGm1DrawCommand *const command = &commands[i];
         if (!stronghold_map_gm1_catalog_resolve(
                 catalog, command->global_record, &resolved) ||
             resolved.resource != command->resource ||
-            resolved.local_record != command->local_record)
-            return false;
+            resolved.local_record != command->local_record) {
+            valid = false;
+            break;
+        }
 
         const uint32_t resource = (uint32_t)resolved.resource;
         if (resource >= STRONGHOLD_MAP_GM1_RESOURCE_COUNT ||
             resolved.local_record >= STRONGHOLD_MAP_GM1_MAX_RECORDS ||
-            resolved.collection_first_entry >= STRONGHOLD_MAP_GM1_MAX_RECORDS)
-            return false;
+            resolved.collection_first_entry >= STRONGHOLD_MAP_GM1_MAX_RECORDS) {
+            valid = false;
+            break;
+        }
 
         ++stats->resolved_references;
         ++stats->resource_reference_counts[resource];
@@ -221,8 +240,10 @@ bool stronghold_map_gm1_catalog_analyze_draw_list(
             ++stats->type3_references;
         else if (resolved.entry.data_type == 5u)
             ++stats->type5_references;
-        else
-            return false;
+        else {
+            valid = false;
+            break;
+        }
         if (resolved.collection_part != 0u)
             ++stats->multipart_part_references;
 
@@ -235,7 +256,11 @@ bool stronghold_map_gm1_catalog_analyze_draw_list(
             ++stats->referenced_collections[resource];
         }
     }
-    return true;
+
+    free(seen);
+    if (!valid)
+        memset(stats, 0, sizeof(*stats));
+    return valid;
 }
 
 void stronghold_map_gm1_catalog_free(StrongholdMapGm1Catalog *catalog)
