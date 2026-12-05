@@ -67,6 +67,12 @@ int main(void)
 
     result = stronghold_placement_validate(NULL, &fake, &query);
     assert(result.status == STRONGHOLD_PLACEMENT_UNKNOWN);
+
+    result.status = (StrongholdPlacementStatus)99;
+    result.reason = STRONGHOLD_PLACEMENT_REASON_NONE;
+    stronghold_placement_hint_update(&result, 99u, true, &hint);
+    assert(hint.kind == STRONGHOLD_HINT_UNKNOWN);
+    assert(!hint.confirm_enabled);
     stronghold_placement_hint_update(&result, 99u, false, &hint);
     assert(hint.kind == STRONGHOLD_HINT_NEUTRAL);
     assert(!hint.confirm_enabled);
