@@ -110,9 +110,12 @@ int main(void)
     /* The same dispatch table has headroom for recovered game functions and
      * executes WinMM guest callbacks on a private CPU snapshot. */
     const uint32_t timer_callback_va = 0x00407000u;
-    assert(stronghold_recomp_bind(
-        &runtime.dispatch, timer_callback_va,
+    assert(stronghold_win32_hle_runtime_register_guest_function(
+        &runtime, timer_callback_va,
         test_guest_timer_callback) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_win32_hle_runtime_register_guest_function(
+        &runtime, timer_callback_va,
+        test_guest_timer_callback) == STRONGHOLD_RECOMP_DISPATCH_DUPLICATE);
     timer_callback_calls = 0u;
     runtime.context.timers[0] = (StrongholdWin32HleTimer){
         .id = 1u,
