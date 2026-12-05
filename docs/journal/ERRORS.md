@@ -20,3 +20,11 @@
 - **Fix:** commit f90df7c357a1d40c4cf729325267139fadfed2a3 moved initialization above the first use.
 - **Regression:** OPEN — current-head Fast Track/GATE-A has not yet run; asset-stage alone does not execute all Fast Track policy checks.
 - **Lesson:** policy tests must initialize source text before every assertion that reads it.
+
+
+## e0004 — 2026-12-05 — stale GetLocaleInfoA policy expectation
+- **Symptom:** Fast Track run 47554655108 on HEAD f90df7c357a1d40c4cf729325267139fadfed2a3 failed at tools/tests/test_workflow_policy.py:229 because the policy required the literal English label "Russian (Russia)" in test_win32_hle_locale.c.
+- **Cause:** The regression test queries LCID 0x0419 with LCType 0x0004 (LOCALE_SNATIVELANGNAME) and verifies the CP1251 bytes of the native language name "русский". This API constant returns the native language name, not an English locale display label.
+- **Fix:** Commit accb44d2d18e5b38ee0597cafdb4879f270b8786 changed the policy assertion to require the LOCALE_SNATIVELANGNAME marker and the russian_native_language[] fixture; the runtime HLE and byte-exact test were left unchanged.
+- **Regression:** Native asset/TGX run 47555094635 completed SUCCESS on HEAD accb44d2d18e5b38ee0597cafdb4879f270b8786. Full Fast Track/GATE-A is still OPEN.
+- **Lesson:** Policy expectations must match the specific Win32 LCTYPE, not a different English display-name field.

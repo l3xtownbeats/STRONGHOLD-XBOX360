@@ -1,0 +1,12 @@
+Run: https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47554655108
+Job: GATE-A BUILD — host tests then XEX2
+Job ID: 145782298420
+HEAD: f90df7c357a1d40c4cf729325267139fadfed2a3
+
+Failure excerpt:
+2026-12-05T18:38:32.8034899Z Traceback (most recent call last):
+2026-12-05T18:38:32.8036338Z   File "/home/runner/work/STRONGHOLD-XBOX360/STRONGHOLD-XBOX360/tools/tests/test_workflow_policy.py", line 229, in <module>
+2026-12-05T18:38:32.8037085Z     assert "Russian (Russia)" in locale_hle_test
+2026-12-05T18:38:32.8038155Z AssertionError
+
+The HLE locale runtime and locale regression executable passed earlier in the same GATE-A log. The failure was a stale policy expectation. Commit accb44d2d18e5b38ee0597cafdb4879f270b8786 changed the policy to check LOCALE_SNATIVELANGNAME and russian_native_language[].

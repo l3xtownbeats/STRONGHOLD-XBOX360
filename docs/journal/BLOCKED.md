@@ -7,3 +7,12 @@
 - **Workaround:** keep W01 OPEN; do not substitute K4, REV.91, asset-stage, or stale-head artifacts. Existing K4 job is already building the pinned compiler cache, which the next run should be able to reuse.
 - **Status:** OPEN at session close. Scheduling/resource blocker, not a game-runtime failure.
 - **Clear condition:** current-head GATE-A starts and reaches a terminal result. Record any subsequent compile/test failure separately.
+
+
+## b0002 — OPEN — current-head W01 Fast Track queued
+- **Resource:** GitHub Actions concurrency group for integration/gamepad-native-v6.
+- **Observed:** current HEAD accb44d2d18e5b38ee0597cafdb4879f270b8786 has asset-stage PASS (run 47555094635), but its Fast Track run 47555094556 is PENDING with no jobs started. The previous Fast Track run 47554655108 remains IN_PROGRESS because K4 job 145782298475 is still running the pinned XSDK C-only compiler build.
+- **Required:** free the previous branch-scoped workflow run so the Fast Track for the current HEAD can execute GATE-A.
+- **Workaround:** keep W01 OPEN. The K4 XEX is only a controller diagnostic; do not use it in place of StrongholdHD.xex.
+- **Status:** OPEN at this journal update.
+- **Clear condition:** current-head Fast Track starts and GATE-A reaches a terminal result.
