@@ -32,6 +32,7 @@
 #include "map_directory.h"
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
+#include "map_gm1_catalog.h"
 #include "map_gm1_binding.h"
 #include "map_tiles.h"
 #include "platform_file.h"
@@ -79,6 +80,7 @@ typedef struct {
 } StrongholdImage;
 
 static StrongholdTextureBudget runtime_texture_budget;
+static StrongholdMapGm1Catalog runtime_gm1_catalog;
 
 typedef struct {
     XsdkShader vertex;
@@ -601,6 +603,33 @@ static void inspect_map_tile_layer(
                             (StrongholdMapGm1Resource)resource),
                         (unsigned)draw_stats.resource_counts[resource]);
                 }
+                if (stronghold_map_gm1_catalog_is_complete(&runtime_gm1_catalog)) {
+                    StrongholdMapGm1CatalogStats metadata_stats = { 0 };
+                    if (stronghold_map_gm1_catalog_analyze_draw_list(
+                            &runtime_gm1_catalog, commands,
+                            draw_stats.command_count, &metadata_stats)) {
+                        xsdk_log_write(
+                            "map: GM1 metadata references=%u type3=%u type5=%u multipart-parts=%u",
+                            (unsigned)metadata_stats.resolved_references,
+                            (unsigned)metadata_stats.type3_references,
+                            (unsigned)metadata_stats.type5_references,
+                            (unsigned)metadata_stats.multipart_part_references);
+                        for (uint32_t resource = 0u;
+                             resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+                             ++resource) {
+                            xsdk_log_write(
+                                "map: GM1 metadata %s unique-records=%u collections=%u",
+                                stronghold_map_gm1_resource_name(
+                                    (StrongholdMapGm1Resource)resource),
+                                (unsigned)metadata_stats.unique_local_records[resource],
+                                (unsigned)metadata_stats.referenced_collections[resource]);
+                        }
+                    } else {
+                        xsdk_log_write("map: GM1 metadata catalog rejected draw-list");
+                    }
+                } else {
+                    xsdk_log_write("map: GM1 metadata catalog unavailable; reference check skipped");
+                }
                 if (draw_stats.command_count != 0u) {
                     const StrongholdMapGm1DrawCommand *first = &commands[0];
                     const StrongholdMapGm1DrawCommand *last =
@@ -903,6 +932,10 @@ static bool audit_runtime_gm1_registry(void)
         uint32_t decoded_records = 0u;
         bool payload_ok = false;
         uint32_t collection_count = 0u;
+        const bool catalog_ok = identity_ok &&
+            stronghold_map_gm1_catalog_add_resource(
+                &runtime_gm1_catalog, (StrongholdMapGm1Resource)i,
+                file_data, file_size);
 
         if (identity_ok && resource.gm1_type == 3u) {
             /* Type 3: RGB555 diamond records plus multipart TGX collections. */
@@ -939,9 +972,9 @@ static bool audit_runtime_gm1_registry(void)
                 decoded_records == resource.record_count;
         }
 
-        const bool resource_ok = identity_ok && payload_ok;
+        const bool resource_ok = identity_ok && payload_ok && catalog_ok;
         xsdk_log_write(
-            "GM1 registry: %s bytes=%u type=%u records=%u/%u collections=%u payload=%s status=%s",
+            "GM1 registry: %s bytes=%u type=%u records=%u/%u collections=%u payload=%s catalog=%s status=%s",
             resource.filename,
             (unsigned)file_size,
             (unsigned)(header_ok ? first.data_type : 0u),
@@ -949,6 +982,7 @@ static bool audit_runtime_gm1_registry(void)
             (unsigned)resource.record_count,
             (unsigned)collection_count,
             payload_ok ? "OK" : "FAIL",
+            catalog_ok ? "OK" : "FAIL",
             resource_ok ? "PASS" : "FAIL");
 
         if (resource_ok)
@@ -956,10 +990,15 @@ static bool audit_runtime_gm1_registry(void)
         free(file_data);
     }
 
-    xsdk_log_write("GM1 registry audit: %u/%u exact resources passed",
-                   (unsigned)passed,
-                   (unsigned)STRONGHOLD_MAP_GM1_RESOURCE_COUNT);
-    return passed == (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+    const bool catalog_complete =
+        stronghold_map_gm1_catalog_is_complete(&runtime_gm1_catalog);
+    xsdk_log_write(
+        "GM1 registry audit: %u/%u exact resources passed; metadata catalog=%s",
+        (unsigned)passed,
+        (unsigned)STRONGHOLD_MAP_GM1_RESOURCE_COUNT,
+        catalog_complete ? "READY" : "INCOMPLETE");
+    return passed == (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT &&
+        catalog_complete;
 }
 
 static bool baked_atlas_path_exists(const char *path, void *context)
@@ -1492,8 +1531,9 @@ int main(void)
     }
 #else
     load_startup_image(&image);
-    (void)load_first_map_preview_profiled(&map_preview_image);
+    /* Populate the metadata catalog before MAP section 1002 is inspected. */
     (void)audit_runtime_gm1_registry();
+    (void)load_first_map_preview_profiled(&map_preview_image);
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
     uint32_t baked_atlas_page_count = 1u;
@@ -1540,6 +1580,7 @@ int main(void)
         release_image(&image);
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
+        stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
         xsdk_text_close();
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
@@ -1963,6 +2004,7 @@ int main(void)
     }
 
     stronghold_map_gpu_destroy(&map_preview_gpu);
+    stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
     release_renderer(&renderer);
     release_image(&image);
     release_image(&map_preview_image);
