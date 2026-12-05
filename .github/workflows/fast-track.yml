@@ -1272,8 +1272,8 @@ jobs:
             --output build-xbox360/xex-inspection/StrongholdXeniaProfile.imports-sections.json \
             | tee build/logs/xenia-profile-retail-check.log
           echo "XENIA_PROFILE_XEX2_BUILD_PASS: offscreen Xenos telemetry title built and retail-import checked" | tee build/logs/xenia-profile-build.log
-          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex
-          echo "XEX_ALIAS_CMP_PASS: byte-identical XEX pair" | tee build/logs/xex2-alias.log
+          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/Stronghold.xex
+          echo "STRONGHOLD_LAUNCH_XEX_CMP_PASS: byte-identical build image" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdXbox360.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -1282,7 +1282,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "default.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
+          for name in ("StrongholdXbox360.xex", "Stronghold.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -1293,7 +1293,7 @@ jobs:
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdXbox360.xex \
-            --xex build-xbox360/default.xex \
+            --xex build-xbox360/Stronghold.xex \
             --xex build-xbox360/StrongholdK1.xex \
             --xex build-xbox360/StrongholdK2.xex \
             --xex build-xbox360/StrongholdK3.xex \
@@ -1307,7 +1307,7 @@ jobs:
           name: Stronghold360-build-${{ github.sha }}
           path: |
             build-xbox360/StrongholdXbox360.xex
-            build-xbox360/default.xex
+            build-xbox360/Stronghold.xex
             build-xbox360/StrongholdK1.xex
             build-xbox360/StrongholdK2.xex
             build-xbox360/StrongholdK3.xex
@@ -1583,14 +1583,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          default_path="$(find release-prep/build -type f -name default.xex -print -quit)"
-          test -n "$default_path" && test -s "$default_path"
-          test "$(head -c 4 "$default_path")" = "XEX2"
+          stronghold_path="$(find release-prep/build -type f -name Stronghold.xex -print -quit)"
+          test -n "$stronghold_path" && test -s "$stronghold_path"
+          test "$(head -c 4 "$stronghold_path")" = "XEX2"
           mkdir -p release-prep/normalized
-          cp "$default_path" release-prep/normalized/default.xex
+          cp "$stronghold_path" release-prep/normalized/Stronghold.xex
           test "$(find release-prep/normalized -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
-          echo "PREP_RELEASE_SINGLE_DEFAULT_XEX_PASS"
-      - name: Upload single default.xex launch image
+          echo "PREP_RELEASE_SINGLE_STRONGHOLD_XEX_PASS"
+      - name: Upload single Stronghold.xex launch image
         uses: actions/upload-artifact@v4
         with:
           name: Stronghold360-normalized-${{ github.sha }}
@@ -1616,7 +1616,7 @@ jobs:
           path: |
             release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
-            release-prep/distribution/default.xex
+            release-prep/distribution/Stronghold.xex
             release-prep/distribution/CHANGELOG.md
             release-prep/distribution/SHA256SUMS.txt
             release-prep/distribution/RELEASE_ASSET_SHA256.txt
@@ -1786,7 +1786,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdXbox360.xex default.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
+          for name in StrongholdXbox360.xex Stronghold.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
             source="$(find build-artifact -type f -name "$name" -print -quit)"
             test -n "$source" && test -s "$source"
             cp "$source" "release-input/$name"
@@ -1807,7 +1807,7 @@ jobs:
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
             release-out/StrongholdXbox360.xex
-            release-out/default.xex
+            release-out/Stronghold.xex
             release-out/StrongholdK1.xex
             release-out/StrongholdK2.xex
             release-out/StrongholdK3.xex
@@ -1840,7 +1840,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in Stronghold.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
           test "$(find release-assets -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
@@ -1864,7 +1864,7 @@ jobs:
           files: |
             release-assets/Stronghold360-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
-            release-assets/default.xex
+            release-assets/Stronghold.xex
             release-assets/CHANGELOG.md
             release-assets/SHA256SUMS.txt
             release-assets/RELEASE_ASSET_SHA256.txt
