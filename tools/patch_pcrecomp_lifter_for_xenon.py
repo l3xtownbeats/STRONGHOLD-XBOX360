@@ -8,6 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu.py"
 OUTPUT = ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
 REPLACEMENTS = (
+    ('    def fpu(self, insn):\n',
+     '    def fpu(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {insn.mnemonic}");\']\n'),
+    ('    def sse(self, insn):\n',
+     '    def sse(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");\']\n'),
     ('#include "cpu.h"', '#include "recomp_pcrecomp_abi.h"'),
     ('f"rd8({a})"', 'f"rd8(c, {a})"'),
     ('f"rd16({a})"', 'f"rd16(c, {a})"'),
