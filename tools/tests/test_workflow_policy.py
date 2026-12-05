@@ -197,6 +197,8 @@ assert "STRONGHOLD_TEST_MODE=omega" in locale_hle_test
 assert "SetEnvironmentVariableA" in locale_hle_test
 process_hle_test = Path("xbox360/tests/test_win32_hle.c").read_text(encoding="utf-8")
 assert "stronghold_win32_hle_terminate_process" in process_hle_test
+assert header_source.count("void stronghold_win32_hle_terminate_process(") == 1, "TerminateProcess declaration must be unique"
+assert file_hle_source.count("void stronghold_win32_hle_terminate_process(") == 1, "TerminateProcess definition must be unique"
 assert "0x13572468u" in process_hle_test
 assert "Russian (Russia)" in locale_hle_test
 assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
