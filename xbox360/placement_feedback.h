@@ -69,6 +69,11 @@ StrongholdPlacementResult stronghold_placement_validate(
     void *context,
     const StrongholdPlacementQuery *query);
 
+/*
+ * stable_frames is supplied by the caller and must be reset to zero whenever
+ * the tile, blueprint, rotation, or authoritative validation result changes.
+ * Increment it only on consecutive simulation frames with the same VALID query.
+ */
 void stronghold_placement_hint_update(
     const StrongholdPlacementResult *result,
     uint16_t stable_frames,
