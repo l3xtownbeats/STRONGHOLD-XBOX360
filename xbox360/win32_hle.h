@@ -85,6 +85,9 @@ typedef struct {
     StrongholdWin32HleSetStdHandle set_std_handle;
     uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
+    /* Immutable process-start snapshot returned by GetStartupInfoA. */
+    uint32_t startup_standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
+    bool startup_standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     StrongholdWin32HleClockRead clock_read;
     void *clock_user;
     StrongholdWin32HleInvokeGuestTimer invoke_guest_timer;
@@ -143,6 +146,7 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
