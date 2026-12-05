@@ -198,7 +198,8 @@ int main(void)
     assert(stronghold_guest_read32(&memory, 0x1068u, &iat_probe));
     assert(iat_probe == time_get_time_va);
 
-    (void)strcpy(pe_imports[1].name, "CreateFileA");
+    /* CreateFileA is implemented now; CreateMutexA remains fail-closed. */
+    (void)strcpy(pe_imports[1].name, "CreateMutexA");
     assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
     assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
     assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
