@@ -297,3 +297,10 @@
 - GitHub read-back verified both updated blobs: `e01e6986806e34859595197a5f2fa1daa3e18cea` (implementation) and `35e31e7bc2be8fc8a6b7587ecc35598573cf9b6a` (tests).
 - CI for the new commit has not reported a workflow run or status yet; no local compile, sanitizer, XDK build, Xenia run or console test is claimed.
 - Remaining GATE-C3 work includes full relocation hostile-input matrix, IAT alignment/writable-section validation and full-buffer atomicity for all rejection paths.
+## [S0006] 2026-12-06 — Reject unaligned Win32 IAT slots
+- **Implementation commit:** cf50f2605c4a3de0c7e66e5938b86dd912138408.
+- **Regression commit:** 85f282872286634974e92eb3548e54e8da50645d.
+- `xbox360/win32_imports.c` now rejects IAT addresses that are not 4-byte aligned during the all-import preflight, before any IAT write.
+- `xbox360/tests/test_win32_imports.c` adds a non-overlapping unaligned-slot case and confirms the earlier IAT slot remains unchanged.
+- GitHub read-back verified implementation blob `2302718fdd1f11e866ad36f8c5364682b6c812fa` and test blob `daa2f5cb2e63eb2aa200d64578d969d3d658f433`.
+- No CI result is available yet for these commits; compilation and runtime validation remain pending.
