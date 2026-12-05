@@ -19,6 +19,8 @@ uint8_t *stronghold_platform_read_file(
     const char *path, size_t max_bytes, size_t *size_out);
 
 bool stronghold_platform_path_exists(const char *path, bool directory);
+bool stronghold_platform_create_directory(
+    void *user, const char *path, uint32_t *last_error);
 
 /* Bounded sequential/random-access streaming; NtReadFile receives an explicit offset. */
 bool stronghold_platform_stream_open(
