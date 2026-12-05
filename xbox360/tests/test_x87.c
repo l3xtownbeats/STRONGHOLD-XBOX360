@@ -127,7 +127,7 @@ static void test_stack_and_status(
     assert(stronghold_x87_fld1(cpu));
     assert(stronghold_x87_fldz(cpu));
     assert(stronghold_x87_status_word(cpu) ==
-           (uint16_t)(2u << 11));
+           (uint16_t)(6u << 11));
     assert(stronghold_x87_fxch(cpu, 1u));
     assert(stronghold_x87_fst_st(cpu, 1u, false));
     assert(stronghold_x87_fnstsw(cpu, STATUS_VA));
