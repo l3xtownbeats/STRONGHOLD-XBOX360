@@ -84,6 +84,41 @@ int main(void)
     assert(cpu.exception_code == 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
+    /* PostMessageA must enter the bounded guest message queue; PeekMessageA
+       removes it and writes the exact MSG fields back to guest memory. */
+    const uint32_t post_message_args[] = {
+        hwnd, 0x0400u, 0x12345678u, 0xA1B2C3D4u
+    };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Au, post_message_args, 4u);
+    stronghold_user32_hle_post_message_a(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+
+    const uint32_t peek_args[] = { MSG, hwnd, 0u, 0u, 1u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Bu, peek_args, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    uint32_t queued_message = 0u, queued_wparam = 0u, queued_lparam = 0u;
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &queued_message));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &queued_wparam));
+    assert(stronghold_guest_read32(&memory, MSG + 12u, &queued_lparam));
+    assert(queued_message == 0x0400u);
+    assert(queued_wparam == 0x12345678u);
+    assert(queued_lparam == 0xA1B2C3D4u);
+
+    /* Unknown HWNDs are rejected rather than entering the guest queue. */
+    const uint32_t invalid_post_args[] = {
+        0xF0F0F0F0u, 0x0401u, 1u, 2u
+    };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Cu, invalid_post_args, 4u);
+    stronghold_user32_hle_post_message_a(&cpu);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
     const uint32_t focus_args[] = { hwnd };
     init_cpu(&cpu, &context, &memory, ESP);
     put_stack(&memory, ESP, 0x0040900Cu, focus_args, 1u);
