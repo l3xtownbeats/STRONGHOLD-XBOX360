@@ -724,13 +724,17 @@ assert "height=%u logical=%u" not in main_source
 assert "*world_storage = candidate_world_storage" in main_source
 assert "free(runtime_map_world_storage);" in main_source
 assert "STRONGHOLD_K3_MAP_ONLY" in main_source
-assert "char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];" in main_source
+assert "char path[STRONGHOLD_PLATFORM_PATH_BYTES];" in main_source
+platform_file_header = Path("xbox360/platform_file.h").read_text(encoding="utf-8")
+assert "STRONGHOLD_PLATFORM_PATH_BYTES = 512" in platform_file_header
+assert "#if defined(STRONGHOLD_K2_DEMO_ONLY)\\ntypedef struct {" in main_source
+assert "#if !defined(STRONGHOLD_K2_DEMO_ONLY) && \\\n    !defined(STRONGHOLD_K3_MAP_ONLY) && \\\n    !defined(STRONGHOLD_XENIA_PROFILE)" in main_source
 k3_source = main_source.split("#elif defined(STRONGHOLD_K3_MAP_ONLY)", 1)[1].split(
     "#elif defined(STRONGHOLD_XENIA_PROFILE)", 1
 )[0]
-assert "(void)runtime_map_world;" in k3_source
-assert "(void)load_runtime_gm1_tileset(&baked_atlas_image);" in k3_source
-assert "(void)audit_runtime_gm1_registry();" in k3_source
+assert "(void)runtime_map_world;" not in k3_source
+assert "load_runtime_gm1_tileset" not in k3_source
+assert "audit_runtime_gm1_registry" not in k3_source
 assert "const bool atlas_page_chord_down = false;" in main_source
 assert (
     "#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)\n"
