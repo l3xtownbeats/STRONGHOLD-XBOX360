@@ -638,10 +638,16 @@ assert "docs" in gate_a_checkout, "GATE-A must include the import audit document
 cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
 assert "uint8_t x87_raw[8][10]" in cpu_header and "double st[8]" not in cpu_header
 cmake_sources = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8").split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
-assert all(name not in cmake_sources for name in (
-    "recomp_cpu.c", "recomp_call.c", "recomp_dispatch.c",
-    "win32_imports.c", "win32_hle.c", "clock_hle.c", "pe32_image.c",
-)), "experimental x86 recompiler/HLE modules must stay out of the production XEX until their ABI gates close"
+assert all(name in cmake_sources for name in (
+    "pe32_bootstrap.c", "pe32_image.c", "recomp_cpu.c", "recomp_call.c",
+    "recomp_dispatch.c", "win32_imports.c", "win32_hle.c",
+    "win32_hle_registry.c", "win32_hle_runtime.c", "clock_hle.c",
+    "win32_seh.c", "platform_file.c",
+)), "production XEX must link the real PE32/recompiler/HLE runtime modules"
+main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert not re.search(
+    r"\\bstronghold_pe32_bootstrap_(?:init|load|step)\\s*\\(", main_source
+), "guest PE32 execution must remain dormant until the original entrypoint and HLE ABI gates close"
 cmake_target = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)" in cmake_target, "production XEX must enable Xenon-specific HLE services"
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
