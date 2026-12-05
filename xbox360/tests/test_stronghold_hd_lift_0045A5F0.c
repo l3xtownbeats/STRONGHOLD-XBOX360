@@ -64,7 +64,26 @@ int main(void)
     assert(cpu.exception_code == UINT32_C(0xC0000005));
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(cpu.cf == 0u && cpu.of == 0u && cpu.sf == 0u);
-    assert(cpu.eip == UINT32_C(0x0045A5F0));
+    assert(cpu.eip == UINT32_C(0x0045A5F4));
+
+    /* MOV and ADD commit; RET alone faults because [ESP] is unmapped. */
+    assert(stronghold_guest_write32(&memory, 0x1020u,
+                                    UINT32_C(0x7FFFFFFF)));
+    assert(stronghold_guest_write32(&memory, 0x1000u, 1u));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eip = UINT32_C(0x0045A5F0);
+    cpu.gpr[STRONGHOLD_X86_EAX] = UINT32_C(0x13572468);
+    cpu.gpr[STRONGHOLD_X86_ECX] = UINT32_C(0x1020);
+    cpu.gpr[STRONGHOLD_X86_ESP] = UINT32_C(0x0FFC);
+    stronghold_hd_lift_0045A5F0(&cpu);
+    assert(cpu.exception_code == UINT32_C(0xC0000005));
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == UINT32_C(0x0FFC));
+    assert(stronghold_guest_read32(&memory, 0x1020u, &value));
+    assert(value == UINT32_C(0x80000000));
+    assert(cpu.cf == 0u && cpu.of == 1u && cpu.sf == 1u);
+    assert(cpu.eip == UINT32_C(0x0045A5F6));
 
     puts("stronghold_hd_lift_0045A5F0: PASS");
     return 0;
