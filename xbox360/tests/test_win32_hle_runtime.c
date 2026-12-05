@@ -272,7 +272,7 @@ int main(void)
     (void)strcpy(imports[0].name, "GetLastError");
     imports[0].iat_guest_va = 0x1020u;
     (void)strcpy(imports[1].module, "KERNEL32.dll");
-    (void)strcpy(imports[1].name, "CreateFileA");
+    (void)strcpy(imports[1].name, "CreateMutexA");
     imports[1].iat_guest_va = 0x1024u;
     assert(stronghold_guest_write32(&memory, 0x1020u, 0xAAAAAAAAu));
     assert(stronghold_guest_write32(&memory, 0x1024u, 0xBBBBBBBBu));
