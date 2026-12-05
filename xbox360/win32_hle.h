@@ -280,5 +280,10 @@ void stronghold_win32_hle_heap_realloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_size(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_virtual_alloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_virtual_free(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_global_alloc(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_global_free(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_global_lock(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_global_unlock(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu);
 
 #endif
