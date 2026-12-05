@@ -50,4 +50,4 @@ These are material ABI differences, not just field renames. Copying generated C 
 
 ## Current gate
 
-The guest memory, CPU state, integer flags, call/return, dispatch, PE32 mapping, import binding and two-function Kernel32 HLE components are implemented as isolated modules. The generated-code ABI bridge and project-specific lift driver are not yet implemented. No generated Stronghold game C or full-game XEX is claimed.
+The guest memory and heap, CPU state and integer flags, call/return, EIP dispatch, PE32 mapping, import binding and 11-function Kernel32 HLE components are implemented as isolated modules. The generated-code ABI bridge and project-specific lift driver are not yet implemented. No generated Stronghold game C or full-game XEX is claimed.
