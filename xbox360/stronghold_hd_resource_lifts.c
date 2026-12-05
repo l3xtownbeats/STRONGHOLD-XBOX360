@@ -28,6 +28,7 @@ enum {
     HD_RETURN_HLE_INIT_CS = 0xFEE10010u,
     HD_RETURN_HLE_ENTER_CS = 0xFEE10011u,
     HD_RETURN_HLE_LEAVE_CS = 0xFEE10012u,
+    HD_RETURN_00535F06_READ = 0xFEE10020u,
     HD_ENGINE_INVALID_HANDLE_LAST_ERROR = 9u,
     HD_ERROR_CALL_NOT_IMPLEMENTED = 120u
 };
@@ -456,4 +457,165 @@ handle_unlock_fault:
      * successful release when the critical-section adapter is unavailable. */
     if (cpu->exception_code == 0u)
         cpu->exception_code = UINT32_C(0xE0000001);
+}
+
+/* Invoke the HD file-reader core as a cdecl guest function. The caller owns
+ * its three arguments; the guest callee consumes only the return address. */
+static bool hd_call_guest_cdecl3(
+    StrongholdX86CpuState *cpu,
+    uint32_t target_va,
+    const uint32_t args[3],
+    uint32_t return_va,
+    uint32_t *return_value)
+{
+    if (cpu == NULL || cpu->memory == NULL || args == NULL ||
+        target_va == 0u || cpu->exception_code != 0u)
+        return false;
+
+    const uint32_t original_esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    for (uint32_t i = 3u; i > 0u; --i) {
+        if (!stronghold_x86_push32(cpu, cpu->memory, args[i - 1u]))
+            return hd_handle_fault(cpu);
+    }
+
+    cpu->eip = return_va;
+    if (!stronghold_x86_call32(cpu, cpu->memory, target_va))
+        return hd_handle_fault(cpu);
+
+    if (!hd_dispatch_target(cpu, target_va))
+        return false;
+    if (cpu->eip != return_va ||
+        cpu->gpr[STRONGHOLD_X86_ESP] != original_esp - 12u) {
+        cpu->exception_code = UINT32_C(0xE0000001);
+        return false;
+    }
+
+    /* cdecl: only the return address was popped by the guest callee. */
+    cpu->gpr[STRONGHOLD_X86_ESP] = original_esp;
+    if (return_value != NULL)
+        *return_value = cpu->gpr[STRONGHOLD_X86_EAX];
+    return true;
+}
+
+static void hd_file_read_return(
+    StrongholdX86CpuState *cpu,
+    uint32_t result)
+{
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+/*
+ * Exact wrapper at 0x00535F06 from the locked PE32 image.
+ *
+ * Its three cdecl arguments are (HD handle-table index, destination guest VA,
+ * requested byte count). The inner 0x00535945 routine is deliberately a
+ * separate dispatch target: until its own lift is registered, this wrapper
+ * fails closed instead of inventing file-read or text-conversion behavior.
+ */
+void stronghold_hd_lift_00535F06(StrongholdX86CpuState *cpu)
+{
+    uint32_t index = 0u;
+    uint32_t destination_va = 0u;
+    uint32_t requested = 0u;
+    StrongholdHdHandleEntry entry;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL ||
+        cpu->gpr[STRONGHOLD_X86_ESP] > UINT32_MAX - 16u ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 4u, &index) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 8u, &destination_va) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 12u, &requested)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    if (index == UINT32_C(0xFFFFFFFE)) {
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        hd_file_read_return(cpu, UINT32_MAX);
+        return;
+    }
+
+    if (!hd_handle_lookup(cpu, index, &entry) ||
+        (entry.flags & 1u) == 0u) {
+        if (cpu->exception_code != 0u)
+            return;
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        hd_file_read_return(cpu, UINT32_MAX);
+        return;
+    }
+
+    if (requested > INT32_MAX) {
+        if (!hd_handle_set_last_error(cpu, 22u)) /* ERROR_BAD_LENGTH / invalid count */
+            return;
+        hd_file_read_return(cpu, UINT32_MAX);
+        return;
+    }
+
+    /* The original wrapper returns zero before locking for these cases. */
+    if (requested == 0u || (entry.flags & 0x02u) != 0u) {
+        hd_file_read_return(cpu, 0u);
+        return;
+    }
+    if (destination_va == 0u) {
+        if (!hd_handle_set_last_error(cpu, 22u))
+            return;
+        hd_file_read_return(cpu, UINT32_MAX);
+        return;
+    }
+
+    if (!hd_handle_enter_critical_section(cpu, &entry)) {
+        if (cpu->exception_code == 0u)
+            cpu->exception_code = UINT32_C(0xE0000001);
+        return;
+    }
+
+    /* Match the source's post-lock active-byte revalidation. */
+    StrongholdHdHandleEntry current;
+    if (!hd_handle_lookup(cpu, index, &current) ||
+        (current.flags & 1u) == 0u) {
+        const uint32_t failure = cpu->exception_code;
+        if (failure != 0u)
+            return;
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        if (!hd_handle_leave_critical_section(cpu, &current))
+            return;
+        hd_file_read_return(cpu, UINT32_MAX);
+        return;
+    }
+
+    const uint32_t args[3] = { index, destination_va, requested };
+    uint32_t bytes_read = 0u;
+    if (!hd_call_guest_cdecl3(
+            cpu, UINT32_C(0x00535945), args,
+            HD_RETURN_00535F06_READ, &bytes_read)) {
+        /* Preserve the original guest fault. A best-effort unlock keeps the
+         * per-handle lock from being stranded by a missing/failed inner lift. */
+        const uint32_t failure = cpu->exception_code != 0u
+            ? cpu->exception_code : UINT32_C(0xE0000001);
+        cpu->exception_code = 0u;
+        const bool unlocked = hd_handle_leave_critical_section(cpu, &current);
+        cpu->exception_code = failure;
+        if (!unlocked && cpu->exception_code == 0u)
+            cpu->exception_code = UINT32_C(0xE0000001);
+        return;
+    }
+
+    if (!hd_handle_leave_critical_section(cpu, &current)) {
+        if (cpu->exception_code == 0u)
+            cpu->exception_code = UINT32_C(0xE0000001);
+        return;
+    }
+    hd_file_read_return(cpu, bytes_read);
 }
