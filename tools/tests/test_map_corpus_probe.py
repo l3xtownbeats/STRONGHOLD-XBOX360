@@ -62,8 +62,9 @@ def build_fixture() -> bytes:
     section_data = b"".join(payloads)
     slots = 100
     directory_size = 36 + slots * 20
-    directory = bytearray(le32(directory_size) + le32(len(section_data)) +
-                          le32(len(SECTION_IDS)) + bytes(20))
+    directory = bytearray(directory_size)
+    struct.pack_into("<III", directory, 0,
+                     directory_size, len(section_data), len(SECTION_IDS))
 
     arrays = 12 + 20
     uncompressed_at = arrays
