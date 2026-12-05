@@ -69,7 +69,7 @@ int main(void)
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
     uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
-    uint32_t get_startup_info_va = 0u;
+    uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u;
     FakeHandleOps fake_handles = { .close_success = true, .std_handle_success = true };
     uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
@@ -78,6 +78,8 @@ int main(void)
     assert(stronghold_guest_memory_init(&memory, arena, 0x1000u,
                                         sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
+    assert(stronghold_win32_hle_set_main_module(
+        &context, 0x00400000u, "Stronghold.exe"));
     stronghold_x86_cpu_reset(&cpu);
     assert(stronghold_recomp_dispatch_init(
         &dispatch, dispatch_storage, TEST_TOTAL_HLE_IMPORTS));
@@ -134,6 +136,9 @@ int main(void)
     (void)strcpy(import.name, "GetStartupInfoA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_startup_info_va));
+    (void)strcpy(import.name, "GetModuleFileNameA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_module_file_name_va));
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
@@ -324,6 +329,42 @@ int main(void)
     assert(iat_probe == 0x22222222u);
     assert(stronghold_guest_read32(&memory, 0x1080u + 64u, &iat_probe));
     assert(iat_probe == 0x33333333u);
+
+    /* NULL and the loaded image handle both identify the emulated main module. */
+    cpu.esp = 0x1090u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081F0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0x10A0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 128u));
+    cpu.eip = get_module_file_name_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == (uint32_t)strlen("game:\\Stronghold.exe"));
+    assert(cpu.eip == 0x004081F0u && cpu.esp == 0x10A0u);
+    char executable_path[64] = {0};
+    for (size_t i = 0u; i < sizeof(executable_path); ++i) {
+        uint8_t value = 0u;
+        assert(stronghold_guest_read8(
+            &memory, 0x10A0u + (uint32_t)i, &value));
+        executable_path[i] = (char)value;
+        if (value == 0u)
+            break;
+    }
+    assert(strcmp(executable_path, "game:\\Stronghold.exe") == 0);
+
+    /* Small buffers are safely NUL-terminated and report insufficient space. */
+    cpu.esp = 0x10B0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x00400000u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0x10A0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 4u));
+    cpu.eip = get_module_file_name_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 4u);
+    assert(context.tls_threads[0].last_error == 122u);
+    assert(stronghold_guest_read32(&memory, 0x10A0u, &iat_probe));
+    assert(iat_probe == 0x006D6167u); /* "gam\\0" */
 
     cpu.esp = 0x1034u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
