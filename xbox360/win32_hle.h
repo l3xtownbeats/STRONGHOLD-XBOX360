@@ -137,6 +137,7 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
