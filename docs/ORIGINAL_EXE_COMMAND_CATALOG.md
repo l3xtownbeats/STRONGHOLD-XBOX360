@@ -302,9 +302,9 @@ The script was run against the private HD executable and returned 154 tokens, 15
 2. Use the string list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
 3. Use the 496-byte descriptor records as a reverse-engineering target only; the precise structure type and runtime consumers remain unproven.
 4. Recover numeric object/building IDs and placement semantics separately from editor-command ordinals and visual GM1 collection indices.
-4. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
-5. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
-6. The matching token sets do not prove that the two executables are binary-compatible or that HD-only runtime changes are absent.
+5. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
+6. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
+7. The matching token sets do not prove that the two executables are binary-compatible or that HD-only runtime changes are absent.
 
 ## Reproducibility
 
