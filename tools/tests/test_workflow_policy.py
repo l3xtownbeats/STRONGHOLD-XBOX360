@@ -67,7 +67,14 @@ assert '"xbox360/tests/test_win32_imports.c"' in workflow
 assert "xbox360/win32_imports.c" in workflow.split("test_pe32_image_fast")[0], "PE32 IAT test must link Win32 import resolver"
 assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regression must run in Fast Track"
 cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
-assert "uint8_t x87[8][10]" in cpu_header and "double x87" not in cpu_header
+assert "double st[8]" in cpu_header and "uint8_t x87_raw[8][10]" in cpu_header
+cmake_sources = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8").split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
+assert all(name not in cmake_sources for name in (
+    "recomp_cpu.c", "recomp_call.c", "recomp_dispatch.c",
+    "win32_imports.c", "win32_hle.c", "pe32_image.c",
+)), "experimental x86 recompiler/HLE modules must stay out of the production XEX until their ABI gates close"
+scanner = Path("tools/release/scan_runtime_contract.py").read_text(encoding="utf-8")
+assert 'EXCLUDED_FILES = {"recomp_cpu.h", "recomp_pcrecomp_abi.h"}' in scanner
 assert '"xbox360/tools/audit_map_gm1_bindings.c"' in workflow
 assert "/tmp/audit_map_gm1_bindings \\" in workflow
 assert "format-inputs/spot-check.map format-inputs/gm" in workflow
