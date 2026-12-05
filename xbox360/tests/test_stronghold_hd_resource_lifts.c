@@ -242,6 +242,19 @@ int main(void)
     assert(hle_context.tls_threads[0].last_error == 9u);
     assert(ops.close_calls == close_calls_before_invalid);
 
+    /* An active HD slot whose stored HANDLE is INVALID_HANDLE_VALUE follows
+     * the source's 0x005357E1 path: no OS close, clear active byte, return 0. */
+    init_handle_entry(&memory, 13u, UINT32_MAX);
+    invoke_resource_release(&cpu, &memory, 13u);
+    assert(cpu.eax == 0u);
+    assert(ops.close_calls == close_calls_before_invalid);
+    assert(read32(&memory, entry_va(13u)) == UINT32_MAX);
+    released_flags = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, entry_va(13u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
+    assert(released_flags == 0u);
+    assert(hle_context.tls_threads[0].last_error == 9u);
+
     /* Standard output slot: when HD redirects standard handles, clear it via
      * SetStdHandle before releasing the table entry. */
     init_handle_entry(&memory, 1u, 0x55556666u);
