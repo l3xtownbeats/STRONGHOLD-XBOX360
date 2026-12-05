@@ -91,6 +91,8 @@ assert "void stronghold_win32_hle_set_end_of_file(" in file_hle_source
 assert "void stronghold_win32_hle_flush_file_buffers(" in file_hle_source
 assert "void stronghold_win32_hle_get_file_type(" in file_hle_source
 file_hle_test = Path("xbox360/tests/test_win32_hle_file.c").read_text(encoding="utf-8")
+assert "CreateDirectoryA" in file_hle_test
+assert "183u" in file_hle_test
 assert "CreateFileA" in file_hle_test and "ReadFile" in file_hle_test
 assert "WriteFile" in file_hle_test and "SetFilePointer" in file_hle_test
 assert "SetEndOfFile" in file_hle_test and "FlushFileBuffers" in file_hle_test
@@ -179,6 +181,7 @@ locale_exports = (
     ("SetEnvironmentVariableA", "set_environment_variable_a"),
     ("EnumSystemLocalesA", "enum_system_locales_a"),
     ("TerminateProcess", "terminate_process"),
+    ("CreateDirectoryA", "create_directory_a"),
     ("GetVersionExA", "get_version_ex_a"),
     ("IsDebuggerPresent", "is_debugger_present"),
 )
