@@ -18,7 +18,9 @@ enum {
     STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260,
     STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES = 64,
     STRONGHOLD_WIN32_HLE_MAX_FILE_PATH = 512,
-    STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER = 8 * 1024 * 1024
+    STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER = 8 * 1024 * 1024,
+    STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES = 16,
+    STRONGHOLD_WIN32_HLE_MAX_MUTEX_NAME = 128
 };
 
 typedef struct {
@@ -56,6 +58,10 @@ typedef bool (*StrongholdWin32HleSetStdHandle)(void *user,
                                                uint32_t std_handle,
                                                uint32_t handle,
                                                uint32_t *last_error);
+typedef bool (*StrongholdWin32HleMessageBoxA)(
+    void *user, uint32_t hwnd, const char *text,
+    const char *caption, uint32_t type, uint32_t *result,
+    uint32_t *last_error);
 typedef bool (*StrongholdWin32HleOpenFile)(
     void *user, const char *path, uint32_t desired_access,
     uint32_t share_mode, uint32_t creation_disposition,
@@ -85,6 +91,13 @@ typedef struct {
     bool writable;
     bool active;
 } StrongholdWin32HleFileHandle;
+
+typedef struct {
+    uint32_t guest_handle;
+    char name[STRONGHOLD_WIN32_HLE_MAX_MUTEX_NAME];
+    bool named;
+    bool active;
+} StrongholdWin32HleMutexHandle;
 typedef void (*StrongholdWin32HleYield)(void *user);
 typedef bool (*StrongholdWin32HleClockRead)(void *user, uint64_t *now_us);
 typedef bool (*StrongholdWin32HleInvokeGuestTimer)(
@@ -120,9 +133,12 @@ typedef struct StrongholdWin32HleContext {
     void *handle_ops_user;
     StrongholdWin32HleCloseHandle close_handle;
     StrongholdWin32HleSetStdHandle set_std_handle;
+    StrongholdWin32HleMessageBoxA message_box_a;
     uint32_t standard_handles[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     bool standard_handle_valid[STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT];
     StrongholdWin32HleFileHandle file_handles[STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES];
+    StrongholdWin32HleMutexHandle mutex_handles[STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES];
+    uint32_t next_mutex_guest_handle;
     StrongholdWin32HleOpenFile open_file;
     StrongholdWin32HleReadFile read_file;
     StrongholdWin32HleWriteFile write_file;
@@ -160,6 +176,10 @@ void stronghold_win32_hle_set_handle_ops(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleCloseHandle close_handle,
     StrongholdWin32HleSetStdHandle set_std_handle,
+    void *user);
+void stronghold_win32_hle_set_message_box(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleMessageBoxA message_box_a,
     void *user);
 void stronghold_win32_hle_set_file_ops(
     StrongholdWin32HleContext *context,
@@ -204,6 +224,8 @@ void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_end_of_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_flush_file_buffers(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_file_type(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_create_mutex_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_message_box_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
