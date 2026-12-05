@@ -45,7 +45,8 @@
         "tools/stronghold_hd_pe32_inventory.py",
         "tools/stronghold_hd_recomp_prepare.py",
         "tools/requirements-pcrecomp.txt",
-        "tools/patch_pcrecomp_lifter_for_xenon.py"
+        "tools/patch_pcrecomp_lifter_for_xenon.py",
+        "xbox360/tests/test_pcrecomp_abi.c"
       ]
     },
     {
