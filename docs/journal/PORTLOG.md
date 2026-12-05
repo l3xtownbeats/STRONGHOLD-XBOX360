@@ -56,3 +56,13 @@
 - **Cause:** workflow-wide group v3 is keyed by github.ref. Push and PR merge refs for the same source branch use different group keys, creating duplicate compilers; older v3 jobs also retain their group slots while K4 builds.
 - **Fix:** migrate to v4 keyed by `github.head_ref || github.ref_name`; push and PR events for one source branch are serialized together, and the new v4 namespace is isolated from stale v3 runs. `cancel-in-progress: false` remains unchanged; no active evidence run is cancelled.
 - **W01:** OPEN until corrected-head Fast Track executes GATE-A, produces real StrongholdHD.xex XEX2, and Xenia reports execution of that exact artifact hash.
+
+
+## [S0002] 2026-12-05 — W03 guest NT_TIB / FS:[0] base
+- **Verified HEAD:** `0b54107977d9dbc4389765ddd7bf1c84458f499c`.
+- **Host CI:** Native asset/TGX regression run 47558635581 SUCCESS; asset-stage confirms recomp_cpu, recomp_call, recomp_dispatch, and win32_hle_runtime PASS.
+- Added checked guest FS reads/writes for 8/16/32-bit widths. Overflow, zero FS base and unmapped access fail with STATUS_ACCESS_VIOLATION.
+- Runtime allocates an aligned 4-KiB guest NT_TIB page, reserves it as GUEST_REGION_RUNTIME before PE mapping, sets ExceptionList=0xFFFFFFFF and Self=fs_base, and leaves StackBase/StackLimit unset until a guest scheduler provides them.
+- Added regression tests for FS widths/bounds and PE-load TIB reservation/attachment.
+- **Still open:** only one main-thread TIB; no EXCEPTION_RECORD/CONTEXT dispatch, MSVC scope-table search, or unwind. RaiseException and RtlUnwind remain unresolved by design.
+- **Next:** W04 — byte-verified exception registration-record walk, nested-frame validation, then search/dispatch and unwind as separate tested steps.
