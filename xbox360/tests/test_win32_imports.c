@@ -101,6 +101,15 @@ int main(void)
     assert(stronghold_win32_bind_pe_imports(
         &memory, imports, 2u, &table, &unresolved) ==
         STRONGHOLD_WIN32_IMPORT_INVALID);
+
+    /* Distinct but partially overlapping 4-byte IAT slots are also invalid. */
+    imports[1].iat_guest_va = 0x00400007u;
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, imports, 2u, &table, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_INVALID);
+    assert(stronghold_guest_read32(&memory, 0x00400004u, &value));
+    assert(value == 0x00400020u);
+
     assert(!stronghold_win32_import_table_init(NULL, storage, 3u));
     assert(!stronghold_win32_import_resolve(NULL, imports, &value));
 
