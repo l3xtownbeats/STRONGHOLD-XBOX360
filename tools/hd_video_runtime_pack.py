@@ -62,7 +62,7 @@ def probe(path: Path) -> dict[str, Any]:
 def encode_one(source: Path, root: Path, output_root: Path,
                crf: int, max_rate: str, audio_rate: str,
                max_width: int, max_height: int, level: str,
-               profile_label: str) -> dict[str, Any]:
+               profile_label: str, preset: str) -> dict[str, Any]:
     relative = source.relative_to(root)
     # 7-Zip preserves the archive's single top-level folder. Drop that wrapper
     # so runtime paths begin at data/binks, while retaining subfolders such as
@@ -96,7 +96,7 @@ def encode_one(source: Path, root: Path, output_root: Path,
         "-i", str(source),
         "-map", "0:v:0", "-map", "0:a?",
         "-vf", output_filter,
-        "-c:v", "libx264", "-preset", "medium", "-tune", "animation",
+        "-c:v", "libx264", "-preset", preset, "-tune", "animation",
         "-profile:v", "high", "-level:v", level,
         "-pix_fmt", "yuv420p", "-r", "30", "-fps_mode", "cfr",
         "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
@@ -183,6 +183,7 @@ def main() -> int:
     parser.add_argument("--crf", type=int, default=18)
     parser.add_argument("--max-rate", default="6M")
     parser.add_argument("--audio-rate", default="160k")
+    parser.add_argument("--preset", choices=("medium", "fast", "veryfast"), default="fast")
     args = parser.parse_args()
 
     report: dict[str, Any] = {
@@ -266,7 +267,7 @@ def main() -> int:
                 row = encode_one(
                     source, root, output_root / "data" / "binks",
                     args.crf, args.max_rate, args.audio_rate,
-                    1280, 720, "3.1", "720p30_fallback"
+                    1280, 720, "3.1", "720p30_fallback", args.preset
                 )
                 rows.append(row)
                 key = f"{row['runtime_resolution'][0]}x{row['runtime_resolution'][1]}"
@@ -278,7 +279,7 @@ def main() -> int:
                     high = encode_one(
                         source, root, output_root / "data" / "binks_1080p",
                         18, "12M", args.audio_rate,
-                        1920, 1080, "4.1", "1080p30_optional"
+                        1920, 1080, "4.1", "1080p30_optional", args.preset
                     )
                     high_rows.append(high)
                     high_key = f"{high['runtime_resolution'][0]}x{high['runtime_resolution'][1]}"
