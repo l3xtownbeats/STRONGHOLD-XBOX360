@@ -84,6 +84,10 @@ on:
       - "xbox360/win32_hle_registry.h"
       - "xbox360/tests/test_win32_hle_registry.c"
       - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/tests/test_platform_file_xsdk.c"
+      - "xbox360/tests/fakes/xsdk/kernel.h"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
       - "xbox360/win32_hle.h"
       - "xbox360/clock_hle.h"
       - "xbox360/clock_hle.c"
@@ -355,6 +359,11 @@ jobs:
             xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c \
             xbox360/tests/test_win32_hle_file.c -o /tmp/test_win32_hle_file
           /tmp/test_win32_hle_file
+
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
+            xbox360/platform_file.c xbox360/tests/test_platform_file_xsdk.c \
+            -o /tmp/test_platform_file_xsdk
+          /tmp/test_platform_file_xsdk
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_address_space.c xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/pe32_image.c xbox360/pe32_loader.c \
