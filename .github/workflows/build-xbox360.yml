@@ -35,6 +35,10 @@ jobs:
             xbox360/tests/test_tgx_decode_palette.c xbox360/tgx_decode.c \
             -o /tmp/test_tgx_decode_palette
           /tmp/test_tgx_decode_palette
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/tests/test_gm1_collections.c xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            -o /tmp/test_gm1_collections
+          /tmp/test_gm1_collections
 
       - name: Install toolchain build dependencies
         run: |
