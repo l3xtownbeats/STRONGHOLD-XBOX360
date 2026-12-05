@@ -41,9 +41,17 @@ re-entry word is cleared on the error path.
 `xbox360/tests/test_stronghold_hd_lift_00467F70.c` exercises both
 `AIL_sample_status` branches, early shutdown/re-entry/audio-disabled returns,
 skip and inactive-sample handling, the callback's five-argument stack cleanup,
-and a missing Miles IAT target. Its AIL/internal callees are synthetic guest
-fixtures for ABI and control-flow testing; they are not claimed as lifts of
-the proprietary Mss32 routines.
+and missing Miles IAT targets. The idle path now uses the real guest lifts
+`0x0041E890` and `0x004664A0`. Its `AIL_stop_sample` fixture is bound at the
+verified IAT slot `0x005522D8`; the two calls to `0x00535878` are still synthetic
+cdecl ABI fixtures, not a translated implementation of the game's resource
+handle-release subsystem.
+
+The stream path `0x00467360` now contains a first-stage lift of the object-state
+guards and the `AIL_sample_buffer_ready` import at `0x005522B8`. Its
+no-buffer (`EAX == 0xFFFFFFFF`) branch returns normally. A ready buffer still
+fails closed at `0x00467390` until the sample-copy helper and
+`AIL_load_sample_buffer` path are recovered.
 
 The independent Native asset/TGX CI log for run `47524773428` recorded
 `stronghold_hd_lift_00467F70: PASS`. That run later failed at an unrelated
@@ -52,12 +60,15 @@ has since been removed. The callback test itself completed successfully.
 
 ## Remaining audio gates
 
-- `0x00467360` is a larger sample-stream/refill routine and is not yet lifted.
-- Miles Sound System exports including `AIL_sample_buffer_ready` and its
-  related buffer/stream APIs need individual source-backed HLE or guest lifts.
-- Internal audio callees such as `0x004664A0`, `0x00468A60`,
-  `0x00467150`, `0x00535878`, and `0x005370BE` still need instruction-level
-  recovery and tests before the stream branch can run end-to-end.
+- `0x00467360` is only partially lifted: the no-buffer branch is covered, but
+  the ready-buffer branch still needs the actual sample-copy routine and
+  `AIL_load_sample_buffer` integration.
+- `AIL_stop_sample` is at IAT VA `0x005522D8`; `0x00552300` is `AIL_end_sample`,
+  so these imports must not be interchanged.
+- The cdecl resource-release function at `0x00535878` and its handle-table,
+  mutex, and OS-handle callees still need instruction-level recovery and tests.
+- Other internal streaming callees, including `0x00468A60`, `0x00467150`,
+  and `0x005370BE`, remain open before the stream branch can run end-to-end.
 - The callback is not linked into production `STRONGHOLD_SOURCES`; no
   physical Xbox 360 audio playback or completed Miles runtime is claimed.
 
