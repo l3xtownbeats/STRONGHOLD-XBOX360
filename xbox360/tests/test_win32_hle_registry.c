@@ -1,5 +1,10 @@
 #include "win32_hle_registry.h"
 
+#include "guest_memory.h"
+#include "pe32_image.h"
+#include "recomp_cpu.h"
+#include "win32_hle.h"
+
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
