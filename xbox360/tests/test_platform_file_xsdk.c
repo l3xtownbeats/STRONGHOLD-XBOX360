@@ -185,6 +185,15 @@ NTSTATUS NtFlushBuffersFile(HANDLE handle, IO_STATUS_BLOCK *io_status)
     return valid_handle(handle) ? STATUS_SUCCESS : (NTSTATUS)0xC0000008u;
 }
 
+static void fake_write_utf16_name(char *destination, const char *ascii)
+{
+    const size_t length = strlen(ascii);
+    for (size_t i = 0u; i < length; ++i) {
+        destination[i * 2u] = ascii[i];
+        destination[i * 2u + 1u] = 0;
+    }
+}
+
 NTSTATUS NtQueryDirectoryFile(
     HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
     IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
@@ -207,8 +216,8 @@ NTSTATUS NtQueryDirectoryFile(
     const char *const first_name = maps ? "alpha.map" : "terrain.gm1";
     const char *const second_name = "ignore.txt";
     const size_t header_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
-    const size_t first_name_bytes = strlen(first_name);
-    const size_t second_name_bytes = strlen(second_name);
+    const size_t first_name_bytes = strlen(first_name) * 2u;
+    const size_t second_name_bytes = strlen(second_name) * 2u;
     const size_t first_entry_bytes =
         (header_bytes + first_name_bytes + 3u) & ~(size_t)3u;
     const size_t total_bytes =
@@ -221,13 +230,13 @@ NTSTATUS NtQueryDirectoryFile(
         (FILE_DIRECTORY_INFORMATION *)buffer;
     first->next_entry_offset = (uint32_t)first_entry_bytes;
     first->file_name_length = (uint32_t)first_name_bytes;
-    memcpy(first->file_name, first_name, first_name_bytes);
+    fake_write_utf16_name(first->file_name, first_name);
 
     FILE_DIRECTORY_INFORMATION *const second =
         (FILE_DIRECTORY_INFORMATION *)((uint8_t *)buffer + first_entry_bytes);
     second->next_entry_offset = 0u;
     second->file_name_length = (uint32_t)second_name_bytes;
-    memcpy(second->file_name, second_name, second_name_bytes);
+    fake_write_utf16_name(second->file_name, second_name);
     io_status->information = total_bytes;
     return STATUS_SUCCESS;
 }
