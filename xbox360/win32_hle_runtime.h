@@ -26,7 +26,11 @@ enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE = 0x02000000u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE = 16u * 1024u * 1024u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BLOCKS = 256u,
-    STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_HANDLE = 0xE0000001u
+    STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_HANDLE = 0xE0000001u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES = 0x1000u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_LIST_OFFSET = 0x00u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_SELF_OFFSET = 0x18u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END = UINT32_MAX
 };
 
 typedef struct {
@@ -42,6 +46,11 @@ typedef struct {
     StrongholdGuestHeapBlock process_heap_blocks[
         STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BLOCKS];
     bool process_heap_initialized;
+    /* One main guest-thread NT_TIB page. Additional guest threads need
+     * independent TIBs before multi-threaded SEH can be enabled. */
+    uint32_t tib_guest_va;
+    bool tib_initialized;
+    bool tib_address_reserved;
     bool initialized;
 } StrongholdWin32HleRuntime;
 
@@ -93,6 +102,13 @@ StrongholdRecompDispatchResult stronghold_win32_hle_runtime_register_guest_funct
 
 bool stronghold_win32_hle_runtime_attach_process_heap(
     StrongholdWin32HleRuntime *runtime);
+
+/* Initialize/reserve the main-thread guest NT_TIB. The normal PE-load
+ * path passes its address-space registry; unit-test-only CPU attachment may
+ * use the bounded arena fallback without a registry. */
+bool stronghold_win32_hle_runtime_attach_tib(
+    StrongholdWin32HleRuntime *runtime,
+    StrongholdGuestAddressSpace *address_space);
 
 bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
