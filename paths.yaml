@@ -56,7 +56,9 @@
     {
       "index": 5,
       "paths": [
-        "tools/release/verify_xenia_profile.py"
+        "tools/release/verify_xenia_profile.py",
+        "tools/release/verify_xenia_exact_xex.py",
+        "tools/tests/test_verify_xenia_exact_xex.py"
       ]
     },
     {
