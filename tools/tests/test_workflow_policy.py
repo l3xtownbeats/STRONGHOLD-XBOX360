@@ -17,6 +17,11 @@ assert '"xbox360/tests/test_recomp_dispatch.c"' in asset_workflow
 assert "/tmp/test_recomp_dispatch" in asset_workflow, "guest generated-function dispatch regression must run in asset-stage"
 assert '"xbox360/tests/test_win32_hle_heap.c"' in asset_workflow
 assert "/tmp/test_win32_hle_heap" in asset_workflow, "Kernel32 heap/VirtualAlloc HLE must run in asset-stage regression"
+assert '"xbox360/clock_hle.h"' in asset_workflow
+assert '"xbox360/clock_hle.c"' in asset_workflow
+assert '"xbox360/monotonic_clock.c"' in asset_workflow
+assert '"xbox360/tests/test_clock_hle.c"' in asset_workflow
+assert "/tmp/test_clock_hle" in asset_workflow, "clock/WinMM HLE regression must run in asset-stage CI"
 assert '"xbox360/clock_hle.h"' in workflow
 assert '"xbox360/clock_hle.c"' in workflow
 assert '"xbox360/tests/test_clock_hle.c"' in workflow
