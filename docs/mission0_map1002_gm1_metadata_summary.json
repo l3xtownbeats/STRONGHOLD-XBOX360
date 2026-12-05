@@ -1,0 +1,125 @@
+{
+  "schema": "stronghold-map1002-gm1-metadata-validation-v1",
+  "audit_date": "2026-12-05",
+  "status": "PASS",
+  "scope": "One real mission0.map: section 1002 DCL decode, inner CRC32, global GM1 record crosswalk, and entry/multipart metadata. Not a pixel-render or gameplay acceptance test.",
+  "map": {
+    "file": "mission0.map",
+    "bytes": 713666,
+    "sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4",
+    "section_id": 1002,
+    "uncompressed_bytes": 160800,
+    "decoded_crc32": "ad527c33",
+    "section_values": 80400,
+    "unique_global_records": 553,
+    "min_global_record": 0,
+    "max_global_record": 6421,
+    "unmapped_cell_count": 0,
+    "unmapped_values": []
+  },
+  "unique_referenced_records": 553,
+  "resources": {
+    "tile_land8.gm1": {
+      "global_range": [
+        0,
+        511
+      ],
+      "record_type": 3,
+      "cells": 60996,
+      "unique_local_records": 2,
+      "nonzero_part_records": 0,
+      "distinct_collections": 2,
+      "min_local": 0,
+      "max_local": 1
+    },
+    "tile_chevrons.gm1": {
+      "global_range": [
+        512,
+        1023
+      ],
+      "record_type": 5,
+      "cells": 3209,
+      "unique_local_records": 239,
+      "nonzero_part_records": 0,
+      "distinct_collections": 239,
+      "min_local": 2,
+      "max_local": 508
+    },
+    "tile_sea8.gm1": {
+      "global_range": [
+        1024,
+        2083
+      ],
+      "record_type": 3,
+      "cells": 12762,
+      "unique_local_records": 281,
+      "nonzero_part_records": 73,
+      "distinct_collections": 208,
+      "min_local": 1,
+      "max_local": 673
+    },
+    "tile_goods.gm1": {
+      "global_range": [
+        6215,
+        7246
+      ],
+      "record_type": 3,
+      "cells": 3433,
+      "unique_local_records": 31,
+      "nonzero_part_records": 23,
+      "distinct_collections": 8,
+      "min_local": 176,
+      "max_local": 206
+    }
+  },
+  "gm1_files": {
+    "tile_land8.gm1": {
+      "bytes": 366384,
+      "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "type": 3,
+      "record_count": 512,
+      "collection_count": 512
+    },
+    "tile_chevrons.gm1": {
+      "bytes": 509016,
+      "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a",
+      "type": 5,
+      "record_count": 512,
+      "collection_count": 0
+    },
+    "tile_sea8.gm1": {
+      "bytes": 662276,
+      "sha256": "383689979c4b3cdb036d6370a0c900257a83047e47df8ea71022fb53f3cc6dad",
+      "type": 3,
+      "record_count": 1060,
+      "collection_count": 880
+    },
+    "tile_cliffs.gm1": {
+      "bytes": 468144,
+      "sha256": "0da3756a637e6c032648d241e0712204529d8014559116745aab94fbe0f7d63a",
+      "type": 5,
+      "record_count": 49,
+      "collection_count": 0
+    },
+    "tile_land3.gm1": {
+      "bytes": 334244,
+      "sha256": "a35f3385045ff20af9e2cd9ecc9a0477e085bb45c4c8109051bbeb5e186a969d",
+      "type": 3,
+      "record_count": 315,
+      "collection_count": 315
+    },
+    "tile_goods.gm1": {
+      "bytes": 1053252,
+      "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7",
+      "type": 3,
+      "record_count": 1032,
+      "collection_count": 258
+    }
+  },
+  "interpretation": {
+    "section_1002_values": "Global GM1 record IDs checked against the executable-derived ordered registry ranges.",
+    "type3": "TYPE_TILE records; multipart collection identity and part position must be retained.",
+    "type5": "ARGB1555 direct-image records; not TYPE_TILE diamond/TGX collections.",
+    "rendering_status": "NOT_ACCEPTED; local pixel reconstruction has not matched the original MAP preview and the retail section-1002 consumer trace remains open."
+  }
+}
