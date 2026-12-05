@@ -27,6 +27,7 @@
       "paths": [
         "README.md",
         "xbox360",
+        "game",
         "tools/release"
       ]
     },
@@ -35,6 +36,7 @@
       "paths": [
         ".github",
         "paths.yaml",
+        "docs",
         "xbox360",
         "game",
         "tools/tests",

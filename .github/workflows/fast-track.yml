@@ -472,6 +472,7 @@ jobs:
           sparse-checkout: |
             .github
             paths.yaml
+            docs
             xbox360
             game
             tools/tests
