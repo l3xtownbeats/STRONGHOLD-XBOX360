@@ -70,25 +70,24 @@ The extracted executable has **185 imported symbols across 14 DLL descriptors**:
 
 Several imports are ordinal-based (including WSOCK32 and DPLAYX). Their meaning must be resolved against the exact DLL export tables, not guessed from ordinal values.
 
-## Current HLE registry coverage
+## Current HLE coverage
 
-The current registry exposes **30 of the executable's 185 imports by exact module/name**:
+The current host-testable HLE layers cover **33 of the executable's 185 imports by exact module/name**:
 
 | Module | Imports in HD EXE | Registered HLE exports | Coverage |
 |---|---:|---:|---:|
-| `KERNEL32.dll` | 87 | 24 | 24/87 (27.6%) |
+| `KERNEL32.dll` | 87 | 27 | 27/87 (31.0%) |
 | `WINMM.dll` | 6 | 6 | 6/6 (100%) |
 | All other modules | 92 | 0 | 0/92 |
-| **Total** | **185** | **30** | **30/185 (16.2%)** |
+| **Total** | **185** | **33** | **33/185 (17.8%)** |
 
-The 24 Kernel32 exports are: `GetLastError`, `SetLastError`, `GetProcessHeap`, `HeapCreate`, `HeapDestroy`, `TlsAlloc`, `TlsFree`, `TlsGetValue`, `TlsSetValue`, `GetCurrentThreadId`, `GetCurrentProcessId`, `InterlockedIncrement`, `InterlockedDecrement`, `InterlockedExchange`, `InitializeCriticalSection`, `DeleteCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, and `VirtualFree`.
+The 24 non-clock Kernel32 exports are: `GetLastError`, `SetLastError`, `GetProcessHeap`, `HeapCreate`, `HeapDestroy`, `TlsAlloc`, `TlsFree`, `TlsGetValue`, `TlsSetValue`, `GetCurrentThreadId`, `GetCurrentProcessId`, `InterlockedIncrement`, `InterlockedDecrement`, `InterlockedExchange`, `InitializeCriticalSection`, `DeleteCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, and `VirtualFree`. These are registered by `win32_hle_registry.c`.
 
-The six WinMM exports are: `timeGetDevCaps`, `timeBeginPeriod`, `timeSetEvent`, `timeKillEvent`, `timeEndPeriod`, and `timeGetTime`.
+Three additional Kernel32 timing imports—`GetTickCount`, `QueryPerformanceCounter`, and `QueryPerformanceFrequency`—are registered by the dedicated `clock_hle.c` binder. The six WinMM imports—`timeGetDevCaps`, `timeBeginPeriod`, `timeSetEvent`, `timeKillEvent`, `timeEndPeriod`, and `timeGetTime`—are registered by the same clock binder. All nine timing imports share an injected monotonic microsecond clock; QPC frequency is 1,000,000 ticks per second.
 
-Native regression run `47523394327` passed the HLE registry test, which verifies exact module/name resolution, deterministic guest stub VAs, actual PE IAT binding, unresolved-import fail-closed behavior, and Kernel32 dispatch. This validates the registered subset and the tested call paths; it is **not** full Win32/WinMM behavioral compatibility or proof that all game call patterns are covered.
+Native asset/TGX run `47524229459` passed the Kernel32 registry integration test, the clock HLE test, and the Stronghold HD lift regressions. The registry test verifies module/name resolution, deterministic stub VAs, actual PE IAT binding, unresolved-import fail-closed behavior, and Kernel32 dispatch. The clock test exercises the clock/WinMM slice and callback scheduler. This is host-side test evidence, not full Win32/WinMM behavioral compatibility or proof that all game call patterns are covered.
 
-The remaining 155 imports still require classification by name/ordinal, calling convention, parameter width, ownership/lifetime, and host-service dependency. In particular, User32 (30), Miles (34), Bink (11), WSOCK32 (4), ADVAPI32 (3), OLE32 (3), comdlg32 (2), SHFOLDER, DDRAW, DPLAYX, GDI32, and SHELL32 remain outside this HLE registry. Bink/Miles and DirectDraw/DirectPlay remain separate platform-porting boundaries.
-
+The remaining 152 imports still require classification and implementation. In particular, User32 (30), Miles (34), Bink (11), WSOCK32 (4), ADVAPI32 (3), OLE32 (3), comdlg32 (2), SHFOLDER, DDRAW, DPLAYX, GDI32, and SHELL32 remain outside the current HLE coverage. Bink/Miles and DirectDraw/DirectPlay remain separate platform-porting boundaries.
 ## Acceptance boundary
 
 - Archive hash and extracted executable/DLL hashes were computed from the Library source archive.
