@@ -207,3 +207,43 @@ The new host test covers period and NUL termination, upper-EAX preservation, non
 ## Latest confirmed regression run
 
 Native asset/TGX run `47523394327` passed on the updated branch and again emitted explicit PASS lines for all six HD leaf lifts and `stronghold_hd_sub_53D6FC`, alongside the Kernel32/WinMM HLE registry test and the existing PE32/CPU/stack/asset regressions.
+
+ 
+## Eighth verified leaf: extension builder
+
+The pinned executable has a 61-byte function at `0x0045B140` (RVA/file offset `0x0005B140`), byte SHA-256 `c4405f0b35750c1135625d2050576d8bf4dd087f2fe05e7eff950778e0715891`. Its three direct call sites are `0x0045F7E5`, `0x0045F895`, and `0x004ACF3A`.
+
+```asm
+0045B140: 55                push ebp
+0045B141: 8b ec             mov ebp,esp
+0045B143: 56                push esi
+0045B144: 57                push edi
+0045B145: 8b 7d 0c          mov edi,[ebp+0xc]
+0045B148: 8b 75 08          mov esi,[ebp+8]
+0045B14b: 8a 06             mov al,[esi]
+0045B14d: 3c 2e             cmp al,0x2e
+0045B14f: 74 0e             je 0x45b15f
+0045B151: 3c 00             cmp al,0
+0045B153: 74 0a             je 0x45b15f
+0045B155: 88 07             mov [edi],al
+0045B157: 83 c6 01          add esi,1
+0045B15a: 83 c7 01          add edi,1
+0045B15d: eb ec             jmp 0x45b14b
+0045B15f: b0 2e             mov al,0x2e
+0045B161: 88 07             mov [edi],al
+0045B163: 83 c7 01          add edi,1
+0045B166: 8b 75 10          mov esi,[ebp+0x10]
+0045B169: 8a 06             mov al,[esi]
+0045B16b: 88 07             mov [edi],al
+0045B16d: 3c 00             cmp al,0
+0045B16f: 74 08             je 0x45b179
+0045B171: 83 c6 01          add esi,1
+0045B174: 83 c7 01          add edi,1
+0045B177: eb f0             jmp 0x45b169
+0045B179: 5f                pop edi
+0045B17a: 5e                pop esi
+0045B17b: 5d                pop ebp
+0045B17c: c2 0c 00          ret 0xc
+```
+
+The translation preserves EBP/ESI/EDI, copies the first component up to period or NUL, writes a literal period, then appends the third argument including its NUL terminator. It models byte CMP flags and both 32-bit pointer increments, and checks every guest read/write. Regression cases cover no-period and existing-period names, source faults in both copy loops, a failed period write, and an atomic initial stack-push fault. The test is wired into Fast Track and asset staging.
