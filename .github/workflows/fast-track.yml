@@ -444,6 +444,13 @@ jobs:
             tools/experimental/pcrecomp_abi/tests/test_pcrecomp_abi.c \
             -o /tmp/test_pcrecomp_guestmem_abi_fast
           /tmp/test_pcrecomp_guestmem_abi_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c \
+            tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c \
+            tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c \
+            -o /tmp/test_stronghold_hd_leaf_fast
+          /tmp/test_stronghold_hd_leaf_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/tests/test_guest_heap.c -o /tmp/test_guest_heap_fast
