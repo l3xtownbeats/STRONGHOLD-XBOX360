@@ -82,11 +82,11 @@ xsdk_add_xex(
 )
 
 # Ship one user-facing XEX2 with the game name. Keep the CMake target name
-# internal; the release package contains only Stronghold.xex.
+# internal; the release package contains only StrongholdHD.xex.
 add_custom_command(TARGET StrongholdXbox360 POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "$<TARGET_FILE_DIR:StrongholdXbox360>/StrongholdXbox360.xex"
-    "$<TARGET_FILE_DIR:StrongholdXbox360>/Stronghold.xex"
+    "$<TARGET_FILE_DIR:StrongholdXbox360>/StrongholdHD.xex"
   VERBATIM
 )
 
