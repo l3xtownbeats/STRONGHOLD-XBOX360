@@ -1112,6 +1112,67 @@ static void stronghold_hd_audio_callback_return(
         cpu->exception_code = UINT32_C(0xC0000005);
 }
 
+
+/* Stronghold HD VA 0x00467360 — bounded first stage of the sample refill
+ * routine. This slice covers the two object-state guards and the real
+ * AIL_sample_buffer_ready import. If Miles reports no ready buffer (-1), the
+ * original function returns immediately. A valid buffer enters the larger
+ * refill/copy/AIL_load_sample_buffer path, which remains gated until its
+ * helper functions have individual lifts and differential tests. */
+void stronghold_hd_lift_00467360(StrongholdX86CpuState *cpu)
+{
+    uint32_t object_enabled = 0u;
+    uint32_t object_buffer = 0u;
+    uint32_t sample_handle = 0u;
+    uint32_t buffer_ready_stub = 0u;
+
+    if (cpu == NULL)
+        return;
+
+    const uint32_t object = cpu->gpr[STRONGHOLD_X86_ECX];
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467363), object + 8u, &object_enabled))
+        return;
+    (void)stronghold_x86_sub32(cpu, object_enabled, 0u);
+    if (cpu->zf != 0u)
+        goto no_buffer_return;
+
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x0046736D), object + 4u, &object_buffer))
+        return;
+    (void)stronghold_x86_sub32(cpu, object_buffer, 0u);
+    if (cpu->zf != 0u)
+        goto no_buffer_return;
+
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x00467377), object + 0x170u, &sample_handle) ||
+        !stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x0046737F), UINT32_C(0x005522B8),
+            &buffer_ready_stub))
+        return;
+
+    if (!stronghold_hd_audio_call_one_argument(
+            cpu, UINT32_C(0x0046737F), UINT32_C(0x00467385),
+            buffer_ready_stub, sample_handle, true))
+        return;
+
+    /* CMP EBX,-1; JE 0x4674AC. No other state changes before this branch. */
+    if (cpu->gpr[STRONGHOLD_X86_EAX] == UINT32_MAX)
+        goto no_buffer_return;
+
+    /* A buffer is available. The next original instructions call the
+     * per-sample copy helper at 0x535F06 and the chunk manager at 0x468A60.
+     * Do not fabricate these transfers until those guest functions have lifts. */
+    cpu->eip = UINT32_C(0x00467390);
+    cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+    return;
+
+no_buffer_return:
+    cpu->eip = UINT32_C(0x004674AC);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
 void stronghold_hd_lift_00467F70(StrongholdX86CpuState *cpu)
 {
     uint32_t value = 0u;
