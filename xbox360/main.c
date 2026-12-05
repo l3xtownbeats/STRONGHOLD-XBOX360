@@ -1299,7 +1299,7 @@ int main(void)
 #else
             const bool y_down = (pad_sample.buttons & STRONGHOLD_PAD_Y) != 0;
             const bool x_down = (pad_sample.buttons & STRONGHOLD_PAD_X) != 0;
-            const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+            const bool a_down = (pad_sample.buttons & STRONGHOLD_PAD_A) != 0;
             const bool b_down = (pad_sample.buttons & STRONGHOLD_PAD_B) != 0;
 #endif
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
