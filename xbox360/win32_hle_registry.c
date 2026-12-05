@@ -134,6 +134,11 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "FlushFileBuffers", stronghold_win32_hle_flush_file_buffers },
     { "KERNEL32.dll", "GetFileType", stronghold_win32_hle_get_file_type },
     { "DDRAW.dll", "DirectDrawCreate", stronghold_ddraw_hle_direct_draw_create },
+    { "KERNEL32.dll", "GetLocaleInfoA", stronghold_win32_hle_get_locale_info_a },
+    { "KERNEL32.dll", "IsValidLocale", stronghold_win32_hle_is_valid_locale },
+    { "KERNEL32.dll", "CompareStringA", stronghold_win32_hle_compare_string_a },
+    { "KERNEL32.dll", "GetStringTypeA", stronghold_win32_hle_get_string_type_a },
+    { "KERNEL32.dll", "LCMapStringA", stronghold_win32_hle_lcmap_string_a },
 
 };
 
