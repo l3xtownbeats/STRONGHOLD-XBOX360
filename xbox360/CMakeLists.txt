@@ -66,6 +66,7 @@ set(STRONGHOLD_SOURCES
 
 add_executable(StrongholdXbox360 ${STRONGHOLD_SOURCES})
 set_target_properties(StrongholdXbox360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_definitions(StrongholdXbox360 PRIVATE STRONGHOLD_XSDK_TARGET=1)
 target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
 
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
