@@ -12,6 +12,10 @@ on:
       - "tools/tests/test_mission_map_inventory.py"
       - "tools/research/audit_localized_map_titles.py"
       - "tools/tests/test_localized_map_titles.py"
+      - "game/standalone_mission_catalog.c"
+      - "game/standalone_mission_catalog.h"
+      - "game/tests/test_standalone_mission_catalog.c"
+      - "xbox360/CMakeLists.txt"
       - "docs/STRONGHOLD_LOCALIZED_MAP_TITLE_AUDIT_2026-12-05.md"
       - "docs/STRONGHOLD_NUMERIC_MISSION_MAP_CATALOG_2026-12-05.md"
       - "docs/HD_SOURCE_ARCHIVE_CANDIDATE_2026-12-05.md"
@@ -505,6 +509,12 @@ jobs:
             python3 tools/tests/test_map_corpus_structure.py
             python3 tools/tests/test_mission_map_inventory.py
             python3 tools/tests/test_localized_map_titles.py
+            gcc -std=c17 -Wall -Wextra -Werror -Igame \
+              game/standalone_mission_catalog.c game/localization.c \
+              game/tex_reader.c game/mlb_reader.c \
+              game/tests/test_standalone_mission_catalog.c \
+              -o build/test_standalone_mission_catalog
+            ./build/test_standalone_mission_catalog
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py
