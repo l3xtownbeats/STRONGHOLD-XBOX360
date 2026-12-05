@@ -12,6 +12,7 @@ from stronghold_hd_import_xref import (
     parse_direct_callers,
     parse_import_table,
     parse_iat_references,
+    parse_instruction_context,
     verify_locked_input,
 )
 
@@ -86,6 +87,22 @@ class ImportXrefTests(unittest.TestCase):
         self.assertEqual(
             [site["address"] for site in imported["RtlUnwind"]["thunk_direct_callers"]],
             ["0x00401018", "0x0040101D"],
+        )
+
+    def test_instruction_context_is_bounded_and_marks_the_exact_site(self) -> None:
+        windows = parse_instruction_context(
+            DISASSEMBLY, [0x00401002], radius=1
+        )
+        self.assertEqual(len(windows), 1)
+        self.assertEqual(windows[0]["site_address"], "0x00401002")
+        instructions = windows[0]["instructions"]
+        self.assertEqual(
+            [item["address"] for item in instructions],
+            ["0x00401000", "0x00401002", "0x00401006"],
+        )
+        self.assertEqual(
+            [item["is_site"] for item in instructions],
+            [False, True, False],
         )
 
     def test_direct_callers_are_found_only_for_the_exact_thunk(self) -> None:
