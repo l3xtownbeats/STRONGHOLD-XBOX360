@@ -23,6 +23,32 @@ assert "\\\\" not in asset_workflow, "asset CI shell commands must not pass esca
 assert '"xbox360/recomp_cpu.c"' in asset_workflow
 assert '"xbox360/tests/test_recomp_cpu.c"' in asset_workflow
 assert "/tmp/test_recomp_cpu" in asset_workflow, "x86 arithmetic flag regression must run in asset CI"
+
+recomp_cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
+recomp_cpu_source = Path("xbox360/recomp_cpu.c").read_text(encoding="utf-8")
+assert "STRONGHOLD_X86_STATUS_ACCESS_VIOLATION" in recomp_cpu_header
+for fs_api in (
+    "stronghold_x86_fs_read8", "stronghold_x86_fs_read16",
+    "stronghold_x86_fs_read32", "stronghold_x86_fs_write8",
+    "stronghold_x86_fs_write16", "stronghold_x86_fs_write32",
+):
+    assert fs_api in recomp_cpu_header and fs_api in recomp_cpu_source
+assert "stronghold_guest_memory_contains" in recomp_cpu_source
+assert "cpu->fs_base" in recomp_cpu_source
+runtime_header = Path("xbox360/win32_hle_runtime.h").read_text(encoding="utf-8")
+runtime_source = Path("xbox360/win32_hle_runtime.c").read_text(encoding="utf-8")
+runtime_test = Path("xbox360/tests/test_win32_hle_runtime.c").read_text(encoding="utf-8")
+assert "STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES = 0x1000u" in runtime_header
+assert "STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END = UINT32_MAX" in runtime_header
+assert "stronghold_win32_hle_runtime_attach_tib" in runtime_header
+assert "stronghold_guest_address_space_reserve" in runtime_source
+assert "STRONGHOLD_GUEST_REGION_RUNTIME" in runtime_source
+assert "cpu->fs_base = runtime->tib_guest_va" in runtime_source
+assert "runtime.tib_address_reserved" in runtime_test
+assert "stronghold_x86_fs_write32(&guest_cpu" in runtime_test
+cpu_fs_test = Path("xbox360/tests/test_recomp_cpu.c").read_text(encoding="utf-8")
+assert "test_fs_guest_memory" in cpu_fs_test
+assert "STRONGHOLD_X86_STATUS_ACCESS_VIOLATION" in cpu_fs_test
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c" in asset_workflow
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c" in workflow
 assert '"xbox360/recomp_call.c"' in asset_workflow and '"xbox360/tests/test_recomp_call.c"' in asset_workflow
