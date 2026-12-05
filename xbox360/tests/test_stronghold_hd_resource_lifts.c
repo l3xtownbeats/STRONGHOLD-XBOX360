@@ -143,6 +143,72 @@ static void invoke_resource_release(StrongholdX86CpuState *cpu,
     assert(cpu->gpr[STRONGHOLD_X86_ESP] == HD_STACK_VA + 4u);
 }
 
+
+typedef struct {
+    uint32_t expected_index;
+    uint32_t expected_destination;
+    uint32_t expected_requested;
+    uint32_t bytes_to_return;
+    uint32_t calls;
+} FileReadFixture;
+
+static FileReadFixture file_read_fixture;
+
+static void fake_hd_guest_file_read(StrongholdX86CpuState *cpu)
+{
+    uint32_t return_va = 0u;
+    uint32_t index = 0u;
+    uint32_t destination_va = 0u;
+    uint32_t requested = 0u;
+    static const uint8_t sample[] = { 0x53u, 0x48u, 0x44u, 0x52u };
+
+    assert(cpu != NULL && cpu->memory != NULL);
+    assert(stronghold_guest_read32(
+        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP], &return_va));
+    assert(stronghold_guest_read32(
+        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 4u, &index));
+    assert(stronghold_guest_read32(
+        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 8u, &destination_va));
+    assert(stronghold_guest_read32(
+        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 12u, &requested));
+    assert(return_va == UINT32_C(0xFEE10020));
+    assert(index == file_read_fixture.expected_index);
+    assert(destination_va == file_read_fixture.expected_destination);
+    assert(requested == file_read_fixture.expected_requested);
+    assert(file_read_fixture.bytes_to_return <= sizeof(sample));
+    assert(file_read_fixture.bytes_to_return <= requested);
+
+    for (uint32_t i = 0u; i < file_read_fixture.bytes_to_return; ++i) {
+        assert(stronghold_guest_write8(
+            cpu->memory, destination_va + i, sample[i]));
+    }
+    ++file_read_fixture.calls;
+    cpu->gpr[STRONGHOLD_X86_EAX] = file_read_fixture.bytes_to_return;
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+static void invoke_file_read(
+    StrongholdX86CpuState *cpu,
+    StrongholdGuestMemory *memory,
+    uint32_t index,
+    uint32_t destination_va,
+    uint32_t requested)
+{
+    cpu->eip = UINT32_C(0x00535F06);
+    cpu->gpr[STRONGHOLD_X86_ESP] = HD_STACK_VA;
+    cpu->exception_code = 0u;
+    write32(memory, HD_STACK_VA, HD_RETURN_VA);
+    write32(memory, HD_STACK_VA + 4u, index);
+    write32(memory, HD_STACK_VA + 8u, destination_va);
+    write32(memory, HD_STACK_VA + 12u, requested);
+    stronghold_hd_lift_00535F06(cpu);
+    assert(cpu->exception_code == 0u);
+    assert(cpu->eip == HD_RETURN_VA);
+    /* The wrapper is cdecl: only the return address is consumed. */
+    assert(cpu->gpr[STRONGHOLD_X86_ESP] == HD_STACK_VA + 4u);
+}
+
 int main(void)
 {
     StrongholdGuestMemory memory;
@@ -152,7 +218,7 @@ int main(void)
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS];
     StrongholdWin32ImportTable imports;
     StrongholdRecompEntry dispatch_storage[
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 2u];
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 4u];
     StrongholdRecompDispatch dispatch;
     HandleOpsFixture ops = {
         .close_success = true,
@@ -172,7 +238,7 @@ int main(void)
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
     assert(stronghold_recomp_dispatch_init(
         &dispatch, dispatch_storage,
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 2u));
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 4u));
     stronghold_x86_cpu_reset(&cpu);
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.win32_hle_context = &hle_context;
@@ -284,6 +350,66 @@ int main(void)
     assert(stronghold_guest_read8(
         &memory, entry_va(1u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
     assert(released_flags == 0u);
+
+
+    /* Exact 0x00535F06 wrapper contract: it serializes a file read through
+     * the per-handle critical section and delegates to cdecl 0x00535945. */
+    init_handle_entry(&memory, 11u, 0x12344321u);
+    file_read_fixture = (FileReadFixture){
+        .expected_index = 11u,
+        .expected_destination = 0x00800000u,
+        .expected_requested = 8u,
+        .bytes_to_return = 4u
+    };
+    invoke_file_read(&cpu, &memory, 11u, 0x00800000u, 8u);
+    assert(file_read_fixture.calls == 1u);
+    assert(cpu.eax == 4u);
+    static const uint8_t expected_read[] = { 0x53u, 0x48u, 0x44u, 0x52u };
+    for (uint32_t i = 0u; i < sizeof(expected_read); ++i) {
+        uint8_t value = 0u;
+        assert(stronghold_guest_read8(
+            &memory, 0x00800000u + i, &value));
+        assert(value == expected_read[i]);
+    }
+    assert(read32(&memory, entry_va(11u) + HD_HANDLE_LOCK_COUNT_OFFSET) == 1u);
+    bool file_cs_found = false;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_CRITICAL_SECTIONS; ++i) {
+        if (hle_context.critical_sections[i].guest_address ==
+                entry_va(11u) + HD_HANDLE_CS_OFFSET) {
+            file_cs_found = true;
+            assert(hle_context.critical_sections[i].active);
+            assert(hle_context.critical_sections[i].owner_thread_id == 0u);
+            assert(hle_context.critical_sections[i].recursion_count == 0u);
+        }
+    }
+    assert(file_cs_found);
+
+    /* A zero-length read and a handle flagged as non-readable both return
+     * zero without entering the guest file-reader core. */
+    const uint32_t reads_before_shortcuts = file_read_fixture.calls;
+    invoke_file_read(&cpu, &memory, 11u, 0u, 0u);
+    assert(cpu.eax == 0u && file_read_fixture.calls == reads_before_shortcuts);
+    init_handle_entry(&memory, 12u, 0x12344322u);
+    assert(stronghold_guest_write8(
+        &memory, entry_va(12u) + HD_HANDLE_FLAGS_OFFSET, 0x03u));
+    invoke_file_read(&cpu, &memory, 12u, 0x00800000u, 8u);
+    assert(cpu.eax == 0u && file_read_fixture.calls == reads_before_shortcuts);
+    assert(read32(&memory, entry_va(12u) + HD_HANDLE_LOCK_COUNT_OFFSET) == 0u);
+
+    /* Invalid/special handles and oversized/null-buffer requests fail closed
+     * with the same Win32 LastError values observed in the PE disassembly. */
+    invoke_file_read(&cpu, &memory, 99u, 0x00800000u, 8u);
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 9u);
+    invoke_file_read(&cpu, &memory, UINT32_C(0xFFFFFFFE), 0x00800000u, 8u);
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 9u);
+    invoke_file_read(&cpu, &memory, 11u, 0x00800000u, UINT32_C(0x80000000));
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 22u);
+    invoke_file_read(&cpu, &memory, 11u, 0u, 1u);
+    assert(cpu.eax == UINT32_MAX);
+    assert(hle_context.tls_threads[0].last_error == 22u);
 
     puts("stronghold_hd_resource_lifts: PASS");
     return 0;
