@@ -2,6 +2,7 @@
 
 #include "guest_memory.h"
 #include "recomp_call.h"
+#include "recomp_dispatch.h"
 #include "win32_hle.h"
 
 #include <stddef.h>
