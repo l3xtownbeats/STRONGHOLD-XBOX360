@@ -295,8 +295,7 @@ void stronghold_win32_hle_set_message_box(
     if (context == NULL)
         return;
     context->message_box_a = message_box_a;
-    if (message_box_a != NULL)
-        context->handle_ops_user = user;
+    context->message_box_user = user;
 }
 
 
@@ -1085,7 +1084,7 @@ void stronghold_win32_hle_message_box_a(StrongholdX86CpuState *cpu)
         return;
     if (context->message_box_a != NULL) {
         if (!context->message_box_a(
-                context->handle_ops_user, args[0], text, caption,
+                context->message_box_user, args[0], text, caption,
                 args[3], &result, &error)) {
             set_thread_last_error_value(context, cpu, error != 0u ? error : 120u);
             cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
