@@ -94,6 +94,16 @@ int main(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     uint32_t device = 0u;
     assert(stronghold_guest_read32(&memory, OUT_DEVICE, &device));
+    if (device == 0u) {
+        (void)fprintf(stderr,
+            "DDRAW_CREATE_DEBUG eax=0x%08X exception=0x%08X host=%p heap=%p dispatch=%p bound=%u count=%zu esp=0x%08X eip=0x%08X\\n",
+            cpu.gpr[STRONGHOLD_X86_EAX], cpu.exception_code,
+            cpu.host_context, (void *)runtime.context.process_heap,
+            (void *)runtime.context.dispatch,
+            runtime.context.ddraw_methods_bound ? 1u : 0u,
+            runtime.dispatch.count,
+            cpu.gpr[STRONGHOLD_X86_ESP], cpu.eip);
+    }
     assert(device != 0u);
 
     uint32_t device_vtable = 0u;
