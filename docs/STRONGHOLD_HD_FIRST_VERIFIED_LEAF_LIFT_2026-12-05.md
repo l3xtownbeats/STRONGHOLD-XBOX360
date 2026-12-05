@@ -202,3 +202,8 @@ The exact HD executable contains a 36-byte routine at guest VA `0x0045B110` (RVA
 The pinned executable has one direct call site at `0x00464DEA`. The C translation models the complete stack frame, preserves EBP/ESI/EDI, updates only AL for the byte load, reproduces 8-bit CMP flags and the two 32-bit ADD flag updates, and stops before either the period delimiter or NUL. All source/destination accesses remain guest-memory checked; an out-of-range access raises the guest access-violation code with EIP set to the exact faulting instruction.
 
 The new host test covers period and NUL termination, upper-EAX preservation, nonvolatile-register restoration, callee stack cleanup, source-read failure after a partial copy, destination-write failure, and atomic failure of the initial PUSH. It is wired into both Fast Track and asset-staging test lanes.
+
+
+## Latest confirmed regression run
+
+Native asset/TGX run `47523394327` passed on the updated branch and again emitted explicit PASS lines for all six HD leaf lifts and `stronghold_hd_sub_53D6FC`, alongside the Kernel32/WinMM HLE registry test and the existing PE32/CPU/stack/asset regressions.
