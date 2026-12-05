@@ -928,7 +928,7 @@ static bool load_baked_tile_atlas_page(
     uint32_t page_index,
     StrongholdImage *image)
 {
-    char path[STRONGHOLD_BAKED_ATLAS_PATH_BYTES];
+    char path[STRONGHOLD_PLATFORM_PATH_BYTES];
     if (!stronghold_baked_atlas_path(page_index, path, sizeof(path)))
         return false;
     return load_shbe_image(path, "GM1 baked atlas", image);
@@ -1658,13 +1658,9 @@ int main(void)
         baked_atlas_image.loaded ? baked_atlas_image.path : "(SHBE atlas not found)");
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
     // K3 remains a preview-only viewer; gameplay-world retention is disabled.
-    // Keep shared GM1 helpers referenced without executing them in this target.
-    (void)runtime_map_world;
     if (false) {
         load_startup_image(&image);
         (void)load_baked_tile_atlas(&baked_atlas_image);
-        (void)load_runtime_gm1_tileset(&baked_atlas_image);
-        (void)audit_runtime_gm1_registry();
     }
     (void)load_first_map_preview_profiled(&map_preview_image, NULL, NULL);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
