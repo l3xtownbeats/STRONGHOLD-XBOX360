@@ -1760,9 +1760,14 @@ void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu)
 
 static void stronghold_win32_hle_delay_ms(uint32_t milliseconds)
 {
+#if defined(STRONGHOLD_XSDK_TARGET)
     const int64_t interval =
         -(int64_t)milliseconds * INT64_C(10000);
     (void)KeDelayExecutionThread(0u, 0u, &interval);
+#else
+    /* Host regression builds validate ABI/dispatch without sleeping. */
+    (void)milliseconds;
+#endif
 }
 
 void stronghold_win32_hle_sleep(StrongholdX86CpuState *cpu)
