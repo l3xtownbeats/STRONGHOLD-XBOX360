@@ -149,3 +149,10 @@
 - **Observed:** selftest failed with missing capstone; the dependency is already declared by tools/requirements-pcrecomp.txt but the file was not checked out and not installed.
 - **Fix:** sparse-checkout the file and pip-install it before selftest; verify import.
 - **Clear condition:** generator check and lifter selftest pass on exact HEAD.
+
+
+## b0024 — OPEN — double-escaped x87 test bytes
+- **Resource:** vendored and generated pcrecomp lifter `selftest()` byte operands.
+- **Observed:** the fld1 assertion received printable `\\xNN` text rather than D9 E8 because the Python source contained two backslashes before each hex escape.
+- **Fix:** replace double escapes with single Python hex escapes in both files.
+- **Clear condition:** generator freshness, Xenon lifter selftest and GATE-A all pass.

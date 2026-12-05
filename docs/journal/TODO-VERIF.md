@@ -192,3 +192,9 @@
 - Include `tools/requirements-pcrecomp.txt` in the GATE-A sparse checkout and install it before the generated Xenon lifter selftest.
 - The policy test checks both the sparse-checkout entry and install command.
 - Pass condition: Capstone smoke import and lifter selftest pass, followed by XEX2 build.
+
+
+## v0034 — OPEN — Xenon lifter x87 selftest byte operands
+- The generator freshness check and Capstone import now pass; the selftest was supplying escaped text instead of actual x86 opcodes.
+- Corrected the x87 bytes literals in both base and generated lifter selftest blocks to single Python hex escapes.
+- Pass condition: selftest PASS on the exact generated source and continued GATE-A/XEX2 build.

@@ -184,3 +184,11 @@
 - **Finding:** the project already declares Capstone in `tools/requirements-pcrecomp.txt`, but GATE-A sparse-checkout did not include that requirements file and no dependency-install step ran before selftest.
 - **Fix:** include the requirements file in the GATE-A checkout, install it before Xenon lifter verification, and assert both checkout and install contracts in test_workflow_policy.py.
 - **Regression:** OPEN until generator `--check` and lifter `--selftest` pass on a new exact HEAD and GATE-A advances to XEX2.
+
+
+## [S0003] 2026-12-06 — Fix double-escaped x87 selftest byte literals
+- **Base HEAD:** f98ff527b3786e05938da538f25577e7a092cca0.
+- **Run:** Fast Track push 47567747816 on HEAD f98ff527b3786e05938da538f25577e7a092cca0, GATE-A job 145823301802. The generator freshness check passed; the Xenon lifter selftest failed because `D9 E8` was passed as literal backslash/x characters rather than opcode bytes.
+- **Cause:** eight x87 selftest byte operands in both the vendored source and generated Xenon file used two backslashes before each hexadecimal escape. Python therefore constructed textual `\\xNN` bytes instead of machine bytes.
+- **Fix:** reduce those escapes to one backslash in both selftest blocks. No expected helper assertions, x87 dispatch implementation or generator replacement behavior was weakened.
+- **Regression:** OPEN until exact-head generator freshness and Xenon lifter selftest both pass, followed by GATE-A host tests and XEX2.

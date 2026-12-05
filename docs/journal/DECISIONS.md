@@ -124,3 +124,9 @@
 ## d0023 — 2026-12-06 — GATE-A checks out and installs pcrecomp requirements [DECIDED]
 - **Decision:** the GATE-A build job includes `tools/requirements-pcrecomp.txt` in sparse-checkout and installs it before the Xenon lifter selftest.
 - **Reason:** the lifter imports Capstone; the dependency list already exists in the repository but was unavailable to this job.
+
+
+## d0024 — 2026-12-06 — x87 selftest operands must be actual opcode bytes [DECIDED]
+- **Decision:** selftest uses Python bytes literals with one backslash per `\xNN` escape.
+- **Reason:** two source backslashes produce printable backslash-x characters; Capstone then never sees the intended x86 instruction.
+- **Review:** retain byte-level smoke cases for every x87 instruction helper introduced into the emitter.

@@ -1742,17 +1742,17 @@ def selftest():
         insn = next(lf.md.disasm(code, 0x401000))
         return " ".join(lf.fpu(insn))
 
-    assert "stronghold_x87_fld1(c)" in emit(b"\\xd9\\xe8")
-    assert "stronghold_x87_fld_m32(c" in emit(b"\\xd9\\x00")
-    assert "stronghold_x87_fst_m64(c" in emit(b"\\xdd\\x18")
-    assert "stronghold_x87_fxch(c, 1u)" in emit(b"\\xd9\\xc9")
-    assert "stronghold_x87_fchs(c)" in emit(b"\\xd9\\xe0")
-    assert "stronghold_x87_fistp_m32(c" in emit(b"\\xdb\\x18")
-    assert "stronghold_x87_fnstsw_ax(c)" in emit(b"\\xdf\\xe0")
+    assert "stronghold_x87_fld1(c)" in emit(b"\xd9\xe8")
+    assert "stronghold_x87_fld_m32(c" in emit(b"\xd9\x00")
+    assert "stronghold_x87_fst_m64(c" in emit(b"\xdd\x18")
+    assert "stronghold_x87_fxch(c, 1u)" in emit(b"\xd9\xc9")
+    assert "stronghold_x87_fchs(c)" in emit(b"\xd9\xe0")
+    assert "stronghold_x87_fistp_m32(c" in emit(b"\xdb\x18")
+    assert "stronghold_x87_fnstsw_ax(c)" in emit(b"\xdf\xe0")
 
     # Arithmetic is deliberately rejected until software extF80 arithmetic
     # lands; never silently execute it through a host double implementation.
-    assert "RECOMP_TODO" in emit(b"\\xd8\\xc1")
+    assert "RECOMP_TODO" in emit(b"\xd8\xc1")
     print("lift32_cpu Xenon raw-80 x87 selftest: ok")
 
 

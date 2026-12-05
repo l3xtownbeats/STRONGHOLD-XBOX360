@@ -164,3 +164,10 @@
 - **Cause:** requirements-pcrecomp.txt already declares Capstone, but GATE-A neither checked out that file nor installed it before selftest.
 - **Fix:** add the requirements file to sparse-checkout, install it before lifter verification, and smoke-import Capstone.
 - **Regression:** OPEN until the current-head GATE-A selftest passes.
+
+
+## e0026 — 2026-12-06 — x87 selftest passed literal escape text instead of opcode bytes
+- **Symptom:** GATE-A on HEAD f98ff527 failed the Xenon lifter selftest at the first fld1 expectation despite correct dispatch code and available Capstone.
+- **Cause:** the Python bytes literals used two backslashes before each x86 hex byte (for example `b"\\\\xd9\\\\xe8"`), so they encoded printable escape text rather than bytes D9 E8.
+- **Fix:** change the test literals to single Python hex escapes in both vendored base and generated Xenon selftest.
+- **Regression:** OPEN until selftest confirms fld1/fldz/fchs/x87 memory and status paths, and GATE-A reaches XEX2.
