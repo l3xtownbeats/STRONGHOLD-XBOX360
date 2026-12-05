@@ -53,6 +53,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "GlobalLock", stronghold_win32_hle_global_lock },
     { "KERNEL32.dll", "GlobalUnlock", stronghold_win32_hle_global_unlock },
     { "KERNEL32.dll", "GlobalHandle", stronghold_win32_hle_global_handle },
+    { "KERNEL32.dll", "GetEnvironmentStrings", stronghold_win32_hle_get_environment_strings_a },
+    { "KERNEL32.dll", "FreeEnvironmentStringsA", stronghold_win32_hle_free_environment_strings_a },
     { "KERNEL32.dll", "CloseHandle", stronghold_win32_hle_close_handle },
     { "KERNEL32.dll", "SetStdHandle", stronghold_win32_hle_set_std_handle },
     { "KERNEL32.dll", "GetStdHandle", stronghold_win32_hle_get_std_handle },
