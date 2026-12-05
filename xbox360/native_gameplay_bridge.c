@@ -35,6 +35,8 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
     const StrongholdNativeGameplayHost *host,
     StrongholdNativeGameplayDispatch *result)
 {
+    uint32_t routed_actions = 0u;
+
     if (result == NULL)
         return STRONGHOLD_NATIVE_BRIDGE_INVALID_ARGUMENT;
     memset(result, 0, sizeof(*result));
@@ -59,6 +61,7 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
 
     const uint32_t camera_actions = commands->actions &
         (STRONGHOLD_ACTION_ZOOM_CYCLE | STRONGHOLD_ACTION_ZOOM_FINE);
+    routed_actions |= camera_actions;
     if (camera_actions != 0u)
         record_callback(camera_actions, host->camera_tick != NULL,
             host->camera_tick != NULL && result->camera_delivered, result);
@@ -68,6 +71,7 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
         commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
         commands->context == STRONGHOLD_PAD_CONTEXT_SETTINGS)
         menu |= commands->actions & STRONGHOLD_ACTION_CONFIRM;
+    routed_actions |= menu;
     if (menu != 0u)
         record_callback(menu, host->menu_actions != NULL,
             host->menu_actions != NULL && host->menu_actions(host->context, menu), result);
@@ -76,6 +80,7 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
     if (commands->context == STRONGHOLD_PAD_CONTEXT_BUILD ||
         commands->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE)
         build |= commands->actions & STRONGHOLD_ACTION_CONFIRM;
+    routed_actions |= build;
     if (build != 0u)
         record_callback(build, host->build_actions != NULL,
             host->build_actions != NULL && host->build_actions(host->context, build,
@@ -84,6 +89,7 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
     uint32_t squad = commands->actions & SQUAD_ACTIONS;
     if (commands->context == STRONGHOLD_PAD_CONTEXT_SQUAD)
         squad |= commands->actions & STRONGHOLD_ACTION_CONFIRM;
+    routed_actions |= squad;
     if (squad != 0u)
         record_callback(squad, host->squad_actions != NULL,
             host->squad_actions != NULL && host->squad_actions(host->context, squad,
@@ -91,25 +97,32 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
                 commands->patrol_mode, commands->attack_mode), result);
 
     const uint32_t context = commands->actions & STRONGHOLD_ACTION_TOGGLE_MODE;
+    routed_actions |= context;
     if (context != 0u)
         record_callback(context, host->context_actions != NULL,
             host->context_actions != NULL && host->context_actions(host->context,
                 context, commands->context), result);
 
     const uint32_t cancel = commands->actions & STRONGHOLD_ACTION_CANCEL;
+    routed_actions |= cancel;
     if (cancel != 0u)
         record_callback(cancel, host->cancel != NULL,
             host->cancel != NULL && host->cancel(host->context), result);
 
     const uint32_t reset = commands->actions & STRONGHOLD_ACTION_RESET;
+    routed_actions |= reset;
     if (reset != 0u)
         record_callback(reset, host->reset != NULL,
             host->reset != NULL && host->reset(host->context), result);
 
+    /* Any action not assigned to a callback in the active context is explicit
+     * unsupported input. Never silently drop stale, unknown, or context-invalid
+     * command bits at the native gameplay boundary. */
+    result->unsupported_actions |= commands->actions & ~routed_actions;
+
     if (result->unsupported_actions != 0u || result->failed_actions != 0u ||
         result->camera_unsupported || result->focus_unsupported ||
-        result->camera_failed || result->focus_failed ||
-        commands->actions != result->delivered_actions)
+        result->camera_failed || result->focus_failed)
         return STRONGHOLD_NATIVE_BRIDGE_PARTIAL;
     return STRONGHOLD_NATIVE_BRIDGE_OK;
 }
