@@ -68,7 +68,7 @@ The executable has 14 import descriptors:
 - binkw32.dll
 - mss32.dll
 
-This is not a small Kernel32-only port. The imported surface includes legacy DirectDraw/DirectPlay, Winsock, Windows UI/GDI/common dialogs, COM, Bink video and Miles audio. The current HLE code provides 20 Kernel32 calls: GetLastError, SetLastError, GetProcessHeap, HeapCreate, HeapDestroy, HeapAlloc, HeapFree, HeapReAlloc, HeapSize, VirtualAlloc, VirtualFree, TlsAlloc, TlsFree, TlsGetValue, TlsSetValue, GetCurrentThreadId, GetCurrentProcessId, InterlockedIncrement, InterlockedDecrement and InterlockedExchange. The remaining imports are unimplemented.
+This is not a small Kernel32-only port. The imported surface includes legacy DirectDraw/DirectPlay, Winsock, Windows UI/GDI/common dialogs, COM, Bink video and Miles audio. The current HLE code provides 24 Kernel32 calls: GetLastError, SetLastError, GetProcessHeap, HeapCreate, HeapDestroy, HeapAlloc, HeapFree, HeapReAlloc, HeapSize, VirtualAlloc, VirtualFree, TlsAlloc, TlsFree, TlsGetValue, TlsSetValue, GetCurrentThreadId, GetCurrentProcessId, InterlockedIncrement, InterlockedDecrement, InterlockedExchange, InitializeCriticalSection, DeleteCriticalSection, EnterCriticalSection and LeaveCriticalSection. The remaining imports are unimplemented.
 
 ## Static recompilation input mismatch
 
