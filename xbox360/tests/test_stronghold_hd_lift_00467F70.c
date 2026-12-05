@@ -21,7 +21,6 @@ enum {
     AIL_BUFFER_READY_STUB_VA = 0x00A1000Cu,
     AIL_SAMPLE_BUFFER_READY_IAT = 0x005522B8u,
     AIL_STOP_STUB_VA = 0x00A10004u,
-    RESOURCE_RELEASE_STUB_VA = 0x00A10008u,
     IDLE_CALLBACK_VA = 0x0041E890u,
     STREAM_CALLBACK_VA = 0x00467360u,
     AUDIO_FLAG_A = 0x008586D8u,
@@ -229,7 +228,7 @@ int main(void)
         &dispatch, AIL_STOP_STUB_VA, audio_stop_sample) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
-        &dispatch, RESOURCE_RELEASE_STUB_VA, audio_release_handle) ==
+        &dispatch, UINT32_C(0x00535878), audio_release_handle) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
         &dispatch, STREAM_CALLBACK_VA, stronghold_hd_lift_00467360) ==
