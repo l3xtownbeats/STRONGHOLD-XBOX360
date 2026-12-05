@@ -226,7 +226,7 @@ assert "stronghold_win32_hle_terminate_process" in process_hle_test
 assert Path("xbox360/win32_hle.h").read_text(encoding="utf-8").count("void stronghold_win32_hle_terminate_process(") == 1, "TerminateProcess declaration must be unique"
 assert file_hle_source.count("void stronghold_win32_hle_terminate_process(") == 1, "TerminateProcess definition must be unique"
 assert "0x13572468u" in process_hle_test
-assert "Russian (Russia)" in locale_hle_test
+assert "LOCALE_SNATIVELANGNAME" in locale_hle_test and "russian_native_language[]" in locale_hle_test
 assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
 assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_locale.c"' in asset_workflow
