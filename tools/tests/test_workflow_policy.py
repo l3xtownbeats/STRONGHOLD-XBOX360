@@ -38,6 +38,7 @@ assert "cpu->fs_base" in recomp_cpu_source
 runtime_header = Path("xbox360/win32_hle_runtime.h").read_text(encoding="utf-8")
 runtime_source = Path("xbox360/win32_hle_runtime.c").read_text(encoding="utf-8")
 runtime_test = Path("xbox360/tests/test_win32_hle_runtime.c").read_text(encoding="utf-8")
+assert "uint8_t arena[0x4000u]" in runtime_test, "runtime test must provide guest space for its NT_TIB page"
 assert "STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES = 0x1000u" in runtime_header
 assert "STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END = UINT32_MAX" in runtime_header
 assert "stronghold_win32_hle_runtime_attach_tib" in runtime_header
