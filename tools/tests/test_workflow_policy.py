@@ -134,12 +134,12 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 62
+assert len(registry_pairs) == 64
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 71
-assert len(matched_imports) == 70
-assert len(guest_imports - registered_pairs) == 115
-assert "| **Total** | **185** | **70** | **70/185 (37.84%)** |" in Path(
+assert len(registered_pairs) == 73
+assert len(matched_imports) == 72
+assert len(guest_imports - registered_pairs) == 113
+assert "| **Total** | **185** | **72** | **72/185 (38.92%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
