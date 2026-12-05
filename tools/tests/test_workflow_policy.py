@@ -135,11 +135,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 134
+assert len(registry_pairs) == 135
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 143
-assert len(matched_imports) == 114
-assert len(guest_imports - registered_pairs) == 71
+assert len(registered_pairs) == 144
+assert len(matched_imports) == 115
+assert len(guest_imports - registered_pairs) == 70
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -149,10 +149,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 77, "user32.dll": 30,
+    "kernel32.dll": 78, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **114** | **114/185 (61.62%)** |" in Path(
+assert "| **Total** | **185** | **115** | **115/185 (62.16%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
@@ -170,6 +170,7 @@ locale_exports = (
     ("GetConsoleMode", "get_console_mode"),
     ("SetEnvironmentVariableA", "set_environment_variable_a"),
     ("EnumSystemLocalesA", "enum_system_locales_a"),
+    ("TerminateProcess", "terminate_process"),
     ("GetVersionExA", "get_version_ex_a"),
     ("IsDebuggerPresent", "is_debugger_present"),
 )
@@ -194,6 +195,9 @@ assert "LCID_SUPPORTED" in locale_hle_test
 assert "STRONGHOLD_TEST_MODE=alpha" in locale_hle_test
 assert "STRONGHOLD_TEST_MODE=omega" in locale_hle_test
 assert "SetEnvironmentVariableA" in locale_hle_test
+process_hle_test = Path("xbox360/tests/test_win32_hle.c").read_text(encoding="utf-8")
+assert "stronghold_win32_hle_terminate_process" in process_hle_test
+assert "0x13572468u" in process_hle_test
 assert "Russian (Russia)" in locale_hle_test
 assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
 assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
