@@ -126,6 +126,9 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
     }
 
     bootstrap->imports_resolved = true;
+    if (!stronghold_win32_hle_runtime_attach_process_heap(
+            &bootstrap->runtime))
+        return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
     stronghold_x86_cpu_reset(&bootstrap->cpu);
     if (!stronghold_win32_hle_runtime_attach_cpu(
             &bootstrap->runtime, &bootstrap->cpu))
