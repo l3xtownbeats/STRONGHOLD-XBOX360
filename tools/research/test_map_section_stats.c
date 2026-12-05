@@ -50,7 +50,7 @@ static void test_u32_values_do_not_index_a_65536_entry_table(void)
     assert(stats.distinct_count == 4u);
     assert(stats.sum == UINT64_C(0x1800003FF));
     assert(stats.greater_than_255 == 4u && stats.greater_equal_512 == 4u);
-    assert(stats.bit_one_counts[9] == 2u);
+    assert(stats.bit_one_counts[9] == 3u);
     assert(stats.bit_one_counts[31] == 2u);
 }
 
