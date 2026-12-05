@@ -95,6 +95,10 @@ on:
       - "xbox360/tests/test_win32_hle_tls.c"
       - "xbox360/tests/test_win32_hle_interlocked.c"
       - "xbox360/tests/test_win32_hle_critical_section.c"
+      - "tools/stronghold_hd_pe32_inventory.py"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
       - "xbox360/pe32_image.c"
       - "xbox360/pe32_image.h"
       - "xbox360/tests/test_pe32_image.c"
@@ -631,6 +635,16 @@ jobs:
           else
             echo "OPTIONAL_MEDIA_TOOLS=UNAVAILABLE; M7 video bake remains gated"
           fi
+      - name: Python tool syntax checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            tools/stronghold_hd_pe32_inventory.py \
+            tools/stronghold_hd_recomp_prepare.py \
+            third_party/pcrecomp/tools/disasm/disasm32.py \
+            third_party/pcrecomp/tools/pe/pe_analyze.py \
+            third_party/pcrecomp/tools/lift/lift32_cpu.py
       - name: Host tests (fail fast)
         shell: bash
         run: |
