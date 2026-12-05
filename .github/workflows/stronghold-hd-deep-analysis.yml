@@ -190,7 +190,7 @@ jobs:
               if mnemonic.startswith("call"):
                   calls.append({
                       "address": ins.get("address"),
-                      "instruction": ins.get("instruction"),
+                      "instruction": ins.get("mnemonic", "") + " " + ins.get("op_str", ""),
                       "operands": ins.get("op_str", ins.get("operands")),
                   })
           payload = {
