@@ -356,7 +356,6 @@ bool stronghold_pe32_map_image_at(
                             section->mapped_size) ||
             (section->raw_size != 0u &&
              (section->raw_offset % file_alignment != 0u ||
-              section->raw_size % file_alignment != 0u ||
               section->raw_offset < size_of_headers ||
               !range_fits(file_size, section->raw_offset, section->raw_size))))
             return false;
