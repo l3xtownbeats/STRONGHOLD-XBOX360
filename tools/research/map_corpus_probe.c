@@ -107,12 +107,15 @@ static bool probe_section(
     printf("{\"present\":true,\"uncompressed_bytes\":%" PRIu32
            ",\"stored_bytes\":%" PRIu32 ",\"compression\":%" PRIu32,
            entry->uncompressed_size, entry->stored_size, entry->compression);
-    if (entry->uncompressed_size == 0u ||
-        entry->uncompressed_size > MAP_PROBE_MAX_FILE_BYTES) {
+    const uint8_t width = section_element_width(id);
+    if (width == 0u || entry->uncompressed_size != 80400u) {
+        fputs(",\"decode_ok\":false,\"reason\":\"unverified_section_schema\"}", stdout);
+        return false;
+    }
+    if (entry->uncompressed_size > MAP_PROBE_MAX_FILE_BYTES) {
         fputs(",\"decode_ok\":false,\"reason\":\"section_size_out_of_bounds\"}", stdout);
         return false;
     }
-
     uint8_t *decoded = (uint8_t *)malloc((size_t)entry->uncompressed_size);
     if (decoded == NULL) {
         fputs(",\"decode_ok\":false,\"reason\":\"allocation_failed\"}", stdout);
@@ -124,8 +127,7 @@ static bool probe_section(
     const bool decoded_ok = stronghold_map_directory_decode_section(
         file_data, file_size, directory_offset, directory, id,
         decoded, (size_t)entry->uncompressed_size, &decoded_size, &crc_matches);
-    const uint8_t width = section_element_width(id);
-    const bool valid = width != 0u && decoded_ok &&
+    const bool valid = decoded_ok &&
         decoded_size == entry->uncompressed_size && crc_matches &&
         decoded_size % width == 0u;
 
