@@ -202,6 +202,11 @@ jobs:
           d = json.loads(p.read_text(encoding="utf-8"))
           for item in d["imports"]:
               print(f"SEH_IAT_XREF {item['module']}!{item['name']} refs={item['iat_reference_count']} thunk_callers={item['thunk_direct_call_count']}")
+          for window in d["instruction_contexts"]:
+              print(f"SEH_SITE_CONTEXT site={window['site_address']}")
+              for instruction in window["instructions"]:
+                  marker = "=>" if instruction["is_site"] else "  "
+                  print(f"{marker} {instruction['address']} {instruction['instruction']}")
           PY
 
       - name: Upload metadata-only deep analysis
