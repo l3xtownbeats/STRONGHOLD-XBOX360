@@ -7,6 +7,13 @@ on:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/hd-video-source-audit.yml"
+      - "tools/bink_source_audit.py"
+      - "ARHIVE/Stronghold HD VIDEO.part*.rar"
 permissions:
   contents: read
 concurrency:
