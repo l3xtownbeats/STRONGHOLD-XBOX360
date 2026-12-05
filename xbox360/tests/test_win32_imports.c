@@ -8,7 +8,7 @@ int main(void)
 {
     uint8_t arena[64] = { 0 };
     StrongholdGuestMemory memory;
-    StrongholdWin32ImportBinding storage[3];
+    StrongholdWin32ImportBinding storage[4];
     StrongholdWin32ImportTable table;
     StrongholdPe32Import imports[2] = { 0 };
     size_t unresolved = 99u;
@@ -16,7 +16,7 @@ int main(void)
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u,
                                         sizeof(arena)));
-    assert(stronghold_win32_import_table_init(&table, storage, 3u));
+    assert(stronghold_win32_import_table_init(&table, storage, 4u));
     assert(stronghold_win32_import_bind_name(
         &table, "KERNEL32.dll", "CreateFileA", 0x00400020u) ==
         STRONGHOLD_WIN32_IMPORT_OK);
@@ -24,15 +24,24 @@ int main(void)
         &table, "USER32.dll", 17u, 0x00400024u) ==
         STRONGHOLD_WIN32_IMPORT_OK);
     assert(stronghold_win32_import_bind_name(
-        &table, "kernel32.DLL", "createfilea", 0x00400028u) ==
+        &table, "kernel32.DLL", "CreateFileA", 0x00400028u) ==
         STRONGHOLD_WIN32_IMPORT_DUPLICATE);
     assert(stronghold_win32_import_bind_name(
         &table, "KERNEL32.dll", "ReadFile", 0x0040002Cu) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_name(
+        &table, "KERNEL32.dll", "createfilea", 0x00400028u) ==
         STRONGHOLD_WIN32_IMPORT_OK);
 
     strcpy(imports[0].module, "C:\\Windows\\System32\\kernel32.DLL");
     strcpy(imports[0].name, "CreateFileA");
     imports[0].iat_guest_va = 0x00400004u;
+    StrongholdPe32Import case_probe = imports[0];
+    uint32_t resolved_stub = 0u;
+    strcpy(case_probe.name, "createfilea");
+    assert(stronghold_win32_import_resolve(&table, &case_probe,
+                                           &resolved_stub));
+    assert(resolved_stub == 0x00400028u);
     strcpy(imports[1].module, "user32.dll");
     imports[1].by_ordinal = true;
     imports[1].ordinal = 17u;
