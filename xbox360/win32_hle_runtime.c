@@ -5,6 +5,46 @@
 #include <stdlib.h>
 #include <string.h>
 
+bool stronghold_win32_hle_runtime_attach_process_heap(
+    StrongholdWin32HleRuntime *runtime)
+{
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL)
+        return false;
+    if (runtime->process_heap_initialized)
+        return true;
+
+    const uint64_t heap_end =
+        (uint64_t)STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE +
+        (uint64_t)STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE;
+    const uint64_t memory_end =
+        (uint64_t)runtime->context.memory->guest_base +
+        (uint64_t)runtime->context.memory->size;
+    if (heap_end > UINT32_MAX + UINT64_C(1) ||
+        STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE <
+            runtime->context.memory->guest_base ||
+        heap_end > memory_end)
+        return false;
+
+    if (!stronghold_guest_heap_init(
+            &runtime->process_heap,
+            runtime->context.memory,
+            STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE,
+            STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE,
+            runtime->process_heap_blocks,
+            STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BLOCKS))
+        return false;
+
+    if (!stronghold_win32_hle_attach_process_heap(
+            &runtime->context,
+            &runtime->process_heap,
+            STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_HANDLE))
+        return false;
+
+    runtime->process_heap_initialized = true;
+    return true;
+}
+
 StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
     StrongholdWin32HleRuntime *runtime,
     StrongholdGuestMemory *memory,
@@ -56,6 +96,8 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
         return STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR;
 
     runtime->initialized = true;
+    if (!stronghold_win32_hle_runtime_attach_process_heap(runtime))
+        return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
     return STRONGHOLD_WIN32_HLE_RUNTIME_OK;
 }
 
