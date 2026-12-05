@@ -13,18 +13,19 @@ int main(void)
     StrongholdX86CpuState cpu;
     StrongholdPe32Import imports[2];
     size_t unresolved = SIZE_MAX;
+    const uint32_t base = STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE;
+    const uint32_t stride = STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE;
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x1000u,
                                         sizeof(arena)));
     assert(stronghold_win32_hle_runtime_init(
-        &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
-        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
-        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+        &runtime, &memory, base, stride) == STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+    assert(runtime.imports.count == STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
+    assert(runtime.dispatch.count == STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS);
 
     empty_image.image_base = 0x1000u;
     assert(stronghold_win32_hle_runtime_bind_image(
-        &runtime, &empty_image, &unresolved) ==
-        STRONGHOLD_WIN32_IMPORT_OK);
+        &runtime, &empty_image, &unresolved) == STRONGHOLD_WIN32_IMPORT_OK);
     assert(unresolved == SIZE_MAX);
 
     memset(imports, 0, sizeof(imports));
@@ -55,19 +56,34 @@ int main(void)
     {
         uint32_t value = 0u;
         assert(stronghold_guest_read32(&memory, 0x1020u, &value));
-        assert(value == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
+        assert(value == base);
     }
 
     stronghold_x86_cpu_reset(&cpu);
     assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &cpu));
+    assert(runtime.context.clock_read != NULL);
+    assert(runtime.context.invoke_guest_timer ==
+           stronghold_clock_hle_guest_dispatch_timer);
+    assert(runtime.context.timer_user == &runtime.timer_dispatcher);
     runtime.context.last_error = 0x12345678u;
     cpu.esp = 0x1008u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00401234u));
-    cpu.eip = STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE;
+    cpu.eip = base;
     assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.eax == 0x12345678u);
     assert(cpu.eip == 0x00401234u);
+    assert(cpu.esp == 0x100Cu);
+    assert(cpu.exception_code == 0u);
+
+    /* The composed runtime now dispatches the platform-backed clock API. */
+    cpu.esp = 0x1008u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00405678u));
+    cpu.eip = base + STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS * stride;
+    assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax != 0u);
+    assert(cpu.eip == 0x00405678u);
     assert(cpu.esp == 0x100Cu);
     assert(cpu.exception_code == 0u);
 
