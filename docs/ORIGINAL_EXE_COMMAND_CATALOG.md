@@ -233,7 +233,41 @@ A complete scan establishes that all **154 records have unique values at `+0x1E8
 
 The ordering is semantically coherent: HOVEL=35, HOUSE=36, QUARRY=37, WOODCUTTER=38, then other building actions; MAP_HEIGHT=140, LANDTYPE=141, OBJ=142, ANIMAL=143, WATER=144, followed by map-editor commands. This strongly suggests a **shared editor/UI command-ordinal namespace**. It does **not** establish runtime building IDs or placement API IDs. The code consumer that proves the field's exact enum type has not yet been identified.
 
-The first two DWORDs look like small on-screen coordinate pairs (for example HOVEL=(22,498), WATER=(180,503)); that is a working hypothesis, not a proven type. They must not be used as world coordinates, atlas UVs, building footprints, or placement data.
+The final pair looks like a small on-screen anchor (for example HOVEL=(22,498), WATER=(180,503)); the first 56 pairs are coordinate-like point entries. This is consistent with the callback/record-layout evidence below, but the exact type and consumer remain unproven. These fields must not be used as world coordinates, atlas UVs, building footprints, or placement data.
+
+## Descriptor-record internal layout and UI callback correlation
+
+A field-by-field pass over all 154 records establishes this exact 496-byte shape:
+
+| Offset | Size | Observed content |
+|---|---:|---|
+| `0x000–0x1BF` | 448 bytes | 56 pairs of little-endian `u32 x, u32 y` values |
+| `0x1C0–0x1DF` | 32 bytes | 8 little-endian DWORD flag values |
+| `0x1E0–0x1E7` | 8 bytes | final `u32 x, u32 y` anchor-like pair |
+| `0x1E8–0x1EB` | 4 bytes | candidate editor-command ordinal |
+| `0x1EC–0x1EF` | 4 bytes | PE32 VA of the matching `UC_*` string |
+
+Aggregate observations over the 154 records:
+
+- The 56-pair arrays contain 8,624 pairs total: 5,196 sentinel pairs `(0xFFFFFFFF, 0xFFFFFFFF)`, 2,180 default pairs `(1,1)`, and 1,248 other coordinate pairs.
+- The non-sentinel/non-default pairs have observed X bounds 0–503 and Y bounds 0–564.
+- All 1,232 DWORDs in the eight-word flag block are either 0 or 1 (1,117 ones, 115 zeros).
+- The final anchor-like pairs have observed X bounds 5–609 and Y bounds 456–558.
+
+These ranges and sentinels are consistent with UI geometry/hit-test or control-shape data in screen-space, not world tile coordinates. The exact interpretation of each pair and each flag remains unproven. The audit deliberately does not convert them to hitboxes or game-map footprints.
+
+### Code-side stride correlation
+
+The HD executable contains a UI callback registration at VA `0x550100`:
+
+- It registers callback VA `0x48D8E0` with element/type value `0x6D` through registration helper `0x48C410`.
+- The registration helper writes the callback pointer into the registration node at `+0x1C` and the associated context pointer at `+0x20`.
+- In callback `0x48D8E0`, the first argument is used as a record base. The code passes a pointer at `record + 0x1CD` into a drawing/helper call, then advances the base by exactly `0x1F0` before processing the next record. It also uses an argument-relative pointer at `+0x186`, which falls within the first 448-byte point-pair area.
+- The callback issues two render/helper sequences (with constants `0xAF` and `0xB0`) using this same 496-byte stepping pattern.
+
+This is direct code evidence that a registered UI callback walks some 496-byte record type and accesses offsets that fall inside the layout found above. It materially strengthens the interpretation of these records as UI/control descriptors. **The callback's runtime first-argument source has not yet been traced back to the exact 154 `UC_*` record groups**, so the correlation is strong but not yet a complete data-pointer proof. Do not claim that the callback is a building-placement function.
+
+The callback's registered context pointer (`0x641180`) is separately initialized from a `0x50)-byte UI-item descriptor list at `0x5B5170`; that list is not the 496-byte `UC_*` table. Treat the two structures as distinct until the remaining dispatch/source path is recovered.
 
 ## GM1 visual-resource audit
 
@@ -288,19 +322,19 @@ The reproducible backend smoke test is `tools/verify_ppc_codegen.py`. A successf
 
 ## Reproducible audit tool
 
-`tools/audit_exe_command_records.py` parses a PE32 image using only the Python standard library, finds the 154 `UC_BLD_*`/`UC_MAP_*` strings, verifies that each has exactly one pointer in `.data`, checks the fixed record/pointer offsets, and emits deterministic JSON including candidate editor command ordinals, duplicate/range summaries, record-tail DWORDs, and all seven groups. Run:
+`tools/audit_exe_command_records.py` parses a PE32 image using only the Python standard library, finds the 154 `UC_BLD_*`/`UC_MAP_*` strings, verifies that each has exactly one pointer in `.data`, checks the fixed record/pointer offsets, and emits deterministic JSON including the complete 496-byte layout, point-pair and flag summaries, candidate editor command ordinals, duplicate/range summaries, record-tail DWORDs, and all seven groups. Run:
 
 ```sh
 python tools/audit_exe_command_records.py /path/to/Stronghold.exe --output command-record-audit.json
 ```
 
-The script was run against the private HD executable and returned 154 tokens, 154 unique pointer records, 154 unique candidate editor-command ordinals, and groups of 4, 37, 23, 7, 61, 21, and 1 records. `tools/audit_gm1_tile_collections.py` verifies the two Type-3 visual-resource files and their 136 groups. `tools/verify_ppc_codegen.py` verifies the local Clang ELF32 big-endian PPC output. No proprietary executable or game asset is committed.
+The script was run against the private HD executable and returned 154 tokens, 154 unique pointer records, 154 unique candidate editor-command ordinals, 8,624 point pairs (5,196 sentinel / 2,180 default / 1,248 non-default), and groups of 4, 37, 23, 7, 61, 21, and 1 records. `tools/audit_gm1_tile_collections.py` verifies the two Type-3 visual-resource files and their 136 groups. `tools/verify_ppc_codegen.py` verifies the local Clang ELF32 big-endian PPC output. No proprietary executable or game asset is committed.
 
 ## Consequences for Native Building System V1
 
 1. Treat `+0x1E8` as a candidate editor-command ordinal namespace, not as the runtime building/object ID. Locate its code consumer before binding it to native game APIs.
 2. Use the string list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
-3. Use the 496-byte descriptor records as a reverse-engineering target only; the precise structure type and runtime consumers remain unproven.
+3. Treat the 496-byte records as a likely UI/control-descriptor structure based on the 56 coordinate pairs, eight binary flag words, anchor pair and matching callback stride. The callback's first-argument source is still untraced; do not promote the structure to a game-world/building runtime ABI.
 4. Recover numeric object/building IDs and placement semantics separately from editor-command ordinals and visual GM1 collection indices.
 5. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
 6. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
@@ -308,4 +342,4 @@ The script was run against the private HD executable and returned 154 tokens, 15
 
 ## Reproducibility
 
-The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The standard-library audit script was executed against the private HD EXE and verified all 154 unique pointers, 154 unique candidate ordinals, and seven groups. The Type-3 GM1 audit was executed against both private HD visual-resource files; the same resource members were extracted from the Stronghold 2001 archive and matched byte-for-byte. The PPC backend probe emitted an ELF32 MSB PowerPC object. The archive containers and executable/GM1 members remain private inputs; no proprietary binary or game asset is committed here.
+The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The standard-library audit script was executed against the private HD EXE and verified all 154 unique pointers, 154 unique candidate ordinals, the point-pair/flag field pattern, and seven groups. The callback correlation was checked against the disassembly at `0x550100`, `0x48C410`, and `0x48D8E0`; the callback's actual array base remains unresolved. The Type-3 GM1 audit was executed against both private HD visual-resource files; the same resource members were extracted from the Stronghold 2001 archive and matched byte-for-byte. The PPC backend probe emitted an ELF32 MSB PowerPC object. The archive containers and executable/GM1 members remain private inputs; no proprietary binary or game asset is committed here.
