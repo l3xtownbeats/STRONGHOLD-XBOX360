@@ -75,10 +75,6 @@ int main(void)
     stronghold_ddraw_hle_set_present(
         &runtime.context, present_cb, NULL);
 
-    const uint32_t directdraw_import =
-        stronghold_win32_hle_runtime_bind_imports != NULL;
-    (void)directdraw_import;
-
     /* Resolve DirectDrawCreate from the native import registry. */
     StrongholdPe32Import import = {0};
     uint32_t stub = 0u;
