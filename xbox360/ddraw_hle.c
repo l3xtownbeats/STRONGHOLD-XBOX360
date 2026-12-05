@@ -503,6 +503,27 @@ static void ddraw_ok2(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
 }
 
+static void ddraw_surface_get_dd_interface(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *context =
+        cpu != NULL ? (StrongholdWin32HleContext *)cpu->host_context : NULL;
+    const uint32_t self = dd_this(cpu);
+    uint32_t out = 0u;
+    (void)read_arg(cpu, 1u, &out);
+    if (context == NULL || !dd_finish(cpu, context, 8u))
+        return;
+
+    const uint32_t device = read_u32(context, self + 48u);
+    if (device == 0u || out == 0u ||
+        !write_u32(context, out, device)) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = DDERR_INVALIDPARAMS;
+        return;
+    }
+    (void)write_u32(context, device + 4u,
+                    read_u32(context, device + 4u) + 1u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
+}
+
 static void ddraw_surface_query_interface(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *context =
