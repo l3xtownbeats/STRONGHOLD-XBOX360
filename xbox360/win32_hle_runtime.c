@@ -96,8 +96,6 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
         return STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR;
 
     runtime->initialized = true;
-    if (!stronghold_win32_hle_runtime_attach_process_heap(runtime))
-        return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
     return STRONGHOLD_WIN32_HLE_RUNTIME_OK;
 }
 
