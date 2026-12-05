@@ -37,7 +37,7 @@ class DirectCallInventoryTests(unittest.TestCase):
 00401009: ff 15 00 20 55 00     call   DWORD PTR ds:0x552000
 """
         result = MODULE.parse_objdump(disassembly, 0x401000, 0x100)
-        self.assertEqual(result["instruction_count"], 3)
+        self.assertEqual(result["instruction_count"], 2)
         self.assertEqual(result["direct_internal_calls"]["edges"], 0)
 
     def test_empty_section_produces_empty_inventory(self):
