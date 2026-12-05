@@ -10,7 +10,7 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdWin32ImportBinding storage[4];
     StrongholdWin32ImportTable table;
-    StrongholdPe32Import imports[2] = { 0 };
+    StrongholdPe32Import imports[3] = { 0 };
     StrongholdPe32Import missing[2] = { 0 };
     size_t missing_count = 0u;
     size_t unresolved = 99u;
@@ -55,20 +55,26 @@ int main(void)
     imports[1].by_ordinal = true;
     imports[1].ordinal = 17u;
     imports[1].iat_guest_va = 0x00400008u;
+    strcpy(imports[2].module, "WINMM.dll");
+    strcpy(imports[2].name, "timeGetTime");
+    imports[2].iat_guest_va = 0x0040000Cu;
 
     /* Audit is read-only and returns every unresolved descriptor, not just
      * the first index encountered by the transactional binder. */
     strcpy(imports[1].module, "user32.dll");
     imports[1].ordinal = 18u;
     assert(stronghold_win32_audit_pe_imports(
-        imports, 2u, &table, missing, 2u, &missing_count) ==
+        imports, 3u, &table, missing, 2u, &missing_count) ==
         STRONGHOLD_WIN32_IMPORT_OK);
-    assert(missing_count == 1u);
+    assert(missing_count == 2u);
     assert(missing[0].by_ordinal && missing[0].ordinal == 18u);
+    assert(!missing[1].by_ordinal);
+    assert(strcmp(missing[1].module, "WINMM.dll") == 0);
+    assert(strcmp(missing[1].name, "timeGetTime") == 0);
     assert(stronghold_win32_audit_pe_imports(
-        imports, 2u, &table, NULL, 0u, &missing_count) ==
+        imports, 3u, &table, NULL, 0u, &missing_count) ==
         STRONGHOLD_WIN32_IMPORT_FULL);
-    assert(missing_count == 1u);
+    assert(missing_count == 2u);
 
     imports[1].ordinal = 17u;
     assert(stronghold_win32_bind_pe_imports(
