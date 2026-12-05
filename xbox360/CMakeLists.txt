@@ -35,6 +35,7 @@ set(STRONGHOLD_SOURCES
   unit_movement.c
   unit_selection.c
   placement_feedback.c
+  validated_build_order.c
   xenia_headless_present.c
   platform_file.c
   third_party/zlib_blast/blast.c
