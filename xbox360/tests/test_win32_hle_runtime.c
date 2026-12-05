@@ -55,7 +55,7 @@ static void test_process_heap_command_line(void)
     char command_line[64] = {0};
     assert(stronghold_guest_read_bytes(
         &memory, cpu.eax, command_line, sizeof(command_line)));
-    assert(strcmp(command_line, ""game:\\Stronghold.exe"") == 0);
+    assert(strcmp(command_line, "\"game:\\Stronghold.exe\"") == 0);
 
     free(arena);
 }
