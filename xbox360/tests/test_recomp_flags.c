@@ -26,6 +26,13 @@ int main(void)
     assert(stronghold_x86_sub32(&cpu, 0x80000000u, 1u) == 0x7FFFFFFFu);
     assert((cpu.eflags & STRONGHOLD_X86_OF) != 0u);
 
+    assert(stronghold_x86_add32(&cpu, 0x0Fu, 1u) == 0x10u);
+    assert((cpu.eflags & STRONGHOLD_X86_AF) != 0u);
+    assert(stronghold_x86_sub32(&cpu, 0x10u, 1u) == 0x0Fu);
+    assert((cpu.eflags & STRONGHOLD_X86_AF) != 0u);
+    assert(stronghold_x86_logic32(&cpu, 2u) == 2u);
+    assert((cpu.eflags & STRONGHOLD_X86_PF) == 0u);
+
     cpu.eflags = STRONGHOLD_X86_FIXED | STRONGHOLD_X86_AF |
                  STRONGHOLD_X86_CF | STRONGHOLD_X86_OF;
     assert(stronghold_x86_logic32(&cpu, 0u) == 0u);
