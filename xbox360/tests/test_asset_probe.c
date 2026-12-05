@@ -259,16 +259,22 @@ static bool test_gm1_decoder(void)
     if (!animation_ok)
         return false;
 
-    // TYPE_MISC1: uncompressed RGB555 pixels.
+    // TYPE_MISC1: RGB555 stores height-7 rows; the remaining canvas rows
+    // are transparent. Use an 8-row canvas so exactly one packed row is present.
     static const uint8_t raw_entry[] = { 0x00, 0x7C, 0xE0, 0x03 };
+    static const uint8_t raw_expected[2u * 8u * 4u] = {
+        248, 0, 0, 255,
+        0, 248, 0, 255
+    };
     init_gm1_fixture(fixture, 5, (uint32_t)sizeof(raw_entry));
+    set_u16_le(fixture + 96u + GM1_TEST_PALETTE_BYTES + 2u, 8u);
     memcpy(fixture + GM1_TEST_DATA_OFFSET, raw_entry, sizeof(raw_entry));
     if (!stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
         return false;
     const bool raw_ok =
-        image.width == 2 && image.height == 1 &&
-        image.rgba_bytes == sizeof(expected) &&
-        memcmp(image.rgba, expected, sizeof(expected)) == 0;
+        image.width == 2 && image.height == 8 &&
+        image.rgba_bytes == sizeof(raw_expected) &&
+        memcmp(image.rgba, raw_expected, sizeof(raw_expected)) == 0;
     stronghold_gm1_image_free(&image);
     if (!raw_ok)
         return false;
