@@ -8,6 +8,7 @@ on:
       - "tools/bink_source_audit.py"
       - "tools/hd_video_webm_probe.py"
       - "tools/hd_video_runtime_pack.py"
+      - "tools/bink_original_name_map.json"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
   pull_request:
     branches:
@@ -17,11 +18,12 @@ on:
       - "tools/bink_source_audit.py"
       - "tools/hd_video_webm_probe.py"
       - "tools/hd_video_runtime_pack.py"
+      - "tools/bink_original_name_map.json"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
 permissions:
   contents: read
 concurrency:
-  group: hd-video-runtime-dual-v2
+  group: hd-video-runtime-flatmap-v3
   cancel-in-progress: false
 jobs:
   verify:
@@ -36,6 +38,7 @@ jobs:
             tools/bink_source_audit.py
             tools/hd_video_webm_probe.py
             tools/hd_video_runtime_pack.py
+            tools/bink_original_name_map.json
             ARHIVE/Stronghold HD VIDEO.part01.rar
             ARHIVE/Stronghold HD VIDEO.part02.rar
             ARHIVE/Stronghold HD VIDEO.part03.rar
@@ -103,7 +106,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: stronghold-hd-video-runtime-dual-${{ github.run_id }}
+          name: stronghold-hd-video-runtime-flatmap-${{ github.run_id }}
           path: ${{ runner.temp }}/hd-video-runtime-720p30/
           if-no-files-found: error
           compression-level: 0
