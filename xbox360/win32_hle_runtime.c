@@ -2,6 +2,7 @@
 
 #include "monotonic_clock.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
@@ -56,6 +57,70 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
 
     runtime->initialized = true;
     return STRONGHOLD_WIN32_HLE_RUNTIME_OK;
+}
+
+
+StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
+    StrongholdWin32HleRuntime *runtime,
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGuestAddressSpace *address_space,
+    StrongholdPe32Image *image,
+    size_t *unresolved_index)
+{
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL || address_space == NULL ||
+        image == NULL || file_data == NULL)
+        return STRONGHOLD_PE32_LOAD_INVALID;
+
+    return stronghold_pe32_load_image(
+        file_data, file_size, runtime->context.memory, address_space,
+        &runtime->imports, image, unresolved_index);
+}
+
+StrongholdWin32ImportResult stronghold_win32_hle_runtime_audit_image_imports(
+    StrongholdWin32HleRuntime *runtime,
+    const StrongholdPe32Image *image,
+    StrongholdPe32Import *unresolved_imports,
+    size_t unresolved_capacity,
+    size_t *unresolved_count)
+{
+    if (unresolved_count != NULL)
+        *unresolved_count = 0u;
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL || image == NULL ||
+        unresolved_count == NULL ||
+        (unresolved_capacity != 0u && unresolved_imports == NULL))
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+
+    size_t import_count = 0u;
+    if (!stronghold_pe32_collect_imports(
+            runtime->context.memory, image, NULL, 0u, &import_count))
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+    if (import_count > STRONGHOLD_PE32_MAX_IMPORTS)
+        return STRONGHOLD_WIN32_IMPORT_FULL;
+    if (import_count == 0u)
+        return STRONGHOLD_WIN32_IMPORT_OK;
+
+    StrongholdPe32Import *const imports =
+        (StrongholdPe32Import *)calloc(import_count, sizeof(*imports));
+    if (imports == NULL)
+        return STRONGHOLD_WIN32_IMPORT_MEMORY_ERROR;
+
+    size_t collected = 0u;
+    if (!stronghold_pe32_collect_imports(
+            runtime->context.memory, image, imports,
+            import_count, &collected) || collected != import_count) {
+        free(imports);
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+    }
+
+    const StrongholdWin32ImportResult result =
+        stronghold_win32_audit_pe_imports(
+            imports, import_count, &runtime->imports,
+            unresolved_imports, unresolved_capacity, unresolved_count);
+    free(imports);
+    return result;
 }
 
 StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_image(
