@@ -317,6 +317,7 @@ void stronghold_user32_hle_validate_rect(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_register_window_message_a(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_load_cursor_a(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_load_icon_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_post_message_a(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_post_quit_message(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_user32_key_state(
     StrongholdWin32HleContext *context,
