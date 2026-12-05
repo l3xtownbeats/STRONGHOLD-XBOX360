@@ -237,10 +237,15 @@ static void build_overlay(
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
         "BACK: EXIT",
-#else
+#elif defined(STRONGHOLD_DIAGNOSTIC_INPUT)
         "Y: GM1 ATLAS  X: MAP PREVIEW  B: STARTUP ART\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+#else
+        "V6 INPUT: LS CAMERA  RS FOCUS\n"
+        "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
+        "D-PAD CATEGORY  LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK\n"
+        "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
@@ -1749,9 +1754,11 @@ int main(void)
     uint64_t last_memory_sample_us = runtime_time_us();
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+#if defined(STRONGHOLD_DIAGNOSTIC_INPUT)
     bool y_was_down = false;
     bool x_was_down = false;
     bool b_was_down = false;
+#endif
     StrongholdGamepadState v6_gamepad = {0};
     StrongholdPadCommands v6_commands;
     StrongholdPadCommandOutput v6_output = {0};
@@ -1761,9 +1768,11 @@ int main(void)
     v6_gamepad.cursor_x_fp = (int32_t)(width / 2u) * 65536;
     v6_gamepad.cursor_y_fp = (int32_t)(height / 2u) * 65536;
 #endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
     bool atlas_previous_was_down = false;
     bool atlas_next_was_down = false;
     bool a_was_down = false;
+#endif
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
     xsdk_log_write("XAM_SYSTEM_UI_LISTENER_READY open=%u", (unsigned)system_ui_open);
@@ -1884,12 +1893,15 @@ int main(void)
                     (int)(v6_gamepad.cursor_y_fp >> 16));
             }
 #endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
+            /* Diagnostic viewers may exit with Back; production reserves it for the V6 pause request. */
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
+#endif
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
-#else
+#elif defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
@@ -1899,12 +1911,19 @@ int main(void)
             const bool toggle_terrain = false;
             const bool toggle_map = false;
             const bool show_startup = false;
-#else
+            const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+#elif defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             const bool toggle_terrain = y_down && !y_was_down && baked_atlas_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
-#endif
             const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+#else
+            const bool toggle_terrain = false;
+            const bool toggle_map = false;
+            const bool show_startup = false;
+            const bool recenter_camera = false;
+#endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             const uint16_t atlas_buttons = input.gamepad.buttons;
             const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
             const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
@@ -1921,6 +1940,9 @@ int main(void)
                 (atlas_previous_down || atlas_next_down);
             atlas_previous_was_down = atlas_previous_down;
             atlas_next_was_down = atlas_next_down;
+#else
+            const bool atlas_page_chord_down = false;
+#endif
 
             if (toggle_terrain || toggle_map || show_startup) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
@@ -1970,6 +1992,7 @@ int main(void)
                         (unsigned)fence_status);
                 }
             }
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             if (show_baked_atlas && baked_atlas_page_count > 1u &&
                 (atlas_previous_pressed || atlas_next_pressed)) {
                 const NTSTATUS page_fence = xsdk_gpu_wait(
@@ -2016,13 +2039,16 @@ int main(void)
                     }
                 }
             }
+#endif
 
-#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+#if defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             y_was_down = y_down;
             x_was_down = x_down;
             b_was_down = b_down;
 #endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             a_was_down = a_down;
+#endif
 
             if (show_baked_atlas) {
                 const uint32_t view_width = camera_view_extent(
@@ -2034,9 +2060,8 @@ int main(void)
                 if (recenter_camera)
                     stronghold_camera_center(&camera_state, max_x, max_y);
 
-                /* V6 owns camera movement through the common radial-deadzone
-                 * controller pipeline. D-pad remains a category command; only
-                 * the explicit LB+D-pad chord is retained for atlas paging. */
+                /* V6 owns production D-pad input exclusively. Atlas paging is
+                 * compiled only into diagnostic/viewer targets. */
                 if (atlas_page_chord_down) {
                     camera_state.x = camera_state.x < 0 ? 0 :
                         (camera_state.x > max_x ? max_x : camera_state.x);
