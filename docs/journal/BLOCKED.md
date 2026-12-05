@@ -16,3 +16,11 @@
 - **Workaround:** keep W01 OPEN. The K4 XEX is only a controller diagnostic; do not use it in place of StrongholdHD.xex.
 - **Status:** OPEN at this journal update.
 - **Clear condition:** current-head Fast Track starts and GATE-A reaches a terminal result.
+
+
+## b0003 — OPEN — RaiseException / RtlUnwind implementation depends on W03
+- Resource/prerequisite: guest TIB and FS:[0], guest EXCEPTION_RECORD/CONTEXT, registration-chain traversal, handler search phase, unwind phase and actual guest handler bodies.
+- Observed: the locked HD executable contains two direct RaiseException IAT callsites, one RtlUnwind tail-jump thunk with three direct callers, and 127 FS:[0] reference instructions. The current runtime attach path does not establish the guest FS:[0] chain.
+- Required: complete the W03 SEH/TIB runtime and its nested-frame/unwind regression tests before binding these imports.
+- Workaround: leave both imports unresolved and fail closed; continue with W03. Never return success or silently swallow a guest exception.
+- Status: OPEN at S0001 close. W02 static callsite-discovery module is complete, but import coverage remains 123/185 (62 unresolved) and W02 as a whole is not GREEN.

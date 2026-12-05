@@ -28,3 +28,18 @@
 - **Fix:** Commit accb44d2d18e5b38ee0597cafdb4879f270b8786 changed the policy assertion to require the LOCALE_SNATIVELANGNAME marker and the russian_native_language[] fixture; the runtime HLE and byte-exact test were left unchanged.
 - **Regression:** Native asset/TGX run 47555094635 completed SUCCESS on HEAD accb44d2d18e5b38ee0597cafdb4879f270b8786. Full Fast Track/GATE-A is still OPEN.
 - **Lesson:** Policy expectations must match the specific Win32 LCTYPE, not a different English display-name field.
+
+
+## e0005 — 2026-12-05 — GetDeviceCaps TECHNOLOGY capability index
+- Symptom: asset-stage on intermediate HEAD e39e7f0b2e73ec413d93e2b068bfc80def1e578f failed in test_user32_hle.c:165 because GetDeviceCaps output did not match the capability-index fixture.
+- Cause: the implementation used index 1 (DT_RASDISPLAY) where the regression expected the distinct TECHNOLOGY capability at index 2.
+- Fix: commit 6f1e31186308ea29928013bd8851916b0a0c938b changed the switch constant to GDI32_TECHNOLOGY = 2. The following asset-stage run 47557209693 on descendant HEAD 2d5261d72feda1b9c539ae7b6580f2b7097e688c passed; run 47557289539 on f5d7cb10c289021ed54caa62b05721a9f01d084d also passed.
+- Regression: PASS on the two descendant runs above.
+- Lesson: do not use adjacent GetDeviceCaps indices interchangeably.
+
+## e0006 — 2026-12-05 — W02 SEH IAT audit implementation boundary
+- Symptom: the HD executable imports RaiseException and RtlUnwind but the current HLE registry does not register either API.
+- Cause: runtime attach does not yet initialize the guest TIB/FS:[0] registration chain, and the dispatch table does not contain the original verified exception-handler bodies.
+- Fix in this package: add static IAT xref discovery, exact-input hashing, report and synthetic tests. No API success stub was added.
+- Regression: seven local synthetic tests PASS; asset-stage run 47557289539 PASS on exact package HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- Lesson: import discovery is not semantic implementation; SEH must be built as a coherent runtime subsystem.

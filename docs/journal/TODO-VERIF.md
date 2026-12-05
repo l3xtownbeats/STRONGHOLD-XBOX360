@@ -30,3 +30,25 @@
 - **Finding:** The test queries LCID 0x0419 / LCType 0x0004 and compares the CP1251 fixture russian_native_language[]; the previous policy expected "Russian (Russia)".
 - **Fix:** Commit accb44d2d18e5b38ee0597cafdb4879f270b8786 now checks for LOCALE_SNATIVELANGNAME and russian_native_language[].
 - **Pass condition:** full Fast Track policy test and GATE-A succeed on the same exact HEAD. Asset-stage PASS alone does not close this item.
+
+
+## v0007 — VERIFIED — RaiseException / RtlUnwind static IAT xrefs
+- Input: Stronghold.exe, 2,787,616 bytes, SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0.
+- Method: tools/tests/stronghold_hd_import_xref.py with GNU objdump -p and objdump -d -Mintel; exact ImageBase + IAT RVA matching.
+- Result: RaiseException IAT VA 0x0055211C has two direct indirect-call sites (0x00537031, 0x0054CB5A). RtlUnwind IAT VA 0x00552114 has one IAT tail-jump thunk at 0x0054E296 and three direct CALL sites (0x005371F5, 0x00541046, 0x00549C5B). The .text disassembly has 127 FS:[0] reference instructions.
+- Regression: seven synthetic unit tests PASS locally; asset-stage run 47557289539 completed SUCCESS on exact HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d and its log contains the xref-test invocation.
+- Limit: static xrefs are not dynamic call frequencies and do not implement SEH. W02 import implementation remains OPEN pending W03.
+
+## v0008 — OPEN — MSVC SEH registration record and handler formats
+- Target: exact locked Stronghold HD executable.
+- Method: inspect observed FS:[0] registration sites, handler entrypoints, scope-table metadata and unwind paths; validate recovered fields against concrete guest instruction accesses.
+- Pass condition: field offsets, frame ownership, handler ABI and nested/unwind behavior are byte-verified and documented.
+
+## v0009 — OPEN — Guest TIB / FS:[0] runtime ownership
+- Finding: StrongholdX86CpuState contains fs_base, but stronghold_win32_hle_runtime_attach_cpu does not initialize a guest TIB or FS:[0] chain.
+- Pass condition: guest TIB allocation, thread-local FS base, registration-chain read/write, bounds checks and thread-isolation tests exist before the two exception imports are bound.
+
+## v0010 — OPEN — GATE-A / XEX2 / Xenia on exact HEAD
+- Target: current HEAD f5d7cb10c289021ed54caa62b05721a9f01d084d.
+- Evidence: asset-stage PASS run 47557289539; Fast Track push run 47557289552 is PENDING with no jobs started at report time.
+- Pass condition: GATE-A SUCCESS + non-empty StrongholdHD.xex XEX2 artifact + Xenia Canary execution of that exact artifact SHA.
