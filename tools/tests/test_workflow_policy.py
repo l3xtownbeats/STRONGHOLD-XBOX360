@@ -41,13 +41,40 @@ assert '"KERNEL32.dll", "GetModuleHandleA", stronghold_win32_hle_get_module_hand
 assert '"KERNEL32.dll", "GetModuleFileNameA", stronghold_win32_hle_get_module_file_name_a' in registry_source
 assert '"KERNEL32.dll", "SetCurrentDirectoryA", stronghold_win32_hle_set_current_directory_a' in registry_source
 assert '"KERNEL32.dll", "GetStartupInfoA", stronghold_win32_hle_get_startup_info_a' in registry_source
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 32" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 39" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_get_module_file_name_a(" in hle_source
 assert "void stronghold_win32_hle_set_current_directory_a(" in hle_source
 assert "void stronghold_win32_hle_get_startup_info_a(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_close_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_set_std_handle(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+assert all(f'"KERNEL32.dll", "{name}", stronghold_win32_hle_{handler}' in registry_source for name, handler in (
+    ("CreateFileA", "create_file_a"),
+    ("ReadFile", "read_file"),
+    ("WriteFile", "write_file"),
+    ("SetFilePointer", "set_file_pointer"),
+    ("SetEndOfFile", "set_end_of_file"),
+    ("FlushFileBuffers", "flush_file_buffers"),
+    ("GetFileType", "get_file_type"),
+))
+file_hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+assert "void stronghold_win32_hle_create_file_a(" in file_hle_source
+assert "void stronghold_win32_hle_read_file(" in file_hle_source
+assert "void stronghold_win32_hle_write_file(" in file_hle_source
+assert "void stronghold_win32_hle_set_file_pointer(" in file_hle_source
+assert "void stronghold_win32_hle_set_end_of_file(" in file_hle_source
+assert "void stronghold_win32_hle_flush_file_buffers(" in file_hle_source
+assert "void stronghold_win32_hle_get_file_type(" in file_hle_source
+file_hle_test = Path("xbox360/tests/test_win32_hle_file.c").read_text(encoding="utf-8")
+assert "CreateFileA" in file_hle_test and "ReadFile" in file_hle_test
+assert "WriteFile" in file_hle_test and "SetFilePointer" in file_hle_test
+assert "SetEndOfFile" in file_hle_test and "FlushFileBuffers" in file_hle_test
+assert '"xbox360/tests/test_win32_hle_file.c"' in workflow
+assert '"xbox360/tests/test_win32_hle_file.c"' in asset_workflow
+assert "/tmp/test_win32_hle_file_fast" in workflow
+assert "/tmp/test_win32_hle_file" in asset_workflow
+assert "stronghold_guest_read_bytes" in Path("xbox360/guest_memory.c").read_text(encoding="utf-8")
+assert "stronghold_guest_write_bytes" in Path("xbox360/guest_memory.c").read_text(encoding="utf-8")
 resource_lift = Path("xbox360/stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
 resource_test = Path("xbox360/tests/test_stronghold_hd_resource_lifts.c").read_text(encoding="utf-8")
 assert "stronghold_hd_lift_005357E1" in resource_lift
