@@ -139,6 +139,18 @@
       "known_call_site": "0x0045F296",
       "translation": "xbox360/stronghold_hd_lifts.c",
       "test": "xbox360/tests/test_stronghold_hd_lift_0045AB10.c"
+    },
+    {
+      "guest_va": "0x0045AB50",
+      "rva": "0x0005AB50",
+      "file_offset": "0x0005AB50",
+      "length_bytes": 57,
+      "bytes": "55 8B EC 83 EC 0C 8B 41 04 8B 51 08 89 45 F4 8B 41 0C 53 57 89 55 F8 89 45 FC 8B 7D F4 8B 5D F8 8B 45 FC 83 FB 00 7E 0B 66 89 07 83 EB 02 83 C7 02 EB F0 5F 5B 8B E5 5D C3",
+      "sha256": "f2049eac82e897cee9614ecb39a25b9b11d2ae25609d896f34ceb5475c9769dd",
+      "direct_call_sites": 1,
+      "known_call_site": "0x0045F266",
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_0045AB50.c"
     }
   ],
   "ci_evidence": {
