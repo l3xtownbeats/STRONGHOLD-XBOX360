@@ -218,13 +218,13 @@ void stronghold_hd_lift_00401040(StrongholdX86CpuState *cpu)
 
     if (cpu == NULL)
         return;
+    cpu->eip = UINT32_C(0x00401040); /* MOV EAX,[ESP+8] */
     if (cpu->memory == NULL) {
         cpu->exception_code = UINT32_C(0xC0000005);
         return;
     }
 
-    esp = cpu->gpr[STRONGHOLD_X86_ESP];
-    cpu->eip = UINT32_C(0x00401040); /* MOV EAX,[ESP+8] */
+    esp = cpu->gpr[STRONGHOLD_X86_ESP]; /* MOV EAX,[ESP+8] */
 
     /* MOV EAX,[ESP+8] */
     if ((uint64_t)esp + 8u > UINT32_MAX ||
