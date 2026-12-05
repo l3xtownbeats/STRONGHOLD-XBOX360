@@ -93,6 +93,10 @@ assert "void stronghold_win32_hle_get_file_type(" in file_hle_source
 file_hle_test = Path("xbox360/tests/test_win32_hle_file.c").read_text(encoding="utf-8")
 assert "CreateDirectoryA" in file_hle_test
 assert "183u" in file_hle_test
+for find_api in ("FindFirstFileA", "FindNextFileA", "FindClose"):
+    assert find_api in file_hle_test
+assert "alpha.map" in file_hle_test and "beta.map" in file_hle_test
+assert "ERROR_NO_MORE_FILES" in file_hle_test or "18u" in file_hle_test
 assert "CreateFileA" in file_hle_test and "ReadFile" in file_hle_test
 assert "WriteFile" in file_hle_test and "SetFilePointer" in file_hle_test
 assert "SetEndOfFile" in file_hle_test and "FlushFileBuffers" in file_hle_test
@@ -145,11 +149,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 136
+assert len(registry_pairs) == 139
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 145
-assert len(matched_imports) == 116
-assert len(guest_imports - registered_pairs) == 69
+assert len(registered_pairs) == 148
+assert len(matched_imports) == 119
+assert len(guest_imports - registered_pairs) == 66
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -159,10 +163,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 79, "user32.dll": 30,
+    "kernel32.dll": 82, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **116** | **116/185 (62.70%)** |" in Path(
+assert "| **Total** | **185** | **119** | **119/185 (64.32%) |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
@@ -182,6 +186,9 @@ locale_exports = (
     ("EnumSystemLocalesA", "enum_system_locales_a"),
     ("TerminateProcess", "terminate_process"),
     ("CreateDirectoryA", "create_directory_a"),
+    ("FindFirstFileA", "find_first_file_a"),
+    ("FindNextFileA", "find_next_file_a"),
+    ("FindClose", "find_close"),
     ("GetVersionExA", "get_version_ex_a"),
     ("IsDebuggerPresent", "is_debugger_present"),
 )
