@@ -376,10 +376,12 @@ bool stronghold_pe32_map_image_at(
          !image_rva_is_mapped(&parsed, import_rva, import_size)) ||
         (reloc_rva != 0u &&
          !image_rva_is_mapped(&parsed, reloc_rva, reloc_size)) ||
-        memory == NULL || memory->bytes == NULL ||
-        memory->guest_base != load_base ||
-        memory->size < size_of_image)
+        !stronghold_guest_memory_contains(
+            memory, load_base, size_of_image))
         return false;
+
+    const size_t image_memory_offset =
+        (size_t)((uint64_t)load_base - (uint64_t)memory->guest_base);
 
     uint8_t *const staging = (uint8_t *)calloc(size_of_image, 1u);
     if (staging == NULL)
@@ -397,7 +399,7 @@ bool stronghold_pe32_map_image_at(
         return false;
     }
 
-    memcpy(memory->bytes, staging, size_of_image);
+    memcpy(memory->bytes + image_memory_offset, staging, size_of_image);
     free(staging);
     *image = parsed;
     return true;
@@ -432,7 +434,8 @@ static bool walk_imports(
     size_t *import_count)
 {
     if (import_count == NULL || memory == NULL || image == NULL ||
-        memory->guest_base != image->image_base)
+        !stronghold_guest_memory_contains(
+            memory, image->image_base, image->size_of_image))
         return false;
     *import_count = 0u;
 
@@ -637,8 +640,8 @@ bool stronghold_pe32_map_image_reserved(
     if (memory == NULL || address_space == NULL || image == NULL ||
         !stronghold_pe32_get_image_range(
             file_data, file_size, &preferred_base, &image_size) ||
-        memory->guest_base != preferred_base ||
-        memory->size < (size_t)image_size ||
+        !stronghold_guest_memory_contains(
+            memory, preferred_base, image_size) ||
         !stronghold_guest_address_space_reserve(
             address_space, preferred_base, image_size,
             STRONGHOLD_GUEST_REGION_HD_IMAGE))
