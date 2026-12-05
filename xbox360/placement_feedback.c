@@ -65,6 +65,12 @@ void stronghold_placement_hint_update(
         return;
     }
 
+    if (result->status != STRONGHOLD_PLACEMENT_VALID) {
+        hint->kind = STRONGHOLD_HINT_UNKNOWN;
+        hint->reason = STRONGHOLD_PLACEMENT_REASON_UNAVAILABLE;
+        return;
+    }
+
     hint->kind = STRONGHOLD_HINT_VALID;
     hint->confirm_enabled =
         stable_frames >= STRONGHOLD_PLACEMENT_READY_FRAMES;
