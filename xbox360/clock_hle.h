@@ -20,6 +20,19 @@ typedef struct {
     uint32_t time_kill_event;
 } StrongholdClockHleStubAddresses;
 
+typedef struct {
+    StrongholdX86CpuState *source_cpu;
+    const StrongholdRecompDispatch *dispatch;
+} StrongholdClockHleGuestDispatcher;
+
+/* Concrete serial callback executor. It clones the current guest CPU state,
+ * pushes the five WinMM arguments plus a synthetic return address, dispatches
+ * the translated callback, then verifies stdcall stack restoration. */
+bool stronghold_clock_hle_guest_dispatch_timer(
+    void *user,
+    uint32_t callback_va,
+    const uint32_t args[5]);
+
 typedef enum {
     STRONGHOLD_CLOCK_HLE_BIND_OK = 0,
     STRONGHOLD_CLOCK_HLE_BIND_INVALID,
