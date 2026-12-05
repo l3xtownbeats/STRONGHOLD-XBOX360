@@ -229,6 +229,8 @@ int main(void)
     assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
 
     const uint32_t create_va = resolve_import(&imports, "CreateFileA");
+    const uint32_t set_current_directory_va =
+        resolve_import(&imports, "SetCurrentDirectoryA");
     const uint32_t read_va = resolve_import(&imports, "ReadFile");
     const uint32_t write_va = resolve_import(&imports, "WriteFile");
     const uint32_t seek_va = resolve_import(&imports, "SetFilePointer");
@@ -237,7 +239,18 @@ int main(void)
     const uint32_t type_va = resolve_import(&imports, "GetFileType");
     const uint32_t close_va = resolve_import(&imports, "CloseHandle");
 
-    static const char path[] = "game:/data/sample.dat";
+    static const char title_root[] = "game:\\\\";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA + 0x100u, title_root, sizeof(title_root)));
+    const uint32_t current_directory_args[1] = { PATH_VA + 0x100u };
+    invoke(&cpu, &memory, &dispatch, set_current_directory_va,
+           1u, current_directory_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(context.current_directory_valid);
+
+    /* A Windows-relative path is resolved against game:\\ and normalized
+     * to the forward-slash game:/ VFS namespace before the backend sees it. */
+    static const char path[] = "data\\\\sample.dat";
     assert(stronghold_guest_write_bytes(
         &memory, PATH_VA, path, sizeof(path)));
     const uint32_t create_args[7] = {
@@ -311,7 +324,16 @@ int main(void)
     assert(fs.close_calls == 1u);
     assert(!context.file_handles[0].active);
 
-    /* Failed open returns INVALID_HANDLE_VALUE and records LastError. */
+    /* Relative traversal cannot escape the mounted title root. */
+    static const char escape_path[] = "..\\\\..\\\\etc\\\\hosts";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, escape_path, sizeof(escape_path)));
+    invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+    assert(fs.open_calls == 1u);
+    assert(context.tls_threads[0].last_error == 5u); /* ERROR_ACCESS_DENIED */
+
+    /* Failed backend open returns INVALID_HANDLE_VALUE and records LastError. */
     fs.fail_open = true;
     invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
