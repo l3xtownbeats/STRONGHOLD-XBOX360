@@ -1,6 +1,7 @@
 #include "placement_feedback.h"
 
 #include <stddef.h>
+#include <string.h>
 
 static StrongholdPlacementResult unknown_result(void)
 {
@@ -8,6 +9,16 @@ static StrongholdPlacementResult unknown_result(void)
     result.status = STRONGHOLD_PLACEMENT_UNKNOWN;
     result.reason = STRONGHOLD_PLACEMENT_REASON_UNAVAILABLE;
     return result;
+}
+
+static bool same_query(
+    const StrongholdPlacementQuery *left,
+    const StrongholdPlacementQuery *right)
+{
+    return left->blueprint_id == right->blueprint_id &&
+        left->tile_x == right->tile_x &&
+        left->tile_y == right->tile_y &&
+        left->rotation == right->rotation;
 }
 
 StrongholdPlacementResult stronghold_placement_validate(
@@ -31,6 +42,40 @@ StrongholdPlacementResult stronghold_placement_validate(
     else if (result.reason == STRONGHOLD_PLACEMENT_REASON_NONE)
         result.reason = STRONGHOLD_PLACEMENT_REASON_ENGINE_REJECTED;
     return result;
+}
+
+void stronghold_placement_stability_reset(
+    StrongholdPlacementStability *stability)
+{
+    if (stability != NULL)
+        memset(stability, 0, sizeof(*stability));
+}
+
+uint16_t stronghold_placement_stability_update(
+    StrongholdPlacementStability *stability,
+    const StrongholdPlacementQuery *query,
+    const StrongholdPlacementResult *result)
+{
+    if (stability == NULL)
+        return 0u;
+
+    if (query == NULL || result == NULL ||
+        result->status != STRONGHOLD_PLACEMENT_VALID) {
+        stronghold_placement_stability_reset(stability);
+        return 0u;
+    }
+
+    if (!stability->has_query ||
+        !same_query(&stability->query, query)) {
+        stability->query = *query;
+        stability->has_query = true;
+        stability->stable_frames = 1u;
+        return stability->stable_frames;
+    }
+
+    if (stability->stable_frames != UINT16_MAX)
+        ++stability->stable_frames;
+    return stability->stable_frames;
 }
 
 void stronghold_placement_hint_update(
