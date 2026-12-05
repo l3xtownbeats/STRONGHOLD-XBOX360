@@ -4,6 +4,11 @@ from pathlib import Path
 
 workflow_path = Path(".github/workflows/fast-track.yml")
 workflow = workflow_path.read_text(encoding="utf-8")
+asset_workflow = Path(".github/workflows/asset-staging-tests.yml").read_text(encoding="utf-8")
+assert "\\\\" not in asset_workflow, "asset CI shell commands must not pass escaped continuation backslashes to the linker"
+assert '"xbox360/recomp_cpu.c"' in asset_workflow
+assert '"xbox360/tests/test_recomp_cpu.c"' in asset_workflow
+assert "/tmp/test_recomp_cpu" in asset_workflow, "x86 arithmetic flag regression must run in asset CI"
 
 expected_concurrency = (
     "concurrency:\n"
