@@ -1,6 +1,5 @@
 #include "native_gameplay_bridge.h"
 
-#include <stddef.h>
 #include <string.h>
 
 #define MENU_ACTIONS (STRONGHOLD_ACTION_CONFIRM | STRONGHOLD_ACTION_OPEN_PAUSE | \
@@ -17,22 +16,17 @@
     STRONGHOLD_ACTION_PATROL_HOLD | STRONGHOLD_ACTION_ATTACK | \
     STRONGHOLD_ACTION_SQUAD_TYPE)
 
-#define CONTEXT_ACTIONS (STRONGHOLD_ACTION_TOGGLE_MODE | \
-    STRONGHOLD_ACTION_OPEN_PAUSE | STRONGHOLD_ACTION_RESUME | \
-    STRONGHOLD_ACTION_OPEN_SETTINGS | STRONGHOLD_ACTION_APPLY_SETTINGS)
-
 static void record_callback(uint32_t actions, bool callback_present,
     bool callback_succeeded, StrongholdNativeGameplayDispatch *result)
 {
     if (actions == 0u)
         return;
-    if (!callback_present) {
+    if (!callback_present)
         result->unsupported_actions |= actions;
-    } else if (!callback_succeeded) {
+    else if (!callback_succeeded)
         result->failed_actions |= actions;
-    } else {
+    else
         result->delivered_actions |= actions;
-    }
 }
 
 StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
@@ -52,50 +46,60 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
             pad->camera_x_fp, pad->camera_y_fp, commands->zoom_level,
             commands->zoom_axis_q1000, commands->camera_boost);
         result->camera_failed = !result->camera_delivered;
+    } else {
+        result->camera_unsupported = true;
     }
     if (host->focus_tick != NULL) {
         result->focus_delivered = host->focus_tick(host->context,
             pad->cursor_x_fp, pad->cursor_y_fp);
         result->focus_failed = !result->focus_delivered;
+    } else {
+        result->focus_unsupported = true;
     }
 
     const uint32_t menu = commands->actions & MENU_ACTIONS;
-    record_callback(menu, host->menu_actions != NULL,
-        host->menu_actions != NULL && host->menu_actions(host->context, menu), result);
+    if (menu != 0u)
+        record_callback(menu, host->menu_actions != NULL,
+            host->menu_actions != NULL && host->menu_actions(host->context, menu), result);
 
     uint32_t build = commands->actions & BUILD_ACTIONS;
     if (commands->context == STRONGHOLD_PAD_CONTEXT_BUILD ||
         commands->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE)
         build |= commands->actions & STRONGHOLD_ACTION_CONFIRM;
-    record_callback(build, host->build_actions != NULL,
-        host->build_actions != NULL && host->build_actions(host->context, build,
-            commands->category, commands->template_kind), result);
+    if (build != 0u)
+        record_callback(build, host->build_actions != NULL,
+            host->build_actions != NULL && host->build_actions(host->context, build,
+                commands->category, commands->template_kind), result);
 
     uint32_t squad = commands->actions & SQUAD_ACTIONS;
     if (commands->context == STRONGHOLD_PAD_CONTEXT_SQUAD)
         squad |= commands->actions & STRONGHOLD_ACTION_CONFIRM;
-    record_callback(squad, host->squad_actions != NULL,
-        host->squad_actions != NULL && host->squad_actions(host->context, squad,
-            commands->selected_group, commands->squad_type_slot,
-            commands->patrol_mode, commands->attack_mode), result);
+    if (squad != 0u)
+        record_callback(squad, host->squad_actions != NULL,
+            host->squad_actions != NULL && host->squad_actions(host->context, squad,
+                commands->selected_group, commands->squad_type_slot,
+                commands->patrol_mode, commands->attack_mode), result);
 
-    const uint32_t context = commands->actions & CONTEXT_ACTIONS;
-    record_callback(context, host->context_actions != NULL,
-        host->context_actions != NULL && host->context_actions(host->context,
-            context, commands->context), result);
+    const uint32_t context = commands->actions & STRONGHOLD_ACTION_TOGGLE_MODE;
+    if (context != 0u)
+        record_callback(context, host->context_actions != NULL,
+            host->context_actions != NULL && host->context_actions(host->context,
+                context, commands->context), result);
 
     const uint32_t cancel = commands->actions & STRONGHOLD_ACTION_CANCEL;
-    record_callback(cancel, host->cancel != NULL,
-        host->cancel != NULL && host->cancel(host->context), result);
+    if (cancel != 0u)
+        record_callback(cancel, host->cancel != NULL,
+            host->cancel != NULL && host->cancel(host->context), result);
 
     const uint32_t reset = commands->actions & STRONGHOLD_ACTION_RESET;
-    record_callback(reset, host->reset != NULL,
-        host->reset != NULL && host->reset(host->context), result);
+    if (reset != 0u)
+        record_callback(reset, host->reset != NULL,
+            host->reset != NULL && host->reset(host->context), result);
 
     if (result->unsupported_actions != 0u || result->failed_actions != 0u ||
-        result->camera_failed || result->focus_failed)
-        return STRONGHOLD_NATIVE_BRIDGE_PARTIAL;
-    if (commands->actions != result->delivered_actions)
+        result->camera_unsupported || result->focus_unsupported ||
+        result->camera_failed || result->focus_failed ||
+        commands->actions != result->delivered_actions)
         return STRONGHOLD_NATIVE_BRIDGE_PARTIAL;
     return STRONGHOLD_NATIVE_BRIDGE_OK;
 }
