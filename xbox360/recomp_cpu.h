@@ -86,6 +86,8 @@ typedef struct StrongholdX86CpuState {
     uint32_t fpu_sw;
     uint8_t x87_raw[8][10];
     uint8_t x87_top;
+    uint8_t x87_valid; /* one occupancy bit per physical 80-bit register */
+    uint16_t x87_cw;   /* x87 control word; reset value 0x037F */
 
     union {
         struct { uint16_t cs, ds, es, fs, gs, ss; };
