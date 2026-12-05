@@ -57,7 +57,7 @@ int main(void)
     assert(cpu.eax == 0x1000u);
     assert(cpu.edx == UINT32_C(0x13572468));
     assert(cpu.esp == 0x11F8u);
-    assert(cpu.eip == UINT32_C(0x0045A000));
+    assert(cpu.eip == UINT32_C(0x0045A002));
 
     /* Destination-write fault occurs after both source load and EDX update. */
     setup(&cpu, &memory, 0x1140u, 0x11F8u, 0x0047B5BFu);
@@ -70,6 +70,23 @@ int main(void)
     assert(cpu.esp == 0x11F8u);
     assert(cpu.eip == UINT32_C(0x0045A000));
 
+    /* Both loads and the store commit; only RET faults on [ESP]. */
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eip = UINT32_C(0x0045A000);
+    cpu.gpr[STRONGHOLD_X86_ECX] = 0x1020u;
+    cpu.gpr[STRONGHOLD_X86_EAX] = UINT32_C(0xDEADBEEF);
+    cpu.gpr[STRONGHOLD_X86_EDX] = UINT32_C(0x13572468);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x0FFCu;
+    assert(stronghold_guest_write32(&memory, 0x1020u, 3u));
+    assert(stronghold_guest_write32(&memory, 0x10BCu, UINT32_C(0xCAFEBABE)));
+    stronghold_hd_lift_0045A000(&cpu);
+    assert(cpu.exception_code == UINT32_C(0xC0000005));
+    assert(cpu.eax == 3u && cpu.edx == UINT32_C(0xCAFEBABE));
+    assert(cpu.esp == 0x0FFCu);
+    assert(cpu.eip == UINT32_C(0x0045A010));
+    assert(stronghold_guest_read32(&memory, 0x10FCu, &value));
+    assert(value == UINT32_C(0xCAFEBABE));
     puts("stronghold_hd_lift_0045A000: PASS");
     return 0;
 }
