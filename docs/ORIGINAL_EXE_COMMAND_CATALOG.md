@@ -191,9 +191,9 @@ UC_MAP_WOLF
 The HD PE32 image was parsed by section, and each of the 154 `UC_BLD_*` / `UC_MAP_*` strings was searched for as a little-endian pointer in initialized `.data`:
 
 - All 154 strings have exactly one pointer occurrence in `.data`.
-- Those pointer fields fall into six contiguous runs. Within each run, adjacent command pointers are exactly `0x1F0` (496) bytes apart.
+- Those pointer fields fall into six contiguous runs plus one isolated record. Within each contiguous run, adjacent command pointers are exactly `0x1F0` (496) bytes apart.
 - The pointer is consistently at record offset `+0x1EC`, i.e. the final DWORD of a 496-byte record.
-- The six observed pointer runs (file offsets) are:
+- The six contiguous runs and the isolated record (file offsets) are:
 
 | Records | First pointer offset | Last pointer offset |
 |---:|---:|---:|
@@ -203,10 +203,48 @@ The HD PE32 image was parsed by section, and each of the 154 `UC_BLD_*` / `UC_MA
 | 7 | `0x181C3C` | `0x1827DC` |
 | 61 | `0x183F1C` | `0x18B35C` |
 | 21 | `0x18C0EC` | `0x18E7AC` |
+| 1 (isolated) | `0x18EB8C` | `0x18EB8C` |
+
+The isolated record is `UC_BLD_GRANARY_KEEPS_ONLY`. The seven groups contain all 154 records (4 + 37 + 23 + 7 + 61 + 21 + 1).
 
 Example: the `UC_MAP_WATER` pointer is stored at file offset `0x1846DC`; the preceding three DWORDs are `0xB4, 0x1F7, 0x90`. The `UC_BLD_WOODCUTTER` pointer is at `0x177D5C`; its preceding DWORDs differ. This establishes a repeated fixed-size descriptor layout and a direct string-pointer field, but the other fields have **not** been semantically identified. The gaps between runs also mean the 154 records must not be treated as one uninterrupted array.
 
 This is a stronger static-data lead than the raw string list: the next reverse-engineering step is to identify code that indexes or walks these descriptor records, then determine whether their fields describe editor widgets, resource metadata, object templates, or some combination. Until that is proven, do not interpret `0x1F0` as a building footprint, object size, or runtime structure size, and do not infer numeric building IDs from the three preceding DWORDs.
+
+## Record-tail fields: verified values, semantics unresolved
+
+The four DWORDs at record offsets `+0x1E0`, `+0x1E4`, `+0x1E8`, and `+0x1EC` are now included in the reproducible audit output. Examples from the exact HD executable:
+
+| Command | `+0x1E0` | `+0x1E4` | `+0x1E8` | `+0x1EC` |
+|---|---:|---:|---:|---:|
+| `UC_BLD_HOVEL` | `0x16` | `0x1F2` | `0x23` | pointer to `UC_BLD_HOVEL` |
+| `UC_BLD_HOUSE` | `0xDD` | `0x20D` | `0x24` | pointer to `UC_BLD_HOUSE` |
+| `UC_BLD_WOODCUTTER` | `0x21` | `0x204` | `0x26` | pointer to `UC_BLD_WOODCUTTER` |
+| `UC_MAP_HEIGHT` | `0x86` | `0x1C8` | `0x8C` | pointer to `UC_MAP_HEIGHT` |
+| `UC_MAP_WATER` | `0xB4` | `0x1F7` | `0x90` | pointer to `UC_MAP_WATER` |
+| `UC_BLD_GRANARY_KEEPS_ONLY` | `0x2D` | `0x1F0` | `0xEA` | pointer to `UC_BLD_GRANARY_KEEPS_ONLY` |
+
+The first two values are within the coordinate range of a 512-pixel atlas and may be editor-icon coordinates; the third value is an ordinal-like small integer. These are **hypotheses only**. No image/atlas cross-reference or code consumer has yet established their meanings. Do not treat these values as world coordinates, building IDs, footprints, or placement data.
+
+## External static-recompilation reference audit
+
+A public project, [`phys-winner/pc_decomp_strhld`](https://github.com/phys-winner/pc_decomp_strhld), demonstrates a technically relevant route: it lifts selected original x86 Stronghold/Crusader executables into C with the pinned `pcrecomp` toolchain, then compiles the lifted engine for Android ARM64 and supplies a Win32 compatibility host. Its Stronghold HD input is pinned to SHA-256 `8b581f48df4d14b65b596f3a34ca2ee37b388ed93e7b1e505cceb0b1dadbcede` (4,755,456 bytes).
+
+**Compatibility check:** the user-provided HD executable audited here is SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (2,787,616 bytes). It is not one of the public project's accepted Stronghold HD hashes or normalization inputs. Therefore its function addresses, seed list, binary hooks, and generated code cannot be transplanted directly.
+
+The external project's `android/host/original_construction.c` is specifically a host-side UI bridge for the pinned 4,755,456-byte engine: it preserves original construction-tab navigation, button hover, and tooltip/cost display by calling original guest functions. It is not a recovered standalone building-placement/economy implementation. The actual engine functions remain guest code. This is useful architectural evidence for preserving original game behavior, but it does not supply placement rules for the different executable audited here.
+
+**Porting implication:** static lifting to C is a credible candidate architecture for the Xenon port, but it is not yet a build path for our supplied EXE. We first need a lifter that accepts this exact PE32 image (or a verified, hash-pinned normalization to a compatible engine), then a Xenon/PPC compilation and Win32/DirectDraw/Miles host layer. The ARM64 project does not produce an Xbox 360 XEX and cannot be treated as one.
+
+## Reproducible audit tool
+
+`tools/audit_exe_command_records.py` parses a PE32 image using only the Python standard library, finds the 154 `UC_BLD_*`/`UC_MAP_*` strings, verifies that each has exactly one pointer in `.data`, checks the fixed record/pointer offsets, and emits deterministic JSON including each record's tail DWORDs and all seven groups. Run:
+
+```sh
+python tools/audit_exe_command_records.py /path/to/Stronghold.exe --output command-record-audit.json
+```
+
+The script was run against the private HD executable and returned 154 tokens, 154 unique pointer records, and groups of 4, 37, 23, 7, 61, 21, and 1 records. No proprietary executable or game asset is committed.
 
 ## Consequences for Native Building System V1
 
@@ -219,4 +257,4 @@ This is a stronger static-data lead than the raw string list: the next reverse-e
 
 ## Reproducibility
 
-The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The archive containers and executable members remain private inputs; no proprietary binary or game asset is committed here.
+The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The pointer/record-layout finding was checked against the HD PE section map and little-endian pointer occurrences in its initialized `.data` section. The standard-library audit script was executed against the private HD EXE and verified all 154 unique pointers and seven groups. The archive containers and executable members remain private inputs; no proprietary binary or game asset is committed here.
