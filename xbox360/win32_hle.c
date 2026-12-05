@@ -488,14 +488,14 @@ void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu);
         return;
     }
+    if (!finish_stdcall(cpu, context, 28u))
+        return;
     if (!read_guest_file_path(
             context, args[0], path, sizeof(path), cpu)) {
         if (cpu->exception_code == 0u)
             cpu->gpr[STRONGHOLD_X86_EAX] = INVALID_HANDLE;
         return;
     }
-    if (!finish_stdcall(cpu, context, 28u))
-        return;
 
     /* SECURITY_ATTRIBUTES and template handles are not used by the original
      * single-process game loader; reject non-null template handles. */
@@ -504,7 +504,7 @@ void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu)
         return_file_failure(context, cpu, 87u, INVALID_HANDLE);
         return;
     }
-    if (context->open_file == NULL ||
+    if (context->open_file == NULL || context->close_file == NULL ||
         !context->open_file(
             context->file_ops_user, path, args[1], args[2],
             args[4], args[5], &backend_handle, &size, &error) ||
