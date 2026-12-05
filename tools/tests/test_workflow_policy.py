@@ -487,6 +487,15 @@ assert '"xbox360/tests/test_map_gm1_placement.c"' in workflow
 assert "/tmp/test_map_gm1_placement_fast" in workflow
 assert '"xbox360/tests/test_map_gm1_scene.c"' in workflow
 assert "/tmp/test_map_gm1_scene_fast" in workflow
+assert '"xbox360/map_world.c"' in workflow and '"xbox360/map_world.h"' in workflow
+assert '"xbox360/tests/test_map_world.c"' in workflow
+assert '"xbox360/map_world.c"' in asset_workflow and '"xbox360/map_world.h"' in asset_workflow
+assert '"xbox360/tests/test_map_world.c"' in asset_workflow
+assert "xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c" in workflow
+assert "xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c" in asset_workflow
+assert "build/test_map_world" in workflow
+assert "/tmp/test_map_world" in asset_workflow
+assert "map_world.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "xbox360/map_gm1_terrain_atlas.c" in workflow
 assert "xbox360/tests/test_map_gm1_terrain_atlas.c" in workflow
 assert "/tmp/test_map_gm1_terrain_atlas_fast" in workflow

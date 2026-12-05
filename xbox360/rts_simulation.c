@@ -22,36 +22,7 @@ static StrongholdRtsSimulationResult simulation_result(
 
 static bool serialize_tile_xy(uint32_t tile_x, uint32_t tile_y, uint32_t *index)
 {
-    if (index != NULL)
-        *index = 0u;
-    if (index == NULL || tile_x >= STRONGHOLD_MAP_TILE_SIDE ||
-        tile_y >= STRONGHOLD_MAP_TILE_SIDE)
-        return false;
-
-    uint32_t serialized = 0u;
-    if (tile_x < 200u) {
-        const uint32_t center = 199u - tile_x;
-        const uint32_t row_length = 2u * (tile_x + 1u);
-        if (tile_y < center || tile_y - center >= row_length)
-            return false;
-        serialized = tile_x * (tile_x + 1u) + (tile_y - center);
-    } else {
-        const uint32_t center = tile_x - 200u;
-        const uint32_t reversed_row = 399u - tile_x;
-        const uint32_t row_length = 2u * (reversed_row + 1u);
-        if (tile_y < center || tile_y - center >= row_length)
-            return false;
-        const uint32_t column = tile_y - center;
-        const uint32_t reversed_column = row_length - 1u - column;
-        const uint32_t reversed_index =
-            reversed_row * (reversed_row + 1u) + reversed_column;
-        serialized = (STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 1u) -
-                     reversed_index;
-    }
-    if (serialized >= STRONGHOLD_MAP_SERIALIZED_TILE_COUNT)
-        return false;
-    *index = serialized;
-    return true;
+    return stronghold_map_tile_index_from_position(tile_x, tile_y, index);
 }
 
 bool stronghold_rts_world_from_focus(

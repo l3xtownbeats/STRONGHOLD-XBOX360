@@ -38,6 +38,7 @@ set(STRONGHOLD_SOURCES
   map_decode.c
   map_directory.c
   map_tiles.c
+  map_world.c
   map_graph_builder.c
   map_projection.c
   map_render.c

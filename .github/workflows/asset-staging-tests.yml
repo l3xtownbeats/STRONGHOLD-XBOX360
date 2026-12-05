@@ -39,6 +39,15 @@ on:
       - "xbox360/map_gm1_scene.c"
       - "xbox360/map_gm1_scene.h"
       - "xbox360/tests/test_map_gm1_scene.c"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/map_tiles.c"
+      - "xbox360/map_tiles.h"
+      - "xbox360/map_world.c"
+      - "xbox360/map_world.h"
+      - "xbox360/tests/test_map_directory.c"
+      - "xbox360/tests/test_map_tiles.c"
+      - "xbox360/tests/test_map_world.c"
       - "xbox360/guest_address_space.c"
       - "xbox360/guest_address_space.h"
       - "xbox360/tests/test_guest_address_space.c"
@@ -241,6 +250,18 @@ jobs:
           /tmp/test_map_gm1_placement
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_scene.c xbox360/map_gm1_scene.c xbox360/map_tiles.c -o /tmp/test_map_gm1_scene
           /tmp/test_map_gm1_scene
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_directory.c xbox360/third_party/zlib_blast/blast.c \
+            xbox360/tests/test_map_directory.c -o /tmp/test_map_directory
+          /tmp/test_map_directory
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o /tmp/test_map_tiles
+          /tmp/test_map_tiles
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c \
+            xbox360/third_party/zlib_blast/blast.c xbox360/tests/test_map_world.c \
+            -o /tmp/test_map_world
+          /tmp/test_map_world
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/gm1_decode.c xbox360/tgx_decode.c xbox360/map_gm1_crosswalk.c \
             xbox360/map_gm1_terrain_atlas.c xbox360/tests/test_map_gm1_terrain_atlas.c \
