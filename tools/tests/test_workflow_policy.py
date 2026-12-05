@@ -21,7 +21,7 @@ assert "inputs.release_action == 'diagnostic_prerelease'" in workflow, "diagnost
 assert "inputs.release_action == 'final_release'" in workflow, "final release must be explicitly selected"
 assert 'name: "PUBLISH [DIAG] pre-N — manual only"' in workflow
 assert 'name: "PUBLISH v1.0 — manual only, after G1-G9 and milestone contour"' in workflow
-assert "permissions:\\n  contents: read" in workflow, "ordinary CI must not receive repository write permission"
+assert "permissions:\n  contents: read" in workflow, "ordinary CI must not receive repository write permission"
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
 assert "-fanalyzer -Ixbox360" in workflow
