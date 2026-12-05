@@ -250,3 +250,39 @@ The translation preserves EBP/ESI/EDI, copies the first component up to period o
 
 
 Latest Native asset/TGX run `47524304372` passed with explicit PASS lines for all six leaf lifts, `stronghold_hd_sub_53D6FC`, `win32_hle_registry`, and `clock_hle`.
+
+ 
+## Ninth verified leaf: UTF-16 bounded compare
+
+The pinned executable contains a 53-byte leaf at `0x0054AAC5` (RVA/file offset `0x0014AAC5`), byte SHA-256 `971cfb19ceeeeeff5d9b47a8eb83c1821a559f274979cfd27913f41932e226a2`. One direct call site is `0x00548894`.
+
+```asm
+0054AAC5: 55                push ebp
+0054AAC6: 8b ec             mov ebp,esp
+0054AAC8: 83 7d 10 00       cmp dword ptr [ebp+0x10],0
+0054AACC: 75 04             jne 0x54aad2
+0054AACE: 33 c0             xor eax,eax
+0054AAD0: 5d                pop ebp
+0054AAD1: c3                ret
+0054AAD2: 8b 55 0c          mov edx,[ebp+0xc]
+0054AAD5: 8b 4d 08          mov ecx,[ebp+8]
+0054AAD8: ff 4d 10          dec dword ptr [ebp+0x10]
+0054AADB: 74 13             je 0x54aaf0
+0054AADD: 0f b7 01          movzx eax,word ptr [ecx]
+0054AAE0: 66 85 c0          test ax,ax
+0054AAE3: 74 0b             je 0x54aaf0
+0054AAE5: 66 3b 02          cmp ax,word ptr [edx]
+0054AAE8: 75 06             jne 0x54aaf0
+0054AAEA: 41                inc ecx
+0054AAEB: 41                inc ecx
+0054AAEC: 42                inc edx
+0054AAED: 42                inc edx
+0054AAEE: eb e8             jmp 0x54aad8
+0054AAF0: 0f b7 01          movzx eax,word ptr [ecx]
+0054AAF3: 0f b7 0a          movzx ecx,word ptr [edx]
+0054AAF6: 2b c1             sub eax,ecx
+0054AAF8: 5d                pop ebp
+0054AAF9: c3                ret
+```
+
+The translation implements 16-bit CMP/TEST flags, preserves CF across INC/DEC, decrements the caller's count argument in guest stack memory exactly as the original does, returns the final zero-extended UTF-16 code-unit difference in EAX, and leaves argument cleanup to the cdecl caller. Tests cover unequal/equal strings, zero-count no-dereference behavior, the guest-stack count mutation, and faults at both loop operands and the final compare load.
