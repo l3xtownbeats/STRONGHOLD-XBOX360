@@ -169,6 +169,7 @@ void stronghold_hd_lift_0045A000(StrongholdX86CpuState *cpu)
 
     if (cpu == NULL)
         return;
+    cpu->eip = UINT32_C(0x0045A000); /* MOV EAX,[ECX] */
     if (cpu->memory == NULL ||
         !stronghold_guest_read32(cpu->memory,
                                  cpu->gpr[STRONGHOLD_X86_ECX], &index)) {
@@ -177,6 +178,8 @@ void stronghold_hd_lift_0045A000(StrongholdX86CpuState *cpu)
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = index;
 
+    /* MOV EDX,[ECX+EAX*4+0x90] */
+    cpu->eip = UINT32_C(0x0045A002);
     /* x86 effective-address arithmetic wraps modulo 2^32. */
     source_va = cpu->gpr[STRONGHOLD_X86_ECX] + index * 4u +
                 UINT32_C(0x90);
@@ -188,11 +191,13 @@ void stronghold_hd_lift_0045A000(StrongholdX86CpuState *cpu)
 
     destination_va = cpu->gpr[STRONGHOLD_X86_ECX] + index * 4u +
                      UINT32_C(0xD0);
+    cpu->eip = UINT32_C(0x0045A009); /* MOV [ECX+EAX*4+0xD0],EDX */
     if (!stronghold_guest_write32(cpu->memory, destination_va, value)) {
         cpu->exception_code = UINT32_C(0xC0000005);
         return;
     }
 
+    cpu->eip = UINT32_C(0x0045A010); /* RET */
     if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
@@ -219,6 +224,7 @@ void stronghold_hd_lift_00401040(StrongholdX86CpuState *cpu)
     }
 
     esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    cpu->eip = UINT32_C(0x00401040); /* MOV EAX,[ESP+8] */
 
     /* MOV EAX,[ESP+8] */
     if ((uint64_t)esp + 8u > UINT32_MAX ||
@@ -230,10 +236,12 @@ void stronghold_hd_lift_00401040(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = second_argument;
 
     /* LEA EAX,[EAX+EAX*2+0x621C9], with 32-bit wrapping. */
+    cpu->eip = UINT32_C(0x00401044);
     index = second_argument * 3u + UINT32_C(0x621C9);
     cpu->gpr[STRONGHOLD_X86_EAX] = index;
 
     /* MOV EAX,[ECX+EAX*4] */
+    cpu->eip = UINT32_C(0x0040104B);
     element_va = cpu->gpr[STRONGHOLD_X86_ECX] + index * 4u;
     if (!stronghold_guest_read32(cpu->memory, element_va, &value)) {
         cpu->exception_code = UINT32_C(0xC0000005);
@@ -242,6 +250,7 @@ void stronghold_hd_lift_00401040(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = value;
 
     /* ADD EAX,[ESP+4] */
+    cpu->eip = UINT32_C(0x0040104E);
     if ((uint64_t)esp + 4u > UINT32_MAX ||
         !stronghold_guest_read32(cpu->memory, esp + 4u,
                                  &first_argument)) {
@@ -252,6 +261,7 @@ void stronghold_hd_lift_00401040(StrongholdX86CpuState *cpu)
         stronghold_x86_add32(cpu, value, first_argument);
 
     /* RET 8 */
+    cpu->eip = UINT32_C(0x00401052);
     if (!stronghold_x86_ret32(cpu, cpu->memory, 8u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
