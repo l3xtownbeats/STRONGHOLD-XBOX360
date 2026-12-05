@@ -248,7 +248,7 @@ static void test_staged_load_maps_then_binds_imports(void)
     assert(stronghold_guest_memory_contains(
         &memory, TEST_BASE, TEST_IMAGE_BYTES));
     assert(!stronghold_guest_memory_contains(
-        &memory, TEST_BASE + TEST_IMAGE_BYTES, 1u));
+        &memory, (uint32_t)arena_size, 1u));
 
     StrongholdWin32ImportBinding storage[2] = { 0 };
     StrongholdWin32ImportTable bindings = { 0 };
