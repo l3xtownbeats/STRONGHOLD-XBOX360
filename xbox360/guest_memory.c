@@ -18,6 +18,15 @@ static bool guest_range(const StrongholdGuestMemory *memory,
     return true;
 }
 
+bool stronghold_guest_memory_contains(
+    const StrongholdGuestMemory *memory,
+    uint32_t address,
+    size_t length)
+{
+    size_t ignored_offset = 0u;
+    return guest_range(memory, address, length, &ignored_offset);
+}
+
 bool stronghold_guest_memory_init(StrongholdGuestMemory *memory, void *bytes,
                                   uint32_t guest_base, size_t size)
 {
