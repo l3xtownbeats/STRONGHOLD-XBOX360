@@ -19,6 +19,9 @@ on:
       - "xbox360/native_gameplay_bridge.c"
       - "xbox360/native_gameplay_bridge.h"
       - "xbox360/tests/test_native_gameplay_bridge.c"
+      - "xbox360/rts_build_preview.c"
+      - "xbox360/rts_build_preview.h"
+      - "xbox360/tests/test_rts_build_preview.c"
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_gamepad_state.c"
       - "xbox360/tests/test_pad_commands.c"
@@ -544,6 +547,10 @@ jobs:
               xbox360/native_gameplay_bridge.c xbox360/tests/test_native_gameplay_bridge.c \\
               -o build/test_native_gameplay_bridge
             ./build/test_native_gameplay_bridge
+             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
+               xbox360/rts_build_preview.c xbox360/tests/test_rts_build_preview.c \\
+               -o build/test_rts_build_preview
+             ./build/test_rts_build_preview
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/control_groups.c xbox360/tests/test_control_groups.c \
               -o build/test_control_groups
