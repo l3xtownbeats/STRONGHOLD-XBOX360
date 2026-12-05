@@ -9,7 +9,7 @@ typedef int32_t NTSTATUS;
 #endif
 
 #include <stddef.h>
-typedef uintptr_t HANDLE;
+typedef uint32_t HANDLE;
 typedef struct {
     uint16_t length;
     uint16_t maximum_length;
@@ -20,7 +20,7 @@ typedef struct {
     const ANSI_STRING *name;
     uint32_t attributes;
 } OBJECT_ATTRIBUTES;
-typedef struct { uintptr_t information; NTSTATUS status; } IO_STATUS_BLOCK;
+typedef struct { NTSTATUS status; uint32_t information; } IO_STATUS_BLOCK;
 typedef uint32_t FILE_INFORMATION_CLASS;
 typedef struct {
     uint64_t creation_time;
@@ -30,6 +30,7 @@ typedef struct {
     uint64_t allocation_size;
     uint64_t end_of_file;
     uint32_t attributes;
+    uint32_t pad;
 } FILE_NETWORK_OPEN_INFORMATION;
 typedef struct { uint64_t end_of_file; } FILE_END_OF_FILE_INFORMATION;
 typedef struct {
@@ -43,7 +44,7 @@ typedef struct {
     uint64_t allocation_size;
     uint32_t attributes;
     uint32_t file_name_length;
-    char file_name[1];
+    char file_name[];
 } FILE_DIRECTORY_INFORMATION;
 #define FILE_NETWORK_OPEN_INFORMATION_CLASS ((FILE_INFORMATION_CLASS)34u)
 #define FILE_END_OF_FILE_INFORMATION_CLASS ((FILE_INFORMATION_CLASS)20u)
