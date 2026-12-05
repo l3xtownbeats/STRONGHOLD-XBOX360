@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Machine-check project workflow invariants that must not drift from REV.78."""
+import json
 from pathlib import Path
 
 workflow_path = Path(".github/workflows/fast-track.yml")
@@ -34,6 +35,9 @@ assert "sparse-checkout-cone-mode: true" in k4_job
 k4_sparse_block = k4_job.split("sparse-checkout: |", 1)[1].split("sparse-checkout-cone-mode:", 1)[0]
 k4_sparse_paths = [line.strip() for line in k4_sparse_block.splitlines() if line.strip()]
 assert k4_sparse_paths == ["README.md", "xbox360", "tools/release"], k4_sparse_paths
+paths_manifest = json.loads(Path("paths.yaml").read_text(encoding="utf-8"))
+k4_checkout = next(item for item in paths_manifest["checkouts"] if item["index"] == 3)
+assert k4_checkout["paths"] == k4_sparse_paths, (k4_checkout["paths"], k4_sparse_paths)
 assert "ARHIVE/" not in k4_job and "private-assets" not in k4_job
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
