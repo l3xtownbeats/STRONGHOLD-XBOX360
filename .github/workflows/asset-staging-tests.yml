@@ -51,6 +51,7 @@ on:
       - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
       - "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
       - "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00459F10.c"
       - "xbox360/recomp_cpu.c"
       - "xbox360/recomp_cpu.h"
       - "xbox360/tests/test_recomp_cpu.c"
