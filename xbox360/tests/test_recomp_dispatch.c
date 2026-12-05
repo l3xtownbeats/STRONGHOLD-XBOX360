@@ -37,7 +37,7 @@ int main(void)
 
     assert(stronghold_recomp_invoke(&dispatch, 0x00401000u, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
-    cpu.eip = 0x00402000u;
+    cpu.eip = 0x00401000u;
     assert(stronghold_recomp_step(&dispatch, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x12345678u);
