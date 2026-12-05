@@ -6,6 +6,8 @@ on:
       - integration/gamepad-native-v6
     paths:
       - "tools/prepare_xbox360_assets.py"
+      - "tools/stronghold_hd_direct_call_inventory.py"
+      - "tools/tests/test_stronghold_hd_direct_call_inventory.py"
       - "tests/test_prepare_xbox360_assets.py"
       - ".github/workflows/asset-staging-tests.yml"
       - "xbox360/tgx_decode.c"
@@ -104,6 +106,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run byte-preserving staging tests
         run: python3 -m unittest discover -s tests -p 'test_prepare_xbox360_assets.py' -v
+      - name: Test Stronghold HD direct-control-flow inventory parser
+        run: python3 -m unittest discover -s tools/tests -p 'test_stronghold_hd_direct_call_inventory.py' -v
       - name: Compile and run native TGX decoder regression
         run: |
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
