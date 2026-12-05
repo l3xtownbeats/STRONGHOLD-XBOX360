@@ -565,3 +565,109 @@ void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu)
         return;
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
+
+/* Serialize guest Interlocked operations through one host lock. Guest words
+ * remain little-endian in the byte arena; never cast a guest VA to a host ptr. */
+static volatile uint32_t guest_atomic_lock;
+
+static void lock_guest_atomic(void)
+{
+    while (__sync_lock_test_and_set(&guest_atomic_lock, 1u) != 0u) {
+        /* bounded work is in the caller; this is a short critical section */
+    }
+}
+
+static void unlock_guest_atomic(void)
+{
+    __sync_lock_release(&guest_atomic_lock);
+}
+
+static bool guest_interlocked_update(
+    StrongholdWin32HleContext *context,
+    uint32_t address,
+    uint32_t operand,
+    uint32_t operation,
+    uint32_t *result)
+{
+    uint32_t old_value = 0u;
+    uint32_t new_value = 0u;
+    if (context == NULL || context->memory == NULL || result == NULL)
+        return false;
+    lock_guest_atomic();
+    const bool read_ok =
+        stronghold_guest_read32(context->memory, address, &old_value);
+    if (!read_ok) {
+        unlock_guest_atomic();
+        return false;
+    }
+    if (operation == 0u)
+        new_value = old_value + 1u;
+    else if (operation == 1u)
+        new_value = old_value - 1u;
+    else
+        new_value = operand;
+    const bool write_ok =
+        stronghold_guest_write32(context->memory, address, new_value);
+    unlock_guest_atomic();
+    if (!write_ok)
+        return false;
+    *result = operation == 2u ? old_value : new_value;
+    return true;
+}
+
+void stronghold_win32_hle_interlocked_increment(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1], result = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (!guest_interlocked_update(context, args[0], 0u, 0u, &result)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+}
+
+void stronghold_win32_hle_interlocked_decrement(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1], result = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (!guest_interlocked_update(context, args[0], 0u, 1u, &result)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+}
+
+void stronghold_win32_hle_interlocked_exchange(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2], result = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (!guest_interlocked_update(context, args[0], args[1], 2u, &result)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+}
