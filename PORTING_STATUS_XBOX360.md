@@ -410,3 +410,31 @@ Inspect run 47516454722 first. If C compilation fails, correct the exact compile
 - Run 47516454722 on source commit 8ed4c32f87196d7c8c31889eead6eb5761fd3477 completed: GAMEPAD CORE V6 SUCCESS; SMOKE FIRST SUCCESS; GATE-A FAILURE at tools/tests/test_public_asset_exclusion.py because proprietary multipart RAR files in ARHIVE/ are detected. G3, GATE-B, Xenia canary, PREP-RELEASE, RELEASE-LOCK and both publishers were SKIPPED.
 - The failing check occurs in the host-test phase before the XEX2 build step. Therefore this run does not establish that the edited main.c compiles into an XEX. No Xenia execution or console test is evidenced.
 - The renderer source correction for the mesh guard is present in commit 8ed4c32f; a later workflow run on the journal commit is still being monitored. Do not mark V7.4 build-verified until a job actually reaches and passes the XEX2 build.
+
+
+## REV.37 — RS-to-preview integration regression and CI contract corrections (2026-12-05)
+
+### V7.5 implementation record
+
+- Added `xbox360/tests/test_map_preview_focus.c`: composes the existing right-stick focus update with the renderer-matched 200×200 inverse projection. It verifies a valid initial tile hit, positive RS-X motion, stable Y, movement to a different preview tile, correct `y*200+x` index, and neutral-stick deadzone stability.
+- Added the focus-route test to the dedicated GAMEPAD CORE V6 strict-C17, GCC `-fanalyzer`, and ASan/UBSan steps, and its path to sparse checkout.
+- The first full GATE-A host test attempt (run 47517004107, source commit 7d69ad26dbe3a8d0355aa882e5ff4715c1dd56fa) failed at `verify_checkout_manifest.py`: workflow sparse-checkout block 9 included the new test but `paths.yaml` did not. Corrected the SSOT manifest in commit d128c33338487123e8e80832296fdf3c0f79c948.
+- Added all controller bridge/runtime/adapter source and test paths to the Fast Track pull_request path filter. The first generated filter entries were malformed; immediately corrected them in commit 830bcd83e54008bf947e191e2b51981e61de7cdb. The resulting YAML entries are normal quoted repository paths.
+- Addressed the preview inverse-transform review finding: `map_preview_cursor.c` now accepts any nonzero Q16 half-tile extents rather than rejecting valid extents below one pixel. The renderer mesh permits subpixel half-height values at supported lower resolutions.
+- Added a 640×480 subpixel regression to `test_map_preview_cursor.c`, deriving dimensions from the same fit formula as `map_preview_mesh.c` and verifying tile (100,100) and preview index 20100.
+- Run 47517166279's GAMEPAD CORE job exposed an obsolete assertion that expected a 0.999-Q16 extent to be rejected. Removed that obsolete assertion in commit cabb5bc079d6386aa8064f9f41c473d637bda524; the new 640×480 positive subpixel test remains.
+
+### CI evidence and limits
+
+- Run 47517004107: GAMEPAD CORE V6 SUCCESS; SMOKE FIRST SUCCESS; GATE-A host tests stopped at sparse-checkout manifest mismatch before XEX build.
+- Run 47517166279: GAMEPAD CORE V6 FAILURE only because the old test asserted that a nonzero subpixel extent must be rejected; SMOKE FIRST SUCCESS; GATE-A was still running when inspected. This was a test expectation failure, not a reported production-code failure.
+- Run 47517179149 / 47517239738 and later merge-ref runs were queued/in progress at checkpoint time. Do not mark the revised subpixel test or current XEX build as passed until the latest job logs are inspected.
+- No XEX2 build, Xenia execution, or physical Xbox 360 acceptance is claimed by this revision. Preserve `ARHIVE/`; do not bypass the public-asset exclusion policy.
+
+### Integration boundary and resume point
+
+The RS route is host-tested as a composed input/geometry adapter only. It still drives the diagnostic renderer, not the original Stronghold gameplay scheduler or placement/selection/order commit path. 200×200 preview indices remain distinct from 400×400 serialized gameplay MAP indices.
+
+Branch: `integration/gamepad-comfort-v6`; current source HEAD at this journal entry: `cabb5bc079d6386aa8064f9f41c473d637bda524`. PR #35 remains OPEN/unmerged. `main`, PR #36, NAND and `ARHIVE/` remain untouched.
+
+Next: inspect the newest Fast Track run after this journal commit; require strict C17, analyzer, ASan/UBSan, and full host suite to pass. If GATE-A advances, verify whether it reaches XEX2 build; separately keep Xenia and physical-console validation open.
