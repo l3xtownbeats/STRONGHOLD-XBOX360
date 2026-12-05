@@ -1,8 +1,11 @@
 import importlib.util
+import sys
 import unittest
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "stronghold_hd_reachable_cfg_probe.py"
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS_DIR))
+MODULE_PATH = TOOLS_DIR / "stronghold_hd_reachable_cfg_probe.py"
 SPEC = importlib.util.spec_from_file_location("stronghold_hd_reachable_cfg_probe", MODULE_PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
