@@ -40,7 +40,11 @@
         "tools/gm1-reference",
         "tools/bake",
         "tools/release",
-        "tools/research"
+        "tools/research",
+        "third_party/pcrecomp",
+        "tools/stronghold_hd_pe32_inventory.py",
+        "tools/stronghold_hd_recomp_prepare.py",
+        "tools/requirements-pcrecomp.txt"
       ]
     },
     {
