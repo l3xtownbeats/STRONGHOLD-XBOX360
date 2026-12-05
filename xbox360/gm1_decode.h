@@ -40,7 +40,9 @@ typedef struct {
 
 // Decodes one non-tile GM1 entry into tightly packed RGBA8.
 // Supported image types: TGX interface/font/constant-size, palette animation,
-// and uncompressed RGB555 miscellaneous images. Tile collections need a
+// and uncompressed ARGB1555 miscellaneous images. Type 5 omits seven stored
+// rows while retaining the full header canvas height; those rows decode transparent.
+// Tile collections need a
 // separate atlas/tileset pass and are intentionally rejected here.
 bool stronghold_gm1_decode_image(
     const uint8_t *file_data,
