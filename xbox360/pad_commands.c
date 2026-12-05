@@ -19,15 +19,15 @@ static void publish_state(
 
 static bool stick_active(const StrongholdGamepadSample *sample)
 {
-    int32_t lx = sample->left_x;
-    int32_t ly = sample->left_y;
-    int32_t rx = sample->right_x;
-    int32_t ry = sample->right_y;
-    if (lx < 0) lx = -lx;
-    if (ly < 0) ly = -ly;
-    if (rx < 0) rx = -rx;
-    if (ry < 0) ry = -ry;
-    return lx >= 2621 || ly >= 2621 || rx >= 2621 || ry >= 2621;
+    const int64_t lx = sample->left_x;
+    const int64_t ly = sample->left_y;
+    const int64_t rx = sample->right_x;
+    const int64_t ry = sample->right_y;
+    const int64_t threshold = 2621; /* 8% radial activity threshold */
+    const int64_t threshold_sq = threshold * threshold;
+    const int64_t left_sq = lx * lx + ly * ly;
+    const int64_t right_sq = rx * rx + ry * ry;
+    return left_sq >= threshold_sq || right_sq >= threshold_sq;
 }
 
 static bool non_b_activity(
@@ -119,12 +119,12 @@ void stronghold_pad_commands_update(
     /* Menu routing owns D-pad/A/B/Back/Start; no gameplay command leaks through. */
     if (commands->mode == STRONGHOLD_CONTROL_MENU) {
         const uint32_t directions = pad->pressed & kDpadMask;
-        if (directions != 0u &&
-            (directions & (directions - 1u)) == 0u) {
-            if (directions == STRONGHOLD_PAD_DPAD_UP) output->menu_y = -1;
-            else if (directions == STRONGHOLD_PAD_DPAD_DOWN) output->menu_y = 1;
-            else if (directions == STRONGHOLD_PAD_DPAD_LEFT) output->menu_x = -1;
-            else if (directions == STRONGHOLD_PAD_DPAD_RIGHT) output->menu_x = 1;
+        /* Any D-pad edge owns this frame, including diagonals plus A. */
+        if (directions != 0u) {
+            if ((directions & STRONGHOLD_PAD_DPAD_UP) != 0u) output->menu_y = -1;
+            if ((directions & STRONGHOLD_PAD_DPAD_DOWN) != 0u) output->menu_y = 1;
+            if ((directions & STRONGHOLD_PAD_DPAD_LEFT) != 0u) output->menu_x = -1;
+            if ((directions & STRONGHOLD_PAD_DPAD_RIGHT) != 0u) output->menu_x = 1;
             output->actions |= STRONGHOLD_ACTION_MENU_NAVIGATE;
         } else if ((pad->pressed & STRONGHOLD_PAD_BACK) != 0u) {
             output->actions |= STRONGHOLD_ACTION_MENU_ROOT;
@@ -132,6 +132,10 @@ void stronghold_pad_commands_update(
             output->actions |= STRONGHOLD_ACTION_MENU_BACK;
         } else if ((pad->pressed & STRONGHOLD_PAD_START) != 0u) {
             output->actions |= STRONGHOLD_ACTION_MENU_APPLY;
+        } else if ((pad->pressed & STRONGHOLD_PAD_LB) != 0u) {
+            output->actions |= STRONGHOLD_ACTION_MENU_PREVIOUS_PAGE;
+        } else if ((pad->pressed & STRONGHOLD_PAD_RB) != 0u) {
+            output->actions |= STRONGHOLD_ACTION_MENU_NEXT_PAGE;
         } else if ((pad->pressed & STRONGHOLD_PAD_A) != 0u) {
             output->actions |= STRONGHOLD_ACTION_MENU_CONFIRM;
         }
@@ -302,7 +306,8 @@ void stronghold_pad_commands_update(
         if (commands->mode == STRONGHOLD_CONTROL_TEMPLATE) {
             output->actions |= STRONGHOLD_ACTION_CONFIRM;
             enter_mode(commands, STRONGHOLD_CONTROL_BUILD, output);
-        } else if (commands->mode == STRONGHOLD_CONTROL_BUILD ||
+        } else if (commands->mode == STRONGHOLD_CONTROL_IDLE ||
+                   commands->mode == STRONGHOLD_CONTROL_BUILD ||
                    commands->mode == STRONGHOLD_CONTROL_SQUAD) {
             output->actions |= STRONGHOLD_ACTION_CONFIRM;
         }
