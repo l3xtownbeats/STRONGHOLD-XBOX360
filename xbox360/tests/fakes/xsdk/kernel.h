@@ -21,30 +21,27 @@ typedef struct {
     uint32_t attributes;
 } OBJECT_ATTRIBUTES;
 typedef struct { uintptr_t information; NTSTATUS status; } IO_STATUS_BLOCK;
-typedef union {
-    struct { uint32_t low_part; int32_t high_part; } u;
-    int64_t QuadPart;
-} LARGE_INTEGER, *PLARGE_INTEGER;
+typedef uint64_t LARGE_INTEGER, *PLARGE_INTEGER;
 typedef uint32_t FILE_INFORMATION_CLASS;
 typedef struct {
-    LARGE_INTEGER creation_time;
-    LARGE_INTEGER last_access_time;
-    LARGE_INTEGER last_write_time;
-    LARGE_INTEGER change_time;
-    LARGE_INTEGER allocation_size;
-    LARGE_INTEGER end_of_file;
+    uint64_t creation_time;
+    uint64_t last_access_time;
+    uint64_t last_write_time;
+    uint64_t change_time;
+    uint64_t allocation_size;
+    uint64_t end_of_file;
     uint32_t attributes;
 } FILE_NETWORK_OPEN_INFORMATION;
-typedef struct { LARGE_INTEGER end_of_file; } FILE_END_OF_FILE_INFORMATION;
+typedef struct { uint64_t end_of_file; } FILE_END_OF_FILE_INFORMATION;
 typedef struct {
     uint32_t next_entry_offset;
     uint32_t file_index;
-    LARGE_INTEGER creation_time;
-    LARGE_INTEGER last_access_time;
-    LARGE_INTEGER last_write_time;
-    LARGE_INTEGER change_time;
-    LARGE_INTEGER end_of_file;
-    LARGE_INTEGER allocation_size;
+    uint64_t creation_time;
+    uint64_t last_access_time;
+    uint64_t last_write_time;
+    uint64_t change_time;
+    uint64_t end_of_file;
+    uint64_t allocation_size;
     uint32_t attributes;
     uint32_t file_name_length;
     char file_name[1];
@@ -78,11 +75,11 @@ enum {
 };
 NTSTATUS NtCreateFile(HANDLE *file_handle, uint32_t desired_access,
     const OBJECT_ATTRIBUTES *object_attributes, IO_STATUS_BLOCK *io_status,
-    const LARGE_INTEGER *allocation_size, uint32_t file_attributes,
+    const uint64_t *allocation_size, uint32_t file_attributes,
     uint32_t share_access, uint32_t create_disposition, uint32_t create_options);
 NTSTATUS NtWriteFile(HANDLE file_handle, HANDLE event, void *apc_routine,
     void *apc_context, IO_STATUS_BLOCK *io_status, const void *buffer,
-    uint32_t length, const LARGE_INTEGER *byte_offset);
+    uint32_t length, const uint64_t *byte_offset);
 NTSTATUS NtQueryInformationFile(HANDLE handle, IO_STATUS_BLOCK *io_status,
     void *information, uint32_t length, FILE_INFORMATION_CLASS information_class);
 NTSTATUS NtReadFile(HANDLE handle, HANDLE event, void *apc_routine,
