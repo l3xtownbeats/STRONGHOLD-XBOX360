@@ -1505,20 +1505,28 @@ void stronghold_win32_hle_create_directory_a(
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
     uint32_t args[2];
-    char path[512];
+    char path[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
 
     if (cpu == NULL)
         return;
     if (context == NULL || !read_stdcall_args(cpu, context, 2u, args) ||
-        args[0] == 0u ||
-        !read_guest_ascii_string(context, args[0], path, sizeof(path))) {
+        args[0] == 0u) {
         raise_guest_access_violation(cpu);
         return;
     }
     if (!finish_stdcall(cpu, context, 8u))
         return;
 
-    if (path[0] == '\0' || context->create_directory == NULL) {
+    /* Use the same game:/ root-confined path resolution as CreateFileA.
+     * Relative DOS paths are anchored at the title CWD; traversal above the
+     * mounted title root is rejected before the platform callback runs. */
+    if (!read_guest_file_path(
+            context, args[0], path, sizeof(path), cpu)) {
+        if (cpu->exception_code == 0u)
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (context->create_directory == NULL) {
         set_thread_last_error_value(context, cpu, 50u); /* ERROR_NOT_SUPPORTED */
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
