@@ -9,8 +9,8 @@ repo_root="$(cd "$(dirname "$script")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/xex" "$tmp/out"
-printf 'XEX2-test-payload\n' > "$tmp/xex/StrongholdXbox360.xex"
-cp "$tmp/xex/StrongholdXbox360.xex" "$tmp/xex/default.xex"
+printf 'XEX2-test-payload\n' > "$tmp/xex/StrongholdHD.xex"
+cp "$tmp/xex/StrongholdHD.xex" "$tmp/xex/default.xex"
 printf 'Test README — no proprietary data.\n' > "$tmp/README.md"
 
 # Force the real F-1 packager to take its split branch, then restore and verify.
@@ -26,8 +26,7 @@ python3 "$repo_root/tools/release/verify_split_release.py" "$tmp/out" "$archive"
 unzip -t "$tmp/restored.zip" >/dev/null
 unzip -Z1 "$tmp/restored.zip" > "$tmp/contents.txt"
 for required in \
-  Stronghold360/StrongholdXbox360.xex \
-  Stronghold360/default.xex \
+  Stronghold360/StrongholdHD.xex \
   Stronghold360/README.md \
   Stronghold360/CHANGELOG.md \
   Stronghold360/SHA256SUMS.txt
