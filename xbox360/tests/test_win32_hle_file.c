@@ -545,7 +545,7 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(context.tls_threads[0].last_error == 0u);
     assert(fs.find_close_calls == 2u);
-    assert(!context.find_handles[0].active;
+    assert(!context.find_handles[0].active);
     invoke(&cpu, &memory, &dispatch, find_close_va, 1u, find_close_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     assert(context.tls_threads[0].last_error == 6u);
