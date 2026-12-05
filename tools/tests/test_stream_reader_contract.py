@@ -7,7 +7,7 @@ assert "stronghold_platform_stream_open(" in header
 assert "stronghold_platform_stream_read_at(" in header
 assert "stronghold_platform_stream_read(" in header
 assert "stronghold_platform_stream_close(" in header
-assert "const uint64_t byte_offset = offset;" in source
+assert "const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };" in source
 assert "destination, (uint32_t)request, &byte_offset" in source
 assert "stream->position += (uint64_t)received;" in source
 assert "NT_SUCCESS(NtClose(handle))" in source

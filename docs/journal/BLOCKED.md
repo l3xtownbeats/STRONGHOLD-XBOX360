@@ -201,3 +201,11 @@
 - **Cause:** actual source passes `(const char *)entry->file_name` to a byte-oriented UTF-16LE decoder; test expected the uncast pointer.
 - **Fix:** match the actual explicit cast; no runtime source change.
 - **Clear condition:** exact-head GATE-A passes the test and completes host regression.
+
+
+## b0031 — OPEN — stream-reader test expects obsolete offset representation
+- **Resource:** `tools/tests/test_stream_reader_contract.py`.
+- **Observed:** run 47571985725 failed line 10 after preceding host checks passed.
+- **Cause:** expected `uint64_t byte_offset`; actual NT API uses checked `LARGE_INTEGER` `.QuadPart` offset.
+- **Fix:** assert actual structure and cast; no production change.
+- **Clear condition:** fresh exact-head GATE-A passes full host suite and XEX2.

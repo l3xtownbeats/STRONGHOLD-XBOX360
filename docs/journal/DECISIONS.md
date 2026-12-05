@@ -143,3 +143,11 @@
 - **Decision:** No. Until the production target links the PE32 loader, import/HLE runtime and verified lifted entry-point/control-flow path, `StrongholdHD.xex` is reported only as the native diagnostic XEX2 artifact. Do not mark original-game execution complete from filename, byte identity or Xenia process launch alone.
 - **Reason:** current CMake copies `StrongholdXbox360.xex`; `stronghold_pe32_bootstrap_step` dispatches only registered lifted functions, and the locked PE entry point `0x005394D4` is not present in the current lift registry.
 - **Review condition:** revise only after a real entry-rooted lift is registered, all required imports resolve, and Xenia/console logs prove guest execution.
+
+
+## d0042 — [DECIDED] Pin the actual HD PE32 payload hash separately from its RAR container
+- **Question:** the master prompt labels `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82` as the `Stronghold.exe` SHA-256.
+- **Decision:** retain that digest for the source archive `Stronghold HD.rar` (132,672,590 bytes); use `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` for the extracted `Stronghold.exe` (2,787,616 bytes).
+- **Evidence:** full archive extraction; extracted PE hash matches the conversation source file exactly.
+- **Reason:** container and payload hashes must not be conflated; the PE32 identity gate must hash the executable bytes.
+- **Revisit if:** user supplies a different HD executable or an updated archive with a different payload hash.

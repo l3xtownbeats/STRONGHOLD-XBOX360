@@ -238,3 +238,13 @@
 - **Next failure:** `test_console_file_io.py:24` expected `utf16_ascii_name(entry->file_name, ...)` but actual source correctly casts the UTF-16 buffer to `const char *` for the byte-oriented helper.
 - **Fix:** update only the source assertion to require the actual explicit cast at both call sites.
 - **Regression:** OPEN until a fresh exact-head GATE-A passes the complete host suite.
+
+
+## [S0004] 2026-12-06 — W01 stream-reader source contract
+- **HEAD tested:** 624ebea610feea0671d513b8a85805af1389726a; Fast Track push run 47571985725.
+- **CI:** all earlier GM1/MAP/TGX, gameplay, file I/O and decoder checks passed; host suite then failed `test_stream_reader_contract.py:10`.
+- **Cause:** source-contract expected `uint64_t byte_offset`, while the actual Xenon-safe `NtReadFile` offset is a `LARGE_INTEGER` initialized from the checked `int64_t` offset.
+- **Fix:** update only the assertion to match the actual NT API ABI and retain the explicit offset conversion check.
+- **Source intake:** Library `Stronghold HD.rar` SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`, 132,672,590 bytes; 918 files + 6 directories, 247,952,164 extracted bytes, libarchive extraction completed without errors. `Stronghold.exe` inside and current conversation source file are byte-identical: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- **Hash correction:** `6b645c...` identifies the RAR archive, not `Stronghold.exe`; the PE32 executable SHA-256 is `90436b...`.
+- **Regression:** OPEN until fresh GATE-A passes full host suite and reaches XEX2.

@@ -210,3 +210,11 @@
 - **Fix:** assert the exact explicit cast at the call site. No production code change.
 - **Regression:** OPEN until exact-head GATE-A passes `test_console_file_io.py` and continues to XEX2.
 - **Lesson:** source contracts must reflect actual typed interfaces and explicit casts, not a simplified call spelling.
+
+
+## e0033 — 2026-12-06 — Stream-reader test asserted the wrong NT offset type
+- **Symptom:** Fast Track run 47571985725 failed at `tools/tests/test_stream_reader_contract.py:10` after GM1/MAP/TGX, gameplay, file I/O and TGX decoder checks passed.
+- **Cause:** the test expected `const uint64_t byte_offset = offset;`; `platform_file.c` correctly bounds the offset against `INT64_MAX` and constructs `LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset }` for `NtReadFile`.
+- **Fix:** align the source assertion with the real NT API structure and explicit checked conversion. No production code change.
+- **Regression:** OPEN until exact-head host suite passes and GATE-A reaches the XEX2 build.
+- **Lesson:** source-contract tests must reflect platform API types, not an invented intermediate local variable.

@@ -1,0 +1,8 @@
+Fast Track push run 47571985725
+HEAD: 624ebea610feea0671d513b8a85805af1389726a
+Earlier GM1/MAP/TGX, gameplay, file I/O and TGX decoder checks: PASS.
+Failure: tools/tests/test_stream_reader_contract.py:10 expected `const uint64_t byte_offset = offset;`.
+Actual source: offset checked against INT64_MAX; NtReadFile receives `const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };`.
+Fix: source assertion updated to the actual NT API type. Production source unchanged.
+Host static analysis / XSDK / XEX2: SKIPPED because host suite failed.
+Xenia scan: failed because no current-run Stronghold XEX was built/uploaded; no runtime validation occurred.

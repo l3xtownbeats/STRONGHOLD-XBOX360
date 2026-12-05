@@ -231,3 +231,15 @@
 - Current-head run 47571434190 passed the normalized high-byte expression check but failed the next assertion because the test omitted `(const char *)` from the actual `utf16_ascii_name` call.
 - Updated the test to require the explicit cast used at the two call sites.
 - Pass condition: fresh exact-head GATE-A passes the complete console file I/O source contract and host suite.
+
+
+## v0041 — OPEN — stream-reader offset source contract
+- Run 47571985725 failed only after earlier host tests passed; `test_stream_reader_contract.py` expected a `uint64_t byte_offset` variable.
+- Actual source bounds `offset <= INT64_MAX` and passes a `LARGE_INTEGER` with `.QuadPart = (int64_t)offset` to `NtReadFile`.
+- Test now asserts the real API type and conversion.
+- Pass condition: fresh exact-head GATE-A passes this test, full host suite, static analysis and XEX2.
+
+## v0042 — OPEN — verify source executable identity against source archive
+- Library archive SHA-256: `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`.
+- Extracted `Stronghold.exe` SHA-256: `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (2,787,616 bytes); matches the current conversation file byte-for-byte.
+- This resolves the archive-vs-executable digest distinction; it does not yet prove the PE is linked into the XEX runtime.
