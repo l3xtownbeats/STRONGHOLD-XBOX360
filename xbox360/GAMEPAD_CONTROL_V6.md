@@ -124,3 +124,12 @@ rendered 200x200 diagnostic preview texture (40,000 pixels). They are not
 interchangeable. The current renderer does not yet expose a focus-cursor draw
 pass or feed a world cursor into gameplay, so this module remains a tested
 geometry adapter rather than claiming live cursor/gameplay integration.
+
+
+## Slice G — V7.0–V7.3 CI and integration journal (2026-12-05)
+
+- V7.0 XAM adapter, V7.1 deterministic frame runtime, V7.2 400×400 serialized MAP cursor bridge and V7.3 200×200 renderer-preview cursor inversion are recorded in the main porting journal.
+- V7.3 exhaustively round-trips all 40,000 preview tile centers at 1280×720. Its returned index belongs to the diagnostic preview texture and must not be used as the 80,400-entry serialized MAP index from Slice E.
+- CI run 47511907773: dedicated GAMEPAD CORE V6 job PASS; SMOKE FIRST PASS. GATE-A failed only at the public-asset exclusion test because proprietary multipart RAR archives remain in ARHIVE/. Earlier host tests in that job, including MAP/mesh/controller paths, passed in the log. G3, GATE-B and release/Xenia jobs were skipped.
+- The archives are intentionally preserved; do not delete or relocate them to satisfy the public repository check. Resolve the exclusion policy separately without modifying source payloads.
+- No live RS cursor rendering/highlight or gameplay-loop integration is claimed. The diagnostic renderer has no verified cursor draw pass; no physical Xbox 360 acceptance is claimed.
