@@ -9,6 +9,8 @@
 #include "recomp_cpu.h"
 
 enum {
+    STRONGHOLD_WINMM_MAX_TIMERS = 8,
+    STRONGHOLD_WINMM_MAX_PERIOD_MS = 1000,
     STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS = 4,
     STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64
 };
@@ -42,6 +44,20 @@ typedef struct {
 } StrongholdWin32HleCriticalSection;
 
 typedef void (*StrongholdWin32HleYield)(void *user);
+typedef bool (*StrongholdWin32HleClockRead)(void *user, uint64_t *now_us);
+typedef bool (*StrongholdWin32HleInvokeGuestTimer)(
+    void *user, uint32_t callback_va, const uint32_t args[5]);
+
+typedef struct {
+    uint32_t id;
+    uint32_t callback_va;
+    uint32_t user;
+    uint32_t delay_ms;
+    uint32_t resolution_ms;
+    uint32_t event_flags;
+    uint64_t next_due_us;
+    bool active;
+} StrongholdWin32HleTimer;
 
 typedef struct {
     StrongholdGuestMemory *memory;
@@ -54,9 +70,17 @@ typedef struct {
     StrongholdWin32HleCriticalSection critical_sections[64];
     StrongholdWin32HleYield yield;
     void *yield_user;
+    StrongholdWin32HleClockRead clock_read;
+    void *clock_user;
+    StrongholdWin32HleInvokeGuestTimer invoke_guest_timer;
+    void *timer_user;
+    StrongholdWin32HleTimer timers[STRONGHOLD_WINMM_MAX_TIMERS];
+    uint16_t period_refcounts[STRONGHOLD_WINMM_MAX_PERIOD_MS + 1];
+    uint32_t next_timer_id;
 } StrongholdWin32HleContext;
 
 #define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
+#define STRONGHOLD_WIN32_STATUS_CLOCK_UNAVAILABLE UINT32_C(0xE0000002)
 
 bool stronghold_win32_hle_context_init(
     StrongholdWin32HleContext *context,
@@ -69,6 +93,12 @@ void stronghold_win32_hle_set_yield(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleYield yield,
     void *user);
+void stronghold_win32_hle_set_clock(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleClockRead clock_read,
+    void *clock_user,
+    StrongholdWin32HleInvokeGuestTimer invoke_guest_timer,
+    void *timer_user);
 
 /* Implemented stdcall-compatible Kernel32 HLE entry points. Coverage is
  * intentionally incomplete; install only implemented stubs in the import
