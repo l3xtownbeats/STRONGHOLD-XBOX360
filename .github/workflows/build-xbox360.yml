@@ -41,6 +41,8 @@ jobs:
           /tmp/test_gm1_collections
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_gm1_misc_decode.c xbox360/gm1_decode.c -o /tmp/test_gm1_misc_decode
           /tmp/test_gm1_misc_decode
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_gm1_tileset.c xbox360/gm1_decode.c xbox360/tgx_decode.c -o /tmp/test_gm1_tileset
+          /tmp/test_gm1_tileset
 
       - name: Install toolchain build dependencies
         run: |
