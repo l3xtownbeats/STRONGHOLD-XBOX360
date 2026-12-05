@@ -22,6 +22,12 @@ The loader must not relocate this executable. Any guest stack, heap, import-stub
 
 The C17 test covers the exact HD image bounds, collision rejection, no-mutation on failed reservation, adjacent intervals, sorted insertion, invalid/overflowing ranges, and the valid upper boundary at `2^32`.
 
+## Verification
+
+- Local strict C17 build and execution: `guest_address_space: PASS`.
+- GitHub Actions Native Asset/TGX regression run `47520045007`: **PASS**, including the new guest VA reservation test.
+- The same run also passed the existing recomp CPU, guest memory, PE32, guest heap, and Win32 HLE regressions after the logical-instruction AF preservation fix.
+
 ## Integration boundary
 
 This module establishes the reservation primitive and regression contract. It is not yet wired into the live guest loader or Xenon XEX startup path; no game-code execution or console launch is claimed. The next integration step is to make the guest runtime reserve the image first, then allocate stack, heap, import stubs, and runtime regions through this registry before PE mapping.
