@@ -137,7 +137,9 @@ int main(void)
     (void)strcpy(import.name, "DirectDrawCreate");
     assert(stronghold_win32_import_resolve(
         &imports, &import, &direct_draw_create_va));
-    assert(direct_draw_create_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
+    assert(direct_draw_create_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+        (STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS - 1u) *
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
 
     (void)strcpy(import.module, "KERNEL32.dll");
     (void)strcpy(import.name, "GetLastError");
@@ -184,10 +186,9 @@ int main(void)
     (void)strcpy(import.name, "MessageBoxA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &message_box_va));
-    assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-                               STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-                               2u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+                               STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_tick_count_va == clock_stubs.get_tick_count);
     assert(qpc_va == clock_stubs.query_performance_counter);
     assert(qpf_va == clock_stubs.query_performance_frequency);
