@@ -1,7 +1,6 @@
 #include "win32_hle.h"
 
 #include "recomp_call.h"
-#include "platform_file.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -407,6 +406,17 @@ void stronghold_win32_hle_set_file_ops(
     context->flush_file = flush_file;
     context->close_file = close_file;
     context->file_ops_user = user;
+}
+
+void stronghold_win32_hle_set_path_exists(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HlePathExists path_exists,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->path_exists = path_exists;
+    context->path_exists_user = user;
 }
 
 void stronghold_win32_hle_set_clock(
@@ -1474,10 +1484,10 @@ void stronghold_win32_hle_get_file_attributes_a(
     if (!finish_stdcall(cpu, context, 4u))
         return;
 
-    const bool directory =
-        stronghold_platform_path_exists(path, true);
-    const bool file =
-        stronghold_platform_path_exists(path, false);
+    const bool directory = context->path_exists != NULL &&
+        context->path_exists(context->path_exists_user, path, true);
+    const bool file = context->path_exists != NULL &&
+        context->path_exists(context->path_exists_user, path, false);
     if (directory || file) {
         set_thread_last_error_value(context, cpu, 0u);
         cpu->gpr[STRONGHOLD_X86_EAX] =
