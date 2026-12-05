@@ -13,6 +13,7 @@ expected_concurrency = (
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
 assert "cancel-in-progress: true" not in workflow, "new push must not cancel an active evidence run"
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
+assert "\\\\" not in workflow, "shell commands must not pass escaped continuation backslashes to the linker"
 assert 'name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"' in workflow
 assert "cmake --build build-k4 --target StrongholdK4" in workflow
 assert "inspect_xex2.py build-k4/StrongholdK4.xex" in workflow
@@ -53,6 +54,8 @@ assert '"xbox360/win32_imports.h"' in workflow
 assert '"xbox360/tests/test_win32_imports.c"' in workflow
 assert "xbox360/win32_imports.c" in workflow.split("test_pe32_image_fast")[0], "PE32 IAT test must link Win32 import resolver"
 assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regression must run in Fast Track"
+cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
+assert "uint8_t x87[8][10]" in cpu_header and "double x87" not in cpu_header
 assert '"xbox360/tools/audit_map_gm1_bindings.c"' in workflow
 assert "/tmp/audit_map_gm1_bindings \\" in workflow
 assert "format-inputs/spot-check.map format-inputs/gm" in workflow
