@@ -1518,7 +1518,7 @@ void stronghold_win32_hle_create_directory_a(
     if (!finish_stdcall(cpu, context, 8u))
         return;
 
-    if (path[0] == '\\0' || context->create_directory == NULL) {
+    if (path[0] == '\0' || context->create_directory == NULL) {
         set_thread_last_error_value(context, cpu, 50u); /* ERROR_NOT_SUPPORTED */
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
