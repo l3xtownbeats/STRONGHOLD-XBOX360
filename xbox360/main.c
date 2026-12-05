@@ -31,6 +31,7 @@
 #include "map_preview_mesh.h"
 #include "map_directory.h"
 #include "map_gm1_crosswalk.h"
+#include "map_gm1_draw_list.h"
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
@@ -415,44 +416,53 @@ static void inspect_map_tile_layer(
          * draw order, elevation, or a complete MAP-to-world rendering model.
          */
         if (section_id == 1002u && layer.element_width == 2u) {
-            uint32_t resource_counts[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0u };
-            uint32_t unresolved = 0u;
-            uint32_t min_id = UINT32_MAX;
-            uint32_t max_id = 0u;
-            for (uint32_t index = 0u;
-                 index < layer.element_count; ++index) {
-                uint32_t value = 0u;
-                StrongholdMapGm1Record record;
-                if (!stronghold_map_tile_layer_get(&layer, index, &value)) {
-                    ++unresolved;
-                    continue;
-                }
-                if (value < min_id)
-                    min_id = value;
-                if (value > max_id)
-                    max_id = value;
-                if (value > UINT16_MAX ||
-                    !stronghold_map_gm1_resolve_record((uint16_t)value, &record)) {
-                    ++unresolved;
-                    continue;
-                }
-                ++resource_counts[record.resource];
-            }
-            xsdk_log_write(
-                "map: GM1 crosswalk 1002 IDs min=%u max=%u unresolved=%u/%u",
-                (unsigned)(min_id == UINT32_MAX ? 0u : min_id),
-                (unsigned)max_id,
-                (unsigned)unresolved,
-                (unsigned)layer.element_count);
-            for (uint32_t resource = 0u;
-                 resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
-                 ++resource) {
+            /*
+             * Build the same typed, serialized-order command stream that the
+             * future GM1/Xenos renderer will consume. This is still telemetry:
+             * no terrain pixels are submitted and no unknown IDs are clamped.
+             */
+            const size_t command_capacity = (size_t)layer.element_count;
+            StrongholdMapGm1DrawCommand *commands =
+                (StrongholdMapGm1DrawCommand *)calloc(
+                    command_capacity, sizeof(*commands));
+            StrongholdMapGm1DrawListStats draw_stats = { 0 };
+            if (commands == NULL) {
                 xsdk_log_write(
-                    "map: GM1 refs %s=%u",
-                    stronghold_map_gm1_resource_name(
-                        (StrongholdMapGm1Resource)resource),
-                    (unsigned)resource_counts[resource]);
+                    "map: GM1 draw-list allocation failed (%u commands)",
+                    (unsigned)layer.element_count);
+            } else if (!stronghold_map_build_gm1_draw_list(
+                           &layer, commands, command_capacity, &draw_stats)) {
+                xsdk_log_write("map: GM1 draw-list build rejected section 1002");
+            } else {
+                xsdk_log_write(
+                    "map: GM1 draw-list ready commands=%u unresolved=%u capacity=%u",
+                    (unsigned)draw_stats.command_count,
+                    (unsigned)draw_stats.unresolved_count,
+                    (unsigned)command_capacity);
+                for (uint32_t resource = 0u;
+                     resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+                     ++resource) {
+                    xsdk_log_write(
+                        "map: GM1 refs %s=%u",
+                        stronghold_map_gm1_resource_name(
+                            (StrongholdMapGm1Resource)resource),
+                        (unsigned)draw_stats.resource_counts[resource]);
+                }
+                if (draw_stats.command_count != 0u) {
+                    const StrongholdMapGm1DrawCommand *first = &commands[0];
+                    const StrongholdMapGm1DrawCommand *last =
+                        &commands[draw_stats.command_count - 1u];
+                    xsdk_log_write(
+                        "map: GM1 painter order first=%u last=%u first_tile=%u,%u last_tile=%u,%u",
+                        (unsigned)first->serialized_index,
+                        (unsigned)last->serialized_index,
+                        (unsigned)first->tile_x,
+                        (unsigned)first->tile_y,
+                        (unsigned)last->tile_x,
+                        (unsigned)last->tile_y);
+                }
             }
+            free(commands);
         }
     } else {
         xsdk_log_write(
