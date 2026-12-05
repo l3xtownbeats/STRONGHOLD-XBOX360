@@ -108,6 +108,10 @@ typedef struct StrongholdX86CpuState {
 typedef StrongholdX86CpuState CPU;
 
 void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
+bool stronghold_x86_cpu_bind_runtime(
+    StrongholdX86CpuState *cpu,
+    struct StrongholdGuestMemory *memory,
+    const struct StrongholdRecompDispatch *dispatch);
 uint32_t stronghold_x86_eflags_pack(const StrongholdX86CpuState *cpu);
 void stronghold_x86_eflags_unpack(StrongholdX86CpuState *cpu, uint32_t value);
 
