@@ -1,5 +1,7 @@
 #include "stronghold_hd_leaf_0054AAC5.h"
 
+#include "recomp_pcrecomp_abi_guestmem.h"
+
 #include "guest_memory.h"
 #include "recomp_call.h"
 #include "recomp_dispatch.h"
