@@ -136,3 +136,7 @@
 - Fast Track run 47561213570 passed prior host binaries and failed policy line 490 because the matcher expected quote characters not present in the shell command.
 - Matcher now checks actual unquoted source/test tokens.
 - Pass condition: next GATE-A policy test completes and proceeds to XEX2.
+
+
+## v0022 — OPEN — Asset-stage terrain-atlas matcher
+- Align both asset_workflow source/test assertions with the unquoted GCC shell command. The next exact-head Fast Track must pass all policy checks.

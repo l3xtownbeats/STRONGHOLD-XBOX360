@@ -95,3 +95,9 @@
 - **Cause:** policy required quoted source/test path strings, while the actual GCC shell command contains unquoted `xbox360/map_gm1_terrain_atlas.c` and `xbox360/tests/test_map_gm1_terrain_atlas.c`. Both files are present and the test is compiled/run.
 - **Fix:** match the real unquoted tokens; no workflow command or runtime code changes.
 - **Regression:** OPEN until corrected-head policy and GATE-A pass.
+
+
+## e0014 — 2026-12-06 — Asset-stage terrain-atlas matcher also expected quotes
+- **Cause:** after Fast Track assertion correction, two adjacent policy checks still required quoted terrain-atlas source/test tokens in asset_workflow. The actual Asset-stage GCC command uses the same paths unquoted.
+- **Fix:** change the two assertions to match their actual unquoted spelling. The command remains unchanged.
+- **Regression:** OPEN until current-head Fast Track passes the policy script.

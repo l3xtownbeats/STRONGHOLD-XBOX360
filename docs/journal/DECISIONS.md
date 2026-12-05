@@ -71,3 +71,8 @@
 - **Decision:** the terrain-atlas policy test must match unquoted source paths because the workflow compiles them unquoted.
 - **Reason:** policy checks should validate the actual build command, not require a cosmetic YAML quoting style.
 - **Review condition:** if commands move to a helper script, validate the helper invocation and its sources instead.
+
+
+## d0012 — 2026-12-06 — Asset-stage matcher mirrors shell tokens [DECIDED]
+- **Decision:** match the unquoted terrain-atlas source/test spellings in asset_workflow.
+- **Reason:** the actual shell commands are authoritative; path quote style in YAML is not a separate contract.

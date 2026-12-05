@@ -105,3 +105,11 @@
 - **Cause:** terrain-atlas C source and test are compiled in the workflow shell block without YAML quote characters, but policy assertions required the quoted path spelling.
 - **Fix:** assert the actual unquoted source/test path strings in the workflow. The compile/run commands remain unchanged; asset-stage assertions retain their own expected spellings.
 - **Regression:** OPEN until a new exact-HEAD Fast Track passes all policy checks and reaches XEX2.
+
+
+## [S0003] 2026-12-06 — Asset-stage terrain-atlas policy matcher
+- **Base HEAD:** b75257bec631ae66961015530b17e0877b9d5042.
+- The Fast Track policy failed at line 490 and the preceding correction aligned its two source/test assertions with the unquoted Fast Track shell tokens.
+- Static inspection of asset-staging-tests.yml found the same source/test pair unquoted in the GCC shell command and no quoted path-filter entries. The matching two asset_workflow assertions are now aligned to those exact tokens as well.
+- No workflow command, compilation input, or runtime source code changed.
+- **Regression:** OPEN until the next exact-head Fast Track runs the full policy test and advances to GATE-A/XEX2.

@@ -81,3 +81,9 @@
 - **Observed:** run 47561213570 failed at line 490; the actual build command compiles the source/test without quotes, while the policy matcher required quotes.
 - **Fix:** match unquoted path tokens; no runtime/build command change.
 - **Clear condition:** exact-head Fast Track policy check passes.
+
+
+## b0012 — OPEN — Asset-stage terrain-atlas source quoting mismatch
+- Asset-stage compiles the terrain-atlas source and test without quotes; policy expected quoted path strings.
+- Corrected both asset_workflow assertions to match actual command tokens.
+- Clear condition: next exact-head Fast Track passes policy and proceeds to GATE-A.
