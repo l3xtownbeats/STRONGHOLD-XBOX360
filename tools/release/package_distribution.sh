@@ -111,7 +111,7 @@ if [[ "$split_state" == "true" ]]; then
 else
   (cd "$output_dir" && sha256sum "$archive_name" >> RELEASE_ASSET_SHA256.txt)
 fi
-for name in StrongholdXbox360.xex default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
+for name in default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
   (cd "$output_dir" && sha256sum "$name" >> RELEASE_ASSET_SHA256.txt)
 done
 python3 "$asset_verifier" "$output_dir"
