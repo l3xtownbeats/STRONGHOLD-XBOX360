@@ -273,7 +273,8 @@ int main(void)
     cpu.win32_hle_context = &win32_context;
     assert(stronghold_win32_hle_register_implemented(
         &imports, &dispatch, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
-        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered));
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered) ==
+        STRONGHOLD_WIN32_HLE_REGISTRY_OK);
     assert(registered == WIN32_EXPORTS);
     write32(&memory, HD_HANDLE_COUNT_VA, 32u);
     write32(&memory, HD_HANDLE_PAGES_VA, HD_HANDLE_PAGE_VA);
