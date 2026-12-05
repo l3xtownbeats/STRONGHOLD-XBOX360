@@ -425,6 +425,125 @@ static void set_thread_last_error_value(
     unlock_metadata(&guest_tls_metadata_lock);
 }
 
+static bool is_path_separator(char value)
+{
+    return value == '/' || value == '\\';
+}
+
+static bool append_file_path_components(
+    const char *source,
+    char *destination,
+    size_t capacity,
+    size_t *used,
+    size_t component_starts[64],
+    size_t *component_count)
+{
+    const char *cursor = source;
+    while (*cursor != '\0') {
+        while (is_path_separator(*cursor))
+            ++cursor;
+        if (*cursor == '\0')
+            break;
+
+        const char *const component = cursor;
+        while (*cursor != '\0' && !is_path_separator(*cursor)) {
+            const unsigned char value = (unsigned char)*cursor;
+            if (value < 0x20u || value == ':')
+                return false;
+            ++cursor;
+        }
+        const size_t length = (size_t)(cursor - component);
+        if (length == 1u && component[0] == '.')
+            continue;
+        if (length == 2u && component[0] == '.' && component[1] == '.') {
+            if (*component_count == 0u)
+                return false;
+            *used = component_starts[--(*component_count)];
+            destination[*used] = '\0';
+            continue;
+        }
+        if (length == 0u || length > 255u || *component_count >= 64u)
+            return false;
+
+        const size_t previous = *used;
+        if (*used > 6u) {
+            if (*used + 1u >= capacity)
+                return false;
+            destination[(*used)++] = '/';
+        }
+        if (length >= capacity - *used)
+            return false;
+        memcpy(destination + *used, component, length);
+        *used += length;
+        destination[*used] = '\0';
+        component_starts[(*component_count)++] = previous;
+    }
+    return true;
+}
+
+/* Resolve DOS-style absolute and relative paths into the title's game:/ VFS.
+ * Current-directory-relative paths are anchored at the bounded guest CWD;
+ * traversal above the title root and foreign drive letters are rejected. */
+static bool normalize_guest_file_path(
+    StrongholdWin32HleContext *context,
+    const char *source,
+    char *destination,
+    size_t capacity)
+{
+    static const char title_root[] = "game:/";
+    char current_directory[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH] = {0};
+    size_t component_starts[64] = {0};
+    size_t component_count = 0u;
+    size_t used = sizeof(title_root) - 1u;
+    const char *relative_source = source;
+
+    if (context == NULL || source == NULL || destination == NULL ||
+        capacity < sizeof(title_root) || source[0] == '\0')
+        return false;
+
+    (void)memcpy(destination, title_root, sizeof(title_root));
+    lock_metadata(&guest_tls_metadata_lock, context);
+    const bool has_current_directory = context->current_directory_valid;
+    if (has_current_directory)
+        (void)memcpy(current_directory, context->current_directory,
+                     sizeof(current_directory));
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    const bool has_game_prefix =
+        source[0] != '\0' &&
+        (source[0] == 'g' || source[0] == 'G') &&
+        (source[1] == 'a' || source[1] == 'A') &&
+        (source[2] == 'm' || source[2] == 'M') &&
+        (source[3] == 'e' || source[3] == 'E') &&
+        source[4] == ':';
+    if (has_game_prefix) {
+        if (!is_path_separator(source[5]))
+            return false; /* Reject drive-relative game:foo paths. */
+        relative_source = source + 6u;
+    } else if (is_path_separator(source[0])) {
+        relative_source = source + 1u; /* Root-relative to game:/ */
+    } else {
+        const char *const base = has_current_directory
+            ? current_directory : "game:\\";
+        if (base[0] != 'g' && base[0] != 'G')
+            return false;
+        if (!((base[0] == 'g' || base[0] == 'G') &&
+              (base[1] == 'a' || base[1] == 'A') &&
+              (base[2] == 'm' || base[2] == 'M') &&
+              (base[3] == 'e' || base[3] == 'E') &&
+              base[4] == ':' && is_path_separator(base[5])))
+            return false;
+        if (!append_file_path_components(
+                base + 6u, destination, capacity, &used,
+                component_starts, &component_count))
+            return false;
+    }
+
+    return append_file_path_components(
+        relative_source, destination, capacity, &used,
+        component_starts, &component_count);
+}
+
 static bool read_guest_file_path(
     StrongholdWin32HleContext *context,
     uint32_t guest_address,
@@ -432,10 +551,12 @@ static bool read_guest_file_path(
     size_t capacity,
     StrongholdX86CpuState *cpu)
 {
+    char source[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
     if (context == NULL || context->memory == NULL ||
         destination == NULL || capacity == 0u)
         return false;
-    for (size_t i = 0u; i < capacity; ++i) {
+
+    for (size_t i = 0u; i < sizeof(source); ++i) {
         uint8_t value = 0u;
         if ((uint64_t)guest_address + i > UINT32_MAX ||
             !stronghold_guest_read8(
@@ -444,14 +565,19 @@ static bool read_guest_file_path(
             return false;
         }
         if (value == 0u) {
-            destination[i] = '\0';
+            source[i] = '\0';
+            if (!normalize_guest_file_path(
+                    context, source, destination, capacity)) {
+                set_thread_last_error_value(context, cpu, 5u); /* ERROR_ACCESS_DENIED */
+                return false;
+            }
             return true;
         }
         if (value < 0x20u) {
             set_thread_last_error_value(context, cpu, 87u);
             return false;
         }
-        destination[i] = (char)value;
+        source[i] = (char)value;
     }
     set_thread_last_error_value(context, cpu, 206u); /* ERROR_FILENAME_EXCED_RANGE */
     return false;
