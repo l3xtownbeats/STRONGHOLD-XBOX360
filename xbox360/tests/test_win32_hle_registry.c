@@ -70,7 +70,8 @@ int main(void)
     cpu.eip = set_last_error_va;
     assert(stronghold_recomp_step(&dispatch, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
-    assert(context.last_error == 0xA1B2C3D4u);
+    assert(context.tls_threads[0].active);
+    assert(context.tls_threads[0].last_error == 0xA1B2C3D4u);
     assert(cpu.eip == 0x00405678u);
     assert(cpu.esp == 0x1018u);
     assert(cpu.exception_code == 0u);
