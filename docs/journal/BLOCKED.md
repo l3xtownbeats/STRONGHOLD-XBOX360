@@ -238,3 +238,10 @@
 - **Cause:** path-buffer replacement changed the first matching occurrence, and the source-contract test checked only for a global occurrence.
 - **Fix:** restore the atlas-specific bound and assert the 512-byte platform bound inside audit_runtime_gm1_registry.
 - **Clear condition:** exact-head Host policy and strict XEX2 target matrix pass.
+
+
+## b0036 — OPEN — production-target policy assertions still use retired CMake target name
+- **Resource:** tools/tests/test_workflow_policy.py.
+- **Observed:** HEAD 57c8d2bc1d0be11def9bb56ebb4dca9f807e4de7 renames primary target to StrongholdHD; policy still searches add_executable(StrongholdXbox360) and target_compile_definitions(StrongholdXbox360...).
+- **Fix:** align both test assertions to StrongholdHD, retaining the independent StrongholdXbox360.log guest-log contract.
+- **Clear condition:** exact-head Host tests pass and XEX2/Xenia steps execute.

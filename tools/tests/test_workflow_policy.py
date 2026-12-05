@@ -643,7 +643,7 @@ assert all(name not in cmake_sources for name in (
     "win32_imports.c", "win32_hle.c", "clock_hle.c", "pe32_image.c",
 )), "experimental x86 recompiler/HLE modules must stay out of the production XEX until their ABI gates close"
 cmake_target = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
-assert "target_compile_definitions(StrongholdXbox360 PRIVATE STRONGHOLD_XSDK_TARGET=1)" in cmake_target, "production XEX must enable Xenon-specific HLE services"
+assert "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)" in cmake_target, "production XEX must enable Xenon-specific HLE services"
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert '#if defined(STRONGHOLD_XSDK_TARGET)\n#include "xsdk/kernel.h"\n#endif' in hle_source
 assert "KeDelayExecutionThread" not in hle_source
@@ -697,7 +697,7 @@ assert "if: ${{ always() && needs.build.result != 'cancelled' && needs.build.res
 release_prep_job = workflow.split("  release-prep:", 1)[1].split("  release-lock:", 1)[0]
 assert "needs: [smoke, build]" in release_prep_job, "a failed source policy/build must continue to block release prep"
 # Production gamepad routing must not share face buttons/Back with asset-viewer shortcuts.
-production_target = cmake_source.split("add_executable(StrongholdXbox360", 1)[1].split("# Xenos GPU", 1)[0]
+production_target = cmake_source.split("add_executable(StrongholdHD", 1)[1].split("# Xenos GPU", 1)[0]
 assert "STRONGHOLD_DIAGNOSTIC_INPUT" not in production_target
 xenia_profile_target = cmake_source.split("add_executable(StrongholdXeniaProfile", 1)[1].split("xsdk_add_shaders", 1)[0]
 assert "STRONGHOLD_DIAGNOSTIC_INPUT=1" in xenia_profile_target

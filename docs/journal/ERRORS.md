@@ -250,3 +250,10 @@
 - **Fix:** restore STRONGHOLD_BAKED_ATLAS_PATH_BYTES in load_baked_tile_atlas_page and use STRONGHOLD_PLATFORM_PATH_BYTES in audit_runtime_gm1_registry. Strengthen test_workflow_policy.py to assert each constant in its owning function body.
 - **Regression:** OPEN until fresh exact-head Host tests and strict XEX2 target matrix pass.
 - **Lesson:** buffer contracts must be tested at the owning call site/function, not by a global substring search.
+
+
+## e0038 — 2026-12-06 — workflow policy still expected the retired StrongholdXbox360 CMake target
+- **Symptom:** the primary XEX target was renamed to StrongholdHD and the alias/self-copy was removed, but tools/tests/test_workflow_policy.py still split CMake source on add_executable(StrongholdXbox360) and required target_compile_definitions(StrongholdXbox360 ...).
+- **Cause:** build-system rename landed without updating the source-contract test for the production target name.
+- **Fix:** update only the CMake target-name assertions to StrongholdHD. Keep StrongholdXbox360.log as the runtime log filename; it is not an XEX target name.
+- **Regression:** OPEN until fresh exact-head Host tests, XEX2 matrix and Xenia exact-artifact check pass.

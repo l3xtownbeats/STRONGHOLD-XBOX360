@@ -257,3 +257,10 @@
 - Restore STRONGHOLD_BAKED_ATLAS_PATH_BYTES in load_baked_tile_atlas_page and use STRONGHOLD_PLATFORM_PATH_BYTES in audit_runtime_gm1_registry.
 - Strengthen policy checks to inspect each function body separately.
 - Pass condition: fresh exact-head Host tests and complete strict XEX2 matrix pass.
+
+
+## v0047 — OPEN — validate primary StrongholdHD target naming through policy and CI
+- CMake primary target is now StrongholdHD, and the target directly emits StrongholdHD.xex; the old target alias/self-copy no longer exists.
+- Update the workflow policy test's target extraction and XSDK compile-definition expectation to StrongholdHD.
+- Keep StrongholdXbox360.log as a runtime log filename; it is separate from the XEX target.
+- Pass condition: exact-head Host tests, XEX2 import inspection and exact-artifact Xenia all pass.

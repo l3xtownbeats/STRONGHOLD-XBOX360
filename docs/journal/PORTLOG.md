@@ -273,3 +273,10 @@
 - **Fix:** restore the baked-atlas-specific bound in load_baked_tile_atlas_page and use the public 512-byte platform bound in audit_runtime_gm1_registry.
 - **Test strengthening:** policy now inspects each owning function body, preventing a global unrelated occurrence from satisfying the contract.
 - **Next:** fresh exact-head Fast Track must pass Host/static/R101/XEX2 and exact-artifact Xenia.
+
+
+## [S0005] W01 addendum — align policy test with direct StrongholdHD CMake target
+- **Finding:** CMake and build workflow now use one primary executable target StrongholdHD, emitting one StrongholdHD.xex; old StrongholdXbox360-to-StrongholdHD self-copy was removed.
+- **Failure risk:** tools/tests/test_workflow_policy.py still parsed the retired StrongholdXbox360 target and required its old STRONGHOLD_XSDK_TARGET compile-definition line.
+- **Fix:** update those two CMake assertions to StrongholdHD. Preserve StrongholdXbox360.log because the guest logger's file name is a runtime interface, not the XEX target name.
+- **Validation:** policy diff checked; fresh exact-head Fast Track is required.
