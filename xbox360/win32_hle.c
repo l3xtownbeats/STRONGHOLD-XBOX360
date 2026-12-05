@@ -265,6 +265,12 @@ bool stronghold_win32_hle_context_init(
     context->close_handle = NULL;
     context->set_std_handle = NULL;
     memset(context->file_handles, 0, sizeof(context->file_handles));
+    memset(context->find_handles, 0, sizeof(context->find_handles));
+    context->next_find_guest_handle = UINT32_C(0xE3000000);
+    context->find_first = NULL;
+    context->find_next = NULL;
+    context->find_close = NULL;
+    context->find_ops_user = NULL;
     context->open_file = NULL;
     context->read_file = NULL;
     context->write_file = NULL;
@@ -452,6 +458,21 @@ void stronghold_win32_hle_set_create_directory(
     context->create_directory_user = user;
 }
 
+void stronghold_win32_hle_set_find_ops(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleFindFirst find_first,
+    StrongholdWin32HleFindNext find_next,
+    StrongholdWin32HleFindClose find_close,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->find_first = find_first;
+    context->find_next = find_next;
+    context->find_close = find_close;
+    context->find_ops_user = user;
+}
+
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -492,6 +513,96 @@ static StrongholdWin32HleFileHandle *allocate_file_handle(
             return &context->file_handles[i];
     }
     return NULL;
+}
+
+static StrongholdWin32HleFindHandle *find_find_handle(
+    StrongholdWin32HleContext *context, uint32_t guest_handle)
+{
+    if (context == NULL || guest_handle == 0u)
+        return NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_FIND_HANDLES; ++i) {
+        StrongholdWin32HleFindHandle *const find = &context->find_handles[i];
+        if (find->active && find->guest_handle == guest_handle)
+            return find;
+    }
+    return NULL;
+}
+
+static StrongholdWin32HleFindHandle *allocate_find_handle(
+    StrongholdWin32HleContext *context)
+{
+    if (context == NULL)
+        return NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_FIND_HANDLES; ++i) {
+        if (!context->find_handles[i].active)
+            return &context->find_handles[i];
+    }
+    return NULL;
+}
+
+static bool allocate_guest_find_handle(
+    StrongholdWin32HleContext *context, uint32_t *guest_handle)
+{
+    if (context == NULL || guest_handle == NULL)
+        return false;
+    if (context->next_find_guest_handle < UINT32_C(0xE3000000))
+        context->next_find_guest_handle = UINT32_C(0xE3000000);
+    if (context->next_find_guest_handle > UINT32_MAX - 4u)
+        return false;
+    *guest_handle = context->next_find_guest_handle;
+    context->next_find_guest_handle += 4u;
+    return true;
+}
+
+static bool write_win32_find_data_a(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_address,
+    const StrongholdWin32HleFindData *data)
+{
+    enum {
+        WIN32_FIND_DATAA_BYTES = 320u,
+        WIN32_FIND_DATAA_NAME_OFFSET = 44u,
+        WIN32_FIND_DATAA_ALT_NAME_OFFSET = 304u
+    };
+    uint8_t bytes[WIN32_FIND_DATAA_BYTES] = {0};
+    size_t name_length = 0u;
+    if (context == NULL || context->memory == NULL || data == NULL ||
+        guest_address == 0u)
+        return false;
+    while (name_length < sizeof(data->file_name) &&
+           data->file_name[name_length] != '\0')
+        ++name_length;
+    if (name_length == 0u || name_length >= sizeof(data->file_name))
+        return false;
+
+    /* WIN32_FIND_DATAA is an x86, little-endian 320-byte structure. */
+    const uint32_t attributes = data->file_attributes;
+    const uint32_t creation_low = (uint32_t)data->creation_time;
+    const uint32_t creation_high = (uint32_t)(data->creation_time >> 32);
+    const uint32_t access_low = (uint32_t)data->last_access_time;
+    const uint32_t access_high = (uint32_t)(data->last_access_time >> 32);
+    const uint32_t write_low = (uint32_t)data->last_write_time;
+    const uint32_t write_high = (uint32_t)(data->last_write_time >> 32);
+    const uint32_t size_high = (uint32_t)(data->file_size >> 32);
+    const uint32_t size_low = (uint32_t)data->file_size;
+    const uint32_t words[] = {
+        attributes, creation_low, creation_high,
+        access_low, access_high, write_low, write_high,
+        size_high, size_low
+    };
+    const uint32_t offsets[] = {0u,4u,8u,12u,16u,20u,24u,28u,32u};
+    for (size_t i = 0u; i < sizeof(words) / sizeof(words[0]); ++i) {
+        const uint32_t v = words[i];
+        const uint32_t o = offsets[i];
+        bytes[o] = (uint8_t)v;
+        bytes[o + 1u] = (uint8_t)(v >> 8);
+        bytes[o + 2u] = (uint8_t)(v >> 16);
+        bytes[o + 3u] = (uint8_t)(v >> 24);
+    }
+    memcpy(bytes + WIN32_FIND_DATAA_NAME_OFFSET,
+           data->file_name, name_length + 1u);
+    return stronghold_guest_write_bytes(
+        context->memory, guest_address, bytes, sizeof(bytes));
 }
 
 static void set_thread_last_error_value(
@@ -1538,6 +1649,133 @@ void stronghold_win32_hle_create_directory_a(
     set_thread_last_error_value(context, cpu, created ? 0u :
                                 (error == 0u ? 31u : error));
     cpu->gpr[STRONGHOLD_X86_EAX] = created ? 1u : 0u;
+}
+
+void stronghold_win32_hle_find_first_file_a(StrongholdX86CpuState *cpu)
+{
+    enum { INVALID_HANDLE_VALUE = UINT32_MAX, ERROR_TOO_MANY_OPEN_FILES = 4u };
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    char path[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
+    StrongholdWin32HleFindData data = {0};
+    uint32_t backend_handle = 0u;
+    uint32_t error = 120u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[1] == 0u) {
+        return_file_failure(context, cpu, 87u, INVALID_HANDLE_VALUE);
+        return;
+    }
+    if (!read_guest_file_path(context, args[0], path, sizeof(path), cpu)) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = INVALID_HANDLE_VALUE;
+        return;
+    }
+    if (context->find_first == NULL || context->find_next == NULL ||
+        context->find_close == NULL) {
+        return_file_failure(context, cpu, 120u, INVALID_HANDLE_VALUE);
+        return;
+    }
+    if (!context->find_first(
+            context->find_ops_user, path, &backend_handle, &data, &error)) {
+        return_file_failure(context, cpu, error != 0u ? error : 2u,
+                            INVALID_HANDLE_VALUE);
+        return;
+    }
+
+    StrongholdWin32HleFindHandle *const find =
+        allocate_find_handle(context);
+    uint32_t guest_handle = 0u;
+    if (find == NULL ||
+        !allocate_guest_find_handle(context, &guest_handle)) {
+        uint32_t close_error = 0u;
+        (void)context->find_close(
+            context->find_ops_user, backend_handle, &close_error);
+        return_file_failure(context, cpu, ERROR_TOO_MANY_OPEN_FILES,
+                            INVALID_HANDLE_VALUE);
+        return;
+    }
+    if (!write_win32_find_data_a(context, args[1], &data)) {
+        uint32_t close_error = 0u;
+        (void)context->find_close(
+            context->find_ops_user, backend_handle, &close_error);
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    find->guest_handle = guest_handle;
+    find->backend_handle = backend_handle;
+    find->active = true;
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = guest_handle;
+}
+
+void stronghold_win32_hle_find_next_file_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    StrongholdWin32HleFindData data = {0};
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[1] == 0u) {
+        return_file_failure(context, cpu, 87u, 0u);
+        return;
+    }
+    StrongholdWin32HleFindHandle *const find =
+        find_find_handle(context, args[0]);
+    if (find == NULL || context->find_next == NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    uint32_t error = 0u;
+    if (!context->find_next(
+            context->find_ops_user, find->backend_handle, &data, &error)) {
+        return_file_failure(context, cpu, error != 0u ? error : 18u, 0u);
+        return;
+    }
+    if (!write_win32_find_data_a(context, args[1], &data)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_find_close(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    StrongholdWin32HleFindHandle *const find =
+        find_find_handle(context, args[0]);
+    if (find == NULL || context->find_close == NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    uint32_t error = 0u;
+    const bool closed = context->find_close(
+        context->find_ops_user, find->backend_handle, &error);
+    if (closed)
+        memset(find, 0, sizeof(*find));
+    return_file_failure(context, cpu, closed ? 0u : (error != 0u ? error : 6u),
+                        closed ? 1u : 0u);
 }
 
 void stronghold_win32_hle_get_file_attributes_a(
