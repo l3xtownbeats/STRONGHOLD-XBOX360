@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Machine-check project workflow invariants that must not drift from REV.78."""
 import json
+import re
 from pathlib import Path
 
 workflow_path = Path(".github/workflows/fast-track.yml")
@@ -41,7 +42,20 @@ assert '"KERNEL32.dll", "GetModuleHandleA", stronghold_win32_hle_get_module_hand
 assert '"KERNEL32.dll", "GetModuleFileNameA", stronghold_win32_hle_get_module_file_name_a' in registry_source
 assert '"KERNEL32.dll", "SetCurrentDirectoryA", stronghold_win32_hle_set_current_directory_a' in registry_source
 assert '"KERNEL32.dll", "GetStartupInfoA", stronghold_win32_hle_get_startup_info_a' in registry_source
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 42" in Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
+registry_header = Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
+export_count = re.search(
+    r"STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = (\\d+)", registry_header
+)
+assert export_count is not None
+registry_entries = [
+    line for line in registry_source.splitlines()
+    if line.lstrip().startswith("{") and "stronghold_win32_hle_" in line
+]
+assert len(registry_entries) == int(export_count.group(1))
+registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
+assert "CLOCK_STUB_BASE =" in registry_test
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
+assert "0xF00002A0u" not in registry_test
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_get_module_file_name_a(" in hle_source
 assert "void stronghold_win32_hle_set_current_directory_a(" in hle_source
