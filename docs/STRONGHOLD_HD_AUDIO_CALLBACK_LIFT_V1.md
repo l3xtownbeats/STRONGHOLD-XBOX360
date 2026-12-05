@@ -47,8 +47,10 @@ scenario allocates real guest HD handle entries 7 and 9, maps the paged handle
 table at `0x016420C8/0x016420E0`, and routes both cdecl release calls through
 the guest dispatcher into the translated handle manager. The only remaining
 host fixtures in that scenario are the OS-facing `CloseHandle` implementation
-and the Miles `AIL_stop_sample` export; the guest handle table algorithm itself
-is no longer replaced by a synthetic callback.
+and the Miles `AIL_end_sample` export at IAT `0x00552300`; the guest handle
+table algorithm itself is no longer replaced by a synthetic callback. The
+callback test also covers the `CloseHandle` failure path, verifies that the
+HD entry flag byte is cleared, and checks preservation of the OS LastError.
 
 The stream path `0x00467360` now contains a first-stage lift of the object-state
 guards and the `AIL_sample_buffer_ready` import at `0x005522B8`. Its
@@ -56,18 +58,20 @@ no-buffer (`EAX == 0xFFFFFFFF`) branch returns normally. A ready buffer still
 fails closed at `0x00467390` until the sample-copy helper and
 `AIL_load_sample_buffer` path are recovered.
 
-The independent Native asset/TGX CI log for run `47524773428` recorded
-`stronghold_hd_lift_00467F70: PASS`. That run later failed at an unrelated
-pre-existing test warning (an unused local in the `0x0054AAC5` test), which
-has since been removed. The callback test itself completed successfully.
+The Native asset/TGX regression run `47535942427` completed successfully and
+recorded `stronghold_hd_lift_00467F70: PASS` after the callback test was wired
+to the real guest handle-manager lifts. The run also recorded
+`stronghold_hd_resource_lifts: PASS`, `clock_hle: PASS`, and
+`win32_hle_registry: PASS`.
 
 ## Remaining audio gates
 
 - `0x00467360` is only partially lifted: the no-buffer branch is covered, but
   the ready-buffer branch still needs the actual sample-copy routine and
   `AIL_load_sample_buffer` integration.
-- `AIL_stop_sample` is at IAT VA `0x005522D8`; `0x00552300` is `AIL_end_sample`,
-  so these imports must not be interchanged.
+- The exact cleanup call at `0x004664D7` is `AIL_end_sample` at IAT
+  `0x00552300`. `AIL_stop_sample` is a separate import at `0x005522D8` and is
+  not the function called by this cleanup branch.
 - The resource-release and OS-handle close lifts now have host regression
   coverage through `0x00535878` and `0x005357E1`. The actual Xenon implementation
   still needs a real kernel-handle adapter and physical-console validation.
