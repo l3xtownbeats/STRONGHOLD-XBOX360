@@ -1,4 +1,5 @@
 #include "pe32_image.h"
+#include "guest_address_space.h"
 #include "win32_imports.h"
 
 #include <assert.h>
@@ -357,6 +358,35 @@ static void test_stripped_relocations_reject_nonpreferred_base_atomically(void)
     free(file);
 }
 
+
+static void test_preflight_image_range_before_reservation(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint32_t base = 0u;
+    uint32_t image_size = 0u;
+    assert(stronghold_pe32_get_image_range(
+        file, file_size, &base, &image_size));
+    assert(base == TEST_BASE);
+    assert(image_size == TEST_IMAGE_BYTES);
+
+    /* A caller can reserve this exact range before mapping touches guest RAM. */
+    StrongholdGuestAddressSpace address_space;
+    stronghold_guest_address_space_init(&address_space);
+    assert(stronghold_guest_address_space_reserve(
+        &address_space, base, image_size, STRONGHOLD_GUEST_REGION_HD_IMAGE));
+    assert(stronghold_guest_address_space_overlaps(
+        &address_space, base, image_size));
+    assert(!stronghold_guest_address_space_reserve(
+        &address_space, base + 0x1000u, 0x1000u,
+        STRONGHOLD_GUEST_REGION_STACK));
+
+    put_u16(file + TEST_NT_OFFSET + 4u, 0x8664u);
+    assert(!stronghold_pe32_get_image_range(
+        file, file_size, &base, &image_size));
+    free(file);
+}
+
 int main(void)
 {
     test_valid_image_and_imports();
@@ -367,6 +397,7 @@ int main(void)
     test_rejects_mismatched_guest_base();
     test_fixed_base_image_without_relocations();
     test_stripped_relocations_reject_nonpreferred_base_atomically();
+    test_preflight_image_range_before_reservation();
     puts("PASS: bounded PE32/i386 image map and import inventory");
     return 0;
 }
