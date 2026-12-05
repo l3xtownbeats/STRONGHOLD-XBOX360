@@ -66,3 +66,23 @@ The same exact HD executable contains a second two-instruction leaf:
 The exact byte sequence is `8B 01 C3`. A full direct-call scan of this same executable found 19 direct `call 0x0045A5E0` sites. Added `stronghold_hd_lift_0045A5E0` to the same address-labelled lift module and a dedicated test covering successful guest-memory read/return, EFLAGS preservation, and a guest read fault that prevents RET and leaves EAX unchanged.
 
 These two leaves are deliberately small: they validate the guest register/stack/memory ABI against real HD instructions before attempting larger blocks with branches, imports, floating-point state, or graphics side effects.
+
+
+## Third verified leaf: VA 0x0045A5F0
+
+A third real HD leaf exercises guest stack arguments, guest memory writes, arithmetic flags, and callee stack cleanup:
+
+```asm
+0045A5F0: 8b 44 24 04    mov eax, DWORD PTR [esp+0x4]
+0045A5F4: 01 01          add DWORD PTR [ecx], eax
+0045A5F6: c2 04 00       ret 0x4
+```
+
+The implementation reads the stack argument before touching EAX, reads and updates the guest dword at ECX, applies the x86 ADD flag semantics, and performs `RET 4`. Fault tests preserve the instruction ordering: a fault fetching the stack argument leaves EAX unchanged; a fault reading the ECX target occurs after EAX receives the argument but before ADD changes memory or flags. The exact HD image has three direct calls to this address.
+
+The three translations now cover:
+- register-to-register return (`0x0045A3D0`);
+- guest-memory read and return (`0x0045A5E0`);
+- stack argument + guest-memory arithmetic + flags + `RET 4` (`0x0045A5F0`).
+
+They remain isolated host-tested lifts, not yet linked into the production XEX.
