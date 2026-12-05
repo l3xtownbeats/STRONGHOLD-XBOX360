@@ -34,6 +34,16 @@ bool stronghold_platform_stream_read(
 bool stronghold_platform_stream_close(StrongholdPlatformStream *stream);
 
 struct StrongholdWin32HleContext;
+struct StrongholdWin32HleFindData;
+
+bool stronghold_platform_find_first_file(
+    void *user, const char *path_pattern, uint32_t *backend_handle,
+    struct StrongholdWin32HleFindData *data, uint32_t *last_error);
+bool stronghold_platform_find_next_file(
+    void *user, uint32_t backend_handle,
+    struct StrongholdWin32HleFindData *data, uint32_t *last_error);
+bool stronghold_platform_find_close(
+    void *user, uint32_t backend_handle, uint32_t *last_error);
 
 bool stronghold_platform_delay_ms(void *user, uint32_t milliseconds);
 
