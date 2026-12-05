@@ -101,17 +101,16 @@ static bool unit_order_queue_valid(const StrongholdRtsUnitOrderQueue *queue)
         queue->capacity > STRONGHOLD_RTS_UNIT_ORDER_MAX_CAPACITY ||
         queue->count > queue->capacity || queue->next_sequence == 0u)
         return false;
+    uint64_t previous_sequence = 0u;
     for (size_t i = 0u; i < queue->count; ++i) {
         const StrongholdRtsUnitOrder *order = &queue->storage[i];
         if (order->unit_id == 0u ||
             order->group_slot >= STRONGHOLD_CONTROL_GROUP_COUNT ||
             order->order_mode > STRONGHOLD_RTS_ORDER_ATTACK_CHASE ||
-            order->sequence == 0u || order->sequence >= queue->next_sequence)
+            order->sequence <= previous_sequence ||
+            order->sequence >= queue->next_sequence)
             return false;
-        for (size_t j = i + 1u; j < queue->count; ++j) {
-            if (queue->storage[j].sequence == order->sequence)
-                return false;
-        }
+        previous_sequence = order->sequence;
     }
     return true;
 }
@@ -183,7 +182,8 @@ static StrongholdRtsBuildValidation validate_footprint(
     if (simulation->cell_query == NULL ||
         blueprint->footprint.footprint_width == 0u ||
         blueprint->footprint.footprint_height == 0u ||
-        blueprint->footprint.rotation > 3u || blueprint->rotation > 3u)
+        blueprint->footprint.rotation > 3u || blueprint->rotation > 3u ||
+        blueprint->footprint.rotation != blueprint->rotation)
         return STRONGHOLD_RTS_BUILD_UNAVAILABLE;
 
     uint32_t width = blueprint->footprint.footprint_width;
@@ -197,8 +197,9 @@ static StrongholdRtsBuildValidation validate_footprint(
         height > STRONGHOLD_MAP_TILE_SIDE)
         return STRONGHOLD_RTS_BUILD_OUT_OF_MAP;
 
-    bool have_base_height = false;
-    uint8_t base_height = 0u;
+    bool have_height = false;
+    uint8_t minimum_height = UINT8_MAX;
+    uint8_t maximum_height = 0u;
     for (uint32_t dy = 0u; dy < height; ++dy) {
         for (uint32_t dx = 0u; dx < width; ++dx) {
             const uint32_t x = (uint32_t)origin->tile_x + dx;
@@ -220,20 +221,23 @@ static StrongholdRtsBuildValidation validate_footprint(
             if ((facts.flags & STRONGHOLD_RTS_CELL_ENEMY_ZONE) != 0u)
                 return STRONGHOLD_RTS_BUILD_ENEMY_ZONE;
 
-            if (!have_base_height) {
-                base_height = facts.terrain_height;
-                have_base_height = true;
+            if (!have_height) {
+                minimum_height = facts.terrain_height;
+                maximum_height = facts.terrain_height;
+                have_height = true;
             } else {
-                const uint32_t difference = facts.terrain_height > base_height
-                    ? (uint32_t)facts.terrain_height - base_height
-                    : (uint32_t)base_height - facts.terrain_height;
-                if (difference > blueprint->footprint.max_height_delta)
+                if (facts.terrain_height < minimum_height)
+                    minimum_height = facts.terrain_height;
+                if (facts.terrain_height > maximum_height)
+                    maximum_height = facts.terrain_height;
+                if ((uint32_t)maximum_height - minimum_height >
+                    blueprint->footprint.max_height_delta)
                     return STRONGHOLD_RTS_BUILD_SLOPE;
             }
         }
     }
-    return have_base_height ? STRONGHOLD_RTS_BUILD_OK
-                            : STRONGHOLD_RTS_BUILD_UNAVAILABLE;
+    return have_height ? STRONGHOLD_RTS_BUILD_OK
+                       : STRONGHOLD_RTS_BUILD_UNAVAILABLE;
 }
 
 static StrongholdRtsSimulationResult place_blueprint(
@@ -409,7 +413,7 @@ StrongholdRtsSimulationResult stronghold_rts_simulation_issue_group_order(
     StrongholdRtsUnitOrderQueue *const queue = simulation->unit_orders;
     if (affected > queue->capacity - queue->count)
         return simulation_result(STRONGHOLD_RTS_SIM_ORDER_QUEUE_FULL);
-    if ((uint64_t)(affected - 1u) > UINT64_MAX - queue->next_sequence)
+    if ((uint64_t)affected > UINT64_MAX - queue->next_sequence)
         return simulation_result(STRONGHOLD_RTS_SIM_ORDER_QUEUE_INVALID);
 
     for (size_t i = 0u; i < affected; ++i) {

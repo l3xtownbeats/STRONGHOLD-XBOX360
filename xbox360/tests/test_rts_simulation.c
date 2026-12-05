@@ -214,6 +214,15 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
     result = stronghold_rts_simulation_issue_group_order(
         &simulation, &input, STRONGHOLD_RTS_ORDER_MOVE);
     assert(result.status == STRONGHOLD_RTS_SIM_GROUP_NOT_FOUND);
+
+    const uint32_t single_unit[] = {11u};
+    assert(stronghold_control_groups_assign(&groups, 1u, single_unit, 1u));
+    queue.next_sequence = UINT64_MAX;
+    result = stronghold_rts_simulation_issue_group_order(
+        &simulation, &input, STRONGHOLD_RTS_ORDER_MOVE);
+    assert(result.status == STRONGHOLD_RTS_SIM_ORDER_QUEUE_INVALID);
+    assert(queue.count == 0u);
+    assert(queue.next_sequence == UINT64_MAX);
 }
 
 static void test_world_tile_serialization_roundtrip(void)

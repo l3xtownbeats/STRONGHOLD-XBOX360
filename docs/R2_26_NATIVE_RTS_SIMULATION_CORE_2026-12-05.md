@@ -23,3 +23,7 @@ The old assertion that expected an invalid placement to reduce ten previously re
 ## Acceptance boundary
 
 This is a deterministic native RTS simulation layer, not a recovered implementation of the original PC Stronghold engine. Live host wiring still needs authenticated MAP cell facts, a version-verified blueprint/cost table, live unit roster and real engine/render updates. Unknown terrain facts fail closed. The original PE32 guest-execution path remains incomplete and is not silently replaced by this simulation.
+
+## R2.26.1 hardening
+
+A follow-up review changed unit-order queue validation from pairwise duplicate-sequence scanning to a linear strictly-increasing sequence check. The append guard now rejects an enqueue if advancing `next_sequence` would wrap `uint64_t`, including the single-order boundary case. Footprint rotation must match the blueprint rotation field, and slope validation compares the full minimum-to-maximum height range rather than each cell only against the first cell. A regression pins the `UINT64_MAX` single-order edge case.
