@@ -139,6 +139,7 @@ on:
       - "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
       - "xbox360/tests/fakes/SDL3/**"
       - "xbox360/tests/fakes/xsdk/**"
+      - "game/**"
       - "tools/tests/test_k4_controller_syntax.sh"
   workflow_dispatch:
 
@@ -448,6 +449,7 @@ jobs:
             .github
             paths.yaml
             xbox360
+            game
             tools/tests
             tools/gm1-reference
             tools/bake
