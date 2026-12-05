@@ -135,11 +135,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 130
+assert len(registry_pairs) == 131
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 139
-assert len(matched_imports) == 110
-assert len(guest_imports - registered_pairs) == 75
+assert len(registered_pairs) == 140
+assert len(matched_imports) == 111
+assert len(guest_imports - registered_pairs) == 74
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -149,10 +149,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 73, "user32.dll": 30,
+    "kernel32.dll": 74, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **110** | **110/185 (59.46%)** |" in Path(
+assert "| **Total** | **185** | **111** | **111/185 (60.00%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
