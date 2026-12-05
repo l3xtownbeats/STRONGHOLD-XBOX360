@@ -591,4 +591,11 @@ assert (
     "#endif"
 ) in main_source
 assert "Diagnostic viewers may exit with Back; production reserves it for the V6 pause request." in main_source
+assert '"xbox360/rts_input.c"' in workflow and '"xbox360/rts_input.h"' in workflow
+assert '"xbox360/rts_simulation.c"' in workflow and '"xbox360/rts_simulation.h"' in workflow
+assert '"xbox360/tests/test_rts_simulation.c"' in workflow
+assert "/tmp/test_rts_simulation_fast" in workflow
+assert "/tmp/test_rts_simulation_analyzer_fast" in workflow
+cmake_sources = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8").split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
+assert "rts_input.c" in cmake_sources and "rts_simulation.c" in cmake_sources
 print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")

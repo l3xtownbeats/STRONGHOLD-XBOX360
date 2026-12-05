@@ -44,6 +44,11 @@ on:
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_gamepad_state.c"
       - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/rts_input.c"
+      - "xbox360/rts_input.h"
+      - "xbox360/rts_simulation.c"
+      - "xbox360/rts_simulation.h"
+      - "xbox360/tests/test_rts_simulation.c"
       - "xbox360/map_projection.c"
       - "xbox360/map_projection.h"
       - "xbox360/map_tiles.c"
@@ -891,10 +896,22 @@ jobs:
             xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
             xbox360/tests/test_build_order_queue.c -o /tmp/test_build_order_queue_fast
           /tmp/test_build_order_queue_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/rts_input.c xbox360/rts_simulation.c \
+            xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_fast
+          /tmp/test_rts_simulation_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/unit_movement.c xbox360/tests/test_unit_movement.c -o /tmp/test_unit_movement_fast
           /tmp/test_unit_movement_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o /tmp/test_unit_selection_fast
           /tmp/test_unit_selection_fast
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/rts_input.c xbox360/rts_simulation.c \
+            xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/tests/test_rts_simulation.c -o /tmp/test_rts_simulation_analyzer_fast
+          /tmp/test_rts_simulation_analyzer_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
