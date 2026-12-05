@@ -440,8 +440,8 @@ jobs:
           /tmp/test_win32_imports_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
-            xbox360/win32_hle.c xbox360/tests/test_win32_hle.c \
-            -o /tmp/test_win32_hle_fast
+            xbox360/recomp_dispatch.c xbox360/win32_imports.c xbox360/win32_hle.c \
+            xbox360/tests/test_win32_hle.c -o /tmp/test_win32_hle_fast
           /tmp/test_win32_hle_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/pe32_image.c xbox360/win32_imports.c \
