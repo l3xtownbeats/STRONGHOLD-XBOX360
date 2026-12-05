@@ -371,6 +371,31 @@ void stronghold_user32_hle_peek_message_a(StrongholdX86CpuState *cpu)
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
+void stronghold_user32_hle_wait_message(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (!user32_finish(cpu, context, 0u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_user32_hle_post_message_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[4];
+    if (cpu == NULL || !user32_read_args(cpu, context, 4u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 16u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        queue_message(context, args[0], args[1], args[2], args[3]) ? 1u : 0u;
+}
+
 void stronghold_user32_hle_get_message_a(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = user32_context(cpu);
@@ -565,6 +590,116 @@ void stronghold_user32_hle_get_cursor_pos(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
+void stronghold_user32_hle_set_cursor(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL || !user32_read_args(cpu, context, 1u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 4u))
+        return;
+    const uint32_t old = context->user32_key_state[0xFFu] < 0
+        ? 1u : 0u;
+    context->user32_key_state[0xFFu] =
+        (int16_t)(args[0] != 0u ? 1 : 0);
+    cpu->gpr[STRONGHOLD_X86_EAX] = old;
+}
+
+void stronghold_user32_hle_load_cursor_from_file_a(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL || !user32_read_args(cpu, context, 1u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 4u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        UINT32_C(0x00040001);
+}
+
+void stronghold_user32_hle_set_window_pos(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[7];
+    if (cpu == NULL || !user32_read_args(cpu, context, 7u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 28u))
+        return;
+    StrongholdWin32User32Window *const w = find_window(context, args[0]);
+    if (w == NULL) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    w->x = (int32_t)args[2];
+    w->y = (int32_t)args[3];
+    w->width = (int32_t)args[4];
+    w->height = (int32_t)args[5];
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_user32_hle_set_rect(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[5];
+    if (cpu == NULL || !user32_read_args(cpu, context, 5u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 20u))
+        return;
+    if (args[0] == 0u ||
+        !stronghold_guest_write32(context->memory, args[0] + 0u, args[1]) ||
+        !stronghold_guest_write32(context->memory, args[0] + 4u, args[2]) ||
+        !stronghold_guest_write32(context->memory, args[0] + 8u, args[3]) ||
+        !stronghold_guest_write32(context->memory, args[0] + 12u, args[4])) {
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_user32_hle_client_to_screen(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL || !user32_read_args(cpu, context, 2u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 8u))
+        return;
+    StrongholdWin32User32Window *const w = find_window(context, args[0]);
+    if (args[1] == 0u) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    uint32_t px = 0u, py = 0u;
+    if (!stronghold_guest_read32(context->memory, args[1], &px) ||
+        !stronghold_guest_read32(context->memory, args[1] + 4u, &py) ||
+        !stronghold_guest_write32(
+            context->memory, args[1], px + (uint32_t)(w != NULL ? w->x : 0)) ||
+        !stronghold_guest_write32(
+            context->memory, args[1] + 4u,
+            py + (uint32_t)(w != NULL ? w->y : 0))) {
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
 void stronghold_user32_hle_set_cursor_pos(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = user32_context(cpu);
@@ -607,6 +742,54 @@ void stronghold_user32_hle_get_dc(StrongholdX86CpuState *cpu)
         return;
     (void)args;
     cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_C(0xE4000001);
+}
+
+void stronghold_user32_hle_begin_paint(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL || !user32_read_args(cpu, context, 2u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 8u))
+        return;
+    StrongholdWin32User32Window *const w = find_window(context, args[0]);
+    if (args[1] == 0u) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    uint8_t zero[64] = {0};
+    if (!stronghold_guest_write_bytes(context->memory, args[1], zero, sizeof(zero)) ||
+        !stronghold_guest_write32(context->memory, args[1] + 0u, 0xE4000001u) ||
+        !stronghold_guest_write32(context->memory, args[1] + 4u, 1u) ||
+        !stronghold_guest_write32(context->memory, args[1] + 8u, 0u) ||
+        !stronghold_guest_write32(context->memory, args[1] + 12u, 0u) ||
+        !stronghold_guest_write32(
+            context->memory, args[1] + 16u,
+            (uint32_t)(w != NULL ? w->width : 1280u)) ||
+        !stronghold_guest_write32(
+            context->memory, args[1] + 20u,
+            (uint32_t)(w != NULL ? w->height : 720u))) {
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0xE4000001u;
+}
+
+void stronghold_user32_hle_end_paint(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = user32_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL || !user32_read_args(cpu, context, 2u, args)) {
+        if (cpu != NULL)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+    if (!user32_finish(cpu, context, 8u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 void stronghold_user32_hle_release_dc(StrongholdX86CpuState *cpu)
