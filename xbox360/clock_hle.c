@@ -574,3 +574,56 @@ StrongholdClockHleBindResult stronghold_clock_hle_bind_imports(
     }
     return STRONGHOLD_CLOCK_HLE_BIND_OK;
 }
+
+
+bool stronghold_clock_hle_guest_dispatch_timer(
+    void *user,
+    uint32_t callback_va,
+    const uint32_t args[5])
+{
+    const StrongholdClockHleGuestDispatcher *const executor =
+        (const StrongholdClockHleGuestDispatcher *)user;
+    if (executor == NULL || executor->source_cpu == NULL ||
+        executor->dispatch == NULL || callback_va == 0u || args == NULL)
+        return false;
+
+    const StrongholdX86CpuState *const source = executor->source_cpu;
+    if (source->memory == NULL || source->exception_code != 0u ||
+        source->dispatch_depth >= 1024u)
+        return false;
+
+    /* WinMM invokes a CALLBACK/STDCall procedure with five DWORD-sized
+     * parameters. Execute it on a private CPU snapshot, but share guest
+     * memory and HLE context so callback memory effects are retained while
+     * asynchronous register changes do not corrupt the suspended game frame. */
+    StrongholdX86CpuState callback_cpu = *source;
+    StrongholdGuestMemory *const memory = source->memory;
+    const uint32_t original_esp =
+        source->gpr[STRONGHOLD_X86_ESP];
+    const uint32_t synthetic_return_va = UINT32_MAX;
+
+    callback_cpu.dispatch = executor->dispatch;
+    callback_cpu.exception_code = 0u;
+
+    /* x86 pushes arguments right-to-left, then CALL pushes the return VA. */
+    for (size_t i = 5u; i > 0u; --i) {
+        if (!stronghold_x86_push32(
+                &callback_cpu, memory, args[i - 1u]))
+            return false;
+    }
+    if (!stronghold_x86_push32(
+            &callback_cpu, memory, synthetic_return_va))
+        return false;
+
+    callback_cpu.eip = callback_va;
+    const StrongholdRecompDispatchResult result =
+        stronghold_recomp_invoke(
+            executor->dispatch, callback_va, &callback_cpu);
+
+    /* A callback that has no recovered dispatcher entry, faults, returns
+     * through the wrong convention, or corrupts ESP is rejected. */
+    return result == STRONGHOLD_RECOMP_DISPATCH_OK &&
+        callback_cpu.exception_code == 0u &&
+        callback_cpu.eip == synthetic_return_va &&
+        callback_cpu.gpr[STRONGHOLD_X86_ESP] == original_esp;
+}
