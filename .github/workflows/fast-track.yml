@@ -103,6 +103,8 @@ on:
       - "xbox360/pe32_image.c"
       - "xbox360/pe32_image.h"
       - "xbox360/tests/test_pe32_image.c"
+      - "xbox360/recomp_pcrecomp_abi.h"
+      - "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
       - "xbox360/tests/fakes/SDL3/**"
       - "xbox360/tests/fakes/xsdk/**"
       - "tools/tests/test_k4_controller_syntax.sh"
@@ -425,6 +427,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          printf '#include "recomp_pcrecomp_abi.h"\nint main(void) { return 0; }\n' | gcc -std=c17 -Wall -Wextra -Werror -Wno-unused-function -Ixbox360 -x c -fsyntax-only -
           bash tools/tests/test_k4_controller_syntax.sh
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \
