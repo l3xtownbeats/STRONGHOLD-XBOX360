@@ -69,6 +69,9 @@ assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regress
 assert "tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "/tmp/test_stronghold_hd_leaf_fast" in workflow, "first Stronghold HD integer leaf must run as a host-only regression"
+gate_a_checkout = workflow.split('name: "GATE-A BUILD — host tests then XEX2"', 1)[1].split("sparse-checkout-cone-mode:", 1)[0]
+assert "tools/experimental/pcrecomp_abi" in gate_a_checkout
+assert "third_party/pcrecomp" in gate_a_checkout, "GATE-A must sparse-checkout the vendored pcrecomp sources it syntax-checks"
 cpu_header = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
 assert "uint8_t x87_raw[8][10]" in cpu_header and "double st[8]" not in cpu_header
 cmake_sources = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8").split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
