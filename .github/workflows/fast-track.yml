@@ -1794,11 +1794,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-input release-out
-          for name in StrongholdXbox360.xex StrongholdHD.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
-            source="$(find build-artifact -type f -name "$name" -print -quit)"
-            test -n "$source" && test -s "$source"
-            cp "$source" "release-input/$name"
-          done
+          source="$(find build-artifact -type f -name StrongholdHD.xex -print -quit)"
+          test -n "$source" && test -s "$source"
+          cp "$source" release-input/StrongholdHD.xex
+          test "$(find release-input -maxdepth 1 -type f -name '*.xex' | wc -l)" -eq 1
           bash tools/release/package_prerelease.sh release-input release-out "$GITHUB_SHA" "$GITHUB_RUN_ID"
       - name: Publish diagnostic pre-release — GitHub Releases only
         uses: softprops/action-gh-release@v2
@@ -1814,12 +1813,7 @@ jobs:
             release-out/RELEASE_ARCHIVE.json
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
-            release-out/StrongholdXbox360.xex
             release-out/StrongholdHD.xex
-            release-out/StrongholdK1.xex
-            release-out/StrongholdK2.xex
-            release-out/StrongholdK3.xex
-            release-out/StrongholdK4.xex
             release-out/CHANGELOG.md
             release-out/SHA256SUMS.txt
 
