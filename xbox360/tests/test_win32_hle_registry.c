@@ -9,6 +9,14 @@
 #include <stdio.h>
 #include <string.h>
 
+static bool fake_clock_read(void *user, uint64_t *now_us)
+{
+    if (user == NULL || now_us == NULL)
+        return false;
+    *now_us = *(const uint64_t *)user;
+    return true;
+}
+
 int main(void)
 {
     uint8_t arena[128] = { 0 };
@@ -22,7 +30,7 @@ int main(void)
     StrongholdPe32Import import = { 0 };
     StrongholdPe32Import pe_imports[3] = { 0 };
     StrongholdWin32HleRegistryResult registry_result;
-    uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
+    uint32_t get_last_error_va = 0u, set_last_error_va = 0u;\n    uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;\n    uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     uint32_t iat_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
     size_t registered = 0u;
@@ -54,6 +62,19 @@ int main(void)
     (void)strcpy(import.name, "timeGetTime");
     uint32_t time_get_time_va = 0u;
     assert(stronghold_win32_import_resolve(&imports, &import, &time_get_time_va));
+    (void)strcpy(import.module, "KERNEL32.dll");
+    (void)strcpy(import.name, "GetTickCount");
+    assert(stronghold_win32_import_resolve(&imports, &import, &get_tick_count_va));
+    (void)strcpy(import.name, "QueryPerformanceCounter");
+    assert(stronghold_win32_import_resolve(&imports, &import, &qpc_va));
+    (void)strcpy(import.name, "QueryPerformanceFrequency");
+    assert(stronghold_win32_import_resolve(&imports, &import, &qpf_va));
+    assert(get_tick_count_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                               30u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(qpc_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                     31u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(qpf_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                     32u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(time_get_time_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                29u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
@@ -127,6 +148,63 @@ int main(void)
     assert(cpu.eip == 0x00405678u);
     assert(cpu.esp == 0x1018u);
     assert(cpu.exception_code == 0u);
+
+    /* Kernel32 timing APIs share the same microsecond clock source. */
+    stronghold_win32_hle_set_clock(&context, fake_clock_read, &fake_now_us,
+                                   NULL, NULL);
+    cpu.esp = 0x1020u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408000u));
+    cpu.eip = get_tick_count_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 12345u);
+    assert(cpu.eip == 0x00408000u && cpu.esp == 0x1024u);
+
+    cpu.esp = 0x1028u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408100u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1040u));
+    cpu.eip = qpc_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u);
+    assert(stronghold_guest_read64(&memory, 0x1040u, &clock_probe));
+    assert(clock_probe == fake_now_us);
+    assert(cpu.eip == 0x00408100u && cpu.esp == 0x1030u);
+
+    cpu.esp = 0x1034u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1048u));
+    cpu.eip = qpf_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u);
+    assert(stronghold_guest_read64(&memory, 0x1048u, &clock_probe));
+    assert(clock_probe == UINT64_C(1000000));
+    assert(cpu.eip == 0x00408200u && cpu.esp == 0x103Cu);
+
+    /* A bad QPC output pointer faults before the stdcall return is consumed. */
+    cpu.esp = 0x1040u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408300u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x2000u));
+    cpu.eax = 0x13572468u;
+    cpu.eip = qpc_va;
+    cpu.exception_code = 0u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+    assert(cpu.eax == 0x13572468u);
+    assert(cpu.eip == qpc_va && cpu.esp == 0x1040u);
+
+    /* Clock unavailability is explicit and does not fabricate a timestamp. */
+    stronghold_win32_hle_set_clock(&context, NULL, NULL, NULL, NULL);
+    cpu.esp = 0x1050u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408400u));
+    cpu.eip = get_tick_count_va;
+    cpu.exception_code = 0u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_CLOCK_UNAVAILABLE);
+    assert(cpu.eip == get_tick_count_va && cpu.esp == 0x1050u);
 
     puts("win32_hle_registry: PASS");
     return 0;
