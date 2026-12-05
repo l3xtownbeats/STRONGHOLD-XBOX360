@@ -56,6 +56,16 @@ on:
       - "xbox360/map_gm1_catalog.c"
       - "xbox360/map_gm1_catalog.h"
       - "xbox360/tests/test_map_gm1_catalog.c"
+      - "xbox360/map_gm1_binding.c"
+      - "xbox360/map_gm1_binding.h"
+      - "xbox360/map_gm1_placement.c"
+      - "xbox360/map_gm1_placement.h"
+      - "xbox360/map_gm1_scene.c"
+      - "xbox360/map_gm1_scene.h"
+      - "xbox360/tests/test_map_gm1_binding.c"
+      - "xbox360/tests/test_map_gm1_placement.c"
+      - "xbox360/tests/test_map_gm1_scene.c"
+      - "xbox360/tools/audit_map_gm1_bindings.c"
       - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/k4_frame.c"
       - "xbox360/CMakeLists.txt"
@@ -447,6 +457,19 @@ jobs:
             xbox360/map_gm1_crosswalk.c xbox360/map_gm1_catalog.c \
             xbox360/tests/test_map_gm1_catalog.c -o /tmp/test_map_gm1_catalog_fast
           /tmp/test_map_gm1_catalog_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_binding.c \
+            xbox360/tests/test_map_gm1_binding.c -o /tmp/test_map_gm1_binding_fast
+          /tmp/test_map_gm1_binding_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_binding.c \
+            xbox360/map_gm1_placement.c xbox360/tests/test_map_gm1_placement.c \
+            -o /tmp/test_map_gm1_placement_fast
+          /tmp/test_map_gm1_placement_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_gm1_scene.c \
+            xbox360/tests/test_map_gm1_scene.c -o /tmp/test_map_gm1_scene_fast
+          /tmp/test_map_gm1_scene_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/graph_pathfinder.c xbox360/tests/test_graph_pathfinder.c \
             -o /tmp/test_graph_pathfinder_fast
@@ -1093,8 +1116,12 @@ jobs:
           test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["manifest_sha256"])')" = "$EXPECTED_MANIFEST_SHA256"
           test -s private-assets/data/gm/tile_land8.gm1
           test -s private-assets/data/maps/spot-check.map
-          mkdir -p format-inputs
+          mkdir -p format-inputs/gm
           cp private-assets/data/gm/tile_land8.gm1 format-inputs/tile_land8.gm1
+          for asset in tile_land8.gm1 tile_chevrons.gm1 tile_sea8.gm1 tile_cliffs.gm1 tile_land3.gm1 tile_goods.gm1; do
+            test -s "private-assets/data/gm/$asset"
+            cp "private-assets/data/gm/$asset" "format-inputs/gm/$asset"
+          done
           cp private-assets/data/maps/spot-check.map format-inputs/spot-check.map
       - name: Compile and run single format spot-check
         shell: bash
@@ -1142,6 +1169,39 @@ jobs:
           assert any(x.startswith("MAP_GEOMETRY_AUDIT_V1,tiles=80400,") for x in mp)
           print("PASS: single original MAP (7 typed layers; 1036/1037 sizes; 80,400 tile geometry)")
           print("PASS: original GM1 (512 TYPE_TILE records; exact 366,384-byte layout; 512/512 overlay RLE decode)")
+          PY
+
+      - name: Compile and run real MAP-to-GM1 binding and scene audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            xbox360/map_directory.c xbox360/map_tiles.c \
+            xbox360/map_gm1_crosswalk.c xbox360/map_gm1_draw_list.c \
+            xbox360/map_gm1_catalog.c xbox360/map_gm1_binding.c \
+            xbox360/map_gm1_placement.c xbox360/map_gm1_scene.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            xbox360/tools/audit_map_gm1_bindings.c \
+            -o /tmp/audit_map_gm1_bindings
+          /tmp/audit_map_gm1_bindings \
+            format-inputs/spot-check.map format-inputs/gm \
+            | tee report/map_gm1_bindings.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          line = next(
+              line for line in Path("report/map_gm1_bindings.txt").read_text().splitlines()
+              if line.startswith("MAP_GM1_BINDING_AUDIT_V1,")
+          )
+          fields = dict(item.split("=", 1) for item in line.split(",")[1:])
+          assert fields["status"] == "PASS", fields
+          assert fields["cells"] == "80400", fields
+          assert fields["mapped"] == "80400", fields
+          assert fields["unmapped"] == "0", fields
+          assert fields["placements"] == "80400", fields
+          assert fields["scene_parts"] == "80400", fields
+          assert int(fields["unique_ids"]) > 0, fields
+          print("PASS: real MAP section 1002 -> six GM1 resources -> multipart/image placement -> MAP lattice scene")
           PY
 
       - name: Upload spot-check logs
