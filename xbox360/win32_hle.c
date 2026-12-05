@@ -3,6 +3,7 @@
 #include "recomp_call.h"
 
 #include <string.h>
+#include <stdlib.h>
 
 enum {
     HEAP_NO_SERIALIZE = 0x00000001u,
@@ -222,6 +223,14 @@ bool stronghold_win32_hle_context_init(
     context->handle_ops_user = NULL;
     context->close_handle = NULL;
     context->set_std_handle = NULL;
+    memset(context->file_handles, 0, sizeof(context->file_handles));
+    context->open_file = NULL;
+    context->read_file = NULL;
+    context->write_file = NULL;
+    context->set_file_size = NULL;
+    context->flush_file = NULL;
+    context->close_file = NULL;
+    context->file_ops_user = NULL;
     memset(context->standard_handles, 0, sizeof(context->standard_handles));
     memset(context->standard_handle_valid, 0,
            sizeof(context->standard_handle_valid));
@@ -337,6 +346,27 @@ bool stronghold_win32_hle_set_main_module(
     return true;
 }
 
+void stronghold_win32_hle_set_file_ops(
+    StrongholdWin32HleContext *context,
+    StrongholdWin32HleOpenFile open_file,
+    StrongholdWin32HleReadFile read_file,
+    StrongholdWin32HleWriteFile write_file,
+    StrongholdWin32HleSetFileSize set_file_size,
+    StrongholdWin32HleFlushFile flush_file,
+    StrongholdWin32HleCloseFile close_file,
+    void *user)
+{
+    if (context == NULL)
+        return;
+    context->open_file = open_file;
+    context->read_file = read_file;
+    context->write_file = write_file;
+    context->set_file_size = set_file_size;
+    context->flush_file = flush_file;
+    context->close_file = close_file;
+    context->file_ops_user = user;
+}
+
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,
@@ -366,8 +396,19 @@ void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu)
         return;
 
     uint32_t error = 6u; /* ERROR_INVALID_HANDLE */
-    const bool success = context->close_handle != NULL &&
-        context->close_handle(context->handle_ops_user, args[0], &error);
+    StrongholdWin32HleFileHandle *const file =
+        find_file_handle(context, args[0]);
+    bool success = false;
+    if (file != NULL) {
+        success = context->close_file != NULL &&
+            context->close_file(
+                context->file_ops_user, file->backend_handle, &error);
+        if (success)
+            memset(file, 0, sizeof(*file));
+    } else {
+        success = context->close_handle != NULL &&
+            context->close_handle(context->handle_ops_user, args[0], &error);
+    }
     if (!success) {
         lock_metadata(&guest_tls_metadata_lock, context);
         *thread_last_error(context, cpu, true) =
