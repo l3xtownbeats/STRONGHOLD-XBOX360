@@ -118,9 +118,9 @@ if(STRONGHOLD_BUILD_XENIA_PROFILE)
   )
 endif()
 
-# K2 displays the offline-baked GM1 atlas. The bounded TGX decoder source is
-# linked into the title, but live GM1 file/record parsing and registry lookup
-# are not yet wired; the current atlas path remains host-baked SHBE.
+# K2 displays the offline-baked GM1 atlas. The shared runtime also links the
+# bounded GM1/TGX decoders for original asset reads and registry validation;
+# the baked SHBE atlas remains the fallback when the live tileset is absent.
 option(STRONGHOLD_BUILD_K2 "Build the standalone K2 pre-baked GM1 atlas viewer" OFF)
 if(STRONGHOLD_BUILD_K2)
   add_executable(StrongholdK2 ${STRONGHOLD_SOURCES})
