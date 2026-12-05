@@ -40,6 +40,18 @@ assert "/tmp/test_map_gm1_crosswalk_fast" in workflow, "GM1 resource descriptor 
 assert '"xbox360/map_gm1_catalog.c"' in workflow
 assert '"xbox360/tests/test_map_gm1_catalog.c"' in workflow
 assert "/tmp/test_map_gm1_catalog_fast" in workflow, "GM1 record/multipart catalog regression must run in Fast Track"
+assert '"xbox360/tests/test_map_gm1_binding.c"' in workflow
+assert "/tmp/test_map_gm1_binding_fast" in workflow
+assert '"xbox360/tests/test_map_gm1_placement.c"' in workflow
+assert "/tmp/test_map_gm1_placement_fast" in workflow
+assert '"xbox360/tests/test_map_gm1_scene.c"' in workflow
+assert "/tmp/test_map_gm1_scene_fast" in workflow
+assert '"xbox360/tools/audit_map_gm1_bindings.c"' in workflow
+assert "audit_map_gm1_bindings format-inputs/spot-check.map format-inputs/gm" in workflow
+assert all(name in workflow for name in (
+    "tile_land8.gm1", "tile_chevrons.gm1", "tile_sea8.gm1",
+    "tile_cliffs.gm1", "tile_land3.gm1", "tile_goods.gm1",
+)), "GATE-B must stage all six executable-registered MAP GM1 resources"
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
 assert "XENIA Canary — real XEX runtime profile" in workflow
