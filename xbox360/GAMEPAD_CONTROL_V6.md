@@ -171,3 +171,12 @@ Run 47516454722: GAMEPAD CORE V6 PASS, SMOKE FIRST PASS, GATE-A FAIL at public a
 ### Resume point
 
 Inspect latest Fast Track workflow run after the REV.37 journal commit. Require the complete controller host/analyzer/sanitizer suite and GATE-A host suite to pass. If GATE-A still stops at the public proprietary-archive check, retain `ARHIVE/` untouched and record that XEX2 build did not execute. Preview cursor remains diagnostic-only, with no native gameplay commit integration.
+
+
+### Slice J CI addendum — run 47517312581
+
+- GAMEPAD CORE V6: PASS — strict C17, GCC `-fanalyzer`, ASan and UBSan, including the RS→screen cursor→200×200 preview tile composition.
+- SMOKE FIRST: PASS.
+- GATE-A host suite: checkout manifest PASS (9 sparse-checkout blocks / 55 paths); controller, commands, MAP geometry, 80,400 tile map, groups, camera, queue, selection, render and other host tests passed. The step then stopped at `test_public_asset_exclusion.py` because proprietary multipart archives remain under `ARHIVE/`.
+- GATE-A did not reach host static analysis, R101 or XEX2 build. No updated `main.c` XEX compilation, Xenia execution or physical-console test is proven by this run.
+- Preserve `ARHIVE/`; do not weaken the public-asset check. Run 47517329178 on the subsystem journal commit remained in progress at the time of this note.
