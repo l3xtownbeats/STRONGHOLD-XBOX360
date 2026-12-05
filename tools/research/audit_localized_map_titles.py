@@ -18,6 +18,34 @@ from typing import Any
 TITLE_SECTION = 219
 TITLE_SECTION_CAPTION = "Названия одиночных миссий"
 
+ENGLISH_MAP_NAMES = {
+    "Убей их! (8 игроков)": "8 Player Mayhem.map",
+    "8 игроков в чистом поле.": "8 Player - no walls.map",
+    "Нужны союзники?": "Need an Ally.map",
+    "Горная крепость": "Mountain Fortress.map",
+    "Тактик": "The tactician.map",
+    "Четыре замка": "The four castles.map",
+    "Стена к стене": "Wall to Wall.map",
+    "Остров Бабочек": "Butterfly Island.map",
+    "Царь горы": "King of the Hill.map",
+    "Островной замок": "The Island Castle.map",
+    "Река разветвляется": "Fork in the River.map",
+    "Луга": "Grasslands.map",
+    "Папоротниковая гавань": "Fernhaven.map",
+    "Долина водопада": "Waterfall Valley.map",
+    "Месть Крысы": "The Rat's Revenge.map",
+    "Гадючье гнездо": "The Vipers Nest.map",
+    "Жирный кабан (хрю-хрю)": "The Fat Pig (oink, oink).map",
+    "Вам не страшен серый волк?": "Who's afraid of the big bad wolf.map",
+    "Хилый, гадкий, толстый и скользкий": "The weak, the bad, the fat and the slippery.map",
+    "Защитники родины": "Defending the homeland.map",
+    "Просьба короля": "A request from the King.map",
+    "Тиран": "The Tyrant.map",
+    "Лес": "The Forest.map",
+    "Благословение крестьян": "Blessing the Peasants.map",
+    "Отсталый город": "The Emerging City.map",
+}
+
 
 def normalize(value: str) -> str:
     value = unicodedata.normalize("NFC", value).strip().casefold()
@@ -232,6 +260,37 @@ def build_report(tex_path: Path, maps_root: Path) -> dict[str, Any]:
         if path is not None:
             binding.update(parsed_maps[path])
             binding["relative_path"] = path.relative_to(maps_root).as_posix()
+
+        english_name = ENGLISH_MAP_NAMES.get(title)
+        english_path = maps_root / english_name if english_name else None
+        english_identical = False
+        if english_path is not None and english_path.is_file() and path is not None:
+            try:
+                english_side, english_sections = parse_map_size(english_path)
+                english_sha = sha256_file(english_path)
+                english_bytes = english_path.stat().st_size
+                english_identical = (
+                    english_bytes == path.stat().st_size
+                    and english_sha == sha256_file(path)
+                )
+                binding.update({
+                    "english_map_file": english_name,
+                    "english_map_bytes": english_bytes,
+                    "english_map_sha256": english_sha,
+                    "english_map_side": english_side,
+                    "english_section_count": english_sections,
+                    "english_byte_identical": english_identical,
+                })
+            except (OSError, ValueError, struct.error):
+                binding.update({
+                    "english_map_file": english_name,
+                    "english_byte_identical": False,
+                })
+        else:
+            binding.update({
+                "english_map_file": english_name,
+                "english_byte_identical": False,
+            })
         bindings.append(binding)
 
     counts = {kind: sum(1 for item in bindings if item["match_kind"] == kind)
@@ -258,6 +317,8 @@ def build_report(tex_path: Path, maps_root: Path) -> dict[str, Any]:
             "exact_filename_matches": counts["exact"],
             "punctuation_only_matches": counts["punctuation_only"],
             "unmatched_titles": counts["unmatched"],
+            "english_ascii_counterparts": sum(1 for item in bindings if item["english_map_file"]),
+            "english_ascii_counterparts_byte_identical": sum(1 for item in bindings if item["english_byte_identical"]),
             "failures": failures,
         },
         "standalone_missions": bindings,
@@ -285,6 +346,8 @@ def main() -> int:
     return 0 if (
         report["result"]["structural_failures"] == 0
         and report["result"]["unmatched_titles"] == 0
+        and report["result"]["english_ascii_counterparts_byte_identical"]
+            == report["result"]["standalone_title_count"]
     ) else 1
 
 
