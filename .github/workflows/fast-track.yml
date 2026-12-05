@@ -665,7 +665,7 @@ jobs:
             -o /tmp/test_stronghold_hd_lift_0045AB50_fast
           /tmp/test_stronghold_hd_lift_0045AB50_fast
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-            xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
             xbox360/tests/test_recomp_dispatch.c \
             -o /tmp/test_recomp_dispatch_fast
           /tmp/test_recomp_dispatch_fast
