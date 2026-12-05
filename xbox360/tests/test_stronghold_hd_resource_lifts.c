@@ -1,5 +1,7 @@
 #include "stronghold_hd_resource_lifts.h"
 
+/* Exact HD guest-address map; no host-pointer aliasing is used. */
+
 #include "guest_memory.h"
 #include "recomp_call.h"
 #include "recomp_cpu.h"
