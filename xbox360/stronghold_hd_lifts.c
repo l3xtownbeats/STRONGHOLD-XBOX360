@@ -1023,7 +1023,7 @@ void stronghold_hd_lift_004664A0(StrongholdX86CpuState *cpu)
                 cpu, UINT32_C(0x004664D0), object + 0x170u,
                 &sample_handle) ||
             !stronghold_hd_audio_read32(
-                cpu, UINT32_C(0x004664D7), UINT32_C(0x00552300),
+                cpu, UINT32_C(0x004664D7), UINT32_C(0x005522D8),
                 &stop_sample_stub))
             goto stop_cleanup_fault;
 
