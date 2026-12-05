@@ -9,12 +9,19 @@ int main(void)
     uint8_t arena[128] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdWin32HleRuntime runtime;
+    StrongholdPe32Image empty_image = { 0 };
     StrongholdX86CpuState cpu;
     StrongholdPe32Import imports[2];
     size_t unresolved = SIZE_MAX;
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x1000u,
                                         sizeof(arena)));
+    empty_image.image_base = 0x1000u;
+    assert(stronghold_win32_hle_runtime_bind_image(
+        &runtime, &empty_image, &unresolved) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved == SIZE_MAX);
+
     assert(stronghold_win32_hle_runtime_init(
         &runtime, &memory, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
