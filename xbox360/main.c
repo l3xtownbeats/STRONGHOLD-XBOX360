@@ -1743,9 +1743,7 @@ int main(void)
         free(runtime_map_world_storage);
         runtime_map_world_storage = NULL;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
-    #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
-    runtime_map_world = (StrongholdMapWorld){ 0 };
-#endif
+        runtime_map_world = (StrongholdMapWorld){ 0 };
 #endif
         stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
         stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
@@ -1827,7 +1825,9 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[512];
+    /* The longest diagnostic overlay can exceed 512 bytes when Russian
+     * mission/menu lines are populated; keep snprintf truncation impossible. */
+    char overlay[1024];
     build_overlay(overlay, sizeof(overlay), &assets, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
@@ -2294,7 +2294,9 @@ int main(void)
     stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
     free(runtime_map_world_storage);
     runtime_map_world_storage = NULL;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
     runtime_map_world = (StrongholdMapWorld){ 0 };
+#endif
     release_renderer(&renderer);
     release_image(&image);
     release_image(&map_preview_image);
