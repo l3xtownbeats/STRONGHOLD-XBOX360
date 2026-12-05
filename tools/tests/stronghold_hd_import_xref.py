@@ -135,6 +135,45 @@ def parse_direct_callers(
     return callers
 
 
+def parse_instruction_context(
+    disassembly: str, target_addresses: Iterable[int], radius: int = 6
+) -> list[dict[str, object]]:
+    """Return bounded instruction windows around verified IAT/thunk xrefs."""
+    if radius < 0 or radius > 32:
+        raise ValueError("instruction context radius must be between 0 and 32")
+    instructions: list[dict[str, object]] = []
+    for line in disassembly.splitlines():
+        line_match = _DISASM_LINE_RE.match(line)
+        if line_match is None:
+            continue
+        instruction = line_match.group(2).split("\t")[-1].strip()
+        if not instruction:
+            continue
+        instructions.append({
+            "address": int(line_match.group(1), 16),
+            "instruction": instruction,
+        })
+
+    windows: list[dict[str, object]] = []
+    for target in sorted(set(target_addresses)):
+        indexes = [
+            index for index, item in enumerate(instructions)
+            if item["address"] == target
+        ]
+        for index in indexes:
+            start = max(0, index - radius)
+            end = min(len(instructions), index + radius + 1)
+            windows.append({
+                "site_address": f"0x{target:08X}",
+                "instructions": [
+                    item | {"is_site": item["address"] == target}
+                    | {"address": f"0x{item['address']:08X}"}
+                    for item in instructions[start:end]
+                ],
+            })
+    return windows
+
+
 def audit_imports(
     import_text: str,
     disassembly: str,
@@ -181,8 +220,18 @@ def audit_imports(
                 ],
             }
         )
+    context_addresses = [
+        int(site["address"], 16)
+        for item in output
+        for site in (
+            item["iat_references"] + item["thunk_direct_callers"]
+        )
+    ]
     return {
         "image_base": f"0x{image_base:08X}",
+        "instruction_contexts": parse_instruction_context(
+            disassembly, context_addresses, radius=6
+        ),
         "input_sha256": input_sha256,
         "fs_zero_reference_instruction_count": len(
             re.findall(r"\bfs:0x0\b", disassembly, re.IGNORECASE)
