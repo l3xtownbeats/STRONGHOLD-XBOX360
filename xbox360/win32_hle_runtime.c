@@ -2,10 +2,127 @@
 
 #include "win32_hle_registry.h"
 
+#include "guest_address_space.h"
+#include "guest_memory.h"
+
 #include "monotonic_clock.h"
 
 #include <stdlib.h>
 #include <string.h>
+
+static bool runtime_guest_ranges_overlap(
+    uint64_t first_start, uint64_t first_size,
+    uint64_t second_start, uint64_t second_size)
+{
+    const uint64_t first_end = first_start + first_size;
+    const uint64_t second_end = second_start + second_size;
+    return first_start < second_end && second_start < first_end;
+}
+
+bool stronghold_win32_hle_runtime_attach_tib(
+    StrongholdWin32HleRuntime *runtime,
+    StrongholdGuestAddressSpace *address_space)
+{
+    static const uint8_t zero_tib_page[
+        STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES] = { 0u };
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL)
+        return false;
+
+    StrongholdGuestMemory *const memory = runtime->context.memory;
+    if (runtime->tib_initialized) {
+        if (address_space != NULL && !runtime->tib_address_reserved) {
+            if (stronghold_guest_address_space_overlaps(
+                    address_space, runtime->tib_guest_va,
+                    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES) ||
+                !stronghold_guest_address_space_reserve(
+                    address_space, runtime->tib_guest_va,
+                    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES,
+                    STRONGHOLD_GUEST_REGION_RUNTIME))
+                return false;
+            runtime->tib_address_reserved = true;
+        }
+        return true;
+    }
+
+    const uint64_t memory_start = memory->guest_base;
+    const uint64_t memory_end = memory_start + (uint64_t)memory->size;
+    if (memory_end > UINT64_C(0x100000000) ||
+        memory_end <= memory_start ||
+        (address_space != NULL &&
+         address_space->count >= STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS))
+        return false;
+
+    /* Start one page above the arena base so the null/low guard remains free.
+     * The pinned Stronghold image is also excluded even before PE mapping adds
+     * its own address-space reservation. */
+    const uint64_t aligned_base =
+        (memory_start + UINT64_C(0xFFF)) & ~UINT64_C(0xFFF);
+    uint64_t candidate = aligned_base + UINT64_C(0x1000);
+    const uint64_t image_start = STRONGHOLD_HD_PREFERRED_IMAGE_BASE;
+    const uint64_t image_size = STRONGHOLD_HD_SIZE_OF_IMAGE;
+    const uint64_t heap_start =
+        STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE;
+    const uint64_t heap_size =
+        STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE;
+
+    while (candidate <= UINT32_MAX &&
+           candidate + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES <= memory_end) {
+        const bool overlaps_image = runtime_guest_ranges_overlap(
+            candidate, STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES,
+            image_start, image_size);
+        const bool overlaps_heap = runtime_guest_ranges_overlap(
+            candidate, STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES,
+            heap_start, heap_size);
+        const bool overlaps_reserved = address_space != NULL &&
+            stronghold_guest_address_space_overlaps(
+                address_space, (uint32_t)candidate,
+                STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES);
+        if (!overlaps_image && !overlaps_heap && !overlaps_reserved &&
+            stronghold_guest_memory_contains(
+                memory, (uint32_t)candidate,
+                STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES)) {
+            bool reserved = false;
+            if (address_space != NULL) {
+                reserved = stronghold_guest_address_space_reserve(
+                    address_space, (uint32_t)candidate,
+                    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES,
+                    STRONGHOLD_GUEST_REGION_RUNTIME);
+                if (!reserved)
+                    return false;
+            }
+
+            const uint32_t tib_va = (uint32_t)candidate;
+            const bool initialized =
+                stronghold_guest_write_bytes(
+                    memory, tib_va, zero_tib_page, sizeof(zero_tib_page)) &&
+                stronghold_guest_write32(
+                    memory,
+                    tib_va + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_LIST_OFFSET,
+                    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END) &&
+                stronghold_guest_write32(
+                    memory,
+                    tib_va + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_SELF_OFFSET,
+                    tib_va);
+            if (!initialized) {
+                if (reserved) {
+                    (void)stronghold_guest_address_space_release(
+                        address_space, tib_va,
+                        STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES,
+                        STRONGHOLD_GUEST_REGION_RUNTIME);
+                }
+                return false;
+            }
+
+            runtime->tib_guest_va = tib_va;
+            runtime->tib_address_reserved = reserved;
+            runtime->tib_initialized = true;
+            return true;
+        }
+        candidate += UINT64_C(0x1000);
+    }
+    return false;
+}
 
 bool stronghold_win32_hle_runtime_attach_process_heap(
     StrongholdWin32HleRuntime *runtime)
@@ -117,6 +234,8 @@ StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
     if (runtime == NULL || !runtime->initialized ||
         runtime->context.memory == NULL || address_space == NULL ||
         image == NULL || file_data == NULL)
+        return STRONGHOLD_PE32_LOAD_INVALID;
+    if (!stronghold_win32_hle_runtime_attach_tib(runtime, address_space))
         return STRONGHOLD_PE32_LOAD_INVALID;
 
     const StrongholdPe32LoadResult result = stronghold_pe32_load_image(
@@ -231,12 +350,14 @@ bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdX86CpuState *cpu)
 {
     if (runtime == NULL || cpu == NULL || !runtime->initialized ||
-        runtime->context.memory == NULL)
+        runtime->context.memory == NULL ||
+        !stronghold_win32_hle_runtime_attach_tib(runtime, NULL))
         return false;
 
     if (!stronghold_x86_cpu_bind_runtime(
             cpu, runtime->context.memory, &runtime->dispatch))
         return false;
+    cpu->fs_base = runtime->tib_guest_va;
     cpu->host_context = &runtime->context;
     runtime->context.dispatch = &runtime->dispatch;
     runtime->timer_dispatcher.source_cpu = cpu;
