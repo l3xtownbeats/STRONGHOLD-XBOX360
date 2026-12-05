@@ -31,6 +31,10 @@ jobs:
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
           python3 tools/release/scan_runtime_contract.py --source-root xbox360
           python3 -m unittest discover -s tests -p 'test_prepare_xbox360_assets.py' -v
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/tests/test_tgx_decode_palette.c xbox360/tgx_decode.c \
+            -o /tmp/test_tgx_decode_palette
+          /tmp/test_tgx_decode_palette
 
       - name: Install toolchain build dependencies
         run: |
