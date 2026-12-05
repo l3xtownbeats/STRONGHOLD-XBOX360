@@ -1,8 +1,6 @@
 #include "win32_hle.h"
 
 #include "recomp_call.h"
-#include "platform_file.h"
-#include "xsdk/kernel.h"
 
 #include <string.h>
 #include <stdlib.h>
