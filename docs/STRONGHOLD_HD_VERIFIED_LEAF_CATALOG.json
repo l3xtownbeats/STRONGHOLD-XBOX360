@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "input_executable": {
+    "filename": "Stronghold.exe",
+    "size_bytes": 2787616,
+    "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "pe_machine": "0x014C",
+    "image_base": "0x00400000"
+  },
+  "verification_method": "Manual C17 translations checked against GNU objdump 2.44 disassembly of the byte-pinned executable; host regression tests.",
+  "production_xex_linked": false,
+  "hardware_tested": false,
+  "leaves": [
+    {
+      "guest_va": "0x0045A3D0",
+      "rva": "0x0005A3D0",
+      "file_offset": "0x0005A3D0",
+      "length_bytes": 3,
+      "bytes": "8B C1 C3",
+      "sha256": "58367ffa2a0179375018fa0f5c26da24391e42ebe0ed8fdda35a21fc7bdc396f",
+      "direct_call_sites": 8,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
+    },
+    {
+      "guest_va": "0x0045A5E0",
+      "rva": "0x0005A5E0",
+      "file_offset": "0x0005A5E0",
+      "length_bytes": 3,
+      "bytes": "8B 01 C3",
+      "sha256": "19d200194d49b34530548575f37a1bb4203ee60f18d42f0084e86b7a8c899faa",
+      "direct_call_sites": 19,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
+    },
+    {
+      "guest_va": "0x0045A5F0",
+      "rva": "0x0005A5F0",
+      "file_offset": "0x0005A5F0",
+      "length_bytes": 9,
+      "bytes": "8B 44 24 04 01 01 C2 04 00",
+      "sha256": "36dd273e79ca9fd055c4eb610433deefdc2d12898aaa33170e5645de3bbe1da1",
+      "direct_call_sites": 3,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
+    },
+    {
+      "guest_va": "0x00459F10",
+      "rva": "0x00059F10",
+      "file_offset": "0x00059F10",
+      "length_bytes": 20,
+      "bytes": "8B 44 24 04 69 C0 FA 00 00 00 8D 84 08 50 01 00 00 C2 04 00",
+      "sha256": "5de08cea3a2e062c9d4a1c1549904b8f4a82bd7d63db24611defcceefe0e1074",
+      "direct_call_sites": 40,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_00459F10.c"
+    },
+    {
+      "guest_va": "0x0045A000",
+      "rva": "0x0005A000",
+      "file_offset": "0x0005A000",
+      "length_bytes": 17,
+      "bytes": "8B 01 8B 94 81 90 00 00 00 89 94 81 D0 00 00 00 C3",
+      "sha256": "a2f50a603657f0c7a49991e2a1b888ee7fc0a0699ea7b10b3da1065a40d4d6f9",
+      "direct_call_sites": 6,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_0045A000.c"
+    },
+    {
+      "guest_va": "0x00401040",
+      "rva": "0x00001040",
+      "file_offset": "0x00001040",
+      "length_bytes": 21,
+      "bytes": "8B 44 24 08 8D 84 40 C9 21 06 00 8B 04 81 03 44 24 04 C2 08 00",
+      "sha256": "2603cdc69b37564add8eed0a955fd59a9a430faffaff726357317c67fa4b2658",
+      "direct_call_sites": 7,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_00401040.c"
+    },
+    {
+      "guest_va": "0x0045B110",
+      "rva": "0x0005B110",
+      "file_offset": "0x0005B110",
+      "length_bytes": 36,
+      "bytes": "55 8B EC 56 57 8B 7D 0C 8B 75 08 8A 06 3C 2E 74 0E 3C 00 74 0A 88 07 83 C6 01 83 C7 01 EB EC 5F 5E 5D C2 08",
+      "sha256": "6a8f6b8727f5ddfa6bb623a9f8e64952a705dbc2b227172b138997ae0d732512",
+      "direct_call_sites": 1,
+      "translation": "xbox360/stronghold_hd_lifts.c",
+      "test": "xbox360/tests/test_stronghold_hd_lift_0045B110.c"
+    }
+  ],
+  "ci_evidence": {
+    "run_id": 47523409957,
+    "conclusion": "success",
+    "note": "Host asset-staging log emitted PASS for all seven leaf tests; this is not a production XEX or console run."
+  }
+}
