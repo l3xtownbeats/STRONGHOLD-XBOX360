@@ -110,6 +110,7 @@ on:
       - "xbox360/win32_imports.h"
       - "xbox360/tests/test_win32_imports.c"
       - "xbox360/win32_hle.c"
+      - "xbox360/user32_hle.c"
       - "xbox360/clock_hle.h"
       - "xbox360/clock_hle.c"
       - "xbox360/monotonic_clock.c"
@@ -660,7 +661,7 @@ jobs:
             xbox360/guest_memory.c xbox360/guest_heap.c xbox360/recomp_cpu.c \
             xbox360/recomp_call.c xbox360/recomp_dispatch.c \
             xbox360/win32_imports.c xbox360/win32_hle.c \
-            xbox360/win32_hle_registry.c xbox360/clock_hle.c \
+            xbox360/win32_hle_registry.c xbox360/clock_hle.c xbox360/user32_hle.c \
             xbox360/monotonic_clock.c \
             xbox360/tests/test_win32_hle_registry.c \
             -o /tmp/test_win32_hle_registry_fast
@@ -691,7 +692,7 @@ jobs:
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
             xbox360/win32_imports.c xbox360/win32_hle.c \
-            xbox360/win32_hle_registry.c xbox360/platform_file.c \
+            xbox360/win32_hle_registry.c xbox360/platform_file.c xbox360/user32_hle.c \
             xbox360/tests/test_platform_file_xsdk.c \
             -o /tmp/test_platform_file_xsdk_fast
           /tmp/test_platform_file_xsdk_fast
@@ -700,7 +701,7 @@ jobs:
             xbox360/pe32_image.c xbox360/pe32_loader.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
             xbox360/win32_imports.c xbox360/win32_hle.c \
-            xbox360/win32_hle_registry.c xbox360/win32_hle_runtime.c \
+            xbox360/win32_hle_registry.c xbox360/win32_hle_runtime.c xbox360/user32_hle.c \
             xbox360/clock_hle.c xbox360/monotonic_clock.c \
             xbox360/tests/test_win32_hle_runtime.c \
             -o /tmp/test_win32_hle_runtime_fast
@@ -710,7 +711,7 @@ jobs:
             xbox360/guest_heap.c xbox360/pe32_image.c xbox360/pe32_loader.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
             xbox360/win32_imports.c xbox360/win32_hle.c \
-            xbox360/win32_hle_registry.c xbox360/win32_hle_runtime.c \
+            xbox360/win32_hle_registry.c xbox360/win32_hle_runtime.c xbox360/user32_hle.c \
             xbox360/clock_hle.c xbox360/monotonic_clock.c \
             xbox360/pe32_bootstrap.c xbox360/tests/test_pe32_bootstrap.c \
             -o /tmp/test_pe32_bootstrap_fast
