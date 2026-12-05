@@ -9,5 +9,6 @@
  * configured. They are intentionally not part of the production XEX target. */
 void stronghold_hd_lift_005357E1(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu);
+void stronghold_hd_lift_00535F06(StrongholdX86CpuState *cpu);
 
 #endif
