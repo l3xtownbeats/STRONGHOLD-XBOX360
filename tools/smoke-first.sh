@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CLI: smoke-first.sh INPUT_GM1 ONE_MAP
-# Fast host smoke: one real GM1 TYPE_TILE record + one MAP in a package fixture.
+# Fast host smoke: one real GM1 TYPE_TILE record + one MAP and one JTAG XEX.
 set -euo pipefail
 if [[ $# -ne 2 ]]; then
   echo "usage: smoke-first.sh INPUT_GM1 ONE_MAP" >&2
@@ -27,8 +27,7 @@ PACKAGE_INPUT="$tmp/package-smoke"
 PACKAGE_OUTPUT="$tmp/package-smoke.zip"
 bash tools/release/package_aurora.sh "$PACKAGE_INPUT" "$PACKAGE_OUTPUT"
 unzip -l "$tmp/package-smoke.zip" | grep -q 'data/maps/smoke.map'
-test "$(unzip -Z1 "$tmp/package-smoke.zip" | grep -Eic '(^|/)default\.xex
-)" -eq 1
-! unzip -Z1 "$tmp/package-smoke.zip" | grep -Eiq '(^|/)(StrongholdXbox360|StrongholdK[1-4])\.xex
-
+zip_entries="$(unzip -Z1 "$tmp/package-smoke.zip")"
+printf '%s\n' "$zip_entries" | grep -Fxq 'package-smoke/default.xex'
+! printf '%s\n' "$zip_entries" | grep -Eiq 'StrongholdXbox360|StrongholdK[1-4]'
 echo "SMOKE_FIRST_PASS gm1_records=1 maps=1 launch_xex=default.xex"
