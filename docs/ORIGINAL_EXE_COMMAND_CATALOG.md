@@ -1,0 +1,199 @@
+# Original Stronghold EXE command-catalog audit
+
+**Date:** 2026-12-05  
+**Scope:** Read-only comparison of the original Stronghold 2001 and Stronghold HD PC executables. This records identifiers embedded in the EXEs; it is not a recovered source-code API or a runtime ABI.
+
+## Inputs and identity
+
+| Input | Bytes | SHA-256 |
+|---|---:|---|
+| `Stronghold 2001/Stronghold.exe` | 2,352,416 | `03ab4f6078420f0e659e3ba30b030fe5cdd000ec1469ff11f104e05711bd79bd` |
+| `Stronghold HD/Stronghold.exe` | 2,787,616 | `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` |
+
+Both are PE32 / Intel i386 Windows GUI executables. The HD executable imports `DDRAW.dll!DirectDrawCreate` and Win32 APIs including USER32, KERNEL32, WINMM and WSOCK32. It is not a PowerPC/Xenon executable and cannot be used as the Xbox 360 `default.xex`.
+
+## Verified string-catalog comparison
+
+A byte-string scan of both executable images found the same 154 unique command-like identifiers:
+
+- 87 `UC_BLD_*` identifiers.
+- 67 `UC_MAP_*` identifiers.
+- 0 identifiers present in only one executable in either family.
+
+This is useful evidence that the HD and 2001 executables share the same visible editor-command vocabulary for these families. The identifiers appear to be editor/UI command labels (for example `UC_BLD_WOODCUTTER`, `UC_BLD_STOCKPILE`, `UC_MAP_WATER`, `UC_MAP_HEIGHT`); they are **not** proven numeric building IDs, placement function names, structure offsets, or a complete building catalogue. Do not bind these strings directly to the runtime `blueprint_id`.
+
+### Building/editor command identifiers (87)
+
+```text
+UC_BLD_ARCHERY_TARGETS
+UC_BLD_ARMOURER
+UC_BLD_ARMOURY
+UC_BLD_BAKER
+UC_BLD_BALLISTA
+UC_BLD_BARRACKS_STONE
+UC_BLD_BARRACKS_WOOD
+UC_BLD_BARRED_WINDOWS
+UC_BLD_BATTERING_RAM
+UC_BLD_BLACKSMITH
+UC_BLD_BREWER
+UC_BLD_CATAPULT
+UC_BLD_CHURCHS
+UC_BLD_CHURCH_1
+UC_BLD_CHURCH_2
+UC_BLD_CHURCH_3
+UC_BLD_DUNKINGSTOOL
+UC_BLD_DWELLING
+UC_BLD_ENGINEER
+UC_BLD_FAIR
+UC_BLD_FARM_APPLE
+UC_BLD_FARM_COWS
+UC_BLD_FARM_HOPS
+UC_BLD_FARM_HUNTER
+UC_BLD_FARM_WHEAT
+UC_BLD_FINGERPRESS
+UC_BLD_FLETCHER
+UC_BLD_FLOGGINGHORSE
+UC_BLD_GALLOWS
+UC_BLD_GARDEN_1
+UC_BLD_GARDEN_2
+UC_BLD_GARDEN_3
+UC_BLD_GARDEN_4
+UC_BLD_GARDEN_5
+UC_BLD_GARDEN_6
+UC_BLD_GARDEN_7
+UC_BLD_GARDEN_8
+UC_BLD_GARDEN_9
+UC_BLD_GARDEN_10
+UC_BLD_GARDEN_11
+UC_BLD_GARDEN_12
+UC_BLD_GRANARY
+UC_BLD_GRANARY_KEEPS_ONLY
+UC_BLD_HEALER
+UC_BLD_HOUSE
+UC_BLD_HOVEL
+UC_BLD_INN
+UC_BLD_IRONMINE
+UC_BLD_JOUSTING
+UC_BLD_LATRINES
+UC_BLD_MANGONEL
+UC_BLD_MAYPOLE
+UC_BLD_MILL
+UC_BLD_OIL_SMELTER
+UC_BLD_OX_TETHER
+UC_BLD_PARAPETS
+UC_BLD_PITCH_DUGOUT
+UC_BLD_POLETURNER
+UC_BLD_PORTABLE_SHIELD
+UC_BLD_POUR_OIL
+UC_BLD_QUARRY
+UC_BLD_RUINS1
+UC_BLD_RUINS2
+UC_BLD_RUINS3
+UC_BLD_RUINS4
+UC_BLD_RUINS5
+UC_BLD_RUINS6
+UC_BLD_RUINS7
+UC_BLD_RUINS8
+UC_BLD_RUINS9
+UC_BLD_RUINS10
+UC_BLD_RUINS11
+UC_BLD_RUINS12
+UC_BLD_RUINS13
+UC_BLD_SIEGE_TOWER
+UC_BLD_STABLES
+UC_BLD_STAKE
+UC_BLD_STOCKPILE
+UC_BLD_STOCKS
+UC_BLD_TANNER
+UC_BLD_THUMBSCREW
+UC_BLD_TRADEPOST
+UC_BLD_TREBUCHET
+UC_BLD_TROOP_TARGETS
+UC_BLD_TUNNELER
+UC_BLD_WELL
+UC_BLD_WOODCUTTER
+```
+
+### Map-editor command identifiers (67)
+
+```text
+UC_MAP_ANIMAL
+UC_MAP_BEACH
+UC_MAP_BEAR
+UC_MAP_BIGROCK1
+UC_MAP_BIGROCK2
+UC_MAP_BIGROCK3
+UC_MAP_BIGROCK4
+UC_MAP_BIGROCK5
+UC_MAP_BIRCH
+UC_MAP_BOULDERS
+UC_MAP_BRUSH
+UC_MAP_CHESTNUT
+UC_MAP_CROW
+UC_MAP_DEER
+UC_MAP_DELETE
+UC_MAP_DIRT
+UC_MAP_EQUALIZE
+UC_MAP_ESTUARY
+UC_MAP_FEATURE
+UC_MAP_FOAM
+UC_MAP_FORD
+UC_MAP_GAME
+UC_MAP_GRASS
+UC_MAP_HEIGHT
+UC_MAP_HILL
+UC_MAP_HI_PLAIN
+UC_MAP_IRON
+UC_MAP_KEEP1
+UC_MAP_KEEP2
+UC_MAP_KEEP3
+UC_MAP_KEEP4
+UC_MAP_KEEP5
+UC_MAP_KEEP6
+UC_MAP_KEEP7
+UC_MAP_KEEP8
+UC_MAP_LAND
+UC_MAP_LANDTYPE
+UC_MAP_LOWER
+UC_MAP_MARSH
+UC_MAP_MAX
+UC_MAP_MID_PLAIN
+UC_MAP_MIN
+UC_MAP_MOUNTAIN
+UC_MAP_OAK
+UC_MAP_OBJ
+UC_MAP_OIL
+UC_MAP_PEBBLES
+UC_MAP_PINE
+UC_MAP_RABBIT
+UC_MAP_RAISE
+UC_MAP_RIPPLE
+UC_MAP_RIVER
+UC_MAP_ROCKS
+UC_MAP_SEA
+UC_MAP_SEAGULL
+UC_MAP_SHALLOW
+UC_MAP_SHRUB1A
+UC_MAP_SHRUB1B
+UC_MAP_SHRUB1C
+UC_MAP_SHRUB1D
+UC_MAP_SHRUB1E
+UC_MAP_SHRUB2
+UC_MAP_SIGNPOST
+UC_MAP_SNAP
+UC_MAP_STONES
+UC_MAP_WATER
+UC_MAP_WOLF
+```
+
+## Consequences for Native Building System V1
+
+1. Use this list as a vocabulary/checklist for building and map-editor feature coverage, not as the authoritative runtime blueprint registry.
+2. Recover numeric object/building IDs and placement semantics separately from executable data/code references and real MAP/GM1 evidence.
+3. For each candidate building, establish the original footprint, rotation behavior, occupied-tile rules, terrain restrictions, resource cost, worker/construction behavior, and placement reason codes before enabling placement.
+4. Keep the existing fail-closed `world_placement` and `validated_build_order` callbacks. No guessed terrain, water, slope, footprint, occupancy, or cost rules may be promoted to production behavior.
+5. The matching token sets do not prove that the two executables are binary-compatible or that HD-only runtime changes are absent.
+
+## Reproducibility
+
+The identifiers were collected from the two user-provided RAR source archives after extracting only the executable members, then scanning ASCII strings and comparing the sorted unique `UC_BLD_*` and `UC_MAP_*` sets. The archive containers and executable members remain private inputs; no proprietary binary or game asset is committed here.
