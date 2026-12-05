@@ -207,7 +207,14 @@ int main(void)
     fake.now_us = 205000u;
     assert(stronghold_win32_hle_pump_timers(&context, &callbacks));
     assert(callbacks == 1u && fake.callback_count == 2u);
-    assert(!context.timers[1].active);
+    {
+        bool one_shot_still_active = false;
+        for (size_t i = 0u; i < STRONGHOLD_WINMM_MAX_TIMERS; ++i) {
+            if (context.timers[i].id == timer_id)
+                one_shot_still_active = context.timers[i].active;
+        }
+        assert(!one_shot_still_active);
+    }
 
     /* Unknown callback modes are rejected; an absent clock fails closed. */
     args[4] = 0x10u;
