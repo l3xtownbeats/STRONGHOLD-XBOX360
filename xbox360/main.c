@@ -27,6 +27,8 @@
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
+#include "gamepad_state.h"
+#include "pad_commands.h"
 #include "gm1_decode.h"
 #include "monotonic_clock.h"
 #include "map_decode.h"
@@ -1768,6 +1770,14 @@ int main(void)
     bool y_was_down = false;
     bool x_was_down = false;
     bool b_was_down = false;
+    StrongholdGamepadState v6_gamepad = {0};
+    StrongholdPadCommands v6_commands;
+    StrongholdPadCommandOutput v6_output = {0};
+    uint32_t v6_input_frame = 0u;
+    stronghold_pad_commands_init(
+        &v6_commands, STRONGHOLD_PAD_CONTEXT_BUILD);
+    v6_gamepad.cursor_x_fp = (int32_t)(width / 2u) * 65536;
+    v6_gamepad.cursor_y_fp = (int32_t)(height / 2u) * 65536;
 #endif
     bool atlas_previous_was_down = false;
     bool atlas_next_was_down = false;
@@ -1790,6 +1800,108 @@ int main(void)
         system_ui_open = xsdk_system_ui_open();
         if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             input_seen = true;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+            /* Convert the physical XAM/XInput sample once; every contextual
+             * command and axis uses the same V6 normalized sample. */
+            StrongholdGamepadSample v6_sample = {
+                .left_x = input.gamepad.thumb_lx,
+                .left_y = input.gamepad.thumb_ly,
+                .right_x = input.gamepad.thumb_rx,
+                .right_y = input.gamepad.thumb_ry,
+                .left_trigger = input.gamepad.left_trigger,
+                .right_trigger = input.gamepad.right_trigger
+            };
+            const uint16_t v6_raw_buttons = input.gamepad.buttons;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_A) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_A;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_B) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_B;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_X) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_X;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_Y) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_Y;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_BACK) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_BACK;
+            if ((v6_raw_buttons & 0x0010u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_START;
+            if ((v6_raw_buttons & 0x0100u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_LB;
+            if ((v6_raw_buttons & 0x0200u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_RB;
+            if ((v6_raw_buttons & 0x0001u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_UP;
+            if ((v6_raw_buttons & 0x0002u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_DOWN;
+            if ((v6_raw_buttons & 0x0004u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_LEFT;
+            if ((v6_raw_buttons & 0x0008u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_RIGHT;
+
+            ++v6_input_frame;
+            const bool v6_zoom_owns_left_y =
+                stronghold_pad_commands_will_consume_left_y(
+                    &v6_commands, v6_input_frame, &v6_sample);
+            int32_t v6_camera_max_x = 0;
+            int32_t v6_camera_max_y = 0;
+            if (active_image != NULL && active_image->loaded) {
+                const uint32_t v6_view_width = camera_view_extent(
+                    width, active_image->width, camera_state.zoom_q16);
+                const uint32_t v6_view_height = camera_view_extent(
+                    height, active_image->height, camera_state.zoom_q16);
+                v6_camera_max_x = (int32_t)(active_image->width - v6_view_width);
+                v6_camera_max_y = (int32_t)(active_image->height - v6_view_height);
+            }
+            const int32_t v6_camera_max_x_fp =
+                v6_camera_max_x > (INT32_MAX / 65536)
+                    ? INT32_MAX : v6_camera_max_x * 65536;
+            const int32_t v6_camera_max_y_fp =
+                v6_camera_max_y > (INT32_MAX / 65536)
+                    ? INT32_MAX : v6_camera_max_y * 65536;
+            const int64_t v6_camera_x_fp = (int64_t)camera_state.x * 65536;
+            const int64_t v6_camera_y_fp = (int64_t)camera_state.y * 65536;
+            v6_gamepad.camera_x_fp = v6_camera_x_fp > INT32_MAX
+                ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
+            v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
+                ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
+            const int32_t v6_pan_speed_pixels =
+                4 + ((int32_t)input.gamepad.left_trigger * 26) / 255;
+            int32_t v6_camera_speed_fp = v6_pan_speed_pixels * 65536;
+            if ((v6_raw_buttons & 0x0200u) != 0u &&
+                v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
+                v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
+            stronghold_gamepad_update_masked(
+                &v6_gamepad, &v6_sample, width, height,
+                8 * 65536, v6_camera_speed_fp,
+                v6_camera_max_x_fp, v6_camera_max_y_fp,
+                v6_zoom_owns_left_y);
+            stronghold_pad_commands_update(
+                &v6_commands, &v6_gamepad, v6_input_frame, 0u,
+                &v6_sample, &v6_output);
+            camera_state.x = v6_gamepad.camera_x_fp >> 16;
+            camera_state.y = v6_gamepad.camera_y_fp >> 16;
+            if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u)
+                stronghold_camera_zoom_step(
+                    &camera_state, v6_output.zoom_axis_q1000, 512);
+            if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u)
+                stronghold_camera_zoom_step(&camera_state, 1000, 8192);
+            if ((v6_output.actions & STRONGHOLD_ACTION_RESET) != 0u &&
+                active_image != NULL && active_image->loaded)
+                stronghold_camera_center(
+                    &camera_state, v6_camera_max_x, v6_camera_max_y);
+            if (v6_output.actions != 0u) {
+                xsdk_log_write(
+                    "V6_PAD frame=%u actions=0x%08X context=%u category=%u "
+                    "group=%u zoom=%u focus=%d,%d RTS_HOST=NOT_ATTACHED",
+                    (unsigned)v6_input_frame,
+                    (unsigned)v6_output.actions,
+                    (unsigned)v6_output.context,
+                    (unsigned)v6_output.category,
+                    (unsigned)v6_output.selected_group,
+                    (unsigned)v6_output.zoom_level,
+                    (int)(v6_gamepad.cursor_x_fp >> 16),
+                    (int)(v6_gamepad.cursor_y_fp >> 16));
+            }
+#endif
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
 
@@ -1946,24 +2058,15 @@ int main(void)
                     stronghold_camera_center(&camera_state, max_x, max_y);
 
                 // LT continuously accelerates camera pan from 4 to 30 pixels/frame.
-                const int32_t speed = 4 +
-                    ((int32_t)input.gamepad.left_trigger * 26) / 255;
-                const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
-                const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
-                // XInput D-pad masks: up=1, down=2, left=4, right=8.
-                const int32_t dpad_x = atlas_page_chord_down ? 0 :
-                    (((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0));
-                const int32_t dpad_y =
-                    ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
-                const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;
-                int32_t axis_x = stick_x + dpad_x * 600 * dpad_scale / 1000;
-                int32_t axis_y = -stick_y + dpad_y * 600 * dpad_scale / 1000;
-                if (axis_x < -1000) axis_x = -1000;
-                if (axis_x > 1000) axis_x = 1000;
-                if (axis_y < -1000) axis_y = -1000;
-                if (axis_y > 1000) axis_y = 1000;
-                stronghold_camera_step(
-                    &camera_state, axis_x, axis_y, speed, max_x, max_y);
+                /* V6 owns camera movement through the common radial-deadzone
+                 * controller pipeline. D-pad remains a category command; only
+                 * the explicit LB+D-pad chord is retained for atlas paging. */
+                if (atlas_page_chord_down) {
+                    camera_state.x = camera_state.x < 0 ? 0 :
+                        (camera_state.x > max_x ? max_x : camera_state.x);
+                    camera_state.y = camera_state.y < 0 ? 0 :
+                        (camera_state.y > max_y ? max_y : camera_state.y);
+                }
             }
         }
 
