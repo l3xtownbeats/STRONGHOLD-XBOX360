@@ -36,15 +36,16 @@ static void test_arithmetic_flags(void)
     assert((cpu.eflags & STRONGHOLD_X86_OF) != 0u);
     assert((cpu.eflags & STRONGHOLD_X86_CF) == 0u);
 
-    cpu.eflags = STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF |
-                 STRONGHOLD_X86_AF | STRONGHOLD_X86_OF;
+    stronghold_x86_eflags_unpack(&cpu, STRONGHOLD_X86_FIXED |
+                 STRONGHOLD_X86_CF | STRONGHOLD_X86_AF | STRONGHOLD_X86_OF);
     assert(stronghold_x86_logic32(&cpu, 0u) == 0u);
     assert((cpu.eflags & (STRONGHOLD_X86_CF | STRONGHOLD_X86_OF)) == 0u);
     assert((cpu.eflags & (STRONGHOLD_X86_AF | STRONGHOLD_X86_ZF |
                           STRONGHOLD_X86_PF)) ==
            (STRONGHOLD_X86_AF | STRONGHOLD_X86_ZF | STRONGHOLD_X86_PF));
 
-    cpu.eflags = STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF;
+    stronghold_x86_eflags_unpack(&cpu, STRONGHOLD_X86_FIXED |
+                 STRONGHOLD_X86_CF);
     assert(stronghold_x86_inc32(&cpu, 0x7FFFFFFFu) == 0x80000000u);
     assert((cpu.eflags & (STRONGHOLD_X86_CF | STRONGHOLD_X86_OF)) ==
            (STRONGHOLD_X86_CF | STRONGHOLD_X86_OF));
