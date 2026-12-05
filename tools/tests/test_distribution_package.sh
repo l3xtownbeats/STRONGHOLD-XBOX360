@@ -10,7 +10,6 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/xex" "$tmp/out"
 printf 'XEX2-test-payload\n' > "$tmp/xex/StrongholdHD.xex"
-cp "$tmp/xex/StrongholdHD.xex" "$tmp/xex/default.xex"
 printf 'Test README — no proprietary data.\n' > "$tmp/README.md"
 
 # Force the real F-1 packager to take its split branch, then restore and verify.
