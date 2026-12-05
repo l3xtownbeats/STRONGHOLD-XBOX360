@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Find exact localized sh.tex record ↔ MAP filename-stem matches.
+"""Bind the Russian standalone-mission title list to named Stronghold MAP files.
 
-The audit is intentionally lexical: it does not infer campaign, mission order,
-or game mode from a title match.
+The source list is sh.tex section 219, whose caption is explicitly
+'Названия одиночных миссий'. This does not infer campaign MAP routing.
 """
 from __future__ import annotations
 
@@ -15,11 +15,18 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+TITLE_SECTION = 219
+TITLE_SECTION_CAPTION = "Названия одиночных миссий"
+
 
 def normalize(value: str) -> str:
     value = unicodedata.normalize("NFC", value).strip().casefold()
     value = re.sub(r"\s+", " ", value)
     return value.rstrip(" .")
+
+
+def normalize_terminal_punctuation(value: str) -> str:
+    return normalize(value).rstrip("!?…")
 
 
 def cp1251_widened_to_text(raw: bytes) -> str:
@@ -172,59 +179,92 @@ def sha256_file(path: Path) -> str:
 
 def build_report(tex_path: Path, maps_root: Path) -> dict[str, Any]:
     tex_data = tex_path.read_bytes()
-    strings = parse_tex_records(tex_data)
-    index: dict[str, list[dict[str, Any]]] = {}
-    for item in strings:
-        key = normalize(item["text"])
-        if key:
-            index.setdefault(key, []).append(item)
-
+    records = parse_tex_records(tex_data)
+    title_records = [r for r in records if r["section"] == TITLE_SECTION and r["text"].strip()]
+    if not title_records or title_records[0]["text"].strip() != TITLE_SECTION_CAPTION:
+        raise ValueError(
+            f"sh.tex section {TITLE_SECTION} does not begin with expected caption "
+            f"{TITLE_SECTION_CAPTION!r}"
+        )
+    titles = title_records[1:]
     map_files = sorted((p for p in maps_root.rglob("*.map") if p.is_file()),
                        key=lambda p: p.as_posix().casefold())
     if not map_files:
         raise ValueError(f"no MAP files found under {maps_root}")
-    matches = []
-    failed = []
+
+    exact_index: dict[str, Path] = {}
+    loose_index: dict[str, Path] = {}
+    parsed_maps: dict[Path, dict[str, Any]] = {}
+    failures = []
     for path in map_files:
         try:
-            map_side, section_count = parse_map_size(path)
+            side, section_count = parse_map_size(path)
         except (OSError, ValueError, struct.error) as error:
-            failed.append({"file": path.name, "error": str(error)})
+            failures.append({"file": path.name, "error": str(error)})
             continue
         key = normalize(path.stem)
-        for text_record in index.get(key, []):
-            matches.append({
-                "file": path.name,
-                "relative_path": path.relative_to(maps_root).as_posix(),
-                "title": text_record["text"],
-                "tex_section": text_record["section"],
-                "tex_record": text_record["record"],
-                "map_side": map_side,
-                "section_count": section_count,
-                "bytes": path.stat().st_size,
-                "sha256": sha256_file(path),
-            })
+        loose_key = normalize_terminal_punctuation(path.stem)
+        if key in exact_index:
+            raise ValueError(f"duplicate normalized MAP filename stem: {path.name}")
+        exact_index[key] = path
+        loose_index.setdefault(loose_key, path)
+        parsed_maps[path] = {
+            "map_side": side,
+            "section_count": section_count,
+            "bytes": path.stat().st_size,
+            "sha256": sha256_file(path),
+        }
+
+    bindings = []
+    for title_record in titles:
+        title = title_record["text"].strip()
+        exact = exact_index.get(normalize(title))
+        punctuation = None if exact else loose_index.get(normalize_terminal_punctuation(title))
+        path = exact or punctuation
+        binding = {
+            "title_index": title_record["record"],
+            "title": title,
+            "tex_section": TITLE_SECTION,
+            "tex_record": title_record["record"],
+            "match_kind": "exact" if exact else "punctuation_only" if punctuation else "unmatched",
+            "map_file": path.name if path else None,
+        }
+        if path is not None:
+            binding.update(parsed_maps[path])
+            binding["relative_path"] = path.relative_to(maps_root).as_posix()
+        bindings.append(binding)
+
+    counts = {kind: sum(1 for item in bindings if item["match_kind"] == kind)
+              for kind in ("exact", "punctuation_only", "unmatched")}
     return {
-        "schema_version": 1,
-        "scope": "Exact normalized equality between Russian sh.tex records and MAP filename stems; no campaign/mode inference.",
+        "schema_version": 2,
+        "scope": "sh.tex section 219 standalone mission title list to named MAP filenames; no campaign routing.",
         "sources": {
-            "sh_tex": {"filename": tex_path.name, "bytes": len(tex_data), "sha256": hashlib.sha256(tex_data).hexdigest()},
+            "sh_tex": {
+                "filename": tex_path.name,
+                "bytes": len(tex_data),
+                "sha256": hashlib.sha256(tex_data).hexdigest(),
+                "title_section": TITLE_SECTION,
+                "title_section_caption": TITLE_SECTION_CAPTION,
+            },
             "maps_root": str(maps_root),
             "map_file_count": len(map_files),
         },
         "result": {
             "map_files_scanned": len(map_files),
-            "map_files_structurally_parsed": len(map_files) - len(failed),
-            "structural_failures": len(failed),
-            "exact_title_matches": len(matches),
-            "unmatched_map_files": len(map_files) - len({m["relative_path"] for m in matches}),
-            "failures": failed,
+            "map_files_structurally_parsed": len(parsed_maps),
+            "structural_failures": len(failures),
+            "standalone_title_count": len(titles),
+            "exact_filename_matches": counts["exact"],
+            "punctuation_only_matches": counts["punctuation_only"],
+            "unmatched_titles": counts["unmatched"],
+            "failures": failures,
         },
-        "matches": matches,
+        "standalone_missions": bindings,
         "interpretation_limits": [
-            "An exact match proves only normalized equality between a non-empty Russian sh.tex record and a MAP filename stem.",
-            "It does not identify a campaign, mission order, tutorial, siege, multiplayer or standalone mode.",
-            "It does not infer objectives, triggers, stockpiles, units or victory conditions.",
+            "The section caption identifies these entries as standalone missions, not the military or economic campaign.",
+            "A punctuation-only match removes only terminal question/exclamation/ellipsis marks after exact matching fails.",
+            "No numeric missionN.map campaign routing or gameplay objective/trigger semantics are inferred.",
         ],
     }
 
@@ -242,7 +282,8 @@ def main() -> int:
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["result"], ensure_ascii=False))
-    return 0 if report["result"]["structural_failures"] == 0 else 1
+    return 0 if report["result"]["structural_failures"] == 0 and
+        report["result"]["unmatched_titles"] == 0 else 1
 
 
 if __name__ == "__main__":
