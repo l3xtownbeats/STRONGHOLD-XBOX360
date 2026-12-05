@@ -333,10 +333,17 @@ int main(void)
     assert(fs.open_calls == 1u);
     assert(context.tls_threads[0].last_error == 5u); /* ERROR_ACCESS_DENIED */
 
+    /* Restore the valid relative path: the previous test intentionally
+     * left an escaping path in guest memory to verify root confinement. */
+    static const char valid_relative_path[] = "data\\sample.dat";
+    assert(stronghold_guest_write_bytes(
+        &memory, PATH_VA, valid_relative_path, sizeof(valid_relative_path)));
+
     /* Failed backend open returns INVALID_HANDLE_VALUE and records LastError. */
     fs.fail_open = true;
     invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+    assert(fs.open_calls == 2u);
     assert(context.tls_threads[0].last_error == 2u);
 
     puts("win32_hle_file: PASS");
