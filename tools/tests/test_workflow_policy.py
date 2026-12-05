@@ -727,8 +727,8 @@ assert "STRONGHOLD_K3_MAP_ONLY" in main_source
 assert "char path[STRONGHOLD_PLATFORM_PATH_BYTES];" in main_source
 platform_file_header = Path("xbox360/platform_file.h").read_text(encoding="utf-8")
 assert "STRONGHOLD_PLATFORM_PATH_BYTES = 512" in platform_file_header
-assert "#if defined(STRONGHOLD_K2_DEMO_ONLY)\\ntypedef struct {" in main_source
-assert "#if !defined(STRONGHOLD_K2_DEMO_ONLY) && \\\n    !defined(STRONGHOLD_K3_MAP_ONLY) && \\\n    !defined(STRONGHOLD_XENIA_PROFILE)" in main_source
+assert "#if defined(STRONGHOLD_K2_DEMO_ONLY)\ntypedef struct {" in main_source
+assert "&& !defined(STRONGHOLD_K3_MAP_ONLY)\n    StrongholdMapWorld runtime_map_world" in main_source
 k3_source = main_source.split("#elif defined(STRONGHOLD_K3_MAP_ONLY)", 1)[1].split(
     "#elif defined(STRONGHOLD_XENIA_PROFILE)", 1
 )[0]
