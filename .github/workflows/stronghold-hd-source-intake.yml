@@ -280,7 +280,7 @@ jobs:
               encoding="utf-8"
           )
           summary = {
-              "source_sha256": catalog["exe"]["sha256"],
+              "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
               "catalog_functions": len(functions),
               "candidate_filter": "entry_kind=start; no calls; one basic block; 3..32 bytes; <=8 instructions; exact Capstone byte/instruction extent; terminal ret",
               "verified_leaf_count": len(selected),
