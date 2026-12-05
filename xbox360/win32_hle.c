@@ -3661,33 +3661,6 @@ void stronghold_win32_hle_terminate_process(StrongholdX86CpuState *cpu)
 }
 
 
-void stronghold_win32_hle_terminate_process(StrongholdX86CpuState *cpu)
-{
-    StrongholdWin32HleContext *const context = get_context(cpu);
-    uint32_t args[2];
-    if (cpu == NULL)
-        return;
-    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
-        raise_guest_access_violation(cpu);
-        return;
-    }
-    if (!finish_stdcall(cpu, context, 8u))
-        return;
-
-    /* Only the current-process pseudo handle is backed by this single-title
-     * runtime. Never report success for a foreign process handle. */
-    if (args[0] != UINT32_MAX) {
-        set_thread_last_error_value(context, cpu, 6u);
-        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
-        return;
-    }
-
-    lock_metadata(&guest_tls_metadata_lock, context);
-    context->process_exit_requested = true;
-    context->process_exit_code = args[1];
-    unlock_metadata(&guest_tls_metadata_lock);
-    cpu->exception_code = STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
-}
 void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
 {
     enum {
