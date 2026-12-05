@@ -698,7 +698,7 @@ static bool init_map_preview_mesh(
     uint32_t *half_height_q16_out)
 {
     if (gpu == NULL || image == NULL || !image->loaded ||
-        half_width_q16_out == NULL || half_height_q16_out == NULL
+        half_width_q16_out == NULL || half_height_q16_out == NULL ||
         image->width != STRONGHOLD_MAP_PREVIEW_SIDE ||
         image->height != STRONGHOLD_MAP_PREVIEW_SIDE)
         return false;
