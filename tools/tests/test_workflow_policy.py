@@ -18,7 +18,7 @@ assert "cmake --build build-k4 --target StrongholdK4" in workflow
 assert "inspect_xex2.py build-k4/StrongholdK4.xex" in workflow
 k4_job = workflow.split("  k4-diagnostic:", 1)[1].split("  build:", 1)[0]
 assert "sparse-checkout-cone-mode: true" in k4_job
-assert "            README.md\\n            xbox360\\n            tools/release" in k4_job
+assert "            README.md\n            xbox360\n            tools/release" in k4_job
 assert "ARHIVE/" not in k4_job and "private-assets" not in k4_job
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
