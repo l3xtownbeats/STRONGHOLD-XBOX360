@@ -53,7 +53,7 @@ registry_entries = [
     and re.search(r"stronghold_(?:win32|user32|ddraw)_hle_", line)
 ]
 assert len(registry_entries) == int(export_count.group(1))
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 139" in registry_header
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 140" in registry_header
 registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
 assert "CLOCK_STUB_BASE =" in registry_test
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
@@ -99,6 +99,9 @@ assert "alpha.map" in file_hle_test and "beta.map" in file_hle_test
 assert "ERROR_NO_MORE_FILES" in file_hle_test or "18u" in file_hle_test
 assert "CreateFileA" in file_hle_test and "ReadFile" in file_hle_test
 assert "WriteFile" in file_hle_test and "SetFilePointer" in file_hle_test
+assert "WriteConsoleA" in file_hle_test
+assert '"KERNEL32.dll", "WriteConsoleA", stronghold_win32_hle_write_console_a' in registry_source
+assert "void stronghold_win32_hle_write_console_a(" in file_hle_source
 assert "SetEndOfFile" in file_hle_test and "FlushFileBuffers" in file_hle_test
 assert '"xbox360/tests/test_win32_hle_file.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_file.c"' in asset_workflow
@@ -149,11 +152,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 139
+assert len(registry_pairs) == 140
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 148
-assert len(matched_imports) == 119
-assert len(guest_imports - registered_pairs) == 66
+assert len(registered_pairs) == 149
+assert len(matched_imports) == 120
+assert len(guest_imports - registered_pairs) == 65
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -163,10 +166,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 82, "user32.dll": 30,
+    "kernel32.dll": 83, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **119** | **119/185 (64.32%) |" in Path(
+assert "| **Total** | **185** | **120** | **120/185 (64.86%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
