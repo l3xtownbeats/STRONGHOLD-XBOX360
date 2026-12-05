@@ -1826,3 +1826,81 @@ void stronghold_hd_lift_0046B2B0(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+/* Stronghold HD VA 0x0046B2D0: count non-sentinel entries in eight
+ * consecutive object slots. The locked Stronghold.exe has four direct CALL
+ * sites to this leaf. All slot reads use bounded guest-memory access.
+ *
+ * OR EDX,-1; XOR EAX,EAX; then eight CMP/conditional increments; RET.
+ * The first active slot uses LEA EAX,[EDX+2] (EDX is -1), producing one.
+ */
+void stronghold_hd_lift_0046B2D0(StrongholdX86CpuState *cpu)
+{
+    static const uint32_t compare_eips[8] = {
+        UINT32_C(0x0046B2D5), UINT32_C(0x0046B2E0),
+        UINT32_C(0x0046B2EB), UINT32_C(0x0046B2F6),
+        UINT32_C(0x0046B301), UINT32_C(0x0046B30C),
+        UINT32_C(0x0046B317), UINT32_C(0x0046B322)
+    };
+    static const uint32_t field_offsets[8] = {
+        UINT32_C(0x6A8), UINT32_C(0x6AC), UINT32_C(0x6B0),
+        UINT32_C(0x6B4), UINT32_C(0x6B8), UINT32_C(0x6BC),
+        UINT32_C(0x6C0), UINT32_C(0x6C4)
+    };
+
+    if (cpu == NULL || cpu->exception_code != 0u)
+        return;
+    if (cpu->memory == NULL) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    /* 0046B2D0: OR EDX,-1. 0046B2D3: XOR EAX,EAX. */
+    cpu->eip = UINT32_C(0x0046B2D0);
+    cpu->gpr[STRONGHOLD_X86_EDX] = UINT32_MAX;
+    cpu->gpr[STRONGHOLD_X86_EDX] =
+        stronghold_x86_logic32(cpu, cpu->gpr[STRONGHOLD_X86_EDX]);
+    cpu->eip = UINT32_C(0x0046B2D3);
+    cpu->gpr[STRONGHOLD_X86_EAX] = stronghold_x86_logic32(cpu, 0u);
+
+    for (uint32_t i = 0u; i < 8u; ++i) {
+        const uint64_t address =
+            (uint64_t)cpu->gpr[STRONGHOLD_X86_ECX] + field_offsets[i];
+        uint32_t value = 0u;
+
+        cpu->eip = compare_eips[i];
+        if (address > UINT32_MAX ||
+            !stronghold_guest_read32(
+                cpu->memory, (uint32_t)address, &value)) {
+            cpu->exception_code = UINT32_C(0xC0000005);
+            return;
+        }
+        (void)stronghold_x86_sub32(
+            cpu, value, cpu->gpr[STRONGHOLD_X86_EDX]);
+        if (cpu->zf != 0u)
+            continue;
+
+        if (i == 0u) {
+            /* 0046B2DD: LEA EAX,[EDX+2], flags unchanged. */
+            cpu->eip = UINT32_C(0x0046B2DD);
+            cpu->gpr[STRONGHOLD_X86_EAX] =
+                cpu->gpr[STRONGHOLD_X86_EDX] + 2u;
+        } else {
+            /* Later slots use ADD EAX,1; its flags survive through RET. */
+            static const uint32_t add_eips[7] = {
+                UINT32_C(0x0046B2E8), UINT32_C(0x0046B2F3),
+                UINT32_C(0x0046B2FE), UINT32_C(0x0046B309),
+                UINT32_C(0x0046B314), UINT32_C(0x0046B31F),
+                UINT32_C(0x0046B32A)
+            };
+            cpu->eip = add_eips[i - 1u];
+            cpu->gpr[STRONGHOLD_X86_EAX] = stronghold_x86_add32(
+                cpu, cpu->gpr[STRONGHOLD_X86_EAX], 1u);
+        }
+    }
+
+    /* 0046B32D: RET. */
+    cpu->eip = UINT32_C(0x0046B32D);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
