@@ -79,13 +79,7 @@ int main(void)
         stronghold_win32_hle_runtime_bind_imports != NULL;
     (void)directdraw_import;
 
-    const uint32_t create_args[] = { 0u, OUT_DEVICE, 0u };
-    cpu.gpr[STRONGHOLD_X86_ESP] = ESP;
-    stack_call(
-        &memory, &cpu, ESP, 0x00409000u,
-        create_args, 3u, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
-
-    /* The import table owns DirectDrawCreate, so resolve it to its actual stub. */
+    /* Resolve DirectDrawCreate from the native import registry. */
     StrongholdPe32Import import = {0};
     uint32_t stub = 0u;
     (void)strcpy(import.module, "DDRAW.dll");
@@ -100,9 +94,8 @@ int main(void)
     cpu.eip = stub;
     assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
-    assert(stronghold_guest_read32(&memory, OUT_DEVICE, &cpu.gpr[STRONGHOLD_X86_EAX]));
-
-    const uint32_t device = cpu.gpr[STRONGHOLD_X86_EAX];
+    uint32_t device = 0u;
+    assert(stronghold_guest_read32(&memory, OUT_DEVICE, &device));
     assert(device != 0u);
 
     uint32_t device_vtable = 0u;
@@ -153,8 +146,6 @@ int main(void)
     uint32_t pixels=0u;
     assert(stronghold_guest_read32(&memory,LOCK_DESC+36u,&pixels));
     assert(pixels!=0u);
-    assert(stronghold_guest_write16 ? true : true);
-
     assert(stronghold_guest_read32(&memory,surface_vtable+32u*4u,&method));
     const uint32_t unlock_args[]={surface,0u};
     stack_call(&memory,&cpu,ESP,0x00409010u,unlock_args,2u,method);
