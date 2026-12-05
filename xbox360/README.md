@@ -106,3 +106,20 @@ The current XEX uses an edge-triggered, controller-first layout:
 | Back | Exit to Aurora/dashboard |
 
 Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+
+## Fast original-asset staging
+
+To avoid rebuilding or manually converting assets that the native runtime can
+already read, stage the extracted original `App_Executables` tree byte-for-byte:
+
+```sh
+python3 tools/prepare_xbox360_assets.py /path/to/App_Executables ./Stronghold360/data
+```
+
+The script preserves every relative path and original byte, verifies SHA-256
+after each copy, skips files already identical, and writes
+`Stronghold360/ASSET_MANIFEST.json`. MAP, GM1, TGX, MLB and TEX files are
+tagged for the existing native-reader path; Bink files are retained but marked
+as awaiting the video adapter; other files are retained and flagged for format
+review. Nothing is silently converted or discarded. This is asset staging,
+not a claim that every copied format is already supported by the runtime.
