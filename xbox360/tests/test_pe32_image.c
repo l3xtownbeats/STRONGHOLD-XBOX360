@@ -372,6 +372,39 @@ static void test_highlow_relocation_at_nonpreferred_base(void)
     free(file);
 }
 
+static void test_highlow_relocation_at_xenon_base_preserves_guest_little_endian(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+
+    const uint32_t load_base = 0x82000000u;
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, load_base, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image_at(
+        file, file_size, &memory, load_base, &image));
+
+    assert(image.preferred_image_base == TEST_BASE);
+    assert(image.image_base == load_base);
+    assert(image.entry_point_va == load_base + 0x1000u);
+
+    /* HIGHLOW arithmetic is modulo 2^32; guest PE data stays x86 little-endian. */
+    uint32_t relocated = 0u;
+    assert(stronghold_guest_read32(
+        &memory, load_base + 0x1010u, &relocated));
+    assert(relocated == 0x82001234u);
+    assert(arena[0x1010u] == 0x34u);
+    assert(arena[0x1011u] == 0x12u);
+    assert(arena[0x1012u] == 0x00u);
+    assert(arena[0x1013u] == 0x82u);
+
+    free(arena);
+    free(file);
+}
+
 static void test_rejects_unsupported_relocation_atomically(void)
 {
     size_t file_size = 0u;
@@ -387,7 +420,8 @@ static void test_rejects_unsupported_relocation_atomically(void)
         &memory, arena, load_base, TEST_IMAGE_BYTES));
     assert(!stronghold_pe32_map_image_at(
         file, file_size, &memory, load_base, &image));
-    assert(arena[0] == 0xA5u);
+    for (size_t i = 0u; i < TEST_IMAGE_BYTES; ++i)
+        assert(arena[i] == 0xA5u);
     free(arena);
     free(file);
 }
@@ -606,6 +640,7 @@ int main(void)
     test_empty_import_directory_and_invalid_binding_table();
     test_rejects_iat_slots_in_unmapped_image_gaps();
     test_highlow_relocation_at_nonpreferred_base();
+    test_highlow_relocation_at_xenon_base_preserves_guest_little_endian();
     test_rejects_unsupported_relocation_atomically();
     test_rejects_bad_headers_without_touching_arena();
     test_accepts_unaligned_raw_section_size();
