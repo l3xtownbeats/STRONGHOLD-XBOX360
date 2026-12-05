@@ -35,7 +35,7 @@ def parse_pe_sections(data: bytes):
     if len(data) < 0x40 or data[:2] != b"MZ":
         raise ValueError("not a DOS/PE image")
     pe = u32(data, 0x3C)
-    if pe + 24 > len(data) or data[pe:pe + 4] != b"PE\\0\\0":
+    if pe + 24 > len(data) or data[pe:pe + 4] != b"PE\0\0":
         raise ValueError("invalid PE signature or truncated COFF header")
     machine = u16(data, pe + 4)
     count = u16(data, pe + 6)
@@ -54,7 +54,7 @@ def parse_pe_sections(data: bytes):
     sections = {}
     for i in range(count):
         at = table + i * 40
-        name = data[at:at + 8].split(b"\\0", 1)[0].decode("ascii", "replace")
+        name = data[at:at + 8].split(b"\0", 1)[0].decode("ascii", "replace")
         sec = {
             "virtual_address": u32(data, at + 12),
             "raw_size": u32(data, at + 16),
@@ -80,7 +80,7 @@ def extract_catalog(data: bytes) -> dict:
     data_section = data[d0:d1]
     records, seen_names = [], set()
 
-    for match in re.finditer(rb"UC_MAP_[A-Z0-9_]+\\x00", data[r0:r1]):
+    for match in re.finditer(rb"UC_MAP_[A-Z0-9_]+\x00", data[r0:r1]):
         name = match.group()[:-1].decode("ascii")
         if name in seen_names:
             raise ValueError(f"duplicate label {name}")
@@ -138,7 +138,7 @@ def main(argv=None) -> int:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
     report["source_sha256_pinned"] = digest == EXPECTED_SHA256
-    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
     else:
