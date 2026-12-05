@@ -74,6 +74,29 @@ int main(void)
     assert(cpu.cf == 1u && cpu.of == 1u);
     assert(cpu.eip == UINT32_C(0x00459F10));
 
+    /* If the MOV succeeds but RET 4 would overflow ESP, EIP must identify
+       the RET instruction (not remain at the leaf entry) and ESP is unchanged. */
+    {
+        uint8_t top_arena[16] = { 0 };
+        StrongholdGuestMemory top_memory;
+        assert(stronghold_guest_memory_init(
+            &top_memory, top_arena, UINT32_C(0xFFFFFFF0), sizeof(top_arena)));
+        stronghold_x86_cpu_reset(&cpu);
+        cpu.memory = &top_memory;
+        cpu.eip = UINT32_C(0x00459F10);
+        cpu.ecx = 0u;
+        cpu.esp = UINT32_C(0xFFFFFFF8);
+        assert(stronghold_guest_write32(
+            &top_memory, UINT32_C(0xFFFFFFF8), UINT32_C(0x00459F29)));
+        assert(stronghold_guest_write32(
+            &top_memory, UINT32_C(0xFFFFFFFC), 2u));
+        stronghold_hd_lift_00459F10(&cpu);
+        assert(cpu.exception_code == UINT32_C(0xC0000005));
+        assert(cpu.eax == UINT32_C(0x000005F0));
+        assert(cpu.esp == UINT32_C(0xFFFFFFF8));
+        assert(cpu.eip == UINT32_C(0x00459F21));
+    }
+
     puts("stronghold_hd_lift_00459F10: PASS");
     return 0;
 }
