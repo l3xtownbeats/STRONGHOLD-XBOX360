@@ -14,7 +14,9 @@ import shutil
 import sys
 from pathlib import Path
 
-NATIVE_READERS = {".map", ".gm1", ".tgx", ".mlb", ".tex"}
+MAP_PREVIEW_ONLY = {".map"}
+RUNTIME_PROBE_ONLY = {".mlb", ".tex"}
+HOST_BAKE_INPUTS = {".gm1", ".tgx"}
 VIDEO_PENDING = {".bik", ".bk2"}
 
 
@@ -28,8 +30,12 @@ def sha256(path: Path) -> str:
 
 def classify(path: Path) -> str:
     suffix = path.suffix.lower()
-    if suffix in NATIVE_READERS:
-        return "COPY_ORIGINAL_NATIVE_READER"
+    if suffix in MAP_PREVIEW_ONLY:
+        return "COPY_ORIGINAL_MAP_PARSER_PREVIEW_ONLY"
+    if suffix in RUNTIME_PROBE_ONLY:
+        return "COPY_ORIGINAL_RUNTIME_PROBE_ONLY"
+    if suffix in HOST_BAKE_INPUTS:
+        return "COPY_ORIGINAL_HOST_BAKE_INPUT_RUNTIME_ADAPTER_PENDING"
     if suffix in VIDEO_PENDING:
         return "COPY_ORIGINAL_VIDEO_ADAPTER_PENDING"
     return "COPY_ORIGINAL_FORMAT_REVIEW_REQUIRED"
