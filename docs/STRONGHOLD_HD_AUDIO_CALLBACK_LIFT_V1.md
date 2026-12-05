@@ -42,10 +42,13 @@ re-entry word is cleared on the error path.
 `AIL_sample_status` branches, early shutdown/re-entry/audio-disabled returns,
 skip and inactive-sample handling, the callback's five-argument stack cleanup,
 and missing Miles IAT targets. The idle path now uses the real guest lifts
-`0x0041E890` and `0x004664A0`. Its `AIL_stop_sample` fixture is bound at the
-verified IAT slot `0x005522D8`; the two calls to `0x00535878` are still synthetic
-cdecl ABI fixtures, not a translated implementation of the game's resource
-handle-release subsystem.
+`0x0041E890`, `0x004664A0`, `0x00535878`, and `0x005357E1`. The sample-stop
+scenario allocates real guest HD handle entries 7 and 9, maps the paged handle
+table at `0x016420C8/0x016420E0`, and routes both cdecl release calls through
+the guest dispatcher into the translated handle manager. The only remaining
+host fixtures in that scenario are the OS-facing `CloseHandle` implementation
+and the Miles `AIL_stop_sample` export; the guest handle table algorithm itself
+is no longer replaced by a synthetic callback.
 
 The stream path `0x00467360` now contains a first-stage lift of the object-state
 guards and the `AIL_sample_buffer_ready` import at `0x005522B8`. Its
@@ -65,8 +68,9 @@ has since been removed. The callback test itself completed successfully.
   `AIL_load_sample_buffer` integration.
 - `AIL_stop_sample` is at IAT VA `0x005522D8`; `0x00552300` is `AIL_end_sample`,
   so these imports must not be interchanged.
-- The cdecl resource-release function at `0x00535878` and its handle-table,
-  mutex, and OS-handle callees still need instruction-level recovery and tests.
+- The resource-release and OS-handle close lifts now have host regression
+  coverage through `0x00535878` and `0x005357E1`. The actual Xenon implementation
+  still needs a real kernel-handle adapter and physical-console validation.
 - Other internal streaming callees, including `0x00468A60`, `0x00467150`,
   and `0x005370BE`, remain open before the stream branch can run end-to-end.
 - The callback is not linked into production `STRONGHOLD_SOURCES`; no
