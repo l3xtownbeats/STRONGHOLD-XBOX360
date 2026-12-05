@@ -6,10 +6,6 @@
 static bool bootstrap_reserve_runtime_regions(
     StrongholdPe32Bootstrap *bootstrap)
 {
-    if (!stronghold_guest_address_space_reserve_hd_image(
-            &bootstrap->address_space))
-        return false;
-
     if (!stronghold_guest_address_space_reserve(
             &bootstrap->address_space,
             STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE,
