@@ -33,6 +33,12 @@ jobs:
             tools/stronghold_hd_recomp_prepare.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
+            tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h
+            xbox360/recomp_cpu.h
+            xbox360/guest_memory.h
+            xbox360/guest_memory.c
+            xbox360/recomp_dispatch.h
+            xbox360/x87.h
             third_party/pcrecomp
           sparse-checkout-cone-mode: false
 
@@ -206,6 +212,177 @@ jobs:
           grep -Fq 'void L_0045A3D0(CPU *c)' "$REPORT/first-lift.c"
           test -s "$REPORT/first-lift_list.h"
           echo "FIRST_EXACT_SOURCE_LIFT_PASS va=0x0045A3D0 bytes=3"
+
+      - name: Lift verified leaf batch and compile/run ABI smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          REPORT="build/stronghold-hd-source-report"
+          LEAF_DIR="$RUNNER_TEMP/stronghold-leaf-batch"
+          mkdir -p "$LEAF_DIR"
+
+          python3 - "$EXE" "$REPORT/recomp/functions.json" "$LEAF_DIR" <<'PY'
+          import json, sys
+          from pathlib import Path
+          import pefile
+          from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+
+          exe_path, catalog_path, output_dir = sys.argv[1:]
+          catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8"))
+          pe = pefile.PE(exe_path, fast_load=True)
+          image_base = pe.OPTIONAL_HEADER.ImageBase
+          md = Cs(CS_ARCH_X86, CS_MODE_32)
+          functions = catalog["functions"]
+          selected = []
+          for f in functions:
+              if (f["entry_kind"] != "start" or f["is_thunk"] or f["calls_to"]
+                      or f["num_blocks"] != 1 or not 3 <= f["size"] <= 32
+                      or f["num_instructions"] > 8):
+                  continue
+              rva = f["address"] - image_base
+              if rva < 0:
+                  continue
+              code = pe.get_data(rva, f["size"])
+              insns = list(md.disasm(code, f["address"]))
+              if (not insns or len(insns) != f["num_instructions"]
+                      or sum(i.size for i in insns) != f["size"]
+                      or insns[-1].mnemonic.lower() not in ("ret", "retn", "retf")):
+                  continue
+              if any(i.mnemonic.lower().startswith("call") for i in insns):
+                  continue
+              if any(i.mnemonic.lower().startswith(("j", "loop")) for i in insns[:-1]):
+                  continue
+              if any(i.mnemonic.lower() in ("int", "int3", "hlt", "ud2", "syscall", "sysenter") for i in insns):
+                  continue
+              selected.append(f)
+
+          selected.sort(key=lambda f: (f["size"], f["address"]))
+          if len(selected) < 100:
+              raise SystemExit(f"too few exact single-block leaves: {len(selected)}")
+
+          smoke_addresses = [
+              0x004581B0, 0x0045A3D0, 0x0045A5E0, 0x0045FEE0,
+              0x0045FEF0, 0x004BC9B0, 0x004E31F0, 0x005394BB
+          ]
+          by_address = {f["address"]: f for f in selected}
+          missing = [hex(a) for a in smoke_addresses if a not in by_address]
+          if missing:
+              raise SystemExit(f"smoke functions not in verified leaf set: {missing}")
+
+          root = Path(output_dir)
+          (root / "leaf-batch.funcs.txt").write_text(
+              "".join(f'0x{f["address"]:08X} {f["size"]} {f["name"]}\n' for f in selected),
+              encoding="utf-8"
+          )
+          (root / "leaf-smoke.funcs.txt").write_text(
+              "".join(f'0x{by_address[a]["address"]:08X} {by_address[a]["size"]} {by_address[a]["name"]}\n' for a in smoke_addresses),
+              encoding="utf-8"
+          )
+          summary = {
+              "source_sha256": catalog["exe"]["sha256"],
+              "catalog_functions": len(functions),
+              "candidate_filter": "entry_kind=start; no calls; one basic block; 3..32 bytes; <=8 instructions; exact Capstone byte/instruction extent; terminal ret",
+              "verified_leaf_count": len(selected),
+              "smoke_functions": [f"0x{a:08X}" for a in smoke_addresses],
+              "generated_c_uploaded": False
+          }
+          Path("build/stronghold-hd-source-report/leaf-batch-summary.json").write_text(
+              json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"VERIFIED_LEAF_BATCH_PASS count={len(selected)} smoke={len(smoke_addresses)}")
+          PY
+
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
+            "$EXE" "$LEAF_DIR/leaf-batch.funcs.txt" "$LEAF_DIR/leaf-batch.c"
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
+            "$EXE" "$LEAF_DIR/leaf-smoke.funcs.txt" "$LEAF_DIR/leaf-smoke.c"
+          cc -std=c17 -Wall -Wextra -Werror \
+            -Itools/experimental/pcrecomp_abi -Ixbox360 \
+            -fsyntax-only "$LEAF_DIR/leaf-batch.c"
+
+          cat > "$LEAF_DIR/leaf-smoke-harness.c" <<'C'
+          #include <assert.h>
+          #include <stdint.h>
+          #include "recomp_pcrecomp_abi_guestmem.h"
+
+          void L_004581B0(CPU *);
+          void L_0045A3D0(CPU *);
+          void L_0045A5E0(CPU *);
+          void L_0045FEE0(CPU *);
+          void L_0045FEF0(CPU *);
+          void L_004BC9B0(CPU *);
+          void L_004E31F0(CPU *);
+          void L_005394BB(CPU *);
+
+          int main(void)
+          {
+              uint8_t arena[256] = {0};
+              StrongholdGuestMemory memory;
+              CPU cpu = {0};
+              assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u, sizeof(arena)));
+              cpu.memory = &memory;
+
+              cpu.eax = 0xDEADBEEFu; cpu.ecx = 0x12345678u; cpu.esp = 0x1000u;
+              L_0045A3D0(&cpu);
+              assert(cpu.eax == 0x12345678u && cpu.esp == 0x1004u);
+
+              cpu.eax = 0x12345678u; cpu.esp = 0x2000u;
+              L_004581B0(&cpu);
+              assert(cpu.eax == 0x12345601u && cpu.esp == 0x2004u);
+
+              cpu.ecx = 0x00400020u; cpu.esp = 0x3000u;
+              assert(stronghold_guest_write32(&memory, cpu.ecx, 0xCAFEBABEu));
+              L_0045A5E0(&cpu);
+              assert(cpu.eax == 0xCAFEBABEu && cpu.esp == 0x3004u);
+              assert(cpu.exception_code == 0u);
+
+              cpu.eax = 0xAABBCCDDu; cpu.esp = 0x4000u; cpu.cf = 1u; cpu.of = 1u;
+              L_0045FEE0(&cpu);
+              assert(cpu.eax == 0u && cpu.zf == 1u && cpu.sf == 0u);
+              assert(cpu.cf == 0u && cpu.of == 0u && cpu.esp == 0x4004u);
+
+              cpu.eax = 0x12345678u; cpu.esp = 0x5000u;
+              L_0045FEF0(&cpu);
+              assert(cpu.eax == UINT32_MAX && cpu.zf == 0u && cpu.sf == 1u);
+              assert(cpu.cf == 0u && cpu.of == 0u && cpu.esp == 0x5004u);
+
+              cpu.esp = 0x6000u; L_004BC9B0(&cpu);
+              assert(cpu.esp == 0x6008u);
+              cpu.esp = 0x7000u; L_004E31F0(&cpu);
+              assert(cpu.esp == 0x700Cu);
+
+              cpu.eax = 0xFFFFFFFFu; cpu.esp = 0x8000u; cpu.cf = 1u;
+              L_005394BB(&cpu);
+              assert(cpu.eax == 1u && cpu.zf == 0u && cpu.cf == 0u);
+              assert(cpu.esp == 0x8004u && cpu.exception_code == 0u);
+              return 0;
+          }
+          C
+
+          cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections \
+            -Itools/experimental/pcrecomp_abi -Ixbox360 \
+            "$LEAF_DIR/leaf-smoke.c" "$LEAF_DIR/leaf-smoke-harness.c" \
+            xbox360/guest_memory.c -Wl,--gc-sections \
+            -o "$LEAF_DIR/leaf-smoke-test"
+          "$LEAF_DIR/leaf-smoke-test"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("build/stronghold-hd-source-report/leaf-batch-summary.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["batch_syntax_compile"] = "PASS"
+          data["smoke_host_execution"] = "PASS"
+          data["smoke_assertions"] = [
+              "mov eax,ecx + ret", "mov al,1 preserves upper EAX",
+              "mov eax,[ecx] through bounded guest memory",
+              "xor eax,eax EFLAGS", "or eax,0xffffffff EFLAGS",
+              "ret 4 stack adjustment", "ret 8 stack adjustment",
+              "xor/inc EAX and EFLAGS"
+          ]
+          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          echo "LEAF_BATCH_HOST_ABI_PASS: verified single-block leaves syntax-compiled; eight exact PE32 lifts executed"
 
       - name: Upload source identity and recompilation metadata only
         if: always()
