@@ -378,6 +378,12 @@ assert all(name not in cmake_sources for name in (
     "recomp_cpu.c", "recomp_call.c", "recomp_dispatch.c",
     "win32_imports.c", "win32_hle.c", "clock_hle.c", "pe32_image.c",
 )), "experimental x86 recompiler/HLE modules must stay out of the production XEX until their ABI gates close"
+cmake_target = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "target_compile_definitions(StrongholdXbox360 PRIVATE STRONGHOLD_XSDK_TARGET=1)" in cmake_target, "production XEX must enable Xenon-specific HLE services"
+hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
+assert '#if defined(STRONGHOLD_XSDK_TARGET)\n#include "xsdk/kernel.h"\n#endif' in hle_source
+assert "KeDelayExecutionThread(0u, 0u, &interval)" in hle_source
+assert "-DSTRONGHOLD_XSDK_TARGET=1" in asset_workflow and "-fsyntax-only xbox360/win32_hle.c" in asset_workflow, "host CI must compile the Xbox-only HLE branch against fake XSDK declarations"
 scanner = Path("tools/release/scan_runtime_contract.py").read_text(encoding="utf-8")
 assert "EXCLUDED_FILES" not in scanner, "all xbox360 runtime headers must remain in the precision/file-API scan"
 assert '"xbox360/tools/audit_map_gm1_bindings.c"' in workflow
