@@ -29,6 +29,7 @@ enum {
 
 typedef struct {
     uint32_t thread_id;
+    uint32_t last_error;
     uint32_t values[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     bool active;
 } StrongholdWin32HleTlsThread;
