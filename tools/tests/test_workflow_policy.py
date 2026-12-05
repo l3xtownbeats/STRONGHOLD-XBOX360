@@ -135,11 +135,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 131
+assert len(registry_pairs) == 132
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 140
-assert len(matched_imports) == 111
-assert len(guest_imports - registered_pairs) == 74
+assert len(registered_pairs) == 141
+assert len(matched_imports) == 112
+assert len(guest_imports - registered_pairs) == 73
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -149,10 +149,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 74, "user32.dll": 30,
+    "kernel32.dll": 75, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **111** | **111/185 (60.00%)** |" in Path(
+assert "| **Total** | **185** | **112** | **112/185 (60.54%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 
@@ -183,6 +183,9 @@ for name in ("GetLocaleInfoA", "IsValidLocale", "CompareStringA", "GetStringType
     assert name in locale_hle_test
 assert "FileTimeToDosDateTime" in locale_hle_test
 assert "0x5822u" in locale_hle_test and "0x1883u" in locale_hle_test
+assert '"KERNEL32.dll", "GetConsoleMode", stronghold_win32_hle_get_console_mode' in registry_source
+assert "void stronghold_win32_hle_get_console_mode(" in file_hle_source
+assert "GetConsoleMode" in locale_hle_test
 assert "Russian (Russia)" in locale_hle_test
 assert "CP1251" in locale_hle_test or "0x0419u" in locale_hle_test
 assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
