@@ -7,7 +7,7 @@
 
 enum {
     TEST_BASE = 0x00400000u,
-    TEST_MEMORY_SIZE = 0x00200000u,
+    TEST_MEMORY_SIZE = 0x00300000u,
     TEST_STACK = 0x005FF000u
 };
 
@@ -64,7 +64,7 @@ int main(void)
     assert(cpu.exception_code == UINT32_C(0xC0000005));
     assert(cpu.eax == UINT32_C(0x300621C9));
     assert(cpu.esp == TEST_STACK);
-    assert(cpu.eip == UINT32_C(0x00401040));
+    assert(cpu.eip == UINT32_C(0x0040104E));
     assert(cpu.cf == 1u && cpu.of == 1u);
 
     /* [ESP+8] can be readable while [ESP+4] faults. The indexed MOV commits
@@ -92,6 +92,39 @@ int main(void)
     assert(cpu.eip == UINT32_C(0x00401040));
     assert(cpu.cf == 1u && cpu.of == 1u);
 
+
+    /* The first stack operand faults before any register or flag update. */
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eip = UINT32_C(0x00401040);
+    cpu.eax = UINT32_C(0xDEADBEEF);
+    cpu.ecx = TEST_BASE;
+    cpu.esp = TEST_BASE + TEST_MEMORY_SIZE;
+    cpu.cf = 1u;
+    cpu.of = 1u;
+    stronghold_hd_lift_00401040(&cpu);
+    assert(cpu.exception_code == UINT32_C(0xC0000005));
+    assert(cpu.eax == UINT32_C(0xDEADBEEF));
+    assert(cpu.esp == TEST_BASE + TEST_MEMORY_SIZE);
+    assert(cpu.eip == UINT32_C(0x00401040));
+    assert(cpu.cf == 1u && cpu.of == 1u);
+
+    /* All data operations commit; only RET faults on the unmapped [ESP]. */
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eip = UINT32_C(0x00401040);
+    cpu.eax = UINT32_C(0xDEADBEEF);
+    cpu.ecx = TEST_BASE;
+    cpu.esp = TEST_BASE - 4u;
+    assert(stronghold_guest_write32(&memory, TEST_BASE, 1u));
+    assert(stronghold_guest_write32(&memory, TEST_BASE + 4u, 1u));
+    assert(stronghold_guest_write32(&memory, element_va, UINT32_C(0x7FFFFFFF)));
+    stronghold_hd_lift_00401040(&cpu);
+    assert(cpu.exception_code == UINT32_C(0xC0000005));
+    assert(cpu.eax == UINT32_C(0x80000000));
+    assert(cpu.esp == TEST_BASE - 4u);
+    assert(cpu.eip == UINT32_C(0x00401052));
+    assert(cpu.cf == 0u && cpu.of == 1u && cpu.sf == 1u);
     assert(stronghold_guest_read32(&memory, element_va, &value));
     assert(value == UINT32_C(0x7FFFFFFF));
     free(arena);
