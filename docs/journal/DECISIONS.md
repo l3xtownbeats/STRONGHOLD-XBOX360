@@ -29,3 +29,24 @@
 - **Decision:** Include the GDI32 handler namespace in the registry row matcher.
 - **Reason:** the real registry contains 143 rows, including GDI32!GetDeviceCaps, and the header declares 143. The previous matcher counted 142 and failed the workflow despite a correct runtime table.
 - **Review condition:** Revisit only if the registry gains or changes a callback namespace; matcher and declared cardinality must remain consistent.
+
+
+## d0005 — 2026-12-06 — Count every registry callback family [DECIDED]
+- **Decision:** include the GDI32 handler namespace in policy registry-row matching.
+- **Reason:** real registry/header count is 143; excluding GDI32!GetDeviceCaps counted only 142.
+- **Review:** if registry families change, keep matcher cardinality synchronized.
+
+## d0006 — 2026-12-06 — Fast Track v4 source-branch concurrency [DECIDED]
+- **Decision:** use `stronghold-fast-track-v4-${{ github.head_ref || github.ref_name }}`.
+- **Reason:** push and PR merge refs differ for one source branch; this expression shares a group for both events. The v4 namespace bypasses stale v3 slots.
+- **Safety:** keep `cancel-in-progress: false`; do not cancel previously running evidence jobs or force-update branch refs.
+- **Review:** revisit if a dedicated cache-warming/reusable build workflow replaces the current arrangement.
+
+## d0007 — 2026-12-06 — Direct guest-memory dependency in FS test [DECIDED]
+- **Decision:** include guest_memory.h directly in test_recomp_cpu.c.
+- **Reason:** recomp_cpu.h intentionally forward-declares StrongholdGuestMemory; the test instantiates the complete structure and calls its API.
+
+## d0008 — 2026-12-06 — TIB fixture must include one full page [DECIDED]
+- **Decision:** the runtime attachment fixture uses a 0x4000-byte arena.
+- **Reason:** the NT_TIB is 0x1000 bytes and must be allocated in bounded guest memory; a 128-byte arena was invalid for this test path.
+- **Review:** only change if the test stops attaching a CPU/TIB or tests a deliberate allocation-failure path.

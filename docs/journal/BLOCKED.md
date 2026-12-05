@@ -39,3 +39,17 @@
 - **Observed:** two Fast Track runs failed before host tests/XEX2 because the policy count saw 142 entries while the actual table/header had 143.
 - **Correction:** include the `gdi32` handler namespace in the matcher; no HLE/runtime implementation was modified.
 - **Resolution condition:** corrected-head Fast Track must rerun the policy assertion and GATE-A. The policy source correction is committed separately; W01 remains OPEN until full XEX2/Xenia acceptance.
+
+
+## b0005 — RESOLVED — GDI32 omitted from policy registry count
+- Matcher now includes gdi32; registry/header cardinality remains 143. No runtime table change.
+
+## b0006 — OPEN — stale Fast Track v3 concurrency slots
+- **Resource:** GitHub Actions workflow-wide group stronghold-fast-track-v3-${{ github.ref }}.
+- **Observed:** current-head Fast Track push 47558629008 and PR 47558635590 had no jobs; old K4 jobs 145790929243 and 145790663858 were still compiling the pinned XSDK compiler.
+- **Fix:** migrate new runs to v4 keyed by github.head_ref || github.ref_name; keep cancellation disabled.
+- **Clear condition:** the new v4 Fast Track starts GATE-A on the corrected HEAD.
+
+## b0007 — RESOLVED — NT_TIB runtime test arena capacity
+- The runtime requires a 0x1000-byte guest TIB page. The undersized 128-byte fixture is now 0x4000 bytes.
+- Asset-stage exact-head runs 47558628984 and 47558635581 both SUCCESS.

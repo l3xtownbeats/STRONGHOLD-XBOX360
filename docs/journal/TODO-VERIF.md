@@ -71,3 +71,29 @@
 - **Project decision:** d0001 requires Xenia to execute the same `StrongholdHD.xex` built by GATE-A and to report that file's SHA-256.
 - **Observed workflow boundary:** the current Xenia profile job downloads the build artifact but runs `StrongholdXeniaProfile.xex`, a separate offscreen diagnostic target. This does not close the exact `StrongholdHD.xex` execution check.
 - **Pass condition:** a Xenia report explicitly binds execution to the accepted `StrongholdHD.xex` hash, or d0001 is formally revised with a technically justified acceptance contract. Do not infer game execution from a profile-only pass.
+
+
+## v0012 — VERIFIED — GDI32 registry-policy row count
+- Matcher includes GDI32!GetDeviceCaps; registry/header cardinality = 143.
+- The false-negative policy assertion is corrected; Fast Track re-run remains separate.
+
+## v0013 — OPEN — exact Xenia artifact identity
+- d0001 requires Xenia to execute the exact StrongholdHD.xex artifact from GATE-A and record its SHA-256.
+- Current Xenia job uses StrongholdXeniaProfile.xex, a separate diagnostic target.
+- Pass condition: report binds execution to accepted StrongholdHD.xex hash, or d0001 is formally revised with an evidence-backed contract.
+
+## v0014 — OPEN — Fast Track v4 source-branch concurrency
+- Group key migrates from v3/github.ref to v4/github.head_ref || github.ref_name.
+- cancel-in-progress remains false.
+- Pass condition: corrected v4 Fast Track starts GATE-A; push/PR events share the source branch key.
+
+## v0015 — VERIFIED — guest-memory include for FS-relative CPU test
+- test_recomp_cpu.c directly includes guest_memory.h; policy test pins this dependency.
+- Asset-stage on the later corrected HEAD completed SUCCESS.
+
+## v0016 — VERIFIED — NT_TIB runtime test arena capacity
+- Test fixture now uses a 0x4000-byte guest arena for a 0x1000-byte NT_TIB.
+- Policy test asserts the capacity. Asset-stage runs 47558628984 and 47558635581 both SUCCESS.
+
+## v0017 — OPEN — W01 GATE-A / XEX2 / Xenia
+- Pass condition: exact-head GATE-A SUCCESS, non-empty StrongholdHD.xex XEX2 with size and SHA-256, then Xenia execution of that same artifact SHA.

@@ -51,3 +51,24 @@
 - **Fix:** include `gdi32` in the matcher. This changes only the test's namespace enumeration; HLE registry/runtime code is untouched.
 - **Regression:** OPEN until corrected-head Fast Track passes the exact policy script and reaches GATE-A XEX2 upload.
 - **Lesson:** policy assertions must enumerate every module family represented in the production export table.
+
+
+## e0007 — 2026-12-06 — GDI32 export policy false negative
+- **Symptom:** Fast Track runs 47557289552 and 47557299677 failed at tools/tests/test_workflow_policy.py:70.
+- **Cause:** source matcher omitted the GDI32 handler namespace; the registry/header both contain 143 entries but matcher counted 142. Omitted row: GDI32!GetDeviceCaps.
+- **Fix:** include gdi32; runtime registry unchanged.
+
+## e0008 — 2026-12-06 — Fast Track v3 queue split
+- **Symptom:** current-head Fast Track runs stayed pending with zero jobs while K4 jobs held old v3 concurrency.
+- **Cause:** workflow group used github.ref, distinguishing refs/heads and refs/pull/.../merge for the same source branch.
+- **Fix:** v4 group key uses github.head_ref || github.ref_name; cancellation remains false.
+- **Regression:** verify v4 group starts GATE-A and shares one source-branch queue.
+
+## e0009 — 2026-12-06 — FS-relative guest-memory test compile dependency
+- **Symptom:** asset-stage run 47558191816 failed because test_recomp_cpu.c instantiated StrongholdGuestMemory while recomp_cpu.h only forward-declares it.
+- **Fix:** direct guest_memory.h include and policy assertion. The current-head asset-stage passed after this correction.
+
+## e0010 — 2026-12-06 — NT_TIB test arena undersized
+- **Symptom:** asset-stage run 47558519056 failed at test_win32_hle_runtime.c:600 because attach_cpu could not allocate a 0x1000-byte TIB in a 128-byte arena.
+- **Fix:** increase only the test arena to 0x4000 bytes and assert this capacity in policy. No runtime semantics were weakened.
+- **Regression:** current-head asset-stage push 47558628984 and PR 47558635581 both SUCCESS.

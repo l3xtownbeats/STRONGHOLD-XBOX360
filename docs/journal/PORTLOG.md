@@ -47,3 +47,12 @@
 - **Current-head asset check:** run 47557678515 PASS on HEAD 4041310b55e43e52802aae78798500b67b2b547d; this does not execute the fixed Fast Track policy by itself.
 - **New Fast Track:** push 47557672763 and PR 47557678559 are queued for the corrected descendant; W01 remains OPEN until GATE-A, XEX2 and exact-artifact Xenia acceptance complete.
 - **Architecture boundary:** production CMake still excludes the x86 recomp/Win32-HLE objects from the shipping XEX. StrongholdHD.xex is a copy of the native StrongholdXbox360.xex; the separate Xenia profile target is diagnostic. This W01 package validates CI/build plumbing only, not execution of original Stronghold.exe through x86-to-PPC recomp.
+
+
+## [S0002] 2026-12-06 — W01 GATE-A queue isolation
+- **Current verified HEAD before this queue-only change:** 0b54107977d9dbc4389765ddd7bf1c84458f499c.
+- **Asset regression:** push run 47558628984 and PR run 47558635581 completed SUCCESS on that exact HEAD. The previous 128-byte NT_TIB test fixture has been corrected to 0x4000 bytes; the direct guest-memory include is present and policy-checked.
+- **Fast Track:** push 47558629008 and PR 47558635590 remained PENDING with zero jobs. Older push/PR K4 diagnostic jobs 145790929243 and 145790663858 remained IN_PROGRESS compiling the pinned C-only XSDK compiler.
+- **Cause:** workflow-wide group v3 is keyed by github.ref. Push and PR merge refs for the same source branch use different group keys, creating duplicate compilers; older v3 jobs also retain their group slots while K4 builds.
+- **Fix:** migrate to v4 keyed by `github.head_ref || github.ref_name`; push and PR events for one source branch are serialized together, and the new v4 namespace is isolated from stale v3 runs. `cancel-in-progress: false` remains unchanged; no active evidence run is cancelled.
+- **W01:** OPEN until corrected-head Fast Track executes GATE-A, produces real StrongholdHD.xex XEX2, and Xenia reports execution of that exact artifact hash.

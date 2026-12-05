@@ -416,7 +416,7 @@ assert '"docs/STRONGHOLD_HD_WINMM_CLOCK_HLE_V1.md"' in workflow
 
 expected_concurrency = (
     "concurrency:\n"
-    "  group: stronghold-fast-track-v3-${{ github.ref }}\n"
+    "  group: stronghold-fast-track-v4-${{ github.head_ref || github.ref_name }}\n"
     "  cancel-in-progress: false\n"
 )
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
