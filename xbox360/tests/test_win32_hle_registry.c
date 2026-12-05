@@ -30,7 +30,9 @@ int main(void)
     StrongholdPe32Import import = { 0 };
     StrongholdPe32Import pe_imports[3] = { 0 };
     StrongholdWin32HleRegistryResult registry_result;
-    uint32_t get_last_error_va = 0u, set_last_error_va = 0u;\n    uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;\n    uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
+    uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
+    uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
+    uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     uint32_t iat_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
     size_t registered = 0u;
