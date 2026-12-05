@@ -271,10 +271,17 @@ int main(void)
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &fixture;
     cpu.win32_hle_context = &win32_context;
-    assert(stronghold_win32_hle_register_implemented(
-        &imports, &dispatch, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
-        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered) ==
-        STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+    const StrongholdWin32HleRegistryResult registry_result =
+        stronghold_win32_hle_register_implemented(
+            &imports, &dispatch, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered);
+    if (registry_result != STRONGHOLD_WIN32_HLE_REGISTRY_OK) {
+        (void)printf(
+            "registry_result=%u registered=%zu expected=%u imports=%zu/%zu dispatch=%zu/%zu\\n",
+            (unsigned)registry_result, registered, (unsigned)WIN32_EXPORTS,
+            imports.count, imports.capacity, dispatch.count, dispatch.capacity);
+        return 2;
+    }
     assert(registered == WIN32_EXPORTS);
     write32(&memory, HD_HANDLE_COUNT_VA, 32u);
     write32(&memory, HD_HANDLE_PAGES_VA, HD_HANDLE_PAGE_VA);
