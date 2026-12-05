@@ -17,6 +17,9 @@ on:
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_gamepad_state.c"
       - "xbox360/tests/test_pad_commands.c"
+      - "xbox360/map_preview_cursor.c"
+      - "xbox360/map_preview_cursor.h"
+      - "xbox360/tests/test_map_preview_focus.c"
       - "xbox360/GAMEPAD_CONTROL_V6.md"
       - "xbox360/README.md"
       - "xbox360/map_directory.h"
@@ -1238,6 +1241,7 @@ jobs:
             xbox360/map_preview_cursor.c
             xbox360/map_preview_cursor.h
             xbox360/tests/test_map_preview_cursor.c
+            xbox360/tests/test_map_preview_focus.c
             xbox360/map_tiles.c
             xbox360/map_tiles.h
             xbox360/tests/test_map_cursor_bridge.c
@@ -1282,6 +1286,11 @@ jobs:
             -lm -o build-test-map-preview-cursor
           ./build-test-map-preview-cursor
 
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/map_preview_cursor.c \
+            xbox360/tests/test_map_preview_focus.c -lm -o build-test-map-preview-focus
+          ./build-test-map-preview-focus
+
       - name: Run GCC static analyzer
         shell: bash
         run: |
@@ -1317,6 +1326,11 @@ jobs:
             xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
             -lm -o build-test-map-preview-cursor-analyzer
           ./build-test-map-preview-cursor-analyzer
+
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/map_preview_cursor.c \
+            xbox360/tests/test_map_preview_focus.c -lm -o build-test-map-preview-focus-analyzer
+          ./build-test-map-preview-focus-analyzer
 
       - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
         shell: bash
@@ -1362,6 +1376,12 @@ jobs:
             xbox360/map_preview_cursor.c xbox360/tests/test_map_preview_cursor.c \
             -lm -o build-test-map-preview-cursor-sanitize
           ./build-test-map-preview-cursor-sanitize
+
+          gcc -std=c17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/map_preview_cursor.c \
+            xbox360/tests/test_map_preview_focus.c -lm -o build-test-map-preview-focus-sanitize
+          ./build-test-map-preview-focus-sanitize
 
       - name: Emit gamepad-specific summary
         if: success()
