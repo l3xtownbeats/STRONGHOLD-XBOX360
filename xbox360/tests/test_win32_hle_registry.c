@@ -133,6 +133,15 @@ int main(void)
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &time_get_time_va));
     assert(time_get_time_va == clock_stubs.time_get_time);
+    (void)strcpy(import.module, "KERNEL32.dll");
+    (void)strcpy(import.name, "CloseHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &close_handle_va));
+    (void)strcpy(import.name, "SetStdHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_std_handle_va));
+    assert(close_handle_va != 0u && set_std_handle_va != 0u);
+    (void)strcpy(import.module, "WINMM.dll");
     (void)strcpy(import.name, "CreateFileA");
     assert(!stronghold_win32_import_resolve(&imports, &import,
                                             &time_get_time_va));
