@@ -239,7 +239,7 @@ int main(void)
     const uint32_t type_va = resolve_import(&imports, "GetFileType");
     const uint32_t close_va = resolve_import(&imports, "CloseHandle");
 
-    static const char title_root[] = "game:\\\\";
+    static const char title_root[] = "game:\\";
     assert(stronghold_guest_write_bytes(
         &memory, PATH_VA + 0x100u, title_root, sizeof(title_root)));
     const uint32_t current_directory_args[1] = { PATH_VA + 0x100u };
@@ -250,7 +250,7 @@ int main(void)
 
     /* A Windows-relative path is resolved against game:\\ and normalized
      * to the forward-slash game:/ VFS namespace before the backend sees it. */
-    static const char path[] = "data\\\\sample.dat";
+    static const char path[] = "data\\sample.dat";
     assert(stronghold_guest_write_bytes(
         &memory, PATH_VA, path, sizeof(path)));
     const uint32_t create_args[7] = {
@@ -325,7 +325,7 @@ int main(void)
     assert(!context.file_handles[0].active);
 
     /* Relative traversal cannot escape the mounted title root. */
-    static const char escape_path[] = "..\\\\..\\\\etc\\\\hosts";
+    static const char escape_path[] = "..\\..\\etc\\hosts";
     assert(stronghold_guest_write_bytes(
         &memory, PATH_VA, escape_path, sizeof(escape_path)));
     invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
