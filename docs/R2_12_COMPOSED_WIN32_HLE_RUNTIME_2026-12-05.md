@@ -9,7 +9,7 @@ The runtime:
 - initializes the context against the caller's bounded guest-memory arena;
 - registers only the 24 implemented Kernel32 exports;
 - attaches a CPU state to the same guest memory and dispatch table, setting the host-only HLE context pointer;
-- binds caller-supplied PE import descriptors through the existing all-or-nothing IAT binder.
+- binds caller-supplied PE import descriptors through the existing all-or-nothing IAT binder;\n- exposes a direct mapped-image path that calls the PE32 loader's bounded import collector and binder.
 
 ## Regression coverage
 
