@@ -472,11 +472,13 @@ void stronghold_x87_reset(StrongholdX86CpuState *cpu)
 bool stronghold_x87_fld_m32(StrongholdX86CpuState *cpu, uint32_t guest_va)
 {
     uint32_t bits;
-    if (cpu == NULL || !stronghold_guest_read32(
+    X87Ext80 value;
+    if (cpu == NULL || cpu->memory == NULL ||
+        !stronghold_guest_read32(
             (const StrongholdGuestMemory *)cpu->memory, guest_va, &bits))
         return guest_fault(cpu);
-    return x87_push_value(cpu, &(X87Ext80){0}) ?
-        false : x87_push_value(cpu, &x87_from_f32(bits));
+    value = x87_from_f32(bits);
+    return x87_push_value(cpu, &value);
 }
 
 bool stronghold_x87_fld_m64(StrongholdX86CpuState *cpu, uint32_t guest_va)
@@ -751,6 +753,11 @@ uint16_t stronghold_x87_status_word(const StrongholdX86CpuState *cpu)
 uint16_t stronghold_x87_control_word(const StrongholdX86CpuState *cpu)
 {
     return cpu != NULL ? cpu->x87_cw : 0u;
+}
+
+uint16_t stronghold_x87_fnstsw_ax(StrongholdX86CpuState *cpu)
+{
+    return stronghold_x87_status_word(cpu);
 }
 
 bool stronghold_x87_fnstsw(StrongholdX86CpuState *cpu, uint32_t guest_va)
