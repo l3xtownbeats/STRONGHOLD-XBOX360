@@ -60,7 +60,9 @@ def probe(path: Path) -> dict[str, Any]:
 
 
 def encode_one(source: Path, root: Path, output_root: Path,
-               crf: int, max_rate: str, audio_rate: str) -> dict[str, Any]:
+               crf: int, max_rate: str, audio_rate: str,
+               max_width: int, max_height: int, level: str,
+               profile_label: str) -> dict[str, Any]:
     relative = source.relative_to(root)
     # 7-Zip preserves the archive's single top-level folder. Drop that wrapper
     # so runtime paths begin at data/binks, while retaining subfolders such as
@@ -86,7 +88,7 @@ def encode_one(source: Path, root: Path, output_root: Path,
         raise RuntimeError(f"unexpected source frame rate {source_fps}; refusing silent cadence change")
 
     output_filter = (
-        "scale=w='min(1280,iw)':h='min(720,ih)':"
+        f"scale=w='min({max_width},iw)':h='min({max_height},ih)':"
         "force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos"
     )
     command = [
@@ -95,7 +97,7 @@ def encode_one(source: Path, root: Path, output_root: Path,
         "-map", "0:v:0", "-map", "0:a?",
         "-vf", output_filter,
         "-c:v", "libx264", "-preset", "medium", "-tune", "animation",
-        "-profile:v", "high", "-level:v", "3.1",
+        "-profile:v", "high", "-level:v", level,
         "-pix_fmt", "yuv420p", "-r", "30", "-fps_mode", "cfr",
         "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
         "-crf", str(crf), "-maxrate", max_rate, "-bufsize", "12M",
@@ -122,7 +124,7 @@ def encode_one(source: Path, root: Path, output_root: Path,
     out_width, out_height = int(target.get("width") or 0), int(target.get("height") or 0)
     out_fps = rational(target.get("avg_frame_rate"))
     if (target.get("codec_name") != "h264" or target.get("pix_fmt") != "yuv420p"
-            or out_width > MAX_WIDTH or out_height > MAX_HEIGHT
+            or out_width > max_width or out_height > max_height
             or out_width > source_width or out_height > source_height
             or out_fps is None or abs(out_fps - TARGET_FPS) > 0.02):
         raise RuntimeError(
@@ -148,6 +150,7 @@ def encode_one(source: Path, root: Path, output_root: Path,
     return {
         "source": relative.as_posix(),
         "runtime_asset_path": asset_relative.as_posix(),
+        "runtime_profile": profile_label,
         "source_bytes": source.stat().st_size,
         "source_sha256": sha256_file(source),
         "source_codec": video.get("codec_name"),
@@ -191,9 +194,22 @@ def main() -> int:
             "profile": "High",
             "level": "3.1",
             "pixel_format": "yuv420p",
-            "max_resolution": [MAX_WIDTH, MAX_HEIGHT],
+            "primary_720p30": {
+                "directory": "data/binks/",
+                "max_resolution": [1280, 720],
+                "profile": "High",
+                "level": "3.1",
+                "video_quality": f"CRF {args.crf}, maxrate {args.max_rate}",
+            },
+            "optional_1080p30": {
+                "directory": "data/binks_1080p/",
+                "max_resolution": [1920, 1080],
+                "profile": "High",
+                "level": "4.1",
+                "video_quality": "CRF 18, maxrate 12M",
+                "qualification": "candidate only; decoder performance on the target game runtime is not yet validated",
+            },
             "frame_rate": 30,
-            "video_quality": f"CRF {args.crf}, maxrate {args.max_rate}",
             "audio_codec": "AAC-LC",
             "audio_sample_rate": 48000,
             "audio_channels": 2,
@@ -205,9 +221,14 @@ def main() -> int:
         "source_total_bytes": 0,
         "runtime_file_count": 0,
         "runtime_total_bytes": 0,
+        "high_resolution_file_count": 0,
+        "high_resolution_total_bytes": 0,
+        "high_resolution_source_candidates": 0,
+        "high_resolution_resolution_counts": {},
         "resolution_counts": {},
         "audio_file_count": 0,
         "files": [],
+        "high_resolution_files": [],
         "errors": [],
     }
     try:
@@ -225,16 +246,43 @@ def main() -> int:
         if len(sources) != args.expected_count:
             raise ValueError(f"expected {args.expected_count} WebM files, found {len(sources)}")
         rows = []
+        high_rows = []
         resolution_counts: dict[str, int] = {}
+        high_resolution_counts: dict[str, int] = {}
+        high_candidates = []
+        for source in sources:
+            source_probe = probe(source)
+            source_video = next(
+                (stream for stream in source_probe.get("streams", [])
+                 if stream.get("codec_type") == "video"), {}
+            )
+            if (int(source_video.get("width") or 0) >= 1280
+                    and int(source_video.get("height") or 0) >= 720):
+                high_candidates.append(source)
+        report["high_resolution_source_candidates"] = len(high_candidates)
+        high_candidate_set = {str(path) for path in high_candidates}
         for index, source in enumerate(sources, 1):
             try:
-                row = encode_one(source, root, output_root / "data" / "binks",
-                                 args.crf, args.max_rate, args.audio_rate)
+                row = encode_one(
+                    source, root, output_root / "data" / "binks",
+                    args.crf, args.max_rate, args.audio_rate,
+                    1280, 720, "3.1", "720p30_fallback"
+                )
                 rows.append(row)
                 key = f"{row['runtime_resolution'][0]}x{row['runtime_resolution'][1]}"
                 resolution_counts[key] = resolution_counts.get(key, 0) + 1
                 if row["runtime_audio_codec"]:
                     report["audio_file_count"] += 1
+
+                if str(source) in high_candidate_set:
+                    high = encode_one(
+                        source, root, output_root / "data" / "binks_1080p",
+                        18, "12M", args.audio_rate,
+                        1920, 1080, "4.1", "1080p30_optional"
+                    )
+                    high_rows.append(high)
+                    high_key = f"{high['runtime_resolution'][0]}x{high['runtime_resolution'][1]}"
+                    high_resolution_counts[high_key] = high_resolution_counts.get(high_key, 0) + 1
             except (OSError, RuntimeError, subprocess.TimeoutExpired,
                     subprocess.CalledProcessError, ValueError, json.JSONDecodeError) as error:
                 report["errors"].append({
@@ -245,7 +293,11 @@ def main() -> int:
         report["files"] = rows
         report["runtime_file_count"] = len(rows)
         report["runtime_total_bytes"] = sum(row["runtime_bytes"] for row in rows)
+        report["high_resolution_files"] = high_rows
+        report["high_resolution_file_count"] = len(high_rows)
+        report["high_resolution_total_bytes"] = sum(row["runtime_bytes"] for row in high_rows)
         report["resolution_counts"] = dict(sorted(resolution_counts.items()))
+        report["high_resolution_resolution_counts"] = dict(sorted(high_resolution_counts.items()))
 
         output_root.mkdir(parents=True, exist_ok=True)
         manifest_path = output_root / "VIDEO_RUNTIME_MANIFEST.json"
@@ -254,20 +306,23 @@ def main() -> int:
         readme = (
             "STRONGHOLD XBOX 360 — VIDEO RUNTIME CANDIDATE\n"
             "==============================================\n\n"
-            "Contents: data/binks/*.mp4 with the original directory layout.\n"
-            "Video: H.264/AVC High Profile, Level 3.1, 8-bit yuv420p, 30 fps,\n"
-            "       maximum canvas 1280x720, CRF 18, max video rate 6 Mbps.\n"
+            "Contents: data/binks/*.mp4 (primary fallback) and data/binks_1080p/*.mp4 (optional high tier).\n"
+            "Primary: H.264/AVC High@L3.1, 8-bit yuv420p, 30 fps, max 1280x720, CRF 18, 6 Mbps.\n"
+            "Optional high tier: H.264/AVC High@L4.1, 8-bit yuv420p, 30 fps, max 1920x1080, CRF 18, 12 Mbps.\n"
             "Audio: AAC-LC, stereo, 48 kHz, 160 kbps where the source has audio.\n"
             "Scaling: Lanczos downscale only; no source is enlarged; aspect ratio is preserved.\n\n"
-            "The original WebM source masters remain unchanged. This package is a runtime\n"
-            "candidate for the current 720p Xbox 360 renderer, not proof of game playback.\n"
+            "The original WebM source masters remain unchanged. 720p30 is the conservative\n"
+            "runtime candidate for the current 720p renderer. The separate 1080p30 tier is\n"
+            "optional and must not be enabled until in-game decoder performance is validated.\n"
             "A native decoder, audio output path, frame pacing, and physical RGH/JTAG tests\n"
             "must still be integrated and validated before the game can play these files.\n"
         )
         (output_root / "README.txt").write_text(readme, encoding="utf-8")
         report["status"] = "PASS" if (
-            len(rows) == len(sources) and not report["errors"]
-            and all(row["decode_smoke"] == "PASS" for row in rows)
+            len(rows) == len(sources)
+            and len(high_rows) == len(high_candidates)
+            and not report["errors"]
+            and all(row["decode_smoke"] == "PASS" for row in rows + high_rows)
         ) else "FAIL"
         manifest_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
                                  encoding="utf-8")
@@ -278,6 +333,8 @@ def main() -> int:
     print(json.dumps({key: report[key] for key in (
         "status", "source_file_count", "source_total_bytes",
         "runtime_file_count", "runtime_total_bytes", "resolution_counts",
+        "high_resolution_file_count", "high_resolution_total_bytes",
+        "high_resolution_source_candidates", "high_resolution_resolution_counts",
         "audio_file_count", "errors"
     )}, sort_keys=True))
     return 0 if report["status"] == "PASS" else 1
