@@ -2503,6 +2503,540 @@ void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu)
     finish_noarg_u32(cpu, 0x0409u);
 }
 
+/* ---- ANSI locale and CP1251 string APIs ----
+ * This title runs with ACP 1251 and user LCID 0x0419. The byte-oriented
+ * routines below intentionally operate on guest bytes; they never reinterpret
+ * an x86 guest pointer as a host pointer or depend on the host locale. */
+enum {
+    WIN32_ERROR_INVALID_PARAMETER = 87u,
+    WIN32_ERROR_INSUFFICIENT_BUFFER = 122u,
+    WIN32_ERROR_INVALID_FLAGS = 1004u,
+    WIN32_CTYPE1 = 1u,
+    WIN32_C1_UPPER = 0x0001u,
+    WIN32_C1_LOWER = 0x0002u,
+    WIN32_C1_DIGIT = 0x0004u,
+    WIN32_C1_SPACE = 0x0008u,
+    WIN32_C1_PUNCT = 0x0010u,
+    WIN32_C1_CNTRL = 0x0020u,
+    WIN32_C1_BLANK = 0x0040u,
+    WIN32_C1_XDIGIT = 0x0080u,
+    WIN32_C1_ALPHA = 0x0100u,
+    WIN32_NORM_IGNORECASE = 0x00000001u,
+    WIN32_LCMAP_LOWERCASE = 0x00000100u,
+    WIN32_LCMAP_UPPERCASE = 0x00000200u,
+    WIN32_LOCALE_NOUSEROVERRIDE = 0x80000000u,
+    WIN32_LOCALE_USE_CP_ACP = 0x40000000u,
+    WIN32_LOCALE_RETURN_NUMBER = 0x20000000u,
+    WIN32_CSTR_LESS_THAN = 1u,
+    WIN32_CSTR_EQUAL = 2u,
+    WIN32_CSTR_GREATER_THAN = 3u
+};
+
+static bool locale_lcid_supported(uint32_t lcid)
+{
+    return lcid == 0x0419u || lcid == 0x0409u;
+}
+
+static uint8_t cp1251_upper(uint8_t value)
+{
+    if (value >= (uint8_t)'a' && value <= (uint8_t)'z')
+        return (uint8_t)(value - ((uint8_t)'a' - (uint8_t)'A'));
+    if (value >= 0xE0u && value <= 0xFFu)
+        return (uint8_t)(value - 0x20u);
+    if (value == 0xB8u)
+        return 0xA8u;
+    return value;
+}
+
+static uint8_t cp1251_lower(uint8_t value)
+{
+    if (value >= (uint8_t)'A' && value <= (uint8_t)'Z')
+        return (uint8_t)(value + ((uint8_t)'a' - (uint8_t)'A'));
+    if (value >= 0xC0u && value <= 0xDFu)
+        return (uint8_t)(value + 0x20u);
+    if (value == 0xA8u)
+        return 0xB8u;
+    return value;
+}
+
+static uint16_t cp1251_ctype1(uint8_t value)
+{
+    if (value == 0u || value < 0x20u || value == 0x7Fu)
+        return WIN32_C1_CNTRL;
+    if (value == (uint8_t)' ' || value == (uint8_t)'\t')
+        return WIN32_C1_SPACE | WIN32_C1_BLANK;
+    if (value == (uint8_t)'\r' || value == (uint8_t)'\n' ||
+        value == (uint8_t)'\v' || value == (uint8_t)'\f')
+        return WIN32_C1_SPACE;
+    if (value >= (uint8_t)'0' && value <= (uint8_t)'9')
+        return WIN32_C1_DIGIT |
+            ((value <= (uint8_t)'9') ? WIN32_C1_XDIGIT : 0u);
+    if ((value >= (uint8_t)'A' && value <= (uint8_t)'Z') ||
+        (value >= (uint8_t)'a' && value <= (uint8_t)'z'))
+        return WIN32_C1_ALPHA |
+            ((value >= (uint8_t)'A' && value <= (uint8_t)'Z')
+                ? WIN32_C1_UPPER : WIN32_C1_LOWER) |
+            (((value >= (uint8_t)'A' && value <= (uint8_t)'F') ||
+              (value >= (uint8_t)'a' && value <= (uint8_t)'f'))
+                ? WIN32_C1_XDIGIT : 0u);
+    if ((value >= 0xC0u && value <= 0xDFu) || value == 0xA8u)
+        return WIN32_C1_ALPHA | WIN32_C1_UPPER;
+    if ((value >= 0xE0u && value <= 0xFFu) || value == 0xB8u)
+        return WIN32_C1_ALPHA | WIN32_C1_LOWER;
+    if (value < 0x80u)
+        return WIN32_C1_PUNCT;
+    return 0u;
+}
+
+/* cch == -1 means NUL-terminated. include_nul controls whether that terminator
+ * is part of the output sequence (GetStringTypeA/LCMapStringA include it;
+ * CompareStringA compares only the characters before it). */
+static bool read_guest_ansi_span(
+    const StrongholdWin32HleContext *context,
+    uint32_t guest_va,
+    int32_t cch,
+    bool include_nul,
+    uint8_t *destination,
+    size_t capacity,
+    size_t *written)
+{
+    if (written != NULL)
+        *written = 0u;
+    if (context == NULL || context->memory == NULL || guest_va == 0u ||
+        destination == NULL || capacity == 0u || written == NULL)
+        return false;
+    if (cch == -1) {
+        for (size_t i = 0u; i < capacity; ++i) {
+            const uint64_t address = (uint64_t)guest_va + i;
+            uint8_t value = 0u;
+            if (address > UINT32_MAX ||
+                !stronghold_guest_read8(
+                    context->memory, (uint32_t)address, &value))
+                return false;
+            if (value == 0u) {
+                if (include_nul) {
+                    destination[i] = 0u;
+                    *written = i + 1u;
+                } else {
+                    *written = i;
+                }
+                return true;
+            }
+            destination[i] = value;
+        }
+        return false;
+    }
+    if (cch <= 0 || (size_t)cch > capacity)
+        return false;
+    if (!stronghold_guest_read_bytes(
+            context->memory, guest_va, destination, (size_t)cch))
+        return false;
+    *written = (size_t)cch;
+    return true;
+}
+
+static void locale_api_error(
+    StrongholdWin32HleContext *context,
+    StrongholdX86CpuState *cpu,
+    uint32_t error)
+{
+    set_thread_last_error_value(context, cpu, error);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+static bool locale_value(
+    uint32_t lcid,
+    uint32_t type,
+    const uint8_t **text,
+    size_t *text_bytes,
+    uint32_t *numeric,
+    bool *is_numeric)
+{
+    static const uint8_t ru_language[] = "Russian (Russia)";
+    static const uint8_t en_language[] = "English (United States)";
+    static const uint8_t ru_native_language[] = {
+        0xF0,0xF3,0xF1,0xF1,0xEA,0xE8,0xE9,0x00
+    };
+    static const uint8_t en_native_language[] = "English";
+    static const uint8_t ru_country[] = "Russia";
+    static const uint8_t en_country[] = "United States";
+    static const uint8_t ru_native_country[] = {
+        0xD0,0xCE,0xD1,0xD1,0xC8,0xDF,0x00
+    };
+    static const uint8_t ru_abbrev_lang[] = "RUS";
+    static const uint8_t en_abbrev_lang[] = "ENU";
+    static const uint8_t ru_abbrev_country[] = "RUS";
+    static const uint8_t en_abbrev_country[] = "USA";
+    static const uint8_t ru_lang_id[] = "0419";
+    static const uint8_t en_lang_id[] = "0409";
+    static const uint8_t ru_country_id[] = "7";
+    static const uint8_t en_country_id[] = "1";
+    static const uint8_t ru_cp[] = "1251";
+    static const uint8_t en_cp[] = "1252";
+    static const uint8_t list_sep[] = ";";
+    static const uint8_t decimal_ru[] = ",";
+    static const uint8_t decimal_en[] = ".";
+    static const uint8_t group_ru[] = {0xA0,0x00};
+    static const uint8_t group_en[] = ",";
+    static const uint8_t grouping[] = "3;0";
+    static const uint8_t digits[] = "2";
+    static const uint8_t leading_zero[] = "1";
+    static const uint8_t native_digits[] = "0123456789";
+    static const uint8_t ruble[] = {0xF0,0x2E,0x00};
+    static const uint8_t dollar[] = "$";
+    static const uint8_t rub_code[] = "RUB";
+    static const uint8_t usd_code[] = "USD";
+    static const uint8_t date_sep_ru[] = ".";
+    static const uint8_t date_sep_en[] = "/";
+    static const uint8_t time_sep[] = ":";
+    static const uint8_t short_date_ru[] = "dd.MM.yyyy";
+    static const uint8_t short_date_en[] = "M/d/yyyy";
+    static const uint8_t long_date_ru[] = {
+        'd',' ','M','M','M','M',' ','y','y','y','y',' ','\'',0xE3,0x2E,'\'',0x00
+    };
+    static const uint8_t long_date_en[] = "dddd, MMMM d, yyyy";
+    static const uint8_t time_format[] = "H:mm:ss";
+
+    if (text == NULL || text_bytes == NULL || numeric == NULL ||
+        is_numeric == NULL || !locale_lcid_supported(lcid))
+        return false;
+    *text = NULL;
+    *text_bytes = 0u;
+    *numeric = 0u;
+    *is_numeric = false;
+
+    const bool russian = lcid == 0x0419u;
+    const uint8_t *value = NULL;
+    switch (type) {
+    case 0x0001u: value = russian ? ru_lang_id : en_lang_id; break; /* ILANGUAGE */
+    case 0x0002u: value = russian ? ru_language : en_language; break; /* SLANGUAGE */
+    case 0x0003u: value = russian ? ru_abbrev_lang : en_abbrev_lang; break;
+    case 0x0004u: value = russian ? ru_native_language : en_native_language; break;
+    case 0x0005u: value = russian ? ru_country_id : en_country_id; break;
+    case 0x0006u: value = russian ? ru_country : en_country; break;
+    case 0x0007u: value = russian ? ru_abbrev_country : en_abbrev_country; break;
+    case 0x0008u: value = russian ? ru_native_country : en_country; break;
+    case 0x0009u:
+        *numeric = russian ? 0x0419u : 0x0409u;
+        *is_numeric = true;
+        break;
+    case 0x000Au:
+        *numeric = russian ? 7u : 1u;
+        *is_numeric = true;
+        break;
+    case 0x000Bu:
+        *numeric = russian ? 1251u : 1252u;
+        *is_numeric = true;
+        break;
+    case 0x000Cu: value = list_sep; break;
+    case 0x000Du: *numeric = 0u; *is_numeric = true; break; /* metric */
+    case 0x000Eu: value = russian ? decimal_ru : decimal_en; break;
+    case 0x000Fu: value = russian ? group_ru : group_en; break;
+    case 0x0010u: value = grouping; break;
+    case 0x0011u: value = digits; break;
+    case 0x0012u: value = leading_zero; break;
+    case 0x0013u: value = native_digits; break;
+    case 0x0014u: value = russian ? ruble : dollar; break;
+    case 0x0015u: value = russian ? rub_code : usd_code; break;
+    case 0x0016u: value = russian ? decimal_ru : decimal_en; break;
+    case 0x0017u: value = russian ? group_ru : group_en; break;
+    case 0x0018u: value = grouping; break;
+    case 0x0019u: value = digits; break;
+    case 0x001Au: value = digits; break;
+    case 0x001Bu: *numeric = russian ? 3u : 0u; *is_numeric = true; break;
+    case 0x001Cu: *numeric = russian ? 8u : 0u; *is_numeric = true; break;
+    case 0x001Du: value = russian ? date_sep_ru : date_sep_en; break;
+    case 0x001Eu: value = time_sep; break;
+    case 0x001Fu: value = russian ? short_date_ru : short_date_en; break;
+    case 0x0020u: value = russian ? long_date_ru : long_date_en; break;
+    case 0x1003u: value = time_format; break;
+    default:
+        return false;
+    }
+    if (value != NULL) {
+        size_t length = 0u;
+        while (value[length] != 0u)
+            ++length;
+        *text = value;
+        *text_bytes = length + 1u;
+    }
+    return true;
+}
+
+void stronghold_win32_hle_get_locale_info_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[4];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 4u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 16u))
+        return;
+
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    const uint32_t flags = args[1] & 0xE0000000u;
+    const uint32_t type = args[1] & 0x00FFFFFFu;
+    if (!locale_lcid_supported(lcid) ||
+        (args[1] & ~(0xE0000000u | 0x00FFFFFFu)) != 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+
+    const uint8_t *text = NULL;
+    size_t text_bytes = 0u;
+    uint32_t numeric = 0u;
+    bool is_numeric = false;
+    if (!locale_value(
+            lcid, type, &text, &text_bytes, &numeric, &is_numeric)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+
+    if ((flags & WIN32_LOCALE_RETURN_NUMBER) != 0u) {
+        if (!is_numeric || (text != NULL)) {
+            locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+            return;
+        }
+        if (args[3] == 0u) {
+            cpu->gpr[STRONGHOLD_X86_EAX] = sizeof(uint32_t);
+            set_thread_last_error_value(context, cpu, 0u);
+            return;
+        }
+        if (args[2] == 0u) {
+            locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+            return;
+        }
+        if (args[3] < sizeof(uint32_t)) {
+            locale_api_error(context, cpu, WIN32_ERROR_INSUFFICIENT_BUFFER);
+            return;
+        }
+        if (!stronghold_guest_write32(context->memory, args[2], numeric)) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = sizeof(uint32_t);
+        return;
+    }
+
+    if (text == NULL || text_bytes == 0u || text_bytes > UINT32_MAX) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (args[3] == 0u) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)text_bytes;
+        set_thread_last_error_value(context, cpu, 0u);
+        return;
+    }
+    if (args[2] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if ((size_t)args[3] < text_bytes) {
+        locale_api_error(context, cpu, WIN32_ERROR_INSUFFICIENT_BUFFER);
+        return;
+    }
+    if (!stronghold_guest_write_bytes(
+            context->memory, args[2], text, text_bytes)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)text_bytes;
+}
+
+void stronghold_win32_hle_is_valid_locale(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if ((args[1] & ~3u) != 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        locale_lcid_supported(args[0]) ? 1u : 0u;
+}
+
+static bool compare_locale_bytes(
+    const uint8_t *left, size_t left_count,
+    const uint8_t *right, size_t right_count,
+    uint32_t flags, uint32_t *result)
+{
+    if (left == NULL || right == NULL || result == NULL ||
+        (flags & ~WIN32_NORM_IGNORECASE) != 0u)
+        return false;
+    const size_t common = left_count < right_count
+        ? left_count : right_count;
+    for (size_t i = 0u; i < common; ++i) {
+        uint8_t a = left[i];
+        uint8_t b = right[i];
+        if ((flags & WIN32_NORM_IGNORECASE) != 0u) {
+            a = cp1251_upper(a);
+            b = cp1251_upper(b);
+        }
+        if (a < b) {
+            *result = WIN32_CSTR_LESS_THAN;
+            return true;
+        }
+        if (a > b) {
+            *result = WIN32_CSTR_GREATER_THAN;
+            return true;
+        }
+    }
+    *result = left_count < right_count ? WIN32_CSTR_LESS_THAN :
+        (left_count > right_count ? WIN32_CSTR_GREATER_THAN :
+            WIN32_CSTR_EQUAL);
+    return true;
+}
+
+void stronghold_win32_hle_compare_string_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint8_t left[4096], right[4096];
+    size_t left_count = 0u, right_count = 0u;
+    uint32_t result = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 20u))
+        return;
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    if (!locale_lcid_supported(lcid) ||
+        args[1] != 0u && args[1] != WIN32_NORM_IGNORECASE) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (!read_guest_ansi_span(
+            context, args[2], (int32_t)args[3], false,
+            left, sizeof(left), &left_count) ||
+        !read_guest_ansi_span(
+            context, args[4], (int32_t)args[5], false,
+            right, sizeof(right), &right_count)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if (!compare_locale_bytes(
+            left, left_count, right, right_count, args[1], &result)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+}
+
+void stronghold_win32_hle_get_string_type_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint8_t source[4096];
+    size_t source_count = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 20u))
+        return;
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    if (!locale_lcid_supported(lcid) || args[1] != WIN32_CTYPE1) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (!read_guest_ansi_span(
+            context, args[2], (int32_t)args[3], true,
+            source, sizeof(source), &source_count) ||
+        args[4] == 0u ||
+        source_count > UINT32_MAX / 2u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    for (size_t i = 0u; i < source_count; ++i) {
+        const uint64_t out_address = (uint64_t)args[4] + i * 2u;
+        if (out_address > UINT32_MAX ||
+            !stronghold_guest_write16(
+                context->memory, (uint32_t)out_address,
+                cp1251_ctype1(source[i]))) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_lcmap_string_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[6];
+    uint8_t source[4096], mapped[4096];
+    size_t source_count = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 6u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 24u))
+        return;
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    const uint32_t flags = args[1];
+    if (!locale_lcid_supported(lcid) ||
+        (flags != 0u && flags != WIN32_LCMAP_LOWERCASE &&
+         flags != WIN32_LCMAP_UPPERCASE)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (!read_guest_ansi_span(
+            context, args[2], (int32_t)args[3], true,
+            source, sizeof(source), &source_count)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    for (size_t i = 0u; i < source_count; ++i) {
+        mapped[i] = flags == WIN32_LCMAP_LOWERCASE
+            ? cp1251_lower(source[i])
+            : (flags == WIN32_LCMAP_UPPERCASE
+                ? cp1251_upper(source[i]) : source[i]);
+    }
+    if (args[5] == 0u) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)source_count;
+        set_thread_last_error_value(context, cpu, 0u);
+        return;
+    }
+    if (args[4] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if ((size_t)args[5] < source_count) {
+        locale_api_error(context, cpu, WIN32_ERROR_INSUFFICIENT_BUFFER);
+        return;
+    }
+    if (!stronghold_guest_write_bytes(
+            context->memory, args[4], mapped, source_count)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)source_count;
+}
+
 void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu)
 {
     finish_noarg_u32(cpu, 0u);
