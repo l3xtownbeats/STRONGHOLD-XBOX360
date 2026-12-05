@@ -145,7 +145,7 @@ int main(void)
         STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
     assert(stronghold_recomp_dispatch_init(
         &dispatch, dispatch_storage,
-        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS));
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + 1u));
     stronghold_x86_cpu_reset(&cpu);
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
     cpu.host_context = &context;
