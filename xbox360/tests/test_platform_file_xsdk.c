@@ -127,16 +127,16 @@ NTSTATUS NtReadFile(
 NTSTATUS NtWriteFile(
     HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
     IO_STATUS_BLOCK *io_status, const void *buffer, uint32_t length,
-    const int64_t *byte_offset)
+    const LARGE_INTEGER *byte_offset)
 {
     (void)event; (void)apc_routine; (void)apc_context;
     ++fake_file.write_calls;
     if (!valid_handle(handle))
         return (NTSTATUS)0xC0000008u;
     if (io_status == NULL || (buffer == NULL && length != 0u) ||
-        byte_offset == NULL || *byte_offset < 0)
+        byte_offset == NULL || byte_offset->QuadPart < 0)
         return (NTSTATUS)0xC000000Du;
-    const uint64_t offset = (uint64_t)*byte_offset;
+    const uint64_t offset = (uint64_t)byte_offset->QuadPart;
     if (offset > FAKE_FILE_CAPACITY ||
         length > FAKE_FILE_CAPACITY - (size_t)offset)
         return (NTSTATUS)0xC000007Fu;
