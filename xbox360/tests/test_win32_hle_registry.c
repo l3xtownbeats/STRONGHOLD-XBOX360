@@ -53,18 +53,32 @@ int main(void)
     StrongholdPe32Import import = { 0 };
     StrongholdPe32Import pe_imports[3] = { 0 };
     StrongholdWin32HleRegistryResult registry_result;
-    /* Keep the nine clock stubs immediately after the 42 Kernel32 HLE stubs.
-     * The old 0xF0000200 base overlapped the expanded HLE registry. */
+    /* Derive WinMM guest stub addresses from the registry export count.
+     * This remains correct when additional Kernel32 HLE exports are added. */
+    enum {
+        CLOCK_STUB_BASE =
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+            STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE
+    };
     StrongholdClockHleStubAddresses clock_stubs = {
-        .get_tick_count = 0xF00002A0u,
-        .query_performance_counter = 0xF00002B0u,
-        .query_performance_frequency = 0xF00002C0u,
-        .time_get_time = 0xF00002D0u,
-        .time_begin_period = 0xF00002E0u,
-        .time_end_period = 0xF00002F0u,
-        .time_get_dev_caps = 0xF0000300u,
-        .time_set_event = 0xF0000310u,
-        .time_kill_event = 0xF0000320u
+        .get_tick_count = CLOCK_STUB_BASE,
+        .query_performance_counter = CLOCK_STUB_BASE +
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .query_performance_frequency = CLOCK_STUB_BASE +
+            2u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_get_time = CLOCK_STUB_BASE +
+            3u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_begin_period = CLOCK_STUB_BASE +
+            4u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_end_period = CLOCK_STUB_BASE +
+            5u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_get_dev_caps = CLOCK_STUB_BASE +
+            6u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_set_event = CLOCK_STUB_BASE +
+            7u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_kill_event = CLOCK_STUB_BASE +
+            8u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE
     };
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
     uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
