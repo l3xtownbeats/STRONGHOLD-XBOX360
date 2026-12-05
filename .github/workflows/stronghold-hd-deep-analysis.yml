@@ -209,6 +209,27 @@ jobs:
                   print(f"{marker} {instruction['address']} {instruction['instruction']}")
           PY
 
+      - name: Dump exact SEH handler and unwind helper bodies
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          OUT="build/stronghold-hd-deep-analysis"
+          mkdir -p "$OUT"
+          dump_range() {
+            local name="$1" start="$2" stop="$3"
+            objdump -d -Mintel --start-address="$start" --stop-address="$stop" "$EXE" \
+              > "$OUT/$name.txt"
+            test -s "$OUT/$name.txt"
+            echo "SEH_HANDLER_DUMP $name start=$start stop=$stop lines=$(wc -l < "$OUT/$name.txt")"
+          }
+          # Exact handler entries recovered from the locked PE's FS:[0] setup.
+          dump_range "seh_cpp_handler_00540FA4" 0x00540F80 0x00541200
+          dump_range "seh_scope_handler_00549C68" 0x00549C40 0x00549E80
+          # Include the C++ throw helper and the FPU RaiseException callsite.
+          dump_range "seh_raise_helper_00536FF1" 0x00536F80 0x00537320
+          dump_range "seh_fpu_exception_0054CB20" 0x0054CB20 0x0054CC20
+
       - name: Upload metadata-only deep analysis
         if: always()
         uses: actions/upload-artifact@v4
