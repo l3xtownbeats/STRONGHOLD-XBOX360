@@ -125,12 +125,30 @@ static void test_confirm_is_routed_by_active_context(void)
     assert(f.squad_calls == 1u && f.build_calls == 0u);
 }
 
+
+static void test_zoom_intents_are_acknowledged_by_camera_host(void)
+{
+    StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
+    StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
+    out.context = STRONGHOLD_PAD_CONTEXT_BUILD;
+    out.zoom_level = 2u; out.zoom_axis_q1000 = -375;
+    out.actions = STRONGHOLD_ACTION_ZOOM_CYCLE | STRONGHOLD_ACTION_ZOOM_FINE;
+    FakeHost f; memset(&f, 0, sizeof(f));
+    StrongholdNativeGameplayHost h = full_host(&f);
+    StrongholdNativeGameplayDispatch d;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.camera_calls == 1u);
+    assert(d.delivered_actions == out.actions);
+}
+
 int main(void)
 {
     test_routes_intents_without_fabricating_engine_calls();
     test_missing_original_host_callbacks_are_explicit();
     test_failed_game_host_transaction_is_not_reported_as_success();
     test_confirm_is_routed_by_active_context();
+    test_zoom_intents_are_acknowledged_by_camera_host();
     puts("PASS: native gameplay bridge routes only to supplied host callbacks");
     return 0;
 }
