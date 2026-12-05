@@ -94,7 +94,7 @@ int main(void)
     args[0] = heap_handle;
     args[1] = 0x8u; /* HEAP_ZERO_MEMORY */
     args[2] = 32u;
-    call_api(&cpu, &memory, 0x00400044u, return_va, stack_va, args, 3u);
+    call_api(&cpu, &memory, &dispatch, 0x00400044u, return_va, stack_va, args, 3u);
     allocation = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(allocation >= 0x00401000u);
     assert((allocation & 7u) == 0u);
@@ -102,11 +102,11 @@ int main(void)
     assert(stronghold_guest_write32(&memory, allocation, 0xAABBCCDDu));
 
     args[0] = heap_handle; args[1] = 0u; args[2] = allocation;
-    call_api(&cpu, &memory, 0x00400050u, return_va, stack_va, args, 3u);
+    call_api(&cpu, &memory, &dispatch, 0x00400050u, return_va, stack_va, args, 3u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 32u);
 
     args[0] = heap_handle; args[1] = 0x8u; args[2] = allocation; args[3] = 64u;
-    call_api(&cpu, &memory, 0x0040004Cu, return_va, stack_va, args, 4u);
+    call_api(&cpu, &memory, &dispatch, 0x0040004Cu, return_va, stack_va, args, 4u);
     allocation = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(allocation != 0u);
     assert(stronghold_guest_read32(&memory, allocation, &value));
@@ -115,13 +115,13 @@ int main(void)
     assert(value == 0u);
 
     args[0] = heap_handle; args[1] = 0u; args[2] = allocation;
-    call_api(&cpu, &memory, 0x00400050u, return_va, stack_va, args, 3u);
+    call_api(&cpu, &memory, &dispatch, 0x00400050u, return_va, stack_va, args, 3u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 64u);
-    call_api(&cpu, &memory, 0x00400048u, return_va, stack_va, args, 3u);
+    call_api(&cpu, &memory, &dispatch, 0x00400048u, return_va, stack_va, args, 3u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
 
     args[0] = 0u; args[1] = 0x1234u; args[2] = 0x3000u; args[3] = 0x04u;
-    call_api(&cpu, &memory, 0x00400054u, return_va, stack_va, args, 4u);
+    call_api(&cpu, &memory, &dispatch, 0x00400054u, return_va, stack_va, args, 4u);
     allocation = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(allocation != 0u && (allocation & 0xFFFu) == 0u);
     assert(stronghold_guest_read32(&memory, allocation, &value) && value == 0u);
@@ -129,7 +129,7 @@ int main(void)
            value == 0u);
 
     args[0] = allocation; args[1] = 0u; args[2] = 0x8000u;
-    call_api(&cpu, &memory, 0x00400058u, return_va, stack_va, args, 3u);
+    call_api(&cpu, &memory, &dispatch, 0x00400058u, return_va, stack_va, args, 3u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
 
     /* The import resolver and EIP dispatcher agree on the guest stub address. */
