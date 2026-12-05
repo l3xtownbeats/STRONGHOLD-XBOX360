@@ -22,6 +22,9 @@ on:
       - "xbox360/rts_input_router.c"
       - "xbox360/rts_input_router.h"
       - "xbox360/tests/test_rts_input_router.c"
+      - "xbox360/world_runtime.c"
+      - "xbox360/world_runtime.h"
+      - "xbox360/tests/test_world_runtime.c"
       - "xbox360/tests/test_asset_probe.c"
       - "xbox360/tests/platform_file_host.c"
       - "game/**"
@@ -266,6 +269,12 @@ jobs:
             xbox360/rts_input_router.c xbox360/tests/test_rts_input_router.c \
             -o /tmp/test_rts_input_router_fast
           /tmp/test_rts_input_router_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input_router.c xbox360/world_runtime.c \
+            xbox360/tests/test_world_runtime.c -o /tmp/test_world_runtime_fast
+          /tmp/test_world_runtime_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/xenia_headless_present.c xbox360/tests/test_xenia_headless_present.c \
             -o /tmp/test_xenia_headless_present_fast
@@ -488,6 +497,12 @@ jobs:
           ./build/test_unit_movement_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o build/test_unit_selection_analyzer
           ./build/test_unit_selection_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/gamepad_state.c xbox360/pad_commands.c \
+            xbox360/control_groups.c xbox360/unit_selection.c \
+            xbox360/rts_input_router.c xbox360/world_runtime.c \
+            xbox360/tests/test_world_runtime.c -o build/test_world_runtime_analyzer
+          ./build/test_world_runtime_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/resource_budget.c xbox360/tests/test_resource_budget.c \
             -o build/test_resource_budget_analyzer
