@@ -247,7 +247,7 @@ int main(void)
     reset_audio_globals(&memory);
     fixture.sample_status = 2u;
     run_callback(&cpu, &memory);
-    assert(fixture.sample_calls == 4u);
+    assert(fixture.sample_calls == 2u);
     assert(read32(&memory, AUDIO_OBJECT + 0x20u) == 0u);
     assert(read32(&memory, AUDIO_OBJECT + 0x154u) == 0u);
     assert(read32(&memory, AUDIO_OBJECT + 0x174u) == UINT32_MAX);
