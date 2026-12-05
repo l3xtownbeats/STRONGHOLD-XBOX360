@@ -49,8 +49,7 @@ class MilestoneRunnerTests(unittest.TestCase):
             self.file_ref("evidence/console/first-frame.png", b"screenshot evidence"),
         ]
         artifacts = [
-            self.file_ref("release/StrongholdXbox360.xex", b"same XEX payload"),
-            self.file_ref("release/default.xex", b"same XEX payload"),
+            self.file_ref("release/StrongholdHD.xex", b"XEX2 single XEX payload"),
             self.file_ref("release/Stronghold360-XEX2-FreeBoot.zip", b"zip payload"),
         ]
         return {
@@ -66,7 +65,7 @@ class MilestoneRunnerTests(unittest.TestCase):
                 "dashlaunch_default": "PASS", "controller": "PASS", "exit_to_dashboard": "PASS",
                 "tested_resolutions": ["720p", "1080p"], "soak_hours": 8, "soak_errors": 0,
                 "crashes": 0, "evidence_files": console_files},
-            "artifacts": artifacts, "release": {"xex_cmp": 0, "format": "F-1-XEX2"},
+            "artifacts": artifacts, "release": {"xex_count": 1, "primary_xex": "StrongholdHD.xex", "format": "F-1-XEX2"},
         }
 
     def test_complete_manifest_passes(self):
@@ -100,8 +99,7 @@ class MilestoneRunnerTests(unittest.TestCase):
         source = self.root / "source-xex"
         out = self.root / "release-assets"
         source.mkdir()
-        (source / "StrongholdXbox360.xex").write_bytes(b"XEX2 fixture payload")
-        (source / "default.xex").write_bytes(b"XEX2 fixture payload")
+        (source / "StrongholdHD.xex").write_bytes(b"XEX2 fixture payload")
         readme = self.root / "README.md"
         readme.write_text("Test installation guide", encoding="utf-8")
         subprocess.run(["bash", str(repo_root / "tools/release/package_distribution.sh"),
@@ -114,7 +112,7 @@ class MilestoneRunnerTests(unittest.TestCase):
 
     def test_staged_distribution_hash_and_cmp_mismatch_block(self):
         out = self._make_distribution()
-        (out / "default.xex").write_bytes(b"corrupted payload")
+        (out / "StrongholdHD.xex").write_bytes(b"corrupted payload")
         errors = milestone_runner.validate_distribution(self.root, out, self.ledger)
         self.assertTrue(any("checksum mismatch" in error for error in errors), errors)
         self.assertTrue(any("not byte-identical" in error for error in errors), errors)
