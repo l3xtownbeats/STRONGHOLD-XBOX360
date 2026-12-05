@@ -192,3 +192,11 @@
 - **Cause:** eight x87 selftest byte operands in both the vendored source and generated Xenon file used two backslashes before each hexadecimal escape. Python therefore constructed textual `\\xNN` bytes instead of machine bytes.
 - **Fix:** reduce those escapes to one backslash in both selftest blocks. No expected helper assertions, x87 dispatch implementation or generator replacement behavior was weakened.
 - **Regression:** OPEN until exact-head generator freshness and Xenon lifter selftest both pass, followed by GATE-A host tests and XEX2.
+
+
+## [S0003] 2026-12-06 — Synchronize GATE-A checkout manifest
+- **Base HEAD:** 16c01672e94e6319053f55087b09d26b0bc940e2.
+- **Run:** Fast Track run 47568474457, host-test step, failed `verify_checkout_manifest.py` at checkout block 4.
+- **Cause:** the actual GATE-A sparse-checkout list had 14 paths, while `paths.yaml` still listed three stale tool paths (`stronghold_hd_pe32_inventory.py`, `stronghold_hd_recomp_prepare.py`, `patch_pcrecomp_lifter_for_xenon.py`) and placed `third_party/pcrecomp` in a different order.
+- **Fix:** set checkout index 4 in `paths.yaml` to the exact current workflow order. Checkout index 5 already matches the exact-XEX verifier/test sparse-checkout block.
+- **Regression:** OPEN until a new exact-head host suite prints `CHECKOUT_MANIFEST_PASS` and GATE-A advances to static analysis/XEX2.

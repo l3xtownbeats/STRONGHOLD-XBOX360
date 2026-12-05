@@ -130,3 +130,9 @@
 - **Decision:** selftest uses Python bytes literals with one backslash per `\xNN` escape.
 - **Reason:** two source backslashes produce printable backslash-x characters; Capstone then never sees the intended x86 instruction.
 - **Review:** retain byte-level smoke cases for every x87 instruction helper introduced into the emitter.
+
+
+## d0025 — 2026-12-06 — paths.yaml mirrors workflow sparse-checkout exactly [DECIDED]
+- **Decision:** each checkout entry in paths.yaml must exactly match its corresponding Actions sparse-checkout list, including ordering.
+- **Reason:** verify_checkout_manifest.py performs exact ordered-list comparison, not set comparison.
+- **Review:** update the manifest whenever a workflow sparse-checkout block changes.

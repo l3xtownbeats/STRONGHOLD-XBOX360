@@ -198,3 +198,9 @@
 - The generator freshness check and Capstone import now pass; the selftest was supplying escaped text instead of actual x86 opcodes.
 - Corrected the x87 bytes literals in both base and generated lifter selftest blocks to single Python hex escapes.
 - Pass condition: selftest PASS on the exact generated source and continued GATE-A/XEX2 build.
+
+
+## v0035 — OPEN — GATE-A checkout manifest index 4
+- Checkout manifest checker found one mismatch: index 4 had stale paths and incorrect ordering versus current Fast Track GATE-A sparse-checkout.
+- paths.yaml index 4 now mirrors the exact workflow list; other eight blocks matched.
+- Pass condition: new host suite reports CHECKOUT_MANIFEST_PASS.

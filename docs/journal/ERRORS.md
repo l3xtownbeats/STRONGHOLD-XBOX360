@@ -171,3 +171,10 @@
 - **Cause:** the Python bytes literals used two backslashes before each x86 hex byte (for example `b"\\\\xd9\\\\xe8"`), so they encoded printable escape text rather than bytes D9 E8.
 - **Fix:** change the test literals to single Python hex escapes in both vendored base and generated Xenon selftest.
 - **Regression:** OPEN until selftest confirms fld1/fldz/fchs/x87 memory and status paths, and GATE-A reaches XEX2.
+
+
+## e0027 — 2026-12-06 — GATE-A sparse-checkout manifest drift
+- **Symptom:** host-test step in run 47568474457 failed with `CHECKOUT_MANIFEST_FAIL expected_blocks=9 actual_blocks=9`.
+- **Cause:** paths.yaml checkout index 4 retained three source paths no longer present in GATE-A sparse-checkout and had `third_party/pcrecomp` ordered differently. All other eight checkout blocks matched exactly.
+- **Fix:** synchronize index 4 with the current 14-entry Fast Track block. Index 5 already matches the new exact-XEX Xenia verifier checkout.
+- **Regression:** OPEN until the manifest checker passes on current HEAD.
