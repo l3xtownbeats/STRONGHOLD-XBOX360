@@ -120,7 +120,7 @@ static bool dd_surface_present(
     StrongholdWin32HleContext *context, uint32_t surface)
 {
     if (context == NULL || context->ddraw_present == NULL)
-        return true;
+        return false;
     const uint32_t pixels = dd_surface_pixels(context, surface);
     const uint32_t width = dd_surface_width(context, surface);
     const uint32_t height = dd_surface_height(context, surface);
@@ -662,8 +662,11 @@ static void ddraw_surface_blt(
         }
     }
     (void)flags;
-    (void)dd_surface_present(context, self);
-    cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
+    const bool primary =
+        (dd_surface_caps(context, self) & DDSCAPS_PRIMARYSURFACE) != 0u;
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        (!primary || dd_surface_present(context, self))
+            ? DD_OK : DDERR_UNSUPPORTED;
 }
 
 static void ddraw_surface_blt_method(StrongholdX86CpuState *cpu)
@@ -694,8 +697,8 @@ static void ddraw_surface_flip(StrongholdX86CpuState *cpu)
     const uint32_t p2 = dd_surface_pixels(context, other);
     (void)dd_set_pixels(context, self, p2);
     (void)dd_set_pixels(context, other, p1);
-    (void)dd_surface_present(context, self);
-    cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        dd_surface_present(context, self) ? DD_OK : DDERR_UNSUPPORTED;
 }
 
 static void ddraw_surface_get_attached_surface(StrongholdX86CpuState *cpu)
@@ -813,8 +816,12 @@ static void ddraw_surface_unlock(StrongholdX86CpuState *cpu)
     }
     --locks;
     (void)write_u32(context, self + 32u, locks);
-    if (locks == 0u && (dd_surface_caps(context, self) & DDSCAPS_PRIMARYSURFACE))
-        (void)dd_surface_present(context, self);
+    if (locks == 0u &&
+        (dd_surface_caps(context, self) & DDSCAPS_PRIMARYSURFACE) != 0u &&
+        !dd_surface_present(context, self)) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = DDERR_UNSUPPORTED;
+        return;
+    }
     cpu->gpr[STRONGHOLD_X86_EAX] = DD_OK;
 }
 
