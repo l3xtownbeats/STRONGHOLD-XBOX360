@@ -13,7 +13,7 @@ The GitHub Actions release-lock job first verifies that every cited gate run com
 - At least 10,000 fuzz cases with ASAN and UBSAN passing.
 - All systems marked PASS: terrain, MAP, GM1, graphics, buildings, units, menus, input, save/load, audio and video.
 - Real FreeBoot/RGH/JTAG console results for hello-xenos, FreeBoot folder launch, Aurora, XeXMenu, DashLaunch Default, controller and dashboard return; a 1080p test; at least eight soak hours; zero errors/crashes; hashed screenshot/log evidence.
-- Hashed F-1 XEX2 artifacts: \`StrongholdXbox360.xex\`, byte-identical \`default.xex\`, and \`Stronghold360-XEX2-FreeBoot.zip\`. A GOD asset is rejected while M-GOD is pending.
+- Hashed F-1 XEX2 artifacts: the single \`StrongholdHD.xex\` launch image and \`Stronghold360-XEX2-FreeBoot.zip\`. The staged XEX must match the executable inside the ZIP byte-for-byte. A GOD asset is rejected while M-GOD is pending.
 
 Evidence paths must resolve inside the repository checkout. Missing files, path traversal, stale commit IDs, hash mismatches, omitted systems, or incomplete hardware evidence block v1.0.
 
@@ -26,7 +26,7 @@ Evidence paths must resolve inside the repository checkout. Missing files, path 
 - \`gm1\`: \`status: PASS\`, \`entries: 512\`, \`compared_pixels > 0\`, \`mismatches: 0\`.
 - \`fuzz\`: \`status: PASS\`, \`cases >= 10000\`, \`asan: PASS\`, \`ubsan: PASS\`.
 - \`console\`: \`status: PASS\`; recorded model, kernel/dashboard builds, and mod type; all listed launch/interaction fields PASS; resolutions include \`1080p\`; \`soak_hours >= 8\`; zero soak errors/crashes; hashed \`evidence_files\`.
-- \`artifacts\`: hashed file references for both XEX files and the canonical ZIP.
-- \`release\`: \`xex_cmp: 0\`, \`format: F-1-XEX2\` while M-GOD is pending.
+- \`artifacts\`: hashed file references for the single \`StrongholdHD.xex\` executable and the canonical ZIP.
+- \`release\`: \`xex_cmp: 0\` (staged StrongholdHD.xex equals the ZIP's StrongholdHD.xex payload), \`format: F-1-XEX2\` while M-GOD is pending.
 
 The manifest is not generated automatically and must never be filled with fabricated PASS values. Current gates G2 and G4–G9 are pending, so the runner must remain blocked until real evidence has been produced and retained.
