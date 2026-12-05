@@ -234,15 +234,21 @@ static void test_staged_load_maps_then_binds_imports(void)
 {
     size_t file_size = 0u;
     uint8_t *file = make_pe32(&file_size);
-    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    /* The PE image must map at 0x00400000 inside the shared 0..64 MiB
+     * arena; the arena itself is not based at the PE ImageBase. */
+    const size_t arena_size = (size_t)TEST_BASE + TEST_IMAGE_BYTES + 0x1000u;
+    uint8_t *arena = (uint8_t *)calloc(arena_size, 1u);
     assert(arena != NULL);
 
     StrongholdGuestMemory memory = { 0 };
     StrongholdGuestAddressSpace address_space;
     StrongholdPe32Image image = { 0 };
     stronghold_guest_address_space_init(&address_space);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_guest_memory_init(&memory, arena, 0u, arena_size));
+    assert(stronghold_guest_memory_contains(
+        &memory, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(!stronghold_guest_memory_contains(
+        &memory, TEST_BASE + TEST_IMAGE_BYTES, 1u));
 
     StrongholdWin32ImportBinding storage[2] = { 0 };
     StrongholdWin32ImportTable bindings = { 0 };
@@ -429,7 +435,7 @@ static void test_accepts_unaligned_raw_section_size(void)
     free(file);
 }
 
-static void test_rejects_mismatched_guest_base(void)
+static void test_rejects_image_outside_guest_arena(void)
 {
     size_t file_size = 0u;
     uint8_t *file = make_pe32(&file_size);
@@ -603,7 +609,7 @@ int main(void)
     test_rejects_unsupported_relocation_atomically();
     test_rejects_bad_headers_without_touching_arena();
     test_accepts_unaligned_raw_section_size();
-    test_rejects_mismatched_guest_base();
+    test_rejects_image_outside_guest_arena();
     test_fixed_base_image_without_relocations();
     test_stripped_relocations_reject_nonpreferred_base_atomically();
     test_preflight_image_range_before_reservation();
