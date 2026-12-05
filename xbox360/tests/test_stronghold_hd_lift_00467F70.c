@@ -186,7 +186,7 @@ static void reset_audio_globals(StrongholdGuestMemory *memory)
     write32(memory, AUDIO_SAMPLE_HANDLE, 0x1234ABCDu);
     write32(memory, AUDIO_OBJECT + 4u, 1u);
     write32(memory, AIL_SAMPLE_BUFFER_READY_IAT, AIL_BUFFER_READY_STUB_VA);
-    write32(memory, UINT32_C(0x00552300), AIL_STOP_STUB_VA);
+    write32(memory, UINT32_C(0x005522D8), AIL_STOP_STUB_VA);
     write32(memory, AUDIO_OBJECT + 0x20u, 1u);
     write32(memory, AUDIO_OBJECT + 0x154u, 1u);
     write32(memory, AUDIO_OBJECT + 0x174u, UINT32_MAX);
