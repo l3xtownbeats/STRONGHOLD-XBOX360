@@ -203,6 +203,10 @@ int main(void)
     assert(ops.close_calls == 1u);
     assert(ops.closed_handle == 0x11112222u);
     assert(read32(&memory, entry_va(7u)) == UINT32_MAX);
+    uint8_t released_flags = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, entry_va(7u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
+    assert(released_flags == 0u);
     assert(read32(&memory, entry_va(7u) + HD_HANDLE_LOCK_COUNT_OFFSET) == 1u);
     assert(hle_context.critical_sections[0].active);
     assert(hle_context.critical_sections[0].owner_thread_id == 0u);
@@ -216,8 +220,12 @@ int main(void)
     invoke_resource_release(&cpu, &memory, 9u);
     assert(ops.close_calls == 2u && ops.closed_handle == 0x33334444u);
     assert(read32(&memory, entry_va(9u)) == UINT32_MAX);
+    released_flags = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, entry_va(9u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
+    assert(released_flags == 0u);
     assert(hle_context.tls_threads[0].active);
-    assert(hle_context.tls_threads[0].last_error == 6u);
+    assert(hle_context.tls_threads[0].last_error == 9u);
     assert(hle_context.critical_sections[1].owner_thread_id == 0u);
     assert(hle_context.critical_sections[1].recursion_count == 0u);
 
@@ -226,11 +234,11 @@ int main(void)
     const uint32_t close_calls_before_invalid = ops.close_calls;
     invoke_resource_release(&cpu, &memory, 99u);
     assert(cpu.eax == UINT32_MAX);
-    assert(hle_context.tls_threads[0].last_error == 6u);
+    assert(hle_context.tls_threads[0].last_error == 9u);
     assert(ops.close_calls == close_calls_before_invalid);
     invoke_resource_release(&cpu, &memory, UINT32_C(0xFFFFFFFE));
     assert(cpu.eax == UINT32_MAX);
-    assert(hle_context.tls_threads[0].last_error == 6u);
+    assert(hle_context.tls_threads[0].last_error == 9u);
     assert(ops.close_calls == close_calls_before_invalid);
 
     /* Standard output slot: when HD redirects standard handles, clear it via
@@ -244,6 +252,10 @@ int main(void)
     assert(ops.std_handle_value == 0u);
     assert(ops.close_calls == close_calls_before_std + 1u);
     assert(read32(&memory, entry_va(1u)) == UINT32_MAX);
+    released_flags = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, entry_va(1u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
+    assert(released_flags == 0u);
 
     /* Duplicate stdout/stderr handles are not closed twice. */
     init_handle_entry(&memory, 1u, 0x77778888u);
@@ -254,6 +266,10 @@ int main(void)
     assert(ops.std_handle_type == UINT32_C(0xFFFFFFF5));
     assert(read32(&memory, entry_va(1u)) == UINT32_MAX);
     assert(read32(&memory, entry_va(2u)) == 0x77778888u);
+    released_flags = 0xFFu;
+    assert(stronghold_guest_read8(
+        &memory, entry_va(1u) + HD_HANDLE_FLAGS_OFFSET, &released_flags));
+    assert(released_flags == 0u);
 
     puts("stronghold_hd_resource_lifts: PASS");
     return 0;
