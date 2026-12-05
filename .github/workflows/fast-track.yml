@@ -1414,17 +1414,15 @@ jobs:
             --output build-xbox360/xex-inspection/StrongholdXeniaProfile.imports-sections.json \
             | tee build/logs/xenia-profile-retail-check.log
           echo "XENIA_PROFILE_XEX2_BUILD_PASS: offscreen Xenos telemetry title built and retail-import checked" | tee build/logs/xenia-profile-build.log
-          cmp build-xbox360/StrongholdXbox360.xex build-xbox360/StrongholdHD.xex
-          echo "STRONGHOLD_LAUNCH_XEX_CMP_PASS: byte-identical build image" | tee build/logs/xex2-alias.log
           python3 tools/release/inspect_xex2.py \
-            build-xbox360/StrongholdXbox360.xex "$HOME/xsdk/imports/imports.txt" \
+            build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --output build-xbox360/xex-inspection/StrongholdXbox360.imports-sections.json \
+            --output build-xbox360/xex-inspection/StrongholdHD.imports-sections.json \
             | tee build/logs/xex2-retail-check.log
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdXbox360.xex", "StrongholdHD.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
+          for name in ("StrongholdHD.xex", "StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex", "StrongholdXeniaProfile.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -1434,7 +1432,7 @@ jobs:
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md \
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
-            --xex build-xbox360/StrongholdXbox360.xex \
+            --xex build-xbox360/StrongholdHD.xex \
             --xex build-xbox360/StrongholdHD.xex \
             --xex build-xbox360/StrongholdK1.xex \
             --xex build-xbox360/StrongholdK2.xex \
@@ -1453,7 +1451,6 @@ jobs:
         with:
           name: Stronghold360-build-${{ github.sha }}
           path: |
-            build-xbox360/StrongholdXbox360.xex
             build-xbox360/StrongholdHD.xex
             build-xbox360/StrongholdK1.xex
             build-xbox360/StrongholdK2.xex
