@@ -33,6 +33,8 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream);
 
 struct StrongholdWin32HleContext;
 
+bool stronghold_platform_delay_ms(void *user, uint32_t milliseconds);
+
 /* Bind the Nt*-backed file operations to a Win32 HLE runtime context. */
 bool stronghold_platform_bind_win32_hle_file_ops(
     struct StrongholdWin32HleContext *context);
