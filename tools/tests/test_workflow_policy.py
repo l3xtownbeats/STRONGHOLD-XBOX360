@@ -49,6 +49,9 @@ assert "stronghold_hd_lift_005357E1" in resource_lift
 assert "stronghold_hd_lift_00535878" in resource_lift
 assert "HD_HANDLE_COUNT_VA = 0x016420C8u" in resource_lift
 assert "HD_HANDLE_PAGES_VA = 0x016420E0u" in resource_lift
+assert "handle == UINT32_MAX" in resource_lift
+assert "active HD slot whose stored HANDLE" in resource_test
+assert "cpu->gpr[STRONGHOLD_X86_EAX] = 0u;" in resource_lift
 assert "HD_CLOSE_HANDLE_IAT_VA = 0x0055207Cu" in resource_lift
 assert "HD_ENGINE_INVALID_HANDLE_LAST_ERROR = 9u" in resource_lift
 assert "stronghold_guest_write8(" in resource_lift
