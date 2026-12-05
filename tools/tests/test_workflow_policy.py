@@ -646,7 +646,7 @@ assert all(name in cmake_sources for name in (
 )), "production XEX must link the real PE32/recompiler/HLE runtime modules"
 main_source = Path("xbox360/main.c").read_text(encoding="utf-8")
 assert not re.search(
-    r"\\bstronghold_pe32_bootstrap_(?:init|load|step)\\s*\\(", main_source
+    r"\bstronghold_pe32_bootstrap_(?:init|load|step)\s*\(", main_source
 ), "guest PE32 execution must remain dormant until the original entrypoint and HLE ABI gates close"
 cmake_target = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)" in cmake_target, "production XEX must enable Xenon-specific HLE services"
