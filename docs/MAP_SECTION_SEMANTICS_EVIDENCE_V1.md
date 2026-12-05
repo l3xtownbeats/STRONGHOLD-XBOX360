@@ -123,6 +123,26 @@ Independent local validation results (Python structural parser and PKWARE-DCL au
 
 The 63-map original Stronghold corpus is distinct from the separate 115-map MAP audit bundle. Do not combine those corpora or inherit their provenance without a per-file source record.
 
+### Numeric profiles from the 63 original maps
+
+The same local decode pass profiled selected section values after successful decompression and CRC verification. These are aggregate value ranges/unique counts, not semantic assignments:
+
+| Section | Element width | Aggregate min–max | Unique values across 63 maps | Safe conclusion |
+|---|---:|---:|---:|---|
+| 1001 | 16-bit | 0–65,535 | 11,748 | Not a direct 0–511 index into the 512-record `tile_land8.gm1`; packed/global identifiers remain possible |
+| 1002 | 16-bit | 0–6,421 | 984 | Numeric domain only; no resource/terrain IDs assigned |
+| 1003 | 32-bit | 0–2,684,388,352 | 105 | High-bit values make raw small integer building-ID interpretation unsafe |
+| 1004 | 16-bit | 0–3,865 | 3,759 | Mostly zero; object meaning not assigned |
+| 1005 | 8-bit | 0–254 | 242 | Byte layer; height/stair interpretation remains a hypothesis |
+| 1006 | 8-bit | 0–255 | 175 | Byte layer; movement/flag interpretation remains a hypothesis |
+| 1007 | 16-bit | 0–18,454 | 169 | Numeric profile only |
+| 1008 | 16-bit raw | 0–32,767 | 32,768 | Full non-negative signed-15-bit range observed; random/texture meaning not established |
+| 1036 | 16-bit | 0–62,416 | 454 | Numeric profile only |
+| 1037 | 8-bit | 0–160 | 21 | Numeric profile only |
+
+In particular, section 1001 cannot be treated as a direct per-tile index into the 512 entries of `tile_land8.gm1`: original-map values exceed 511. This disproves that simple lookup model, but does not disprove a packed value, a global GM1 registry ID, or a multi-stage lookup. No such alternative has been asserted without the original executable's registration/order evidence.
+
+
 ### Interpretation
 
 The original Stronghold 2001 corpus now confirms that the 80,400-tile domain and several section widths are not merely Crusader-derived guesses. However, section names and value meanings remain unproven. The 1013/1015 length mismatch specifically confirms that the Sourcehold Crusader object layouts are incompatible with these original Stronghold section payloads. Section 1014's exact 2,000 × 156-byte division is only a structural clue; it does not certify the Sourcehold Tree field map.
