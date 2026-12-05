@@ -1,6 +1,7 @@
 #include "stronghold_hd_lifts.h"
 
 #include "recomp_call.h"
+#include "recomp_dispatch.h"
 
 /* Stronghold HD Stronghold.exe, SHA-256:
  * 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0
