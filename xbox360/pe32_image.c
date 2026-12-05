@@ -92,9 +92,10 @@ static bool read_image_u16(const StrongholdGuestMemory *memory,
 {
     if (value == NULL || !image_rva_is_mapped(image, rva, 2u) ||
         (uint64_t)image->image_base + rva > UINT32_MAX)
-        return false;
-    return stronghold_guest_read16(
-        memory, image->image_base + rva, value);
+        PE32_TRACE_FAIL("read-u16-rva");
+    if (!stronghold_guest_read16(memory, image->image_base + rva, value))
+        PE32_TRACE_FAIL("read-u16-guest");
+    return true;
 }
 
 static bool read_image_u32(const StrongholdGuestMemory *memory,
@@ -103,9 +104,10 @@ static bool read_image_u32(const StrongholdGuestMemory *memory,
 {
     if (value == NULL || !image_rva_is_mapped(image, rva, 4u) ||
         (uint64_t)image->image_base + rva > UINT32_MAX)
-        return false;
-    return stronghold_guest_read32(
-        memory, image->image_base + rva, value);
+        PE32_TRACE_FAIL("read-u32-rva");
+    if (!stronghold_guest_read32(memory, image->image_base + rva, value))
+        PE32_TRACE_FAIL("read-u32-guest");
+    return true;
 }
 
 static bool read_image_string(const StrongholdGuestMemory *memory,
@@ -113,24 +115,28 @@ static bool read_image_string(const StrongholdGuestMemory *memory,
                               uint32_t rva, char *out, size_t capacity)
 {
     if (out == NULL || capacity < 2u || !image_rva_is_mapped(image, rva, 1u))
-        return false;
+        PE32_TRACE_FAIL("string-start-rva");
     for (size_t i = 0u; i < capacity; ++i) {
         const uint64_t current = (uint64_t)rva + i;
         uint8_t byte = 0u;
         if (current > UINT32_MAX ||
-            !image_rva_is_mapped(image, (uint32_t)current, 1u) ||
-            (uint64_t)image->image_base + current > UINT32_MAX ||
+            !image_rva_is_mapped(image, (uint32_t)current, 1u))
+            PE32_TRACE_FAIL("string-byte-rva");
+        if ((uint64_t)image->image_base + current > UINT32_MAX ||
             !stronghold_guest_read8(
                 memory, image->image_base + (uint32_t)current, &byte))
-            return false;
+            PE32_TRACE_FAIL("string-byte-guest");
         out[i] = (char)byte;
-        if (byte == 0u)
-            return i != 0u;
+        if (byte == 0u) {
+            if (i == 0u)
+                PE32_TRACE_FAIL("empty-string");
+            return true;
+        }
         if (byte < 0x20u || byte > 0x7Eu)
-            return false;
+            PE32_TRACE_FAIL("nonprintable-string");
     }
     out[capacity - 1u] = '\0';
-    return false;
+    PE32_TRACE_FAIL("unterminated-string");
 }
 
 static bool section_raw_overlap(const StrongholdPe32Section *a,
