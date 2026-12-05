@@ -138,7 +138,7 @@ int main(void)
     assert(stronghold_win32_import_resolve(
         &imports, &import, &direct_draw_create_va));
     assert(direct_draw_create_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS - 1u) *
+        (STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS - 6u) *
             STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
 
     (void)strcpy(import.module, "KERNEL32.dll");
