@@ -48,6 +48,10 @@ assert '"xbox360/tests/test_map_gm1_scene.c"' in workflow
 assert "/tmp/test_map_gm1_scene_fast" in workflow
 assert '"xbox360/pe32_image.c"' in workflow
 assert '"xbox360/tests/test_pe32_image.c"' in workflow
+assert '"xbox360/win32_imports.c"' in workflow
+assert '"xbox360/win32_imports.h"' in workflow
+assert '"xbox360/tests/test_win32_imports.c"' in workflow
+assert "xbox360/win32_imports.c" in workflow.split("test_pe32_image_fast")[0], "PE32 IAT test must link Win32 import resolver"
 assert "/tmp/test_pe32_image_fast" in workflow, "PE32 guest image/import regression must run in Fast Track"
 assert '"xbox360/tools/audit_map_gm1_bindings.c"' in workflow
 assert "/tmp/audit_map_gm1_bindings \\" in workflow
