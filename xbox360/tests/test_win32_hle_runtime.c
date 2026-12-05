@@ -177,6 +177,62 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(iat_value == ordinal_stub);
     assert(address_space.count == 1u);
 
+    /* The PE loader publishes the main-module base/name to GetModuleHandleA. */
+    StrongholdPe32Import get_module_handle = { 0 };
+    (void)strcpy(get_module_handle.module, "KERNEL32.dll");
+    (void)strcpy(get_module_handle.name, "GetModuleHandleA");
+    uint32_t get_module_handle_va = 0u;
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &get_module_handle, &get_module_handle_va));
+    StrongholdX86CpuState guest_cpu;
+    stronghold_x86_cpu_reset(&guest_cpu);
+    assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &guest_cpu));
+
+    guest_cpu.esp = TEST_PE_BASE + 0x2F00u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F000u));
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp + 4u, 0u));
+    guest_cpu.eip = get_module_handle_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == TEST_PE_BASE);
+    assert(guest_cpu.eip == 0x0040F000u);
+    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F08u);
+
+    static const char module_path[] = "C:\\Games\\Stronghold.exe";
+    const uint32_t module_path_va = TEST_PE_BASE + 0x2200u;
+    for (size_t i = 0u; i < sizeof(module_path); ++i)
+        assert(stronghold_guest_write8(
+            &memory, module_path_va + (uint32_t)i,
+            (uint8_t)module_path[i]));
+    guest_cpu.esp = TEST_PE_BASE + 0x2F10u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F010u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u, module_path_va));
+    guest_cpu.eip = get_module_handle_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == TEST_PE_BASE);
+    assert(guest_cpu.eip == 0x0040F010u);
+
+    static const char unknown_module[] = "other.dll";
+    const uint32_t unknown_module_va = TEST_PE_BASE + 0x2240u;
+    for (size_t i = 0u; i < sizeof(unknown_module); ++i)
+        assert(stronghold_guest_write8(
+            &memory, unknown_module_va + (uint32_t)i,
+            (uint8_t)unknown_module[i]));
+    guest_cpu.esp = TEST_PE_BASE + 0x2F20u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F020u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u, unknown_module_va));
+    guest_cpu.eip = get_module_handle_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == 0u);
+    assert(runtime.context.tls_threads[0].last_error == 126u);
+
     free(arena);
     free(file);
 }
