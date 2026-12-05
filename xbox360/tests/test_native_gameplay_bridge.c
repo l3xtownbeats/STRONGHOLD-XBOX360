@@ -102,11 +102,35 @@ static void test_failed_game_host_transaction_is_not_reported_as_success(void)
     assert(d.delivered_actions == 0u);
 }
 
+
+static void test_confirm_is_routed_by_active_context(void)
+{
+    StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
+    StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
+    out.actions = STRONGHOLD_ACTION_CONFIRM;
+    FakeHost f; memset(&f, 0, sizeof(f));
+    StrongholdNativeGameplayHost h = full_host(&f);
+    StrongholdNativeGameplayDispatch d;
+
+    out.context = STRONGHOLD_PAD_CONTEXT_SQUAD;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.squad_calls == 1u && f.last_squad == STRONGHOLD_ACTION_CONFIRM);
+    assert(f.menu_calls == 0u && f.build_calls == 0u);
+
+    out.context = STRONGHOLD_PAD_CONTEXT_MENU;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.menu_calls == 1u && f.last_menu == STRONGHOLD_ACTION_CONFIRM);
+    assert(f.squad_calls == 1u && f.build_calls == 0u);
+}
+
 int main(void)
 {
     test_routes_intents_without_fabricating_engine_calls();
     test_missing_original_host_callbacks_are_explicit();
     test_failed_game_host_transaction_is_not_reported_as_success();
+    test_confirm_is_routed_by_active_context();
     puts("PASS: native gameplay bridge routes only to supplied host callbacks");
     return 0;
 }
