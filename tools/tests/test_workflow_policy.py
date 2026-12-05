@@ -87,6 +87,27 @@ assert '"xbox360/tests/test_win32_hle_file.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_file.c"' in asset_workflow
 assert "/tmp/test_win32_hle_file_fast" in workflow
 assert "/tmp/test_win32_hle_file" in asset_workflow
+locale_exports = (
+    ("GetACP", "get_acp"),
+    ("GetOEMCP", "get_oemcp"),
+    ("GetUserDefaultLCID", "get_user_default_lcid"),
+    ("GetSystemDefaultLCID", "get_system_default_lcid"),
+    ("GetVersionExA", "get_version_ex_a"),
+    ("IsDebuggerPresent", "is_debugger_present"),
+)
+for export_name, handler in locale_exports:
+    assert f'"KERNEL32.dll", "{export_name}", stronghold_win32_hle_{handler}' in registry_source
+    assert f"void stronghold_win32_hle_{handler}(" in file_hle_source
+locale_hle_test = Path("xbox360/tests/test_win32_hle_locale.c").read_text(encoding="utf-8")
+assert "1251u" in locale_hle_test and "866u" in locale_hle_test
+assert "0x0419u" in locale_hle_test and "0x0409u" in locale_hle_test
+assert "OSVERSIONINFOA_BYTES = 148u" in locale_hle_test
+assert "OSVERSIONINFOEXA_BYTES = 156u" in locale_hle_test
+assert "GetVersionExA" in locale_hle_test and "IsDebuggerPresent" in locale_hle_test
+assert '"xbox360/tests/test_win32_hle_locale.c"' in workflow
+assert '"xbox360/tests/test_win32_hle_locale.c"' in asset_workflow
+assert "/tmp/test_win32_hle_locale_fast" in workflow
+assert "/tmp/test_win32_hle_locale" in asset_workflow
 platform_file_source = Path("xbox360/platform_file.c").read_text(encoding="utf-8")
 platform_file_test = Path("xbox360/tests/test_platform_file_xsdk.c").read_text(encoding="utf-8")
 for operation in (
