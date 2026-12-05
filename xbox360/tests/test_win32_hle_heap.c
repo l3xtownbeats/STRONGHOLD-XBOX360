@@ -23,6 +23,7 @@ static void register_api(
 static void call_api(
     StrongholdX86CpuState *cpu,
     StrongholdGuestMemory *memory,
+    const StrongholdRecompDispatch *dispatch,
     uint32_t stub_va,
     uint32_t return_va,
     uint32_t stack_va,
@@ -36,8 +37,7 @@ static void call_api(
     }
     cpu->eip = stub_va;
     cpu->gpr[STRONGHOLD_X86_ESP] = stack_va;
-    assert(stronghold_recomp_step(
-        (const StrongholdRecompDispatch *)cpu->host_context, cpu) ==
+    assert(stronghold_recomp_step(dispatch, cpu) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu->eip == return_va);
     assert(cpu->gpr[STRONGHOLD_X86_ESP] ==
@@ -87,8 +87,8 @@ int main(void)
                  stronghold_win32_hle_virtual_free);
 
     stronghold_x86_cpu_reset(&cpu);
-    cpu.host_context = &dispatch;
-    call_api(&cpu, &memory, 0x00400040u, return_va, stack_va, NULL, 0u);
+    cpu.host_context = &context;
+    call_api(&cpu, &memory, &dispatch, 0x00400040u, return_va, stack_va, NULL, 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == heap_handle);
 
     args[0] = heap_handle;
