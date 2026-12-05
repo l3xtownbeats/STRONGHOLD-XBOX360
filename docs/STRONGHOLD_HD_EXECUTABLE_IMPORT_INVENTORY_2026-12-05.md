@@ -72,27 +72,28 @@ Several imports are ordinal-based (including WSOCK32 and DPLAYX). Their meaning 
 
 ## Current HLE coverage
 
-The current host-testable HLE layers match **116 of the executable's 185 imports (62.70%)** by exact DLL/name:
+The current host-testable HLE layers match **119 of the executable's 185 imports (64.32%)** by exact DLL/name:
 
 | Module | Imports in HD EXE | Matched HLE imports | Coverage |
 |---|---:|---:|---:|
-| `KERNEL32.dll` | 87 | 79 | 79/87 (90.80%) |
+| `KERNEL32.dll` | 87 | 82 | 82/87 (94.25%) |
 | `USER32.dll` | 30 | 30 | 30/30 (100%) |
 | `WINMM.dll` | 6 | 6 | 6/6 (100%) |
 | `DDRAW.dll` | 1 | 1 | 1/1 (100%) |
 | All other modules | 61 | 0 | 0/61 |
-| **Total** | **185** | **116** | **116/185 (62.70%)** |
+| **Total** | **185** | **119** | **119/185 (64.32%)** |
 
-The module-aware registry contains 136 callbacks (86 KERNEL32, 49 USER32 and one DDRAW); the separate clock binder contributes nine registrations (three KERNEL32 and six WINMM APIs). The registry and clock tables therefore contain 145 unique DLL/name pairs, of which 116 match imports in this exact executable. Registry size is not itself an import-coverage measure.
+The module-aware registry contains 139 callbacks (89 KERNEL32, 49 USER32 and one DDRAW); the separate clock binder contributes nine registrations (three KERNEL32 and six WINMM APIs). The registry and clock tables therefore contain 148 unique DLL/name pairs, of which 119 match imports in this exact executable. Registry size is not itself an import-coverage measure.
 
-Implemented areas include process/thread startup metadata and current-title termination; bounded title-root file and directory I/O; guest heaps, virtual memory, TLS, interlocked operations and critical sections; ANSI locale, CP1251 string APIs and locale enumeration; mutable process environment and console-mode queries; all 30 imported USER32 APIs; DirectDraw device/surface callbacks; and WinMM/Kernel32 timing.
+Implemented areas include process/thread startup metadata and current-title termination; bounded title-root file and directory I/O; native `FindFirstFileA`/`FindNextFileA`/`FindClose` through a bounded NtQueryDirectoryFile backend with CP1251 filename conversion and retry-safe close handling; guest heaps, virtual memory, TLS, interlocked operations and critical sections; ANSI locale, CP1251 string APIs and locale enumeration; mutable process environment and console-mode queries; all 30 imported USER32 APIs; DirectDraw device/surface callbacks; and WinMM/Kernel32 timing.
 
-**69 imports remain unresolved:** 64 named imports and five ordinal imports. They include eight KERNEL32 imports, 34 Miles imports, 11 Bink imports, four WSOCK32 ordinals, one DPLAYX ordinal, and the remaining ADVAPI32, OLE32, comdlg32, SHFOLDER, GDI32 and SHELL32 imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
+**66 imports remain unresolved:** 61 named imports and five ordinal imports. They include five KERNEL32 imports, 34 Miles imports, 11 Bink imports, four WSOCK32 ordinals, one DPLAYX ordinal, and the remaining ADVAPI32, OLE32, comdlg32, SHFOLDER, GDI32 and SHELL32 imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
 The KERNEL32 remainder is not treated as a blanket compatibility layer. Each new export must be matched against the exact locked executable, have bounded guest-memory semantics, and receive a regression test. Ordinal imports must be resolved against the exact DLL export tables rather than guessed from ordinal values.
 
 Latest relevant evidence:
-- The current import intersection is computed from the exact 185-entry HD PE inventory, 136 registry names and nine clock registrations.
+- The current import intersection is computed from the exact 185-entry HD PE inventory, 139 registry names and nine clock registrations.
+- Native asset/TGX run `47546583304` completed successfully on branch head `3e7ffc0a289e`.
 - Host-side passes do not demonstrate complete game startup, Xenia gameplay, or physical Freeboot/RGH/JTAG execution.
 
 ## Acceptance boundary
