@@ -8,6 +8,7 @@ void stronghold_hd_sub_53D6FC(CPU *c);
 enum {
     TEST_IMAGE_BASE = 0x00400000u,
     TEST_IMAGE_SIZE = 0x00250000u,
+    TEST_SMALL_IMAGE_SIZE = 0x00200000u,
     TEST_STACK = 0x00400100u,
     TEST_RETURN = 0x00401234u,
     TEST_FUNCTION = 0x0053D6FCu,
@@ -73,6 +74,26 @@ int main(void)
     run_case(&cpu, &memory, &dispatch, 0x000000BCu, 8u, 0x0Eu);
     run_case(&cpu, &memory, &dispatch, 0x000000CAu, 8u, 0x0Eu);
     run_case(&cpu, &memory, &dispatch, 0x000000CBu, 22u, 0x0Eu);
+
+    /* The table lies beyond this deliberately short guest-memory mapping.
+     * The function must fault closed before popping its caller's return VA. */
+    {
+        static uint8_t small_arena[TEST_SMALL_IMAGE_SIZE];
+        StrongholdGuestMemory small_memory;
+        assert(stronghold_guest_memory_init(
+            &small_memory, small_arena, TEST_IMAGE_BASE, sizeof(small_arena)));
+        stronghold_x86_cpu_reset(&cpu);
+        assert(stronghold_x86_cpu_bind_runtime(&cpu, &small_memory, &dispatch));
+        assert(stronghold_guest_write32(&small_memory, TEST_STACK, TEST_RETURN));
+        assert(stronghold_guest_write32(&small_memory, TEST_STACK + 4u, 0x13u));
+        cpu.esp = TEST_STACK;
+        cpu.eip = TEST_FUNCTION;
+        assert(stronghold_recomp_step(&dispatch, &cpu) ==
+               STRONGHOLD_RECOMP_DISPATCH_EXCEPTION);
+        assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+        assert(cpu.esp == TEST_STACK);
+        assert(cpu.eip == TEST_FUNCTION);
+    }
 
     puts("stronghold_hd_sub_53D6FC: PASS");
     return 0;
