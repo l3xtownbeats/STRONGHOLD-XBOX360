@@ -10,6 +10,7 @@ set(STRONGHOLD_SOURCES
   ../game/tex_reader.c
   ../game/localization.c
   ../game/campaign_text.c
+  ../game/standalone_mission_catalog.c
   ../game/main_menu_text.c
   asset_probe.c
   localization_runtime.c
