@@ -1543,6 +1543,55 @@ void stronghold_win32_hle_get_windows_directory_a(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = written;
 }
 
+void stronghold_win32_hle_get_console_mode(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[1] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+
+    size_t index = 0u;
+    if (!standard_handle_index(args[0], &index)) {
+        locale_api_error(context, cpu, 87u);
+        return;
+    }
+
+    uint32_t handle = 0u;
+    bool configured = false;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    configured = context->standard_handle_valid[index];
+    if (configured)
+        handle = context->standard_handles[index];
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    if (!configured || handle == 0u || handle == UINT32_MAX ||
+        find_file_handle(context, handle) != NULL) {
+        locale_api_error(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
+        return;
+    }
+
+    /* A console is attached to each configured standard stream. Input uses
+     * processed/line/echo/quick-edit defaults; output enables processed and
+     * wrap-at-EOL handling. File handles are rejected above. */
+    const uint32_t mode = index == 0u ? 0x00C7u : 0x0003u;
+    if (!stronghold_guest_write32(context->memory, args[1], mode)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
 void stronghold_win32_hle_get_console_cp(StrongholdX86CpuState *cpu)
 {
     finish_noarg_u32(cpu, 437u);
