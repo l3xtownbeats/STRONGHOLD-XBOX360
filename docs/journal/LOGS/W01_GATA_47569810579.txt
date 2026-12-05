@@ -1,0 +1,18 @@
+Fast Track PR run 47569810579
+HEAD: 3a0e038dd1292dd984eaa7d147e16a1d5327e5f1
+SMOKE FIRST: SUCCESS
+GATE-A: FAILURE at Host tests (fail fast)
+Fast regression checks: SUCCESS
+Python tool syntax: SUCCESS
+Install pcrecomp dependencies: SUCCESS
+Generated Xenon lifter verification: SUCCESS
+Failure excerpt:
+CHECKOUT_MANIFEST_FAIL expected_blocks=9 actual_blocks=9
+block=4 expected 14 paths; actual 17 paths
+Missing manifest entries:
+  tools/stronghold_hd_pe32_inventory.py
+  tools/stronghold_hd_recomp_prepare.py
+  tools/patch_pcrecomp_lifter_for_xenon.py
+XSDK/XEX2: SKIPPED
+Artifact upload: no files found
+Xenia exact-XEX: failed to download artifact; no binary executed

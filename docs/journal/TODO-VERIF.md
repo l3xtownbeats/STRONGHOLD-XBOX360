@@ -204,3 +204,10 @@
 - Checkout manifest checker found one mismatch: index 4 had stale paths and incorrect ordering versus current Fast Track GATE-A sparse-checkout.
 - paths.yaml index 4 now mirrors the exact workflow list; other eight blocks matched.
 - Pass condition: new host suite reports CHECKOUT_MANIFEST_PASS.
+
+
+## v0036 — OPEN — W01 current-head XEX2 artifact and exact Xenia execution
+- **Target HEAD:** pending commit correcting `paths.yaml` index 4 after base HEAD 3a0e038dd1292dd984eaa7d147e16a1d5327e5f1.
+- **Observed:** Fast Track PR run 47569810579: Smoke PASS; GATE-A failed host tests at checkout manifest block 4; no XEX2 build or artifact; downstream exact-XEX Xenia job failed at artifact download.
+- **Pass condition:** new exact-head Fast Track passes `CHECKOUT_MANIFEST_PASS`, host tests/static analysis, builds and uploads non-empty `StrongholdHD.xex` with XEX2 magic + size/SHA-256, then Xenia consumes the exact artifact and emits a report bound to that SHA.
+- **Caveat:** the current XEX is a byte-identical native diagnostic alias, not yet the original Stronghold.exe guest executing through x86→PPC. Keep this distinction explicit.

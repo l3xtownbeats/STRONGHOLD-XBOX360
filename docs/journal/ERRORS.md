@@ -178,3 +178,11 @@
 - **Cause:** paths.yaml checkout index 4 retained three source paths no longer present in GATE-A sparse-checkout and had `third_party/pcrecomp` ordered differently. All other eight checkout blocks matched exactly.
 - **Fix:** synchronize index 4 with the current 14-entry Fast Track block. Index 5 already matches the new exact-XEX Xenia verifier checkout.
 - **Regression:** OPEN until the manifest checker passes on current HEAD.
+
+
+## e0028 — 2026-12-06 — GATE-A checkout manifest omitted current PE32 tools
+- **Symptom:** Fast Track run 47569810579 failed host tests with `CHECKOUT_MANIFEST_FAIL`; block 4 differed while the other eight checkout blocks matched.
+- **Cause:** `paths.yaml` index 4 had 14 stale entries and omitted three current workflow paths: `tools/stronghold_hd_pe32_inventory.py`, `tools/stronghold_hd_recomp_prepare.py`, and `tools/patch_pcrecomp_lifter_for_xenon.py`.
+- **Fix:** update index 4 to the exact 17-entry sparse-checkout list and preserve workflow order. No runtime source/build command changed.
+- **Regression:** OPEN until fresh exact-head GATE-A reports `CHECKOUT_MANIFEST_PASS` and continues to XEX2.
+- **Lesson:** sparse-checkout manifest must track every explicit top-level PE32/recompiler tool as well as directory roots.

@@ -136,3 +136,10 @@
 - **Decision:** each checkout entry in paths.yaml must exactly match its corresponding Actions sparse-checkout list, including ordering.
 - **Reason:** verify_checkout_manifest.py performs exact ordered-list comparison, not set comparison.
 - **Review:** update the manifest whenever a workflow sparse-checkout block changes.
+
+
+## d0025 — 2026-12-06 — Keep XEX artifact identity separate from guest-game execution [DECIDED]
+- **Question:** Does a valid XEX2 named `StrongholdHD.xex` prove that the original PC Stronghold HD executable is running?
+- **Decision:** No. Until the production target links the PE32 loader, import/HLE runtime and verified lifted entry-point/control-flow path, `StrongholdHD.xex` is reported only as the native diagnostic XEX2 artifact. Do not mark original-game execution complete from filename, byte identity or Xenia process launch alone.
+- **Reason:** current CMake copies `StrongholdXbox360.xex`; `stronghold_pe32_bootstrap_step` dispatches only registered lifted functions, and the locked PE entry point `0x005394D4` is not present in the current lift registry.
+- **Review condition:** revise only after a real entry-rooted lift is registered, all required imports resolve, and Xenia/console logs prove guest execution.

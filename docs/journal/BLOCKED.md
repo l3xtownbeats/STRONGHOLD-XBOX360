@@ -163,3 +163,10 @@
 - **Observed:** run 47568474457 failed checkout manifest verification; only block 4 differed.
 - **Fix:** replace the three obsolete path entries and align exact ordering with current GATE-A sparse-checkout.
 - **Clear condition:** exact-head host suite passes checkout manifest verification.
+
+
+## b0026 — OPEN — W01 GATE-A stopped by checkout manifest drift
+- **Resource:** `paths.yaml` checkout index 4.
+- **Observed:** run 47569810579 failed before XSDK/XEX2; workflow has 17 paths while manifest had 14. Three PE32 tool scripts were missing from the manifest.
+- **Fix:** index 4 synchronized to the exact workflow block.
+- **Clear condition:** fresh exact-head GATE-A passes manifest verification and completes XEX2 build/upload; then exact-artifact Xenia check passes.

@@ -200,3 +200,14 @@
 - **Cause:** the actual GATE-A sparse-checkout list had 14 paths, while `paths.yaml` still listed three stale tool paths (`stronghold_hd_pe32_inventory.py`, `stronghold_hd_recomp_prepare.py`, `patch_pcrecomp_lifter_for_xenon.py`) and placed `third_party/pcrecomp` in a different order.
 - **Fix:** set checkout index 4 in `paths.yaml` to the exact current workflow order. Checkout index 5 already matches the exact-XEX verifier/test sparse-checkout block.
 - **Regression:** OPEN until a new exact-head host suite prints `CHECKOUT_MANIFEST_PASS` and GATE-A advances to static analysis/XEX2.
+
+
+## [S0004] 2026-12-06 — W01 GATE-A checkout manifest correction
+- **Verified base HEAD:** 3a0e038dd1292dd984eaa7d147e16a1d5327e5f1.
+- **Fast Track PR run:** 47569810579 on this exact HEAD; SMOKE FIRST PASS, GATE-A failed in Host tests before XSDK/XEX2.
+- **Failure:** `CHECKOUT_MANIFEST_FAIL expected_blocks=9 actual_blocks=9`, block 4 only. `paths.yaml` index 4 omitted three current GATE-A sparse-checkout entries: `tools/stronghold_hd_pe32_inventory.py`, `tools/stronghold_hd_recomp_prepare.py`, and `tools/patch_pcrecomp_lifter_for_xenon.py`.
+- **Fix:** synchronize index 4 with the exact 17-path workflow block, preserving order; no runtime source or build command changed.
+- **Artifact:** no XEX2 was built/uploaded; downstream Xenia exact-XEX job failed to download the missing build artifact. W01 remains OPEN.
+- **Source verification:** extracted `Stronghold HD/Stronghold.exe` from the user's Library archive `Stronghold HD.rar`; 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` (matches locked HD PE32 input).
+- **Architecture boundary:** production CMake still copies `StrongholdXbox360.xex` to `StrongholdHD.xex`; the target is a native diagnostic shell. The PE entry point is not among the registered lifted functions and the PE/HLE modules are not linked into the production target. No game execution claim.
+- **Next:** fresh exact-head Fast Track must pass manifest, all host tests, static analysis, XSDK XEX2, then Xenia must execute the exact uploaded `StrongholdHD.xex` SHA.
