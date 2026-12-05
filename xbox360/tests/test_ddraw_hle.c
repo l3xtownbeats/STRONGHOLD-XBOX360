@@ -52,6 +52,7 @@ int main(void)
         ARENA_SIZE = 0x04000000u,
         ESP = 0x03F00000u,
         OUT_DEVICE = 0x00410000u,
+        OUT_DEVICE2 = 0x00410100u,
         DDS_DESC = 0x00411000u,
         OUT_SURFACE = 0x00412000u,
         LOCK_DESC = 0x00413000u
@@ -147,6 +148,26 @@ int main(void)
     stack_call(&memory,&cpu,ESP,0x00409010u,unlock_args,2u,method);
     assert(present_count>=1u);
     assert(present_width==64u && present_height==64u);
+
+    /* IDirectDrawSurface::GetDDInterface returns the parent device and
+     * increments its COM reference count. */
+    uint32_t device_refs_before = 0u;
+    assert(stronghold_guest_read32(
+        &memory, device + 4u, &device_refs_before));
+    assert(stronghold_guest_read32(
+        &memory, surface_vtable + 36u * 4u, &method));
+    const uint32_t get_device_args[] = { surface, OUT_DEVICE2 };
+    stack_call(
+        &memory, &cpu, ESP, 0x00409014u,
+        get_device_args, 2u, method);
+    uint32_t device_from_surface = 0u;
+    assert(stronghold_guest_read32(
+        &memory, OUT_DEVICE2, &device_from_surface));
+    assert(device_from_surface == device);
+    uint32_t device_refs_after = 0u;
+    assert(stronghold_guest_read32(
+        &memory, device + 4u, &device_refs_after));
+    assert(device_refs_after == device_refs_before + 1u);
 
     free(arena);
     puts("ddraw_hle: PASS");
