@@ -188,7 +188,7 @@ bool stronghold_platform_win32_file_open(
     status = NtQueryInformationFile(
         handle, &io_status, &information, sizeof(information),
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
-    if (!NT_SUCCESS(status) || information.end_of_file < 0) {
+    if (!NT_SUCCESS(status) || information.end_of_file.QuadPart < 0) {
         (void)NtClose(handle);
         *last_error = ntstatus_to_win32_error(
             NT_SUCCESS(status) ? (NTSTATUS)0xC000000Du : status);
@@ -196,7 +196,7 @@ bool stronghold_platform_win32_file_open(
     }
 
     *backend_handle = handle;
-    *file_size = information.end_of_file;
+    *file_size = (uint64_t)information.end_of_file.QuadPart;
     return true;
 }
 
@@ -211,22 +211,16 @@ bool stronghold_platform_win32_file_read(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_read == NULL || last_error == NULL || backend_handle == 0u ||
-        (destination == NULL && requested != 0u) || offset > INT64_MAX) {
+        (destination == NULL && requested != 0u) || (uint64_t)requested > UINT32_MAX ||
+        offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
     }
-    /* size_t is 32-bit on Xenon; keep the overflow guard only on wider hosts. */
-#if SIZE_MAX > UINT32_MAX
-    if (requested > (size_t)UINT32_MAX) {
-        *last_error = 87u;
-        return false;
-    }
-#endif
     uint8_t zero_length_buffer = 0u;
     void *const read_target =
         requested == 0u ? (void *)&zero_length_buffer : destination;
-    const uint64_t byte_offset = offset;
+    const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         backend_handle, 0u, NULL, NULL, &io_status,
@@ -256,22 +250,16 @@ bool stronghold_platform_win32_file_write(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_written == NULL || last_error == NULL || backend_handle == 0u ||
-        (source == NULL && requested != 0u) || offset > INT64_MAX) {
+        (source == NULL && requested != 0u) || (uint64_t)requested > UINT32_MAX ||
+        offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
     }
-    /* size_t is 32-bit on Xenon; keep the overflow guard only on wider hosts. */
-#if SIZE_MAX > UINT32_MAX
-    if (requested > (size_t)UINT32_MAX) {
-        *last_error = 87u;
-        return false;
-    }
-#endif
     const uint8_t zero_length_buffer = 0u;
     const void *const write_source =
         requested == 0u ? (const void *)&zero_length_buffer : source;
-    const uint64_t byte_offset = offset;
+    const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtWriteFile(
         backend_handle, 0u, NULL, NULL, &io_status,
@@ -297,7 +285,7 @@ bool stronghold_platform_win32_file_set_size(
         return false;
     }
     const FILE_END_OF_FILE_INFORMATION information = {
-        .end_of_file = new_size
+        .end_of_file = { .QuadPart = (int64_t)new_size }
     };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtSetInformationFile(
@@ -567,11 +555,11 @@ static bool platform_fill_find_data(
         return false;
     memset(data, 0, sizeof(*data));
     data->file_attributes = entry->attributes;
-    data->creation_time = entry->creation_time;
-    data->last_access_time = entry->last_access_time;
-    data->last_write_time = entry->last_write_time;
-    data->file_size = entry->end_of_file > 0
-        ? entry->end_of_file : 0u;
+    data->creation_time = (uint64_t)entry->creation_time.QuadPart;
+    data->last_access_time = (uint64_t)entry->last_access_time.QuadPart;
+    data->last_write_time = (uint64_t)entry->last_write_time.QuadPart;
+    data->file_size = entry->end_of_file.QuadPart > 0
+        ? (uint64_t)entry->end_of_file.QuadPart : 0u;
     memcpy(data->file_name, name, strlen(name) + 1u);
     return true;
 }
@@ -786,10 +774,10 @@ uint8_t *stronghold_platform_read_file(
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
     uint8_t *bytes = NULL;
-    if (NT_SUCCESS(status) && information.end_of_file > 0 &&
-        information.end_of_file <= (uint64_t)max_bytes &&
-        information.end_of_file <= UINT32_MAX) {
-        const size_t file_bytes = (size_t)information.end_of_file;
+    if (NT_SUCCESS(status) && information.end_of_file.QuadPart > 0 &&
+        (uint64_t)information.end_of_file.QuadPart <= (uint64_t)max_bytes &&
+        (uint64_t)information.end_of_file.QuadPart <= UINT32_MAX) {
+        const size_t file_bytes = (size_t)information.end_of_file.QuadPart;
         bytes = (uint8_t *)malloc(file_bytes);
         if (bytes != NULL) {
             memset(&io_status, 0, sizeof(io_status));
@@ -928,8 +916,8 @@ bool stronghold_platform_stream_open(
         file, &io_status, &information, sizeof(information),
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
-    if (!NT_SUCCESS(status) || information.end_of_file <= 0 ||
-        information.end_of_file > max_bytes) {
+    if (!NT_SUCCESS(status) || information.end_of_file.QuadPart <= 0 ||
+        (uint64_t)information.end_of_file.QuadPart > max_bytes) {
         const NTSTATUS close_status = NtClose(file);
         if (!NT_SUCCESS(close_status))
             return false;
@@ -937,7 +925,7 @@ bool stronghold_platform_stream_open(
     }
 
     stream->handle = file;
-    stream->size = information.end_of_file;
+    stream->size = (uint64_t)information.end_of_file.QuadPart;
     stream->position = 0u;
     return true;
 }
@@ -966,7 +954,7 @@ bool stronghold_platform_stream_read_at(
 
     if (offset > INT64_MAX)
         return false;
-    const uint64_t byte_offset = offset;
+    const LARGE_INTEGER byte_offset = { .QuadPart = (int64_t)offset };
     IO_STATUS_BLOCK io_status = {0};
     const NTSTATUS status = NtReadFile(
         (HANDLE)stream->handle, 0u, NULL, NULL, &io_status,
