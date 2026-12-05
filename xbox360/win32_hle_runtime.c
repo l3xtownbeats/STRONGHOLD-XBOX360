@@ -232,6 +232,7 @@ bool stronghold_win32_hle_runtime_attach_cpu(
             cpu, runtime->context.memory, &runtime->dispatch))
         return false;
     cpu->host_context = &runtime->context;
+    runtime->context.dispatch = &runtime->dispatch;
     runtime->timer_dispatcher.source_cpu = cpu;
     runtime->timer_dispatcher.dispatch = &runtime->dispatch;
     stronghold_win32_hle_set_clock(
