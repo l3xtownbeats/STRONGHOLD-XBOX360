@@ -53,9 +53,14 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
 {
     size_t registered = 0u;
     if (runtime == NULL || memory == NULL || memory->bytes == NULL ||
-        guest_stub_base == 0u || guest_stub_stride < 4u ||
+        guest_stub_base == 0u || guest_stub_stride < 4u)
+        return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
+
+    const size_t implemented_exports =
+        stronghold_win32_hle_implemented_export_count();
+    if (implemented_exports == 0u ||
         (uint64_t)guest_stub_base +
-            (uint64_t)(STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS - 1u) *
+            (uint64_t)(implemented_exports - 1u) *
                 guest_stub_stride > UINT32_MAX)
         return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
 
@@ -73,12 +78,11 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
             &runtime->imports, &runtime->dispatch,
             guest_stub_base, guest_stub_stride, &registered) !=
             STRONGHOLD_WIN32_HLE_REGISTRY_OK ||
-        registered != STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS)
+        registered != implemented_exports)
         return STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR;
 
     const uint32_t clock_base = guest_stub_base +
-        (uint32_t)(STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *
-                   guest_stub_stride);
+        (uint32_t)(registered * guest_stub_stride);
     const StrongholdClockHleStubAddresses clock_stubs = {
         .get_tick_count = clock_base,
         .query_performance_counter = clock_base + guest_stub_stride,
