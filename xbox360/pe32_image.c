@@ -48,6 +48,24 @@ static bool image_rva_fits(const StrongholdPe32Image *image,
         length <= (size_t)image->size_of_image - (size_t)rva;
 }
 
+static bool image_rva_is_mapped(const StrongholdPe32Image *image,
+                                  uint32_t rva, size_t length)
+{
+    if (!image_rva_fits(image, rva, length) || length == 0u)
+        return false;
+    const uint64_t end = (uint64_t)rva + length;
+    if (rva < image->size_of_headers && end <= image->size_of_headers)
+        return true;
+    for (uint16_t i = 0u; i < image->section_count; ++i) {
+        const StrongholdPe32Section *const section = &image->sections[i];
+        const uint64_t section_end =
+            (uint64_t)section->virtual_address + section->mapped_size;
+        if (rva >= section->virtual_address && end <= section_end)
+            return true;
+    }
+    return false;
+}
+
 static bool section_has_rva(const StrongholdPe32Section *section,
                             uint32_t rva, uint32_t required_flags)
 {
@@ -63,7 +81,7 @@ static bool read_image_u16(const StrongholdGuestMemory *memory,
                            const StrongholdPe32Image *image,
                            uint32_t rva, uint16_t *value)
 {
-    if (value == NULL || !image_rva_fits(image, rva, 2u) ||
+    if (value == NULL || !image_rva_is_mapped(image, rva, 2u) ||
         (uint64_t)image->image_base + rva > UINT32_MAX)
         return false;
     return stronghold_guest_read16(
@@ -74,7 +92,7 @@ static bool read_image_u32(const StrongholdGuestMemory *memory,
                            const StrongholdPe32Image *image,
                            uint32_t rva, uint32_t *value)
 {
-    if (value == NULL || !image_rva_fits(image, rva, 4u) ||
+    if (value == NULL || !image_rva_is_mapped(image, rva, 4u) ||
         (uint64_t)image->image_base + rva > UINT32_MAX)
         return false;
     return stronghold_guest_read32(
@@ -85,13 +103,13 @@ static bool read_image_string(const StrongholdGuestMemory *memory,
                               const StrongholdPe32Image *image,
                               uint32_t rva, char *out, size_t capacity)
 {
-    if (out == NULL || capacity < 2u || !image_rva_fits(image, rva, 1u))
+    if (out == NULL || capacity < 2u || !image_rva_is_mapped(image, rva, 1u))
         return false;
     for (size_t i = 0u; i < capacity; ++i) {
         const uint64_t current = (uint64_t)rva + i;
         uint8_t byte = 0u;
         if (current > UINT32_MAX ||
-            !image_rva_fits(image, (uint32_t)current, 1u) ||
+            !image_rva_is_mapped(image, (uint32_t)current, 1u) ||
             (uint64_t)image->image_base + current > UINT32_MAX ||
             !stronghold_guest_read8(
                 memory, image->image_base + (uint32_t)current, &byte))
@@ -176,6 +194,9 @@ bool stronghold_pe32_map_image(
 
     if (!is_power_of_two(section_alignment) ||
         !is_power_of_two(file_alignment) ||
+        file_alignment < 512u || file_alignment > 65536u ||
+        (section_alignment < 0x1000u &&
+         section_alignment != file_alignment) ||
         size_of_image == 0u || size_of_headers == 0u ||
         size_of_headers > file_size || size_of_headers > size_of_image ||
         size_of_image % section_alignment != 0u ||
@@ -201,6 +222,7 @@ bool stronghold_pe32_map_image(
     if ((import_rva == 0u) != (import_size == 0u) ||
         (import_size != 0u &&
          (import_size < PE_IMPORT_DESCRIPTOR_BYTES ||
+          (import_size % PE_IMPORT_DESCRIPTOR_BYTES) != 0u ||
           !((uint64_t)import_rva + import_size <= size_of_image))) ||
         (reloc_rva == 0u) != (reloc_size == 0u) ||
         (reloc_size != 0u &&
@@ -271,6 +293,10 @@ bool stronghold_pe32_map_image(
     }
 
     if (!entry_is_executable ||
+        (import_rva != 0u &&
+         !image_rva_is_mapped(&parsed, import_rva, import_size)) ||
+        (reloc_rva != 0u &&
+         !image_rva_is_mapped(&parsed, reloc_rva, reloc_size)) ||
         memory == NULL || memory->bytes == NULL ||
         memory->guest_base != image_base ||
         memory->size < size_of_image)
@@ -377,13 +403,16 @@ static bool walk_imports(
                 image->image_base + (uint32_t)iat_slot64;
             item.lookup_rva = (uint32_t)lookup_slot64;
             if ((thunk & PE_ORDINAL_FLAG32) != 0u) {
+                if ((thunk & 0x7FFF0000u) != 0u)
+                    return false;
                 item.by_ordinal = true;
                 item.ordinal = (uint16_t)(thunk & 0xFFFFu);
                 if (item.ordinal == 0u)
                     return false;
             } else {
                 uint16_t hint = 0u;
-                if (!read_image_u16(memory, image, thunk, &hint))
+                if (thunk > UINT32_MAX - 2u ||
+                    !read_image_u16(memory, image, thunk, &hint))
                     return false;
                 (void)hint;
                 if (!read_image_string(
