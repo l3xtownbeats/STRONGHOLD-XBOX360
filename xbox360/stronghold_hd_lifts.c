@@ -892,6 +892,217 @@ static bool stronghold_hd_audio_call(
     return true;
 }
 
+
+static bool stronghold_hd_audio_call_one_argument(
+    StrongholdX86CpuState *cpu,
+    uint32_t call_instruction_va,
+    uint32_t return_va,
+    uint32_t target_va,
+    uint32_t argument,
+    bool callee_cleans_argument)
+{
+    if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
+        target_va == 0u)
+        return false;
+
+    const uint32_t original_esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    cpu->eip = call_instruction_va;
+    if (!stronghold_x86_push32(cpu, cpu->memory, argument)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return false;
+    }
+    cpu->eip = return_va;
+    if (!stronghold_x86_call32(cpu, cpu->memory, target_va)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return false;
+    }
+
+    const StrongholdRecompDispatch *const dispatch = cpu->dispatch;
+    if (dispatch->count > dispatch->capacity ||
+        (dispatch->capacity != 0u && dispatch->entries == NULL)) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
+
+    bool found = false;
+    for (size_t i = 0u; i < dispatch->count; ++i) {
+        if (dispatch->entries[i].guest_va != target_va)
+            continue;
+        if (cpu->dispatch_depth >= 1024u) {
+            cpu->exception_code = UINT32_C(0xC00000FD);
+            return false;
+        }
+        ++cpu->dispatch_depth;
+        dispatch->entries[i].function(cpu);
+        --cpu->dispatch_depth;
+        found = true;
+        break;
+    }
+    if (!found || cpu->exception_code != 0u || cpu->eip != return_va) {
+        if (cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
+
+    if (!callee_cleans_argument) {
+        const uint32_t after_call = cpu->gpr[STRONGHOLD_X86_ESP];
+        if (after_call > UINT32_MAX - 4u) {
+            cpu->exception_code = UINT32_C(0xC0000005);
+            return false;
+        }
+        cpu->gpr[STRONGHOLD_X86_ESP] = after_call + 4u;
+    }
+    if (cpu->gpr[STRONGHOLD_X86_ESP] != original_esp) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
+    return true;
+}
+
+/* Stronghold HD VA 0x004664A0, parameter-zero stop/cleanup branch.
+ *
+ * The nonzero parameter selects a different channel-stop path and remains
+ * gated. This function covers the zero-parameter path used by 0x0041E890:
+ * clear the per-object flag, set the global stop guard, stop/release a
+ * non-empty sample only when its index is present, release the queued buffer
+ * index when present, reset both indices to -1, set object state +0x188 to 1,
+ * clear global 0x8586D8 and [this+0x2464], then RET 4.
+ *
+ * The live AIL_stop_sample IAT slot is read from the guest image. The
+ * refcount/release helper at 0x535878 is a separately dispatched guest entry;
+ * no file/audio manager is emulated in this leaf.
+ */
+void stronghold_hd_lift_004664A0(StrongholdX86CpuState *cpu)
+{
+    uint32_t argument = 0u;
+    uint32_t object_enabled = 0u;
+    uint32_t current_sample_index = UINT32_MAX;
+    uint32_t queued_buffer_index = UINT32_MAX;
+    uint32_t sample_handle = 0u;
+    uint32_t stop_sample_stub = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL ||
+        cpu->gpr[STRONGHOLD_X86_ESP] > UINT32_MAX - 4u ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 4u, &argument)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    if (argument != 0u) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return;
+    }
+
+    const uint32_t object = cpu->gpr[STRONGHOLD_X86_ECX];
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x004664A6), object + 8u, &object_enabled))
+        return;
+    (void)stronghold_x86_sub32(cpu, object_enabled, 0u);
+    if (cpu->zf != 0u) {
+        cpu->eip = UINT32_C(0x0046645B);
+        if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
+            cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    if (!stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x004664B8), object + 0x20u, 0u) ||
+        !stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x004664BE), UINT32_C(0x008586D8), 1u))
+        return;
+
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x004664C8), object + 0x174u,
+            &current_sample_index))
+        goto stop_cleanup_fault;
+    if (current_sample_index != UINT32_MAX) {
+        if (!stronghold_hd_audio_read32(
+                cpu, UINT32_C(0x004664D0), object + 0x170u,
+                &sample_handle) ||
+            !stronghold_hd_audio_read32(
+                cpu, UINT32_C(0x004664D7), UINT32_C(0x00552300),
+                &stop_sample_stub))
+            goto stop_cleanup_fault;
+
+        /* AIL_stop_sample is stdcall and consumes its one DWORD argument. */
+        if (!stronghold_hd_audio_call_one_argument(
+                cpu, UINT32_C(0x004664D7), UINT32_C(0x004664DD),
+                stop_sample_stub, sample_handle, true))
+            goto stop_cleanup_fault;
+
+        /* The resource refcount helper is cdecl; the caller removes its arg. */
+        if (!stronghold_hd_audio_call_one_argument(
+                cpu, UINT32_C(0x004664E4), UINT32_C(0x004664E9),
+                UINT32_C(0x00535878), current_sample_index, false))
+            goto stop_cleanup_fault;
+    }
+
+    if (!stronghold_hd_audio_read32(
+            cpu, UINT32_C(0x004664EC), object + 0x178u,
+            &queued_buffer_index))
+        goto stop_cleanup_fault;
+    cpu->gpr[STRONGHOLD_X86_EAX] = queued_buffer_index;
+    if (queued_buffer_index != UINT32_MAX) {
+        if (!stronghold_hd_audio_call_one_argument(
+                cpu, UINT32_C(0x004664F6), UINT32_C(0x004664FC),
+                UINT32_C(0x00535878), queued_buffer_index, false))
+            goto stop_cleanup_fault;
+    }
+
+    if (!stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x004664FF), object + 0x178u, UINT32_MAX) ||
+        !stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x00466505), object + 0x174u, UINT32_MAX) ||
+        !stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x0046650B), object + 0x188u, 1u) ||
+        !stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x00466515), UINT32_C(0x008586D8), 0u) ||
+        !stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x0046651C), object + 0x2464u, 0u))
+        return;
+
+    cpu->eip = UINT32_C(0x00466524);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+    return;
+
+stop_cleanup_fault:
+    /* The stop guard is owned by this routine; do not strand it on error. */
+    (void)stronghold_guest_write32(
+        cpu->memory, UINT32_C(0x008586D8), 0u);
+}
+
+/* Stronghold HD VA 0x0041E890: call the parameter-zero audio stop branch,
+ * then clear [this+0x154] and [this+0x2464]. */
+void stronghold_hd_lift_0041E890(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL || cpu->dispatch == NULL) {
+        cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return;
+    }
+
+    const uint32_t object = cpu->gpr[STRONGHOLD_X86_ECX];
+    if (!stronghold_hd_audio_call_one_argument(
+            cpu, UINT32_C(0x0041E895), UINT32_C(0x0041E89A),
+            UINT32_C(0x004664A0), 0u, true))
+        return;
+
+    if (!stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x0041E89A), object + 0x154u, 0u) ||
+        !stronghold_hd_audio_write32(
+            cpu, UINT32_C(0x0041E8A4), object + 0x2464u, 0u))
+        return;
+
+    cpu->eip = UINT32_C(0x0041E8AF);
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
 static void stronghold_hd_audio_callback_return(
     StrongholdX86CpuState *cpu, uint32_t ret_va)
 {
