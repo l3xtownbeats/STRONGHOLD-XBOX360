@@ -7,6 +7,7 @@ on:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
       - "tools/hd_video_webm_probe.py"
+      - "tools/hd_video_runtime_pack.py"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
   pull_request:
     branches:
@@ -15,6 +16,7 @@ on:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
       - "tools/hd_video_webm_probe.py"
+      - "tools/hd_video_runtime_pack.py"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
 permissions:
   contents: read
@@ -23,9 +25,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    name: "RAR5 integrity + WebM quality probe"
+    name: "RAR5 + WebM quality + Xbox runtime pack"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout only the 21 HD video volumes and probe tools
         uses: actions/checkout@v4
@@ -33,6 +35,7 @@ jobs:
           sparse-checkout: |
             tools/bink_source_audit.py
             tools/hd_video_webm_probe.py
+            tools/hd_video_runtime_pack.py
             ARHIVE/Stronghold HD VIDEO.part01.rar
             ARHIVE/Stronghold HD VIDEO.part02.rar
             ARHIVE/Stronghold HD VIDEO.part03.rar
@@ -55,10 +58,10 @@ jobs:
             ARHIVE/Stronghold HD VIDEO.part20.rar
             ARHIVE/Stronghold HD VIDEO.part21.rar
           sparse-checkout-cone-mode: false
-      - name: Install RAR5 and WebM tools
+      - name: Install RAR5 and video tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full ffmpeg
+          sudo apt-get install -y -qq p7zip-full ffmpeg zip
       - name: Verify all volumes and inventory members
         run: |
           set -euo pipefail
@@ -82,9 +85,28 @@ jobs:
             --output hd-video-webm-probe.json \
             --decode-seconds 2 \
             --decode-sample-limit 8
-      - name: Remove extracted proprietary media from runner workspace
+      - name: Build 720p30 H.264/AAC Xbox runtime candidate
+        run: |
+          set -euo pipefail
+          python3 tools/hd_video_runtime_pack.py \
+            --root "${RUNNER_TEMP}/hd-video-source" \
+            --output-dir "${RUNNER_TEMP}/hd-video-runtime-720p30" \
+            --expected-count 174 \
+            --crf 18 \
+            --max-rate 6M \
+            --audio-rate 160k
+      - name: Remove extracted proprietary WebM masters
         if: always()
         run: rm -rf "${RUNNER_TEMP}/hd-video-source"
+      - name: Upload Xbox 360 runtime candidate
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stronghold-hd-video-runtime-720p30-${{ github.run_id }}
+          path: ${{ runner.temp }}/hd-video-runtime-720p30/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Upload metadata-only audit reports
         if: always()
         uses: actions/upload-artifact@v4
