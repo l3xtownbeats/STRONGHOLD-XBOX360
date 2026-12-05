@@ -41,6 +41,7 @@ typedef struct {
     bool directory_active;
     bool fail_directory_close;
     bool directory_query_started;
+    bool malformed_directory_record;
     bool created_directory_exists;
     bool created_directory_active;
     bool fail_create;
@@ -275,7 +276,8 @@ NTSTATUS NtQueryDirectoryFile(
     memset(buffer, 0, length);
     FILE_DIRECTORY_INFORMATION *const first =
         (FILE_DIRECTORY_INFORMATION *)buffer;
-    first->next_entry_offset = (uint32_t)first_entry_bytes;
+    first->next_entry_offset = fake_file.malformed_directory_record
+        ? 4u : (uint32_t)first_entry_bytes;
     first->attributes = 0x20u;
     first->end_of_file.QuadPart = 12;
     first->file_name_length = (uint32_t)first_name_bytes;
@@ -611,6 +613,16 @@ int main(void)
     assert(find_data.file_size == 24u);
     assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
     assert(last_error == 18u);
+
+    /* Malformed NextEntryOffset must fail closed instead of looping or
+     * returning a partial filename from the next record. */
+    fake_file.malformed_directory_record = true;
+    assert(!hle_context.find_first(
+        NULL, "game:/data/maps/*.map", &find_backend,
+        &find_data, &last_error));
+    assert(last_error == 31u);
+    assert(!fake_file.directory_active);
+    fake_file.malformed_directory_record = false;
 
     /* The XDK backend must preserve the native search state if NtClose fails. */
     fake_file.fail_directory_close = true;
