@@ -551,6 +551,11 @@ jobs:
             ./build/test_unit_movement
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/control_groups.c xbox360/unit_selection.c xbox360/tests/test_unit_selection.c -o build/test_unit_selection
             ./build/test_unit_selection
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/control_groups.c xbox360/unit_selection.c \
+              xbox360/gameplay_dispatch.c xbox360/tests/test_gameplay_dispatch.c \
+              -o build/test_gameplay_dispatch
+            ./build/test_gameplay_dispatch
             ./build/test_gm1_collections
             python3 tools/tests/test_map_pair_diff.py ./build/diff_stronghold_maps
             python3 tools/tests/test_console_file_io.py
