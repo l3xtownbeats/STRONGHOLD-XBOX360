@@ -449,7 +449,9 @@ static bool walk_imports(
             PE32_TRACE_FAIL("thunk-terminator");
     }
 
-    return found_terminator;
+    if (!found_terminator)
+        PE32_TRACE_FAIL("descriptor-array-no-terminator");
+    return true;
 }
 
 bool stronghold_pe32_collect_imports(
