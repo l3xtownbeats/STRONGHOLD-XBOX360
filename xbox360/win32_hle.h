@@ -8,11 +8,26 @@
 #include "guest_heap.h"
 #include "recomp_cpu.h"
 
+enum {
+    STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS = 4,
+    STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64
+};
+
+typedef struct {
+    StrongholdGuestHeap heap;
+    StrongholdGuestHeapBlock blocks[STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS];
+    uint32_t handle;
+    uint32_t arena_address;
+    uint32_t arena_size;
+    bool active;
+} StrongholdWin32HlePrivateHeap;
+
 typedef struct {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
     StrongholdGuestHeap *process_heap;
     uint32_t process_heap_handle;
+    StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
 } StrongholdWin32HleContext;
 
 #define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
@@ -30,6 +45,8 @@ bool stronghold_win32_hle_attach_process_heap(
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_last_error(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_process_heap(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_heap_create(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_heap_destroy(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_alloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_free(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_heap_realloc(StrongholdX86CpuState *cpu);
