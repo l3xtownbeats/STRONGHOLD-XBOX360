@@ -260,3 +260,11 @@
 - **Observed:** run 47576834571 on HEAD `bc5a7c30888c9afe41a17d5afb442d93b902bc09` concluded `cancelled`; the Jobs API returned an empty job list. No GATE-A, XEX2 artifact, or Xenia result exists for this HEAD.
 - **Workaround:** append-only journal reconciliation commit on the same branch to request a fresh push-triggered Fast Track run; do not substitute stale-head or diagnostic artifacts.
 - **Status:** OPEN until a fresh exact-head run reaches a terminal GATE-A result and the exact-artifact Xenia gate.
+
+
+## b0039 — OPEN — W01 Fast Track has no runnable jobs on current HEAD
+- **Resource:** GitHub Actions Fast Track workflow on `integration/gamepad-native-v6`.
+- **Observed:** HEAD `0571efc9ec4dc87ea76c32c411ec56d9ac2c015b`; PR run 47578843793 remains pending with zero jobs and zero artifacts; push run 47578837722 is cancelled; combined commit status exposes no contexts.
+- **Impact:** no GATE-A, exact-head XEX2 artifact, or Xenia report can be evaluated.
+- **Workaround:** append-only journal reconciliation commit to request a fresh push-triggered run. Do not cancel active diagnostic evidence jobs or substitute artifacts from an older HEAD.
+- **Clear condition:** Fast Track starts jobs on a known current HEAD and completes GATE-A, XEX2 inspection/upload, and exact-artifact Xenia validation.

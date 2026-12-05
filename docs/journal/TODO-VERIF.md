@@ -287,3 +287,11 @@
 - Evidence: Native asset/TGX run 47578330692 completed SUCCESS; host log reports stronghold_hd_resource_lifts: PASS.
 - Next gate: lift the real inner reader 0x00535945 (ReadFile, text/binary handling, CR/LF, seeking and error paths); the test-only callee used for 0x00535F06 is not production behavior.
 - Boundary: current CMake still excludes these experimental lifts from production StrongholdHD.xex; no original PE execution, exact-head XEX2 artifact, Xenia run or console acceptance is implied. Keep W01 and the release lock OPEN.
+
+
+## v0051 — OPEN — W01 Fast Track scheduling on current branch HEAD
+- Branch HEAD checked: `0571efc9ec4dc87ea76c32c411ec56d9ac2c015b`.
+- Fast Track PR run 47578843793 is pending but has zero jobs; push run 47578837722 is cancelled. Combined commit status has no contexts, and the PR run has no artifacts.
+- No exact-head GATE-A result, StrongholdHD.xex XEX2 artifact, or exact-artifact Xenia report exists.
+- Pass condition: a new Fast Track run for the current descendant starts GATE-A, passes Host/static/R101, builds and inspects a non-empty XEX2, uploads StrongholdHD.xex with SHA-256, and Xenia consumes that exact artifact and reports the same hash.
+- Caveat: XEX2/Xenia diagnostic acceptance is distinct from original Stronghold.exe guest execution; production PE32/recompiler/HLE linkage remains an independent architectural blocker.

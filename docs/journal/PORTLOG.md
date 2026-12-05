@@ -313,3 +313,13 @@
 - **Architecture finding:** current `xbox360/CMakeLists.txt` explicitly excludes PE32 loader/recompiler/HLE modules from the production XEX. The present `StrongholdHD.xex` remains a native diagnostic/asset-runtime title; it is not original Stronghold.exe guest execution.
 - **Action:** journal-only exact-head retry commit; rely on the branch push trigger for a fresh Fast Track run. No runtime source changed.
 - **Status:** W01 OPEN; no XEX2/Xenia/console acceptance claimed.
+
+
+## [S0008] 2026-12-06 — W01 exact-current-HEAD queue recheck
+- **Branch HEAD checked:** `0571efc9ec4dc87ea76c32c411ec56d9ac2c015b` on `integration/gamepad-native-v6`.
+- **Fast Track PR run:** 47578843793, event `pull_request`, status `pending`; Jobs API returned zero jobs and Artifacts API returned zero artifacts.
+- **Fast Track push run:** 47578837722, event `push`, conclusion `cancelled`; no job/artifact evidence.
+- **Combined commit status:** no status contexts reported for this HEAD.
+- **Conclusion:** W01 remains OPEN/BLOCKED before GATE-A scheduling. There is no exact-head XEX2 artifact and no exact-artifact Xenia execution to validate.
+- **Action:** append-only journal reconciliation commit to request a fresh push-triggered Fast Track run; no runtime source or build configuration changed.
+- **Architecture boundary:** current production CMake still excludes the PE32 loader/recompiler/Win32-HLE path. Even a future diagnostic XEX2 build must not be reported as original Stronghold.exe guest execution.
