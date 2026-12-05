@@ -388,8 +388,9 @@ void stronghold_win32_hle_heap_create(StrongholdX86CpuState *cpu)
         slot->arena_address = arena_address;
         slot->arena_size = size;
         slot->active = true;
+        const uint32_t created_handle = slot->handle;
         unlock_metadata(&guest_heap_metadata_lock);
-        cpu->gpr[STRONGHOLD_X86_EAX] = slot->handle;
+        cpu->gpr[STRONGHOLD_X86_EAX] = created_handle;
         return;
     }
 failed:
