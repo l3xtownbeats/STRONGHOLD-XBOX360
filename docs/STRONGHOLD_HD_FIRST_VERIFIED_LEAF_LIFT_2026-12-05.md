@@ -149,3 +149,20 @@ Native asset/TGX run `47522507266` passed and emitted explicit PASS lines for al
 ```
 
 The exact HD executable contains seven direct calls to this address. The hand translation models the two stack arguments, wrapping LEA/index calculation, indexed guest-memory lookup, ADD flags, and eight-byte callee cleanup. Tests cover a successful lookup/add and two fault-ordering cases: failure of the indexed lookup after EAX receives the LEA index, and failure of the first stack argument after the indexed value has loaded into EAX.
+
+## Precise instruction-pointer fault reporting
+
+The indexed arithmetic leaf (`0x00401040`) and indexed copy leaf (`0x0045A000`) now set EIP to the exact instruction before each operation that can fault. The PCs are derived from the byte-exact disassembly above:
+
+| Function | Faulting instruction | EIP |
+|---|---|---:|
+| `0x00401040` | `mov eax,[esp+8]` | `0x00401040` |
+| `0x00401040` | `mov eax,[ecx+eax*4]` | `0x0040104B` |
+| `0x00401040` | `add eax,[esp+4]` | `0x0040104E` |
+| `0x00401040` | `ret 8` | `0x00401052` |
+| `0x0045A000` | `mov eax,[ecx]` | `0x0045A000` |
+| `0x0045A000` | `mov edx,[ecx+eax*4+0x90]` | `0x0045A002` |
+| `0x0045A000` | `mov [ecx+eax*4+0xd0],edx` | `0x0045A009` |
+| `0x0045A000` | `ret` | `0x0045A010` |
+
+Host tests now check each fault PC and preserve the partial register/memory effects of earlier completed instructions. The indexed arithmetic test arena was increased from 2 MiB to 3 MiB: its table address (`0x00648730`) lies beyond the old arena end (`0x00600000`). The test also explicitly includes `<stdlib.h>` for `calloc` and `free` declarations under `-Werror`.
