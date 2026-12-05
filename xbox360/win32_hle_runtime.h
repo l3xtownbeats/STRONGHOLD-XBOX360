@@ -82,6 +82,10 @@ StrongholdWin32ImportResult stronghold_win32_hle_runtime_audit_image_imports(
 
 /* All imports are resolved before any IAT slot is changed. Unsupported
  * imports return UNRESOLVED and preserve every IAT slot. */
+/* Byte-verified fixups for the original PE32's delay-import slots. */
+bool stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
+    StrongholdWin32HleRuntime *runtime,const StrongholdPe32Image *image);
+
 StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_image(
     StrongholdWin32HleRuntime *runtime,
     const StrongholdPe32Image *image,

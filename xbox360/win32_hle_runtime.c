@@ -223,6 +223,86 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
 }
 
 
+static uint32_t delay_le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1]<<8) |
+           ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
+}
+typedef struct {
+    uint32_t slot,stub,wrapper,handle_slot,proc_va,module_va;
+    const char *module,*procedure;
+} StrongholdDelayImport;
+static bool delay_string_matches(
+    const StrongholdGuestMemory *memory,uint32_t va,const char *expected)
+{
+    for(size_t i=0u;i<256u;++i){
+        uint8_t ch=0u;
+        if(!stronghold_guest_read8(memory,va+(uint32_t)i,&ch)||
+           ch!=(uint8_t)expected[i])return false;
+        if(ch==0u)return true;
+    }
+    return false;
+}
+static bool delay_stub_matches(
+    const StrongholdGuestMemory *memory,const StrongholdDelayImport *entry)
+{
+    uint8_t code[37];uint32_t target;
+    if(!stronghold_guest_read_bytes(memory,entry->stub,code,sizeof(code)))return false;
+    if(code[0]!=0x68u||code[5]!=0xFFu||code[6]!=0x35u||
+       code[11]!=0x68u||code[16]!=0x68u||code[21]!=0x68u||
+       code[26]!=0xE8u||code[31]!=0xFFu||code[32]!=0x25u||
+       delay_le32(code+1u)!=entry->wrapper||
+       delay_le32(code+7u)!=entry->handle_slot||
+       delay_le32(code+12u)!=entry->slot||
+       delay_le32(code+17u)!=entry->proc_va||
+       delay_le32(code+22u)!=entry->module_va||
+       delay_le32(code+33u)!=entry->slot)return false;
+    target=entry->stub+31u+(uint32_t)(int32_t)delay_le32(code+27u);
+    return target==0x0053163Du&&
+        delay_string_matches(memory,entry->module_va,entry->module)&&
+        delay_string_matches(memory,entry->proc_va,entry->procedure);
+}
+bool stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
+    StrongholdWin32HleRuntime *runtime,const StrongholdPe32Image *image)
+{
+    static const StrongholdDelayImport entries[]={
+        {0x0063FE08u,0x00531201u,0x00531863u,0x016420B8u,
+         0x0055C07Cu,0x0055C058u,"kernel32.dll","MultiByteToWideChar"},
+        {0x0063FE14u,0x00531226u,0x005318D0u,0x01642090u,
+         0x0055C09Cu,0x0055C090u,"user32.dll","SetWindowLongA"}
+    };
+    uint32_t resolved[2],current[2];
+    if(runtime==NULL||!runtime->initialized||runtime->context.memory==NULL||image==NULL)
+        return false;
+    if(image->machine!=STRONGHOLD_PE32_MACHINE_I386||
+       image->image_base!=0x00400000u||
+       image->size_of_image!=STRONGHOLD_HD_SIZE_OF_IMAGE||
+       image->entry_point_va!=0x005394D4u)
+        return true;
+    for(size_t i=0u;i<2u;++i){
+        StrongholdPe32Import symbol={0};
+        if(!stronghold_guest_memory_contains(
+                runtime->context.memory,entries[i].slot,4u)||
+           !delay_stub_matches(runtime->context.memory,&entries[i])||
+           !stronghold_guest_read32(
+                runtime->context.memory,entries[i].slot,&current[i]))
+            return false;
+        (void)strcpy(symbol.module,entries[i].module);
+        (void)strcpy(symbol.name,entries[i].procedure);
+        if(!stronghold_win32_import_resolve(
+                &runtime->imports,&symbol,&resolved[i]))
+            return false;
+        if(current[i]!=entries[i].stub&&current[i]!=resolved[i])
+            return false;
+    }
+    for(size_t i=0u;i<2u;++i){
+        if(current[i]!=resolved[i]&&!stronghold_guest_write32(
+                runtime->context.memory,entries[i].slot,resolved[i]))
+            return false;
+    }
+    return true;
+}
+
 StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
     StrongholdWin32HleRuntime *runtime,
     const uint8_t *file_data,
@@ -241,12 +321,16 @@ StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
     const StrongholdPe32LoadResult result = stronghold_pe32_load_image(
         file_data, file_size, runtime->context.memory, address_space,
         &runtime->imports, image, unresolved_index);
-    if ((result == STRONGHOLD_PE32_LOAD_READY ||
-         result == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED) &&
-        image->machine == STRONGHOLD_PE32_MACHINE_I386 &&
-        image->image_base != 0u)
-        (void)stronghold_win32_hle_set_main_module(
-            &runtime->context, image->image_base, "Stronghold.exe");
+    if (result == STRONGHOLD_PE32_LOAD_READY ||
+        result == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED) {
+        if (!stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
+                runtime, image))
+            return STRONGHOLD_PE32_LOAD_MAP_FAILED;
+        if (image->machine == STRONGHOLD_PE32_MACHINE_I386 &&
+            image->image_base != 0u)
+            (void)stronghold_win32_hle_set_main_module(
+                &runtime->context, image->image_base, "Stronghold.exe");
+    }
     return result;
 }
 

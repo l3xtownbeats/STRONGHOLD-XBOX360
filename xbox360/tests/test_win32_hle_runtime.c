@@ -518,6 +518,71 @@ static void test_runtime_pe_load_and_import_audit(void)
     free(file);
 }
 
+
+static void test_delay_import_stub_write(
+    StrongholdGuestMemory *memory,uint32_t stub,uint32_t wrapper,
+    uint32_t handle_slot,uint32_t slot,uint32_t procedure_va,uint32_t module_va)
+{
+    uint8_t code[37]={0};
+    code[0]=0x68u;put_u32(code+1u,wrapper);
+    code[5]=0xFFu;code[6]=0x35u;put_u32(code+7u,handle_slot);
+    code[11]=0x68u;put_u32(code+12u,slot);
+    code[16]=0x68u;put_u32(code+17u,procedure_va);
+    code[21]=0x68u;put_u32(code+22u,module_va);
+    code[26]=0xE8u;
+    put_u32(code+27u,(uint32_t)(int32_t)(0x0053163Du-(stub+31u)));
+    code[31]=0xFFu;code[32]=0x25u;put_u32(code+33u,slot);
+    assert(stronghold_guest_write_bytes(memory,stub,code,sizeof(code)));
+}
+static void test_stronghold_delay_import_patch(void)
+{
+    enum{ARENA_BYTES=0x04000000u};
+    uint8_t *arena=(uint8_t *)calloc(ARENA_BYTES,1u);assert(arena!=NULL);
+    StrongholdGuestMemory memory;StrongholdWin32HleRuntime runtime;
+    StrongholdPe32Image image={0};
+    assert(stronghold_guest_memory_init(&memory,arena,0u,ARENA_BYTES));
+    assert(stronghold_win32_hle_runtime_init(
+        &runtime,&memory,STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE)==STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+    static const char kernel32[]="kernel32.dll",user32[]="user32.dll";
+    static const char multi_byte[]="MultiByteToWideChar",set_window[]="SetWindowLongA";
+    assert(stronghold_guest_write_bytes(&memory,0x0055C058u,kernel32,sizeof(kernel32)));
+    assert(stronghold_guest_write_bytes(&memory,0x0055C07Cu,multi_byte,sizeof(multi_byte)));
+    assert(stronghold_guest_write_bytes(&memory,0x0055C090u,user32,sizeof(user32)));
+    assert(stronghold_guest_write_bytes(&memory,0x0055C09Cu,set_window,sizeof(set_window)));
+    assert(stronghold_guest_write32(&memory,0x0063FE08u,0x00531201u));
+    assert(stronghold_guest_write32(&memory,0x0063FE14u,0x00531226u));
+    test_delay_import_stub_write(&memory,0x00531201u,0x00531863u,0x016420B8u,
+        0x0063FE08u,0x0055C07Cu,0x0055C058u);
+    test_delay_import_stub_write(&memory,0x00531226u,0x005318D0u,0x01642090u,
+        0x0063FE14u,0x0055C09Cu,0x0055C090u);
+    image.machine=STRONGHOLD_PE32_MACHINE_I386;
+    image.image_base=0x00400000u;
+    image.size_of_image=STRONGHOLD_HD_SIZE_OF_IMAGE;
+    image.entry_point_va=0x005394D4u;
+    StrongholdPe32Import symbol={0};
+    uint32_t multi_byte_stub=0u,set_window_stub=0u,actual=0u;
+    (void)strcpy(symbol.module,"KERNEL32.dll");
+    (void)strcpy(symbol.name,"MultiByteToWideChar");
+    assert(stronghold_win32_import_resolve(&runtime.imports,&symbol,&multi_byte_stub));
+    (void)strcpy(symbol.module,"USER32.dll");
+    (void)strcpy(symbol.name,"SetWindowLongA");
+    assert(stronghold_win32_import_resolve(&runtime.imports,&symbol,&set_window_stub));
+    /* Validation is all-or-nothing: a corrupt second slot must not patch the first. */
+    assert(stronghold_guest_write32(&memory,0x0063FE14u,0xDEADBEEFu));
+    assert(!stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
+        &runtime,&image));
+    assert(stronghold_guest_read32(&memory,0x0063FE08u,&actual)&&actual==0x00531201u);
+    assert(stronghold_guest_write32(&memory,0x0063FE14u,0x00531226u));
+    assert(stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
+        &runtime,&image));
+    assert(stronghold_guest_read32(&memory,0x0063FE08u,&actual)&&actual==multi_byte_stub);
+    assert(stronghold_guest_read32(&memory,0x0063FE14u,&actual)&&actual==set_window_stub);
+    assert(stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
+        &runtime,&image));
+    free(arena);
+}
+
 int main(void)
 {
     /* NT_TIB needs one guest page; keep a low guard page before it. */
@@ -656,6 +721,7 @@ int main(void)
     assert(cpu.exception_code == 0u);
 
     test_runtime_pe_load_and_import_audit();
+    test_stronghold_delay_import_patch();
     test_process_heap_command_line();
     test_get_startup_info_a();
 
