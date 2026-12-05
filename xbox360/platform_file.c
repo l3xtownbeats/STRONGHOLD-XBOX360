@@ -56,6 +56,276 @@ static NTSTATUS open_nt_path(
         options | FILE_SYNCHRONOUS_IO_NONALERT);
 }
 
+enum {
+    WIN32_FILE_FLAG_WRITE_THROUGH = 0x80000000u,
+    WIN32_FILE_FLAG_OVERLAPPED = 0x40000000u,
+    WIN32_FILE_FLAG_NO_BUFFERING = 0x20000000u,
+    WIN32_FILE_FLAG_DELETE_ON_CLOSE = 0x04000000u,
+    WIN32_FILE_FLAG_BACKUP_SEMANTICS = 0x02000000u,
+    NT_FILE_WRITE_THROUGH = 0x00000002u,
+    NT_FILE_NO_INTERMEDIATE_BUFFERING = 0x00000008u,
+    NT_FILE_DELETE_ON_CLOSE = 0x00001000u
+};
+
+static uint32_t ntstatus_to_win32_error(NTSTATUS status)
+{
+    switch ((uint32_t)status) {
+    case 0xC000000Du: return 87u;  /* STATUS_INVALID_PARAMETER */
+    case 0xC0000011u: return 38u;  /* STATUS_END_OF_FILE */
+    case 0xC0000022u: return 5u;   /* STATUS_ACCESS_DENIED */
+    case 0xC0000033u: return 123u; /* STATUS_OBJECT_NAME_INVALID */
+    case 0xC0000034u: return 2u;   /* STATUS_OBJECT_NAME_NOT_FOUND */
+    case 0xC0000035u: return 80u;  /* STATUS_OBJECT_NAME_COLLISION */
+    case 0xC000003Au: return 3u;   /* STATUS_OBJECT_PATH_NOT_FOUND */
+    case 0xC0000043u: return 32u;  /* STATUS_SHARING_VIOLATION */
+    case 0xC000007Fu: return 112u; /* STATUS_DISK_FULL */
+    case 0xC0000103u: return 267u; /* STATUS_NOT_A_DIRECTORY */
+    case 0xC0000106u: return 206u; /* STATUS_NAME_TOO_LONG */
+    default: return 31u;           /* ERROR_GEN_FAILURE */
+    }
+}
+
+static bool make_title_nt_path(
+    const char *path,
+    char destination[STRONGHOLD_PLATFORM_PATH_BYTES])
+{
+    if (!make_nt_path(path, destination))
+        return false;
+    return (destination[0] == 'g' || destination[0] == 'G') &&
+           (destination[1] == 'a' || destination[1] == 'A') &&
+           (destination[2] == 'm' || destination[2] == 'M') &&
+           (destination[3] == 'e' || destination[3] == 'E') &&
+           destination[4] == ':' && destination[5] == '\\';
+}
+
+bool stronghold_platform_win32_file_open(
+    void *user,
+    const char *path,
+    uint32_t desired_access,
+    uint32_t share_mode,
+    uint32_t creation_disposition,
+    uint32_t flags_attributes,
+    uint32_t *backend_handle,
+    uint64_t *file_size,
+    uint32_t *last_error)
+{
+    (void)user;
+    if (backend_handle != NULL)
+        *backend_handle = 0u;
+    if (file_size != NULL)
+        *file_size = 0u;
+    if (last_error != NULL)
+        *last_error = 0u;
+    if (backend_handle == NULL || file_size == NULL || last_error == NULL ||
+        (share_mode & ~7u) != 0u) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+
+    uint32_t nt_disposition = 0u;
+    switch (creation_disposition) {
+    case 1u: nt_disposition = FILE_CREATE; break;         /* CREATE_NEW */
+    case 2u: nt_disposition = FILE_OVERWRITE_IF; break;   /* CREATE_ALWAYS */
+    case 3u: nt_disposition = FILE_OPEN; break;           /* OPEN_EXISTING */
+    case 4u: nt_disposition = FILE_OPEN_IF; break;        /* OPEN_ALWAYS */
+    case 5u: nt_disposition = FILE_OVERWRITE; break;      /* TRUNCATE_EXISTING */
+    default:
+        *last_error = 87u;
+        return false;
+    }
+
+    if ((flags_attributes & WIN32_FILE_FLAG_OVERLAPPED) != 0u) {
+        *last_error = 50u; /* ERROR_NOT_SUPPORTED */
+        return false;
+    }
+
+    char normalized[STRONGHOLD_PLATFORM_PATH_BYTES];
+    if (!make_title_nt_path(path, normalized)) {
+        *last_error = 123u; /* ERROR_INVALID_NAME */
+        return false;
+    }
+
+    const size_t length = strlen(normalized);
+    const ANSI_STRING name = {
+        .length = (uint16_t)length,
+        .maximum_length = (uint16_t)(length + 1u),
+        .pointer = normalized
+    };
+    const OBJECT_ATTRIBUTES attributes = {
+        .root_directory = OB_DOS_DEVICES,
+        .name = &name,
+        .attributes = 0u
+    };
+    uint32_t options = FILE_SYNCHRONOUS_IO_NONALERT;
+    options |= (flags_attributes & WIN32_FILE_FLAG_BACKUP_SEMANTICS) != 0u
+        ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE;
+    if ((flags_attributes & WIN32_FILE_FLAG_WRITE_THROUGH) != 0u)
+        options |= NT_FILE_WRITE_THROUGH;
+    if ((flags_attributes & WIN32_FILE_FLAG_NO_BUFFERING) != 0u)
+        options |= NT_FILE_NO_INTERMEDIATE_BUFFERING;
+    if ((flags_attributes & WIN32_FILE_FLAG_DELETE_ON_CLOSE) != 0u)
+        options |= NT_FILE_DELETE_ON_CLOSE;
+
+    uint32_t file_attributes = flags_attributes & 0x0000FFFFu;
+    if (file_attributes == 0u)
+        file_attributes = FILE_ATTRIBUTE_NORMAL;
+
+    HANDLE handle = 0u;
+    IO_STATUS_BLOCK io_status = {0};
+    NTSTATUS status = NtCreateFile(
+        &handle, desired_access | SYNCHRONIZE, &attributes,
+        &io_status, NULL, file_attributes, share_mode,
+        nt_disposition, options);
+    if (!NT_SUCCESS(status) || handle == 0u) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+
+    FILE_NETWORK_OPEN_INFORMATION information = {0};
+    memset(&io_status, 0, sizeof(io_status));
+    status = NtQueryInformationFile(
+        handle, &io_status, &information, sizeof(information),
+        FILE_NETWORK_OPEN_INFORMATION_CLASS);
+    if (!NT_SUCCESS(status)) {
+        (void)NtClose(handle);
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+
+    *backend_handle = handle;
+    *file_size = information.end_of_file;
+    return true;
+}
+
+bool stronghold_platform_win32_file_read(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    void *destination, size_t requested, size_t *bytes_read,
+    uint32_t *last_error)
+{
+    (void)user;
+    if (bytes_read != NULL)
+        *bytes_read = 0u;
+    if (bytes_read == NULL || last_error == NULL || backend_handle == 0u ||
+        (destination == NULL && requested != 0u) || requested > UINT32_MAX) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    if (requested == 0u)
+        return true;
+
+    IO_STATUS_BLOCK io_status = {0};
+    const NTSTATUS status = NtReadFile(
+        backend_handle, 0u, NULL, NULL, &io_status,
+        destination, (uint32_t)requested, &offset);
+    if ((uint32_t)status == 0xC0000011u) { /* EOF is a successful zero-byte read. */
+        *bytes_read = 0u;
+        *last_error = 0u;
+        return true;
+    }
+    if (!NT_SUCCESS(status) || io_status.information > requested) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    *bytes_read = (size_t)io_status.information;
+    *last_error = 0u;
+    return true;
+}
+
+bool stronghold_platform_win32_file_write(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    const void *source, size_t requested, size_t *bytes_written,
+    uint32_t *last_error)
+{
+    (void)user;
+    if (bytes_written != NULL)
+        *bytes_written = 0u;
+    if (bytes_written == NULL || last_error == NULL || backend_handle == 0u ||
+        (source == NULL && requested != 0u) || requested > UINT32_MAX) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    if (requested == 0u)
+        return true;
+
+    IO_STATUS_BLOCK io_status = {0};
+    const NTSTATUS status = NtWriteFile(
+        backend_handle, 0u, NULL, NULL, &io_status,
+        source, (uint32_t)requested, &offset);
+    if (!NT_SUCCESS(status) || io_status.information > requested) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    *bytes_written = (size_t)io_status.information;
+    *last_error = 0u;
+    return true;
+}
+
+bool stronghold_platform_win32_file_set_size(
+    void *user, uint32_t backend_handle, uint64_t new_size,
+    uint32_t *last_error)
+{
+    (void)user;
+    if (last_error == NULL || backend_handle == 0u) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    const FILE_END_OF_FILE_INFORMATION information = {
+        .end_of_file = new_size
+    };
+    IO_STATUS_BLOCK io_status = {0};
+    const NTSTATUS status = NtSetInformationFile(
+        backend_handle, &io_status, &information, sizeof(information),
+        FILE_END_OF_FILE_INFORMATION_CLASS);
+    if (!NT_SUCCESS(status)) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    *last_error = 0u;
+    return true;
+}
+
+bool stronghold_platform_win32_file_flush(
+    void *user, uint32_t backend_handle, uint32_t *last_error)
+{
+    (void)user;
+    if (last_error == NULL || backend_handle == 0u) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    IO_STATUS_BLOCK io_status = {0};
+    const NTSTATUS status = NtFlushBuffersFile(backend_handle, &io_status);
+    if (!NT_SUCCESS(status)) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    *last_error = 0u;
+    return true;
+}
+
+bool stronghold_platform_win32_file_close(
+    void *user, uint32_t backend_handle, uint32_t *last_error)
+{
+    (void)user;
+    if (last_error == NULL || backend_handle == 0u) {
+        if (last_error != NULL)
+            *last_error = 87u;
+        return false;
+    }
+    const NTSTATUS status = NtClose(backend_handle);
+    if (!NT_SUCCESS(status)) {
+        *last_error = ntstatus_to_win32_error(status);
+        return false;
+    }
+    *last_error = 0u;
+    return true;
+}
+
+
 uint8_t *stronghold_platform_read_file(
     const char *path, size_t max_bytes, size_t *size_out)
 {
