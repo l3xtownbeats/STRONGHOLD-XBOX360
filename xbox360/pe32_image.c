@@ -534,7 +534,7 @@ static bool walk_imports(
                     return false;
                 imports[*import_count] = item;
             }
-            if (*import_count == SIZE_MAX)
+            if (*import_count >= STRONGHOLD_PE32_MAX_IMPORTS)
                 return false;
             ++(*import_count);
         }
