@@ -26,7 +26,7 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
             STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS) ||
         stronghold_recomp_dispatch_init(
             &runtime->dispatch, runtime->dispatch_storage,
-            STRONGHOLD_WIN32_HLE_RUNTIME_EXPORTS) == 0)
+            STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES) == 0)
         return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
 
     if (stronghold_win32_hle_register_implemented(
