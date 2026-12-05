@@ -58,6 +58,8 @@ static uint8_t *make_pe32(size_t *size_out)
     put_u32(optional + 92u, 16u);
     put_u32(optional + 96u + 8u, 0x2000u);
     put_u32(optional + 96u + 12u, 0x28u);
+    put_u32(optional + 96u + 5u * 8u, 0x2080u);
+    put_u32(optional + 96u + 5u * 8u + 4u, 12u);
 
     uint8_t *text = file + TEST_SECTION_TABLE_OFFSET;
     memcpy(text, ".text", 5u);
@@ -67,6 +69,7 @@ static uint8_t *make_pe32(size_t *size_out)
     put_u32(text + 20u, 0x200u);
     put_u32(text + 36u, 0x60000020u);
     file[0x200u] = 0xC3u;
+    put_u32(file + 0x210u, TEST_BASE + 0x1234u);
 
     uint8_t *idata = text + 40u;
     memcpy(idata, ".idata", 6u);
@@ -88,6 +91,10 @@ static uint8_t *make_pe32(size_t *size_out)
     put_u32(file + 0x464u, 0x80000007u);
     put_u16(file + 0x470u, 2u);
     memcpy(file + 0x472u, "GetTickCount", 13u);
+    put_u32(file + 0x480u, 0x1000u);
+    put_u32(file + 0x484u, 12u);
+    put_u16(file + 0x488u, 0x3010u);
+    put_u16(file + 0x48Au, 0u);
     return file;
 }
 
@@ -111,6 +118,7 @@ static void test_valid_image_and_imports(void)
     assert(image.sections[1].virtual_address == 0x2000u);
     assert(image.import_directory_size == 0x28u);
     assert(arena[0x1000u] == 0xC3u);
+    assert(arena[0x1010u] == 0x34u && arena[0x1011u] == 0x12u);
 
     uint32_t probe32 = 0u;
     uint16_t probe16 = 0u;
@@ -160,6 +168,50 @@ static void test_valid_image_and_imports(void)
     free(file);
 }
 
+
+static void test_highlow_relocation_at_nonpreferred_base(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    const uint32_t load_base = TEST_BASE + 0x00100000u;
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, load_base, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image_at(
+        file, file_size, &memory, load_base, &image));
+    assert(image.preferred_image_base == TEST_BASE);
+    assert(image.image_base == load_base);
+    assert(image.entry_point_va == load_base + 0x1000u);
+    uint32_t relocated = 0u;
+    assert(stronghold_guest_read32(&memory, load_base + 0x1010u, &relocated));
+    assert(relocated == load_base + 0x1234u);
+    free(arena);
+    free(file);
+}
+
+static void test_rejects_unsupported_relocation_atomically(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
+    assert(arena != NULL);
+    memset(arena, 0xA5, TEST_IMAGE_BYTES);
+    put_u16(file + 0x488u, 0x2010u); /* HIGH, unsupported by this loader. */
+    const uint32_t load_base = TEST_BASE + 0x00100000u;
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, load_base, TEST_IMAGE_BYTES));
+    assert(!stronghold_pe32_map_image_at(
+        file, file_size, &memory, load_base, &image));
+    assert(arena[0] == 0xA5u);
+    free(arena);
+    free(file);
+}
+
 static void test_rejects_bad_headers_without_touching_arena(void)
 {
     size_t file_size = 0u;
@@ -203,6 +255,8 @@ static void test_rejects_mismatched_guest_base(void)
 int main(void)
 {
     test_valid_image_and_imports();
+    test_highlow_relocation_at_nonpreferred_base();
+    test_rejects_unsupported_relocation_atomically();
     test_rejects_bad_headers_without_touching_arena();
     test_rejects_mismatched_guest_base();
     puts("PASS: bounded PE32/i386 image map and import inventory");
