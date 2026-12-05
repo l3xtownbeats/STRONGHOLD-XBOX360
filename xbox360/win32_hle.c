@@ -105,6 +105,64 @@ static void unlock_metadata(volatile uint32_t *lock)
     __sync_lock_release(lock);
 }
 
+
+static bool read_guest_ascii_string(
+    const StrongholdWin32HleContext *context,
+    uint32_t guest_va,
+    char *destination,
+    size_t capacity)
+{
+    if (context == NULL || context->memory == NULL ||
+        guest_va == 0u || destination == NULL || capacity < 2u)
+        return false;
+    for (size_t i = 0u; i < capacity; ++i) {
+        const uint64_t address = (uint64_t)guest_va + i;
+        uint8_t value = 0u;
+        if (address > UINT32_MAX ||
+            !stronghold_guest_read8(
+                context->memory, (uint32_t)address, &value))
+            return false;
+        if (value == 0u) {
+            destination[i] = '\0';
+            return i != 0u;
+        }
+        if (value < 0x20u || value > 0x7Eu)
+            return false;
+        destination[i] = (char)value;
+    }
+    destination[capacity - 1u] = '\0';
+    return false;
+}
+
+static const char *path_basename(const char *path)
+{
+    const char *base = path;
+    if (path == NULL)
+        return NULL;
+    for (const char *p = path; *p != '\0'; ++p) {
+        if (*p == '/' || *p == '\\')
+            base = p + 1;
+    }
+    return base;
+}
+
+static bool ascii_case_equal(const char *left, const char *right)
+{
+    if (left == NULL || right == NULL)
+        return false;
+    while (*left != '\0' && *right != '\0') {
+        char a = *left++;
+        char b = *right++;
+        if (a >= 'A' && a <= 'Z')
+            a = (char)(a + ('a' - 'A'));
+        if (b >= 'A' && b <= 'Z')
+            b = (char)(b + ('a' - 'A'));
+        if (a != b)
+            return false;
+    }
+    return *left == '\0' && *right == '\0';
+}
+
 static bool standard_handle_index(uint32_t handle_type, size_t *index)
 {
     if (index == NULL)
@@ -145,6 +203,8 @@ bool stronghold_win32_hle_context_init(
         return false;
     context->memory = memory;
     context->last_error = 0u;
+    context->main_module_base = 0u;
+    memset(context->main_module_name, 0, sizeof(context->main_module_name));
     context->process_heap = NULL;
     context->process_heap_handle = 0u;
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
@@ -225,6 +285,32 @@ void stronghold_win32_hle_set_standard_handles(
     context->standard_handle_valid[1] = true;
     context->standard_handle_valid[2] = true;
     unlock_metadata(&guest_tls_metadata_lock);
+}
+
+
+bool stronghold_win32_hle_set_main_module(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_base,
+    const char *module_name)
+{
+    if (context == NULL || guest_base == 0u || module_name == NULL)
+        return false;
+    size_t length = 0u;
+    while (module_name[length] != '\0') {
+        const unsigned char value = (unsigned char)module_name[length];
+        if (value < 0x20u || value > 0x7Eu ||
+            length + 1u >= sizeof(context->main_module_name))
+            return false;
+        ++length;
+    }
+    if (length == 0u)
+        return false;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    memcpy(context->main_module_name, module_name, length + 1u);
+    context->main_module_base = guest_base;
+    unlock_metadata(&guest_tls_metadata_lock);
+    return true;
 }
 
 void stronghold_win32_hle_set_clock(
@@ -343,6 +429,44 @@ void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu)
         return;
     /* Win32 GetCurrentProcess returns the pseudo-handle (HANDLE)-1. */
     cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+}
+
+
+void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    char requested[260];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[0] != 0u &&
+        !read_guest_ascii_string(context, args[0], requested,
+                                 sizeof(requested))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    uint32_t result = 0u;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    if (context->main_module_base != 0u &&
+        (args[0] == 0u ||
+         ascii_case_equal(path_basename(requested),
+                          context->main_module_name)))
+        result = context->main_module_base;
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    if (result == 0u) {
+        lock_metadata(&guest_tls_metadata_lock, context);
+        *thread_last_error(context, cpu, true) = 126u; /* ERROR_MOD_NOT_FOUND */
+        unlock_metadata(&guest_tls_metadata_lock);
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
 }
 
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu)
