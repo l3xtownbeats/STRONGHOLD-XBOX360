@@ -334,3 +334,97 @@ bool stronghold_platform_visit_maps(
     const NTSTATUS close_status = NtClose(directory);
     return found && NT_SUCCESS(close_status);
 }
+
+
+static bool is_gm1_name(const char *name)
+{
+    const size_t length = strlen(name);
+    if (length < 5u)
+        return false;
+    const size_t dot = length - 4u;
+    return name[dot] == '.' &&
+        (name[dot + 1u] == 'g' || name[dot + 1u] == 'G') &&
+        (name[dot + 2u] == 'm' || name[dot + 2u] == 'M') &&
+        (name[dot + 3u] == '1');
+}
+
+bool stronghold_platform_visit_gm1(
+    StrongholdAssetPathVisitor visitor, void *context)
+{
+    if (visitor == NULL)
+        return false;
+
+    HANDLE directory = 0u;
+    NTSTATUS status = open_nt_path(
+        "game:/data/gm", GENERIC_READ, FILE_DIRECTORY_FILE, &directory);
+    if (!NT_SUCCESS(status))
+        return false;
+
+    static const char pattern_text[] = "*.gm1";
+    const ANSI_STRING pattern = {
+        .length = (uint16_t)(sizeof(pattern_text) - 1u),
+        .maximum_length = (uint16_t)sizeof(pattern_text),
+        .pointer = pattern_text
+    };
+
+    union {
+        uint64_t alignment;
+        uint8_t bytes[STRONGHOLD_DIRECTORY_BUFFER_BYTES];
+    } buffer;
+    bool found = false;
+    bool first_query = true;
+
+    for (;;) {
+        IO_STATUS_BLOCK io_status = {0};
+        status = NtQueryDirectoryFile(
+            directory, 0u, NULL, NULL, &io_status,
+            (FILE_DIRECTORY_INFORMATION *)buffer.bytes,
+            (uint32_t)sizeof(buffer.bytes),
+            first_query ? &pattern : NULL, first_query ? 1u : 0u);
+        first_query = false;
+
+        if (!NT_SUCCESS(status) ||
+            io_status.information > sizeof(buffer.bytes))
+            break;
+
+        uint32_t offset = 0u;
+        while (offset < io_status.information) {
+            const FILE_DIRECTORY_INFORMATION *entry =
+                (const FILE_DIRECTORY_INFORMATION *)(buffer.bytes + offset);
+            const size_t name_bytes = entry->file_name_length;
+            const size_t fixed_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+
+            if (name_bytes > sizeof(buffer.bytes) - offset - fixed_bytes)
+                break;
+
+            if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
+                name_bytes < 240u) {
+                char filename[120];
+                if (utf16_ascii_name(entry->file_name, name_bytes,
+                                     filename, sizeof(filename)) &&
+                    is_gm1_name(filename)) {
+                    char path[STRONGHOLD_PLATFORM_PATH_BYTES];
+                    const int written = snprintf(
+                        path, sizeof(path), "game:/data/gm/%s", filename);
+                    if (written > 0 && (size_t)written < sizeof(path) &&
+                        visitor(path, context)) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+
+            if (entry->next_entry_offset == 0u)
+                break;
+            if (entry->next_entry_offset > io_status.information - offset)
+                break;
+            offset += entry->next_entry_offset;
+        }
+
+        if (found || io_status.information == 0u)
+            break;
+    }
+
+    const NTSTATUS close_status = NtClose(directory);
+    return found && NT_SUCCESS(close_status);
+}
