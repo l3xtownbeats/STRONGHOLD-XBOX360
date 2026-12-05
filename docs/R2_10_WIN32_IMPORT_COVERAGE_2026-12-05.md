@@ -11,7 +11,7 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 
 | DLL | Imported symbols | Registered handlers matching this EXE | Current coverage |
 |---|---:|---:|---:|
-| KERNEL32.dll | 87 | 73 | 73/87 (83.91%) |
+| KERNEL32.dll | 87 | 74 | 74/87 (85.06%) |
 | USER32.dll | 30 | 30 | 30/30 (100%) |
 | mss32.dll | 34 | 0 | 0/34 |
 | binkw32.dll | 11 | 0 | 0/11 |
@@ -25,19 +25,19 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 | DPLAYX.dll | 1 | 0 | 0/1 |
 | GDI32.dll | 1 | 0 | 0/1 |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **110** | **110/185 (59.46%)** |
+| **Total** | **185** | **111** | **111/185 (60.00%)** |
 
-**75 imports remain unresolved.** Five are ordinal imports and 70 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
+**74 imports remain unresolved.** Five are ordinal imports and 69 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
 ## Implemented HLE surface
 
-The module-aware HLE registry contains **130 callbacks**: 80 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 139 unique DLL/name pairs; only 110 of those pairs match imports in this exact executable.
+The module-aware HLE registry contains **131 callbacks**: 81 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 140 unique DLL/name pairs; only 111 of those pairs match imports in this exact executable.
 
 Implemented areas include:
 
 - **Process, thread and startup:** process/thread pseudo-handles and IDs, module path/name, command line, startup info, version profile and debugger query.
 - **Memory and synchronization:** process/private heaps, VirtualAlloc/VirtualFree, TLS, interlocked operations and critical sections.
-- **File and handle I/O:** CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle and standard handles. The XSDK platform-file adapter is separately host-tested.
+- **File and handle I/O:** CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. The XSDK platform-file adapter is separately host-tested.
 - **Locale and ANSI strings:** Russian and English LCIDs; ACP/OEM code pages; GetLocaleInfoA; IsValidLocale; CompareStringA; GetStringTypeA; and LCMapStringA with bounded CP1251 handling.
 - **Windowing and input:** all 30 imported USER32 APIs, including class/window creation, message queue, focus, cursor, paint, geometry and display-setting calls.
 - **DirectDraw:** imported DDRAW!DirectDrawCreate, guest COM device/surface vtables, primary/backbuffer allocation, locking, flipping and an injected Xenos presentation callback.
@@ -49,15 +49,15 @@ The clock layer uses an injected monotonic microsecond source. QPC frequency is 
 
 ## Regression evidence
 
-Asset-stage CI run **47543591774** passed on commit **18455b807966**. Its host suite included the CP1251 locale/string APIs, all current byte-reviewed manual integer-leaf fixtures, the PE32 mapper/import tests, HLE registry/runtime, User32, DirectDraw COM device/surface, x87 raw80, WinMM and the XSDK platform-file adapter.
+Asset-stage CI run **47543780056** passed on commit **24dee642400c**. Its host suite included the CP1251 locale/string APIs, all current byte-reviewed manual integer-leaf fixtures, the PE32 mapper/import tests, HLE registry/runtime, User32, DirectDraw COM device/surface, x87 raw80, WinMM and the XSDK platform-file adapter.
 
 This is host-side test evidence only. It does not demonstrate a complete Stronghold boot, a playable game, Xenia gameplay, or execution on a physical Freeboot/RGH/JTAG console.
 
 ## Remaining blockers
 
-The 75 unresolved imports include:
+The 74 unresolved imports include:
 
-- **KERNEL32 (14):** remaining file enumeration, environment, module-loading, exception and system APIs.
+- **KERNEL32 (13):** remaining file enumeration, environment, module-loading, exception and system APIs.
 - **Miles Sound System (34):** audio engine, sample/stream playback and callback integration.
 - **Bink (11):** video playback and decoding.
 - **WSOCK32 (4)** and **DPLAYX (1 ordinal):** networking and multiplayer services.
