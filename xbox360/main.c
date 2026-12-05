@@ -19,6 +19,7 @@
 #include "StrongholdXbox360_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "xam_pad_adapter.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -1271,16 +1272,35 @@ int main(void)
         system_ui_open = xsdk_system_ui_open();
         if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             input_seen = true;
-            if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
+
+            /*
+             * Translate the pinned XSDK INPUT_GAMEPAD fields once per poll.
+             * XAM button masks differ from STRONGHOLD_PAD_*; never pass the
+             * raw 16-bit XAM mask into the portable controller core.
+             */
+            const StrongholdXamGamepadRaw raw_pad = {
+                .buttons = input.gamepad.buttons,
+                .left_trigger = input.gamepad.left_trigger,
+                .right_trigger = input.gamepad.right_trigger,
+                .thumb_lx = input.gamepad.thumb_lx,
+                .thumb_ly = input.gamepad.thumb_ly,
+                .thumb_rx = input.gamepad.thumb_rx,
+                .thumb_ry = input.gamepad.thumb_ry
+            };
+            StrongholdGamepadSample pad_sample = {0};
+            if (!stronghold_xam_pad_translate(&raw_pad, &pad_sample))
+                xsdk_log_write("XAM input adapter: invalid gamepad snapshot");
+
+            if ((pad_sample.buttons & STRONGHOLD_PAD_BACK) != 0u)
                 running = false;
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
-            const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
+            const bool a_down = (pad_sample.buttons & STRONGHOLD_PAD_A) != 0;
 #else
-            const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
-            const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
+            const bool y_down = (pad_sample.buttons & STRONGHOLD_PAD_Y) != 0;
+            const bool x_down = (pad_sample.buttons & STRONGHOLD_PAD_X) != 0;
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
-            const bool b_down = (input.gamepad.buttons & INPUT_GAMEPAD_B) != 0;
+            const bool b_down = (pad_sample.buttons & STRONGHOLD_PAD_B) != 0;
 #endif
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool toggle_terrain = false;
@@ -1292,9 +1312,9 @@ int main(void)
             const bool show_startup = b_down && !b_was_down && image.loaded;
 #endif
             const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
-            const uint16_t atlas_buttons = input.gamepad.buttons;
-            const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
-            const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
+            const uint16_t atlas_buttons = pad_sample.buttons;
+            const uint16_t atlas_previous_mask = (uint16_t)(STRONGHOLD_PAD_LB | STRONGHOLD_PAD_DPAD_LEFT);
+            const uint16_t atlas_next_mask = (uint16_t)(STRONGHOLD_PAD_LB | STRONGHOLD_PAD_DPAD_RIGHT);
             const bool atlas_previous_down =
                 (atlas_buttons & atlas_previous_mask) == atlas_previous_mask;
             const bool atlas_next_down =
@@ -1413,8 +1433,8 @@ int main(void)
 
             if (show_baked_atlas) {
                 const uint16_t buttons = atlas_buttons;
-                const int32_t zoom_axis = (buttons & 0x0100u) != 0u
-                    ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
+                const int32_t zoom_axis = (buttons & STRONGHOLD_PAD_LB) != 0u
+                    ? -shape_stick_axis(pad_sample.right_y) : 0;
                 stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
 
                 const uint32_t view_width = camera_view_extent(
@@ -1428,14 +1448,14 @@ int main(void)
 
                 // LT continuously accelerates camera pan from 4 to 30 pixels/frame.
                 const int32_t speed = 4 +
-                    ((int32_t)input.gamepad.left_trigger * 26) / 255;
-                const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
-                const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
-                // XInput D-pad masks: up=1, down=2, left=4, right=8.
+                    ((int32_t)pad_sample.left_trigger * 26) / 255;
+                const int32_t stick_x = shape_stick_axis(pad_sample.left_x);
+                const int32_t stick_y = shape_stick_axis(pad_sample.left_y);
+                // Normalized D-pad masks are STRONGHOLD_PAD_* after XAM translation.
                 const int32_t dpad_x = atlas_page_chord_down ? 0 :
-                    (((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0));
+                    (((buttons & STRONGHOLD_PAD_DPAD_RIGHT) ? 1 : 0) - ((buttons & STRONGHOLD_PAD_DPAD_LEFT) ? 1 : 0));
                 const int32_t dpad_y =
-                    ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
+                    ((buttons & STRONGHOLD_PAD_DPAD_DOWN) ? 1 : 0) - ((buttons & STRONGHOLD_PAD_DPAD_UP) ? 1 : 0);
                 const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;
                 int32_t axis_x = stick_x + dpad_x * 600 * dpad_scale / 1000;
                 int32_t axis_y = -stick_y + dpad_y * 600 * dpad_scale / 1000;
