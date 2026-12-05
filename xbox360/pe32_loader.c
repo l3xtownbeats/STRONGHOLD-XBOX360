@@ -1,0 +1,44 @@
+#include "pe32_loader.h"
+
+#include <stdlib.h>
+
+StrongholdWin32ImportResult stronghold_pe32_bind_image_imports(
+    StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    const StrongholdWin32ImportTable *bindings,
+    size_t *unresolved_index)
+{
+    if (unresolved_index != NULL)
+        *unresolved_index = SIZE_MAX;
+    if (memory == NULL || image == NULL || bindings == NULL ||
+        memory->bytes == NULL || memory->guest_base != image->image_base)
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+
+    size_t import_count = 0u;
+    if (!stronghold_pe32_collect_imports(
+            memory, image, NULL, 0u, &import_count))
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+    if (import_count > STRONGHOLD_PE32_MAX_IMPORTS)
+        return STRONGHOLD_WIN32_IMPORT_FULL;
+    if (import_count == 0u)
+        return STRONGHOLD_WIN32_IMPORT_OK;
+
+    StrongholdPe32Import *const imports =
+        (StrongholdPe32Import *)calloc(import_count, sizeof(*imports));
+    if (imports == NULL)
+        return STRONGHOLD_WIN32_IMPORT_MEMORY_ERROR;
+
+    size_t collected = 0u;
+    if (!stronghold_pe32_collect_imports(
+            memory, image, imports, import_count, &collected) ||
+        collected != import_count) {
+        free(imports);
+        return STRONGHOLD_WIN32_IMPORT_INVALID;
+    }
+
+    const StrongholdWin32ImportResult result =
+        stronghold_win32_bind_pe_imports(
+            memory, imports, import_count, bindings, unresolved_index);
+    free(imports);
+    return result;
+}
