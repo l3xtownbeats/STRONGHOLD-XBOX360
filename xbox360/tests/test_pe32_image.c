@@ -451,6 +451,71 @@ static void test_reserved_map_rolls_back_after_mapper_rejection(void)
     free(file);
 }
 
+static void test_reserved_map_success_and_collision_rejection(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdGuestAddressSpace address_space;
+    StrongholdPe32Image image = { 0 };
+    stronghold_guest_address_space_init(&address_space);
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+
+    assert(stronghold_pe32_map_image_reserved(
+        file, file_size, &memory, &address_space, &image));
+    assert(address_space.count == 1u);
+    assert(address_space.regions[0].start == TEST_BASE);
+    assert(address_space.regions[0].end_exclusive ==
+           (uint64_t)TEST_BASE + TEST_IMAGE_BYTES);
+    assert(address_space.regions[0].kind ==
+           STRONGHOLD_GUEST_REGION_HD_IMAGE);
+    assert(arena[0x1000u] == 0xC3u);
+
+    /* A second reservation of the same PE range is rejected before mapping. */
+    arena[0x1000u] = 0x5Au;
+    StrongholdPe32Image second_image = { 0 };
+    assert(!stronghold_pe32_map_image_reserved(
+        file, file_size, &memory, &address_space, &second_image));
+    assert(address_space.count == 1u);
+    assert(arena[0x1000u] == 0x5Au);
+
+    free(arena);
+    free(file);
+}
+
+static void test_reserved_map_rolls_back_after_mapper_rejection(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
+    assert(arena != NULL);
+    memset(arena, 0xA5, TEST_IMAGE_BYTES);
+
+    /* Preflight accepts the PE headers, but the full mapper rejects the
+     * out-of-file .text raw range after the guest VA reservation is made. */
+    put_u32(file + TEST_SECTION_TABLE_OFFSET + 20u, 0x5F0u);
+
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdGuestAddressSpace address_space;
+    StrongholdPe32Image image = { 0 };
+    stronghold_guest_address_space_init(&address_space);
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+
+    assert(!stronghold_pe32_map_image_reserved(
+        file, file_size, &memory, &address_space, &image));
+    assert(address_space.count == 0u);
+    for (size_t i = 0u; i < TEST_IMAGE_BYTES; ++i)
+        assert(arena[i] == 0xA5u);
+
+    free(arena);
+    free(file);
+}
+
 int main(void)
 {
     test_valid_image_and_imports();
