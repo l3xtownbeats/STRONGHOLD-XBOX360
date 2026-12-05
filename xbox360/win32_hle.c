@@ -839,6 +839,11 @@ void stronghold_win32_hle_enter_critical_section(
         }
         if (slot->owner_thread_id == 0u ||
             slot->owner_thread_id == thread_id) {
+            if (slot->recursion_count == UINT32_MAX) {
+                unlock_guest_cs_table();
+                raise_guest_access_violation(cpu);
+                return;
+            }
             slot->owner_thread_id = thread_id;
             ++slot->recursion_count;
             const bool written = write_critical_section_state(
