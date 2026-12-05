@@ -9,6 +9,11 @@
 #include "guest_heap.h"
 #include "recomp_cpu.h"
 
+#define STRONGHOLD_WIN32_HLE_MODULE_KERNEL32 UINT32_C(0xE4000000)
+#define STRONGHOLD_WIN32_HLE_MODULE_USER32   UINT32_C(0xE4000004)
+#define STRONGHOLD_WIN32_HLE_MODULE_WINMM    UINT32_C(0xE4000008)
+#define STRONGHOLD_WIN32_HLE_MODULE_DDRAW    UINT32_C(0xE400000C)
+
 enum {
     STRONGHOLD_WINMM_MAX_TIMERS = 8,
     STRONGHOLD_WINMM_MAX_PERIOD_MS = 1000,
@@ -16,6 +21,7 @@ enum {
     STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64,
     STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3,
     STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260,
+    STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT = 4,
     STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES = 64,
     STRONGHOLD_WIN32_HLE_MAX_FIND_HANDLES = 32,
     STRONGHOLD_WIN32_HLE_MAX_FILE_PATH = 512,
@@ -187,6 +193,7 @@ typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
     uint32_t main_module_base;
+    uint32_t builtin_module_refcounts[STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT];
     uint32_t command_line_guest_va;
     uint32_t environment_guest_va;
     uint32_t environment_size;
@@ -431,6 +438,8 @@ void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_file_name_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_current_directory_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_last_error(StrongholdX86CpuState *cpu);

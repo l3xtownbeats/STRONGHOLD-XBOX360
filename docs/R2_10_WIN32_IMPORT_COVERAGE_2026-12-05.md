@@ -11,7 +11,7 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 
 | DLL | Imported symbols | Registered handlers matching this EXE | Current coverage |
 |---|---:|---:|---:|
-| KERNEL32.dll | 87 | 83 | 83/87 (95.40%) |
+| KERNEL32.dll | 87 | 85 | 85/87 (97.70%) |
 | USER32.dll | 30 | 30 | 30/30 (100%) |
 | mss32.dll | 34 | 0 | 0/34 |
 | binkw32.dll | 11 | 0 | 0/11 |
@@ -25,17 +25,17 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**: 180 name
 | DPLAYX.dll | 1 | 0 | 0/1 |
 | GDI32.dll | 1 | 0 | 0/1 |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **120** | **120/185 (64.86%)** |
+| **Total** | **185** | **122** | **122/185 (65.95%)** |
 
-**65 imports remain unresolved.** Five are ordinal imports and 60 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
+**63 imports remain unresolved.** Five are ordinal imports and 58 are named imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
 
 ## Implemented HLE surface
 
-The module-aware HLE registry contains **140 unique callbacks**: 90 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 149 unique DLL/name pairs; 120 match imports in this exact executable.
+The module-aware HLE registry contains **142 unique callbacks**: 92 KERNEL32, 49 USER32 and one DDRAW handler. A separate clock binder contributes nine more registrations: three KERNEL32 timing APIs and all six WINMM APIs. The two tables therefore contain 151 unique DLL/name pairs; 122 match imports in this exact executable.
 
 Implemented areas include:
 
-- **Process, thread and startup:** process/thread pseudo-handles and IDs, module path/name, command line, startup info, version profile and debugger query.
+- **Process, thread and startup:** process/thread pseudo-handles and IDs, main-module path/name, bounded LoadLibraryA/FreeLibrary reference management for the four resident HLE modules (KERNEL32, USER32, WINMM and DDRAW), command line, startup info, version profile and debugger query. Unsupported DLLs continue to fail with ERROR_MOD_NOT_FOUND.
 - **Memory and synchronization:** process/private heaps, VirtualAlloc/VirtualFree, TLS, interlocked operations and critical sections.
 - **File and handle I/O:** `CreateDirectoryA`, `FindFirstFileA`, `FindNextFileA`, `FindClose`, CreateFileA, ReadFile, WriteFile, SetFilePointer, SetEndOfFile, FlushFileBuffers, GetFileType, CloseHandle, FileTimeToDosDateTime and standard handles. Directory enumeration uses a bounded `NtQueryDirectoryFile` cursor with separate guest and kernel handles; `CreateDirectoryA` uses the title-volume NtCreateFile backend.
 - **Locale and ANSI strings:** Russian and English LCIDs; ACP/OEM code pages; GetLocaleInfoA; IsValidLocale; CompareStringA; GetStringTypeA; and LCMapStringA with bounded CP1251 handling.
@@ -56,9 +56,9 @@ This is host-side test evidence only. It does not demonstrate a complete Strongh
 
 ## Remaining blockers
 
-The 66 unresolved imports include:
+The 63 unresolved imports include:
 
-- **KERNEL32 (4):** `FreeLibrary`, `RtlUnwind`, `RaiseException`, `LoadLibraryA`.
+- **KERNEL32 (2):** `RtlUnwind`, `RaiseException`.
 - **Miles Sound System (34):** audio engine, sample/stream playback and callback integration.
 - **Bink (11):** video playback and decoding.
 - **WSOCK32 (4)** and **DPLAYX (1 ordinal):** networking and multiplayer services.

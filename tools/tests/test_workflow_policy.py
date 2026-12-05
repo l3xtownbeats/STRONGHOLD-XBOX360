@@ -40,6 +40,8 @@ assert '"KERNEL32.dll", "GetStdHandle", stronghold_win32_hle_get_std_handle' in 
 assert '"KERNEL32.dll", "GetCurrentProcess", stronghold_win32_hle_get_current_process' in registry_source
 assert '"KERNEL32.dll", "GetModuleHandleA", stronghold_win32_hle_get_module_handle_a' in registry_source
 assert '"KERNEL32.dll", "GetModuleFileNameA", stronghold_win32_hle_get_module_file_name_a' in registry_source
+assert '"KERNEL32.dll", "LoadLibraryA", stronghold_win32_hle_load_library_a' in registry_source
+assert '"KERNEL32.dll", "FreeLibrary", stronghold_win32_hle_free_library' in registry_source
 assert '"KERNEL32.dll", "SetCurrentDirectoryA", stronghold_win32_hle_set_current_directory_a' in registry_source
 assert '"KERNEL32.dll", "GetStartupInfoA", stronghold_win32_hle_get_startup_info_a' in registry_source
 registry_header = Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
@@ -53,7 +55,7 @@ registry_entries = [
     and re.search(r"stronghold_(?:win32|user32|ddraw)_hle_", line)
 ]
 assert len(registry_entries) == int(export_count.group(1))
-assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 140" in registry_header
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 142" in registry_header
 registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
 assert "CLOCK_STUB_BASE =" in registry_test
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
@@ -102,6 +104,9 @@ assert "WriteFile" in file_hle_test and "SetFilePointer" in file_hle_test
 assert "WriteConsoleA" in file_hle_test
 assert '"KERNEL32.dll", "WriteConsoleA", stronghold_win32_hle_write_console_a' in registry_source
 assert "void stronghold_win32_hle_write_console_a(" in file_hle_source
+assert "void stronghold_win32_hle_load_library_a(" in file_hle_source
+assert "void stronghold_win32_hle_free_library(" in file_hle_source
+assert "mss32.dll" in Path("xbox360/tests/test_win32_hle.c").read_text(encoding="utf-8")
 assert "SetEndOfFile" in file_hle_test and "FlushFileBuffers" in file_hle_test
 assert '"xbox360/tests/test_win32_hle_file.c"' in workflow
 assert '"xbox360/tests/test_win32_hle_file.c"' in asset_workflow
@@ -152,11 +157,11 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 140
+assert len(registry_pairs) == 142
 assert len(clock_pairs) == 9
-assert len(registered_pairs) == 149
-assert len(matched_imports) == 120
-assert len(guest_imports - registered_pairs) == 65
+assert len(registered_pairs) == 151
+assert len(matched_imports) == 122
+assert len(guest_imports - registered_pairs) == 63
 matched_by_module = {
     module: sum(1 for imported_module, _ in matched_imports
                 if imported_module == module)
@@ -166,10 +171,10 @@ matched_by_module = {
     )
 }
 assert matched_by_module == {
-    "kernel32.dll": 83, "user32.dll": 30,
+    "kernel32.dll": 85, "user32.dll": 30,
     "winmm.dll": 6, "ddraw.dll": 1
 }
-assert "| **Total** | **185** | **120** | **120/185 (64.86%)** |" in Path(
+assert "| **Total** | **185** | **122** | **122/185 (65.95%)** |" in Path(
     "docs/R2_10_WIN32_IMPORT_COVERAGE_2026-12-05.md"
 ).read_text(encoding="utf-8")
 

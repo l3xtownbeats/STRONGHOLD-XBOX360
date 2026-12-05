@@ -86,6 +86,7 @@ int main(void)
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
     uint32_t create_file_va = 0u, read_file_va = 0u;
     uint32_t write_file_va = 0u, set_file_pointer_va = 0u;
+    uint32_t load_library_va = 0u, free_library_va = 0u;
     uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
     uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u, get_command_line_va = 0u;
@@ -176,6 +177,11 @@ int main(void)
     (void)strcpy(import.name, "GetModuleFileNameA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_module_file_name_va));
+    (void)strcpy(import.name, "LoadLibraryA");
+    assert(stronghold_win32_import_resolve(&imports, &import, &load_library_va));
+    (void)strcpy(import.name, "FreeLibrary");
+    assert(stronghold_win32_import_resolve(&imports, &import, &free_library_va));
+    assert(load_library_va != 0u && free_library_va != 0u);
     (void)strcpy(import.name, "SetCurrentDirectoryA");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &set_current_directory_va));

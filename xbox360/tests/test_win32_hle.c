@@ -8,7 +8,7 @@
 
 int main(void)
 {
-    uint8_t arena[64] = { 0 };
+    uint8_t arena[96] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
@@ -111,6 +111,77 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
     assert(cpu.eip == 0x00405200u);
     assert(cpu.gpr[STRONGHOLD_X86_ESP] == 0x00400024u);
+
+    /* Built-in modules use stable opaque handles and resident base references.
+     * External audio/video DLLs remain unavailable until their real adapters exist. */
+    assert(context.builtin_module_refcounts[0] == 1u);
+    memcpy(arena + 0x30u, "kernel32", sizeof("kernel32"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405300u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_get_module_handle_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == STRONGHOLD_WIN32_HLE_MODULE_KERNEL32);
+    assert(context.builtin_module_refcounts[0] == 1u);
+
+    memcpy(arena + 0x30u, "KERNEL32.DLL", sizeof("KERNEL32.DLL"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405310u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == STRONGHOLD_WIN32_HLE_MODULE_KERNEL32);
+    assert(context.builtin_module_refcounts[0] == 2u);
+    assert(cpu.exception_code == 0u);
+
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405320u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    stronghold_win32_hle_free_library(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(context.builtin_module_refcounts[0] == 1u);
+
+    /* A GetModuleHandle result has no releasable LoadLibrary reference. */
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405330u));
+    assert(stronghold_guest_write32(
+        &memory, 0x00400024u, STRONGHOLD_WIN32_HLE_MODULE_KERNEL32));
+    stronghold_win32_hle_free_library(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405331u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+
+    memcpy(arena + 0x30u, "mss32.dll", sizeof("mss32.dll"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405340u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405341u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 126u);
+
+    memcpy(arena + 0x30u, "game:\\kernel32.dll", sizeof("game:\\kernel32.dll"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405350u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    context.builtin_module_refcounts[0] = UINT32_MAX;
+    memcpy(arena + 0x30u, "kernel32.dll", sizeof("kernel32.dll"));
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405360u));
+    assert(stronghold_guest_write32(&memory, 0x00400024u, 0x00400030u));
+    stronghold_win32_hle_load_library_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    cpu.gpr[STRONGHOLD_X86_ESP] = 0x00400020u;
+    assert(stronghold_guest_write32(&memory, 0x00400020u, 0x00405361u));
+    stronghold_win32_hle_get_last_error(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 8u);
+    context.builtin_module_refcounts[0] = 1u;
 
     cpu.host_context = NULL;
     cpu.exception_code = 0u;

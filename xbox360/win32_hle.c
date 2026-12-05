@@ -207,6 +207,42 @@ static bool ascii_case_equal(const char *left, const char *right)
     return *left == '\0' && *right == '\0';
 }
 
+typedef struct {
+    const char *short_name;
+    const char *dll_name;
+    uint32_t handle;
+} StrongholdWin32HleBuiltinModule;
+
+static const StrongholdWin32HleBuiltinModule builtin_modules[
+    STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT] = {
+    { "kernel32", "kernel32.dll", STRONGHOLD_WIN32_HLE_MODULE_KERNEL32 },
+    { "user32", "user32.dll", STRONGHOLD_WIN32_HLE_MODULE_USER32 },
+    { "winmm", "winmm.dll", STRONGHOLD_WIN32_HLE_MODULE_WINMM },
+    { "ddraw", "ddraw.dll", STRONGHOLD_WIN32_HLE_MODULE_DDRAW }
+};
+
+static int builtin_module_index_from_name(const char *name)
+{
+    if (name == NULL || name[0] == '\0' ||
+        strchr(name, '/') != NULL || strchr(name, '\\') != NULL)
+        return -1;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i) {
+        if (ascii_case_equal(name, builtin_modules[i].short_name) ||
+            ascii_case_equal(name, builtin_modules[i].dll_name))
+            return (int)i;
+    }
+    return -1;
+}
+
+static int builtin_module_index_from_handle(uint32_t handle)
+{
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i) {
+        if (builtin_modules[i].handle == handle)
+            return (int)i;
+    }
+    return -1;
+}
+
 static bool standard_handle_index(uint32_t handle_type, size_t *index)
 {
     if (index == NULL)
@@ -248,6 +284,8 @@ bool stronghold_win32_hle_context_init(
     context->memory = memory;
     context->last_error = 0u;
     context->main_module_base = 0u;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i)
+        context->builtin_module_refcounts[i] = 1u;
     context->environment_guest_va = 0u;
     context->environment_size = 0u;
     memset(context->main_module_name, 0, sizeof(context->main_module_name));
@@ -2484,12 +2522,17 @@ void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)
         return;
 
     uint32_t result = 0u;
+    const int builtin_index = args[0] != 0u
+        ? builtin_module_index_from_name(requested) : -1;
     lock_metadata(&guest_tls_metadata_lock, context);
-    if (context->main_module_base != 0u &&
-        (args[0] == 0u ||
-         ascii_case_equal(path_basename(requested),
-                          context->main_module_name)))
+    if (builtin_index >= 0) {
+        result = builtin_modules[(size_t)builtin_index].handle;
+    } else if (context->main_module_base != 0u &&
+               (args[0] == 0u ||
+                ascii_case_equal(path_basename(requested),
+                                 context->main_module_name))) {
         result = context->main_module_base;
+    }
     unlock_metadata(&guest_tls_metadata_lock);
 
     if (result == 0u) {
@@ -2498,6 +2541,81 @@ void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)
         unlock_metadata(&guest_tls_metadata_lock);
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = result;
+}
+
+void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    char requested[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!read_guest_ascii_string(context, args[0], requested, sizeof(requested))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    const int module_index = builtin_module_index_from_name(requested);
+    if (module_index < 0) {
+        set_thread_last_error_value(context, cpu, 126u); /* ERROR_MOD_NOT_FOUND */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    uint32_t *const references = &context->builtin_module_refcounts[(size_t)module_index];
+    if (*references == UINT32_MAX) {
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 8u); /* ERROR_NOT_ENOUGH_MEMORY */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    ++*references;
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = builtin_modules[(size_t)module_index].handle;
+}
+
+void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    const int module_index = builtin_module_index_from_handle(args[0]);
+    if (module_index < 0) {
+        set_thread_last_error_value(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    uint32_t *const references = &context->builtin_module_refcounts[(size_t)module_index];
+    if (*references <= 1u) {
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 6u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    --*references;
+    unlock_metadata(&guest_tls_metadata_lock);
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 void stronghold_win32_hle_get_module_file_name_a(
