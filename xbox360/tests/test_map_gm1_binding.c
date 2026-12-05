@@ -17,7 +17,7 @@ int main(void)
         { 0u, 4u, 10u, 10u, 0u, 0u, 0u, NULL }
     };
     const StrongholdGm1TileCollection goods[] = {
-        { 0u, 2u, 10u, 10u, 0u, NULL }
+        { 0u, 2u, 10u, 10u, 0u, 0u, 0u, NULL }
     };
 
     StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
@@ -76,8 +76,8 @@ int main(void)
     StrongholdMapGm1ResourceBank malformed[STRONGHOLD_MAP_GM1_RESOURCE_COUNT];
     memcpy(malformed, banks, sizeof(banks));
     const StrongholdGm1TileCollection broken[] = {
-        { 0u, 2u, 10u, 10u, 0u, NULL },
-        { 3u, 2u, 10u, 10u, 0u, NULL }
+        { 0u, 2u, 10u, 10u, 0u, 0u, 0u, NULL },
+        { 3u, 2u, 10u, 10u, 0u, 0u, 0u, NULL }
     };
     malformed[STRONGHOLD_MAP_GM1_LAND8].collections = broken;
     assert(!stronghold_map_bind_gm1_draw_commands(
