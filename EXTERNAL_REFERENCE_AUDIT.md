@@ -39,3 +39,16 @@ The following upstream references are pinned in `SOURCE_LOCK.json` and are resea
 ### Implementation decision
 
 Use Sourcehold as the primary game-logic reference because it targets Stronghold (2001), sourcehold-maps for MAP structure and coordinate cross-checks, the MIT GM1 Core as an executable differential oracle, and OpenSHC only as a secondary comparative source for mechanics absent from Sourcehold. No upstream code is represented as integrated merely because it is pinned. Each future ported subsystem must carry a source/commit/license note, a host fixture, and a native-interface boundary. Original Stronghold assets remain private bake inputs and are not replaced by Crusader or synthetic data.
+
+
+## REV.75 — verified Sourcehold implementation boundary (2026-12-05)
+
+The pinned upstream was independently resolved and fetched from **`sourcehold/Sourcehold`** at the exact locked commit `779cc325103148eb85f1ae16790c196d50d5059e` (commit message: `Update README.md`; tree `a30b15c007f949c280a5b5a2b30547bbc35ff6dd`). This confirms the repository identity and pin; the earlier shorthand must not be interpreted as a complete engine implementation.
+
+A direct source inspection establishes important limits:
+
+- Root `CMakeLists.txt` builds a desktop executable and links `Rendering`, `ECS`, `System`, `Audio`, `GUI`, `Events`, `Parsers`, `cxxopts`, and `Threads::Threads`. `src/CMakeLists.txt` explicitly adds `SDL` and `FFMPEG` subtrees. These are not an Xbox 360-ready runtime and must not be linked wholesale into XEX.
+- `src/Building.cpp` contains empty `Preview()` and `Render()` bodies; `CoordToGlobalIndex()` and `CoordToLocalIndex()` return zero. `CanWalkOn()` depends on the latter. These functions are not valid gameplay implementations to transplant or treat as behavioral oracles.
+- The root CMake file itself labels a set of game source files as still hidden in the build structure. Therefore the pinned project is a useful Stronghold-2001 reference and partial reimplementation, not a complete, production-ready engine.
+
+**Port decision:** do not bulk-import this project or wire its incomplete Building methods into the Xbox runtime. Next source-port candidates must be selected by inspecting concrete parser/game modules and their fixtures, then ported behind existing Xbox-native interfaces with host tests. Each candidate must pass a Stronghold 1 asset-backed fixture before integration. No runtime/gameplay completion is claimed by this audit.
