@@ -406,3 +406,160 @@ void stronghold_win32_hle_heap_destroy(StrongholdX86CpuState *cpu)
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
+
+static StrongholdWin32HleTlsThread *find_tls_thread(
+    StrongholdWin32HleContext *context,
+    uint32_t thread_id,
+    bool create)
+{
+    if (context == NULL)
+        return NULL;
+    if (thread_id == 0u)
+        thread_id = 1u;
+    StrongholdWin32HleTlsThread *empty = NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_THREADS; ++i) {
+        StrongholdWin32HleTlsThread *const slot = &context->tls_threads[i];
+        if (slot->active && slot->thread_id == thread_id)
+            return slot;
+        if (!slot->active && empty == NULL)
+            empty = slot;
+    }
+    if (!create || empty == NULL)
+        return NULL;
+    memset(empty, 0, sizeof(*empty));
+    empty->thread_id = thread_id;
+    empty->active = true;
+    return empty;
+}
+
+void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    for (uint32_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_SLOTS; ++i) {
+        if (!context->tls_used[i]) {
+            context->tls_used[i] = true;
+            cpu->gpr[STRONGHOLD_X86_EAX] = i;
+            context->last_error = 0u;
+            return;
+        }
+    }
+    context->last_error = 8u; /* ERROR_NOT_ENOUGH_MEMORY */
+    cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX; /* TLS_OUT_OF_INDEXES */
+}
+
+void stronghold_win32_hle_tls_free(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (args[0] >= STRONGHOLD_WIN32_HLE_TLS_SLOTS ||
+        !context->tls_used[args[0]]) {
+        context->last_error = 87u; /* ERROR_INVALID_PARAMETER */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    context->tls_used[args[0]] = false;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_THREADS; ++i)
+        context->tls_threads[i].values[args[0]] = 0u;
+    context->last_error = 0u;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_tls_get_value(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1], value = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (args[0] >= STRONGHOLD_WIN32_HLE_TLS_SLOTS ||
+        !context->tls_used[args[0]]) {
+        context->last_error = 87u; /* ERROR_INVALID_PARAMETER */
+    } else {
+        StrongholdWin32HleTlsThread *const thread =
+            find_tls_thread(context, cpu->thread_id, false);
+        if (thread != NULL)
+            value = thread->values[args[0]];
+        context->last_error = 0u;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = value;
+}
+
+void stronghold_win32_hle_tls_set_value(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (args[0] >= STRONGHOLD_WIN32_HLE_TLS_SLOTS ||
+        !context->tls_used[args[0]]) {
+        context->last_error = 87u; /* ERROR_INVALID_PARAMETER */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    StrongholdWin32HleTlsThread *const thread =
+        find_tls_thread(context, cpu->thread_id, true);
+    if (thread == NULL) {
+        context->last_error = 8u; /* ERROR_NOT_ENOUGH_MEMORY */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    thread->values[args[0]] = args[1];
+    context->last_error = 0u;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    const uint32_t thread_id = cpu->thread_id == 0u ? 1u : cpu->thread_id;
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] = thread_id;
+}
+
+void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
