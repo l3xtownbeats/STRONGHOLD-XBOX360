@@ -88,3 +88,17 @@ The upstream `Building` and `World` implementations are direct counter-evidence 
 The MIT license and available C++ source are useful. The audited upstream is nevertheless early-stage and its central Building/World/Map gameplay paths contain explicit stubs, random debug rendering and test-only entity behavior. It cannot currently satisfy the project requirement to preserve the original Stronghold simulation.
 
 The next concrete engineering unit should be a parser differential harness: same legally owned fixture → existing Xbox parser vs. Sourcehold parser → normalized structural comparison, with provenance and hashes kept private where required. No gameplay rules should be inferred from preview rendering or debug ECS behavior.
+
+
+## Comparison against the current Xbox MAP pipeline
+
+A follow-up read of the target repository's current `main` sources shows that the Xbox port already contains a more extensive bounded MAP-container path than the audited Sourcehold engine's `MapFile::LoadFromDisk()` path:
+
+- `xbox360/map_decode.c` decodes the first preview section, applies bounded PKWARE decompression, reconstructs the RGB555 palette image and reports the CRC result.
+- `xbox360/map_directory.c` parses the length-prefixed description/U-block sequence and section directory, validates the 100/150-slot directory variants, section ranges, duplicate IDs and overlapping payload ranges, and provides bounded section access/decompression.
+- `xbox360/map_tiles.c` provides checked 80,400-element layer access and serialized tile-index coordinate mapping.
+- `MAP_FORMAT_XBOX360.md` records the section catalogue and explicitly labels the gameplay loader as incomplete.
+
+The Sourcehold engine's `src/Parsers/MapFile.cpp` inspected here validates the file magic and calls `ParsePreview()`; it is not a competing complete section-directory decoder. The separate `sourcehold/sourcehold-maps` project is the relevant upstream reference for the reverse-engineered MAP schema. Therefore, importing Sourcehold engine MAP parser code would add little value and risks regressing the target's stricter bounds/section handling.
+
+**Revised decision:** do not port Sourcehold's `MapFile` parser into the Xbox target. Keep the existing Xbox MAP container/directory/tile modules as the primary implementation, and use `sourcehold-maps` plus legally held Stronghold 1 fixtures as an independent format-reference/differential oracle. Validate every section ID and semantic claim against Stronghold 1 data; do not assume Crusader-specific entries are identical.
