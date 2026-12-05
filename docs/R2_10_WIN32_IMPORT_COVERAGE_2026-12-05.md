@@ -11,7 +11,7 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**. Five ent
 
 | DLL | Imported symbols | Registered handlers matching this EXE | Current coverage |
 |---|---:|---:|---:|
-| KERNEL32.dll | 87 | 63 | 63/87 (72.41%) |
+| KERNEL32.dll | 87 | 65 | 65/87 (74.71%) |
 | USER32.dll | 30 | 1 | 1/30 (3.33%) |
 | mss32.dll | 34 | 0 | 0/34 |
 | binkw32.dll | 11 | 0 | 0/11 |
@@ -25,13 +25,13 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**. Five ent
 | DPLAYX.dll | 1 | 0 | 0/1 |
 | GDI32.dll | 1 | 0 | 0/1 |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **70** | **70/185 (37.84%)** |
+| **Total** | **185** | **72** | **72/185 (38.92%)** |
 
-**115 imports remain unresolved.** An unresolved import must remain unresolved: the resolver does not bind it to a fake success handler. Five unresolved entries are ordinal imports; the other 110 are named imports.
+**113 imports remain unresolved.** An unresolved import must remain unresolved: the resolver does not bind it to a fake success handler. Five unresolved entries are ordinal imports; the other 108 are named imports.
 
 ## Implemented Kernel32 and WinMM surface
 
-The generic module-aware HLE registry currently exposes **62** adapters: 61 KERNEL32 exports and USER32 `MessageBoxA`. A separate clock binder exposes three more KERNEL32 APIs and all six WINMM imports. There are therefore **71 unique registered DLL/name pairs**. The exact import intersection is **70/185**: `GetSystemDefaultLCID` is an extra compatibility export not imported by this particular executable.
+The generic module-aware HLE registry currently exposes **64** adapters: 63 KERNEL32 exports and USER32 `MessageBoxA`. A separate clock binder exposes three more KERNEL32 APIs and all six WINMM imports. There are therefore **73 unique registered DLL/name pairs**. The exact import intersection is **72/185**: `GetSystemDefaultLCID` is an extra compatibility export not imported by this particular executable.
 
 The implemented surface includes:
 
@@ -47,7 +47,7 @@ The clock layer uses an injected monotonic microsecond source. The QPC frequency
 
 ## Registration and regression evidence
 
-The host integration test combines the 62-entry module-aware registry with the nine-entry clock binder in one caller-owned import table and one guest dispatch table. It checks exact module/name matching, deterministic stub addresses, IAT patching, clock API dispatch, and fail-closed behaviour when an unknown import is present.
+The host integration test combines the 64-entry module-aware registry with the nine-entry clock binder in one caller-owned import table and one guest dispatch table. It checks exact module/name matching, deterministic stub addresses, IAT patching, clock API dispatch, and fail-closed behaviour when an unknown import is present.
 
 The clock tests cover the injected clock, QPC/QPF output, WINMM capability output, period accounting, timer scheduling/cancellation, missed-tick coalescing, and guest callback stack/return handling. The callback address used in the regression is bound to a synthetic host test function. That verifies the callback ABI and dispatcher path; it is **not** a translation of the original proprietary callback at guest VA `0x00467F70`.
 
