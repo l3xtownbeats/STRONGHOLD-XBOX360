@@ -69,7 +69,7 @@ assert "void stronghold_win32_hle_get_startup_info_a(" in Path("xbox360/win32_hl
 
 assert "const char *system_path;" in hle_source
 assert "builtin_module_index_from_handle(args[0])" in hle_source
-assert '"C:\\Windows\\System32\\kernel32.dll"' in hle_source
+assert r'"C:\\Windows\\System32\\kernel32.dll"' in hle_source
 module_filename_test = Path("xbox360/tests/test_win32_hle.c").read_text(encoding="utf-8")
 assert "GetModuleFileNameA resolves resident HMODULEs" in module_filename_test
 assert '"C:\\\\Windows\\\\System32\\\\kernel32.dll"' in module_filename_test
