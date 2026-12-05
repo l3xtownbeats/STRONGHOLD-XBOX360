@@ -39,6 +39,12 @@ assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
 assert "buffers[2]" in present_header and "fence_pending[2]" in present_header
 assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia presenter regression must run in Fast Track"
 assert 'find "$HOME" -type f -name StrongholdXeniaProfile.log' in workflow, "Xenia cache: profile guest-log fallback is not collected"
+prerelease_job = workflow.split("  publish-pre-release:", 1)[1].split("  publish-final-release:", 1)[0]
+assert "if: ${{ false }}" in prerelease_job, "intermediate GitHub Releases must remain disabled"
+final_release_job = workflow.split("  publish-final-release:", 1)[1]
+assert "all_gates_closed == 'true'" in final_release_job
+assert "milestones_passed == 'true'" in final_release_job
+assert "release_authorized == 'true'" in final_release_job
 assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
 
 print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
