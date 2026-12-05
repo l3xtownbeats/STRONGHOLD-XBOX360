@@ -262,7 +262,7 @@ static void test_staged_load_maps_then_binds_imports(void)
     uint32_t value = 0u;
     assert(stronghold_guest_read32(
         &memory, TEST_BASE + 0x2060u, &value));
-    assert(value == TEST_BASE + 0x1100u);
+    assert(value == 0x2070u);
     assert(stronghold_guest_read32(
         &memory, TEST_BASE + 0x2064u, &value));
     assert(value == 0x80000007u);
@@ -272,9 +272,9 @@ static void test_staged_load_maps_then_binds_imports(void)
         &bindings, "KERNEL32.dll", 7u,
         TEST_BASE + 0x1120u) == STRONGHOLD_WIN32_IMPORT_OK);
     assert(stronghold_pe32_bind_image_imports(
-        &memory, &image, &bindings, &unresolved_index) ==
+        &memory, &image, &bindings, &unresolved) ==
         STRONGHOLD_WIN32_IMPORT_OK);
-    assert(unresolved_index == SIZE_MAX);
+    assert(unresolved == SIZE_MAX);
     assert(address_space.count == 1u);
     assert(stronghold_guest_read32(
         &memory, TEST_BASE + 0x2064u, &value));
