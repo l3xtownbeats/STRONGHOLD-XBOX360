@@ -58,6 +58,7 @@ on:
       - "xbox360/tests/test_stronghold_hd_lift_0045B140.c"
       - "xbox360/tests/test_stronghold_hd_lift_00467F70.c"
       - "xbox360/tests/test_stronghold_hd_lift_0054AAC5.c"
+      - "xbox360/tests/test_stronghold_hd_lift_00548970.c"
       - "xbox360/recomp_cpu.c"
       - "xbox360/recomp_cpu.h"
       - "xbox360/tests/test_recomp_cpu.c"
@@ -248,6 +249,12 @@ jobs:
             xbox360/tests/test_stronghold_hd_lift_0054AAC5.c \
             -o /tmp/test_stronghold_hd_lift_0054AAC5
           /tmp/test_stronghold_hd_lift_0054AAC5
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \\
+            xbox360/stronghold_hd_lifts.c \\
+            xbox360/tests/test_stronghold_hd_lift_00548970.c \\
+            -o /tmp/test_stronghold_hd_lift_00548970
+          /tmp/test_stronghold_hd_lift_00548970
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \
             -o /tmp/test_guest_memory
