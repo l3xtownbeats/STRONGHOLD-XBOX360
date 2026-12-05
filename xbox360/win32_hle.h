@@ -20,7 +20,12 @@ enum {
     STRONGHOLD_WIN32_HLE_MAX_FILE_PATH = 512,
     STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER = 8 * 1024 * 1024,
     STRONGHOLD_WIN32_HLE_MAX_MUTEX_HANDLES = 16,
-    STRONGHOLD_WIN32_HLE_MAX_MUTEX_NAME = 128
+    STRONGHOLD_WIN32_HLE_MAX_MUTEX_NAME = 128,
+    STRONGHOLD_WIN32_USER32_MAX_CLASSES = 16,
+    STRONGHOLD_WIN32_USER32_MAX_WINDOWS = 32,
+    STRONGHOLD_WIN32_USER32_MAX_MESSAGES = 128,
+    STRONGHOLD_WIN32_USER32_MAX_CLASS_NAME = 64,
+    STRONGHOLD_WIN32_USER32_MAX_WINDOW_TEXT = 128
 };
 
 typedef struct {
@@ -100,6 +105,37 @@ typedef struct {
     bool named;
     bool active;
 } StrongholdWin32HleMutexHandle;
+typedef struct {
+    uint32_t atom;
+    uint32_t wndproc;
+    char name[STRONGHOLD_WIN32_USER32_MAX_CLASS_NAME];
+    bool active;
+} StrongholdWin32User32Class;
+
+typedef struct {
+    uint32_t hwnd;
+    uint32_t wndproc;
+    uint32_t class_atom;
+    int32_t x;
+    int32_t y;
+    int32_t width;
+    int32_t height;
+    bool visible;
+    bool active;
+    char title[STRONGHOLD_WIN32_USER32_MAX_WINDOW_TEXT];
+} StrongholdWin32User32Window;
+
+typedef struct {
+    uint32_t hwnd;
+    uint32_t message;
+    uint32_t wparam;
+    uint32_t lparam;
+    uint32_t time;
+    int32_t x;
+    int32_t y;
+    bool valid;
+} StrongholdWin32User32Message;
+
 typedef void (*StrongholdWin32HleYield)(void *user);
 typedef bool (*StrongholdWin32HleDelayMs)(void *user, uint32_t milliseconds);
 typedef bool (*StrongholdWin32HleClockRead)(void *user, uint64_t *now_us);
@@ -170,6 +206,20 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleTimer timers[STRONGHOLD_WINMM_MAX_TIMERS];
     uint16_t period_refcounts[STRONGHOLD_WINMM_MAX_PERIOD_MS + 1];
     uint32_t next_timer_id;
+    StrongholdWin32User32Class user32_classes[STRONGHOLD_WIN32_USER32_MAX_CLASSES];
+    StrongholdWin32User32Window user32_windows[STRONGHOLD_WIN32_USER32_MAX_WINDOWS];
+    StrongholdWin32User32Message user32_messages[STRONGHOLD_WIN32_USER32_MAX_MESSAGES];
+    uint32_t user32_message_head;
+    uint32_t user32_message_count;
+    uint32_t user32_next_atom;
+    uint32_t user32_next_hwnd;
+    uint32_t user32_focus_hwnd;
+    uint32_t user32_active_hwnd;
+    int32_t user32_cursor_x;
+    int32_t user32_cursor_y;
+    int16_t user32_key_state[256];
+    bool user32_quit_posted;
+    uint32_t user32_quit_code;
 } StrongholdWin32HleContext;
 
 #define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
@@ -228,6 +278,50 @@ void stronghold_win32_hle_set_clock(
     void *clock_user,
     StrongholdWin32HleInvokeGuestTimer invoke_guest_timer,
     void *timer_user);
+
+void stronghold_user32_hle_register_class_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_create_window_ex_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_destroy_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_show_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_update_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_peek_message_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_message_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_dispatch_message_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_translate_message(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_def_window_proc_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_set_focus(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_focus(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_foreground_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_active_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_system_metrics(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_cursor_pos(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_set_cursor_pos(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_async_key_state(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_dc(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_release_dc(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_client_rect(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_window_rect(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_adjust_window_rect(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_set_window_long_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_window_long_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_set_window_text_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_is_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_is_window_visible(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_is_iconic(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_desktop_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_set_foreground_window(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_get_menu(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_change_display_settings_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_invalidate_rect(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_validate_rect(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_register_window_message_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_load_cursor_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_load_icon_a(StrongholdX86CpuState *cpu);
+void stronghold_user32_hle_post_quit_message(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_set_user32_key_state(
+    StrongholdWin32HleContext *context,
+    uint8_t key,
+    int16_t state);
 
 /* Experimental WINMM.dll timing entry points. */
 void stronghold_win32_hle_time_get_time(StrongholdX86CpuState *cpu);
