@@ -374,6 +374,7 @@ void stronghold_user32_hle_set_rect(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_client_to_screen(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_get_async_key_state(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_get_dc(StrongholdX86CpuState *cpu);
+void stronghold_gdi32_hle_get_device_caps(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_release_dc(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_begin_paint(StrongholdX86CpuState *cpu);
 void stronghold_user32_hle_end_paint(StrongholdX86CpuState *cpu);
