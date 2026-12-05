@@ -35,6 +35,10 @@ static uint32_t *thread_last_error(
     StrongholdX86CpuState *cpu,
     bool create);
 
+/* Used by early Kernel32 locale/console exports before its definition. */
+static void finish_noarg_u32(
+    StrongholdX86CpuState *cpu, uint32_t value);
+
 static StrongholdWin32HleContext *get_context(StrongholdX86CpuState *cpu)
 {
     if (cpu == NULL)
