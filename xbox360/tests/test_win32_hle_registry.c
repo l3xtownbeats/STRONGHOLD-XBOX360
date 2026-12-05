@@ -42,7 +42,7 @@ static bool fake_clock_read(void *user, uint64_t *now_us)
 
 int main(void)
 {
-    uint8_t arena[128] = { 0 };
+    uint8_t arena[256] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
@@ -69,6 +69,7 @@ int main(void)
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
     uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
     uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
+    uint32_t get_startup_info_va = 0u;
     FakeHandleOps fake_handles = { .close_success = true, .std_handle_success = true };
     uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
     size_t unresolved_index = SIZE_MAX;
@@ -130,6 +131,9 @@ int main(void)
     (void)strcpy(import.name, "GetCurrentProcess");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_current_process_va));
+    (void)strcpy(import.name, "GetStartupInfoA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_startup_info_va));
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
@@ -300,6 +304,26 @@ int main(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.eax == UINT32_MAX);
     assert(cpu.eip == 0x004081D0u && cpu.esp == 0x1078u);
+
+    /* Return the immutable process-start snapshot, not later SetStdHandle values. */
+    assert(stronghold_guest_write32(&memory, 0x1080u, 0xAABBCCDDu));
+    cpu.esp = 0x10D0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081E0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1080u));
+    cpu.eip = get_startup_info_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eip == 0x004081E0u && cpu.esp == 0x10D8u);
+    assert(stronghold_guest_read32(&memory, 0x1080u, &iat_probe));
+    assert(iat_probe == 68u); /* STARTUPINFOA.cb */
+    assert(stronghold_guest_read32(&memory, 0x1080u + 44u, &iat_probe));
+    assert(iat_probe == 0x00000100u); /* STARTF_USESTDHANDLES */
+    assert(stronghold_guest_read32(&memory, 0x1080u + 56u, &iat_probe));
+    assert(iat_probe == 0x11111111u);
+    assert(stronghold_guest_read32(&memory, 0x1080u + 60u, &iat_probe));
+    assert(iat_probe == 0x22222222u);
+    assert(stronghold_guest_read32(&memory, 0x1080u + 64u, &iat_probe));
+    assert(iat_probe == 0x33333333u);
 
     cpu.esp = 0x1034u;
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
