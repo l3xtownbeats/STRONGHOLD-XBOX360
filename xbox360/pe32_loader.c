@@ -45,3 +45,30 @@ StrongholdWin32ImportResult stronghold_pe32_bind_image_imports(
     free(imports);
     return result;
 }
+
+StrongholdPe32LoadResult stronghold_pe32_load_image(
+    const uint8_t *file_data,
+    size_t file_size,
+    StrongholdGuestMemory *memory,
+    StrongholdGuestAddressSpace *address_space,
+    const StrongholdWin32ImportTable *bindings,
+    StrongholdPe32Image *image,
+    size_t *unresolved_index)
+{
+    if (unresolved_index != NULL)
+        *unresolved_index = SIZE_MAX;
+    if (file_data == NULL || memory == NULL || address_space == NULL ||
+        bindings == NULL || image == NULL)
+        return STRONGHOLD_PE32_LOAD_INVALID;
+
+    if (!stronghold_pe32_map_image_reserved(
+            file_data, file_size, memory, address_space, image))
+        return STRONGHOLD_PE32_LOAD_MAP_FAILED;
+
+    const StrongholdWin32ImportResult imports_result =
+        stronghold_pe32_bind_image_imports(
+            memory, image, bindings, unresolved_index);
+    return imports_result == STRONGHOLD_WIN32_IMPORT_OK
+        ? STRONGHOLD_PE32_LOAD_READY
+        : STRONGHOLD_PE32_LOAD_IMPORTS_FAILED;
+}
