@@ -727,11 +727,13 @@ bool stronghold_platform_find_close(
         return false;
     }
     const NTSTATUS status = NtClose(state->directory_handle);
-    memset(state, 0, sizeof(*state));
     if (!NT_SUCCESS(status)) {
         *last_error = ntstatus_to_win32_error(status);
+        if (*last_error == 0u)
+            *last_error = 6u; /* ERROR_INVALID_HANDLE */
         return false;
     }
+    memset(state, 0, sizeof(*state));
     *last_error = 0u;
     return true;
 }
