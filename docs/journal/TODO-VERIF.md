@@ -264,3 +264,10 @@
 - Update the workflow policy test's target extraction and XSDK compile-definition expectation to StrongholdHD.
 - Keep StrongholdXbox360.log as a runtime log filename; it is separate from the XEX target.
 - Pass condition: exact-head Host tests, XEX2 import inspection and exact-artifact Xenia all pass.
+
+
+## v0048 — OPEN — single-XEX manual build policy
+- Fast Track run 47575620337 on HEAD e7abfbddc94c82e24078c794aeb63f5555995703 failed Host tests in test_manual_build_workflow.py: the test still required StrongholdXbox360.xex and default.xex.
+- Manual workflow now builds, inspects, safety-scans and packages one StrongholdHD.xex.
+- Update the test to require the StrongholdHD scan, import inspection, Aurora copy and SHA-256; reject obsolete XEX names.
+- Pass condition: exact-head Host suite and subsequent XEX2/Xenia checks pass.

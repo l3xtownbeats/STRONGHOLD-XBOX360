@@ -280,3 +280,12 @@
 - **Failure risk:** tools/tests/test_workflow_policy.py still parsed the retired StrongholdXbox360 target and required its old STRONGHOLD_XSDK_TARGET compile-definition line.
 - **Fix:** update those two CMake assertions to StrongholdHD. Preserve StrongholdXbox360.log because the guest logger's file name is a runtime interface, not the XEX target name.
 - **Validation:** policy diff checked; fresh exact-head Fast Track is required.
+
+
+## [S0005] W01 addendum — align manual build regression test with one-XEX policy
+- **Fast Track run:** 47575620337 on HEAD e7abfbddc94c82e24078c794aeb63f5555995703.
+- **Passed before failure:** early fast regressions, generated Xenon lifter selftest, all GM1/MAP/TGX fixtures, camera/gamepad/RTS host tests, runtime file API and HLE/PE32 tests, R101 host checks, Xenia profile parser contract.
+- **Failure:** tools/tests/test_manual_build_workflow.py required retired StrongholdXbox360.xex and default.xex scanner/package entries.
+- **Fix:** manual build workflow test now requires the single StrongholdHD.xex XEX2 inspection, scanner, Aurora installation and checksum, and asserts obsolete aliases are absent.
+- **Artifact state:** Host fail-fast prevented XSDK/XEX2; no real XEX2 artifact or exact Xenia execution was produced by this run.
+- **Next:** exact-head Host/static/R101, XEX2 matrix and exact-artifact Xenia TITLE_START.

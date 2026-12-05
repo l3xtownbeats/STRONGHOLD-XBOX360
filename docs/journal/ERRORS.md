@@ -257,3 +257,11 @@
 - **Cause:** build-system rename landed without updating the source-contract test for the production target name.
 - **Fix:** update only the CMake target-name assertions to StrongholdHD. Keep StrongholdXbox360.log as the runtime log filename; it is not an XEX target name.
 - **Regression:** OPEN until fresh exact-head Host tests, XEX2 matrix and Xenia exact-artifact check pass.
+
+
+## e0039 — 2026-12-06 — manual build workflow test expected retired XEX filenames
+- **Symptom:** Fast Track run 47575620337 passed fast regression, lifter verification and most Host runtime tests, then tools/tests/test_manual_build_workflow.py failed because it required --xex build-xbox360/StrongholdXbox360.xex, --xex build-xbox360/default.xex and StrongholdXbox360.xex.
+- **Cause:** the manual build workflow was migrated to the direct StrongholdHD CMake target and a single StrongholdHD.xex, but the safety-policy test retained the old two-XEX/default bootstrap contract.
+- **Fix:** update the test to require the exact StrongholdHD XEX scan, retail import inspection, Aurora installation path and SHA-256; explicitly reject retired StrongholdXbox360.xex/default.xex references.
+- **Regression:** OPEN until a fresh exact-head Host suite, static analysis, R101, XEX2 build/inspection and exact-artifact Xenia check pass.
+- **Lesson:** one-XEX migration must update every manual-build policy assertion, not only Fast Track and distribution scripts.

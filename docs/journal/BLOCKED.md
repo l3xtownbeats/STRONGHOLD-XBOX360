@@ -245,3 +245,11 @@
 - **Observed:** HEAD 57c8d2bc1d0be11def9bb56ebb4dca9f807e4de7 renames primary target to StrongholdHD; policy still searches add_executable(StrongholdXbox360) and target_compile_definitions(StrongholdXbox360...).
 - **Fix:** align both test assertions to StrongholdHD, retaining the independent StrongholdXbox360.log guest-log contract.
 - **Clear condition:** exact-head Host tests pass and XEX2/Xenia steps execute.
+
+
+## b0037 — OPEN — manual build policy test references removed XEX aliases
+- **Resource:** tools/tests/test_manual_build_workflow.py.
+- **Observed:** run 47575620337 on HEAD e7abfbddc94c82e24078c794aeb63f5555995703 failed Host tests at line 19, missing StrongholdXbox360.xex, default.xex and legacy scanner entries.
+- **Cause:** manual build workflow now inspects and packages only StrongholdHD.xex.
+- **Fix:** align required paths and ordering to StrongholdHD; assert old XEX aliases are absent.
+- **Clear condition:** exact-head Host test passes, followed by full strict XEX2 matrix and Xenia exact-artifact validation.
