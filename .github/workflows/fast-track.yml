@@ -567,7 +567,7 @@ jobs:
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
-            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c \
             xbox360/stronghold_hd_lifts.c xbox360/stronghold_hd_resource_lifts.c \
             xbox360/tests/test_stronghold_hd_lift_00467F70.c \
             -o /tmp/test_stronghold_hd_lift_00467F70_fast
@@ -577,7 +577,7 @@ jobs:
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c \
             xbox360/recomp_dispatch.c xbox360/win32_imports.c \
-            xbox360/win32_hle.c xbox360/win32_hle_registry.c \
+            xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c \
             xbox360/monotonic_clock.c xbox360/clock_hle.c \
             xbox360/stronghold_hd_resource_lifts.c \
             xbox360/tests/test_stronghold_hd_resource_lifts.c \
@@ -669,21 +669,21 @@ jobs:
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
-            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c \
             xbox360/tests/test_win32_hle_file.c -o /tmp/test_win32_hle_file_fast
           /tmp/test_win32_hle_file_fast
 
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
-            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c \
             xbox360/tests/test_win32_hle_locale.c -o /tmp/test_win32_hle_locale_fast
           /tmp/test_win32_hle_locale_fast
 
           gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/guest_memory.c xbox360/guest_heap.c \
             xbox360/recomp_cpu.c xbox360/recomp_call.c xbox360/recomp_dispatch.c \
-            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c \
+            xbox360/win32_imports.c xbox360/win32_hle.c xbox360/win32_hle_registry.c xbox360/user32_hle.c \
             xbox360/tests/test_win32_hle_sleep.c -o /tmp/test_win32_hle_sleep_fast
           /tmp/test_win32_hle_sleep_fast
 
