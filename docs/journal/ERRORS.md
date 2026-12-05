@@ -80,3 +80,11 @@
 - **Fix:** commit d4280ee07ccc292c4a509fb3b0e2c98d7558699a updates the regex to accept the backslash plus newline/indentation. The corrected regex was checked against the actual workflow text.
 - **Regression:** Native asset/TGX run 47559199758 completed SUCCESS on exact HEAD a4c57f05e5c93db6cd2dd4b89296380694409d1e. Fast Track remains pending; this does not prove XEX2.
 - **Lesson:** policy tests parsing YAML shell commands must model escaped line continuations, not only plain whitespace.
+
+
+## e0012 — 2026-12-06 — Optional K4 compiler held the W01 workflow lock
+- **Symptom:** corrected source branch Fast Track stayed PENDING with no jobs while an earlier Fast Track run continued its K4 XSDK compiler build after GATE-A had failed.
+- **Cause:** source-branch concurrency was set at workflow scope, so the unrelated 60-minute K4 diagnostic held the same v4 lock as required W01 builds.
+- **Fix:** migrate to v5 source-branch key and make K4 run only on manual workflow_dispatch when run_k4_diagnostic=true (default false). Required push/PR W01 runs skip K4.
+- **Safety:** preserve cancel-in-progress=false and do not cancel existing evidence jobs.
+- **Regression:** OPEN until the v5 run begins GATE-A and reaches a terminal result.

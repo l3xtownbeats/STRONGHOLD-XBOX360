@@ -77,3 +77,12 @@
 - **Artifact identity boundary:** CMake copies StrongholdXbox360.xex to StrongholdHD.xex; they are byte-identical native-title outputs. The production STRONGHOLD_SOURCES list excludes the PE32/x86-recompiler/Win32-HLE modules. The Xenia profile job selects StrongholdXeniaProfile.xex, not StrongholdHD.xex.
 - **Status:** W01 OPEN. Host asset regression is green; GATE-A, same-artifact XEX2 hash and exact-artifact Xenia run remain OPEN.
 - **Next:** allow Fast Track on the exact branch HEAD to reach GATE-A; then verify StrongholdHD.xex magic/size/SHA-256 and execute that exact file on Xenia. Do not treat the separate profile XEX as exact-artifact acceptance.
+
+
+## [S0003] 2026-12-06 — W01 queue separation from optional K4
+- **Current base HEAD:** 3133f93dca0b9512816410c6e7b82e47214d8dd6.
+- **Observed:** Fast Track run 47558793386 had GATE-A fail at the policy assertion, while its unrelated K4 diagnostic job continued building the pinned XSDK compiler. Later v4 Fast Track for the updated source branch remained pending with no jobs because the earlier workflow still held the workflow-level v4 group.
+- **Root cause:** workflow-level concurrency serialized the entire workflow run, including the 60-minute K4 diagnostic lane. A failed/finished GATE-A therefore did not release the source-branch queue while K4 continued.
+- **Fix:** bump the required source-branch lock to v5 and make K4 opt-in through workflow_dispatch input run_k4_diagnostic (default false). Push/PR W01 runs skip K4; manual diagnostic runs can still request it.
+- **Safety:** cancel-in-progress=false remains unchanged. Existing evidence runs are not cancelled; no runtime source code is modified.
+- **Regression:** OPEN until v5 Fast Track starts GATE-A on the new HEAD and passes the exact-head policy/host suite.

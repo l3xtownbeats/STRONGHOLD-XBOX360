@@ -437,7 +437,7 @@ assert '"docs/STRONGHOLD_HD_WINMM_CLOCK_HLE_V1.md"' in workflow
 
 expected_concurrency = (
     "concurrency:\n"
-    "  group: stronghold-fast-track-v4-${{ github.head_ref || github.ref_name }}\n"
+    "  group: stronghold-fast-track-v5-${{ github.head_ref || github.ref_name }}\n"
     "  cancel-in-progress: false\n"
 )
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
@@ -447,7 +447,11 @@ assert "\\\\" not in workflow, "shell commands must not pass escaped continuatio
 assert 'name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"' in workflow
 assert "cmake --build build-k4 --target StrongholdK4" in workflow
 assert "inspect_xex2.py build-k4/StrongholdK4.xex" in workflow
+assert "run_k4_diagnostic:" in workflow
+assert "default: false" in workflow
+assert "inputs.run_k4_diagnostic" in workflow
 k4_job = workflow.split("  k4-diagnostic:", 1)[1].split("  build:", 1)[0]
+assert "inputs.run_k4_diagnostic" in k4_job
 assert "sparse-checkout-cone-mode: true" in k4_job
 k4_sparse_block = k4_job.split("sparse-checkout: |", 1)[1].split("sparse-checkout-cone-mode:", 1)[0]
 k4_sparse_paths = [line.strip() for line in k4_sparse_block.splitlines() if line.strip()]

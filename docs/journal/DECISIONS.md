@@ -57,3 +57,11 @@
 - **Decision:** No. qemu-ppc may be used only for a separate PowerPC Linux ELF smoke test when that binary and its Linux ABI are the explicit target. It is not an Xbox 360 XEX2/Xenon/Xenos runtime test.
 - **Reason:** W01 acceptance requires GATE-A's real XEX2 artifact and Xenia Canary execution of the exact artifact; a generic PPC Linux user-mode or machine emulation run does not validate Xbox kernel imports, XEX2 loading or Xenos presentation.
 - **Review condition:** Revisit only if a QEMU target explicitly models the required Xbox 360 machine/kernel/XEX environment; otherwise use Xenia for host-side XEX execution.
+
+
+## d0010 — 2026-12-06 — K4 diagnostic is not part of W01 [DECIDED]
+- **Question:** Should the optional K4 XSDK/SDL controller diagnostic share the mandatory W01 Fast Track workflow lock?
+- **Decision:** K4 runs only when manually dispatched with run_k4_diagnostic=true; default is false. W01 push/PR runs skip K4.
+- **Reason:** K4 is a separate controller probe, not part of GATE-A → StrongholdHD.xex → Xenia acceptance. Keeping a 60-minute compiler lane in the workflow-wide source-branch lock can block W01 after GATE-A has already terminated.
+- **Safety:** no existing evidence run is cancelled; keep cancel-in-progress=false. K4 remains available for explicit manual diagnostics.
+- **Review condition:** revisit if K4 is moved to a dedicated independent workflow.

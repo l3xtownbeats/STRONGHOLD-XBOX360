@@ -67,3 +67,10 @@
 - **Observed:** the current xenia-profile job selects StrongholdXeniaProfile.xex, a separate offscreen telemetry target.
 - **Workaround:** retain the profile run as diagnostic/performance evidence only; do not use it to close v0019.
 - **Clear condition:** add/verify an exact StrongholdHD.xex Xenia smoke run or revise d0001 with an evidence-backed alternative contract.
+
+
+## b0010 — OPEN — K4 diagnostic held source-branch Fast Track lock
+- **Resource:** GitHub Actions workflow-level concurrency.
+- **Observed:** old v4 Fast Track 47558793386 had GATE-A failed but K4 diagnostic still compiling; newer source-branch Fast Track remained pending with zero jobs.
+- **Fix:** v5 queue key; K4 now runs only on explicit manual workflow_dispatch input run_k4_diagnostic=true, default false.
+- **Clear condition:** v5 Fast Track starts GATE-A and completes the policy/host gate. Existing v3/v4 runs remain untouched.

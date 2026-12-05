@@ -176,12 +176,18 @@ on:
       - "game/**"
       - "tools/tests/test_k4_controller_syntax.sh"
   workflow_dispatch:
+    inputs:
+      run_k4_diagnostic:
+        description: "Run the optional K4 controller diagnostic (outside W01)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
-  group: stronghold-fast-track-v4-${{ github.head_ref || github.ref_name }}
+  group: stronghold-fast-track-v5-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -300,6 +306,7 @@ jobs:
           retention-days: 14
 
   k4-diagnostic:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_k4_diagnostic }}
     needs: [smoke]
     name: "K4 DIAGNOSTIC — pinned XSDK + SDL-xenon controller XEX"
     permissions:

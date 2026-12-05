@@ -117,3 +117,9 @@
 - Current xbox360/CMakeLists.txt STRONGHOLD_SOURCES includes pe32_bootstrap.c but excludes the PE32 loader, x86 recomp CPU/call/dispatch, Win32 import binder/HLE and runtime modules.
 - StrongholdHD.xex is presently copied from StrongholdXbox360.xex and is not the original Stronghold.exe guest executing through x86-to-PPC recompilation.
 - Pass condition: production build includes a verified guest boot path and the same executable is run on Xenia/console. Until then, XEX2 build success is native diagnostic-shell evidence only.
+
+
+## v0019 — OPEN — W01 v5 queue independence from K4
+- **Finding:** workflow-level v4 concurrency remained held by the K4 diagnostic after GATE-A had failed, preventing the next source-branch Fast Track from starting.
+- **Fix:** v5 concurrency key plus manual-only K4 diagnostic (workflow_dispatch.run_k4_diagnostic, default false); policy test pins both.
+- **Pass condition:** new v5 push/PR Fast Track starts GATE-A without waiting for a K4 job; K4 remains manually runnable.
