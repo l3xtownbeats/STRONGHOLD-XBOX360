@@ -8,7 +8,7 @@
 #include "win32_imports.h"
 
 enum {
-    STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 24,
+    STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 30,
     STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE = 0xF0000000u,
     STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE = 16u
 };
@@ -20,7 +20,7 @@ typedef enum {
     STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED
 } StrongholdWin32HleRegistryResult;
 
-/* Register only implemented Kernel32 HLE exports. Both caller-owned tables
+/* Register implemented Kernel32 and WinMM HLE exports. Both caller-owned tables
  * must be empty; the synthetic guest stub VA range is dispatch-only and need
  * not be backed by guest memory. */
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
