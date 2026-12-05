@@ -131,3 +131,8 @@ Native asset/TGX CI run `47522395273` passed with explicit PASS lines for all fo
 ```
 
 The pinned HD executable has six direct calls to this address. The translation uses 32-bit wrapping effective-address arithmetic and preserves the original instruction/fault order: a fault on the first load leaves EAX unchanged; a fault on the indexed source load occurs after EAX changes but before EDX changes; a destination write fault occurs after EDX changes. All flags remain unchanged. The test exercises the successful copy and both fault paths.
+
+
+## Five-leaf regression evidence
+
+Native asset/TGX run `47522507266` passed and emitted explicit PASS lines for all five byte-verified leaf tests, including the indexed-memory transfer at `0x0045A000`. The PE32, guest-memory/CPU/stack, HLE, TGX, GM1 and MAP regression suites also passed. No console/XEX execution is implied.
