@@ -79,6 +79,25 @@ static StrongholdGuestHeap *resolve_heap(
     return NULL;
 }
 
+static volatile uint32_t guest_heap_metadata_lock;
+static volatile uint32_t guest_tls_metadata_lock;
+
+static void lock_metadata(volatile uint32_t *lock,
+                          StrongholdWin32HleContext *context)
+{
+    while (__sync_lock_test_and_set(lock, 1u) != 0u) {
+        if (context != NULL && context->yield != NULL)
+            context->yield(context->yield_user);
+        else
+            __sync_synchronize();
+    }
+}
+
+static void unlock_metadata(volatile uint32_t *lock)
+{
+    __sync_lock_release(lock);
+}
+
 static bool zero_guest_range(StrongholdGuestMemory *memory,
                              uint32_t address, uint32_t size)
 {
