@@ -62,17 +62,15 @@ def probe(path: Path) -> dict[str, Any]:
 def encode_one(source: Path, root: Path, output_root: Path,
                crf: int, max_rate: str, audio_rate: str,
                max_width: int, max_height: int, level: str,
-               profile_label: str, preset: str) -> dict[str, Any]:
+               profile_label: str, preset: str,
+               original_bik_names: set[str]) -> dict[str, Any]:
     relative = source.relative_to(root)
-    # 7-Zip preserves the archive's single top-level folder. Drop that wrapper
-    # so runtime paths begin at data/binks, while retaining subfolders such as
-    # Buildings/ and Portraits/.
-    asset_relative = Path(*relative.parts[1:]) if (
-        relative.parts and relative.parts[0].casefold() == "stronghold hd video"
-    ) else relative
-    if not asset_relative.parts:
-        raise RuntimeError(f"invalid source path inside archive root: {relative}")
-    destination = (output_root / asset_relative).with_suffix(".mp4")
+    # The original Stronghold runtime stores movies flat in binks/. The HD
+    # archive groups the same stems into folders, so flatten by unique stem.
+    # A preflight rejects duplicates before any output is written.
+    asset_relative = Path(source.stem + ".mp4")
+    destination = output_root / asset_relative
+    original_bik_match = source.stem.casefold() in original_bik_names
     destination.parent.mkdir(parents=True, exist_ok=True)
     source_probe = probe(source)
     videos = [s for s in source_probe.get("streams", []) if s.get("codec_type") == "video"]
@@ -150,6 +148,8 @@ def encode_one(source: Path, root: Path, output_root: Path,
     return {
         "source": relative.as_posix(),
         "runtime_asset_path": asset_relative.as_posix(),
+        "legacy_bik_path": f"binks/{source.stem}.bik" if original_bik_match else None,
+        "original_bik_name_match": original_bik_match,
         "runtime_tier": profile_label,
         "source_bytes": source.stat().st_size,
         "source_sha256": sha256_file(source),
@@ -230,6 +230,8 @@ def main() -> int:
         "audio_file_count": 0,
         "files": [],
         "high_resolution_files": [],
+        "original_bik_name_matches": 0,
+        "additional_webm_variants": 0,
         "errors": [],
     }
     try:
@@ -246,6 +248,17 @@ def main() -> int:
         report["source_total_bytes"] = sum(path.stat().st_size for path in sources)
         if len(sources) != args.expected_count:
             raise ValueError(f"expected {args.expected_count} WebM files, found {len(sources)}")
+        stems = [path.stem.casefold() for path in sources]
+        duplicates = sorted(name for name, count in __import__("collections").Counter(stems).items() if count > 1)
+        if duplicates:
+            raise ValueError(f"flat binks/ output would collide on stems: {duplicates[:20]}")
+        name_map_path = Path(__file__).with_name("bink_original_name_map.json")
+        name_map = json.loads(name_map_path.read_text(encoding="utf-8"))
+        if name_map.get("file_count") != len(name_map.get("files", [])):
+            raise ValueError("original BIK name map count is inconsistent")
+        original_bik_names = {str(item["name"]).casefold() for item in name_map["files"]}
+        if len(original_bik_names) != 95:
+            raise ValueError(f"expected 95 original BIK names, got {len(original_bik_names)}")
         rows = []
         high_rows = []
         resolution_counts: dict[str, int] = {}
@@ -267,7 +280,8 @@ def main() -> int:
                 row = encode_one(
                     source, root, output_root / "data" / "binks",
                     args.crf, args.max_rate, args.audio_rate,
-                    1280, 720, "3.1", "720p30_fallback", args.preset
+                    1280, 720, "3.1", "720p30_fallback", args.preset,
+                    original_bik_names
                 )
                 rows.append(row)
                 key = f"{row['runtime_resolution'][0]}x{row['runtime_resolution'][1]}"
@@ -279,7 +293,8 @@ def main() -> int:
                     high = encode_one(
                         source, root, output_root / "data" / "binks_1080p",
                         18, "12M", args.audio_rate,
-                        1920, 1080, "4.1", "1080p30_optional", args.preset
+                        1920, 1080, "4.1", "1080p30_optional", args.preset,
+                        original_bik_names
                     )
                     high_rows.append(high)
                     high_key = f"{high['runtime_resolution'][0]}x{high['runtime_resolution'][1]}"
@@ -292,6 +307,8 @@ def main() -> int:
                     "error": str(error),
                 })
         report["files"] = rows
+        report["original_bik_name_matches"] = sum(1 for row in rows if row["original_bik_name_match"])
+        report["additional_webm_variants"] = len(rows) - report["original_bik_name_matches"]
         report["runtime_file_count"] = len(rows)
         report["runtime_total_bytes"] = sum(row["runtime_bytes"] for row in rows)
         report["high_resolution_files"] = high_rows
@@ -301,6 +318,30 @@ def main() -> int:
         report["high_resolution_resolution_counts"] = dict(sorted(high_resolution_counts.items()))
 
         output_root.mkdir(parents=True, exist_ok=True)
+        replacement_map = {
+            "schema_version": 1,
+            "legacy_directory": "binks/",
+            "runtime_directory": "data/binks/",
+            "matched_original_bik_count": report["original_bik_name_matches"],
+            "additional_webm_variant_count": report["additional_webm_variants"],
+            "entries": [
+                {
+                    "source_webm": row["source"],
+                    "legacy_bik_path": row["legacy_bik_path"],
+                    "runtime_mp4_path": row["runtime_file"],
+                    "runtime_1080p_mp4_path": (
+                        f"data/binks_1080p/{Path(row['source']).stem}.mp4"
+                        if row["original_bik_name_match"] or row["source"]
+                        else None
+                    ),
+                }
+                for row in rows
+            ],
+        }
+        (output_root / "BINK_REPLACEMENT_MAP.json").write_text(
+            json.dumps(replacement_map, indent=2, sort_keys=True) + "\\n",
+            encoding="utf-8"
+        )
         manifest_path = output_root / "VIDEO_RUNTIME_MANIFEST.json"
         manifest_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
                                  encoding="utf-8")
@@ -336,7 +377,8 @@ def main() -> int:
         "runtime_file_count", "runtime_total_bytes", "resolution_counts",
         "high_resolution_file_count", "high_resolution_total_bytes",
         "high_resolution_source_candidates", "high_resolution_resolution_counts",
-        "audio_file_count", "errors"
+        "audio_file_count", "original_bik_name_matches",
+        "additional_webm_variants", "errors"
     )}, sort_keys=True))
     return 0 if report["status"] == "PASS" else 1
 
