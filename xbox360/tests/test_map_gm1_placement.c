@@ -27,7 +27,7 @@ int main(void)
     entry.part = 1u;
     entry.parts = 2u;
 
-    StrongholdGm1Binding binding = { 0 };
+    StrongholdMapGm1Binding binding = { 0 };
     binding.kind = STRONGHOLD_GM1_BINDING_TILE_COLLECTION_PART;
     binding.collection_index = 7u;
     binding.part_index = 1u;
