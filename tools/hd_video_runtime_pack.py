@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from collections import Counter
 import json
 import subprocess
 import sys
@@ -249,7 +250,7 @@ def main() -> int:
         if len(sources) != args.expected_count:
             raise ValueError(f"expected {args.expected_count} WebM files, found {len(sources)}")
         stems = [path.stem.casefold() for path in sources]
-        duplicates = sorted(name for name, count in __import__("collections").Counter(stems).items() if count > 1)
+        duplicates = sorted(name for name, count in Counter(stems).items() if count > 1)
         if duplicates:
             raise ValueError(f"flat binks/ output would collide on stems: {duplicates[:20]}")
         name_map_path = Path(__file__).with_name("bink_original_name_map.json")
@@ -318,6 +319,7 @@ def main() -> int:
         report["high_resolution_resolution_counts"] = dict(sorted(high_resolution_counts.items()))
 
         output_root.mkdir(parents=True, exist_ok=True)
+        high_stems = {Path(row["source"]).stem.casefold() for row in high_rows}
         replacement_map = {
             "schema_version": 1,
             "legacy_directory": "binks/",
@@ -331,7 +333,7 @@ def main() -> int:
                     "runtime_mp4_path": row["runtime_file"],
                     "runtime_1080p_mp4_path": (
                         f"data/binks_1080p/{Path(row['source']).stem}.mp4"
-                        if row["original_bik_name_match"] or row["source"]
+                        if Path(row["source"]).stem.casefold() in high_stems
                         else None
                     ),
                 }
@@ -339,7 +341,7 @@ def main() -> int:
             ],
         }
         (output_root / "BINK_REPLACEMENT_MAP.json").write_text(
-            json.dumps(replacement_map, indent=2, sort_keys=True) + "\\n",
+            json.dumps(replacement_map, indent=2, sort_keys=True) + "\n",
             encoding="utf-8"
         )
         manifest_path = output_root / "VIDEO_RUNTIME_MANIFEST.json"
@@ -348,7 +350,8 @@ def main() -> int:
         readme = (
             "STRONGHOLD XBOX 360 — VIDEO RUNTIME CANDIDATE\n"
             "==============================================\n\n"
-            "Contents: data/binks/*.mp4 (primary fallback) and data/binks_1080p/*.mp4 (optional high tier).\n"
+            "Contents: flat data/binks/*.mp4 (primary fallback) and data/binks_1080p/*.mp4 (optional high tier).\n"
+            "BINK_REPLACEMENT_MAP.json maps legacy binks/<stem>.bik names to MP4 paths by filename stem.\n"
             "Primary: H.264/AVC High@L3.1, 8-bit yuv420p, 30 fps, max 1280x720, CRF 18, 6 Mbps.\n"
             "Optional high tier: H.264/AVC High@L4.1, 8-bit yuv420p, 30 fps, max 1920x1080, CRF 18, 12 Mbps.\n"
             "Audio: AAC-LC, stereo, 48 kHz, 160 kbps where the source has audio.\n"
