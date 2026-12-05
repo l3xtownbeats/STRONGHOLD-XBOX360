@@ -10,7 +10,7 @@ from pathlib import Path
 
 TITLE_START = re.compile(r"STRONGHOLD INFO operation=TITLE_START status=0x00000000")
 SHA256_LINE = re.compile(
-    r"^StrongholdHD[.]xex:\\s+(\\d+) bytes SHA256=([0-9a-f]{64})$",
+    r"^StrongholdHD[.]xex:\s+(\d+) bytes SHA256=([0-9a-f]{64})$",
     re.MULTILINE,
 )
 
@@ -89,7 +89,7 @@ def main() -> int:
             exit_status=args.exit_status,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(f"XENIA_EXACT_XEX_PASS source_head={report['source_head']} bytes={report['xex_bytes']} sha256={report['xex_sha256']}")
