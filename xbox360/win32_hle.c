@@ -1739,13 +1739,13 @@ static bool build_guest_environment(
         return true;
 
     static const char environment[] =
-        "COMSPEC=C:\\Windows\\System32\\cmd.exe\\0"
-        "SYSTEMROOT=C:\\Windows\\0"
-        "WINDIR=C:\\Windows\\0"
-        "PATH=C:\\Windows\\System32;game:\\data\\0"
-        "TEMP=game:\\temp\\0"
-        "TMP=game:\\temp\\0"
-        "\\0";
+        "COMSPEC=C:\\Windows\\System32\\cmd.exe\0"
+        "SYSTEMROOT=C:\\Windows\0"
+        "WINDIR=C:\\Windows\0"
+        "PATH=C:\\Windows\\System32;game:\\data\0"
+        "TEMP=game:\\temp\0"
+        "TMP=game:\\temp\0"
+        "\0";
     enum { ENVIRONMENT_CAPACITY = 2048 };
     if (sizeof(environment) > ENVIRONMENT_CAPACITY)
         return false;
