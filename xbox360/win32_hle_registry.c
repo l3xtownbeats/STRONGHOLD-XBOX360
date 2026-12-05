@@ -1,6 +1,6 @@
 #include "win32_hle_registry.h"
 
-#include "clock_hle.h"
+#include "win32_hle.h"
 
 typedef struct {
     const char *module;
