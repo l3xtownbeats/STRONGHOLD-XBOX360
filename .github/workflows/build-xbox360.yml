@@ -30,6 +30,7 @@ jobs:
           set -euo pipefail
           python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
           python3 tools/release/scan_runtime_contract.py --source-root xbox360
+          python3 -m unittest discover -s tests -p 'test_prepare_xbox360_assets.py' -v
 
       - name: Install toolchain build dependencies
         run: |
