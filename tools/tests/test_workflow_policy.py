@@ -691,6 +691,8 @@ assert "#include \"map_world.h\"" in main_source
 assert "stronghold_map_world_load(" in main_source
 assert "stronghold_map_world_get_tile_by_index(" in main_source
 assert "MAP_WORLD_RUNTIME=READY" in main_source
+assert "candidate1005=%u candidate1045=%u" in main_source
+assert "height=%u logical=%u" not in main_source
 assert "*world_storage = candidate_world_storage" in main_source
 assert "free(runtime_map_world_storage);" in main_source
 assert "STRONGHOLD_K3_MAP_ONLY" in main_source

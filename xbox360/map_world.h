@@ -17,6 +17,11 @@ typedef enum {
     STRONGHOLD_MAP_WORLD_SECTION_SIZE_MISMATCH, STRONGHOLD_MAP_WORLD_STORAGE_TOO_SMALL,
     STRONGHOLD_MAP_WORLD_SECTION_DECODE_FAILED
 } StrongholdMapWorldStatus;
+/*
+ * section_1003 is the observed uint32 stream. section_1005/1045 are exposed
+ * as raw candidate bytes only; no Stronghold-2001 terrain/height semantics
+ * are assigned until their meaning is independently verified.
+ */
 typedef struct {
     uint32_t serialized_index, section_1003, section_1005, section_1045;
 } StrongholdMapWorldTile;

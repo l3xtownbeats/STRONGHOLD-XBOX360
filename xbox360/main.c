@@ -749,7 +749,7 @@ static bool load_map_preview(
                     stronghold_map_world_get_tile_by_index(
                         &candidate_world, 39999u, &sample);
                 xsdk_log_write(
-                    "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=%s tile1003=%u height=%u logical=%u",
+                    "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=%s tile1003=%u candidate1005=%u candidate1045=%u",
                     (unsigned)candidate_world.map_version_tag,
                     (unsigned)candidate_world.section_count,
                     (unsigned)candidate_world.storage_bytes,
