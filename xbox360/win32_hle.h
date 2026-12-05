@@ -393,6 +393,7 @@ void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_oemcp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_file_time_to_dos_date_time(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_locale_info_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_is_valid_locale(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_compare_string_a(StrongholdX86CpuState *cpu);
