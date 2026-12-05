@@ -72,6 +72,9 @@ on:
       - "xbox360/guest_memory.c"
       - "xbox360/guest_memory.h"
       - "xbox360/tests/test_guest_memory.c"
+      - "xbox360/pe32_image.c"
+      - "xbox360/pe32_image.h"
+      - "xbox360/tests/test_pe32_image.c"
       - "xbox360/tests/fakes/SDL3/**"
       - "xbox360/tests/fakes/xsdk/**"
       - "tools/tests/test_k4_controller_syntax.sh"
@@ -399,6 +402,10 @@ jobs:
             xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \\
             -o /tmp/test_guest_memory_fast
           /tmp/test_guest_memory_fast
+          gcc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \\
+            xbox360/guest_memory.c xbox360/pe32_image.c xbox360/tests/test_pe32_image.c \\
+            -o /tmp/test_pe32_image_fast
+          /tmp/test_pe32_image_fast
           python3 tools/tests/test_xenia_profile.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
