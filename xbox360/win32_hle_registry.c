@@ -36,6 +36,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "CloseHandle", stronghold_win32_hle_close_handle },
     { "KERNEL32.dll", "SetStdHandle", stronghold_win32_hle_set_std_handle },
     { "KERNEL32.dll", "GetStdHandle", stronghold_win32_hle_get_std_handle },
+    { "KERNEL32.dll", "GetCurrentProcess", stronghold_win32_hle_get_current_process },
 
 };
 
