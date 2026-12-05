@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 main = Path("xbox360/main.c").read_text(encoding="utf-8")
 platform = Path("xbox360/platform_file.c").read_text(encoding="utf-8")
@@ -16,6 +17,9 @@ assert "stronghold_platform_read_file(" in main
 assert "stronghold_platform_visit_maps(" in main
 assert "static bool utf16_ascii_name(\n    const char *source" in platform
 assert "const uint16_t low = (uint8_t)source[byte_offset]" in platform
-assert "const uint16_t high = (uint16_t)(uint8_t)source[byte_offset + 1u] << 8" in platform
-assert "utf16_ascii_name(entry->file_name, name_bytes" in platform
+assert re.search(
+    r"const\s+uint16_t\s+high\s*=\s*\(uint16_t\)\(uint8_t\)source\[byte_offset\s*\+\s*1u\]\s*<<\s*8",
+    platform,
+), "UTF-16LE high-byte extraction must remain explicit and byte-safe"
+assert "utf16_ascii_name((const char *)entry->file_name, name_bytes" in platform
 print("PASS: runtime file access uses Nt* APIs and byte-safe UTF-16LE directory decoding")

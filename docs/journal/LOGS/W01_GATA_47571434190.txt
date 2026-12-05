@@ -1,0 +1,9 @@
+Fast Track PR run 47571434190
+HEAD: 6253e38925cff421a9723d32f9b7a8d2c61f93d2
+CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49
+GM1 asset-probe, GM1 collections, MAP and gameplay host tests: PASS
+UTF-16LE high-byte extraction regex: PASS
+Failure: tools/tests/test_console_file_io.py:24 expected helper call without cast.
+Actual platform_file.c uses utf16_ascii_name((const char *)entry->file_name, name_bytes, ...), correctly matching helper const char* input.
+Fix: source assertion updated to require explicit cast. Runtime code unchanged.
+XSDK/XEX2: SKIPPED; no XEX artifact.

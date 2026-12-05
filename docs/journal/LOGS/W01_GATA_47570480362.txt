@@ -1,0 +1,14 @@
+Fast Track push run 47570480362
+HEAD: 43b00a1e1dea3c2f1c38ebd54f60b277fd11209a
+SMOKE FIRST: SUCCESS
+Fast regression: SUCCESS
+Python syntax: SUCCESS
+Capstone requirements install: SUCCESS
+Xenon pcrecomp generator freshness/selftest: SUCCESS
+Host tests: FAILURE in test_asset_probe
+CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49
+FAIL: GM1 interface, animation palette, RGB555, or bounds validation
+Diagnosis: TYPE_MISC1 decoder uses ARGB1555 bit15 alpha; test fixture supplied 0x7C00 and 0x03E0 while expecting alpha=255.
+Fix: fixture words changed to 0xFC00 and 0x83E0; production decoder untouched.
+XSDK/XEX2: SKIPPED
+No XEX artifact was produced by this run.

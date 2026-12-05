@@ -1,0 +1,37 @@
+{
+  "analysis": "static objdump IAT xrefs; not dynamic call coverage or API semantics",
+  "fs_zero_reference_instruction_count": 127,
+  "image_base": "0x00400000",
+  "input_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+  "imports": [
+    {
+      "iat_reference_count": 2,
+      "iat_references": [
+        {"address":"0x00537031","instruction":"call   DWORD PTR ds:0x55211c","mnemonic":"call","reference_kind":"indirect_call_through_iat"},
+        {"address":"0x0054CB5A","instruction":"call   DWORD PTR ds:0x55211c","mnemonic":"call","reference_kind":"indirect_call_through_iat"}
+      ],
+      "iat_rva": "0x0015211C",
+      "iat_va": "0x0055211C",
+      "module": "KERNEL32.dll",
+      "name": "RaiseException",
+      "thunk_direct_call_count": 0,
+      "thunk_direct_callers": []
+    },
+    {
+      "iat_reference_count": 1,
+      "iat_references": [
+        {"address":"0x0054E296","instruction":"jmp    DWORD PTR ds:0x552114","mnemonic":"jmp","reference_kind":"tail_jump_through_iat"}
+      ],
+      "iat_rva": "0x00152114",
+      "iat_va": "0x00552114",
+      "module": "KERNEL32.dll",
+      "name": "RtlUnwind",
+      "thunk_direct_call_count": 3,
+      "thunk_direct_callers": [
+        {"address":"0x005371F5","instruction":"call   0x54e296","mnemonic":"call","reference_kind":"direct_call_to_import_thunk"},
+        {"address":"0x00541046","instruction":"call   0x54e296","mnemonic":"call","reference_kind":"direct_call_to_import_thunk"},
+        {"address":"0x00549C5B","instruction":"call   0x54e296","mnemonic":"call","reference_kind":"direct_call_to_import_thunk"}
+      ]
+    }
+  ]
+}

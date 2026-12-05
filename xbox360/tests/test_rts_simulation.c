@@ -1,5 +1,7 @@
 #include "rts_simulation.h"
 
+#include "map_tiles.h"
+
 #include <assert.h>
 #include <stdio.h>
 
@@ -127,7 +129,10 @@ static void test_template_placement_reserves_stock(void)
     assert(stronghold_build_queue_find(&queue, 102u) == NULL);
     assert(stronghold_inventory_get(
         &inventory, 0u, &quantity, &reserved, &available, NULL));
-    assert(reserved == 5u);
+    /* Failed validation is transactional: existing orders/reservations remain. */
+    assert(reserved == 10u);
+    assert(stronghold_build_queue_find(&queue, 100u) != NULL);
+    assert(stronghold_build_queue_find(&queue, 101u) != NULL);
 
     input.mode = STRONGHOLD_RTS_COMMAND;
     result = stronghold_rts_simulation_place_template(
@@ -209,12 +214,93 @@ static void test_group_orders_are_atomic_and_owner_filtered(void)
     result = stronghold_rts_simulation_issue_group_order(
         &simulation, &input, STRONGHOLD_RTS_ORDER_MOVE);
     assert(result.status == STRONGHOLD_RTS_SIM_GROUP_NOT_FOUND);
+
+    const uint32_t single_unit[] = {11u};
+    assert(stronghold_control_groups_assign(&groups, 1u, single_unit, 1u));
+    queue.next_sequence = UINT64_MAX;
+    result = stronghold_rts_simulation_issue_group_order(
+        &simulation, &input, STRONGHOLD_RTS_ORDER_MOVE);
+    assert(result.status == STRONGHOLD_RTS_SIM_ORDER_QUEUE_INVALID);
+    assert(queue.count == 0u);
+    assert(queue.next_sequence == UINT64_MAX);
+}
+
+static void test_world_tile_serialization_roundtrip(void)
+{
+    for (uint32_t index = 0u;
+         index < STRONGHOLD_MAP_SERIALIZED_TILE_COUNT; ++index) {
+        StrongholdMapTilePosition position;
+        assert(stronghold_map_tile_position(index, &position));
+        StrongholdRtsInputState input;
+        stronghold_rts_input_init(
+            &input, 0, 0,
+            (int32_t)position.tile_x * 32 * 65536,
+            (int32_t)position.tile_y * 32 * 65536);
+        StrongholdRtsWorldPoint point;
+        assert(stronghold_rts_world_from_focus(&input, &point));
+        assert(point.serialized_tile == index);
+        assert(point.tile_x == position.tile_x);
+        assert(point.tile_y == position.tile_y);
+    }
+
+    StrongholdRtsInputState outside;
+    stronghold_rts_input_init(&outside, 0, 0, -32 * 65536, 0);
+    StrongholdRtsWorldPoint point;
+    assert(!stronghold_rts_world_from_focus(&outside, &point));
+    assert(point.serialized_tile == 0u);
+}
+
+static void test_rts_input_template_mapping(void)
+{
+    StrongholdRtsInputState input;
+    stronghold_rts_input_init(&input, 0, 0, 200 * 32 * 65536,
+                              200 * 32 * 65536);
+    StrongholdRtsPadSample sample = { .buttons = STRONGHOLD_RTS_BUTTON_Y };
+    StrongholdRtsInputOutput output;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert(input.mode == STRONGHOLD_RTS_BUILD);
+
+    sample.buttons = 0u;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    sample.buttons = STRONGHOLD_RTS_BUTTON_X;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert((output.actions & STRONGHOLD_RTS_ACT_AUTO_TEMPLATE) != 0u);
+    assert(output.auto_template == STRONGHOLD_RTS_TEMPLATE_TOWER);
+
+    sample.buttons = 0u;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    sample.buttons = STRONGHOLD_RTS_BUTTON_DOWN;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert(input.category == STRONGHOLD_RTS_FOOD);
+    sample.buttons = 0u;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    sample.buttons = STRONGHOLD_RTS_BUTTON_X;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert(output.auto_template == STRONGHOLD_RTS_TEMPLATE_FARM);
+
+    sample.buttons = 0u;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    sample.buttons = STRONGHOLD_RTS_BUTTON_A;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert((output.actions & STRONGHOLD_RTS_ACT_CONFIRM) != 0u);
+    assert(output.confirm_order_mode == STRONGHOLD_RTS_ORDER_MOVE);
+
+    sample.buttons = 0u;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    sample.right_trigger = 50u;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert(input.order_mode == STRONGHOLD_RTS_ORDER_ATTACK_CHASE);
+    sample.buttons = STRONGHOLD_RTS_BUTTON_A;
+    stronghold_rts_input_update(&input, &sample, 16u, 1000, 1000, &output);
+    assert(output.confirm_order_mode == STRONGHOLD_RTS_ORDER_ATTACK_CHASE);
 }
 
 int main(void)
 {
     test_template_placement_reserves_stock();
     test_group_orders_are_atomic_and_owner_filtered();
+    test_world_tile_serialization_roundtrip();
+    test_rts_input_template_mapping();
     puts("RTS simulation build/command bridge tests: PASS");
     return 0;
 }

@@ -1,16 +1,56 @@
 cmake_minimum_required(VERSION 3.25)
-project(StrongholdXbox360 C)
+project(StrongholdHD C)
 
 include(${CMAKE_CURRENT_LIST_DIR}/title-id.cmake)
 
+# Link the real PE32/recompiler/HLE implementation so the production XEX
+# has no unresolved runtime symbols. The bootstrap is still dormant: main.c
+# does not load Stronghold.exe or dispatch its entry point until the complete
+# entry lift, import/SEH coverage and differential gates are closed.
 set(STRONGHOLD_SOURCES
   main.c
+  pe32_bootstrap.c
+  user32_hle.c
+  ddraw_hle.c
+  pe32_image.c
+  recomp_cpu.c
+  recomp_call.c
+  recomp_dispatch.c
+  win32_imports.c
+  win32_hle.c
+  win32_hle_registry.c
+  win32_hle_runtime.c
+  clock_hle.c
+  win32_seh.c
+  ../game/mlb_reader.c
+  ../game/text_encoding.c
+  ../game/mission_text_runtime.c
+  ../game/tex_reader.c
+  ../game/locale_runtime.c
+  ../game/campaign_text.c
+  ../game/main_menu_text.c
+  ../game/dialog_text.c
+  guest_address_space.c
+  guest_memory.c
+  x87.c
+  guest_heap.c
   asset_probe.c
   shbe_decode.c
+  tgx_decode.c
+  gm1_decode.c
+  map_gm1_crosswalk.c
+  map_gm1_draw_list.c
+  map_gm1_catalog.c
+  map_gm1_binding.c
+  map_gm1_placement.c
+  map_gm1_scene.c
+  map_gm1_scene_store.c
+  map_gm1_terrain_atlas.c
   baked_atlas_pages.c
   map_decode.c
   map_directory.c
   map_tiles.c
+  map_world.c
   map_graph_builder.c
   map_projection.c
   map_render.c
@@ -27,7 +67,11 @@ set(STRONGHOLD_SOURCES
   resource_budget.c
   camera.c
   gamepad_state.c
+  rts_input.c
+  rts_simulation.c
   pad_commands.c
+  rts_build_preview.c
+  native_gameplay_bridge.c
   control_groups.c
   graph_pathfinder.c
   economy_inventory.c
@@ -39,30 +83,25 @@ set(STRONGHOLD_SOURCES
   third_party/zlib_blast/blast.c
 )
 
-add_executable(StrongholdXbox360 ${STRONGHOLD_SOURCES})
-set_target_properties(StrongholdXbox360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
-target_compile_options(StrongholdXbox360 PRIVATE -Wall -Wextra -Werror)
+add_executable(StrongholdHD ${STRONGHOLD_SOURCES})
+set_target_properties(StrongholdHD PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)
+target_compile_options(StrongholdHD PRIVATE -Wall -Wextra -Werror)
 
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
 # The terrain backend consumes a FLOAT3 position plus FLOAT2 UV vertex stream.
 # The existing TGX fragment shader samples the baked Xenos terrain/atlas texture.
 # Keep the unreferenced terrain shader source out of the generated title header:
 # GCC -Wall -Werror diagnoses its static descriptor as unused until runtime wiring lands.
-xsdk_add_shaders(StrongholdXbox360 tgx.vert tgx.frag)
+xsdk_add_shaders(StrongholdHD tgx.vert tgx.frag)
 xsdk_add_xex(
-  StrongholdXbox360
+  StrongholdHD
   TITLE_ID ${STRONGHOLD_TITLE_ID}
   NAME "Stronghold X360 Port"
   VERSION 0.2.0.0
 )
 
-# Aurora and most dashboard file browsers look for default.xex in a title folder.
-add_custom_command(TARGET StrongholdXbox360 POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "$<TARGET_FILE_DIR:StrongholdXbox360>/StrongholdXbox360.xex"
-    "$<TARGET_FILE_DIR:StrongholdXbox360>/default.xex"
-  VERBATIM
-)
+# The primary target itself emits StrongholdHD.xex; no alias/copy target exists.
 
 
 # Xenia's Linux Vulkan backend does not emulate the Xbox display LUT/vblank path.
@@ -73,7 +112,7 @@ if(STRONGHOLD_BUILD_XENIA_PROFILE)
   add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES})
   set_target_properties(StrongholdXeniaProfile PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdXeniaProfile PRIVATE -Wall -Wextra -Werror)
-  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1)
+  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1 STRONGHOLD_DIAGNOSTIC_INPUT=1)
   xsdk_add_shaders(StrongholdXeniaProfile tgx.vert tgx.frag)
   xsdk_add_xex(
     StrongholdXeniaProfile
@@ -83,8 +122,9 @@ if(STRONGHOLD_BUILD_XENIA_PROFILE)
   )
 endif()
 
-# K2 displays the offline-baked GM1 atlas. Runtime GM1/TGX decoding is not linked
-# into any Xbox 360 title; source assets are decoded and SHA-256 checked on the host.
+# K2 displays the offline-baked GM1 atlas. The shared runtime also links the
+# bounded GM1/TGX decoders for original asset reads and registry validation;
+# the baked SHBE atlas remains the fallback when the live tileset is absent.
 option(STRONGHOLD_BUILD_K2 "Build the standalone K2 pre-baked GM1 atlas viewer" OFF)
 if(STRONGHOLD_BUILD_K2)
   add_executable(StrongholdK2 ${STRONGHOLD_SOURCES})
@@ -137,7 +177,7 @@ endif()
 option(STRONGHOLD_BUILD_K4 "Build the standalone K4 Xenos frame/gamepad title" OFF)
 if(STRONGHOLD_BUILD_K4)
   find_package(SDL3 CONFIG REQUIRED)
-  add_executable(StrongholdK4 k4_frame.c)
+  add_executable(StrongholdK4 k4_frame.c gamepad_state.c pad_commands.c camera.c map_projection.c map_tiles.c)
   set_target_properties(StrongholdK4 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdK4 PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(StrongholdK4 PRIVATE SDL3::SDL3-static)

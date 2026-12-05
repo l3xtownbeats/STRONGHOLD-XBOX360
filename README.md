@@ -8,7 +8,7 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 - Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
 - The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
 - Current deployment target: `Hdd1:\\Games\\Stronghold360\\`.
-- `default.xex` is intentionally a byte-for-byte copy of `StrongholdXbox360.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
+- The JTAG/RGH build has one primary CMake/XEX2 target named `StrongholdHD`; it directly emits `StrongholdHD.xex`, which is launched from Aurora/DashLaunch. No post-build copy/alias is used to manufacture the launch image.
 - The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
 
 ## Private asset intake snapshot
@@ -17,7 +17,7 @@ The user-provided `Stronghold - MAP + GM1 HD.rar` source and its private extract
 
 ## Immutable archive protection
 
-All 63 RAR source volumes and the archive index under `ARHIVE/` are pinned in `ARHIVE_LOCK.json` by Git blob SHA-1, file mode and byte size. The `ARHIVE immutable source lock` workflow checks the complete Git tree without downloading the 1.57 GiB archive blobs. It fails on any deletion, rename, replacement, added file or modified byte. Changes to `ARHIVE/`, the lock or the guard require repository-owner review through `.github/CODEOWNERS`.
+The public `ARHIVE/` directory is metadata-only: only `ARHIVE/README.md` is allowed. `ARHIVE_LOCK.json` records the historical archive inventory and the pending private-source state; it does not claim that archive payloads are stored or hash-pinned in the public tree. The `Public source metadata lock` workflow checks the complete directory tree and rejects proprietary payload files. Original source archives belong in a private, immutable, commit-pinned source with `SHA256SUMS.txt`; that source is not yet configured (`awaiting_private_source`). Changes to `ARHIVE/`, the lock or the guard require repository-owner review through `.github/CODEOWNERS`. Removing files from the current branch does not rewrite earlier Git commits; historical Git objects remain unless history is separately rewritten.
 
 **Hard merge blocking** requires a GitHub ruleset on `main` with required status check `ARHIVE immutable source lock` and required Code Owner review. No repository ruleset is currently configured, and the connected GitHub integration cannot administer branch-protection settings; until that rule is enabled in repository settings, the CI guard detects and fails unsafe changes but cannot prevent a repository administrator from bypassing it.
 
@@ -35,12 +35,20 @@ cmake --build build-xbox360 --parallel "$(nproc)"
 
 Compiler: `powerpc-xsdk-elf-gcc`. Do not substitute Makefile or `xenon-elf-gcc` for this build path.
 
+## Native gamepad control
+
+The current C17 deterministic controller slice is documented in
+[xbox360/GAMEPAD_CONTROL_V6.md](xbox360/GAMEPAD_CONTROL_V6.md). See the [controller development journal](xbox360/GAMEPAD_CONTROL_JOURNAL.md) for implementation and CI evidence. It corrects
+left-stick camera/right-stick focus ownership, adds radial deadzones and a
+two-frame input edge buffer, and routes BUILD/SQUAD/TEMPLATE/MENU contexts. It also uses per-stick movement thresholds for double-B cancel, suppresses LT gestures across menu transitions, and exposes persistent ATTACK/PATROL/HOLD stance in SQUAD.
+A separate pinned XSDK + SDL-xenon run (47446216313) has now built and XEX2-inspected `StrongholdK4.xex` (2,322,432 bytes, Title ID 0x53545250, 2 libraries, 3 sections); the artifact is diagnostic-only and predates the latest hardening. An integer inverse MAP projection now round-trips the complete 80,400-cell diamond, but the live world-unit scale still requires camera calibration. It also rejects aliased outputs and tests deterministic half-cell tie-breaking. The K4 Xenos diagnostic also consumes these inputs and shows a neutral focus marker, Q16 zoom and action/state logs; it explicitly reports that the world validator and RTS unit host are not attached. Host syntax tests use test-only SDL3/XSDK declarations. Fast Track also has an isolated `k4-diagnostic` lane that builds only `StrongholdK4.xex` with pinned XSDK/SDL-xenon, checks the XEX2 imports, and uploads a diagnostic artifact without publishing a release or checking out source archives. Host tests are included in Fast Track. This is controller-core integration,
+not a claim that the diagnostic asset renderer is already a playable RTS.
+
 ## Deployment layout
 
 ```
 Hdd1:\\Games\\Stronghold360\\
-  default.xex
-  StrongholdXbox360.xex
+  StrongholdHD.xex
   data\\
     stronghold.mlb
     sh.tex
@@ -58,7 +66,7 @@ Hdd1:\\Games\\Stronghold360\\
 
 Display profile: the pinned XSDK presents a 1280x720 Xenos frame and scales it through the hardware display scaler to the dashboard's configured output, including progressive 1920x1080 when the console is configured for 1080p. The XEX logs both render and output dimensions; interlaced 1080i is labelled separately. This is a 720p internal render with 1080p output scaling, not a claimed native 1920x1080 framebuffer or a completed hardware acceptance test. Full-screen source artwork is Lanczos-downscaled offline for the 720p frame and receives hardware bilinear filtering; gameplay tiles, atlases, glyphs and controls remain point-sampled.
 
-Copy MAP files from a legally owned Stronghold installation into `data/maps`. The deployment can combine original Stronghold 1 gameplay/UI assets with higher-resolution Definitive Edition splash, victory and credits artwork. Original frontend controls, fonts, icons and GM1 terrain stay from Stronghold 1; ED campaign/siege maps remain separate optional screens. Use `tools/bake/hybrid_visual_sources.py` with a locally held SHA-256 manifest to select and bake this set. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. The repository stores all 63 source-input RAR volumes in the separate top-level `ARHIVE/` folder: `ARHIVE/Stronghold.part01–28.rar`, `ARHIVE/binks.part1–3.rar`, and `ARHIVE/MAP + GM1 + TGX ED.part01–32.rar`. These are audit inputs, not release payloads: extracted proprietary game assets must not be copied into project releases or redistributed. The source-archive audit verifies volume numbering and SHA-256 for all three sets, tests and extracts the Stronghold and MAP/GM1/TGX archives into isolated CI directories, inventories and hashes their resource files, and probes all extracted MAP files with the production C parser. BINK receives a separate integrity and aggregate `.bik` inventory check without extraction or exposure of internal member names. Public archive presence alone does not satisfy R93 provenance: R93 remains pending until the original private asset repository, immutable commit and manifest digest are verified. Every production bake input must be present in that private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
+Copy MAP files from a legally owned Stronghold installation into `data/maps`. The deployment can combine original Stronghold 1 gameplay/UI assets with higher-resolution Definitive Edition splash, victory and credits artwork. Original frontend controls, fonts, icons and GM1 terrain stay from Stronghold 1; ED campaign/siege maps remain separate optional screens. Use `tools/bake/hybrid_visual_sources.py` with a locally held SHA-256 manifest to select and bake this set. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. The public repository contains no source archive volumes; the 63-volume inventory is historical metadata only. Keep the original Stronghold, MAP/GM1/TGX and BINK archives in the private asset source, not in this Git repository or project releases. R93 remains pending until that private repository, immutable commit and `SHA256SUMS.txt` digest are configured and verified. Every production bake input must be present in the private manifest, and both the manifest digest and individual asset digest must be checked before output. CI currently has no verified private-source mount, so archive extraction, full-source auditing and GATE-B remain blocked until that source is connected. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
 
 ## Package a verified GM1 atlas for the console
 

@@ -1,0 +1,394 @@
+name: Stronghold HD source intake and recompilation preparation
+
+on:
+  push:
+    branches: [integration/gamepad-native-v6]
+    paths:
+      - ".github/workflows/stronghold-hd-source-intake.yml"
+      - "tools/stronghold_hd_pe32_inventory.py"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd-source-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-intake:
+    name: "Verify owner-provided HD archives and prepare exact PE32 lift"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout project tooling only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/stronghold_hd_pe32_inventory.py
+            tools/stronghold_hd_recomp_prepare.py
+            tools/patch_pcrecomp_lifter_for_xenon.py
+            tools/requirements-pcrecomp.txt
+            tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h
+            xbox360/recomp_cpu.h
+            xbox360/guest_memory.h
+            xbox360/guest_memory.c
+            xbox360/recomp_dispatch.h
+            xbox360/x87.h
+            third_party/pcrecomp
+          sparse-checkout-cone-mode: false
+
+      - name: Install RAR5 extractor
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y 7zip
+          if command -v 7zz >/dev/null 2>&1; then
+            SEVENZIP="$(command -v 7zz)"
+          elif command -v 7z >/dev/null 2>&1; then
+            SEVENZIP="$(command -v 7z)"
+          else
+            dpkg -L 7zip || true
+            echo "7-Zip executable not found" >&2
+            exit 1
+          fi
+          echo "SEVENZIP=$SEVENZIP" >> "$GITHUB_ENV"
+          echo "Using RAR extractor: $SEVENZIP"
+
+      - name: Download the requested HD and VIDEO volume sets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stronghold-source/hd-volumes" \
+                   "$RUNNER_TEMP/stronghold-source/video-volumes" \
+                   "$RUNNER_TEMP/stronghold-source/extracted-hd" \
+                   "$RUNNER_TEMP/stronghold-source/extracted-video" \
+                   build/stronghold-hd-source-report
+          curl -fsSL --retry 5 --retry-all-errors \
+            "https://api.github.com/repos/l3xtownbeats/STRONGHOLD-XBOX360/contents/ARHIVE?ref=main" \
+            -o "$RUNNER_TEMP/stronghold-source/arhive-index.json"
+
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "stronghold-source"
+          items = json.loads((root / "arhive-index.json").read_text(encoding="utf-8"))
+          groups = {
+              "hd": [x for x in items if re.fullmatch(r"Stronghold HD\.part\d{2}\.rar", x.get("name", ""))],
+              "video": [x for x in items if re.fullmatch(r"Stronghold HD VIDEO\.part\d{2}\.rar", x.get("name", ""))],
+          }
+          expected = {"hd": 23, "video": 21}
+          for key, rows in groups.items():
+              rows.sort(key=lambda x: x["name"])
+              if len(rows) != expected[key]:
+                  raise SystemExit(f"{key}: expected {expected[key]} volumes, found {len(rows)}")
+              print(f"{key}: {len(rows)} volumes, {sum(x['size'] for x in rows):,} bytes")
+          (root / "volume-index.json").write_text(
+              json.dumps(groups, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "stronghold-source"
+          groups = json.loads((root / "volume-index.json").read_text(encoding="utf-8"))
+          targets = {"hd": root / "hd-volumes", "video": root / "video-volumes"}
+          for group, rows in groups.items():
+              for item in rows:
+                  name, url, expected = item["name"], item["download_url"], item["size"]
+                  target = targets[group] / name
+                  subprocess.run([
+                      "curl", "-fL", "--retry", "5", "--retry-all-errors",
+                      "--connect-timeout", "20", url, "-o", str(target)
+                  ], check=True)
+                  actual = target.stat().st_size
+                  if actual != expected:
+                      raise SystemExit(f"{name}: size {actual}, expected {expected}")
+                  print(f"DOWNLOADED {group}: {name} ({actual:,} bytes)")
+          PY
+
+      - name: Test and extract both RAR5 multi-volume archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/stronghold-source"
+          "$SEVENZIP" t "$SRC/hd-volumes/Stronghold HD.part01.rar"
+          "$SEVENZIP" x "$SRC/hd-volumes/Stronghold HD.part01.rar" \
+            -o"$SRC/extracted-hd" -y
+          "$SEVENZIP" t "$SRC/video-volumes/Stronghold HD VIDEO.part01.rar"
+          "$SEVENZIP" x "$SRC/video-volumes/Stronghold HD VIDEO.part01.rar" \
+            -o"$SRC/extracted-video" -y
+
+      - name: Verify the exact Library-pinned executable and text source
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/stronghold-source"
+          REPORT="build/stronghold-hd-source-report"
+          mapfile -t EXES < <(find "$SRC/extracted-hd" -type f -iname Stronghold.exe -print)
+          mapfile -t TEXTS < <(find "$SRC/extracted-hd" -type f -iname sh.tex -print)
+          test "${#EXES[@]}" -eq 1
+          test "${#TEXTS[@]}" -eq 1
+          EXE="${EXES[0]}"
+          TEX="${TEXTS[0]}"
+
+          EXE_SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
+          TEX_SHA="$(sha256sum "$TEX" | cut -d' ' -f1)"
+          EXE_SIZE="$(stat -c '%s' "$EXE")"
+          TEX_SIZE="$(stat -c '%s' "$TEX")"
+          test "$EXE_SIZE" = "2787616"
+          test "$EXE_SHA" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          test "$TEX_SIZE" = "201000"
+          test "$TEX_SHA" = "d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e"
+
+          VIDEO_COUNT="$(find "$SRC/extracted-video" -type f | wc -l)"
+          VIDEO_BYTES="$(du -sb "$SRC/extracted-video" | cut -f1)"
+          python3 - "$REPORT/source-identity.json" "$EXE" "$TEX" "$EXE_SHA" "$TEX_SHA" "$VIDEO_COUNT" "$VIDEO_BYTES" <<'PY'
+          import json, sys
+          from pathlib import Path
+          output, exe, tex, exe_sha, tex_sha, video_count, video_bytes = sys.argv[1:]
+          data = {
+              "schema": "stronghold-hd-source-intake-v1",
+              "github_source": "l3xtownbeats/STRONGHOLD-XBOX360@main/ARHIVE",
+              "requested_volume_sets": {"hd": 23, "video": 21},
+              "library_reference": {
+                  "archive": "Stronghold HD.rar",
+                  "bytes": 132672590,
+                  "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82"
+              },
+              "verified_files": [
+                  {"path": Path(exe).name, "bytes": 2787616, "sha256": exe_sha},
+                  {"path": Path(tex).name, "bytes": 201000, "sha256": tex_sha}
+              ],
+              "video_archive_extraction": {
+                  "file_count": int(video_count),
+                  "unpacked_bytes": int(video_bytes)
+              },
+              "source_payloads_uploaded": False
+          }
+          Path(output).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          echo "exe=$EXE" >> "$GITHUB_OUTPUT"
+          echo "STRONGHOLD_HD_SOURCE_IDENTITY_PASS exe_sha256=$EXE_SHA sh_tex_sha256=$TEX_SHA video_files=$VIDEO_COUNT"
+
+      - name: Install pinned pcrecomp dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input \
+            -r tools/requirements-pcrecomp.txt
+          python3 -c "import capstone, pefile; print('PASS: Capstone', capstone.__version__, 'pefile')"
+
+      - name: Inventory the exact PE32 imports and recover function boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          REPORT="build/stronghold-hd-source-report"
+          python3 tools/stronghold_hd_pe32_inventory.py "$EXE" --verify-known \
+            --json "$REPORT/pe32-inventory.json"
+          python3 tools/stronghold_hd_recomp_prepare.py "$EXE" \
+            --out-dir "$REPORT/recomp"
+          python3 tools/patch_pcrecomp_lifter_for_xenon.py --check
+
+      - name: Generate the first exact-source x86 to C leaf lift
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          REPORT="build/stronghold-hd-source-report"
+          printf '0x0045A3D0 3 stronghold_hd_leaf_0045A3D0\n' \
+            > "$REPORT/first-lift.funcs.txt"
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
+            "$EXE" "$REPORT/first-lift.funcs.txt" \
+            "$REPORT/first-lift.c" 0x0045A3D0
+          grep -Fq 'void L_0045A3D0(CPU *c)' "$REPORT/first-lift.c"
+          test -s "$REPORT/first-lift_list.h"
+          echo "FIRST_EXACT_SOURCE_LIFT_PASS va=0x0045A3D0 bytes=3"
+
+      - name: Lift verified leaf batch and compile/run ABI smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          REPORT="build/stronghold-hd-source-report"
+          LEAF_DIR="$RUNNER_TEMP/stronghold-leaf-batch"
+          mkdir -p "$LEAF_DIR"
+
+          python3 - "$EXE" "$REPORT/recomp/functions.json" "$LEAF_DIR" <<'PY'
+          import json, sys
+          from pathlib import Path
+          import pefile
+          from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+
+          exe_path, catalog_path, output_dir = sys.argv[1:]
+          catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8"))
+          pe = pefile.PE(exe_path, fast_load=True)
+          image_base = pe.OPTIONAL_HEADER.ImageBase
+          md = Cs(CS_ARCH_X86, CS_MODE_32)
+          functions = catalog["functions"]
+          selected = []
+          for f in functions:
+              if (f["entry_kind"] != "start" or f["is_thunk"] or f["calls_to"]
+                      or f["num_blocks"] != 1 or not 3 <= f["size"] <= 32
+                      or f["num_instructions"] > 8):
+                  continue
+              rva = f["address"] - image_base
+              if rva < 0:
+                  continue
+              code = pe.get_data(rva, f["size"])
+              insns = list(md.disasm(code, f["address"]))
+              if (not insns or len(insns) != f["num_instructions"]
+                      or sum(i.size for i in insns) != f["size"]
+                      or insns[-1].mnemonic.lower() not in ("ret", "retn", "retf")):
+                  continue
+              if any(i.mnemonic.lower().startswith("call") for i in insns):
+                  continue
+              if any(i.mnemonic.lower().startswith(("j", "loop")) for i in insns[:-1]):
+                  continue
+              if any(i.mnemonic.lower() in ("int", "int3", "hlt", "ud2", "syscall", "sysenter") for i in insns):
+                  continue
+              selected.append(f)
+
+          selected.sort(key=lambda f: (f["size"], f["address"]))
+          if len(selected) < 100:
+              raise SystemExit(f"too few exact single-block leaves: {len(selected)}")
+
+          smoke_addresses = [
+              0x004581B0, 0x0045A3D0, 0x0045A5E0, 0x0045FEE0,
+              0x0045FEF0, 0x004BC9B0, 0x004E31F0, 0x005394BB
+          ]
+          by_address = {f["address"]: f for f in selected}
+          missing = [hex(a) for a in smoke_addresses if a not in by_address]
+          if missing:
+              raise SystemExit(f"smoke functions not in verified leaf set: {missing}")
+
+          root = Path(output_dir)
+          (root / "leaf-batch.funcs.txt").write_text(
+              "".join(f'0x{f["address"]:08X} {f["size"]} {f["name"]}\n' for f in selected),
+              encoding="utf-8"
+          )
+          (root / "leaf-smoke.funcs.txt").write_text(
+              "".join(f'0x{by_address[a]["address"]:08X} {by_address[a]["size"]} {by_address[a]["name"]}\n' for a in smoke_addresses),
+              encoding="utf-8"
+          )
+          summary = {
+              "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "catalog_functions": len(functions),
+              "candidate_filter": "entry_kind=start; no calls; one basic block; 3..32 bytes; <=8 instructions; exact Capstone byte/instruction extent; terminal ret",
+              "verified_leaf_count": len(selected),
+              "smoke_functions": [f"0x{a:08X}" for a in smoke_addresses],
+              "generated_c_uploaded": False
+          }
+          Path("build/stronghold-hd-source-report/leaf-batch-summary.json").write_text(
+              json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"VERIFIED_LEAF_BATCH_PASS count={len(selected)} smoke={len(smoke_addresses)}")
+          PY
+
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
+            "$EXE" "$LEAF_DIR/leaf-batch.funcs.txt" "$LEAF_DIR/leaf-batch.c"
+          python3 third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
+            "$EXE" "$LEAF_DIR/leaf-smoke.funcs.txt" "$LEAF_DIR/leaf-smoke.c"
+          cc -std=c17 -Wall -Wextra -Werror \
+            -Itools/experimental/pcrecomp_abi -Ixbox360 \
+            -fsyntax-only "$LEAF_DIR/leaf-batch.c"
+
+          cat > "$LEAF_DIR/leaf-smoke-harness.c" <<'C'
+          #include <assert.h>
+          #include <stdint.h>
+          #include "recomp_pcrecomp_abi_guestmem.h"
+
+          void L_004581B0(CPU *);
+          void L_0045A3D0(CPU *);
+          void L_0045A5E0(CPU *);
+          void L_0045FEE0(CPU *);
+          void L_0045FEF0(CPU *);
+          void L_004BC9B0(CPU *);
+          void L_004E31F0(CPU *);
+          void L_005394BB(CPU *);
+
+          int main(void)
+          {
+              uint8_t arena[256] = {0};
+              StrongholdGuestMemory memory;
+              CPU cpu = {0};
+              assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u, sizeof(arena)));
+              cpu.memory = &memory;
+
+              cpu.eax = 0xDEADBEEFu; cpu.ecx = 0x12345678u; cpu.esp = 0x1000u;
+              L_0045A3D0(&cpu);
+              assert(cpu.eax == 0x12345678u && cpu.esp == 0x1004u);
+
+              cpu.eax = 0x12345678u; cpu.esp = 0x2000u;
+              L_004581B0(&cpu);
+              assert(cpu.eax == 0x12345601u && cpu.esp == 0x2004u);
+
+              cpu.ecx = 0x00400020u; cpu.esp = 0x3000u;
+              assert(stronghold_guest_write32(&memory, cpu.ecx, 0xCAFEBABEu));
+              L_0045A5E0(&cpu);
+              assert(cpu.eax == 0xCAFEBABEu && cpu.esp == 0x3004u);
+              assert(cpu.exception_code == 0u);
+
+              cpu.eax = 0xAABBCCDDu; cpu.esp = 0x4000u; cpu.cf = 1u; cpu.of = 1u;
+              L_0045FEE0(&cpu);
+              assert(cpu.eax == 0u && cpu.zf == 1u && cpu.sf == 0u);
+              assert(cpu.cf == 0u && cpu.of == 0u && cpu.esp == 0x4004u);
+
+              cpu.eax = 0x12345678u; cpu.esp = 0x5000u;
+              L_0045FEF0(&cpu);
+              assert(cpu.eax == UINT32_MAX && cpu.zf == 0u && cpu.sf == 1u);
+              assert(cpu.cf == 0u && cpu.of == 0u && cpu.esp == 0x5004u);
+
+              cpu.esp = 0x6000u; L_004BC9B0(&cpu);
+              assert(cpu.esp == 0x6008u);
+              cpu.esp = 0x7000u; L_004E31F0(&cpu);
+              assert(cpu.esp == 0x700Cu);
+
+              cpu.eax = 0xFFFFFFFFu; cpu.esp = 0x8000u; cpu.cf = 1u;
+              L_005394BB(&cpu);
+              assert(cpu.eax == 1u && cpu.zf == 0u && cpu.cf == 0u);
+              assert(cpu.esp == 0x8004u && cpu.exception_code == 0u);
+              return 0;
+          }
+          C
+
+          cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections \
+            -Itools/experimental/pcrecomp_abi -Ixbox360 \
+            "$LEAF_DIR/leaf-smoke.c" "$LEAF_DIR/leaf-smoke-harness.c" \
+            xbox360/guest_memory.c -Wl,--gc-sections \
+            -o "$LEAF_DIR/leaf-smoke-test"
+          "$LEAF_DIR/leaf-smoke-test"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("build/stronghold-hd-source-report/leaf-batch-summary.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["batch_syntax_compile"] = "PASS"
+          data["smoke_host_execution"] = "PASS"
+          data["smoke_assertions"] = [
+              "mov eax,ecx + ret", "mov al,1 preserves upper EAX",
+              "mov eax,[ecx] through bounded guest memory",
+              "xor eax,eax EFLAGS", "or eax,0xffffffff EFLAGS",
+              "ret 4 stack adjustment", "ret 8 stack adjustment",
+              "xor/inc EAX and EFLAGS"
+          ]
+          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          echo "LEAF_BATCH_HOST_ABI_PASS: verified single-block leaves syntax-compiled; eight exact PE32 lifts executed"
+
+      - name: Upload source identity and recompilation metadata only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-HD-Source-Intake-${{ github.sha }}
+          path: build/stronghold-hd-source-report/
+          if-no-files-found: warn
+          retention-days: 30

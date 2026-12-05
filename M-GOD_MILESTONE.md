@@ -5,7 +5,7 @@ Status: **PENDING / NOT IMPLEMENTED**.
 ## Required evidence
 
 - Owner-approved GOD install path (2026-12-04): `Content/0000000000000000/53545250/00007000/`. The TitleID `53545250` is sourced only from `xbox360/title-id.cmake`; `00007000` (`0x00007000`) is the Games on Demand content-type directory. This fixes the target parent path, not the package's internal STFS metadata or file layout.
-- Expected GOD package shape to verify against the source-locked sample: a Content ID header file alongside a matching `.data/` directory containing `DataNNNN` payloads and their hash structures. Do not place a loose `default.xex` directly in the `00007000/` directory or fabricate these files. References: https://consolemods.org/wiki/Xbox_360:Playing_Game_Backups and https://rrock.dev/posts/2026/09/xbox360_god_to_xex_converter/.
+- Expected GOD package shape to verify against the source-locked sample: a Content ID header file alongside a matching `.data/` directory containing `DataNNNN` payloads and their hash structures. Do not place a loose `StrongholdHD.xex` directly in the `00007000/` directory or fabricate these files. References: https://consolemods.org/wiki/Xbox_360:Playing_Game_Backups and https://rrock.dev/posts/2026/09/xbox360_god_to_xex_converter/.
 1. Confirm the project's single TitleID from `xbox360/title-id.cmake`; no duplicate TitleID constants may be introduced.
 2. Obtain a real, lawfully available reference GOD package from a comparable scene/project. Preserve the reference file hash and document its provenance.
 3. Inspect and document the actual STFS/GOD container structure and metadata from that reference. Do not invent header fields, content IDs, file-table layout, padding or naming conventions.

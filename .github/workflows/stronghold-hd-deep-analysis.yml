@@ -1,0 +1,375 @@
+name: Stronghold HD deep PE32 and HLE analysis
+
+on:
+  push:
+    branches: [integration/gamepad-native-v6]
+    paths:
+      - ".github/workflows/stronghold-hd-deep-analysis.yml"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/tests/test_live_hle_import_coverage.py"
+      - "tools/tests/stronghold_hd_import_xref.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+      - "xbox360/win32_hle_registry.c"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd-deep-analysis-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deep-analysis:
+    name: "Full basic-block CFG, import coverage, and SEH IAT xrefs"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout analysis tooling and HLE registry
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/stronghold_hd_recomp_prepare.py
+            tools/requirements-pcrecomp.txt
+            tools/tests/test_live_hle_import_coverage.py
+            tools/tests/stronghold_hd_import_xref.py
+            third_party/pcrecomp
+            xbox360/win32_hle_registry.c
+            xbox360/clock_hle.c
+          sparse-checkout-cone-mode: false
+
+      - name: Install RAR5 extractor
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y 7zip
+          if command -v 7zz >/dev/null 2>&1; then
+            SEVENZIP="$(command -v 7zz)"
+          elif command -v 7z >/dev/null 2>&1; then
+            SEVENZIP="$(command -v 7z)"
+          else
+            dpkg -L 7zip || true
+            echo "7-Zip executable not found" >&2
+            exit 1
+          fi
+          echo "SEVENZIP=$SEVENZIP" >> "$GITHUB_ENV"
+
+      - name: Download and verify the requested HD RAR volume set
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/stronghold-hd"
+          REPORT="build/stronghold-hd-deep-analysis"
+          mkdir -p "$SRC/volumes" "$SRC/extracted" "$REPORT"
+          curl -fsSL --retry 5 --retry-all-errors \
+            "https://api.github.com/repos/l3xtownbeats/STRONGHOLD-XBOX360/contents/ARHIVE?ref=main" \
+            -o "$SRC/index.json"
+          python3 - "$SRC/index.json" "$SRC/volumes" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          index_path, output_dir = map(Path, sys.argv[1:])
+          items = json.loads(index_path.read_text(encoding="utf-8"))
+          parts = [x for x in items if re.fullmatch(r"Stronghold HD\.part\d{2}\.rar", x.get("name", ""))]
+          parts.sort(key=lambda x: x["name"])
+          if len(parts) != 23:
+              raise SystemExit(f"expected 23 HD RAR volumes, found {len(parts)}")
+          for item in parts:
+              target = output_dir / item["name"]
+              subprocess.run([
+                  "curl", "-fL", "--retry", "5", "--retry-all-errors",
+                  "--connect-timeout", "20", item["download_url"], "-o", str(target)
+              ], check=True)
+              if target.stat().st_size != item["size"]:
+                  raise SystemExit(f"size mismatch for {item['name']}")
+          print(f"HD_RAR_VOLUMES_PASS count={len(parts)} bytes={sum(x['size'] for x in parts)}")
+          PY
+          "$SEVENZIP" t "$SRC/volumes/Stronghold HD.part01.rar"
+          "$SEVENZIP" x "$SRC/volumes/Stronghold HD.part01.rar" -o"$SRC/extracted" -y
+
+      - name: Verify the exact Library-pinned PE32 input
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/stronghold-hd/extracted"
+          mapfile -t EXES < <(find "$SRC" -type f -iname Stronghold.exe -print)
+          test "${#EXES[@]}" -eq 1
+          EXE="${EXES[0]}"
+          test "$(stat -c '%s' "$EXE")" = "2787616"
+          test "$(sha256sum "$EXE" | cut -d' ' -f1)" = \
+            "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          DLL_DIR="$(dirname "$EXE")"
+          test "$(sha256sum "$DLL_DIR/Mss32.dll" | cut -d' ' -f1)" = \
+            "2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd"
+          test "$(sha256sum "$DLL_DIR/binkw32.dll" | cut -d' ' -f1)" = \
+            "ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48"
+          test "$(sha256sum "$DLL_DIR/shfolder.dll" | cut -d' ' -f1)" = \
+            "fd3f175e7d31a16e116616ab29c1b672ae4ed08d397fac014d1279b969af3b68"
+          test "$(sha256sum "$DLL_DIR/unicows.dll" | cut -d' ' -f1)" = \
+            "f06f36fa03a5db4980c9d1120ada1d9e558515be73eff5b7cd34c48c0d9afd35"
+          echo "exe=$EXE" >> "$GITHUB_OUTPUT"
+          echo "dll_dir=$DLL_DIR" >> "$GITHUB_OUTPUT"
+          echo "LOCKED_STRONGHOLD_HD_PE32_AND_BUNDLED_DLLS_PASS"
+
+      - name: Install pinned pcrecomp dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input \
+            -r tools/requirements-pcrecomp.txt
+          python3 -c "import capstone, pefile; print('PASS: Capstone', capstone.__version__, 'pefile')"
+
+      - name: Recover full basic-block CFG with instruction detail
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          FULL="$RUNNER_TEMP/stronghold-hd-full-cfg"
+          REPORT="build/stronghold-hd-deep-analysis"
+          mkdir -p "$FULL"
+          python3 tools/stronghold_hd_recomp_prepare.py "$EXE" \
+            --out-dir "$FULL" --min-size 1 --full
+          python3 - "$FULL/functions.json" "$REPORT/full-cfg-summary.json" <<'PY'
+          import collections, json, sys
+          from pathlib import Path
+          source, output = map(Path, sys.argv[1:])
+          data = json.loads(source.read_text(encoding="utf-8"))
+          functions = data["functions"]
+          blocks = [b for f in functions for b in f.get("blocks", [])]
+          instructions = [i for b in blocks for i in b.get("instructions", [])]
+          mnemonics = collections.Counter(i["mnemonic"].lower() for i in instructions)
+          summary = {
+              "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "full_cfg": True,
+              "functions": len(functions),
+              "blocks": len(blocks),
+              "multi_block_functions": sum(len(f.get("blocks", [])) > 1 for f in functions),
+              "instructions": len(instructions),
+              "blocks_with_multiple_successors": sum(len(set(b.get("successors", []))) > 1 for b in blocks),
+              "call_instructions": mnemonics.get("call", 0),
+              "conditional_branch_instructions": sum(n for m, n in mnemonics.items() if m.startswith("j") and m not in ("jmp",)),
+              "returns": sum(n for m, n in mnemonics.items() if m in ("ret", "retn", "retf")),
+              "top_mnemonics": mnemonics.most_common(30),
+              "full_cfg_json_uploaded": False
+          }
+          output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+          print(f"FULL_CFG_PASS functions={len(functions)} blocks={len(blocks)} instructions={len(instructions)}")
+          PY
+
+      - name: Extract exact HD stream-reader CFG and call sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          FULL="$RUNNER_TEMP/stronghold-hd-full-cfg/functions.json"
+          OUT="build/stronghold-hd-deep-analysis"
+          python3 - "$FULL" "$OUT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          source, output = Path(sys.argv[1]), Path(sys.argv[2])
+          data = json.loads(source.read_text(encoding="utf-8"))
+          functions = data.get("functions", [])
+          target = 0x00535945
+          matches = [f for f in functions if int(f.get("address", -1)) == target]
+          if len(matches) != 1:
+              nearby = sorted(
+                  (abs(int(f.get("address", 0)) - target), int(f.get("address", 0)), int(f.get("size", 0)))
+                  for f in functions if abs(int(f.get("address", 0)) - target) < 0x1000
+              )[:20]
+              raise SystemExit(
+                  f"expected one exact function at 0x{target:08X}; found {len(matches)}; "
+                  f"nearby recovered entries={nearby}"
+              )
+          fn = matches[0]
+          blocks = fn.get("blocks", [])
+          instructions = [i for b in blocks for i in b.get("instructions", [])]
+          calls = []
+          for ins in instructions:
+              mnemonic = str(ins.get("mnemonic", "")).lower()
+              if mnemonic.startswith("call"):
+                  calls.append({
+                      "address": ins.get("address"),
+                      "instruction": ins.get("mnemonic", "") + " " + ins.get("op_str", ""),
+                      "operands": ins.get("op_str", ins.get("operands")),
+                  })
+          payload = {
+              "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "target_va": target,
+              "recovered_function": fn,
+              "block_count": len(blocks),
+              "instruction_count": len(instructions),
+              "call_sites": calls,
+              "status": "exact recovered CFG; review before implementing guest-visible semantics",
+          }
+          path = output / "hd_stream_reader_00535945.json"
+          path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          print(f"HD_STREAM_READER_CFG_PASS blocks={len(blocks)} instructions={len(instructions)} calls={len(calls)}")
+          for item in calls:
+              print(f"HD_STREAM_READER_CALL {item}")
+          PY
+
+      - name: Resolve stream-reader indirect calls and inspect helper bodies
+        shell: bash
+        run: |
+          set -euo pipefail
+          FULL="$RUNNER_TEMP/stronghold-hd-full-cfg/functions.json"
+          EXE="${{ steps.source.outputs.exe }}"
+          OUT="build/stronghold-hd-deep-analysis"
+          python3 - "$FULL" "$EXE" "$OUT" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          import pefile
+
+          full_path, exe_path, out_dir = map(Path, sys.argv[1:])
+          data = json.loads(full_path.read_text(encoding="utf-8"))
+          functions = data.get("functions", [])
+          by_address = {int(f.get("address", -1)): f for f in functions}
+          target = 0x00535945
+          if target not in by_address:
+              raise SystemExit("stream-reader function missing from exact CFG")
+          fn = by_address[target]
+          instructions = [i for b in fn.get("blocks", []) for i in b.get("instructions", [])]
+
+          pe = pefile.PE(str(exe_path), fast_load=False)
+          iat = {}
+          for descriptor in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
+              module = descriptor.dll.decode("ascii", "replace")
+              for imp in descriptor.imports:
+                  if imp.address:
+                      symbol = imp.name.decode("ascii", "replace") if imp.name else f"ordinal_{imp.ordinal}"
+                      iat[int(imp.address)] = {"module": module, "symbol": symbol}
+
+          indirect = []
+          for ins in instructions:
+              if str(ins.get("mnemonic", "")).lower() != "call":
+                  continue
+              operand = str(ins.get("op_str", ""))
+              match = re.search(r"\[\s*(0x[0-9a-fA-F]+)\s*\]", operand)
+              if match:
+                  slot = int(match.group(1), 16)
+                  indirect.append({
+                      "call_site": f"0x{int(ins['address']):08X}",
+                      "operand": operand,
+                      "pointer_slot": f"0x{slot:08X}",
+                      "import": iat.get(slot),
+                      "classification": "PE IAT import" if slot in iat else "non-IAT function pointer; target unresolved",
+                  })
+
+          helper_targets = [0x0053D737, 0x0053D74A, 0x00536F3A, 0x00539E35,
+                            0x005428A0, 0x0053D75D, 0x005343B4]
+          helpers = []
+          for address in helper_targets:
+              helper = by_address.get(address)
+              if helper is None:
+                  raise SystemExit(f"call target missing from CFG: 0x{address:08X}")
+              helpers.append(helper)
+
+          (out_dir / "hd_stream_reader_indirect_calls.json").write_text(
+              json.dumps({
+                  "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+                  "target_va": "0x00535945",
+                  "indirect_call_count": len(indirect),
+                  "indirect_calls": indirect,
+                  "note": "Non-IAT slots are not guessed; inspect all xrefs before assigning an API name."
+              }, indent=2) + "\n", encoding="utf-8")
+          (out_dir / "hd_stream_reader_helpers.json").write_text(
+              json.dumps({
+                  "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+                  "functions": helpers
+              }, indent=2) + "\n", encoding="utf-8")
+          disassembly = subprocess.run(
+              ["objdump", "-d", "-Mintel", "--start-address=0x00401000",
+               "--stop-address=0x00552000", str(exe_path)],
+              check=True, capture_output=True, text=True
+          ).stdout.splitlines()
+          global_refs = [line for line in disassembly if "63fe08" in line.lower()]
+          (out_dir / "hd_stream_reader_global_63FE08_xrefs.txt").write_text(
+              "\n".join(global_refs) + "\n", encoding="utf-8")
+          print(f"STREAM_READER_INDIRECT_CALLS_PASS count={len(indirect)}")
+          for item in indirect:
+              print(f"STREAM_READER_INDIRECT {item}")
+          print(f"STREAM_READER_HELPERS_PASS count={len(helpers)}")
+          print(f"STREAM_READER_63FE08_XREFS count={len(global_refs)}")
+          PY
+
+      - name: Audit HLE and bundled DLL import coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          DLL_DIR="${{ steps.source.outputs.dll_dir }}"
+          REPORT="build/stronghold-hd-deep-analysis"
+          for item in \
+            "Stronghold.exe:$EXE" \
+            "Mss32.dll:$DLL_DIR/Mss32.dll" \
+            "binkw32.dll:$DLL_DIR/binkw32.dll" \
+            "shfolder.dll:$DLL_DIR/shfolder.dll" \
+            "unicows.dll:$DLL_DIR/unicows.dll"; do
+            NAME="${item%%:*}"
+            PE="${item#*:}"
+            OUT="$REPORT/$NAME-hle-coverage.txt"
+            set +e
+            python3 tools/tests/test_live_hle_import_coverage.py \
+              --pe "$PE" \
+              --registry xbox360/win32_hle_registry.c \
+              --clock-hle xbox360/clock_hle.c \
+              --bundled-dll-dir "$DLL_DIR" > "$OUT" 2>&1
+            STATUS=$?
+            set -e
+            echo "$STATUS" > "$OUT.exit"
+            echo "===== $NAME (exit=$STATUS) ====="
+            cat "$OUT"
+          done
+          echo "HLE_AND_BUNDLED_DLL_IMPORT_AUDIT_COMPLETE: unresolved entries are recorded per PE; analysis continues"
+
+      - name: Audit exact RaiseException and RtlUnwind IAT references
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          python3 tools/tests/stronghold_hd_import_xref.py "$EXE" \
+            --output build/stronghold-hd-deep-analysis/stronghold-hd-seh-xref.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("build/stronghold-hd-deep-analysis/stronghold-hd-seh-xref.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          for item in d["imports"]:
+              print(f"SEH_IAT_XREF {item['module']}!{item['name']} refs={item['iat_reference_count']} thunk_callers={item['thunk_direct_call_count']}")
+          for window in d["instruction_contexts"]:
+              print(f"SEH_SITE_CONTEXT site={window['site_address']}")
+              for instruction in window["instructions"]:
+                  marker = "=>" if instruction["is_site"] else "  "
+                  print(f"{marker} {instruction['address']} {instruction['instruction']}")
+          PY
+
+      - name: Dump exact SEH handler and unwind helper bodies
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXE="${{ steps.source.outputs.exe }}"
+          OUT="build/stronghold-hd-deep-analysis"
+          mkdir -p "$OUT"
+          dump_range() {
+            local name="$1" start="$2" stop="$3"
+            objdump -d -Mintel --start-address="$start" --stop-address="$stop" "$EXE" \
+              > "$OUT/$name.txt"
+            test -s "$OUT/$name.txt"
+            echo "SEH_HANDLER_DUMP $name start=$start stop=$stop lines=$(wc -l < "$OUT/$name.txt")"
+          }
+          # Exact handler entries recovered from the locked PE's FS:[0] setup.
+          dump_range "seh_cpp_handler_00540FA4" 0x00540F80 0x00541200
+          dump_range "seh_scope_handler_00549C68" 0x00549C40 0x00549E80
+          # Include the C++ throw helper and the FPU RaiseException callsite.
+          dump_range "seh_raise_helper_00536FF1" 0x00536F80 0x00537320
+          dump_range "seh_fpu_exception_0054CB20" 0x0054CB20 0x0054CC20
+
+      - name: Upload metadata-only deep analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-HD-Deep-Analysis-${{ github.sha }}
+          path: build/stronghold-hd-deep-analysis/
+          if-no-files-found: warn
+          retention-days: 30

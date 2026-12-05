@@ -25,24 +25,44 @@
     {
       "index": 3,
       "paths": [
-        ".github",
-        "paths.yaml",
+        "README.md",
         "xbox360",
-        "tools/tests",
-        "tools/gm1-reference",
-        "tools/bake",
-        "tools/release",
-        "tools/research"
+        "game",
+        "tools/release"
       ]
     },
     {
       "index": 4,
       "paths": [
-        "tools/release/verify_xenia_profile.py"
+        ".github",
+        "paths.yaml",
+        "docs",
+        "xbox360",
+        "game",
+        "tools/tests",
+        "tools/gm1-reference",
+        "tools/bake",
+        "tools/release",
+        "tools/research",
+        "tools/stronghold_hd_pe32_inventory.py",
+        "tools/stronghold_hd_recomp_prepare.py",
+        "tools/patch_pcrecomp_lifter_for_xenon.py",
+        "tools/experimental/pcrecomp_abi",
+        "tools/experimental/stronghold_hd_lifted",
+        "tools/requirements-pcrecomp.txt",
+        "third_party/pcrecomp"
       ]
     },
     {
       "index": 5,
+      "paths": [
+        "tools/release/verify_xenia_profile.py",
+        "tools/release/verify_xenia_exact_xex.py",
+        "tools/tests/test_verify_xenia_exact_xex.py"
+      ]
+    },
+    {
+      "index": 6,
       "paths": [
         "SOURCE_LOCK.json",
         "tools/release/verify_source_lock.py",
@@ -50,7 +70,7 @@
       ]
     },
     {
-      "index": 6,
+      "index": 7,
       "paths": [
         "gates.status",
         "scripts/release-lock-milestones.sh",
@@ -60,7 +80,7 @@
       ]
     },
     {
-      "index": 7,
+      "index": 8,
       "paths": [
         "tools/release/package_prerelease.sh",
         "tools/release/split_release.py",
@@ -69,7 +89,7 @@
       ]
     },
     {
-      "index": 8,
+      "index": 9,
       "paths": [
         "tools/release/split_release.py",
         "tools/release/verify_split_release.py",

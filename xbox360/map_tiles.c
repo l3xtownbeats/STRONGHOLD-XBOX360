@@ -119,3 +119,40 @@ bool stronghold_map_tile_position(
     position->lattice_y = (uint16_t)lattice_y;
     return true;
 }
+
+
+bool stronghold_map_tile_index_from_position(
+    uint32_t tile_x, uint32_t tile_y, uint32_t *serialized_index)
+{
+    if (serialized_index != NULL)
+        *serialized_index = 0u;
+    if (serialized_index == NULL ||
+        tile_x >= STRONGHOLD_MAP_TILE_SIDE ||
+        tile_y >= STRONGHOLD_MAP_TILE_SIDE)
+        return false;
+
+    uint32_t result = 0u;
+    if (tile_x < 200u) {
+        const uint32_t center = 199u - tile_x;
+        const uint32_t row_length = 2u * (tile_x + 1u);
+        if (tile_y < center || tile_y - center >= row_length)
+            return false;
+        result = tile_x * (tile_x + 1u) + (tile_y - center);
+    } else {
+        const uint32_t center = tile_x - 200u;
+        const uint32_t reversed_row = 399u - tile_x;
+        const uint32_t row_length = 2u * (reversed_row + 1u);
+        if (tile_y < center || tile_y - center >= row_length)
+            return false;
+        const uint32_t column = tile_y - center;
+        const uint32_t reversed_column = row_length - 1u - column;
+        const uint32_t reversed_index =
+            reversed_row * (reversed_row + 1u) + reversed_column;
+        result = (STRONGHOLD_MAP_SERIALIZED_TILE_COUNT - 1u) -
+                 reversed_index;
+    }
+    if (result >= STRONGHOLD_MAP_SERIALIZED_TILE_COUNT)
+        return false;
+    *serialized_index = result;
+    return true;
+}

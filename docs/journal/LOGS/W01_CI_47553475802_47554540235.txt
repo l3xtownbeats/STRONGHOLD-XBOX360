@@ -1,0 +1,26 @@
+Extracted CI log evidence. Complete logs remain hosted by GitHub.
+
+=== e0001: old GATE-A policy NameError ===
+Run: https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47553475802
+Job ID: 145778453015
+HEAD: 0e71b9ae40ed6b5feca833cdec8b6f3d6731ee12
+2026-12-05T18:26:31.6919912Z Traceback (most recent call last):
+2026-12-05T18:26:31.6920961Z   File "/home/runner/work/STRONGHOLD-XBOX360/STRONGHOLD-XBOX360/tools/tests/test_workflow_policy.py", line 226, in <module>
+2026-12-05T18:26:31.6921763Z     assert header_source.count("void stronghold_win32_hle_terminate_process(") == 1, "TerminateProcess declaration must be unique"
+2026-12-05T18:26:31.6922364Z            ^^^^^^^^^^^^^
+2026-12-05T18:26:31.6922766Z NameError: name 'header_source' is not defined
+
+=== e0002: atlas uint16 range comparison ===
+Run: https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47554540235
+Job ID: 145781647605
+HEAD: 69797c417cb32f4943a9b2cb7c2b9ba3c5d62bfb
+2026-12-05T18:34:58.1845888Z xbox360/map_gm1_terrain_atlas.c: In function ‘stronghold_map_gm1_terrain_atlas_build’:
+2026-12-05T18:34:58.1853097Z xbox360/map_gm1_terrain_atlas.c:106:36: error: comparison is always false due to limited range of data type [-Werror=type-limits]
+
+=== Xenia result on old GATE-A failure ===
+The Xenia job 145778993308 failed to download the exact XEX2 artifact; the Xenia execution steps were skipped. This was not a Xenia guest crash and did not execute Stronghold.exe.
+
+=== Current evidence ===
+- asset-stage run 47554655113: SUCCESS on HEAD f90df7c357a1d40c4cf729325267139fadfed2a3.
+- Fast Track run 47554655108: PENDING at report time; no jobs started.
+- Previous branch run 47553475802: remained IN_PROGRESS in K4's pinned XSDK compiler build.

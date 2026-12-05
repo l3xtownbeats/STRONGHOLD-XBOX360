@@ -4,6 +4,9 @@
 #include <stdbool.h>
 #include "xsdk/kernel.h"
 enum { XSDK_PRIMITIVE_TRIANGLE_LIST = 4u };
+NTSTATUS xsdk_gpu_open(void);
+NTSTATUS xsdk_gpu_close(void);
+void xsdk_gpu_resolve(uint32_t address, uint32_t width, uint32_t height, uint32_t clear_argb);
 volatile uint32_t *xsdk_gpu_alloc(uint32_t size_bytes);
 void xsdk_gpu_free(volatile uint32_t *memory);
 uint32_t xsdk_gpu_address(volatile const uint32_t *memory);

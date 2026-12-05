@@ -37,5 +37,7 @@ bool stronghold_map_tile_layer_get(
 /* Sourcehold map coordinates: row is tile_x; column is shifted to tile_y. */
 bool stronghold_map_tile_position(
     uint32_t serialized_index, StrongholdMapTilePosition *position);
+bool stronghold_map_tile_index_from_position(
+    uint32_t tile_x, uint32_t tile_y, uint32_t *serialized_index);
 
 #endif
