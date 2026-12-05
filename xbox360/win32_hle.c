@@ -1,5 +1,9 @@
 #include "win32_hle.h"
 
+#if defined(STRONGHOLD_XSDK_TARGET)
+#include "xsdk/kernel.h"
+#endif
+
 #include "recomp_call.h"
 
 #include <string.h>
