@@ -46,9 +46,8 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     stronghold_x86_cpu_reset(&cpu);
-    cpu.memory = &memory;
-
     assert(stronghold_recomp_dispatch_init(&dispatch_table, entries, 4u));
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch_table));
     assert(stronghold_recomp_bind(
         &dispatch_table, 0x00400010u, lifted_caller) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
