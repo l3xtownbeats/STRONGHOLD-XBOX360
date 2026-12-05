@@ -46,6 +46,11 @@ on:
       - "xbox360/pe32_image.h"
       - "xbox360/win32_imports.c"
       - "xbox360/win32_imports.h"
+      - "xbox360/stronghold_hd_lifts.c"
+      - "xbox360/stronghold_hd_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
       - "xbox360/recomp_cpu.c"
       - "xbox360/recomp_cpu.h"
       - "xbox360/tests/test_recomp_cpu.c"
@@ -64,6 +69,11 @@ on:
       - "xbox360/tests/test_win32_imports.c"
       - "xbox360/tests/test_guest_memory.c"
       - "xbox360/tests/test_pe32_image.c"
+      - "xbox360/stronghold_hd_lifts.c"
+      - "xbox360/stronghold_hd_lifts.h"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A3D0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5E0.c"
+      - "xbox360/tests/test_stronghold_hd_lift_0045A5F0.c"
       - "xbox360/main.c"
       - "xbox360/platform_file.c"
       - "xbox360/platform_file.h"
@@ -141,6 +151,24 @@ jobs:
           /tmp/test_map_gm1_placement
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/tests/test_map_gm1_scene.c xbox360/map_gm1_scene.c xbox360/map_tiles.c -o /tmp/test_map_gm1_scene
           /tmp/test_map_gm1_scene
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \\
+            xbox360/stronghold_hd_lifts.c \\
+            xbox360/tests/test_stronghold_hd_lift_0045A3D0.c \\
+            -o /tmp/test_stronghold_hd_lift_0045A3D0
+          /tmp/test_stronghold_hd_lift_0045A3D0
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \\
+            xbox360/stronghold_hd_lifts.c \\
+            xbox360/tests/test_stronghold_hd_lift_0045A5E0.c \\
+            -o /tmp/test_stronghold_hd_lift_0045A5E0
+          /tmp/test_stronghold_hd_lift_0045A5E0
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \\
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \\
+            xbox360/stronghold_hd_lifts.c \\
+            xbox360/tests/test_stronghold_hd_lift_0045A5F0.c \\
+            -o /tmp/test_stronghold_hd_lift_0045A5F0
+          /tmp/test_stronghold_hd_lift_0045A5F0
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/guest_memory.c xbox360/tests/test_guest_memory.c \
             -o /tmp/test_guest_memory
