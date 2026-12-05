@@ -923,22 +923,22 @@ static bool build_vtable(
         if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + i * 4u, fn))
             return false;
     }
-    if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + 0u, ddraw_device_query_interface) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 1u, ddraw_device_add_ref) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 2u, ddraw_device_release) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 3u, ddraw_ok1) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 6u, ddraw_device_create_surface) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 11u, ddraw_device_get_caps) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 12u, ddraw_device_get_display_mode) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 18u, ddraw_ok2) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 19u, ddraw_ok1) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 20u, ddraw_device_set_cooperative_level) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 21u, ddraw_device_set_display_mode) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 22u, ddraw_device_wait_vblank) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 23u, ddraw_device_get_available_vid_mem) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 25u, ddraw_device_get_surface_from_dc) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 26u, ddraw_ok1) ||
-        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 27u, ddraw_ok1))
+    if (!dd_bind(context, DD_DEVICE_VTABLE_BASE + 0u * 4u, ddraw_device_query_interface) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 1u * 4u, ddraw_device_add_ref) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 2u * 4u, ddraw_device_release) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 3u * 4u, ddraw_ok1) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 6u * 4u, ddraw_device_create_surface) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 11u * 4u, ddraw_device_get_caps) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 12u * 4u, ddraw_device_get_display_mode) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 18u * 4u, ddraw_ok2) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 19u * 4u, ddraw_ok1) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 20u * 4u, ddraw_device_set_cooperative_level) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 21u * 4u, ddraw_device_set_display_mode) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 22u * 4u, ddraw_device_wait_vblank) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 23u * 4u, ddraw_device_get_available_vid_mem) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 25u * 4u, ddraw_device_get_surface_from_dc) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 26u * 4u, ddraw_ok1) ||
+        !dd_bind(context, DD_DEVICE_VTABLE_BASE + 27u * 4u, ddraw_ok1))
         return false;
 
     for (uint32_t i = 0u; i < DD_SURFACE_VTABLE_SLOTS; ++i) {
@@ -951,28 +951,28 @@ static bool build_vtable(
         if (!dd_bind(context, DD_SURFACE_VTABLE_BASE + i * 4u, fn))
             return false;
     }
-    if (!dd_bind(context, DD_SURFACE_VTABLE_BASE + 0u, ddraw_surface_query_interface) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 1u, ddraw_surface_add_ref) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 2u, ddraw_surface_release) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 5u, ddraw_surface_blt_method) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 7u, ddraw_surface_blt_fast_method) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 11u, ddraw_surface_flip) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 12u, ddraw_surface_get_attached_surface) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 13u, ddraw_ok2) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 14u, ddraw_surface_get_caps) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 17u, ddraw_surface_get_dc) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 18u, ddraw_ok2) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 21u, ddraw_surface_get_pixel_format) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 22u, ddraw_surface_get_surface_desc) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 24u, ddraw_surface_is_lost) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 25u, ddraw_surface_lock) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 26u, ddraw_surface_release_dc) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 27u, ddraw_surface_restore) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 32u, ddraw_surface_unlock) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 36u, ddraw_surface_get_dd_interface) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 37u, ddraw_ok2) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 38u, ddraw_ok2) ||
-        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 39u, ddraw_surface_set_surface_desc))
+    if (!dd_bind(context, DD_SURFACE_VTABLE_BASE + 0u * 4u, ddraw_surface_query_interface) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 1u * 4u, ddraw_surface_add_ref) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 2u * 4u, ddraw_surface_release) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 5u * 4u, ddraw_surface_blt_method) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 7u * 4u, ddraw_surface_blt_fast_method) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 11u * 4u, ddraw_surface_flip) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 12u * 4u, ddraw_surface_get_attached_surface) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 13u * 4u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 14u * 4u, ddraw_surface_get_caps) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 17u * 4u, ddraw_surface_get_dc) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 18u * 4u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 21u * 4u, ddraw_surface_get_pixel_format) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 22u * 4u, ddraw_surface_get_surface_desc) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 24u * 4u, ddraw_surface_is_lost) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 25u * 4u, ddraw_surface_lock) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 26u * 4u, ddraw_surface_release_dc) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 27u * 4u, ddraw_surface_restore) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 32u * 4u, ddraw_surface_unlock) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 36u * 4u, ddraw_surface_get_dd_interface) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 37u * 4u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 38u * 4u, ddraw_ok2) ||
+        !dd_bind(context, DD_SURFACE_VTABLE_BASE + 39u * 4u, ddraw_surface_set_surface_desc))
         return false;
 
     uint32_t device_table = 0u;
