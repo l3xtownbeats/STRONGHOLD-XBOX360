@@ -125,6 +125,19 @@ Host tests:
 python3 -m unittest tools.tests.test_extract_map_editor_catalog
 ```
 
+
+## Preliminary executable code-reference leads
+
+A separate read-only `objdump -d -Mintel` pass over the same pinned PE32 image found direct immediate references to the decimal section-number candidates 1001–1003:
+
+| Candidate value | Code virtual addresses | Observed instruction form |
+|---:|---|---|
+| 1001 (`0x3e9`) | `0x00492d32`, `0x004b2c6d` | `cmp esi,0x3e9`; `cmp edx,0x3e9` |
+| 1002 (`0x3ea`) | `0x00437310`, `0x00459579`, `0x0048e4f6`, `0x0048eed1`, `0x0054b7cf` | direct `push` / `cmp` operands |
+| 1003 (`0x3eb`) | `0x00538a42` | `mov edx,0x3eb` |
+
+These are **candidate section-dispatch leads**, not semantic conclusions. In particular, the presence of a constant in a code instruction does not by itself prove what the section stores or how it affects rendering. The next reverse-engineering pass must follow each branch/call into its caller/callee, establish argument meaning and buffer layout, and correlate the result against decoded original MAP data. No direct immediate reference to 1036 (`0x40c`) or 1037 (`0x40d`) was found in the initial textual disassembly search; this absence is not proof those sections are unused, because table-driven or generic section handling may exist.
+
 ## Explicit limits / next integration gate
 
 This is **not** a MAP-section decoder, GM1 lookup table, placement validator, or gameplay integration. It does not identify the original game functions that read/write the MAP fields. The original executable is x86 PC code and is not an Xbox 360 runtime.
