@@ -1,0 +1,189 @@
+#include "pe32_image.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum {
+    TEST_FILE_BYTES = 0x600,
+    TEST_IMAGE_BYTES = 0x3000,
+    TEST_BASE = 0x00400000u,
+    TEST_NT_OFFSET = 0x80u,
+    TEST_OPTIONAL_OFFSET = 0x98u,
+    TEST_SECTION_TABLE_OFFSET = 0x178u
+};
+
+static void put_u16(uint8_t *p, uint16_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+}
+
+static void put_u32(uint8_t *p, uint32_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+    p[2] = (uint8_t)(value >> 16);
+    p[3] = (uint8_t)(value >> 24);
+}
+
+static uint8_t *make_pe32(size_t *size_out)
+{
+    uint8_t *file = (uint8_t *)calloc(TEST_FILE_BYTES, 1u);
+    assert(file != NULL);
+    *size_out = TEST_FILE_BYTES;
+
+    put_u16(file, 0x5A4Du);
+    put_u32(file + 0x3Cu, TEST_NT_OFFSET);
+    put_u32(file + TEST_NT_OFFSET, 0x00004550u);
+
+    uint8_t *coff = file + TEST_NT_OFFSET + 4u;
+    put_u16(coff + 0u, STRONGHOLD_PE32_MACHINE_I386);
+    put_u16(coff + 2u, 2u);
+    put_u16(coff + 16u, 224u);
+
+    uint8_t *optional = file + TEST_OPTIONAL_OFFSET;
+    put_u16(optional + 0u, 0x010Bu);
+    put_u32(optional + 16u, 0x1000u);
+    put_u32(optional + 20u, 0x1000u);
+    put_u32(optional + 24u, 0x2000u);
+    put_u32(optional + 28u, TEST_BASE);
+    put_u32(optional + 32u, 0x1000u);
+    put_u32(optional + 36u, 0x200u);
+    put_u32(optional + 56u, TEST_IMAGE_BYTES);
+    put_u32(optional + 60u, 0x200u);
+    put_u16(optional + 68u, 2u);
+    put_u32(optional + 92u, 16u);
+    put_u32(optional + 96u + 8u, 0x2000u);
+    put_u32(optional + 96u + 12u, 0x28u);
+
+    uint8_t *text = file + TEST_SECTION_TABLE_OFFSET;
+    memcpy(text, ".text", 5u);
+    put_u32(text + 8u, 0x100u);
+    put_u32(text + 12u, 0x1000u);
+    put_u32(text + 16u, 0x200u);
+    put_u32(text + 20u, 0x200u);
+    put_u32(text + 36u, 0x60000020u);
+    file[0x200u] = 0xC3u;
+
+    uint8_t *idata = text + 40u;
+    memcpy(idata, ".idata", 6u);
+    put_u32(idata + 8u, 0x100u);
+    put_u32(idata + 12u, 0x2000u);
+    put_u32(idata + 16u, 0x200u);
+    put_u32(idata + 20u, 0x400u);
+    put_u32(idata + 36u, 0xC0000040u);
+
+    /* One IMAGE_IMPORT_DESCRIPTOR and a zero terminator. */
+    put_u32(file + 0x400u, 0x2040u);
+    put_u32(file + 0x40Cu, 0x2030u);
+    put_u32(file + 0x410u, 0x2060u);
+    memcpy(file + 0x430u, "KERNEL32.dll", 13u);
+    put_u32(file + 0x440u, 0x2070u);
+    put_u32(file + 0x444u, 0x80000007u);
+    put_u32(file + 0x448u, 0u);
+    put_u32(file + 0x460u, 0x2070u);
+    put_u32(file + 0x464u, 0x80000007u);
+    put_u16(file + 0x470u, 2u);
+    memcpy(file + 0x472u, "GetTickCount", 13u);
+    return file;
+}
+
+static void test_valid_image_and_imports(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(image.machine == STRONGHOLD_PE32_MACHINE_I386);
+    assert(image.section_count == 2u);
+    assert(image.image_base == TEST_BASE);
+    assert(image.entry_point_va == TEST_BASE + 0x1000u);
+    assert(image.import_directory_rva == 0x2000u);
+    assert(image.sections[0].mapped_size == 0x200u);
+    assert(image.sections[1].virtual_address == 0x2000u);
+    assert(arena[0x1000u] == 0xC3u);
+
+    size_t required = 0u;
+    assert(stronghold_pe32_collect_imports(
+        &memory, &image, NULL, 0u, &required));
+    assert(required == 2u);
+
+    StrongholdPe32Import imports[2] = { 0 };
+    size_t written = 0u;
+    assert(stronghold_pe32_collect_imports(
+        &memory, &image, imports, 2u, &written));
+    assert(written == 2u);
+    assert(strcmp(imports[0].module, "KERNEL32.dll") == 0);
+    assert(strcmp(imports[0].name, "GetTickCount") == 0);
+    assert(!imports[0].by_ordinal && imports[0].iat_guest_va == TEST_BASE + 0x2060u);
+    assert(strcmp(imports[1].module, "KERNEL32.dll") == 0);
+    assert(imports[1].by_ordinal && imports[1].ordinal == 7u);
+    assert(imports[1].iat_guest_va == TEST_BASE + 0x2064u);
+
+    StrongholdPe32Import too_small[1];
+    memset(too_small, 0xA5, sizeof(too_small));
+    assert(!stronghold_pe32_collect_imports(
+        &memory, &image, too_small, 1u, &required));
+    assert(required == 2u);
+    assert((uint8_t)too_small[0].module[0] == 0xA5u);
+
+    free(arena);
+    free(file);
+}
+
+static void test_rejects_bad_headers_without_touching_arena(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
+    assert(arena != NULL);
+    memset(arena, 0xA5, TEST_IMAGE_BYTES);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+
+    put_u16(file + TEST_NT_OFFSET + 4u, 0x8664u);
+    assert(!stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(arena[0] == 0xA5u);
+
+    put_u16(file + TEST_NT_OFFSET + 4u, STRONGHOLD_PE32_MACHINE_I386);
+    put_u32(file + TEST_SECTION_TABLE_OFFSET + 20u, 0x5F0u);
+    assert(!stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(arena[0] == 0xA5u);
+
+    free(arena);
+    free(file);
+}
+
+static void test_rejects_mismatched_guest_base(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE + 0x10000u, TEST_IMAGE_BYTES));
+    assert(!stronghold_pe32_map_image(file, file_size, &memory, &image));
+    free(arena);
+    free(file);
+}
+
+int main(void)
+{
+    test_valid_image_and_imports();
+    test_rejects_bad_headers_without_touching_arena();
+    test_rejects_mismatched_guest_base();
+    puts("PASS: bounded PE32/i386 image map and import inventory");
+    return 0;
+}
