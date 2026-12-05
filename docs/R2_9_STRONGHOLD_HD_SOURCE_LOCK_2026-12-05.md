@@ -41,11 +41,17 @@ The security directory contains an Authenticode certificate. Any modified/rebuil
 
 The upstream `phys-winner/pc_decomp_strhld` project pins a different Stronghold HD executable (4,755,456 bytes, SHA-256 `8b581f48df4d14b65b596f3a34ca2ee37b388ed93e7b1e505cceb0b1dadbcede`). It is **not** this 2,787,616-byte executable. Do not reuse its recovered function addresses, generated C, or binary-specific metadata. Only the pinned pcrecomp lifter/runtime source may be reused after the project-specific ABI adaptation.
 
+## First control-flow probe and function slice
+
+A GNU objdump 2.44 probe against this exact executable produced a linear-sweep inventory of 399,995 instruction records, 2,576 direct-call targets and 17,557 direct-call edges. An entry-rooted probe from `0x005394D4` reached 16,324 instruction records, 316 unique direct-call targets, 1,034 direct-call edges and 28 indirect-jump terminators. These are candidate/control-flow counts, not verified function boundaries; data-as-code and tail-call ambiguity remain.
+
+The first manually translated integer-only function slice is `sub_53D6FC` at `0x0053D6FC` (59 bytes; function-byte SHA-256 `f5ce307e45aaa4e28db03c73dbbf41e5e2de904788cdea7a2f833149062abd1c`). It is compiled and host-tested under `tools/experimental/stronghold_hd_lifted/`. It performs a 45-entry lookup at guest VA `0x0063EB50` and unsigned fallback mapping. The regression test uses synthetic table contents; it does not claim that the game's runtime initialization of that table has been lifted.
+
 ## Next technical gate
 
-1. Run the pinned recursive-descent disassembler against this exact SHA-locked executable.
-2. Review recovered function boundaries and call graph before lifting.
-3. Lift a small, manually audited vertical slice and compile it against the experimental bounded guest-memory ABI.
+1. Run the pinned Capstone recursive-descent pcrecomp function catalog against this exact SHA-locked executable; Capstone is not installed in the current analysis container.
+2. Review candidate boundaries and call graph, including the 28 indirect-jump terminators, before lifting additional functions.
+3. Compare pcrecomp-generated output for `sub_53D6FC` with the manual reference translation, then differential-test against an x86 reference emulator.
 4. Keep x87 and SSE/MMX instructions fail-closed until their Xenon-safe implementations are validated.
 5. Keep all experimental recompiler/HLE modules out of the production XEX target until these gates pass.
 
