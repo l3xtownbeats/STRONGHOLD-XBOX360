@@ -1,3 +1,4 @@
+#include "guest_memory.h"
 #include "recomp_cpu.h"
 
 #include <assert.h>
