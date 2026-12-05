@@ -16,6 +16,7 @@ void stronghold_hd_lift_00401040(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_0045B110(StrongholdX86CpuState *cpu);
 
 void stronghold_hd_lift_0045B140(StrongholdX86CpuState *cpu);
+void stronghold_hd_lift_0046B2B0(StrongholdX86CpuState *cpu);
 
 void stronghold_hd_lift_0054AAC5(StrongholdX86CpuState *cpu);
 
