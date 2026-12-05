@@ -223,7 +223,9 @@ static const StrongholdWin32HleBuiltinModule builtin_modules[
     { "winmm", "winmm.dll", "C:\\Windows\\System32\\winmm.dll",
       STRONGHOLD_WIN32_HLE_MODULE_WINMM },
     { "ddraw", "ddraw.dll", "C:\\Windows\\System32\\ddraw.dll",
-      STRONGHOLD_WIN32_HLE_MODULE_DDRAW }
+      STRONGHOLD_WIN32_HLE_MODULE_DDRAW },
+    { "gdi32", "gdi32.dll", "C:\\Windows\\System32\\gdi32.dll",
+      STRONGHOLD_WIN32_HLE_MODULE_GDI32 }
 };
 
 static int builtin_module_index_from_name(const char *name)
