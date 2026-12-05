@@ -286,3 +286,36 @@ The pinned executable contains a 53-byte leaf at `0x0054AAC5` (RVA/file offset `
 ```
 
 The translation implements 16-bit CMP/TEST flags, preserves CF across INC/DEC, decrements the caller's count argument in guest stack memory exactly as the original does, returns the final zero-extended UTF-16 code-unit difference in EAX, and leaves argument cleanup to the cdecl caller. Tests cover unequal/equal strings, zero-count no-dereference behavior, the guest-stack count mutation, and faults at both loop operands and the final compare load.
+
+ 
+## Tenth verified leaf: reverse byte search
+
+The pinned executable contains a 45-byte routine at `0x00548970` (RVA/file offset `0x00148970`), byte SHA-256 `0b599ea33c0e50b515a59dc8e4f453f040752c0a3af01afa77f3695f7753ba12`. Its direct call site is `0x0053B961`.
+
+```asm
+00548970: 55                push ebp
+00548971: 8b ec             mov ebp,esp
+00548973: 57                push edi
+00548974: 8b 7d 08          mov edi,[ebp+8]
+00548977: 33 c0             xor eax,eax
+00548979: 83 c9 ff          or ecx,0xffffffff
+0054897c: f2 ae             repnz scasb
+0054897e: 83 c1 01          add ecx,1
+00548981: f7 d9             neg ecx
+00548983: 83 ef 01          sub edi,1
+00548986: 8a 45 0c          mov al,[ebp+0xc]
+00548989: fd                std
+0054898a: f2 ae             repnz scasb
+0054898c: 83 c7 01          add edi,1
+0054898f: 38 07             cmp [edi],al
+00548991: 74 04             je 0x548997
+00548993: 33 c0             xor eax,eax
+00548995: eb 02             jmp 0x548999
+00548997: 8b c7             mov eax,edi
+00548999: fc                cld
+0054899a: 5f                pop edi
+0054899b: c9                leave
+0054899c: c3                ret
+```
+
+The translation implements REPNE SCASB as restartable guest-memory iterations: each successful comparison updates ECX/EDI, and a fault leaves EIP at the REP instruction with the prior iterations committed. It honors the guest DF bit for each scan, sets DF for the reverse pass, and clears DF on both normal return paths. Tests cover last-occurrence semantics, not-found, searching for NUL, and a missing-terminator fault with exact restart state.
