@@ -42,3 +42,38 @@ void stronghold_hd_lift_0045A5E0(StrongholdX86CpuState *cpu)
     if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
+
+/* Stronghold HD VA 0x0045A5F0:
+ * 8B 44 24 04  mov eax, [esp+4]
+ * 01 01        add [ecx], eax
+ * C2 04 00     ret 4
+ * Direct-call inventory: three call sites in the exact pinned HD executable.
+ */
+void stronghold_hd_lift_0045A5F0(StrongholdX86CpuState *cpu)
+{
+    uint32_t old_value = 0u;
+    uint32_t old_flags = 0u;
+    uint32_t result = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (cpu->memory == NULL ||
+        !stronghold_guest_read32(cpu->memory,
+                                 cpu->gpr[STRONGHOLD_X86_ECX], &old_value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    old_flags = stronghold_x86_eflags_pack(cpu);
+    result = stronghold_x86_add32(
+        cpu, old_value, cpu->gpr[STRONGHOLD_X86_EAX]);
+    if (!stronghold_guest_write32(cpu->memory,
+                                  cpu->gpr[STRONGHOLD_X86_ECX], result)) {
+        stronghold_x86_eflags_unpack(cpu, old_flags);
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
