@@ -40,7 +40,8 @@ int main(void)
     assert((cpu.eflags & (STRONGHOLD_X86_CF | STRONGHOLD_X86_OF)) == 0u);
     assert((cpu.eflags & STRONGHOLD_X86_ZF) != 0u);
 
-    cpu.eflags = STRONGHOLD_X86_FIXED | STRONGHOLD_X86_CF;
+    stronghold_x86_eflags_unpack(&cpu, STRONGHOLD_X86_FIXED |
+                 STRONGHOLD_X86_CF);
     assert(stronghold_x86_inc32(&cpu, 0xFFFFFFFFu) == 0u);
     assert((cpu.eflags & STRONGHOLD_X86_CF) != 0u);
     assert((cpu.eflags & STRONGHOLD_X86_ZF) != 0u);
