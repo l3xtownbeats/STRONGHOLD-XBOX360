@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/hd-video-source-audit.yml"
       - "tools/bink_source_audit.py"
+      - "tools/hd_video_webm_probe.py"
       - "ARHIVE/Stronghold HD VIDEO.part*.rar"
   pull_request:
     branches:
@@ -55,7 +56,7 @@ jobs:
       - name: Install RAR5-capable 7-Zip
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full
+          sudo apt-get install -y -qq p7zip-full ffmpeg
       - name: Verify all volumes and inventory members
         run: |
           set -euo pipefail
@@ -66,11 +67,33 @@ jobs:
             --expected-total-bytes 509536128 \
             --require-bik \
             --output hd-video-source-audit.json
+      - name: Extract WebM sources into ephemeral runner storage
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/hd-video-source"
+          7z x "ARHIVE/Stronghold HD VIDEO.part01.rar" \
+            -o"${RUNNER_TEMP}/hd-video-source" -y
+
+      - name: Probe all WebM streams and decode representative samples
+        run: |
+          set -euo pipefail
+          python3 tools/hd_video_webm_probe.py \
+            --root "${RUNNER_TEMP}/hd-video-source" \
+            --output hd-video-webm-probe.json \
+            --decode-seconds 2 \
+            --decode-sample-limit 8
+
+      - name: Remove extracted proprietary media from runner workspace
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/hd-video-source"
+
       - name: Upload metadata-only audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hd-video-source-audit-${{ github.run_id }}
-          path: hd-video-source-audit.json
+          path: |
+            hd-video-source-audit.json
+            hd-video-webm-probe.json
           if-no-files-found: ignore
           retention-days: 14
