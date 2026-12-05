@@ -25,3 +25,11 @@
 - **Release identity:** one project, one working branch (`main`), one primary executable name (`StrongholdHD.xex`). Do not treat `default.xex` as a separate executable/release target.
 - **Execution order:** (1) prove original game-logic execution on Xenon; (2) establish stable boot/runtime and original data loading; (3) integrate Xenos graphics and playable map/frontend; (4) integrate sound; (5) complete controller mapping; (6) complete Russian UI/text and save/load; (7) test exact JTAG package on physical Freeboot/RGH hardware through Aurora; (8) validate and test GOD/STFS packaging and unique Title ID.
 - **Status boundary:** this entry records the user's definitive acceptance target and architecture rule. It does not claim that original guest code currently executes on Xenon, or that a playable XEX, JTAG package, GOD package, Title ID, or physical-console test has been produced.
+
+
+## [S0014] 2026-12-06 — PRIMARY XEX NAME: StrongholdHD.xex
+
+- **User instruction:** rename the primary Xbox 360 executable from `StrongholdXbox360.xex` to `StrongholdHD.xex`. The user declined moving public `ARHIVE/` source archives to private storage; no archive was moved, deleted, renamed, or altered, and no archive-exclusion policy was weakened.
+- **CMake target:** renamed the primary executable target and project from `StrongholdXbox360` to `StrongholdHD`. XSDK output is now expected at `StrongholdHD.xex`; post-build Aurora alias `default.xex` is copied from that file.
+- **Pipeline and release integration:** updated both Xbox 360 build workflows, fast-track validation/artifact normalization/release steps, XEX distribution and prerelease packagers, Aurora package validation, install guide, Xbox 360 README, root README, and prerelease package test fixture to use `StrongholdHD.xex`. Diagnostic targets retain their distinct names. Archive/folder branding such as `Stronghold360` remains unchanged.
+- **Validation boundary:** source-level path/name updates were committed to `main`; no XSDK build or CI run was executed in this operation. Therefore the existence of a freshly built `StrongholdHD.xex` is not yet verified. The project remains a diagnostic/incremental port scaffold, not a confirmed playable game.
