@@ -40,7 +40,7 @@ int main(void)
     const int32_t cx = ox + ((int32_t)pos.tile_x - pos.tile_y) * 16;
     const int32_t cy = oy + ((int32_t)pos.tile_x + pos.tile_y) * 8;
     assert(stronghold_map_cursor_to_tile(
-        cx + 16, cy, 0, 0, ox, oy, 16, 8, &hit));
+        cx + 8, cy, 0, 0, ox, oy, 16, 8, &hit));
     assert(hit.serialized_index == 40200u);
 
     assert(!stronghold_map_cursor_to_tile(0, 0, 0, 0, ox, oy, 16, 8, &hit));
