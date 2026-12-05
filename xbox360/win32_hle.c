@@ -382,6 +382,476 @@ void stronghold_win32_hle_set_clock(
     context->timer_user = timer_user;
 }
 
+
+static StrongholdWin32HleFileHandle *find_file_handle(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_handle)
+{
+    if (context == NULL || guest_handle == 0u)
+        return NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES; ++i) {
+        StrongholdWin32HleFileHandle *const file = &context->file_handles[i];
+        if (file->active && file->guest_handle == guest_handle)
+            return file;
+    }
+    return NULL;
+}
+
+static StrongholdWin32HleFileHandle *allocate_file_handle(
+    StrongholdWin32HleContext *context)
+{
+    if (context == NULL)
+        return NULL;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES; ++i) {
+        if (!context->file_handles[i].active)
+            return &context->file_handles[i];
+    }
+    return NULL;
+}
+
+static void set_thread_last_error_value(
+    StrongholdWin32HleContext *context,
+    StrongholdX86CpuState *cpu,
+    uint32_t error)
+{
+    if (context == NULL || cpu == NULL)
+        return;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    uint32_t *const slot = thread_last_error(context, cpu, true);
+    if (slot != NULL)
+        *slot = error;
+    else
+        context->last_error = error;
+    unlock_metadata(&guest_tls_metadata_lock);
+}
+
+static bool read_guest_file_path(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_address,
+    char *destination,
+    size_t capacity,
+    StrongholdX86CpuState *cpu)
+{
+    if (context == NULL || context->memory == NULL ||
+        destination == NULL || capacity == 0u)
+        return false;
+    for (size_t i = 0u; i < capacity; ++i) {
+        uint8_t value = 0u;
+        if ((uint64_t)guest_address + i > UINT32_MAX ||
+            !stronghold_guest_read8(
+                context->memory, guest_address + (uint32_t)i, &value)) {
+            raise_guest_access_violation(cpu);
+            return false;
+        }
+        if (value == 0u) {
+            destination[i] = '\0';
+            return true;
+        }
+        if (value < 0x20u) {
+            set_thread_last_error_value(context, cpu, 87u);
+            return false;
+        }
+        destination[i] = (char)value;
+    }
+    set_thread_last_error_value(context, cpu, 206u); /* ERROR_FILENAME_EXCED_RANGE */
+    return false;
+}
+
+static void return_file_failure(
+    StrongholdWin32HleContext *context,
+    StrongholdX86CpuState *cpu,
+    uint32_t error,
+    uint32_t return_value)
+{
+    set_thread_last_error_value(context, cpu, error != 0u ? error : 1u);
+    if (cpu != NULL)
+        cpu->gpr[STRONGHOLD_X86_EAX] = return_value;
+}
+
+/* CreateFileA: platform policy stays behind injected operations. The guest
+ * receives a bounded synthetic HANDLE; the backend keeps the real Xenon
+ * kernel handle in its opaque namespace. */
+void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu)
+{
+    enum { GENERIC_WRITE_ACCESS = 0x40000000u, INVALID_HANDLE = UINT32_MAX };
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[7];
+    char path[STRONGHOLD_WIN32_HLE_MAX_FILE_PATH];
+    uint32_t backend_handle = 0u;
+    uint32_t error = 120u; /* ERROR_CALL_NOT_IMPLEMENTED */
+    uint64_t size = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 7u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!read_guest_file_path(
+            context, args[0], path, sizeof(path), cpu)) {
+        if (cpu->exception_code == 0u)
+            cpu->gpr[STRONGHOLD_X86_EAX] = INVALID_HANDLE;
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 28u))
+        return;
+
+    /* SECURITY_ATTRIBUTES and template handles are not used by the original
+     * single-process game loader; reject non-null template handles. */
+    if (args[3] != 0u || args[6] != 0u ||
+        args[4] < 1u || args[4] > 5u) {
+        return_file_failure(context, cpu, 87u, INVALID_HANDLE);
+        return;
+    }
+    if (context->open_file == NULL ||
+        !context->open_file(
+            context->file_ops_user, path, args[1], args[2],
+            args[4], args[5], &backend_handle, &size, &error) ||
+        backend_handle == 0u) {
+        return_file_failure(context, cpu, error, INVALID_HANDLE);
+        return;
+    }
+
+    StrongholdWin32HleFileHandle *const slot =
+        allocate_file_handle(context);
+    if (slot == NULL) {
+        uint32_t close_error = 0u;
+        if (context->close_file != NULL)
+            (void)context->close_file(
+                context->file_ops_user, backend_handle, &close_error);
+        return_file_failure(context, cpu, 8u, INVALID_HANDLE); /* ERROR_NOT_ENOUGH_MEMORY */
+        return;
+    }
+
+    const size_t slot_index = (size_t)(slot - context->file_handles);
+    const uint32_t guest_handle =
+        UINT32_C(0xE1000000) + (uint32_t)(slot_index * 4u);
+    *slot = (StrongholdWin32HleFileHandle){
+        .guest_handle = guest_handle,
+        .backend_handle = backend_handle,
+        .size = size,
+        .position = 0u,
+        .writable = (args[1] & GENERIC_WRITE_ACCESS) != 0u,
+        .active = true
+    };
+    cpu->gpr[STRONGHOLD_X86_EAX] = guest_handle;
+}
+
+void stronghold_win32_hle_read_file(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint8_t *temporary = NULL;
+    size_t bytes_read = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 20u))
+        return;
+
+    StrongholdWin32HleFileHandle *const file =
+        find_file_handle(context, args[0]);
+    if (file == NULL) {
+        return_file_failure(context, cpu, 6u, 0u); /* ERROR_INVALID_HANDLE */
+        return;
+    }
+    if (args[4] != 0u) {
+        return_file_failure(context, cpu, 50u, 0u); /* ERROR_NOT_SUPPORTED: async I/O */
+        return;
+    }
+    if (args[3] == 0u || args[2] > STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER) {
+        return_file_failure(context, cpu, 87u, 0u);
+        return;
+    }
+
+    if (args[2] != 0u) {
+        if (context->read_file == NULL) {
+            return_file_failure(context, cpu, 120u, 0u);
+            return;
+        }
+        temporary = (uint8_t *)malloc((size_t)args[2]);
+        if (temporary == NULL) {
+            return_file_failure(context, cpu, 8u, 0u);
+            return;
+        }
+        uint32_t error = 0u;
+        if (!context->read_file(
+                context->file_ops_user, file->backend_handle,
+                file->position, temporary, (size_t)args[2],
+                &bytes_read, &error) ||
+            bytes_read > (size_t)args[2]) {
+            free(temporary);
+            return_file_failure(context, cpu, error, 0u);
+            return;
+        }
+        if (bytes_read != 0u &&
+            !stronghold_guest_write_bytes(
+                context->memory, args[1], temporary, bytes_read)) {
+            free(temporary);
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        free(temporary);
+    }
+    if (bytes_read > UINT32_MAX ||
+        file->position > UINT64_MAX - (uint64_t)bytes_read ||
+        !stronghold_guest_write32(
+            context->memory, args[3], (uint32_t)bytes_read)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    file->position += (uint64_t)bytes_read;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_write_file(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint8_t *temporary = NULL;
+    size_t bytes_written = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 20u))
+        return;
+
+    StrongholdWin32HleFileHandle *const file =
+        find_file_handle(context, args[0]);
+    if (file == NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    if (!file->writable) {
+        return_file_failure(context, cpu, 5u, 0u); /* ERROR_ACCESS_DENIED */
+        return;
+    }
+    if (args[4] != 0u) {
+        return_file_failure(context, cpu, 50u, 0u);
+        return;
+    }
+    if (args[3] == 0u || args[2] > STRONGHOLD_WIN32_HLE_MAX_FILE_TRANSFER) {
+        return_file_failure(context, cpu, 87u, 0u);
+        return;
+    }
+
+    if (args[2] != 0u) {
+        if (context->write_file == NULL) {
+            return_file_failure(context, cpu, 120u, 0u);
+            return;
+        }
+        temporary = (uint8_t *)malloc((size_t)args[2]);
+        if (temporary == NULL) {
+            return_file_failure(context, cpu, 8u, 0u);
+            return;
+        }
+        if (!stronghold_guest_read_bytes(
+                context->memory, args[1], temporary, (size_t)args[2])) {
+            free(temporary);
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        uint32_t error = 0u;
+        if (!context->write_file(
+                context->file_ops_user, file->backend_handle,
+                file->position, temporary, (size_t)args[2],
+                &bytes_written, &error) ||
+            bytes_written > (size_t)args[2]) {
+            free(temporary);
+            return_file_failure(context, cpu, error, 0u);
+            return;
+        }
+        free(temporary);
+    }
+    if (bytes_written > UINT32_MAX ||
+        file->position > UINT64_MAX - (uint64_t)bytes_written ||
+        !stronghold_guest_write32(
+            context->memory, args[3], (uint32_t)bytes_written)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    file->position += (uint64_t)bytes_written;
+    if (file->position > file->size)
+        file->size = file->position;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[4];
+    uint32_t high_word = 0u;
+    int64_t distance = 0;
+    uint64_t base = 0u;
+    uint64_t new_position = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 4u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[2] != 0u &&
+        !stronghold_guest_read32(context->memory, args[2], &high_word)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 16u))
+        return;
+
+    StrongholdWin32HleFileHandle *const file =
+        find_file_handle(context, args[0]);
+    if (file == NULL) {
+        return_file_failure(context, cpu, 6u, UINT32_MAX);
+        return;
+    }
+    if (args[3] == 0u)
+        base = 0u;
+    else if (args[3] == 1u)
+        base = file->position;
+    else if (args[3] == 2u)
+        base = file->size;
+    else {
+        return_file_failure(context, cpu, 87u, UINT32_MAX);
+        return;
+    }
+
+    if (args[2] == 0u) {
+        distance = (int64_t)(int32_t)args[1];
+    } else {
+        const uint64_t bits =
+            ((uint64_t)high_word << 32) | (uint64_t)args[1];
+        memcpy(&distance, &bits, sizeof(distance));
+    }
+
+    if (distance < 0) {
+        const uint64_t magnitude =
+            (uint64_t)(-(distance + 1)) + 1u;
+        if (magnitude > base) {
+            return_file_failure(context, cpu, 87u, UINT32_MAX);
+            return;
+        }
+        new_position = base - magnitude;
+    } else {
+        const uint64_t delta = (uint64_t)distance;
+        if (delta > UINT64_MAX - base) {
+            return_file_failure(context, cpu, 87u, UINT32_MAX);
+            return;
+        }
+        new_position = base + delta;
+    }
+
+    if (args[2] != 0u &&
+        !stronghold_guest_write32(
+            context->memory, args[2], (uint32_t)(new_position >> 32))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    file->position = new_position;
+    cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)new_position;
+}
+
+void stronghold_win32_hle_set_end_of_file(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    StrongholdWin32HleFileHandle *const file =
+        find_file_handle(context, args[0]);
+    if (file == NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    if (!file->writable || context->set_file_size == NULL) {
+        return_file_failure(context, cpu, file->writable ? 120u : 5u, 0u);
+        return;
+    }
+    uint32_t error = 0u;
+    if (!context->set_file_size(
+            context->file_ops_user, file->backend_handle,
+            file->position, &error)) {
+        return_file_failure(context, cpu, error, 0u);
+        return;
+    }
+    file->size = file->position;
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_flush_file_buffers(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    StrongholdWin32HleFileHandle *const file =
+        find_file_handle(context, args[0]);
+    if (file == NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    if (context->flush_file == NULL) {
+        return_file_failure(context, cpu, 120u, 0u);
+        return;
+    }
+    uint32_t error = 0u;
+    const bool success = context->flush_file(
+        context->file_ops_user, file->backend_handle, &error);
+    if (!success) {
+        return_file_failure(context, cpu, error, 0u);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_get_file_type(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (find_file_handle(context, args[0]) == NULL) {
+        return_file_failure(context, cpu, 6u, 0u);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u; /* FILE_TYPE_DISK */
+}
+
 void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
