@@ -35,6 +35,10 @@ The asset/TGX CI lane passed the relocation-enabled PE32 test on commit `99eb2a7
 - No Stronghold HD executable has been loaded by this code; no generated C has been executed on Xenon or Xenia.
 - The project audit records the Library HD executable as 2,787,616 bytes, while the inspected upstream `pc_decomp_strhld` input configuration expects 4,755,456 bytes and a published SHA-256 identity. The exact executable identity must be reconciled before reusing its address seeds/hooks or claiming reproducible lifting.
 
+## Verified source-input follow-up
+
+The Library `Stronghold HD.rar` was subsequently byte-verified and its `Stronghold.exe` extracted. The executable is 2,787,616 bytes with SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`; it does not match the pinned pcrecomp input hash `8b581f48df4d14b65b596f3a34ca2ee37b388ed93e7b1e505cceb0b1dadbcede`. The archive's `binkw32.dll` and `Mss32.dll` do match their pinned hashes exactly. Full PE metadata and the 185-symbol/14-module import inventory are recorded in `docs/STRONGHOLD_HD_EXECUTABLE_IMPORT_INVENTORY_2026-12-05.md`.
+
 ## Next gate
 
 1. Verify the exact legally owned HD executable and all required DLLs against a pinned SHA-256 manifest and edition/version identity.
