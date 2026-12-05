@@ -2673,6 +2673,12 @@ static bool locale_value(
     static const uint8_t en_country_id[] = "1";
     static const uint8_t ru_cp[] = "1251";
     static const uint8_t en_cp[] = "1252";
+    static const uint8_t zero_text[] = "0";
+    static const uint8_t one_text[] = "1";
+    static const uint8_t two_text[] = "2";
+    static const uint8_t three_text[] = "3";
+    static const uint8_t seven_text[] = "7";
+    static const uint8_t eight_text[] = "8";
     static const uint8_t list_sep[] = ";";
     static const uint8_t decimal_ru[] = ",";
     static const uint8_t decimal_en[] = ".";
@@ -2717,34 +2723,45 @@ static bool locale_value(
     case 0x0007u: value = russian ? ru_abbrev_country : en_abbrev_country; break;
     case 0x0008u: value = russian ? ru_native_country : en_country; break;
     case 0x0009u:
+        value = russian ? ru_lang_id : en_lang_id;
         *numeric = russian ? 0x0419u : 0x0409u;
         *is_numeric = true;
         break;
     case 0x000Au:
+        value = russian ? ru_country_id : en_country_id;
         *numeric = russian ? 7u : 1u;
         *is_numeric = true;
         break;
     case 0x000Bu:
+        value = russian ? ru_cp : en_cp;
         *numeric = russian ? 1251u : 1252u;
         *is_numeric = true;
         break;
     case 0x000Cu: value = list_sep; break;
-    case 0x000Du: *numeric = 0u; *is_numeric = true; break; /* metric */
+    case 0x000Du: value = zero_text; *numeric = 0u; *is_numeric = true; break; /* metric */
     case 0x000Eu: value = russian ? decimal_ru : decimal_en; break;
     case 0x000Fu: value = russian ? group_ru : group_en; break;
     case 0x0010u: value = grouping; break;
-    case 0x0011u: value = digits; break;
-    case 0x0012u: value = leading_zero; break;
+    case 0x0011u: value = digits; *numeric = 2u; *is_numeric = true; break;
+    case 0x0012u: value = leading_zero; *numeric = 1u; *is_numeric = true; break;
     case 0x0013u: value = native_digits; break;
     case 0x0014u: value = russian ? ruble : dollar; break;
     case 0x0015u: value = russian ? rub_code : usd_code; break;
     case 0x0016u: value = russian ? decimal_ru : decimal_en; break;
     case 0x0017u: value = russian ? group_ru : group_en; break;
     case 0x0018u: value = grouping; break;
-    case 0x0019u: value = digits; break;
-    case 0x001Au: value = digits; break;
-    case 0x001Bu: *numeric = russian ? 3u : 0u; *is_numeric = true; break;
-    case 0x001Cu: *numeric = russian ? 8u : 0u; *is_numeric = true; break;
+    case 0x0019u: value = digits; *numeric = 2u; *is_numeric = true; break;
+    case 0x001Au: value = digits; *numeric = 2u; *is_numeric = true; break;
+    case 0x001Bu:
+        value = russian ? three_text : zero_text;
+        *numeric = russian ? 3u : 0u;
+        *is_numeric = true;
+        break;
+    case 0x001Cu:
+        value = russian ? eight_text : zero_text;
+        *numeric = russian ? 8u : 0u;
+        *is_numeric = true;
+        break;
     case 0x001Du: value = russian ? date_sep_ru : date_sep_en; break;
     case 0x001Eu: value = time_sep; break;
     case 0x001Fu: value = russian ? short_date_ru : short_date_en; break;
@@ -2796,7 +2813,7 @@ void stronghold_win32_hle_get_locale_info_a(StrongholdX86CpuState *cpu)
     }
 
     if ((flags & WIN32_LOCALE_RETURN_NUMBER) != 0u) {
-        if (!is_numeric || (text != NULL)) {
+        if (!is_numeric) {
             locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
             return;
         }
