@@ -93,3 +93,10 @@
 - **Observed:** run 47561677569 failed at policy line 511; test_x87.c has no quoted occurrence in asset_workflow.
 - **Fix:** match the unquoted source token. No runtime/build command changed.
 - **Clear condition:** current-head policy run passes.
+
+
+## b0014 — OPEN — audio callback policy used path-filter occurrence
+- **Resource:** tools/tests/test_workflow_policy.py audio_fast_command/audio_asset_command extraction.
+- **Observed:** run 47562064283 failed at line 584 because split(..., 1) selected the first path-filter occurrence of the audio test filename rather than its later GCC operand.
+- **Fix:** use rsplit(..., 1) so policy extracts the final compile-command context in both workflows.
+- **Clear condition:** current-head Fast Track policy passes.

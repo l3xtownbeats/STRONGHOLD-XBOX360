@@ -81,3 +81,9 @@
 ## d0013 — 2026-12-06 — Source/test path tokens mirror workflow [DECIDED]
 - **Decision:** x87 Asset-stage assertion keeps x87.c quoted as a path-filter item, but matches test_x87.c unquoted in the build command.
 - **Reason:** policy should reflect actual YAML path-list and shell-token forms independently.
+
+
+## d0014 — 2026-12-06 — Select audio leaf compile command by final filename occurrence [DECIDED]
+- **Decision:** use rsplit rather than split when extracting the audio leaf compiler block.
+- **Reason:** the filename also occurs earlier in each workflow path-filter list; the final occurrence is the GCC command input.
+- **Review:** replace text slicing with parsed YAML/shell command structure if this style of policy grows.

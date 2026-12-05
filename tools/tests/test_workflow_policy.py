@@ -579,8 +579,8 @@ assert "/tmp/test_stronghold_hd_lift_00467F70_fast" in workflow
 assert "/tmp/test_stronghold_hd_lift_00467F70" in asset_workflow
 assert '"docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"' in workflow
 assert '"docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"' in asset_workflow
-audio_fast_command = workflow.split("test_stronghold_hd_lift_00467F70.c", 1)[0].split("\n")[-8:]
-audio_asset_command = asset_workflow.split("test_stronghold_hd_lift_00467F70.c", 1)[0].split("\n")[-8:]
+audio_fast_command = workflow.rsplit("test_stronghold_hd_lift_00467F70.c", 1)[0].split("\n")[-8:]
+audio_asset_command = asset_workflow.rsplit("test_stronghold_hd_lift_00467F70.c", 1)[0].split("\n")[-8:]
 assert "\n".join(audio_fast_command).count("xbox360/recomp_dispatch.c") == 1
 assert "\n".join(audio_asset_command).count("xbox360/recomp_dispatch.c") == 1
 assert all(source in "\n".join(audio_fast_command) for source in (

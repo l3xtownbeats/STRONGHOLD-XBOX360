@@ -108,3 +108,10 @@
 - **Cause:** x87.c appears quoted in Asset-stage path filters; tests/test_x87.c is only present as an unquoted compile operand.
 - **Fix:** match x87 test source unquoted in asset_workflow, preserving the quoted x87.c path assertion.
 - **Regression:** OPEN until exact-head policy and GATE-A pass.
+
+
+## e0016 — 2026-12-06 — Audio-leaf policy sliced path-filter occurrence
+- **Symptom:** Fast Track run 47562064283 failed at tools/tests/test_workflow_policy.py:584.
+- **Cause:** the filename test_stronghold_hd_lift_00467F70.c first occurs in the workflow path list and later in the GCC command. split(..., 1) selected the first occurrence, so the counted source list was not the audio build command.
+- **Fix:** use rsplit(..., 1) for both Fast Track and Asset-stage extraction; the last occurrence anchors the source window to the GCC operand.
+- **Regression:** OPEN until exact-head policy and GATE-A pass.

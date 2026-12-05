@@ -122,3 +122,11 @@
 - **Cause:** asset-staging-tests.yml contains a quoted path-filter for x87.c, but the test source test_x87.c is present only in an unquoted GCC shell command. The policy assertion required quotes around both.
 - **Fix:** retain quoted source-file assertion and match test_x87.c as the unquoted shell token. No compile command or runtime source changed.
 - **Regression:** OPEN until a new current-head Fast Track passes policy and proceeds to XEX2.
+
+
+## [S0003] 2026-12-06 — Audio-leaf policy now inspects the GCC command
+- **Base HEAD:** b4eb48c5a275822bfe044f5a836c69b7b66c2d40.
+- **Prior failing evidence:** Fast Track run 47562064283, GATE-A job 145805882816, failed at policy line 584 after preceding host, recompiler, SEH, HLE, PE32 and RU-text tests passed.
+- **Cause:** the audio leaf filename occurs in path filters before its GCC source operand. The policy used split(..., 1), so its last-eight-line window came from an unrelated YAML section, not the compiler command.
+- **Fix:** use rsplit(..., 1) for both Fast Track and Asset-stage command extraction. This selects the final occurrence of the filename, which is the actual GCC command. No build command, runtime C code or compiler input changed.
+- **Regression:** OPEN until a new exact-head Fast Track passes the full policy/host gate and reaches XEX2.

@@ -146,3 +146,9 @@
 - The Asset-stage path uses a quoted x87.c filter but its test source appears only unquoted in GCC shell.
 - Policy matcher updated to reflect these actual forms.
 - Pass: next exact-head Fast Track policy succeeds.
+
+
+## v0024 — OPEN — audio leaf compile-command extraction
+- The policy now selects the final occurrence of test_stronghold_hd_lift_00467F70.c before validating the Fast Track/Asset-stage compiler source list.
+- This replaces first-occurrence split with rsplit; actual compiler commands are unchanged.
+- Pass condition: next exact-head policy check passes and GATE-A proceeds to XEX2.
