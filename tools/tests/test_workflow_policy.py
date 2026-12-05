@@ -50,6 +50,27 @@ assert "stronghold_x86_fs_write32(&guest_cpu" in runtime_test
 cpu_fs_test = Path("xbox360/tests/test_recomp_cpu.c").read_text(encoding="utf-8")
 assert "test_fs_guest_memory" in cpu_fs_test
 assert "STRONGHOLD_X86_STATUS_ACCESS_VIOLATION" in cpu_fs_test
+
+seh_header = Path("xbox360/win32_seh.h").read_text(encoding="utf-8")
+seh_source = Path("xbox360/win32_seh.c").read_text(encoding="utf-8")
+seh_test = Path("xbox360/tests/test_win32_seh.c").read_text(encoding="utf-8")
+assert "STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES = 128" in seh_header
+assert "stronghold_win32_seh_walk_registration_chain" in seh_header and seh_source
+assert "stronghold_x86_fs_read32(cpu, 0u, &frame_va)" in seh_source
+assert "STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN" in seh_source
+assert "STRONGHOLD_WIN32_SEH_WALK_TOO_DEEP" in seh_source
+assert "stronghold_guest_memory_contains" in seh_source
+assert "test_win32_seh" in seh_test and "CYCLE" not in seh_test
+assert "STRONGHOLD_WIN32_SEH_WALK_CAPACITY" in seh_test
+assert "STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION" in seh_test
+for workflow_text in (asset_workflow, workflow):
+    assert '"xbox360/win32_seh.c"' in workflow_text
+    assert '"xbox360/win32_seh.h"' in workflow_text
+    assert '"xbox360/tests/test_win32_seh.c"' in workflow_text
+assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/win32_seh.c" in asset_workflow
+assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/win32_seh.c" in workflow
+assert "/tmp/test_win32_seh" in asset_workflow
+assert "/tmp/test_win32_seh_fast" in workflow
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c" in asset_workflow
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/tests/test_recomp_cpu.c" in workflow
 assert "xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c" in asset_workflow
