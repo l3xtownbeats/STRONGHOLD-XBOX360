@@ -10,8 +10,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
-import shutil
 import subprocess
 import sys
 from fractions import Fraction
@@ -64,7 +62,15 @@ def probe(path: Path) -> dict[str, Any]:
 def encode_one(source: Path, root: Path, output_root: Path,
                crf: int, max_rate: str, audio_rate: str) -> dict[str, Any]:
     relative = source.relative_to(root)
-    destination = (output_root / relative).with_suffix(".mp4")
+    # 7-Zip preserves the archive's single top-level folder. Drop that wrapper
+    # so runtime paths begin at data/binks, while retaining subfolders such as
+    # Buildings/ and Portraits/.
+    asset_relative = Path(*relative.parts[1:]) if (
+        relative.parts and relative.parts[0].casefold() == "stronghold hd video"
+    ) else relative
+    if not asset_relative.parts:
+        raise RuntimeError(f"invalid source path inside archive root: {relative}")
+    destination = (output_root / asset_relative).with_suffix(".mp4")
     destination.parent.mkdir(parents=True, exist_ok=True)
     source_probe = probe(source)
     videos = [s for s in source_probe.get("streams", []) if s.get("codec_type") == "video"]
@@ -141,6 +147,7 @@ def encode_one(source: Path, root: Path, output_root: Path,
 
     return {
         "source": relative.as_posix(),
+        "runtime_asset_path": asset_relative.as_posix(),
         "source_bytes": source.stat().st_size,
         "source_sha256": sha256_file(source),
         "source_codec": video.get("codec_name"),
