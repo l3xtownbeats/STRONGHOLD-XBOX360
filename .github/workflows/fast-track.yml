@@ -303,6 +303,7 @@ jobs:
           sparse-checkout: |
             README.md
             xbox360
+            game
             tools/release
           sparse-checkout-cone-mode: true
 
