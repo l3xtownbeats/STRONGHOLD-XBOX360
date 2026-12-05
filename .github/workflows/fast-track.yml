@@ -541,7 +541,7 @@ jobs:
               xbox360/control_groups.c xbox360/tests/test_control_groups.c \
               -o build/test_control_groups
             ./build/test_control_groups
-            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/map_projection.c xbox360/map_tiles.c xbox360/camera.c xbox360/tests/test_map_projection_camera.c -o build/test_map_projection_camera
             ./build/test_map_projection_camera
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/economy_inventory.c xbox360/build_order_queue.c \
