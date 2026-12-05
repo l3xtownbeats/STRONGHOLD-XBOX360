@@ -23,3 +23,22 @@ void stronghold_hd_lift_0045A3D0(StrongholdX86CpuState *cpu)
         cpu->exception_code = UINT32_C(0xC0000005); /* STATUS_ACCESS_VIOLATION */
     }
 }
+
+/* Stronghold HD VA 0x0045A5E0: 8B 01 C3 (mov eax, [ecx]; ret).
+ * The direct-call inventory of this exact EXE found 19 call sites. */
+void stronghold_hd_lift_0045A5E0(StrongholdX86CpuState *cpu)
+{
+    uint32_t value = 0u;
+    if (cpu == NULL)
+        return;
+
+    if (cpu->memory == NULL ||
+        !stronghold_guest_read32(cpu->memory,
+                                 cpu->gpr[STRONGHOLD_X86_ECX], &value)) {
+        cpu->exception_code = UINT32_C(0xC0000005);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = value;
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
