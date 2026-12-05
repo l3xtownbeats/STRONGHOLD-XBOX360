@@ -33,17 +33,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "HeapSize", stronghold_win32_hle_heap_size },
     { "KERNEL32.dll", "VirtualAlloc", stronghold_win32_hle_virtual_alloc },
     { "KERNEL32.dll", "VirtualFree", stronghold_win32_hle_virtual_free },
-    { "WINMM.dll", "timeGetDevCaps", stronghold_clock_hle_time_get_dev_caps },
-    { "WINMM.dll", "timeBeginPeriod", stronghold_clock_hle_time_begin_period },
-    { "WINMM.dll", "timeSetEvent", stronghold_clock_hle_time_set_event },
-    { "WINMM.dll", "timeKillEvent", stronghold_clock_hle_time_kill_event },
-    { "WINMM.dll", "timeEndPeriod", stronghold_clock_hle_time_end_period },
-    { "WINMM.dll", "timeGetTime", stronghold_clock_hle_time_get_time },
-    { "KERNEL32.dll", "GetTickCount", stronghold_clock_hle_get_tick_count },
-    { "KERNEL32.dll", "QueryPerformanceCounter",
-      stronghold_clock_hle_query_performance_counter },
-    { "KERNEL32.dll", "QueryPerformanceFrequency",
-      stronghold_clock_hle_query_performance_frequency }
+
 };
 
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
