@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VERIFIER = ROOT / "tools/release/verify_xenia_exact_xex.py"
 SOURCE_HEAD = "a" * 40
 XENIA_REVISION = "60622f4"
-TITLE_START = "STRONGHOLD INFO operation=TITLE_START status=0x00000000\\n"
+TITLE_START = "STRONGHOLD INFO operation=TITLE_START status=0x00000000\n"
 
 
 class ExactXexVerifierTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class ExactXexVerifierTests(unittest.TestCase):
         self.hash_log.write_text(
             "StrongholdHD.xex: "
             f"{len(self.xex_bytes) if size is None else size} bytes "
-            f"SHA256={sha256 or hashlib.sha256(self.xex_bytes).hexdigest()}\\n",
+            f"SHA256={sha256 or hashlib.sha256(self.xex_bytes).hexdigest()}\n",
             encoding="utf-8",
         )
 
@@ -67,7 +67,7 @@ class ExactXexVerifierTests(unittest.TestCase):
         self.assertTrue(report["accepted"])
 
     def test_rejects_missing_title_start(self) -> None:
-        self.log.write_text("Xenia loaded executable\\n", encoding="utf-8")
+        self.log.write_text("Xenia loaded executable\n", encoding="utf-8")
         result = self.invoke()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("TITLE_START", result.stderr)
