@@ -366,188 +366,83 @@ static bool bind_runtime_map_gm1_commands(
     const StrongholdMapGm1DrawCommand *commands,
     size_t command_count)
 {
-    enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
-
     StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
-    StrongholdGm1TileCollection *compact[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
-    StrongholdGm1EntryInfo *entry_info[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
-    bool loaded = true;
-
-    for (uint32_t resource = 0u;
-         resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
-         ++resource) {
-        StrongholdMapGm1ResourceInfo info = { 0 };
-        if (!stronghold_map_gm1_get_resource_info(
-                (StrongholdMapGm1Resource)resource, &info)) {
-            xsdk_log_write("GM1 bind: missing descriptor for resource %u",
-                           (unsigned)resource);
-            loaded = false;
-            break;
-        }
-        char path[STRONGHOLD_PLATFORM_PATH_BYTES];
-        const int written = snprintf(
-            path, sizeof(path), "game:/data/gm/%s", info.filename);
-        if (written <= 0 || (size_t)written >= sizeof(path)) {
-            loaded = false;
-            break;
-        }
-
-        size_t file_size = 0u;
-        uint8_t *file_data = stronghold_platform_read_file(
-            path, MAX_GM1_RESOURCE_BYTES, &file_size);
-        if (file_data == NULL) {
-            xsdk_log_write("GM1 bind: missing/unreadable %s", path);
-            loaded = false;
-            break;
-        }
-
-        StrongholdGm1EntryInfo first = { 0 };
-        bool resource_ok = stronghold_gm1_get_entry_info(
-            file_data, file_size, 0u, &first) &&
-            first.entry_count == info.record_count &&
-            first.data_type == info.gm1_type;
-
-        if (resource_ok) {
-            if ((size_t)first.entry_count > SIZE_MAX / sizeof(*entry_info[resource])) {
-                resource_ok = false;
-            } else {
-                entry_info[resource] = (StrongholdGm1EntryInfo *)calloc(
-                    first.entry_count, sizeof(*entry_info[resource]));
-                resource_ok = entry_info[resource] != NULL;
-            }
-            for (uint32_t entry = 0u; resource_ok && entry < first.entry_count; ++entry) {
-                resource_ok = stronghold_gm1_get_entry_info(
-                    file_data, file_size, entry, &entry_info[resource][entry]);
-            }
-        }
-
-        if (resource_ok && first.data_type == 3u) {
-            StrongholdGm1TileCollections decoded = { 0 };
-            resource_ok = stronghold_gm1_decode_tile_collections(
-                file_data, file_size, &decoded);
-            if (resource_ok && decoded.collection_count != 0u) {
-                compact[resource] = (StrongholdGm1TileCollection *)calloc(
-                    decoded.collection_count, sizeof(*compact[resource]));
-                resource_ok = compact[resource] != NULL;
-                if (resource_ok) {
-                    for (uint32_t i = 0u; i < decoded.collection_count; ++i) {
-                        compact[resource][i].first_entry =
-                            decoded.items[i].first_entry;
-                        compact[resource][i].part_count =
-                            decoded.items[i].part_count;
-                        compact[resource][i].width = decoded.items[i].width;
-                        compact[resource][i].height = decoded.items[i].height;
-                        compact[resource][i].origin_x = decoded.items[i].origin_x;
-                        compact[resource][i].origin_y = decoded.items[i].origin_y;
-                    }
-                    banks[resource].collection_count = decoded.collection_count;
-                    banks[resource].collections = compact[resource];
-                }
-            } else {
-                resource_ok = false;
-            }
-            stronghold_gm1_tile_collections_free(&decoded);
-        } else if (resource_ok && first.data_type == 5u) {
-            for (uint32_t entry = 0u; entry < first.entry_count; ++entry) {
-                StrongholdGm1Image image = { 0 };
-                if (!stronghold_gm1_decode_image(
-                        file_data, file_size, entry, &image)) {
-                    resource_ok = false;
-                    break;
-                }
-                stronghold_gm1_image_free(&image);
-            }
-        }
-
-        if (resource_ok) {
-            banks[resource].data_type = first.data_type;
-            banks[resource].entry_count = first.entry_count;
-        }
-        free(file_data);
-        if (!resource_ok) {
-            xsdk_log_write("GM1 bind: resource validation failed for %s",
-                           info.filename);
-            loaded = false;
-            break;
-        }
+    if (!stronghold_map_gm1_catalog_get_resource_banks(
+            &runtime_gm1_catalog, banks)) {
+        xsdk_log_write("GM1 bind: validated runtime catalog is unavailable");
+        return false;
     }
+    if (command_count > SIZE_MAX / sizeof(StrongholdMapGm1Binding))
+        return false;
 
-    bool bound = false;
     StrongholdMapGm1Binding *bindings = NULL;
-    if (loaded) {
-        if (command_count > SIZE_MAX / sizeof(*bindings)) {
-            loaded = false;
-        } else {
-            bindings = (StrongholdMapGm1Binding *)calloc(
-                command_count, sizeof(*bindings));
-            if (command_count != 0u && bindings == NULL)
-                loaded = false;
+    if (command_count != 0u) {
+        bindings = (StrongholdMapGm1Binding *)calloc(
+            command_count, sizeof(*bindings));
+        if (bindings == NULL) {
+            xsdk_log_write("GM1 bind: binding list allocation failed");
+            return false;
         }
     }
-    if (loaded) {
-        bound = stronghold_map_bind_gm1_draw_commands(
-            commands, command_count, banks, bindings, command_count);
-        if (bound) {
-            uint32_t collections = 0u;
-            uint32_t images = 0u;
-            for (size_t i = 0u; i < command_count; ++i) {
-                if (bindings[i].kind ==
-                    STRONGHOLD_GM1_BINDING_TILE_COLLECTION_PART)
-                    ++collections;
-                else if (bindings[i].kind == STRONGHOLD_GM1_BINDING_IMAGE)
-                    ++images;
-            }
-            uint32_t placed_count = 0u;
-            bool placement_ok = true;
-            for (size_t i = 0u; i < command_count; ++i) {
-                const uint32_t resource = (uint32_t)commands[i].resource;
-                if (resource >= (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT ||
-                    entry_info[resource] == NULL ||
-                    commands[i].local_record >= banks[resource].entry_count) {
-                    placement_ok = false;
-                    break;
-                }
-                const StrongholdGm1TileCollection *collection = NULL;
-                if (bindings[i].kind ==
-                    STRONGHOLD_GM1_BINDING_TILE_COLLECTION_PART) {
-                    if (bindings[i].collection_index >= banks[resource].collection_count) {
-                        placement_ok = false;
-                        break;
-                    }
-                    collection = &compact[resource][bindings[i].collection_index];
-                }
-                StrongholdMapGm1PlacedPart placed = { 0 };
-                if (!stronghold_map_gm1_place_bound_part(
-                        &commands[i], &bindings[i], collection,
-                        &entry_info[resource][commands[i].local_record], &placed)) {
-                    placement_ok = false;
-                    break;
-                }
-                ++placed_count;
-            }
-            xsdk_log_write(
-                "GM1 bind: commands=%u collection-parts=%u direct-images=%u status=PASS",
-                (unsigned)command_count, (unsigned)collections, (unsigned)images);
-            xsdk_log_write(
-                "GM1 placement: local rectangles=%u/%u status=%s (MAP tile anchors retained; world projection not inferred)",
-                (unsigned)placed_count, (unsigned)command_count,
-                placement_ok && placed_count == command_count ? "PASS" : "FAIL");
-            bound = bound && placement_ok && placed_count == command_count;
-        } else {
-            xsdk_log_write("GM1 bind: command-to-payload binding rejected");
+
+    bool bound = stronghold_map_bind_gm1_draw_commands(
+        commands, command_count, banks, bindings, command_count);
+    uint32_t collection_parts = 0u;
+    uint32_t direct_images = 0u;
+    uint32_t placed_count = 0u;
+
+    for (size_t i = 0u; bound && i < command_count; ++i) {
+        const StrongholdMapGm1DrawCommand *const command = &commands[i];
+        const uint32_t resource_id = (uint32_t)command->resource;
+        if (resource_id >= STRONGHOLD_MAP_GM1_RESOURCE_COUNT) {
+            bound = false;
+            break;
         }
-    } else {
-        xsdk_log_write("GM1 bind: resource bank load/validation incomplete");
+        const StrongholdMapGm1CatalogResource *const resource =
+            &runtime_gm1_catalog.resources[resource_id];
+        if (resource->entries == NULL ||
+            command->local_record >= resource->record_count) {
+            bound = false;
+            break;
+        }
+
+        const StrongholdGm1TileCollection *collection = NULL;
+        if (bindings[i].kind == STRONGHOLD_GM1_BINDING_TILE_COLLECTION_PART) {
+            if (bindings[i].collection_index >= resource->collection_count ||
+                resource->collections == NULL) {
+                bound = false;
+                break;
+            }
+            collection = &resource->collections[bindings[i].collection_index];
+            ++collection_parts;
+        } else if (bindings[i].kind == STRONGHOLD_GM1_BINDING_IMAGE) {
+            ++direct_images;
+        } else {
+            bound = false;
+            break;
+        }
+
+        StrongholdMapGm1PlacedPart placed = { 0 };
+        if (!stronghold_map_gm1_place_bound_part(
+                command, &bindings[i], collection,
+                &resource->entries[command->local_record], &placed)) {
+            bound = false;
+            break;
+        }
+        ++placed_count;
     }
+
+    xsdk_log_write(
+        "GM1 bind: commands=%u collection-parts=%u direct-images=%u status=%s",
+        (unsigned)command_count, (unsigned)collection_parts,
+        (unsigned)direct_images, bound ? "PASS" : "FAIL");
+    xsdk_log_write(
+        "GM1 placement: local rectangles=%u/%u status=%s (MAP tile anchors retained; world projection not inferred)",
+        (unsigned)placed_count, (unsigned)command_count,
+        bound && placed_count == command_count ? "PASS" : "FAIL");
 
     free(bindings);
-    for (uint32_t resource = 0u;
-         resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
-         ++resource) {
-        free(compact[resource]);
-        free(entry_info[resource]);
-    }
-    return loaded && bound;
+    return bound && placed_count == command_count;
 }
 
 static void inspect_map_tile_layer(

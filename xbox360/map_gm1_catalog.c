@@ -11,6 +11,7 @@ static void free_resource(StrongholdMapGm1CatalogResource *resource)
     free(resource->collection_first);
     free(resource->collection_part);
     free(resource->collection_parts);
+    free(resource->collections);
     memset(resource, 0, sizeof(*resource));
 }
 
@@ -50,12 +51,18 @@ bool stronghold_map_gm1_catalog_add_resource(
         (uint8_t *)calloc(count, sizeof(*collection_part));
     uint8_t *collection_parts =
         (uint8_t *)calloc(count, sizeof(*collection_parts));
+    StrongholdGm1TileCollection *collections =
+        descriptor.gm1_type == 3u
+            ? (StrongholdGm1TileCollection *)calloc(count, sizeof(*collections))
+            : NULL;
     if (entries == NULL || collection_first == NULL ||
-        collection_part == NULL || collection_parts == NULL) {
+        collection_part == NULL || collection_parts == NULL ||
+        (descriptor.gm1_type == 3u && collections == NULL)) {
         free(entries);
         free(collection_first);
         free(collection_part);
         free(collection_parts);
+        free(collections);
         return false;
     }
 
@@ -72,6 +79,7 @@ bool stronghold_map_gm1_catalog_add_resource(
 
     if (valid && descriptor.gm1_type == 3u) {
         uint32_t cursor = 0u;
+        uint16_t groups = 0u;
         while (cursor < first.entry_count) {
             const StrongholdGm1EntryInfo *const head = &entries[cursor];
             const uint32_t parts = head->parts;
@@ -80,23 +88,55 @@ bool stronghold_map_gm1_catalog_add_resource(
                 valid = false;
                 break;
             }
+
+            uint32_t left = UINT32_MAX;
+            uint32_t top = UINT32_MAX;
+            uint32_t right = 0u;
+            uint32_t bottom = 0u;
             for (uint32_t part = 0u; part < parts; ++part) {
                 const uint32_t index = cursor + part;
-                if (entries[index].part != part ||
-                    entries[index].parts != parts) {
+                const StrongholdGm1EntryInfo *const entry = &entries[index];
+                if (entry->part != part || entry->parts != parts ||
+                    entry->width == 0u || entry->height == 0u) {
                     valid = false;
                     break;
                 }
+                const uint32_t origin_x =
+                    (uint32_t)entry->offset_x + entry->horizontal_offset;
+                const uint32_t origin_y = entry->offset_y;
+                const uint32_t x2 = origin_x + entry->width;
+                const uint32_t y2 = origin_y + entry->height;
+                if (x2 < origin_x || y2 < origin_y) {
+                    valid = false;
+                    break;
+                }
+                if (origin_x < left) left = origin_x;
+                if (origin_y < top) top = origin_y;
+                if (x2 > right) right = x2;
+                if (y2 > bottom) bottom = y2;
                 collection_first[index] = (uint16_t)cursor;
                 collection_part[index] = (uint8_t)part;
                 collection_parts[index] = (uint8_t)parts;
             }
-            if (!valid)
+            if (!valid || right <= left || bottom <= top)
                 break;
+
+            collections[groups++] = (StrongholdGm1TileCollection){
+                .first_entry = cursor,
+                .part_count = parts,
+                .width = right - left,
+                .height = bottom - top,
+                .origin_x = left,
+                .origin_y = top,
+                .rgba_bytes = 0u,
+                .rgba = NULL
+            };
             cursor += parts;
         }
         if (cursor != first.entry_count)
             valid = false;
+        if (valid)
+            collection_count = groups;
     } else if (valid && descriptor.gm1_type == 5u) {
         for (uint32_t i = 0u; i < first.entry_count; ++i) {
             const StrongholdGm1EntryInfo *const entry = &entries[i];
@@ -122,6 +162,7 @@ bool stronghold_map_gm1_catalog_add_resource(
         free(collection_first);
         free(collection_part);
         free(collection_parts);
+        free(collections);
         return false;
     }
 
@@ -131,6 +172,8 @@ bool stronghold_map_gm1_catalog_add_resource(
     destination->collection_first = collection_first;
     destination->collection_part = collection_part;
     destination->collection_parts = collection_parts;
+    destination->collections = collections;
+    destination->collection_count = collection_count;
     destination->loaded = true;
     ++catalog->loaded_count;
     return true;
@@ -145,6 +188,38 @@ bool stronghold_map_gm1_catalog_is_complete(
     for (uint32_t i = 0u; i < STRONGHOLD_MAP_GM1_RESOURCE_COUNT; ++i) {
         if (!catalog->resources[i].loaded)
             return false;
+    }
+    return true;
+}
+
+bool stronghold_map_gm1_catalog_get_resource_banks(
+    const StrongholdMapGm1Catalog *catalog,
+    StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT])
+{
+    if (!stronghold_map_gm1_catalog_is_complete(catalog) || banks == NULL)
+        return false;
+
+    memset(banks, 0,
+           sizeof(StrongholdMapGm1ResourceBank) * STRONGHOLD_MAP_GM1_RESOURCE_COUNT);
+    for (uint32_t i = 0u; i < STRONGHOLD_MAP_GM1_RESOURCE_COUNT; ++i) {
+        const StrongholdMapGm1CatalogResource *const resource = &catalog->resources[i];
+        if (resource->record_count == 0u || resource->entries == NULL)
+            return false;
+        banks[i].data_type = resource->gm1_type;
+        banks[i].entry_count = resource->record_count;
+        if (resource->gm1_type == 3u) {
+            if (resource->collection_count == 0u || resource->collections == NULL)
+                return false;
+            banks[i].collection_count = resource->collection_count;
+            banks[i].collections = resource->collections;
+        } else if (resource->gm1_type == 5u) {
+            if (resource->collection_count != 0u || resource->collections != NULL)
+                return false;
+            banks[i].collection_count = 0u;
+            banks[i].collections = NULL;
+        } else {
+            return false;
+        }
     }
     return true;
 }

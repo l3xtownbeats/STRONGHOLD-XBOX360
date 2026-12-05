@@ -80,6 +80,17 @@ int main(void)
     assert(stronghold_map_gm1_catalog_is_complete(&catalog));
     assert(catalog.loaded_count == STRONGHOLD_MAP_GM1_RESOURCE_COUNT);
 
+    StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
+    assert(stronghold_map_gm1_catalog_get_resource_banks(&catalog, banks));
+    assert(banks[STRONGHOLD_MAP_GM1_LAND8].data_type == 3u);
+    assert(banks[STRONGHOLD_MAP_GM1_LAND8].collection_count == 512u);
+    assert(banks[STRONGHOLD_MAP_GM1_CHEVRONS].data_type == 5u);
+    assert(banks[STRONGHOLD_MAP_GM1_CHEVRONS].collection_count == 0u);
+    assert(banks[STRONGHOLD_MAP_GM1_SEA8].collection_count == 1059u);
+    assert(banks[STRONGHOLD_MAP_GM1_SEA8].collections[100].first_entry == 100u);
+    assert(banks[STRONGHOLD_MAP_GM1_SEA8].collections[100].part_count == 2u);
+    assert(banks[STRONGHOLD_MAP_GM1_SEA8].collections[100].width == 30u);
+    assert(banks[STRONGHOLD_MAP_GM1_SEA8].collections[100].height == 16u);
     StrongholdMapGm1ResolvedRecord resolved = { 0 };
     assert(stronghold_map_gm1_catalog_resolve(&catalog, 0u, &resolved));
     assert(resolved.resource == STRONGHOLD_MAP_GM1_LAND8);

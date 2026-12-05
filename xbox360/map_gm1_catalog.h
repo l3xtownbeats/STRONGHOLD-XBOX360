@@ -8,6 +8,7 @@
 #include "gm1_decode.h"
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
+#include "map_gm1_binding.h"
 
 enum { STRONGHOLD_MAP_GM1_MAX_RECORDS = 2048 };
 
@@ -18,6 +19,8 @@ typedef struct {
     uint16_t *collection_first;
     uint8_t *collection_part;
     uint8_t *collection_parts;
+    StrongholdGm1TileCollection *collections;
+    uint16_t collection_count;
     bool loaded;
 } StrongholdMapGm1CatalogResource;
 
@@ -58,6 +61,12 @@ bool stronghold_map_gm1_catalog_add_resource(
 /* True only after all six MAP-1002 resources have been loaded and validated. */
 bool stronghold_map_gm1_catalog_is_complete(
     const StrongholdMapGm1Catalog *catalog);
+
+/* Borrow lightweight resource-bank views for the typed binding adapter.
+ * Returned collection pointers remain owned by catalog and are valid until free. */
+bool stronghold_map_gm1_catalog_get_resource_banks(
+    const StrongholdMapGm1Catalog *catalog,
+    StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT]);
 
 /* Resolve a global MAP-1002 record into a real GM1 header and multipart group. */
 bool stronghold_map_gm1_catalog_resolve(
