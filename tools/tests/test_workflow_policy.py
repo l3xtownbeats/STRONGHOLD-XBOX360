@@ -44,7 +44,7 @@ assert '"KERNEL32.dll", "SetCurrentDirectoryA", stronghold_win32_hle_set_current
 assert '"KERNEL32.dll", "GetStartupInfoA", stronghold_win32_hle_get_startup_info_a' in registry_source
 registry_header = Path("xbox360/win32_hle_registry.h").read_text(encoding="utf-8")
 export_count = re.search(
-    r"STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = (\\d+)", registry_header
+    r"STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = (\d+)", registry_header
 )
 assert export_count is not None
 registry_entries = [
@@ -52,6 +52,7 @@ registry_entries = [
     if line.lstrip().startswith("{") and "stronghold_win32_hle_" in line
 ]
 assert len(registry_entries) == int(export_count.group(1))
+assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS = 66" in registry_header
 registry_test = Path("xbox360/tests/test_win32_hle_registry.c").read_text(encoding="utf-8")
 assert "CLOCK_STUB_BASE =" in registry_test
 assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
