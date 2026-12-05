@@ -47,6 +47,11 @@ on:
       - "xbox360/map_projection.h"
       - "xbox360/map_tiles.c"
       - "xbox360/map_tiles.h"
+      - "xbox360/map_gm1_crosswalk.c"
+      - "xbox360/map_gm1_crosswalk.h"
+      - "xbox360/map_gm1_draw_list.c"
+      - "xbox360/map_gm1_draw_list.h"
+      - "xbox360/tests/test_map_gm1_draw_list.c"
       - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/k4_frame.c"
       - "xbox360/CMakeLists.txt"
@@ -417,6 +422,11 @@ jobs:
             xbox360/map_mesh.c xbox360/terrain_mesh.c xbox360/terrain_xenos.c \
             xbox360/tests/test_map_render_terrain.c -o /tmp/test_map_render_terrain_fast
           /tmp/test_map_render_terrain_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/map_gm1_crosswalk.c \
+            xbox360/map_gm1_draw_list.c xbox360/tests/test_map_gm1_draw_list.c \
+            -o /tmp/test_map_gm1_draw_list_fast
+          /tmp/test_map_gm1_draw_list_fast
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/graph_pathfinder.c xbox360/tests/test_graph_pathfinder.c \
             -o /tmp/test_graph_pathfinder_fast
