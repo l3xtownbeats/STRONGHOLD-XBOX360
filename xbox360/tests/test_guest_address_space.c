@@ -51,6 +51,32 @@ int main(void)
     assert(stronghold_guest_address_space_overlaps(
         &space, UINT32_C(0xFFFFFFF0), UINT64_C(0x20)));
 
+    /* Exact release supports rollback without disturbing adjacent reservations. */
+    assert(!stronghold_guest_address_space_release(
+        &space, UINT32_C(0x00400000), STRONGHOLD_HD_SIZE_OF_IMAGE,
+        STRONGHOLD_GUEST_REGION_STACK));
+    assert(stronghold_guest_address_space_release(
+        &space, UINT32_C(0x00400000), STRONGHOLD_HD_SIZE_OF_IMAGE,
+        STRONGHOLD_GUEST_REGION_HD_IMAGE));
+    assert(space.count == 3u);
+    assert(space.regions[0].start == UINT32_C(0x00300000));
+    assert(space.regions[1].start == UINT32_C(0x016AB000));
+    assert(!stronghold_guest_address_space_overlaps(
+        &space, UINT32_C(0x00400000), STRONGHOLD_HD_SIZE_OF_IMAGE));
+
+    /* Corrupt counts fail closed instead of indexing beyond the fixed array. */
+    {
+        StrongholdGuestAddressSpace invalid = space;
+        invalid.count = STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS + 1u;
+        assert(stronghold_guest_address_space_overlaps(&invalid, 0u, 1u));
+        assert(!stronghold_guest_address_space_reserve(
+            &invalid, UINT32_C(0x03000000), 0x1000u,
+            STRONGHOLD_GUEST_REGION_HEAP));
+        assert(!stronghold_guest_address_space_release(
+            &invalid, UINT32_C(0x00300000), 0x10000u,
+            STRONGHOLD_GUEST_REGION_RUNTIME));
+    }
+
     /* A range ending exactly at 2^32 is representable and valid. */
     assert(stronghold_guest_address_space_reserve(
         &space, UINT32_C(0xFFFFF000), UINT64_C(0x1000),
