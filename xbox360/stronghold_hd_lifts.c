@@ -129,6 +129,7 @@ void stronghold_hd_lift_00459F10(StrongholdX86CpuState *cpu)
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = argument;
 
+    cpu->eip = UINT32_C(0x00459F14); /* IMUL EAX,EAX,250 */
     /* IMUL EAX,EAX,250: CF/OF report signed truncation; other arithmetic
      * flags are architecturally undefined and are preserved deterministically. */
     signed_argument = argument <= UINT32_C(0x7FFFFFFF)
@@ -144,10 +145,12 @@ void stronghold_hd_lift_00459F10(StrongholdX86CpuState *cpu)
     stronghold_x86_eflags_unpack(cpu, old_flags);
 
     /* LEA EAX,[EAX+ECX+0x150] does not change EFLAGS. */
+    cpu->eip = UINT32_C(0x00459F1A);
     result += cpu->gpr[STRONGHOLD_X86_ECX] + UINT32_C(0x150);
     cpu->gpr[STRONGHOLD_X86_EAX] = result;
 
     /* RET 4 */
+    cpu->eip = UINT32_C(0x00459F21);
     if (!stronghold_x86_ret32(cpu, cpu->memory, 4u))
         cpu->exception_code = UINT32_C(0xC0000005);
 }
