@@ -1300,8 +1300,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # No intermediate GitHub Releases. Only the final v1.0 job may publish,
+  # and it remains blocked until every full-game acceptance gate is closed.
   publish-pre-release:
-    name: "PUBLISH [DIAG] pre-N — every green CI commit"
+    if: ${{ false }}
+    name: "PUBLISH [DIAG] pre-N — disabled by project release policy"
     runs-on: ubuntu-latest
     needs: [build, xenia-profile, spot-check, release-prep, release-lock]
     if: ${{ always() && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' }}
