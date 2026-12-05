@@ -8,5 +8,6 @@
  * This function is not present in the production XEX target yet. */
 void stronghold_hd_lift_0045A3D0(StrongholdX86CpuState *cpu);
 void stronghold_hd_lift_0045A5E0(StrongholdX86CpuState *cpu);
+void stronghold_hd_lift_0045A5F0(StrongholdX86CpuState *cpu);
 
 #endif
