@@ -5,10 +5,6 @@
 
 #include "recomp_cpu.h"
 
-enum {
-    STRONGHOLD_X86_AF = 1u << 4
-};
-
 /* Deterministic 32-bit x86 integer operations used by lifted C helpers.
  * A NULL CPU pointer computes the result without modifying guest flags. */
 uint32_t stronghold_x86_add32(StrongholdX86CpuState *cpu,
