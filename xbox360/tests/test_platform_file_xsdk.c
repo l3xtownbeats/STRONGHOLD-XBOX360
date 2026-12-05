@@ -14,6 +14,7 @@
 
 enum {
     FAKE_HANDLE = 0x100u,
+    FAKE_DIRECTORY_HANDLE = 0x101u,
     FAKE_FILE_CAPACITY = 64u,
     EXPECTED_FILE_SIZE = 12u
 };
@@ -34,6 +35,7 @@ typedef struct {
     uint32_t last_access;
     bool exists;
     bool open_active;
+    bool directory_active;
     bool fail_create;
 } FakeKernelFile;
 
@@ -70,8 +72,15 @@ NTSTATUS NtCreateFile(
     if (io_status != NULL)
         io_status->information = 0u;
     *file_handle = 0u;
-    if (fake_file.fail_create ||
-        strcmp(fake_file.path, "game:\\data\\sample.dat") != 0)
+    if (fake_file.fail_create)
+        return (NTSTATUS)0xC0000034u;
+    if (strcmp(fake_file.path, "game:\\data\\maps") == 0 ||
+        strcmp(fake_file.path, "game:\\data\\gm") == 0) {
+        fake_file.directory_active = true;
+        *file_handle = (HANDLE)FAKE_DIRECTORY_HANDLE;
+        return STATUS_SUCCESS;
+    }
+    if (strcmp(fake_file.path, "game:\\data\\sample.dat") != 0)
         return (NTSTATUS)0xC0000034u;
     if (create_disposition == FILE_CREATE && fake_file.exists)
         return (NTSTATUS)0xC0000035u;
@@ -181,15 +190,55 @@ NTSTATUS NtQueryDirectoryFile(
     IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
     const ANSI_STRING *file_name, uint32_t restart_scan)
 {
-    (void)handle; (void)event; (void)apc_routine; (void)apc_context;
-    (void)io_status; (void)buffer; (void)length;
-    (void)file_name; (void)restart_scan;
-    return (NTSTATUS)0xC000000Fu;
-}
+    (void)event; (void)apc_routine; (void)apc_context; (void)restart_scan;
+    if (handle != (HANDLE)FAKE_DIRECTORY_HANDLE ||
+        !fake_file.directory_active)
+        return (NTSTATUS)0xC0000008u;
+    if (io_status == NULL || buffer == NULL ||
+        length < offsetof(FILE_DIRECTORY_INFORMATION, file_name) + 8u ||
+        file_name == NULL || file_name->pointer == NULL)
+        return (NTSTATUS)0xC000000Du;
 
+    const bool maps = strcmp(fake_file.path, "game:\\data\\maps") == 0;
+    const char *const expected_pattern = maps ? "*.map" : "*.gm1";
+    if (strcmp(file_name->pointer, expected_pattern) != 0)
+        return (NTSTATUS)0xC000000Du;
+
+    const char *const first_name = maps ? "alpha.map" : "terrain.gm1";
+    const char *const second_name = "ignore.txt";
+    const size_t header_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
+    const size_t first_name_bytes = strlen(first_name);
+    const size_t second_name_bytes = strlen(second_name);
+    const size_t first_entry_bytes =
+        (header_bytes + first_name_bytes + 3u) & ~(size_t)3u;
+    const size_t total_bytes =
+        first_entry_bytes + header_bytes + second_name_bytes;
+    if (total_bytes > length)
+        return (NTSTATUS)0xC000000Du;
+
+    memset(buffer, 0, length);
+    FILE_DIRECTORY_INFORMATION *const first =
+        (FILE_DIRECTORY_INFORMATION *)buffer;
+    first->next_entry_offset = (uint32_t)first_entry_bytes;
+    first->file_name_length = (uint32_t)first_name_bytes;
+    memcpy(first->file_name, first_name, first_name_bytes);
+
+    FILE_DIRECTORY_INFORMATION *const second =
+        (FILE_DIRECTORY_INFORMATION *)((uint8_t *)buffer + first_entry_bytes);
+    second->next_entry_offset = 0u;
+    second->file_name_length = (uint32_t)second_name_bytes;
+    memcpy(second->file_name, second_name, second_name_bytes);
+    io_status->information = total_bytes;
+    return STATUS_SUCCESS;
+}
 NTSTATUS NtClose(HANDLE handle)
 {
     ++fake_file.close_calls;
+    if (handle == (HANDLE)FAKE_DIRECTORY_HANDLE &&
+        fake_file.directory_active) {
+        fake_file.directory_active = false;
+        return STATUS_SUCCESS;
+    }
     if (!valid_handle(handle))
         return (NTSTATUS)0xC0000008u;
     fake_file.open_active = false;
@@ -234,6 +283,19 @@ static void invoke_guest_import(
     assert(cpu->eip == RETURN_VA);
     assert(cpu->gpr[STRONGHOLD_X86_ESP] ==
            STACK_VA + 4u + argument_count * 4u);
+}
+
+typedef struct {
+    char path[512];
+    uint32_t calls;
+} DirectoryVisitFixture;
+
+static bool capture_directory_path(const char *path, void *user)
+{
+    DirectoryVisitFixture *const fixture = (DirectoryVisitFixture *)user;
+    ++fixture->calls;
+    (void)snprintf(fixture->path, sizeof(fixture->path), "%s", path);
+    return true;
 }
 
 int main(void)
@@ -408,6 +470,19 @@ int main(void)
     assert(guest_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(!guest_hle.file_handles[0].active);
     assert(fake_file.close_calls == 2u);
+
+    DirectoryVisitFixture map_visit = {0};
+    assert(stronghold_platform_visit_maps(
+        capture_directory_path, &map_visit));
+    assert(map_visit.calls == 1u);
+    assert(strcmp(map_visit.path, "game:/data/maps/alpha.map") == 0);
+
+    DirectoryVisitFixture gm1_visit = {0};
+    assert(stronghold_platform_visit_gm1(
+        capture_directory_path, &gm1_visit));
+    assert(gm1_visit.calls == 1u);
+    assert(strcmp(gm1_visit.path, "game:/data/gm/terrain.gm1") == 0);
+    assert(!fake_file.directory_active);
 
     puts("platform_file_xsdk: PASS");
     return 0;
