@@ -490,6 +490,50 @@ static void test_rejects_duplicate_and_overlapping_relocation_targets_atomically
     assert_relocation_target_overlap_rejected(0x3012u);
 }
 
+static void assert_bad_relocation_block_rejected_atomically(
+    uint32_t page_rva, uint32_t block_size, uint16_t entry)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)malloc(TEST_IMAGE_BYTES);
+    assert(arena != NULL);
+    memset(arena, 0xA5, TEST_IMAGE_BYTES);
+
+    put_u32(file + 0x480u, page_rva);
+    put_u32(file + 0x484u, block_size);
+    put_u16(file + 0x488u, entry);
+
+    const uint32_t load_base = TEST_BASE + 0x00100000u;
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, load_base, TEST_IMAGE_BYTES));
+    assert(!stronghold_pe32_map_image_at(
+        file, file_size, &memory, load_base, &image));
+    for (size_t i = 0u; i < TEST_IMAGE_BYTES; ++i)
+        assert(arena[i] == 0xA5u);
+
+    free(arena);
+    free(file);
+}
+
+static void test_rejects_malformed_relocation_blocks_atomically(void)
+{
+    /* Invalid block lengths: undersized, odd, oversized, and truncated tail. */
+    assert_bad_relocation_block_rejected_atomically(0x1000u, 6u, 0x3010u);
+    assert_bad_relocation_block_rejected_atomically(0x1000u, 9u, 0x3010u);
+    assert_bad_relocation_block_rejected_atomically(0x1000u, 14u, 0x3010u);
+    assert_bad_relocation_block_rejected_atomically(0x1000u, 8u, 0x3010u);
+
+    /* Page RVA must be aligned and inside the image. */
+    assert_bad_relocation_block_rejected_atomically(0x1001u, 12u, 0x3010u);
+    assert_bad_relocation_block_rejected_atomically(0x3000u, 12u, 0x3010u);
+
+    /* HIGHLOW target must fit wholly inside one mapped image section. */
+    assert_bad_relocation_block_rejected_atomically(0x1000u, 12u, 0x3800u);
+    assert_bad_relocation_block_rejected_atomically(0x2000u, 12u, 0x3FFEu);
+}
+
 
 static void test_rejects_bad_headers_without_touching_arena(void)
 {
@@ -709,6 +753,7 @@ int main(void)
     test_highlow_relocation_at_xenon_base_preserves_guest_little_endian();
     test_rejects_unsupported_relocation_atomically();
     test_rejects_duplicate_and_overlapping_relocation_targets_atomically();
+    test_rejects_malformed_relocation_blocks_atomically();
     test_rejects_bad_headers_without_touching_arena();
     test_accepts_unaligned_raw_section_size();
     test_rejects_image_outside_guest_arena();
