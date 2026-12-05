@@ -9,13 +9,13 @@
 
 The verified PE32/i386 executable imports **185 symbols from 14 DLLs**. Five entries are ordinal imports and 180 are named imports.
 
-| DLL | Imported symbols | Implemented HLE names | Current coverage |
+| DLL | Imported symbols | Registered handlers matching this EXE | Current coverage |
 |---|---:|---:|---:|
-| KERNEL32.dll | 87 | 27 | 27/87 |
-| USER32.dll | 30 | 0 | 0/30 |
+| KERNEL32.dll | 87 | 53 | 53/87 (60.92%) |
+| USER32.dll | 30 | 1 | 1/30 (3.33%) |
 | mss32.dll | 34 | 0 | 0/34 |
 | binkw32.dll | 11 | 0 | 0/11 |
-| WINMM.dll | 6 | 6 | 6/6 |
+| WINMM.dll | 6 | 6 | 6/6 (100%) |
 | WSOCK32.dll | 4 | 0 | 0/4 |
 | ADVAPI32.dll | 3 | 0 | 0/3 |
 | ole32.dll | 3 | 0 | 0/3 |
@@ -25,23 +25,29 @@ The verified PE32/i386 executable imports **185 symbols from 14 DLLs**. Five ent
 | DPLAYX.dll | 1 | 0 | 0/1 |
 | GDI32.dll | 1 | 0 | 0/1 |
 | SHELL32.dll | 1 | 0 | 0/1 |
-| **Total** | **185** | **33** | **33/185 (17.84%)** |
+| **Total** | **185** | **60** | **60/185 (32.43%)** |
 
-**152 imports remain unresolved.** An unresolved import must remain unresolved: the resolver does not bind it to a fake success handler.
+**125 imports remain unresolved.** An unresolved import must remain unresolved: the resolver does not bind it to a fake success handler. Five unresolved entries are ordinal imports; the other 120 are named imports.
 
 ## Implemented Kernel32 and WinMM surface
 
-The generic Kernel32 registry has **24** implementations:
+The generic module-aware HLE registry currently exposes **52** adapters: 51 KERNEL32 exports and USER32 `MessageBoxA`. A separate clock binder exposes three more KERNEL32 APIs and all six WINMM imports. There are therefore **61 unique registered DLL/name pairs**. The exact import intersection is **60/185**: `GetSystemDefaultLCID` is an extra compatibility export not imported by this particular executable.
 
-`GetLastError`, `SetLastError`, `GetProcessHeap`, `HeapCreate`, `HeapDestroy`, `TlsAlloc`, `TlsFree`, `TlsGetValue`, `TlsSetValue`, `GetCurrentThreadId`, `GetCurrentProcessId`, `InterlockedIncrement`, `InterlockedDecrement`, `InterlockedExchange`, `InitializeCriticalSection`, `DeleteCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, and `VirtualFree`.
+The implemented surface includes:
 
-A separate clock HLE binder registers three more Kernel32 exports: `GetTickCount`, `QueryPerformanceCounter`, and `QueryPerformanceFrequency`. It also registers all six imported WINMM exports: `timeGetTime`, `timeGetDevCaps`, `timeBeginPeriod`, `timeEndPeriod`, `timeSetEvent`, and `timeKillEvent`.
+- **Process, thread and CRT startup:** `GetCurrentProcess`, `GetCurrentProcessId`, `GetCurrentThreadId`, `GetModuleHandleA`, `GetModuleFileNameA`, `GetCommandLineA`, `GetStartupInfoA`, `GetProcessHeap`, `GetACP`, `GetOEMCP`, `GetUserDefaultLCID`, `GetSystemDefaultLCID`, `GetVersionExA`, `IsDebuggerPresent`.
+- **Heap, virtual memory and synchronization:** `HeapCreate`, `HeapDestroy`, `HeapAlloc`, `HeapFree`, `HeapReAlloc`, `HeapSize`, `VirtualAlloc`, `VirtualFree`, TLS operations, interlocked operations and critical-section operations.
+- **File and handle I/O:** `CreateFileA`, `ReadFile`, `WriteFile`, `SetFilePointer`, `SetEndOfFile`, `FlushFileBuffers`, `GetFileType`, `CloseHandle`, standard-handle operations, `CreateMutexA`, `SetCurrentDirectoryA`.
+- **Exceptions, system time and shutdown:** `GetSystemTimeAsFileTime`, `SetUnhandledExceptionFilter`, `UnhandledExceptionFilter`, `ExitProcess`.
+- **UI and timing:** USER32 `MessageBoxA`; KERNEL32 `GetTickCount`, `QueryPerformanceCounter`, `QueryPerformanceFrequency`; and all six imported WINMM APIs.
+
+The registry count describes exported HLE adapters, not the number of imports used by Stronghold. Coverage is computed by intersecting exact DLL/name pairs from the locked executable's import inventory with the two registration tables.
 
 The clock layer uses an injected monotonic microsecond source. The QPC frequency is 1,000,000 ticks per second. DWORD millisecond time values wrap through 32-bit truncation. Period requests are reference-counted; the implementation does not claim that Xbox hardware timer resolution has changed merely because a guest requested a period.
 
 ## Registration and regression evidence
 
-The host integration test combines the 24-entry Kernel32 registry with the nine-entry clock binder in one caller-owned import table and one guest dispatch table. It checks exact module/name matching, deterministic stub addresses, IAT patching, clock API dispatch, and fail-closed behaviour when an unknown import is present.
+The host integration test combines the 52-entry module-aware registry with the nine-entry clock binder in one caller-owned import table and one guest dispatch table. It checks exact module/name matching, deterministic stub addresses, IAT patching, clock API dispatch, and fail-closed behaviour when an unknown import is present.
 
 The clock tests cover the injected clock, QPC/QPF output, WINMM capability output, period accounting, timer scheduling/cancellation, missed-tick coalescing, and guest callback stack/return handling. The callback address used in the regression is bound to a synthetic host test function. That verifies the callback ABI and dispatcher path; it is **not** a translation of the original proprietary callback at guest VA `0x00467F70`.
 
