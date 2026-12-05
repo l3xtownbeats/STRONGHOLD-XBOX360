@@ -36,6 +36,7 @@ jobs:
             tools/tests/stronghold_hd_import_xref.py
             third_party/pcrecomp
             xbox360/win32_hle_registry.c
+            xbox360/clock_hle.c
           sparse-checkout-cone-mode: false
 
       - name: Install RAR5 extractor
@@ -99,8 +100,18 @@ jobs:
           test "$(stat -c '%s' "$EXE")" = "2787616"
           test "$(sha256sum "$EXE" | cut -d' ' -f1)" = \
             "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          DLL_DIR="$(dirname "$EXE")"
+          test "$(sha256sum "$DLL_DIR/Mss32.dll" | cut -d' ' -f1)" = \
+            "2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd"
+          test "$(sha256sum "$DLL_DIR/binkw32.dll" | cut -d' ' -f1)" = \
+            "ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48"
+          test "$(sha256sum "$DLL_DIR/shfolder.dll" | cut -d' ' -f1)" = \
+            "fd3f175e7d31a16e116616ab29c1b672ae4ed08d397fac014d1279b969af3b68"
+          test "$(sha256sum "$DLL_DIR/unicows.dll" | cut -d' ' -f1)" = \
+            "f06f36fa03a5db4980c9d1120ada1d9e558515be73eff5b7cd34c48c0d9afd35"
           echo "exe=$EXE" >> "$GITHUB_OUTPUT"
-          echo "LOCKED_STRONGHOLD_HD_PE32_PASS"
+          echo "dll_dir=$DLL_DIR" >> "$GITHUB_OUTPUT"
+          echo "LOCKED_STRONGHOLD_HD_PE32_AND_BUNDLED_DLLS_PASS"
 
       - name: Install pinned pcrecomp dependencies
         shell: bash
@@ -147,25 +158,35 @@ jobs:
           print(f"FULL_CFG_PASS functions={len(functions)} blocks={len(blocks)} instructions={len(instructions)}")
           PY
 
-      - name: Audit live Win32 HLE named-import coverage
+      - name: Audit HLE and bundled DLL import coverage
         shell: bash
         run: |
           set -euo pipefail
           EXE="${{ steps.source.outputs.exe }}"
+          DLL_DIR="${{ steps.source.outputs.dll_dir }}"
           REPORT="build/stronghold-hd-deep-analysis"
-          set +e
-          python3 tools/tests/test_live_hle_import_coverage.py \
-            --pe "$EXE" --registry xbox360/win32_hle_registry.c \
-            > "$REPORT/live-hle-import-coverage.txt" 2>&1
-          STATUS=$?
-          set -e
-          echo "$STATUS" > "$REPORT/live-hle-import-coverage.exit"
-          cat "$REPORT/live-hle-import-coverage.txt"
-          if [[ "$STATUS" -eq 0 ]]; then
-            echo "LIVE_HLE_NAMED_IMPORT_COVERAGE_PASS"
-          else
-            echo "LIVE_HLE_NAMED_IMPORT_COVERAGE_INCOMPLETE: unresolved imports recorded; analysis continues"
-          fi
+          for item in \
+            "Stronghold.exe:$EXE" \
+            "Mss32.dll:$DLL_DIR/Mss32.dll" \
+            "binkw32.dll:$DLL_DIR/binkw32.dll" \
+            "shfolder.dll:$DLL_DIR/shfolder.dll" \
+            "unicows.dll:$DLL_DIR/unicows.dll"; do
+            NAME="${item%%:*}"
+            PE="${item#*:}"
+            OUT="$REPORT/$NAME-hle-coverage.txt"
+            set +e
+            python3 tools/tests/test_live_hle_import_coverage.py \
+              --pe "$PE" \
+              --registry xbox360/win32_hle_registry.c \
+              --clock-hle xbox360/clock_hle.c \
+              --bundled-dll-dir "$DLL_DIR" > "$OUT" 2>&1
+            STATUS=$?
+            set -e
+            echo "$STATUS" > "$OUT.exit"
+            echo "===== $NAME (exit=$STATUS) ====="
+            cat "$OUT"
+          done
+          echo "HLE_AND_BUNDLED_DLL_IMPORT_AUDIT_COMPLETE: unresolved entries are recorded per PE; analysis continues"
 
       - name: Audit exact RaiseException and RtlUnwind IAT references
         shell: bash
