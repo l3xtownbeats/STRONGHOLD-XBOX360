@@ -1,0 +1,252 @@
+#include "platform_file.h"
+#include "xsdk/kernel.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+enum {
+    FAKE_HANDLE = 0x100u,
+    FAKE_FILE_CAPACITY = 64u,
+    EXPECTED_FILE_SIZE = 12u
+};
+
+typedef struct {
+    char path[512];
+    uint8_t bytes[FAKE_FILE_CAPACITY];
+    size_t size;
+    uint32_t create_calls;
+    uint32_t read_calls;
+    uint32_t write_calls;
+    uint32_t set_size_calls;
+    uint32_t flush_calls;
+    uint32_t close_calls;
+    uint32_t last_disposition;
+    uint32_t last_options;
+    uint32_t last_share;
+    uint32_t last_access;
+    bool exists;
+    bool fail_create;
+} FakeKernelFile;
+
+static FakeKernelFile fake_file = {
+    .bytes = { 'S','T','R','O','N','G','H','O','L','D',0x00,0x01 },
+    .size = EXPECTED_FILE_SIZE,
+    .exists = true
+};
+
+static bool valid_handle(HANDLE handle)
+{
+    return handle == (HANDLE)FAKE_HANDLE && fake_file.exists;
+}
+
+NTSTATUS NtCreateFile(
+    HANDLE *file_handle, uint32_t desired_access,
+    const OBJECT_ATTRIBUTES *object_attributes, IO_STATUS_BLOCK *io_status,
+    const uint64_t *allocation_size, uint32_t file_attributes,
+    uint32_t share_access, uint32_t create_disposition, uint32_t create_options)
+{
+    (void)allocation_size;
+    (void)file_attributes;
+    ++fake_file.create_calls;
+    fake_file.last_access = desired_access;
+    fake_file.last_share = share_access;
+    fake_file.last_disposition = create_disposition;
+    fake_file.last_options = create_options;
+    if (file_handle == NULL || object_attributes == NULL ||
+        object_attributes->name == NULL ||
+        object_attributes->name->pointer == NULL)
+        return (NTSTATUS)0xC000000Du;
+    (void)snprintf(fake_file.path, sizeof(fake_file.path), "%s",
+                   object_attributes->name->pointer);
+    if (io_status != NULL)
+        io_status->information = 0u;
+    *file_handle = 0u;
+    if (fake_file.fail_create ||
+        strcmp(fake_file.path, "game:\\data\\sample.dat") != 0)
+        return (NTSTATUS)0xC0000034u;
+    if (create_disposition == FILE_CREATE && fake_file.exists)
+        return (NTSTATUS)0xC0000035u;
+    if (create_disposition == FILE_OVERWRITE ||
+        create_disposition == FILE_OVERWRITE_IF)
+        fake_file.size = 0u;
+    *file_handle = (HANDLE)FAKE_HANDLE;
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtQueryInformationFile(
+    HANDLE handle, IO_STATUS_BLOCK *io_status, void *information,
+    uint32_t length, FILE_INFORMATION_CLASS information_class)
+{
+    if (!valid_handle(handle) || information == NULL ||
+        length < sizeof(FILE_NETWORK_OPEN_INFORMATION) ||
+        information_class != FILE_NETWORK_OPEN_INFORMATION_CLASS)
+        return (NTSTATUS)0xC000000Du;
+    FILE_NETWORK_OPEN_INFORMATION *const info =
+        (FILE_NETWORK_OPEN_INFORMATION *)information;
+    memset(info, 0, sizeof(*info));
+    info->end_of_file = (int64_t)fake_file.size;
+    if (io_status != NULL)
+        io_status->information = sizeof(*info);
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtReadFile(
+    HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
+    IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
+    const int64_t *byte_offset)
+{
+    (void)event; (void)apc_routine; (void)apc_context;
+    ++fake_file.read_calls;
+    if (!valid_handle(handle) || io_status == NULL || buffer == NULL ||
+        byte_offset == NULL || *byte_offset < 0)
+        return (NTSTATUS)0xC000000Du;
+    const uint64_t offset = (uint64_t)*byte_offset;
+    if (offset >= fake_file.size) {
+        io_status->information = 0u;
+        return (NTSTATUS)0xC0000011u;
+    }
+    size_t available = fake_file.size - (size_t)offset;
+    size_t amount = length < available ? length : available;
+    memcpy(buffer, fake_file.bytes + (size_t)offset, amount);
+    io_status->information = amount;
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtWriteFile(
+    HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
+    IO_STATUS_BLOCK *io_status, const void *buffer, uint32_t length,
+    const int64_t *byte_offset)
+{
+    (void)event; (void)apc_routine; (void)apc_context;
+    ++fake_file.write_calls;
+    if (!valid_handle(handle) || io_status == NULL ||
+        (buffer == NULL && length != 0u) ||
+        byte_offset == NULL || *byte_offset < 0)
+        return (NTSTATUS)0xC000000Du;
+    const uint64_t offset = (uint64_t)*byte_offset;
+    if (offset > FAKE_FILE_CAPACITY ||
+        length > FAKE_FILE_CAPACITY - (size_t)offset)
+        return (NTSTATUS)0xC000007Fu;
+    if (length != 0u)
+        memcpy(fake_file.bytes + (size_t)offset, buffer, length);
+    if ((size_t)offset + length > fake_file.size)
+        fake_file.size = (size_t)offset + length;
+    io_status->information = length;
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtSetInformationFile(
+    HANDLE handle, IO_STATUS_BLOCK *io_status, const void *information,
+    uint32_t length, FILE_INFORMATION_CLASS information_class)
+{
+    ++fake_file.set_size_calls;
+    if (!valid_handle(handle) || information == NULL ||
+        length != sizeof(FILE_END_OF_FILE_INFORMATION) ||
+        information_class != FILE_END_OF_FILE_INFORMATION_CLASS)
+        return (NTSTATUS)0xC000000Du;
+    const FILE_END_OF_FILE_INFORMATION *const info =
+        (const FILE_END_OF_FILE_INFORMATION *)information;
+    if (info->end_of_file < 0 ||
+        (uint64_t)info->end_of_file > FAKE_FILE_CAPACITY)
+        return (NTSTATUS)0xC000007Fu;
+    fake_file.size = (size_t)info->end_of_file;
+    if (io_status != NULL)
+        io_status->information = 0u;
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtFlushBuffersFile(HANDLE handle, IO_STATUS_BLOCK *io_status)
+{
+    ++fake_file.flush_calls;
+    if (io_status != NULL)
+        io_status->information = 0u;
+    return valid_handle(handle) ? STATUS_SUCCESS : (NTSTATUS)0xC0000008u;
+}
+
+NTSTATUS NtQueryDirectoryFile(
+    HANDLE handle, HANDLE event, void *apc_routine, void *apc_context,
+    IO_STATUS_BLOCK *io_status, void *buffer, uint32_t length,
+    const ANSI_STRING *file_name, uint32_t restart_scan)
+{
+    (void)handle; (void)event; (void)apc_routine; (void)apc_context;
+    (void)io_status; (void)buffer; (void)length;
+    (void)file_name; (void)restart_scan;
+    return (NTSTATUS)0xC000000Fu;
+}
+
+NTSTATUS NtClose(HANDLE handle)
+{
+    ++fake_file.close_calls;
+    return valid_handle(handle) ? STATUS_SUCCESS : (NTSTATUS)0xC0000008u;
+}
+
+int main(void)
+{
+    uint32_t backend_handle = 0u;
+    uint64_t file_size = 0u;
+    uint32_t last_error = UINT32_MAX;
+    size_t bytes_read = 0u;
+    size_t bytes_written = 0u;
+    uint8_t read_buffer[4] = { 0u };
+    static const uint8_t replacement[2] = { 'X', 'Y' };
+
+    assert(stronghold_platform_win32_file_open(
+        NULL, "game:/data/sample.dat", 0xC0000000u, 3u, 3u, 0x80u,
+        &backend_handle, &file_size, &last_error));
+    assert(backend_handle == FAKE_HANDLE);
+    assert(file_size == EXPECTED_FILE_SIZE);
+    assert(last_error == 0u);
+    assert(strcmp(fake_file.path, "game:\\data\\sample.dat") == 0);
+    assert(fake_file.last_share == 3u);
+    assert(fake_file.last_disposition == FILE_OPEN);
+    assert((fake_file.last_options & FILE_SYNCHRONOUS_IO_NONALERT) != 0u);
+    assert((fake_file.last_options & FILE_NON_DIRECTORY_FILE) != 0u);
+
+    assert(stronghold_platform_win32_file_read(
+        NULL, backend_handle, 2u, read_buffer, sizeof(read_buffer),
+        &bytes_read, &last_error));
+    assert(bytes_read == 4u && memcmp(read_buffer, "RONG", 4u) == 0);
+
+    assert(stronghold_platform_win32_file_read(
+        NULL, backend_handle, 999u, read_buffer, sizeof(read_buffer),
+        &bytes_read, &last_error));
+    assert(bytes_read == 0u && last_error == 0u);
+
+    assert(stronghold_platform_win32_file_write(
+        NULL, backend_handle, 10u, replacement, sizeof(replacement),
+        &bytes_written, &last_error));
+    assert(bytes_written == 2u);
+    assert(fake_file.bytes[10] == 'X' && fake_file.bytes[11] == 'Y');
+
+    assert(stronghold_platform_win32_file_set_size(
+        NULL, backend_handle, 11u, &last_error));
+    assert(fake_file.size == 11u && fake_file.set_size_calls == 1u);
+
+    assert(stronghold_platform_win32_file_flush(
+        NULL, backend_handle, &last_error));
+    assert(fake_file.flush_calls == 1u);
+
+    assert(!stronghold_platform_win32_file_open(
+        NULL, "other:/outside.dat", 0x80000000u, 1u, 3u, 0u,
+        &backend_handle, &file_size, &last_error));
+    assert(last_error == 123u);
+
+    assert(!stronghold_platform_win32_file_open(
+        NULL, "game:/data/sample.dat", 0x80000000u, 1u, 3u,
+        0x40000000u, &backend_handle, &file_size, &last_error));
+    assert(last_error == 50u);
+
+    assert(stronghold_platform_win32_file_close(
+        NULL, FAKE_HANDLE, &last_error));
+    assert(fake_file.close_calls == 1u && last_error == 0u);
+
+    assert(!stronghold_platform_win32_file_read(
+        NULL, FAKE_HANDLE, 0u, read_buffer, sizeof(read_buffer),
+        &bytes_read, &last_error));
+    assert(last_error == 6u);
+
+    puts("platform_file_xsdk: PASS");
+    return 0;
+}
