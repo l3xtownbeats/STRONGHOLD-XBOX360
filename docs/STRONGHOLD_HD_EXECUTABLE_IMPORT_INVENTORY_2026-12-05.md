@@ -38,6 +38,15 @@ The Library executable hash is different. Therefore the pinned project's Strongh
 
 The Bink and Miles DLL identities match the upstream reference, but this does not make the executable's address seeds compatible.
 
+## Exact third-party DLL export cross-check
+
+Using the extracted DLL bytes, the executable's named imports were compared against each DLL's PE export-name table:
+- `binkw32.dll`: all **11/11** imported Bink symbols resolve by exact name against 84 exported names.
+- `Mss32.dll`: all **34/34** imported Miles symbols resolve by exact name against 351 exported names.
+- `shfolder.dll`: imported `SHGetFolderPathA` resolves; the DLL exports both A and W variants.
+
+This closes the name-resolution check for those 46 imports. It does not implement their semantics or prove the DLLs can be hosted on Xbox; Bink and Miles remain native service-porting work.
+
 ## Stronghold HD PE import inventory
 
 The extracted executable has **185 imported symbols across 14 DLL descriptors**:
