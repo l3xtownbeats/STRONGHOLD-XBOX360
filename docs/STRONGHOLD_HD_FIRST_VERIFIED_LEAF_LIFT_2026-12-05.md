@@ -171,3 +171,34 @@ Host tests now check each fault PC and preserve the partial register/memory effe
 ## Six-leaf + first full-function CI evidence
 
 Native asset/TGX run `47523036484` passed and emitted explicit PASS lines for all six address-labelled leaf translations (`0x0045A3D0`, `0x0045A5E0`, `0x0045A5F0`, `0x00459F10`, `0x0045A000`, `0x00401040`) and the 59-byte `sub_53D6FC` function slice. This run also passed the guest CPU/stack/dispatch, PE32, HLE, TGX, GM1 and MAP regression checks.
+
+ 
+## Seventh verified leaf: bounded guest string copy
+
+The exact HD executable contains a 36-byte routine at guest VA `0x0045B110` (RVA `0x0005A110`, file offset `0x0005B110`). Its byte SHA-256 is `6a8f6b8727f5ddfa6bb623a9f8e64952a705dbc2b227172b138997ae0d732512`.
+
+```asm
+0045B110: 55                push ebp
+0045B111: 8b ec             mov ebp,esp
+0045B113: 56                push esi
+0045B114: 57                push edi
+0045B115: 8b 7d 0c          mov edi,[ebp+0xc]
+0045B118: 8b 75 08          mov esi,[ebp+8]
+0045B11b: 8a 06             mov al,[esi]
+0045B11d: 3c 2e             cmp al,0x2e
+0045B11f: 74 0e             je 0x45b12f
+0045B121: 3c 00             cmp al,0
+0045B123: 74 0a             je 0x45b12f
+0045B125: 88 07             mov [edi],al
+0045B127: 83 c6 01          add esi,1
+0045B12a: 83 c7 01          add edi,1
+0045B12d: eb ec             jmp 0x45b11b
+0045B12f: 5f                pop edi
+0045B130: 5e                pop esi
+0045B131: 5d                pop ebp
+0045B132: c2 08 00          ret 8
+```
+
+The pinned executable has one direct call site at `0x00464DEA`. The C translation models the complete stack frame, preserves EBP/ESI/EDI, updates only AL for the byte load, reproduces 8-bit CMP flags and the two 32-bit ADD flag updates, and stops before either the period delimiter or NUL. All source/destination accesses remain guest-memory checked; an out-of-range access raises the guest access-violation code with EIP set to the exact faulting instruction.
+
+The new host test covers period and NUL termination, upper-EAX preservation, nonvolatile-register restoration, callee stack cleanup, source-read failure after a partial copy, destination-write failure, and atomic failure of the initial PUSH. It is wired into both Fast Track and asset-staging test lanes.
