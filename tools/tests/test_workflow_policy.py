@@ -83,10 +83,14 @@ assert "tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c" in workfl
 assert "tools/experimental/pcrecomp_abi/tests/test_stronghold_hd_leaf_0054AAC5.c" in workflow
 assert "/tmp/test_stronghold_hd_leaf_fast" in workflow, "first Stronghold HD integer leaf must run as a host-only regression"
 assert all(f"/tmp/test_stronghold_hd_lift_{va}_fast" in workflow for va in (
-    "0045A3D0", "0045A5E0", "0045A5F0", "00459F10"
+    "0045A3D0", "0045A5E0", "0045A5F0", "00459F10", "0045A000", "00401040", "0045B110"
 )), "all byte-verified Stronghold HD leaf lifts must run in Fast Track"
 assert '"xbox360/tests/test_stronghold_hd_lift_00459F10.c"' in workflow
 assert '"xbox360/tests/test_stronghold_hd_lift_00459F10.c"' in asset_workflow
+assert '"xbox360/tests/test_stronghold_hd_lift_0045B110.c"' in workflow
+assert '"xbox360/tests/test_stronghold_hd_lift_0045B110.c"' in asset_workflow
+assert "/tmp/test_stronghold_hd_lift_0045B110_fast" in workflow
+assert "/tmp/test_stronghold_hd_lift_0045B110" in asset_workflow
 gate_a_checkout = workflow.split('name: "GATE-A BUILD — host tests then XEX2"', 1)[1].split("sparse-checkout-cone-mode:", 1)[0]
 assert "tools/experimental/pcrecomp_abi" in gate_a_checkout
 assert "third_party/pcrecomp" in gate_a_checkout, "GATE-A must sparse-checkout the vendored pcrecomp sources it syntax-checks"
