@@ -446,5 +446,5 @@ Next: inspect the newest Fast Track run after this journal commit; require stric
 - SMOKE FIRST: SUCCESS.
 - GATE-A host test step reached `CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=55`; MAP/80,400 tile, controller, command, group, camera, queue, unit-selection, rendering and other listed host tests passed. It then failed only at `tools/tests/test_public_asset_exclusion.py`, which reports proprietary multipart RAR files under `ARHIVE/`.
 - GATE-A stopped before host static analysis, R101 and XEX2 toolchain/build. Therefore this run does not compile the updated renderer `main.c` into XEX. G3, GATE-B, Xenia canary and release/publisher jobs were skipped.
-- Run 47517329178 on the subsystem journal commit was still in progress at the time of this addendum; inspect its final jobs before claiming more.
+- Run 47517329178 on subsystem-journal commit 4e583c3520a856772dd712b82cb7a01ea8de59ba completed: GAMEPAD CORE V6 SUCCESS, SMOKE FIRST SUCCESS, GATE-A failed at the same public proprietary-archive exclusion after the host tests. G3, GATE-B, Xenia and release jobs were skipped. This confirms the revised controller/preview host suite on the same source tree.
 - No changes to `ARHIVE/`, `main`, PR #36 or NAND. PR #35 remains open and unmerged.
