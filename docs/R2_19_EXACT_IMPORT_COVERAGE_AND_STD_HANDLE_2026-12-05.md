@@ -18,7 +18,7 @@ The exact PE import directory contains 185 symbols across 14 DLLs:
 | WINMM.dll | 6 | 6 | 0 |
 | DDRAW.dll | 1 | 0 | 1 |
 | DPLAYX.dll | 1 | 0 | 1 |
-| KERNEL32.dll | 87 | 30 | 57 |
+| KERNEL32.dll | 87 | 31 | 56 |
 | USER32.dll | 30 | 0 | 30 |
 | GDI32.dll | 1 | 0 | 1 |
 | comdlg32.dll | 2 | 0 | 2 |
@@ -27,9 +27,9 @@ The exact PE import directory contains 185 symbols across 14 DLLs:
 | ole32.dll | 3 | 0 | 3 |
 | binkw32.dll | 11 | 0 | 11 |
 | mss32.dll | 34 | 0 | 34 |
-| **Total** | **185** | **36** | **149** |
+| **Total** | **185** | **37** | **148** |
 
-The 36 bound imports are 27 registered Kernel32 APIs plus nine clock/WinMM APIs. The nine clock APIs comprise three Kernel32 functions (GetTickCount, QueryPerformanceCounter, QueryPerformanceFrequency) and all six imported WinMM functions. The import resolver continues to fail closed for the remaining 149 symbols.
+The 37 bound imports are 28 registered Kernel32 APIs plus nine clock/WinMM APIs. The nine clock APIs comprise three Kernel32 functions (GetTickCount, QueryPerformanceCounter, QueryPerformanceFrequency) and all six imported WinMM functions. The import resolver continues to fail closed for the remaining 149 symbols.
 
 ## New implementation: GetStdHandle
 
@@ -37,11 +37,11 @@ The 36 bound imports are 27 registered Kernel32 APIs plus nine clock/WinMM APIs.
 - Added a host initialization API to seed the three handles before guest startup.
 - SetStdHandle now validates the standard-handle selector, calls the platform adapter, and updates the runtime's corresponding handle only after host success.
 - GetStdHandle returns the configured guest handle, returns NULL when a valid standard handle has not been configured, and returns INVALID_HANDLE_VALUE with ERROR_INVALID_PARAMETER for an unsupported selector.
-- Registered KERNEL32!GetStdHandle as the 27th non-clock Kernel32 HLE export.
+- Registered KERNEL32!GetStdHandle and KERNEL32!GetCurrentProcess, bringing the non-clock Kernel32 HLE registry to 28 exports. GetCurrentProcess returns the documented pseudo-handle (HANDLE)-1.
 - Added dispatch regression coverage for setting, retrieving and rejecting invalid standard-handle selectors. Workflow policy checks now pin the registry entry and export count.
 
 ## Remaining boot blockers
 
-149 imports remain unresolved. Major subsystems are still absent: USER32 (30), Miles Sound System (34), Bink (11), Winsock (4), DirectDraw (1), DirectPlay (1), and 57 Kernel32 imports. Implementations must be based on verified signatures, calling conventions, pointer semantics, host adapters and tests; no placeholder success stubs are permitted.
+148 imports remain unresolved. Major subsystems are still absent: USER32 (30), Miles Sound System (34), Bink (11), Winsock (4), DirectDraw (1), DirectPlay (1), and 56 Kernel32 imports. Implementations must be based on verified signatures, calling conventions, pointer semantics, host adapters and tests; no placeholder success stubs are permitted.
 
 This import audit and GetStdHandle implementation do not establish that the complete PE loads or boots. TLS/SEH, CRT startup, file APIs, window/message handling, DirectDraw/Xenos rendering, audio/video, game instruction coverage and the actual guest scheduler remain separate integration gates.
