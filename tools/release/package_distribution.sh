@@ -17,7 +17,7 @@ verifier="$repo_root/tools/release/verify_split_release.py"
 asset_verifier="$repo_root/tools/release/verify_release_assets.py"
 
 test -d "$xex_dir"
-for name in default.xex; do
+for name in Stronghold.xex; do
   test -s "$xex_dir/$name"
   test "$(head -c 4 "$xex_dir/$name")" = "XEX2"
 done
@@ -26,7 +26,7 @@ test -s "$readme_template" && test -s "$splitter" && test -s "$verifier" && test
 rm -rf "$output_dir"
 mkdir -p "$output_dir/stage/Stronghold360" "$output_dir/tmp"
 stage="$output_dir/stage/Stronghold360"
-install -m 0644 "$xex_dir/default.xex" "$stage/default.xex"
+install -m 0644 "$xex_dir/Stronghold.xex" "$stage/Stronghold.xex"
 if [[ "$version" == "v1.0" ]]; then
   cat "$readme_template" > "$stage/README.md"
 else
@@ -57,7 +57,7 @@ Windows PowerShell:
 After reconstruction, verify using SHA256SUMS.txt. The ZIP does not contain original game data and is not a complete game. CI validates the binary package autonomously; physical-console launch and GOD mounting remain unverified until there is actual console evidence and a source-locked reference container.
 EOF
 
-sha_default="$(sha256sum "$stage/default.xex" | awk '{print $1}')"
+sha_default="$(sha256sum "$stage/Stronghold.xex" | awk '{print $1}')"
 sha_readme="$(sha256sum "$stage/README.md" | awk '{print $1}')"
 cat > "$stage/CHANGELOG.md" <<EOF
 # Stronghold Xbox 360 — $version
@@ -65,17 +65,17 @@ cat > "$stage/CHANGELOG.md" <<EOF
 - Commit: $commit
 - Distribution: FreeBoot/RGH/JTAG XEX2 folder (F-1).
 - Build path: pinned XSDK elf2xex.py; XEX2 section/import inventory and retail-import validation are CI artifacts.
-- Exactly one launch executable is shipped: default.xex (XEX2).
+- Exactly one launch executable is shipped: Stronghold.xex (XEX2).
 - No original game data or proprietary assets are included in this binary-only package.
 - GOD is not part of this package: M-GOD awaits a real source-locked reference container and console mount/launch evidence.
 - The current native build is an incomplete port; physical-console launch and complete gameplay remain unverified.
 
 ## Payload SHA-256
 
-$sha_default  default.xex
+$sha_default  Stronghold.xex
 $sha_readme  README.md
 EOF
-(cd "$stage" && sha256sum default.xex README.md CHANGELOG.md > SHA256SUMS.txt)
+(cd "$stage" && sha256sum Stronghold.xex README.md CHANGELOG.md > SHA256SUMS.txt)
 
 archive_name="Stronghold360-XEX2-FreeBoot.zip"
 archive_source="$output_dir/tmp/$archive_name"
@@ -86,13 +86,13 @@ python3 "$verifier" "$output_dir" "$archive_name" --output "$output_dir/$archive
 cmp "$archive_source" "$output_dir/$archive_name"
 
 # Materialize the separate Release assets before hashing the outer manifest.
-for name in default.xex CHANGELOG.md; do
+for name in Stronghold.xex CHANGELOG.md; do
   install -m 0644 "$stage/$name" "$output_dir/$name"
 done
 
 (
   cd "$output_dir"
-  sha256sum "$archive_name" default.xex CHANGELOG.md RELEASE_ARCHIVE.json
+  sha256sum "$archive_name" Stronghold.xex CHANGELOG.md RELEASE_ARCHIVE.json
 ) > "$output_dir/SHA256SUMS.txt.tmp"
 mv "$output_dir/SHA256SUMS.txt.tmp" "$output_dir/SHA256SUMS.txt"
 
@@ -111,7 +111,7 @@ if [[ "$split_state" == "true" ]]; then
 else
   (cd "$output_dir" && sha256sum "$archive_name" >> RELEASE_ASSET_SHA256.txt)
 fi
-for name in default.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
+for name in Stronghold.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
   (cd "$output_dir" && sha256sum "$name" >> RELEASE_ASSET_SHA256.txt)
 done
 python3 "$asset_verifier" "$output_dir"
@@ -136,7 +136,7 @@ fi
   echo "- Status: $release_status"
   echo "- Release authorization: enforced separately by RELEASE-LOCK; staging artifacts do not grant publication permission."
   echo "- Format: F-1 XEX2 folder for FreeBoot/RGH/JTAG. GOD remains pending until M-GOD evidence is complete."
-  echo "- Exactly one launch executable is shipped: default.xex (XEX2).";
+  echo "- Exactly one launch executable is shipped: Stronghold.xex (XEX2).";
   echo "- Original archive SHA-256: $archive_sha"
   echo "- Multi-volume delivery: $split_state"
   echo "- No original game data are bundled; current package is not a complete playable game."
