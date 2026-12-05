@@ -87,7 +87,7 @@ NTSTATUS NtQueryInformationFile(HANDLE handle, IO_STATUS_BLOCK *io_status,
     void *information, uint32_t length, FILE_INFORMATION_CLASS information_class);
 NTSTATUS NtReadFile(HANDLE handle, HANDLE event, void *apc_routine,
     void *apc_context, IO_STATUS_BLOCK *io_status, void *buffer,
-    uint32_t length, const int64_t *byte_offset);
+    uint32_t length, const LARGE_INTEGER *byte_offset);
 NTSTATUS NtSetInformationFile(HANDLE handle, IO_STATUS_BLOCK *io_status,
     const void *information, uint32_t length,
     FILE_INFORMATION_CLASS information_class);
