@@ -230,3 +230,11 @@
 - **Next failure:** `tools/tests/test_console_file_io.py:19` expected the UTF-16LE high-byte expression on one line; `platform_file.c` correctly formats it over two lines.
 - **Fix:** change the source-contract assertion to a whitespace-tolerant regular expression. It still requires explicit byte casts, offset+1, and high-byte shift.
 - **Regression:** OPEN until fresh GATE-A host suite passes and proceeds to XSDK/XEX2.
+
+
+## [S0004] 2026-12-06 — W01 GATE-A UTF-16LE call-site contract
+- **HEAD tested:** 6253e38925cff421a9723d32f9b7a8d2c61f93d2.
+- **CI run:** Fast Track PR 47571434190; manifest PASS, all GM1/TGX/MAP and gameplay host binaries passed, and the normalized high-byte expression matcher passed.
+- **Next failure:** `test_console_file_io.py:24` expected `utf16_ascii_name(entry->file_name, ...)` but actual source correctly casts the UTF-16 buffer to `const char *` for the byte-oriented helper.
+- **Fix:** update only the source assertion to require the actual explicit cast at both call sites.
+- **Regression:** OPEN until a fresh exact-head GATE-A passes the complete host suite.

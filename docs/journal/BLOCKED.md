@@ -193,3 +193,11 @@
 
 ## b0026 status addendum — CLEARED
 - Run 47570480362 emitted `CHECKOUT_MANIFEST_PASS sparse_checkout_blocks=9 paths=49`; all nine manifest blocks match the workflow after commit 43b00a1.
+
+
+## b0030 — OPEN — UTF-16LE helper call-site test omitted typed cast
+- **Resource:** `tools/tests/test_console_file_io.py`.
+- **Observed:** run 47571434190 failed line 24 after the high-byte regex passed.
+- **Cause:** actual source passes `(const char *)entry->file_name` to a byte-oriented UTF-16LE decoder; test expected the uncast pointer.
+- **Fix:** match the actual explicit cast; no runtime source change.
+- **Clear condition:** exact-head GATE-A passes the test and completes host regression.

@@ -21,5 +21,5 @@ assert re.search(
     r"const\s+uint16_t\s+high\s*=\s*\(uint16_t\)\(uint8_t\)source\[byte_offset\s*\+\s*1u\]\s*<<\s*8",
     platform,
 ), "UTF-16LE high-byte extraction must remain explicit and byte-safe"
-assert "utf16_ascii_name(entry->file_name, name_bytes" in platform
+assert "utf16_ascii_name((const char *)entry->file_name, name_bytes" in platform
 print("PASS: runtime file access uses Nt* APIs and byte-safe UTF-16LE directory decoding")

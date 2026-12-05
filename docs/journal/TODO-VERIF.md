@@ -225,3 +225,9 @@
 - The next failure was a brittle source assertion in `test_console_file_io.py` that expected the UTF-16LE high-byte expression on one line.
 - Replaced with a whitespace-tolerant regex retaining the required cast/offset/shift semantics.
 - Pass condition: fresh exact-head GATE-A passes full host suite, static analysis, and continues through XEX2 build/upload.
+
+
+## v0040 — OPEN — verify UTF-16LE helper call-site assertion
+- Current-head run 47571434190 passed the normalized high-byte expression check but failed the next assertion because the test omitted `(const char *)` from the actual `utf16_ascii_name` call.
+- Updated the test to require the explicit cast used at the two call sites.
+- Pass condition: fresh exact-head GATE-A passes the complete console file I/O source contract and host suite.

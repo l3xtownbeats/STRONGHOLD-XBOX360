@@ -202,3 +202,11 @@
 - **Fix:** replace the brittle literal substring with a whitespace-tolerant regex preserving the exact casts, `byte_offset + 1u`, and `<< 8` semantics.
 - **Regression:** OPEN until the exact-head host suite passes the source-contract test and continues to XEX2.
 - **Lesson:** source-contract tests should pin semantic token order, not clang-format line wrapping.
+
+
+## e0032 — 2026-12-06 — UTF-16LE helper call assertion omitted required cast
+- **Symptom:** Fast Track run 47571434190 passed the whitespace-tolerant high-byte extraction check, then failed `test_console_file_io.py:24`.
+- **Cause:** the helper accepts `const char *`, while `FILE_DIRECTORY_INFORMATION.file_name` is a UTF-16 buffer; production source correctly uses `(const char *)entry->file_name`, but the source test expected no cast.
+- **Fix:** assert the exact explicit cast at the call site. No production code change.
+- **Regression:** OPEN until exact-head GATE-A passes `test_console_file_io.py` and continues to XEX2.
+- **Lesson:** source contracts must reflect actual typed interfaces and explicit casts, not a simplified call spelling.
