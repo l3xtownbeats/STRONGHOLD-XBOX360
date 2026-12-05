@@ -118,6 +118,7 @@ typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
     uint32_t main_module_base;
+    uint32_t command_line_guest_va;
     char main_module_name[64];
     char main_module_path[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH];
     char current_directory[STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH];
@@ -231,6 +232,7 @@ void stronghold_win32_hle_close_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_std_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_file_name_a(StrongholdX86CpuState *cpu);
