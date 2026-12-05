@@ -79,7 +79,7 @@ static inline uint32_t atomic_xadd32(CPU*c,uint32_t a,uint32_t v){uint32_t old=0
 static inline uint32_t atomic_cmpxchg32(CPU*c,uint32_t a,uint32_t e,uint32_t v){uint32_t old=0u;if(!c||!c->memory||!stronghold_guest_atomic_cmpxchg32(c->memory,a,e,v,&old))stronghold_pcrecomp_fault(c);return old;}
 static inline uint32_t atomic_xchg32(CPU*c,uint32_t a,uint32_t v){uint32_t old=0u;if(!c||!c->memory||!stronghold_guest_atomic_xchg32(c->memory,a,v,&old))stronghold_pcrecomp_fault(c);return old;}
 
-static inline uint32_t eflags_packstatic inline uint32_t eflags_pack(CPU*c){return stronghold_x86_eflags_pack(c);}
+static inline uint32_t eflags_pack(CPU*c){return stronghold_x86_eflags_pack(c);}
 static inline void eflags_unpack(CPU*c,uint32_t v){stronghold_x86_eflags_unpack(c,v);}
 
 #ifndef STACK_BASE
