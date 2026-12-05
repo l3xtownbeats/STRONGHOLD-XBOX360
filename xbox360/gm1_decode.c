@@ -100,7 +100,7 @@ static bool decode_555(
         rgba[i * 4u + 0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
         rgba[i * 4u + 1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
         rgba[i * 4u + 2] = (uint8_t)((pixel & 0x1Fu) << 3);
-        rgba[i * 4u + 3] = 0xFFu;
+        rgba[i * 4u + 3] = (pixel & 0x8000u) != 0u ? 0xFFu : 0u;
     }
     return true;
 }
@@ -247,7 +247,29 @@ bool stronghold_gm1_decode_image(
             palette, (uint8_t)(header.color % 10u), rgba, rgba_bytes);
         break;
 
-    case GM1_TYPE_MISC1:
+    case GM1_TYPE_MISC1: {
+        /*
+         * Stronghold GM1 type 5 stores ARGB1555 rows with seven transparent
+         * rows omitted from the payload. The image header keeps the full
+         * canvas height; the stored height is header.height - 7.
+         */
+        if (header.height <= 7u) {
+            ok = false;
+            break;
+        }
+        const uint32_t stored_height = (uint32_t)header.height - 7u;
+        const uint64_t expected_bytes =
+            (uint64_t)header.width * (uint64_t)stored_height * 2u;
+        if (expected_bytes != (uint64_t)entry_size) {
+            ok = false;
+            break;
+        }
+        memset(rgba, 0, rgba_bytes);
+        ok = decode_555(
+            entry_data, entry_size, header.width, stored_height, rgba, rgba_bytes);
+        break;
+    }
+
     case GM1_TYPE_MISC2:
         ok = decode_555(
             entry_data, entry_size, header.width, header.height, rgba, rgba_bytes);
