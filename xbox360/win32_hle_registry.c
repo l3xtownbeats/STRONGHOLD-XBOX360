@@ -47,10 +47,12 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
         *registered_count = 0u;
     if (imports == NULL || dispatch == NULL ||
         guest_stub_base == 0u || guest_stub_stride < 4u ||
-        imports->bindings == NULL || dispatch->entries == NULL ||
-        imports->count != 0u || dispatch->count != 0u ||
-        imports->capacity < export_count ||
+        imports->count != 0u || dispatch->count != 0u)
+        return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+    if (imports->capacity < export_count ||
         dispatch->capacity < export_count)
+        return STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY;
+    if (imports->bindings == NULL || dispatch->entries == NULL)
         return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
 
     if ((uint64_t)guest_stub_base +
