@@ -56,14 +56,7 @@ xsdk_add_xex(
   VERSION 0.2.0.0
 )
 
-# Aurora and most dashboard file browsers look for default.xex in a title folder.
-add_custom_command(TARGET StrongholdHD POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "$<TARGET_FILE_DIR:StrongholdHD>/StrongholdHD.xex"
-    "$<TARGET_FILE_DIR:StrongholdHD>/default.xex"
-  VERBATIM
-)
-
+# The single primary executable is StrongholdHD.xex; no default.xex alias is emitted.
 
 # Xenia's Linux Vulkan backend does not emulate the Xbox display LUT/vblank path.
 # This diagnostic title runs the same Xenos renderer offscreen. The normal FreeBoot
