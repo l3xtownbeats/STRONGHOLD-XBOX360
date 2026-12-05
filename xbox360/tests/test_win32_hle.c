@@ -46,7 +46,8 @@ int main(void)
     assert(stronghold_win32_import_resolve(&import_table, &imported_symbol,
                                            &stub_va));
     assert(stub_va == 0x00400040u);
-    assert(stronghold_recomp_invoke(&dispatch, stub_va, &cpu) ==
+    cpu.eip = stub_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 5u);
     assert(cpu.eip == 0x00402000u);
