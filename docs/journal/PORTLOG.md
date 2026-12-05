@@ -66,3 +66,14 @@
 - Added regression tests for FS widths/bounds and PE-load TIB reservation/attachment.
 - **Still open:** only one main-thread TIB; no EXCEPTION_RECORD/CONTEXT dispatch, MSVC scope-table search, or unwind. RaiseException and RtlUnwind remain unresolved by design.
 - **Next:** W04 — byte-verified exception registration-record walk, nested-frame validation, then search/dispatch and unwind as separate tested steps.
+
+
+## [S0003] 2026-12-06 — W01 current-head CI and acceptance boundary
+- **Verified branch HEAD:** a4c57f05e5c93db6cd2dd4b89296380694409d1e.
+- **Host regression:** Native asset/TGX run 47559199758 completed SUCCESS on this exact HEAD. The log includes recomp_cpu, recomp_dispatch, win32_hle_runtime PASS and the Stronghold HD import-xref test invocation.
+- **Prior GATE-A failure:** run 47558793386 on 3bdcd0b350bc9ea57bc537c3e5f236a922c58761 stopped before XEX2 at test_workflow_policy.py:57. The matcher did not accept the shell continuation backslash before test_recomp_flags.c.
+- **Correction:** commit d4280ee07ccc292c4a509fb3b0e2c98d7558699a updates the policy regex to include the escaped shell continuation. Current-head asset-stage PASS confirms the corrected policy script.
+- **Fast Track:** PR run 47559199753 is PENDING with no jobs started at report time. No current-head GATE-A XEX2 artifact or Xenia execution is recorded.
+- **Artifact identity boundary:** CMake copies StrongholdXbox360.xex to StrongholdHD.xex; they are byte-identical native-title outputs. The production STRONGHOLD_SOURCES list excludes the PE32/x86-recompiler/Win32-HLE modules. The Xenia profile job selects StrongholdXeniaProfile.xex, not StrongholdHD.xex.
+- **Status:** W01 OPEN. Host asset regression is green; GATE-A, same-artifact XEX2 hash and exact-artifact Xenia run remain OPEN.
+- **Next:** allow Fast Track on the exact branch HEAD to reach GATE-A; then verify StrongholdHD.xex magic/size/SHA-256 and execute that exact file on Xenia. Do not treat the separate profile XEX as exact-artifact acceptance.

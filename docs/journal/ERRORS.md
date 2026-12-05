@@ -72,3 +72,11 @@
 - **Symptom:** asset-stage run 47558519056 failed at test_win32_hle_runtime.c:600 because attach_cpu could not allocate a 0x1000-byte TIB in a 128-byte arena.
 - **Fix:** increase only the test arena to 0x4000 bytes and assert this capacity in policy. No runtime semantics were weakened.
 - **Regression:** current-head asset-stage push 47558628984 and PR 47558635581 both SUCCESS.
+
+
+## e0011 — 2026-12-06 — Fast Track flags-test policy regex
+- **Symptom:** Fast Track run 47558793386 on HEAD 3bdcd0b350bc9ea57bc537c3e5f236a922c58761 failed at tools/tests/test_workflow_policy.py:57 before the XSDK/XEX2 build.
+- **Cause:** the policy regex expected whitespace between recomp_cpu.c and test_recomp_flags.c, but the workflow uses a literal shell line-continuation backslash between those tokens.
+- **Fix:** commit d4280ee07ccc292c4a509fb3b0e2c98d7558699a updates the regex to accept the backslash plus newline/indentation. The corrected regex was checked against the actual workflow text.
+- **Regression:** Native asset/TGX run 47559199758 completed SUCCESS on exact HEAD a4c57f05e5c93db6cd2dd4b89296380694409d1e. Fast Track remains pending; this does not prove XEX2.
+- **Lesson:** policy tests parsing YAML shell commands must model escaped line continuations, not only plain whitespace.

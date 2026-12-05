@@ -50,3 +50,10 @@
 - **Decision:** the runtime attachment fixture uses a 0x4000-byte arena.
 - **Reason:** the NT_TIB is 0x1000 bytes and must be allocated in bounded guest memory; a 128-byte arena was invalid for this test path.
 - **Review:** only change if the test stops attaching a CPU/TIB or tests a deliberate allocation-failure path.
+
+
+## d0009 — 2026-12-06 — QEMU PPC is not an XEX2 acceptance emulator [DECIDED]
+- **Question:** Should qemu-ppc be counted as a W01 execution test for the Xbox 360 XEX2?
+- **Decision:** No. qemu-ppc may be used only for a separate PowerPC Linux ELF smoke test when that binary and its Linux ABI are the explicit target. It is not an Xbox 360 XEX2/Xenon/Xenos runtime test.
+- **Reason:** W01 acceptance requires GATE-A's real XEX2 artifact and Xenia Canary execution of the exact artifact; a generic PPC Linux user-mode or machine emulation run does not validate Xbox kernel imports, XEX2 loading or Xenos presentation.
+- **Review condition:** Revisit only if a QEMU target explicitly models the required Xbox 360 machine/kernel/XEX environment; otherwise use Xenia for host-side XEX execution.

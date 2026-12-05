@@ -100,3 +100,20 @@
 
 ## v0017 — OPEN — W01 GATE-A / XEX2 / Xenia
 - Pass condition: exact-head GATE-A SUCCESS, non-empty StrongholdHD.xex XEX2 with size and SHA-256, then Xenia execution of that same artifact SHA.
+
+
+## v0018 — OPEN — W01 GATE-A on exact current HEAD
+- **Target HEAD:** a4c57f05e5c93db6cd2dd4b89296380694409d1e.
+- **Host evidence:** asset-stage run 47559199758 SUCCESS on this exact HEAD.
+- **Fast Track:** PR run 47559199753 PENDING with no jobs at report time.
+- **Pass condition:** Fast Track executes GATE-A on this HEAD and uploads a non-empty StrongholdHD.xex; record XEX2 magic, byte count and SHA-256.
+ 
+## v0019 — OPEN — Xenia must execute the accepted StrongholdHD.xex
+- The current workflow's Xenia profile job selects StrongholdXeniaProfile.xex, a separate offscreen diagnostic target.
+- d0001 requires Xenia to execute the exact StrongholdHD.xex emitted by GATE-A and report its SHA-256.
+- Pass condition: Xenia report binds execution to the accepted StrongholdHD.xex hash; a profile-only pass does not close this item.
+
+## v0020 — OPEN — production XEX source integration boundary
+- Current xbox360/CMakeLists.txt STRONGHOLD_SOURCES includes pe32_bootstrap.c but excludes the PE32 loader, x86 recomp CPU/call/dispatch, Win32 import binder/HLE and runtime modules.
+- StrongholdHD.xex is presently copied from StrongholdXbox360.xex and is not the original Stronghold.exe guest executing through x86-to-PPC recompilation.
+- Pass condition: production build includes a verified guest boot path and the same executable is run on Xenia/console. Until then, XEX2 build success is native diagnostic-shell evidence only.

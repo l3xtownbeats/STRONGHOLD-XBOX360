@@ -53,3 +53,17 @@
 ## b0007 — RESOLVED — NT_TIB runtime test arena capacity
 - The runtime requires a 0x1000-byte guest TIB page. The undersized 128-byte fixture is now 0x4000 bytes.
 - Asset-stage exact-head runs 47558628984 and 47558635581 both SUCCESS.
+
+
+## b0008 — OPEN — W01 Fast Track not started on exact HEAD
+- **Resource:** GitHub Actions Fast Track run/runner queue for source branch integration/gamepad-native-v6.
+- **Observed:** HEAD a4c57f05e5c93db6cd2dd4b89296380694409d1e has asset-stage PASS (run 47559199758); PR Fast Track run 47559199753 is PENDING with no jobs at report time.
+- **Required:** current-head Fast Track must start and reach the GATE-A BUILD job.
+- **Workaround:** keep W01 OPEN; do not promote asset-stage, a prior-head run or K4 to GATE-A.
+- **Clear condition:** Fast Track creates jobs for this exact HEAD and GATE-A reaches a terminal result.
+
+## b0009 — OPEN — exact Xenia artifact mismatch
+- **Required:** Xenia must execute the exact GATE-A StrongholdHD.xex and report that file's SHA-256.
+- **Observed:** the current xenia-profile job selects StrongholdXeniaProfile.xex, a separate offscreen telemetry target.
+- **Workaround:** retain the profile run as diagnostic/performance evidence only; do not use it to close v0019.
+- **Clear condition:** add/verify an exact StrongholdHD.xex Xenia smoke run or revise d0001 with an evidence-backed alternative contract.
