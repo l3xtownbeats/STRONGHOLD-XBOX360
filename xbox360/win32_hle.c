@@ -102,6 +102,8 @@ bool stronghold_win32_hle_context_init(
     context->process_heap = NULL;
     context->process_heap_handle = 0u;
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
+    memset(context->tls_used, 0, sizeof(context->tls_used));
+    memset(context->tls_threads, 0, sizeof(context->tls_threads));
     return true;
 }
 
