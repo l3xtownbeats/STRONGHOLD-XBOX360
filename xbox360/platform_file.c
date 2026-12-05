@@ -211,12 +211,18 @@ bool stronghold_platform_win32_file_read(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_read == NULL || last_error == NULL || backend_handle == 0u ||
-        (destination == NULL && requested != 0u) || (uint64_t)requested > UINT32_MAX ||
-        offset > INT64_MAX) {
+        (destination == NULL && requested != 0u) || offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
     }
+    /* size_t is 32-bit on Xenon; keep the overflow guard only on wider hosts. */
+#if SIZE_MAX > UINT32_MAX
+    if (requested > (size_t)UINT32_MAX) {
+        *last_error = 87u;
+        return false;
+    }
+#endif
     uint8_t zero_length_buffer = 0u;
     void *const read_target =
         requested == 0u ? (void *)&zero_length_buffer : destination;
@@ -250,12 +256,18 @@ bool stronghold_platform_win32_file_write(
     if (last_error != NULL)
         *last_error = 0u;
     if (bytes_written == NULL || last_error == NULL || backend_handle == 0u ||
-        (source == NULL && requested != 0u) || (uint64_t)requested > UINT32_MAX ||
-        offset > INT64_MAX) {
+        (source == NULL && requested != 0u) || offset > INT64_MAX) {
         if (last_error != NULL)
             *last_error = 87u;
         return false;
     }
+    /* size_t is 32-bit on Xenon; keep the overflow guard only on wider hosts. */
+#if SIZE_MAX > UINT32_MAX
+    if (requested > (size_t)UINT32_MAX) {
+        *last_error = 87u;
+        return false;
+    }
+#endif
     const uint8_t zero_length_buffer = 0u;
     const void *const write_source =
         requested == 0u ? (const void *)&zero_length_buffer : source;
