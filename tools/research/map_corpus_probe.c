@@ -108,7 +108,8 @@ static bool probe_section(
            ",\"stored_bytes\":%" PRIu32 ",\"compression\":%" PRIu32,
            entry->uncompressed_size, entry->stored_size, entry->compression);
     const uint8_t width = section_element_width(id);
-    if (width == 0u || entry->uncompressed_size != 80400u) {
+    const uint32_t expected_bytes = 80400u * (uint32_t)width;
+    if (width == 0u || entry->uncompressed_size != expected_bytes) {
         fputs(",\"decode_ok\":false,\"reason\":\"unverified_section_schema\"}", stdout);
         return false;
     }
