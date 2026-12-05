@@ -12,6 +12,8 @@ assert "/tmp/test_recomp_cpu" in asset_workflow, "x86 arithmetic flag regression
 assert '"xbox360/recomp_call.c"' in asset_workflow and '"xbox360/tests/test_recomp_call.c"' in asset_workflow
 assert '"xbox360/win32_hle.c"' in asset_workflow and '"xbox360/tests/test_win32_hle.c"' in asset_workflow
 assert "/tmp/test_recomp_call" in asset_workflow and "/tmp/test_win32_hle" in asset_workflow
+assert '"xbox360/tests/test_win32_hle_heap.c"' in asset_workflow
+assert "/tmp/test_win32_hle_heap" in asset_workflow, "Kernel32 heap/VirtualAlloc HLE must run in asset-stage regression"
 
 expected_concurrency = (
     "concurrency:\n"
