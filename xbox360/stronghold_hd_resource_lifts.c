@@ -386,7 +386,7 @@ void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu)
 
     /* -2 is the engine's invalid/special pseudo-handle. */
     if (index == UINT32_C(0xFFFFFFFE)) {
-        (void)hd_handle_set_last_error(cpu, 9u);
+        (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_HANDLE);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
             cpu->exception_code = UINT32_C(0xC0000005);
@@ -396,7 +396,7 @@ void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu)
     if (!hd_handle_lookup(cpu, index, &entry) ||
         (entry.flags & 1u) == 0u) {
         if (cpu->exception_code == 0u)
-            (void)hd_handle_set_last_error(cpu, 9u);
+            (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_HANDLE);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
         if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
             cpu->exception_code = UINT32_C(0xC0000005);
@@ -410,7 +410,7 @@ void stronghold_hd_lift_00535878(StrongholdX86CpuState *cpu)
     StrongholdHdHandleEntry current;
     uint32_t current_handle = 0u;
     if (!hd_handle_get_raw(cpu, index, &current, &current_handle)) {
-        (void)hd_handle_set_last_error(cpu, 9u);
+        (void)hd_handle_set_last_error(cpu, HD_ERROR_INVALID_HANDLE);
         cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
     } else {
         /* cdecl nested call: the caller retains and then removes its argument. */
