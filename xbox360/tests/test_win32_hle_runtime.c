@@ -8,6 +8,58 @@
 
 static size_t timer_callback_calls;
 
+static void test_process_heap_command_line(void)
+{
+    enum {
+        ARENA_SIZE = 0x04000000u,
+        STACK_VA = 0x03010000u,
+        RETURN_VA = 0x0040F100u
+    };
+    uint8_t *const arena = (uint8_t *)calloc(ARENA_SIZE, 1u);
+    assert(arena != NULL);
+
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleRuntime runtime;
+    StrongholdX86CpuState cpu;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0u, ARENA_SIZE));
+    assert(stronghold_win32_hle_runtime_init(
+        &runtime, &memory,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE) ==
+        STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+    assert(stronghold_win32_hle_runtime_attach_process_heap(&runtime));
+    assert(runtime.process_heap_initialized);
+    assert(stronghold_win32_hle_set_main_module(
+        &runtime.context, 0x00400000u, "Stronghold.exe"));
+
+    StrongholdPe32Import imported = {0};
+    uint32_t get_command_line_va = 0u;
+    (void)strcpy(imported.module, "KERNEL32.dll");
+    (void)strcpy(imported.name, "GetCommandLineA");
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &imported, &get_command_line_va));
+
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_win32_hle_runtime_attach_cpu(&runtime, &cpu));
+    cpu.esp = STACK_VA;
+    assert(stronghold_guest_write32(&memory, STACK_VA, RETURN_VA));
+    cpu.eip = get_command_line_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.eax != 0u);
+    assert(cpu.eip == RETURN_VA);
+    assert(cpu.esp == STACK_VA + 4u);
+
+    char command_line[64] = {0};
+    assert(stronghold_guest_read_bytes(
+        &memory, cpu.eax, command_line, sizeof(command_line)));
+    assert(strcmp(command_line, ""game:\\Stronghold.exe"") == 0);
+
+    free(arena);
+}
+
 static void test_guest_timer_callback(StrongholdX86CpuState *cpu)
 {
     ++timer_callback_calls;
@@ -375,6 +427,7 @@ int main(void)
     assert(cpu.exception_code == 0u);
 
     test_runtime_pe_load_and_import_audit();
+    test_process_heap_command_line();
 
     puts("win32_hle_runtime: PASS");
     return 0;
