@@ -13,6 +13,15 @@ expected_concurrency = (
 assert expected_concurrency in workflow, "REV.78 must preserve active CI runs across new pushes"
 assert "cancel-in-progress: true" not in workflow, "new push must not cancel an active evidence run"
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
+assert "release_action:" in workflow
+assert "default: none" in workflow, "normal workflow_dispatch must not package or publish a release"
+assert "type: choice" in workflow
+assert "github.event_name == 'workflow_dispatch' && inputs.release_action != 'none'" in workflow, "release preparation must be manual"
+assert "inputs.release_action == 'diagnostic_prerelease'" in workflow, "diagnostic pre-release must be explicitly selected"
+assert "inputs.release_action == 'final_release'" in workflow, "final release must be explicitly selected"
+assert 'name: "PUBLISH [DIAG] pre-N — manual only"' in workflow
+assert 'name: "PUBLISH v1.0 — manual only, after G1-G9 and milestone contour"' in workflow
+assert "permissions:\\n  contents: read" in workflow, "ordinary CI must not receive repository write permission"
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
 assert "-fanalyzer -Ixbox360" in workflow
