@@ -60,7 +60,7 @@ assert "STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *" in registry_test
 assert "0xF00002A0u" not in registry_test
 hle_source = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 assert "void stronghold_win32_hle_get_module_file_name_a(" in hle_source
-assert "finish_noarg_u32(\\n    StrongholdX86CpuState *cpu, uint32_t value);" in hle_source
+assert "static void finish_noarg_u32(\n    StrongholdX86CpuState *cpu, uint32_t value);" in hle_source
 assert hle_source.index("finish_noarg_u32(") < hle_source.index("void stronghold_win32_hle_get_console_cp(")
 assert "void stronghold_win32_hle_set_current_directory_a(" in hle_source
 assert "void stronghold_win32_hle_get_startup_info_a(" in Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
