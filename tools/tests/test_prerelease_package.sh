@@ -6,7 +6,7 @@ root="$(cd "$(dirname "$script")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/xex" "$tmp/out"
-for name in Stronghold.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
+for name in StrongholdHD.xex StrongholdK1.xex StrongholdK2.xex StrongholdK3.xex StrongholdK4.xex; do
   printf 'XEX2-test-payload-%s\n' "$name" > "$tmp/xex/$name"
 done
 STRONGHOLD_RELEASE_SPLIT_CHUNK_BYTES=256 \
@@ -20,7 +20,7 @@ test -s "$tmp/out/RELEASE_ASSET_SHA256.txt"
 python3 "$root/tools/release/verify_split_release.py" "$tmp/out" "$archive" --output "$tmp/restored.zip"
 unzip -t "$tmp/restored.zip" >/dev/null
 unzip -Z1 "$tmp/restored.zip" > "$tmp/files.txt"
-for f in Stronghold360/Stronghold.xex \
+for f in Stronghold360/StrongholdHD.xex \
          Stronghold360/StrongholdK1.xex Stronghold360/StrongholdK2.xex \
          Stronghold360/StrongholdK3.xex Stronghold360/StrongholdK4.xex \
          Stronghold360/CHANGELOG.md Stronghold360/README_DIAG.md Stronghold360/SHA256SUMS.txt; do
