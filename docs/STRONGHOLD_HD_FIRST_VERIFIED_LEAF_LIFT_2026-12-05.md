@@ -319,3 +319,10 @@ The pinned executable contains a 45-byte routine at `0x00548970` (RVA/file offse
 ```
 
 The translation implements REPNE SCASB as restartable guest-memory iterations: each successful comparison updates ECX/EDI, and a fault leaves EIP at the REP instruction with the prior iterations committed. It honors the guest DF bit for each scan, sets DF for the reverse pass, and clears DF on both normal return paths. Tests cover last-occurrence semantics, not-found, searching for NUL, and a missing-terminator fault with exact restart state.
+
+ 
+## Eleventh verified leaf: descriptor byte fill
+
+The original executable contains a 56-byte helper at `0x0045AB10` (RVA/file offset `0x0005AB10`), SHA-256 `c2da5c2c4284a8460e2a3d4ba8bdb56faee1b21ca31437d841e6da6a1961a01e`, with one direct call at `0x0045F296`. It receives a descriptor pointer in ECX: destination at `[ECX+4]`, signed byte count at `[ECX+8]`, and fill dword at `[ECX+0xC]`.
+
+The translation reproduces the local stack frame and saved EBX/EDI, writes the low byte of the fill dword while the signed count is positive, and preserves the exact loop flags and partial-write behavior. The host test covers positive, zero, and negative counts, descriptor-read failure, initial stack-push failure, and a destination fault after one byte has committed.
