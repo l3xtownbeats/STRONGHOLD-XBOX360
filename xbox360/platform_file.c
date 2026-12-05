@@ -35,7 +35,7 @@ static NTSTATUS open_nt_path(
 {
     char normalized[STRONGHOLD_PLATFORM_PATH_BYTES];
     if (handle == NULL || !make_nt_path(path, normalized))
-        return STATUS_INVALID_PARAMETER;
+        return (NTSTATUS)UINT32_C(0xC000000D);
 
     const size_t length = strlen(normalized);
     const ANSI_STRING name = {
@@ -378,9 +378,9 @@ uint8_t *stronghold_platform_read_file(
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
     uint8_t *bytes = NULL;
-    if (NT_SUCCESS(status) && information.end_of_file != 0u &&
-        information.end_of_file <= max_bytes &&
-        information.end_of_file <= UINT32_MAX) {
+    if (NT_SUCCESS(status) && information.end_of_file > 0 &&
+        (uint64_t)information.end_of_file <= (uint64_t)max_bytes &&
+        (uint64_t)information.end_of_file <= UINT32_MAX) {
         const size_t file_bytes = (size_t)information.end_of_file;
         bytes = (uint8_t *)malloc(file_bytes);
         if (bytes != NULL) {
@@ -437,7 +437,8 @@ bool stronghold_platform_stream_open(
         file, &io_status, &information, sizeof(information),
         FILE_NETWORK_OPEN_INFORMATION_CLASS);
 
-    if (!NT_SUCCESS(status) || information.end_of_file > max_bytes) {
+    if (!NT_SUCCESS(status) || information.end_of_file <= 0 ||
+        (uint64_t)information.end_of_file > max_bytes) {
         const NTSTATUS close_status = NtClose(file);
         if (!NT_SUCCESS(close_status))
             return false;
