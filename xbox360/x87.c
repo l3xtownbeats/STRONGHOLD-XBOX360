@@ -79,17 +79,6 @@ static void x87_sync_top(StrongholdX86CpuState *cpu)
         ((uint32_t)cpu->x87_top << 11);
 }
 
-static unsigned x87_count(const StrongholdX86CpuState *cpu)
-{
-    unsigned count = 0u;
-    uint8_t bits = cpu->x87_valid;
-    while (bits != 0u) {
-        count += (unsigned)(bits & 1u);
-        bits >>= 1;
-    }
-    return count;
-}
-
 static void x87_stack_fault(StrongholdX86CpuState *cpu, bool overflow)
 {
     cpu->fpu_sw |= X87_STATUS_IE | X87_STATUS_SF;
