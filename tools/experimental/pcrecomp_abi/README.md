@@ -17,6 +17,13 @@ Generated C includes `recomp_pcrecomp_abi_guestmem.h`. A host experiment can
 compile with include paths `-Ixbox360 -Itools/experimental/pcrecomp_abi`.
 Do not add this header or generated functions to the production CMake target.
 
+The Win32 HLE runtime now creates a bounded main-thread guest NT_TIB and sets
+`cpu->fs_base` when attaching a guest CPU. The generated FS_RD/FS_WR macros can
+therefore address the initialized `FS:[0]` chain through guest memory. This is
+only the base/chain-storage prerequisite: exception-record construction,
+MSVC handler search, nested-frame dispatch, and RtlUnwind are not implemented.
+The adapter remains experimental and must not be linked into the production XEX.
+
 
 ## First Stronghold HD leaf
 
