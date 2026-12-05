@@ -46,6 +46,8 @@ static uint8_t *make_gm1(
         put_u16(h + 2u, descriptor.gm1_type == 3u ? 16u : 23u);
         put_u16(h + 4u, 0u);
         put_u16(h + 6u, 0u);
+        if (descriptor.gm1_type == 3u)
+            h[9] = 1u;
     }
 
     if (descriptor.gm1_type == 3u && resource == STRONGHOLD_MAP_GM1_SEA8) {
