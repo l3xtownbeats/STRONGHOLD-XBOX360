@@ -54,6 +54,7 @@ set(STRONGHOLD_SOURCES
   resource_budget.c
   camera.c
   gamepad_state.c
+  sh_radial_menu.c
   rts_input.c
   rts_simulation.c
   pad_commands.c

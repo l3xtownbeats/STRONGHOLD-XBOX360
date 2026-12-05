@@ -1,0 +1,38 @@
+name: Radial menu host test
+
+on:
+  push:
+    paths:
+      - "xbox360/sh_radial_menu.c"
+      - "xbox360/sh_radial_menu.h"
+      - "xbox360/tests/test_radial_menu.c"
+      - "xbox360/CMakeLists.txt"
+      - ".github/workflows/test-radial-menu.yml"
+  pull_request:
+    paths:
+      - "xbox360/sh_radial_menu.c"
+      - "xbox360/sh_radial_menu.h"
+      - "xbox360/tests/test_radial_menu.c"
+      - "xbox360/CMakeLists.txt"
+      - ".github/workflows/test-radial-menu.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compile radial menu module with strict warnings
+        run: |
+          set -eu
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/sh_radial_menu.c xbox360/tests/test_radial_menu.c \
+            -o /tmp/test_radial_menu
+
+      - name: Run radial menu tests
+        run: /tmp/test_radial_menu
