@@ -21,6 +21,8 @@ assert '"xbox360/clock_hle.h"' in workflow
 assert '"xbox360/clock_hle.c"' in workflow
 assert '"xbox360/tests/test_clock_hle.c"' in workflow
 assert "/tmp/test_clock_hle_fast" in workflow, "Stronghold HD clock/WinMM HLE must run in Fast Track"
+assert "xbox360/monotonic_clock.c" in workflow
+assert "stronghold_clock_hle_platform_monotonic_read" in guest_dispatch_source
 guest_dispatch_source = Path("xbox360/clock_hle.c").read_text(encoding="utf-8")
 assert "stronghold_clock_hle_guest_dispatch_timer" in guest_dispatch_source
 assert "stronghold_x86_push32" in guest_dispatch_source
