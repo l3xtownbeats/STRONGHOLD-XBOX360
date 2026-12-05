@@ -367,7 +367,6 @@ static bool bind_runtime_map_gm1_commands(
     size_t command_count)
 {
     enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
-    enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
 
     StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
     StrongholdGm1TileCollection *compact[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
