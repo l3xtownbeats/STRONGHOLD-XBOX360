@@ -54,6 +54,20 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_ESP] == UINT32_C(0x107C));
     assert(cpu.eip == UINT32_C(0x0045A5E0));
 
+
+    /* The load succeeds, but RET faults on an unmapped guest stack address. */
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eip = UINT32_C(0x0045A5E0);
+    cpu.gpr[STRONGHOLD_X86_EAX] = UINT32_C(0x13572468);
+    cpu.gpr[STRONGHOLD_X86_ECX] = UINT32_C(0x1020);
+    cpu.gpr[STRONGHOLD_X86_ESP] = UINT32_C(0x2000);
+    stronghold_hd_lift_0045A5E0(&cpu);
+    assert(cpu.exception_code == UINT32_C(0xC0000005));
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_C(0x89ABCDEF));
+    assert(cpu.gpr[STRONGHOLD_X86_ESP] == UINT32_C(0x2000));
+    assert(cpu.eip == UINT32_C(0x0045A5E2));
+
     puts("stronghold_hd_lift_0045A5E0: PASS");
     return 0;
 }
