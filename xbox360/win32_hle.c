@@ -2091,7 +2091,6 @@ void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
         OSVERSIONINFOA_BYTES = 148u,
         OSVERSIONINFOEXA_BYTES = 156u,
         OSVERSIONINFOA_CSD_OFFSET = 20u,
-        OSVERSIONINFOA_CSD_BYTES = 128u,
         OSVERSIONINFOEXA_PRODUCT_TYPE_OFFSET = 154u
     };
     StrongholdWin32HleContext *const context = get_context(cpu);
@@ -2142,7 +2141,6 @@ void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu)
         return;
     }
 
-    (void)OSVERSIONINFOA_CSD_BYTES;
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
