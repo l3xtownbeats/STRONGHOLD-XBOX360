@@ -75,4 +75,10 @@ bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
     StrongholdX86CpuState *cpu);
 
+/* Call from the future guest scheduler/main loop to deliver due WinMM timer
+ * callbacks through the runtime's translated guest dispatch table. */
+bool stronghold_win32_hle_runtime_pump_timers(
+    StrongholdWin32HleRuntime *runtime,
+    size_t *callbacks_dispatched);
+
 #endif
