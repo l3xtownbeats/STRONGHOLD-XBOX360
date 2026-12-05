@@ -55,7 +55,7 @@ int main(void)
     uint32_t time_get_time_va = 0u;
     assert(stronghold_win32_import_resolve(&imports, &import, &time_get_time_va));
     assert(time_get_time_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-                               24u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+                               29u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
