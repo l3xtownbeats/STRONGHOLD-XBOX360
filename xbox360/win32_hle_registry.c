@@ -22,6 +22,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "GetCurrentProcessId", stronghold_win32_hle_get_current_process_id },
     { "KERNEL32.dll", "GetACP", stronghold_win32_hle_get_acp },
     { "KERNEL32.dll", "GetOEMCP", stronghold_win32_hle_get_oemcp },
+    { "KERNEL32.dll", "MultiByteToWideChar", stronghold_win32_hle_multi_byte_to_wide_char },
     { "KERNEL32.dll", "GetUserDefaultLCID", stronghold_win32_hle_get_user_default_lcid },
     { "KERNEL32.dll", "GetSystemDefaultLCID", stronghold_win32_hle_get_system_default_lcid },
     { "KERNEL32.dll", "GetVersionExA", stronghold_win32_hle_get_version_ex_a },

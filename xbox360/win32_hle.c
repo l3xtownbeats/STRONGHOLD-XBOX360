@@ -2508,6 +2508,108 @@ void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu)
 }
 
 
+static bool stronghold_utf8_next(
+    const StrongholdWin32HleContext *context,uint32_t source,uint32_t length,
+    uint32_t offset,uint32_t *cp,uint32_t *used,bool *invalid)
+{
+    uint8_t b0=0u;*invalid=false;*used=1u;
+    if(offset>=length||!stronghold_guest_read8(context->memory,source+offset,&b0))return false;
+    if(b0<0x80u){*cp=b0;return true;}
+    uint32_t n,v,min;
+    if(b0>=0xC2u&&b0<=0xDFu){n=2u;v=b0&0x1Fu;min=0x80u;}
+    else if(b0>=0xE0u&&b0<=0xEFu){n=3u;v=b0&0x0Fu;min=0x800u;}
+    else if(b0>=0xF0u&&b0<=0xF4u){n=4u;v=b0&7u;min=0x10000u;}
+    else{*cp=0xFFFDu;*invalid=true;return true;}
+    if(n>length-offset){*cp=0xFFFDu;*invalid=true;return true;}
+    for(uint32_t i=1u;i<n;++i){uint8_t b=0u;
+        if(!stronghold_guest_read8(context->memory,source+offset+i,&b))return false;
+        if((b&0xC0u)!=0x80u){*cp=0xFFFDu;*invalid=true;return true;}
+        v=(v<<6)|(b&0x3Fu);
+    }
+    if(v<min||v>0x10FFFFu||(v>=0xD800u&&v<=0xDFFFu)){
+        *cp=0xFFFDu;*invalid=true;return true;
+    }
+    *cp=v;*used=n;return true;
+}
+static void stronghold_mbtowc_error(
+    StrongholdX86CpuState *cpu,StrongholdWin32HleContext *context,uint32_t error)
+{
+    if(finish_stdcall(cpu,context,24u)){
+        set_thread_last_error_value(context,cpu,error);
+        cpu->gpr[STRONGHOLD_X86_EAX]=0u;
+    }
+}
+void stronghold_win32_hle_multi_byte_to_wide_char(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context=get_context(cpu);
+    uint32_t a[6],length=0u,required=0u;
+    if(cpu==NULL)return;
+    if(context==NULL||!read_stdcall_args(cpu,context,6u,a)){
+        raise_guest_access_violation(cpu);return;
+    }
+    const uint32_t cp=a[0],flags=a[1],src=a[2],bytes=a[3],dst=a[4],capacity=a[5];
+    if(cp!=65001u||src==0u||bytes==0u||capacity>INT32_MAX||
+       (flags!=0u&&flags!=8u)){stronghold_mbtowc_error(cpu,context,87u);return;}
+    if(bytes==UINT32_MAX){
+        bool nul=false;
+        for(length=0u;length<0x00100000u;++length){
+            uint64_t va=(uint64_t)src+length;uint8_t ch=0u;
+            if(va>UINT32_MAX||!stronghold_guest_read8(context->memory,(uint32_t)va,&ch)){
+                raise_guest_access_violation(cpu);return;
+            }
+            if(ch==0u){++length;nul=true;break;}
+        }
+        if(!nul){stronghold_mbtowc_error(cpu,context,87u);return;}
+    }else{
+        if(bytes>INT32_MAX){stronghold_mbtowc_error(cpu,context,87u);return;}
+        length=bytes;
+        if(!stronghold_guest_memory_contains(context->memory,src,length)){
+            raise_guest_access_violation(cpu);return;
+        }
+    }
+    for(uint32_t off=0u;off<length;){
+        uint32_t value=0u,used=0u;bool invalid=false;
+        if(!stronghold_utf8_next(context,src,length,off,&value,&used,&invalid)){
+            raise_guest_access_violation(cpu);return;
+        }
+        if(invalid&&(flags&8u)!=0u){stronghold_mbtowc_error(cpu,context,1113u);return;}
+        required+=value>0xFFFFu?2u:1u;
+        if(used==0u||used>length-off){raise_guest_access_violation(cpu);return;}
+        off+=used;
+    }
+    if(capacity==0u){
+        if(!finish_stdcall(cpu,context,24u))return;
+        cpu->gpr[STRONGHOLD_X86_EAX]=required;return;
+    }
+    if(dst==0u){stronghold_mbtowc_error(cpu,context,87u);return;}
+    if(capacity<required){stronghold_mbtowc_error(cpu,context,122u);return;}
+    if(!stronghold_guest_memory_contains(context->memory,dst,(size_t)required*2u)){
+        raise_guest_access_violation(cpu);return;
+    }
+    uint32_t out=0u;
+    for(uint32_t off=0u;off<length;){
+        uint32_t value=0u,used=0u;bool invalid=false;
+        if(!stronghold_utf8_next(context,src,length,off,&value,&used,&invalid)){
+            raise_guest_access_violation(cpu);return;
+        }
+        if(invalid)value=0xFFFDu;
+        if(value<=0xFFFFu){
+            if(!stronghold_guest_write16(context->memory,dst+out*2u,(uint16_t)value)){
+                raise_guest_access_violation(cpu);return;
+            }++out;
+        }else{
+            uint32_t x=value-0x10000u;
+            uint16_t hi=(uint16_t)(0xD800u+(x>>10)),lo=(uint16_t)(0xDC00u+(x&0x3FFu));
+            if(!stronghold_guest_write16(context->memory,dst+out*2u,hi)||
+               !stronghold_guest_write16(context->memory,dst+(out+1u)*2u,lo)){
+                raise_guest_access_violation(cpu);return;
+            }out+=2u;
+        }off+=used;
+    }
+    if(!finish_stdcall(cpu,context,24u))return;
+    cpu->gpr[STRONGHOLD_X86_EAX]=required;
+}
+
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);

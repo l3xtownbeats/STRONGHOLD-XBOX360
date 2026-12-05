@@ -222,6 +222,66 @@ int main(void)
 
     assert(!stronghold_win32_hle_context_init(NULL, &memory));
     assert(!stronghold_win32_hle_context_init(&context, NULL));
+
+    /* CP_UTF8 path used by Stronghold's delayed MultiByteToWideChar import. */
+    {
+        const uint32_t sp=0x00400020u,src=0x00400080u,dst=0x004000A0u;
+        const uint8_t utf8[]={0x41u,0xD0u,0x9Fu};
+        assert(stronghold_guest_write_bytes(&memory,src,utf8,sizeof(utf8)));
+        stronghold_x86_cpu_reset(&cpu);cpu.host_context=&context;cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405380u));
+        assert(stronghold_guest_write32(&memory,sp+4u,65001u));
+        assert(stronghold_guest_write32(&memory,sp+8u,0u));
+        assert(stronghold_guest_write32(&memory,sp+12u,src));
+        assert(stronghold_guest_write32(&memory,sp+16u,3u));
+        assert(stronghold_guest_write32(&memory,sp+20u,dst));
+        assert(stronghold_guest_write32(&memory,sp+24u,2u));
+        stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==2u&&cpu.gpr[STRONGHOLD_X86_ESP]==sp+28u);
+        uint16_t w=0u;
+        assert(stronghold_guest_read16(&memory,dst,&w)&&w==0x41u);
+        assert(stronghold_guest_read16(&memory,dst+2u,&w)&&w==0x041Fu);
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405381u));
+        assert(stronghold_guest_write32(&memory,sp+4u,65001u));
+        assert(stronghold_guest_write32(&memory,sp+8u,0u));
+        assert(stronghold_guest_write32(&memory,sp+12u,src));
+        assert(stronghold_guest_write32(&memory,sp+16u,3u));
+        assert(stronghold_guest_write32(&memory,sp+20u,0u));
+        assert(stronghold_guest_write32(&memory,sp+24u,0u));
+        stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==2u);
+        const uint8_t bad[]={0xC0u,0xAFu};
+        assert(stronghold_guest_write_bytes(&memory,src,bad,sizeof(bad)));
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405382u));
+        assert(stronghold_guest_write32(&memory,sp+4u,65001u));
+        assert(stronghold_guest_write32(&memory,sp+8u,8u));
+        assert(stronghold_guest_write32(&memory,sp+12u,src));
+        assert(stronghold_guest_write32(&memory,sp+16u,2u));
+        assert(stronghold_guest_write32(&memory,sp+20u,dst));
+        assert(stronghold_guest_write32(&memory,sp+24u,2u));
+        stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405383u));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==1113u);
+        assert(stronghold_guest_write_bytes(&memory,src,utf8,sizeof(utf8)));
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405384u));
+        assert(stronghold_guest_write32(&memory,sp+4u,65001u));
+        assert(stronghold_guest_write32(&memory,sp+8u,0u));
+        assert(stronghold_guest_write32(&memory,sp+12u,src));
+        assert(stronghold_guest_write32(&memory,sp+16u,3u));
+        assert(stronghold_guest_write32(&memory,sp+20u,dst));
+        assert(stronghold_guest_write32(&memory,sp+24u,1u));
+        stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405385u));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==122u);
+    }
+
     puts("win32_hle: PASS");
     return 0;
 }
