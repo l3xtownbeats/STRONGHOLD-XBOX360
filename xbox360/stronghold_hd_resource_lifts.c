@@ -171,7 +171,7 @@ static bool hd_call_iat_stdcall(
 
 static bool hd_call_hle_stdcall_direct(
     StrongholdX86CpuState *cpu,
-    StrongholdWin32HleFunction function,
+    StrongholdRecompFunction function,
     const uint32_t *args,
     uint32_t arg_count,
     uint32_t return_va)
