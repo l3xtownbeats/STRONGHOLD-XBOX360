@@ -6,6 +6,7 @@
 
 #include "win32_hle.h"
 #include "win32_hle_registry.h"
+#include "pe32_loader.h"
 
 typedef enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_OK = 0,
@@ -34,6 +35,11 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
 
 /* All imports are resolved before any IAT slot is changed. Unsupported
  * imports return UNRESOLVED and preserve every IAT slot. */
+StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_image(
+    StrongholdWin32HleRuntime *runtime,
+    const StrongholdPe32Image *image,
+    size_t *unresolved_index);
+
 StrongholdWin32ImportResult stronghold_win32_hle_runtime_bind_imports(
     StrongholdWin32HleRuntime *runtime,
     const StrongholdPe32Import *imports,
