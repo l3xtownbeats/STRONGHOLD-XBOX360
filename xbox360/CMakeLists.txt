@@ -37,6 +37,7 @@ set(STRONGHOLD_SOURCES
   gamepad_state.c
   pad_commands.c
   rts_input_router.c
+  world_runtime.c
   control_groups.c
   graph_pathfinder.c
   economy_inventory.c
