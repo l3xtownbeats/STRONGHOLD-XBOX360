@@ -261,6 +261,8 @@ void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_version_ex_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_system_directory_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_windows_directory_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_time_zone_information(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_file_attributes_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_console_cp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_console_output_cp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_handle_count(StrongholdX86CpuState *cpu);
