@@ -186,12 +186,26 @@ def main() -> int:
         if not args.xex.is_file() or args.xex.stat().st_size == 0:
             raise ValueError("XEX input is missing or empty")
         windows = parse_windows(log_text)
+        clean_log = ANSI.sub("", log_text)
+        fence_stop = GPU_FENCE_STOP.search(clean_log)
+        fence_exit = GPU_FENCE_PENDING_EXIT.search(clean_log)
+        gpu_fence_pending = fence_stop is not None or fence_exit is not None
+        gpu_fence_windows = (
+            int(fence_stop.group(1)) if fence_stop is not None
+            else (int(fence_exit.group(1)) if fence_exit is not None else 0)
+        )
+        # Diagnose a short fence-stopped run before the generic frame-window
+        # minimum so the failure reports the actual GPU-queue acceptance gate.
+        if gpu_fence_pending and gpu_fence_windows < args.min_windows:
+            raise ValueError(
+                f"GPU fence was left pending after only {gpu_fence_windows} "
+                f"windows; at least {args.min_windows} are required"
+            )
         if len(windows) < args.min_windows:
             raise ValueError(
                 f"only {len(windows)} PERF_FRAME_WINDOW records; "
                 f"required {args.min_windows}; Xenia log has no valid sustained profile"
             )
-        clean_log = ANSI.sub("", log_text)
         mode_match = PROFILE_MODE.search(clean_log)
         if mode_match is None or tuple(map(int, mode_match.groups())) != (1280, 720):
             raise ValueError("missing or invalid OFFSCREEN_XENOS 1280x720 profile mode marker")
@@ -230,19 +244,7 @@ def main() -> int:
         if re.search(r"STRONGHOLD\s+FATAL\b|STRONGHOLD\s+CRASH\b", log_text, re.IGNORECASE):
             raise ValueError("Stronghold runtime reported a fatal fault/crash in Xenia log")
 
-        fence_stop = GPU_FENCE_STOP.search(clean_log)
-        fence_exit = GPU_FENCE_PENDING_EXIT.search(clean_log)
-        gpu_fence_pending = fence_stop is not None or fence_exit is not None
-        gpu_fence_windows = (
-            int(fence_stop.group(1)) if fence_stop is not None
-            else (int(fence_exit.group(1)) if fence_exit is not None else 0)
-        )
         if gpu_fence_pending:
-            if gpu_fence_windows < args.min_windows:
-                raise ValueError(
-                    f"GPU fence was left pending after only {gpu_fence_windows} "
-                    f"windows; at least {args.min_windows} are required"
-                )
             if "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT" not in clean_log:
                 raise ValueError(
                     "Xenia GPU fence is pending but the runtime did not retain queued GPU resources"
