@@ -147,30 +147,35 @@ jobs:
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           rm -rf build/closure/catalog
           mkdir -p build/closure/catalog
-          if test -s build/closure/catalog-cache/functions.json && test -s build/closure/catalog-cache/manifest.json && test -s build/closure/catalog-cache/funcs.txt; then
-            python3 - <<'PY'
-            import hashlib, json
-            from pathlib import Path
-            manifest = json.loads(Path("build/closure/catalog-cache/manifest.json").read_text(encoding="utf-8"))
-            expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
-            expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
-            catalog_sha = hashlib.sha256(Path("build/closure/catalog-cache/functions.json").read_bytes()).hexdigest()
-            if manifest.get("input", {}).get("sha256") != expected_sha:
-                raise SystemExit("CFG_CACHE_REJECT: PE SHA-256 mismatch")
-            if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
-                raise SystemExit("CFG_CACHE_REJECT: PCRecomp revision mismatch")
-            if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
-                raise SystemExit("CFG_CACHE_REJECT: catalog SHA-256 mismatch")
-            print("CFG_CATALOG_CACHE_VALIDATED=PASS")
-            print("CFG_CATALOG_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
-            PY
-            cp build/closure/catalog-cache/functions.json build/closure/catalog/functions.json
-            cp build/closure/catalog-cache/funcs.txt build/closure/catalog/funcs.txt
-            cp build/closure/catalog-cache/manifest.json build/closure/catalog/manifest.json
-            echo "CFG_CATALOG_CACHE_HIT=PASS"
-          else
-            echo "CFG_CATALOG_CACHE_HIT=MISS; rebuilding exact PE32 catalog"
-          fi
+          (python3 - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          cache = Path("build/closure/catalog-cache")
+          out = Path("build/closure/catalog")
+          files = [cache / "functions.json", cache / "manifest.json", cache / "funcs.txt"]
+          if not all(p.is_file() and p.stat().st_size > 0 for p in files):
+              raise SystemExit(2)
+          manifest = json.loads((cache / "manifest.json").read_text(encoding="utf-8"))
+          expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
+          catalog_sha = hashlib.sha256((cache / "functions.json").read_bytes()).hexdigest()
+          if manifest.get("input", {}).get("sha256") != expected_sha:
+              raise SystemExit("CFG_CACHE_REJECT: PE SHA-256 mismatch")
+          if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
+              raise SystemExit("CFG_CACHE_REJECT: PCRecomp revision mismatch")
+          if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
+              raise SystemExit("CFG_CACHE_REJECT: catalog SHA-256 mismatch")
+          for name in ("functions.json", "manifest.json", "funcs.txt"):
+              shutil.copyfile(cache / name, out / name)
+          print("CFG_CATALOG_CACHE_VALIDATED=PASS")
+          print("CFG_CATALOG_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
+          print("CFG_CATALOG_CACHE_HIT=PASS")
+          PY
+          ) || true
+          test -s build/closure/catalog/functions.json || python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --out-dir build/closure/catalog --full \
+            --seed-functions "${{ runner.temp }}/eh3-function-seeds.json" \
+            --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
           python3 - <<'PY'
           from pathlib import Path
           text = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
