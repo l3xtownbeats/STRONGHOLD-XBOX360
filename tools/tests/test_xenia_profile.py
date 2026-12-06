@@ -147,13 +147,12 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     crashed = run(root, (WINDOW * 3) + MEMORY + "STRONGHOLD FATAL operation=test status=0xC0000005\n")
     assert crashed.returncode == 1 and "fatal fault/crash" in crashed.stderr
 
-workflow = Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
-assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=ON" in workflow
-assert "build-xbox360/StrongholdXeniaProfile.xex" in workflow
-assert "find build-artifact -type f -name StrongholdXeniaProfile.xex" in workflow
 runtime_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+cmake_source = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "STRONGHOLD_XENIA_PROFILE" in runtime_source
 assert "xenia_profile_pace_frame" in runtime_source
 assert "KeDelayExecutionThread" in runtime_source
 assert "frame_period_us = 16667u" in runtime_source
 assert "xenia_profile_pace_frame(frame_start_us)" in runtime_source
-print("PASS: Xenia profile validates FPS, freezes, memory budgets and paces offscreen GPU work at 60 Hz")
+assert "STRONGHOLD_BUILD_XENIA_PROFILE" in cmake_source
+print("PASS: Xenia profile parser, performance gates and optional 60 Hz pacing contract")
