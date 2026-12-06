@@ -296,6 +296,12 @@ def main() -> int:
     action_disassembly={}
     for va in action_vas:
         action_disassembly[f"0x{va:08X}"]=run_objdump(a.exe,va,va+0x50)
+    funclet_jump_targets=set()
+    for body in action_disassembly.values():
+        for target_text in re.findall(r"\\bjmp\\s+0x([0-9a-fA-F]+)",body):
+            target=int(target_text,16)
+            if target != 0x00537223 and va_to_file_offset(pe,target,1,len(data)) is not None:
+                funclet_jump_targets.add(target)
     for name,body in action_disassembly.items():
         dis["eh3_action_"+name[2:]]=body
 
@@ -312,6 +318,8 @@ def main() -> int:
       "unwind_action_vas":[f"0x{x:08X}" for x in action_vas],
       "verified_frame_handler_stub_count":len(handler_stub_vas),
       "verified_frame_handler_stub_vas":[f"0x{x:08X}" for x in handler_stub_vas],
+      "funclet_jump_target_count":len(funclet_jump_targets),
+      "funclet_jump_target_vas":[f"0x{x:08X}" for x in sorted(funclet_jump_targets)],
       "func_info_candidates":candidates,
       "disassembly_file":a.disassembly.name,
       "disassembly_sha256":sha256(a.disassembly.read_bytes()),
