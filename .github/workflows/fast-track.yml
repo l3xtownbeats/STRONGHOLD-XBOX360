@@ -671,13 +671,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cmake -S xbox360 -B build-xbox360-startup-experimental -G Ninja \\
-            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \\
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache \\
-            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \\
-            -DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF \\
+          cmake -S xbox360 -B build-xbox360-startup-experimental -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF \
             -DSTRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE=ON
-          cmake --build build-xbox360-startup-experimental --target StrongholdHD --parallel "$(nproc)" \\
+          cmake --build build-xbox360-startup-experimental --target StrongholdHD --parallel "$(nproc)" \
             2>&1 | tee build/logs/startup-slice-xsdk-build.log
           python3 - <<'PY'
           from pathlib import Path
