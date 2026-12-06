@@ -307,11 +307,17 @@ static void test_unwind_plan(void)
         &cpu, frame_two, 0x00400800u, exception_two, 0u, &plan) ==
         STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID);
 
-    /* Nested EXCEPTION_RECORD cycles are rejected. */
+    /* Nested EXCEPTION_RECORD cycles and overlapping records are rejected. */
     put_exception_record(&memory, exception_two, exception_one, 0u);
     assert(stronghold_win32_seh_build_unwind_plan(
         &cpu, frame_two, 0x00400800u, exception_one, 0u, &plan) ==
         STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_CYCLE);
+    put_exception_record(&memory, exception_one, exception_one + 0x20u, 0u);
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_two, 0x00400800u, exception_one, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_OVERLAP);
+    put_exception_record(&memory, exception_one, exception_two, 2u);
+    put_exception_record(&memory, exception_two, 0u, 0u);
 
     /* An incomplete outer record is rejected without reading past the arena. */
     assert(stronghold_win32_seh_build_unwind_plan(
