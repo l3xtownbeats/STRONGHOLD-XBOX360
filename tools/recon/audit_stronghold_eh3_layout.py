@@ -77,6 +77,25 @@ def read_dwords(data: bytes, off: int, count: int) -> list[int]:
         raise ValueError("dword array outside file")
     return list(struct.unpack_from("<" + "I"*count, data, off))
 
+def eh3_handler_stub_from_xref(data: bytes, pe: dict[str, Any],
+                              func_info_va: int, immediate_va: int) -> int | None:
+    """Recognize the compiler-generated EAX=FuncInfo; JMP __CxxFrameHandler3 stub.
+
+    The FuncInfo immediate is at stub+18. Recognition is byte-based and checks
+    the cookie prologue, MOV EAX, imm32 and tail JMP opcode, not just proximity.
+    """
+    stub_va = immediate_va - 18
+    off = va_to_file_offset(pe, stub_va, 27, len(data))
+    if off is None:
+        return None
+    raw = data[off:off+27]
+    if (raw[:12] != bytes.fromhex("8b5424088d42ec8b4ae833c8") or
+        raw[12] != 0xE8 or raw[17] != 0xB8 or
+        struct.unpack_from("<I", raw, 18)[0] != func_info_va or
+        raw[22] != 0xE9):
+        return None
+    return stub_va
+
 def inspect_func_info(data: bytes, pe: dict[str, Any], va: int) -> dict[str, Any]:
     off = va_to_file_offset(pe, va, 36, len(data))
     if off is None:
@@ -204,7 +223,22 @@ def main() -> int:
             at+=1
             if len(refs)>=64:break
         item["direct_text_xrefs"]=refs
+        func_info_va = int(item["va"],16)
+        verified_stubs = sorted({
+            stub_va
+            for immediate_va in refs
+            if (stub_va := eh3_handler_stub_from_xref(
+                data, pe, func_info_va, int(immediate_va,16))) is not None
+        })
+        item["verified_frame_handler_stub_vas"] = [
+            f"0x{x:08X}" for x in verified_stubs
+        ]
 
+    handler_stub_vas=sorted({
+        int(stub,16)
+        for item in candidates
+        for stub in item.get("verified_frame_handler_stub_vas",[])
+    })
     action_vas=sorted({
         int(row["action_va"],16)
         for item in candidates if item.get("verdict")=="FUNC_INFO_CANDIDATE"
@@ -228,6 +262,8 @@ def main() -> int:
       "valid_func_info_candidates":sum(x.get("verdict")=="FUNC_INFO_CANDIDATE" for x in candidates),
       "mapped_unwind_action_count":len(action_vas),
       "unwind_action_vas":[f"0x{x:08X}" for x in action_vas],
+      "verified_frame_handler_stub_count":len(handler_stub_vas),
+      "verified_frame_handler_stub_vas":[f"0x{x:08X}" for x in handler_stub_vas],
       "func_info_candidates":candidates,
       "disassembly_file":a.disassembly.name,
       "disassembly_sha256":sha256(a.disassembly.read_bytes()),
