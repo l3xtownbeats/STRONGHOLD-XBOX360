@@ -91,7 +91,7 @@ def main() -> int:
         "audit": "Stronghold HD media asset presence audit",
         "source_archive_sha256": args.source_archive_sha256,
         "source_archive_bytes": args.source_archive_bytes,
-        "source_tree": str(root),
+        "source_tree_label": "private extracted source archive",
         "pe32": {
             "path": str(exe),
             "bytes": exe.stat().st_size,
