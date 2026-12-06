@@ -75,7 +75,7 @@ jobs:
           print("PE refs missing from archive:", raw["pe_music_name_table"]["missing_from_archive"])
           print("RAW format:", raw["miles_stream_callsite"]["format_status"])
           report = Path("audit/hd-music-raw-callsite-audit.json")
-          report.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          report.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
       - name: Upload metadata-only audit
         uses: actions/upload-artifact@v4
