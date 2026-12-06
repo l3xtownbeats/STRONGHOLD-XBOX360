@@ -781,3 +781,14 @@
 - Prepared F-1 staging archive `StrongholdHD-XEX2-FreeBoot.zip` (357,791 bytes; SHA-256 `cbd693442d8588f5eae4d5bfb082d4b08699df607565f1b597b342be53dc63dd`). It contains exactly one XEX, plus README/checksums/changelog; it contains no game data and is NOT a playable JTAG release.
 - Gate-B and G3 reference jobs skipped because private real MAP/GM1 sources are not mounted in CI. Xenia Canary was queued at checkpoint; diagnostic pre-N publication was in progress; v1.0 release correctly skipped by release lock.
 - No G1-G12 mandate gate is closed by this checkpoint. JTAG playable acceptance and GOD remain blocked. Next: capture Xenia result and diagnostic pre-release status, then continue G1 BSS CFG roots/table-domain proof and indirect-call attribution; private runtime data integration remains required before game-loop acceptance.
+
+
+## 2026-12-06 — Miles no-audio HLE and Fast Track 47617440157
+
+- Added 34 exact decorated `Mss32.dll` import bindings. The adapters are explicitly **offline/no-audio**, not playback stubs advertised as sound: `AIL_waveOutOpen` returns the driver's failure code and clears guest output handles so the original PE32 caller selects its observed audio-disabled branch. Sample/stream/file operations fail closed and do not fabricate handles, decoded data, or buffer readiness.
+- Added host ABI tests for the Miles driver-open return, output-pointer clearing, stdcall stack cleanup, null stream handles, failed file reads/sizes, sample status, and non-ready buffers. The registry test verifies all 34 decorated Miles imports bind to the expected dispatch stubs.
+- Fast Track `47617440157` on commit `0694ab7051786d858684f12df7cf6daf65d548e2` completed SUCCESS. Gate-A host tests passed (`win32_hle: PASS`, `win32_hle_registry: PASS`, full host suite PASS), host `-fanalyzer` checks passed, and the XSDK build passed XEX2 validation.
+- New `StrongholdHD.xex`: 831,488 bytes; SHA-256 `3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1`; Title ID `0x53545250`; 2 libraries / 3 sections. Build artifact ID `15973982716`.
+- Xenia Canary ran the exact XEX for 15 seconds at 1280×720. The captured non-black frame has exactly **2 colors** and is classified `NONBLACK_FRAME_UNVERIFIED`; this is diagnostic HUD/process-survival evidence, not game rendering or gameplay. Xenia artifact ID `15973639810`.
+- Static original-PE import name/ordinal binding coverage after the Miles additions is 164/185 (88.65%); the startup direct-call-closure IAT subset is 134/146 (91.78%). Remaining imports include 11 Bink names, SHGetFolderPathA, RaiseException/RtlUnwind and other Win32/OLE names. These are binding counts, not semantic/runtime acceptance.
+- The release ledger still reports 1/11 gates closed, G1–G9 incomplete, and `release_authorized=false`. Private G3 and Gate-B jobs were skipped. No JTAG game release was published; the XEX remains a non-playable diagnostic build.
