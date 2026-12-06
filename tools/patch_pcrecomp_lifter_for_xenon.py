@@ -268,8 +268,8 @@ def build():
     # first statement and produced an invalid Python module.
     text = (
         text[:fpu_start]
-        + X87_FPU_METHOD.rstrip("\\r\\n")
-        + "\\n"
+        + X87_FPU_METHOD.rstrip("\r\n")
+        + "\n"
         + text[fpu_end:]
     )
 
