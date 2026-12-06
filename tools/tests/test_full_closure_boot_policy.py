@@ -12,23 +12,23 @@ assert marker in main
 branch_start = main.index(marker)
 branch = main[branch_start:main.index("#endif", branch_start)]
 
+# The full closure is now executed synchronously on the existing logic thread.
+# The old worker-thread implementation is forbidden by the Xenon thread budget.
 assert "if (!run_experimental_full_closure_pe_boot() ||" in branch
 assert "!start_experimental_full_closure_guest_thread()" in branch
-assert "FULL_CLOSURE_GUEST=THREAD_STARTED" in source
-assert "xsdk_thread_create_on(" in source
+assert "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" in source
+assert "FULL_CLOSURE_GUEST=THREAD_STARTED" not in source
+assert "xsdk_thread_create_on(" not in source
 assert "stronghold_win32_hle_request_user32_quit(" in source
 assert "if (run_experimental_full_closure_pe_boot())" not in branch
 
-# The PE bootstrap and dedicated guest worker must initialise before the host
-# frame/input loop. A failed bootstrap or thread creation must stop immediately.
-failure_branch = branch
-assert "runtime_fault = true" in failure_branch
-assert "running = false" in failure_branch
+# A failed PE bootstrap must stop immediately before the host frame loop.
+assert "runtime_fault = true" in branch
+assert "running = false" in branch
 assert "FULL_CLOSURE_PE_BOOT=FAIL" in source
 assert "while (running)" in main
 
-# The host frame loop remains responsible for input/presentation while the
-# translated PE guest runs on a separate Xenon thread.
+# Exactly one translated guest dispatch quantum is pumped by the host logic loop.
 loop = main[main.index("while (running)"):]
 assert "pump_experimental_full_closure_pe_boot()" in loop
 assert "if (!pump_experimental_full_closure_pe_boot())" in loop
