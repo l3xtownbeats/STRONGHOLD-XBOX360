@@ -17,9 +17,9 @@ test "$(head -c 4 "$primary")" = "XEX2"
 # When verified HD owner media has been staged locally, validate every payload
 # hash before it is included in the Aurora folder ZIP. The manifest is optional:
 # existing XEX-only and owner-provided data workflows remain valid.
-if [[ -f "$input_dir/data/HD_MEDIA_SHA256.json" ]]; then
+if [[ -f "$input_dir/GameData/HD_MEDIA_SHA256.json" ]]; then
   python3 "$repo_root/tools/release/verify_hd_media_manifest.py" \
-    "$input_dir/data" "$input_dir/data/HD_MEDIA_SHA256.json"
+    "$input_dir/GameData" "$input_dir/GameData/HD_MEDIA_SHA256.json"
 fi
 
 # The Aurora folder is a release boundary: exactly one executable is allowed.
