@@ -14,6 +14,83 @@ static bool read_u32(
         stronghold_guest_read32(memory, address, value);
 }
 
+
+/*
+ * Per-frame cookie probe ranges for the 40 verified EH3 handler stubs in the
+ * locked Stronghold HD PE32 (SHA-256
+ * 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0).
+ *
+ * The range is [EstablisherFrame + minimum_offset,
+ *               EstablisherFrame + maximum_offset_exclusive).
+ * It covers every EDX-relative LEA/load in each stub before its tail-jump to
+ * the common frame handler. The two directly-installed local handlers are
+ * included separately. Unknown handler entrypoints are never invoked.
+ */
+typedef struct {
+    uint32_t handler_guest_va;
+    int32_t minimum_offset;
+    int32_t maximum_offset_exclusive;
+} StrongholdSehHandlerFrameRange;
+
+static const StrongholdSehHandlerFrameRange verified_handler_frame_ranges[] = {
+    { UINT32_C(0x00540FA4),  0x08,  0x18 },
+    { UINT32_C(0x00549C68), -0x04,  0x2C },
+    { UINT32_C(0x0054E2AB), -0x18, -0x10 },
+    { UINT32_C(0x0054E2D0), -0x1C,  0x10 },
+    { UINT32_C(0x0054E324), -0x18, -0x10 },
+    { UINT32_C(0x0054E348), -0x54,  0x00 },
+    { UINT32_C(0x0054E378), -0x3C,  0x00 },
+    { UINT32_C(0x0054E3A8), -0x0C, -0x04 },
+    { UINT32_C(0x0054E3D8), -0x44,  0x00 },
+    { UINT32_C(0x0054E43C), -0x54, -0x4C },
+    { UINT32_C(0x0054E468), -0x10, -0x08 },
+    { UINT32_C(0x0054E49B), -0x98,  0x00 },
+    { UINT32_C(0x0054E4DB), -0x08,  0x00 },
+    { UINT32_C(0x0054E518), -0x8C, -0x84 },
+    { UINT32_C(0x0054E550), -0x54,  0x00 },
+    { UINT32_C(0x0054E590), -0x54,  0x00 },
+    { UINT32_C(0x0054E5D0), -0x54,  0x00 },
+    { UINT32_C(0x0054E608), -0x0C, -0x04 },
+    { UINT32_C(0x0054E638), -0x28, -0x20 },
+    { UINT32_C(0x0054E66B), -0x84,  0x00 },
+    { UINT32_C(0x0054E6B6), -0x270, 0x00 },
+    { UINT32_C(0x0054E6FB), -0x0C, -0x04 },
+    { UINT32_C(0x0054E728), -0x18, -0x10 },
+    { UINT32_C(0x0054E75B), -0x08,  0x00 },
+    { UINT32_C(0x0054E788), -0x10, -0x08 },
+    { UINT32_C(0x0054E7B0), -0x14,  0x10 },
+    { UINT32_C(0x0054E7D8), -0x28, -0x20 },
+    { UINT32_C(0x0054E808), -0x10, -0x08 },
+    { UINT32_C(0x0054E838), -0x0C, -0x04 },
+    { UINT32_C(0x0054E870), -0x24,  0x10 },
+    { UINT32_C(0x0054E8C2), -0x1C, -0x14 },
+    { UINT32_C(0x0054E904), -0x4EC, 0x00 },
+    { UINT32_C(0x0054E950), -0x50,  0x00 },
+    { UINT32_C(0x0054E980), -0x14,  0x10 },
+    { UINT32_C(0x0054E9A3), -0x14,  0x10 },
+    { UINT32_C(0x0054E9D1), -0x14,  0x10 },
+    { UINT32_C(0x0054E9FE), -0x18,  0x10 },
+    { UINT32_C(0x0054EA21), -0x14,  0x10 },
+    { UINT32_C(0x0054EA44), -0x54,  0x10 },
+    { UINT32_C(0x0054EA67), -0x14,  0x10 },
+    { UINT32_C(0x0054EA8A), -0x54,  0x10 },
+    { UINT32_C(0x0054EAA5), -0x14,  0x10 }
+};
+
+static const StrongholdSehHandlerFrameRange *find_verified_handler_frame_range(
+    uint32_t handler_guest_va)
+{
+    for (size_t i = 0u;
+         i < sizeof(verified_handler_frame_ranges) /
+             sizeof(verified_handler_frame_ranges[0]);
+         ++i) {
+        if (verified_handler_frame_ranges[i].handler_guest_va ==
+            handler_guest_va)
+            return &verified_handler_frame_ranges[i];
+    }
+    return NULL;
+}
+
 StrongholdWin32SehHandlerCallResult
 stronghold_win32_seh_invoke_guest_handler(
     StrongholdX86CpuState *cpu,
@@ -29,6 +106,7 @@ stronghold_win32_seh_invoke_guest_handler(
     uint32_t call_sp = 0u;
     uint32_t old_sp = 0u;
     uint32_t result = 0u;
+    const StrongholdSehHandlerFrameRange *frame_range = NULL;
     const uint32_t return_sentinel =
         STRONGHOLD_WIN32_SEH_HANDLER_RETURN_SENTINEL;
     StrongholdX86CpuState saved_cpu;
@@ -59,25 +137,32 @@ stronghold_win32_seh_invoke_guest_handler(
             cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
+    frame_range = find_verified_handler_frame_range(handler_guest_va);
+    if (frame_range == NULL)
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER;
+
     old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum {
-        HandlerCallFrameBytes = 6u * sizeof(uint32_t),
-        HandlerEstablisherBytes = 0x30u
+        HandlerCallFrameBytes = 6u * sizeof(uint32_t)
     };
-    const uint64_t establisher_start =
-        establisher_frame_guest_va >= sizeof(uint32_t)
-            ? (uint64_t)establisher_frame_guest_va - sizeof(uint32_t)
-            : UINT64_MAX;
-    const uint64_t establisher_end =
-        (uint64_t)establisher_frame_guest_va + 0x2Cu;
+    const int64_t establisher_start =
+        (int64_t)(uint64_t)establisher_frame_guest_va +
+        (int64_t)frame_range->minimum_offset;
+    const int64_t establisher_end =
+        (int64_t)(uint64_t)establisher_frame_guest_va +
+        (int64_t)frame_range->maximum_offset_exclusive;
     if (stack_limit == 0u || stack_base <= stack_limit ||
         old_sp < stack_limit || old_sp > stack_base ||
-        (uint64_t)old_sp < (uint64_t)stack_limit + HandlerCallFrameBytes ||
-        establisher_start < stack_limit || establisher_end > stack_base ||
-        establisher_start > UINT32_MAX ||
+        (uint64_t)old_sp <
+            (uint64_t)stack_limit + HandlerCallFrameBytes ||
+        establisher_start < (int64_t)stack_limit ||
+        establisher_end > (int64_t)(uint64_t)stack_base ||
+        establisher_start < 0 ||
+        establisher_end <= establisher_start ||
+        establisher_end > INT64_C(0x100000000) ||
         !stronghold_guest_memory_contains(
             cpu->memory, (uint32_t)establisher_start,
-            HandlerEstablisherBytes))
+            (size_t)(establisher_end - establisher_start)))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
     call_sp = old_sp - HandlerCallFrameBytes;
