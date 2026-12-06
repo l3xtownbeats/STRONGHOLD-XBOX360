@@ -852,3 +852,12 @@
 - Run `47618364615` completed the mandatory Gate-A build successfully: host tests, host static analysis, R101, pinned XSDK provisioning and XEX2 build passed. Smoke/packager and the 44-volume immutable source lock also passed. PREP-RELEASE and RELEASE-LOCK passed only for diagnostic status.
 - Private G3 reference and Gate-B real MAP/GM1 checks were skipped. Xenia Canary was queued at the latest job inspection; diagnostic pre-N publication was still in progress. v1.0 was skipped by release lock. No original gameplay acceptance or release authorization.
 - This run's HEAD predates the new raw section-1002 export utility commit. The new CLI has no compile/run evidence yet. No source corpus dump, crosswalk closure, G6 runtime asset acceptance, or G7 renderer acceptance is claimed.
+
+
+## 2026-12-06 — optional Win32 services bound fail-closed (pending latest CI)
+
+- Added seven original imports: `GetOpenFileNameA`, `GetSaveFileNameA`, `RegOpenKeyExA`, `RegQueryValueExA`, `RegCloseKey`, `ShellExecuteA`, and `CoUninitialize`.
+- Common Dialog returns FALSE (cancel/no picker); no path is fabricated. The observed registry lookup is optional GameSpy Arcade discovery at `HKCU\\Software\\GameSpy\\GameSpy Arcade`; RegOpenKeyExA returns ERROR_FILE_NOT_FOUND and clears the output key, selecting the caller's existing failure branch. Query/close handlers fail closed.
+- ShellExecuteA returns SE_ERR_FNF and never launches a process. CoUninitialize now balances the per-thread count maintained by CoInitialize.
+- Added host ABI/registry tests for all seven imports, output-pointer clearing, exact stdcall cleanup, and COM init-count balancing. A scratch-buffer overrun discovered during review (six-argument ShellExecuteA versus a five-DWORD temporary) was fixed before validation.
+- Static original-PE import coverage is expected to rise from 175/185 to 182/185 (98.38%). The remaining imports are RaiseException, RtlUnwind and SHGetFolderPathA. See `docs/STRONGHOLD_HD_OPTIONAL_WIN32_HLE_2026-12-06.md`.
