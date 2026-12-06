@@ -861,3 +861,13 @@
 - ShellExecuteA returns SE_ERR_FNF and never launches a process. CoUninitialize now balances the per-thread count maintained by CoInitialize.
 - Added host ABI/registry tests for all seven imports, output-pointer clearing, exact stdcall cleanup, and COM init-count balancing. A scratch-buffer overrun discovered during review (six-argument ShellExecuteA versus a five-DWORD temporary) was fixed before validation.
 - Static original-PE import coverage is expected to rise from 175/185 to 182/185 (98.38%). The remaining imports are RaiseException, RtlUnwind and SHGetFolderPathA. See `docs/STRONGHOLD_HD_OPTIONAL_WIN32_HLE_2026-12-06.md`.
+
+
+## 2026-12-06 — Local real-source Gate-B recheck and independent GM1 bounds audit
+
+- Re-ran the pinned MAP corpus probe binary against the freshly extracted owner-authorized MAP corpus: HD 179/179, DE 173/173, Stronghold 2001 63/63; total 415/415 process-level PASS, zero malformed outputs or nonzero exits.
+- Independently aggregated the five required sections (1001, 1002, 1003, 1036, 1037) across all 415 MAPs: 2,075/2,075 section decodes and 2,075/2,075 CRC PASS, zero failures. This is local private-source evidence, not CI Gate-B (the CI private-source mount remains unavailable).
+- Added a separate Python structural cross-check of HD `tile_land8.gm1`: source SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`; header type 3 / 512 entries; 512 little-endian offsets independently read from byte 88; all 512 512-byte base-diamond ranges are in bounds; 368 unique offsets/payload blocks. This is a structure/bounds check only.
+- Machine report: `stronghold_gate_b_gm1_recheck.json`, 2,423 bytes, SHA-256 `7de482ccacb568498d60d0a950fe8c0cdbfab2d2fc38707ed58015f9b0b2cd96`.
+- G3 remains OPEN: no independent pixel-level MIT/reference oracle was executed. The previously decoded RGBA hash is recorded for traceability, but it is not misrepresented as an independent pixel comparison. The semantic section-1002 value-to-GM1 resource/entry crosswalk and runtime asset consumption remain unproven.
+- No proprietary source or asset was committed. No production XEX or release package was changed.
