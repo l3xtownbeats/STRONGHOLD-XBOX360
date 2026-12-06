@@ -3950,3 +3950,37 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Xenia, Release-Lock, release preparation and publication: skipped by public guard. XEX and private assets were not uploaded; no downloadable artifact was created by this run.
 - Mission 1 build run `47663462517` was still pending at the journal checkpoint; no result is claimed.
 - No original PE entry/CRT/WinMain/game loop in Xenia, original gameplay, physical Freeboot/RGH launch, JTAG launch or GOD mount is claimed. No gates were closed.
+
+## 2026-12-06 — Fast Track #5042 + Mission 1 build #133; exact runtime boundary audited
+
+### Verified CI on current code HEAD
+
+- Current tested source revision: `db504bfdecb906993919d12fbe5225d90b00f4cb`.
+- Fast Track run [47663870668](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663870668), #5042, completed **SUCCESS** on that exact revision.
+- Owner archive lock: 73/73 pinned RAR identities PASS. Smoke First PASS. Gate-A host tests PASS, static analysis `-fanalyzer` PASS, R101 PASS, XSDK/XEX2 build and retail inspection PASS.
+- Standard `StrongholdHD.xex`: 851,968 bytes, Title ID `0x53545250`, SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`.
+- Experimental four-function startup slice separately compiles (892,928 bytes, SHA-256 `443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145`) but remains compile-only research output, not the production XEX.
+- Gate-B, G3, Xenia, release preparation, Release-Lock, diagnostic publication, v1.0 publication and binary artifact upload were all SKIPPED by the public-repository/private-asset guard. No build artifact was uploaded.
+
+### Separate Mission 1 native build
+
+- Mission 1 build run [47663870674](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663870674), #133, completed **SUCCESS** on the same source revision.
+- Native XEX2 build, retail inspection and Aurora folder package assembly passed. The package ZIP was assembled inside CI; the upload step was skipped because the repository remains public.
+- Internal build-log identities: XEX SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`; `Stronghold360_Aurora_XEX2.zip` SHA-256 `8da21b26b2703bf925ab3e12e2c727330d377f685b350fa163dd24c32889f5a7`.
+- The assembled package contains the XEX, Russian installation instructions and an empty placeholder for the user's own legally obtained game data. It does not contain original game assets or the Windows executable.
+
+### Mission 1 source audit — what the build actually does
+
+- With `STRONGHOLD_MISSION1_BOOT=1`, `xbox360/main.c` requests `game:/GameData/maps/mission1.map`, attempts to parse the real MAP into `StrongholdMapWorld`, checks the HD GM1 registry, loads Russian brief/hint strings from `sh.tex`, and renders the source MAP preview when those files are present.
+- The raw MAP world loader decodes and CRC-checks sections 1001, 1002, 1003, 1004, 1005, 1006, 1008, 1036, 1037 and 1045. The public type contract deliberately retains their values as typed raw fields until game semantics are proven.
+- The native XAM/gamepad loop updates camera/cursor and pad-command state. However, the main loop does **not** instantiate `StrongholdRtsSimulation`, `StrongholdInventory`, a unit roster or a `StrongholdNativeGameplayHost`; it does not call `stronghold_native_gameplay_dispatch`. The source explicitly logs `RTS_HOST=NOT_ATTACHED` when pad commands fire.
+- The NativeGameplayBridge and RTS simulation modules are present and have host regression tests, but their production callbacks are not attached to this Mission 1 runtime. Building IDs/costs, initial inventory, terrain buildability and unit/object roster must come from verified mission data. Do not seed fictional costs, water/slope classifications, units or resources to make the demo look playable.
+- The default production XEX still does not dispatch the original PE32 entry/CRT/WinMain. The full closure and four-function startup slice remain opt-in/experimental and disabled by default.
+
+### Acceptance boundary / next action
+
+- Current output is a **Mission 1 MAP-preview + native controller/camera development build**, not a playable RTS campaign or 1:1 port.
+- G1 remains partial (627 indirect CALLs; 10 indexed dispatch bases; 3.59% of `.text` unreconciled). G2/G3/G4/G5/G6/G8 and physical-console/release acceptance remain open or partial. No gate was closed.
+- Next technical dependency: recover mission-start resource/object data and verify exact MAP field semantics before attaching the existing RTS simulation/bridge. In parallel continue indirect-call attribution and experimental PE startup/DLL lifecycle proof.
+- Repository remains public; private-only upload/runtime/release guards remain active. No XEX, proprietary asset payload, diagnostic release tag or finished release was published.
+- STATE.json now records the exact Fast Track/Mission 1 run IDs, build hashes, package boundary and the explicit `RTS_HOST=NOT_ATTACHED` runtime finding.
