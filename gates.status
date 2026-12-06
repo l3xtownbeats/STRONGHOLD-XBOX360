@@ -774,5 +774,60 @@
     },
     "current_ci_note": "Fast Track #4300 (run 47617440157) skipped these optional jobs because STRONGHOLD_PRIVATE_ASSETS_READY/private repository mount is not configured. The older successful run above remains valid technical evidence, but does not close R93 or prove current CI reproducibility on the latest HEAD."
   },
-  "updated_at": "2026-12-06"
+  "updated_at": "2026-12-06",
+  "asset_source_audit": {
+    "status": "DE_MAPS_IN_LIBRARY_NATIVE_GM1_NOT_PRESENT_UNITY_TEXTURE_EXTRACTION_BLOCKED",
+    "checked_surfaces": [
+      "ChatGPT Library (190 visible entries)",
+      "owner Stronghold DE.rar",
+      "owner Streaming Assets.rar",
+      "owner StrongholdDE_Xbox360_VisualPack.zip",
+      "public GitHub code search",
+      "public SteamDB depot inventory"
+    ],
+    "de_archive": {
+      "bytes": 166014178,
+      "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+      "map": 173,
+      "png": 212,
+      "html": 405,
+      "css": 2,
+      "ttf": 2,
+      "native_gm1": 0,
+      "unity_assets": 0
+    },
+    "extracted_map_zip": {
+      "files": 173,
+      "bytes": 92868364,
+      "sha256": "5d4bd54ed5e00b43741ea69586ff1555fd7812f99afbbeb08253680c9574e8c6",
+      "runtime_promoted": false
+    },
+    "de_asset_model": "Unity Texture2D/Sprite atlases inside resources.assets/resources.assets.resS and associated shared/global asset files; not native legacy GM1 files.",
+    "known_atlas_names": [
+      "AllTileSprites.png",
+      "anims1Sprites.png",
+      "body1Sprites.png",
+      "body2Sprites.png",
+      "body4Sprites.png",
+      "body5Sprites.png",
+      "body7Sprites.png",
+      "body8Sprites.png",
+      "body13Sprites.png",
+      "treeSprites.png"
+    ],
+    "required_owner_source": [
+      "Stronghold 1 Definitive Edition_Data/resources.assets",
+      "Stronghold 1 Definitive Edition_Data/resources.assets.resS",
+      "Stronghold 1 Definitive Edition_Data/globalgamemanagers.assets",
+      "Stronghold 1 Definitive Edition_Data/globalgamemanagers.assets.resS",
+      "relevant sharedassets*.assets and .resS files"
+    ],
+    "dispositions": {
+      "de_map": "OFFLINE_CONVERT_CANDIDATE_PENDING_FULL_SEMANTIC_VALIDATION",
+      "de_native_gm1": "REJECT_NOT_PRESENT",
+      "de_unity_atlases": "OFFLINE_CONVERT_PENDING_EXTRACTION_AND_PIXEL_ORACLE",
+      "hd_gm1": "HD_FALLBACK"
+    },
+    "gate_effect": "NONE; G2/G3/G6 and all gameplay/release gates remain unchanged."
+  }
 }
