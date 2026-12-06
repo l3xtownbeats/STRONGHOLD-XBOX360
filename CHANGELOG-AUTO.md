@@ -879,3 +879,28 @@
 - Captured viewport is 1280×720; samples at 7, 9 and 11 seconds each report nonblack viewport ratio 1.0. Visual diagnostic explicitly says `NONBLACK_FRAME_UNVERIFIED` and counts exactly two unique colors. The frame is the diagnostic HUD only: CORE DATA 0/5, MLB/TEX missing, image not found, fallback Russian glyphs, catalog/mission unavailable.
 - Xenia job concluded SUCCESS as a process/render-surface smoke only. It does **not** prove original game rendering, asset loading, menu, map, or gameplay. Diagnostic-only release boundary unchanged.
 - Subsequent Fast Track run `47618572662` (#4331, HEAD `6fc9c3997fca2ac1422587becb91f51616d428c9`) was cancelled before jobs/artifacts were exposed; it provides no new build evidence.
+
+
+## 2026-12-06 — HLE import closure and PCRecomp recovery checkpoint
+
+### Win32/HLE compatibility
+
+- Added 34 explicit no-audio Miles imports, 11 explicit no-video Bink imports, seven optional Win32/OLE imports, and the final `SHGetFolderPathA` provider. The adapters never fabricate a sound driver, video handle/frame, registry value, file-picker selection, external process or successful storage mount.
+- The seven optional-service adapters are host-tested. The first `RegQueryValueExA` test attempt failed because the test fixture supplied five arguments instead of the API's six; the stack fixture was corrected in `ac7ed3d584c2a3e51056a8f19e79b5dd6aacd0ed`, then the full Gate-A suite passed.
+- `SHGetFolderPathA` supports the exact observed `CSIDL_PERSONAL | CSIDL_FLAG_CREATE` request and maps it to title-local `Game:\\userdata`. It verifies/creates the directory through the configured XDK callbacks, returns S_OK only after success, and returns HRESULT_FROM_WIN32 on an unavailable/read-only mount. The original code appends `\\Stronghold\\Saves\\` and `\\Stronghold\\Maps\\`. This is per-install storage following the mounted HDD/USB title root, not a profile-bound XContent container; physical-console write/read verification is still absent.
+- Static import binding is now 183/185 (98.92%). Only `KERNEL32!RaiseException` and `KERNEL32!RtlUnwind` remain unbound. Startup-closure absolute IAT reference binding is 145/146 (99.32%); one RaiseException reference remains. These are binding counts, not full SEH semantics or runtime proof.
+
+### PCRecomp / indirect dispatch recovery
+
+- PCRecomp CFG recovery run `47618899041` passed against the exact pinned PE32 SHA. The catalog contains 7,557 function rows (4,168 starts, 3,389 aliases), 2,066,943 instructions and 96.41% code-byte coverage.
+- The new BSS switch audit proves four runtime-initialized 32-entry function-pointer tables at `0x0071CC80`, `0x007EC140`, `0x0071CC00`, and `0x00641F80`. The dispatch index is masked with `0x1F` (0..31); all 128 target aliases resolve to CFG rows. The separate indexed-call byte audit passes for 7 tables / 16 sites. This closes those table bounds only; it does not resolve all indirect calls.
+- Direct-call closure lift run `47618899056`: 1,394 functions have zero `RECOMP_TODO`, 17 remain unsupported, and 0 lift exceptions were reported. The generated research object compiled as x86-64 ELF. This is coverage/host compilation only, not differential proof or Xenon production code.
+- Startup slice run `47618899057`: PE entrypoint, security-cookie helper, CRT startup and WinMain (four functions) generated with zero TODO and host object compile PASS. It is not executed and remains excluded from the production XEX.
+- The separate leaf differential remains PASS for 2,007 cases. No complete guest-memory ABI integration, full game loop or Xenon dispatch is claimed.
+
+### Latest validated diagnostic build
+
+- Fast Track `47619383242` on commit `b98f014c701fae0fbe50bf44a47e29b7a3deb7d1` completed SUCCESS: host test suite, `-fanalyzer`, R101, XSDK build and XEX2 retail check passed.
+- `StrongholdHD.xex`: 815,104 bytes; SHA-256 `87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08`; Title ID `0x53545250`; 2 libraries / 3 sections.
+- Xenia Canary ran the exact XEX for 15 seconds at 1280×720. The viewport was non-black but contained exactly 2 colors: `NONBLACK_FRAME_UNVERIFIED`, diagnostic HUD only. This is not original game rendering or gameplay.
+- Gate-B and G3 CI jobs were skipped. Release lock remains 1/11 gates closed, G1–G9 incomplete, `release_authorized=false`; v1.0/JTAG release remains blocked. No physical Xbox 360 test has passed.
