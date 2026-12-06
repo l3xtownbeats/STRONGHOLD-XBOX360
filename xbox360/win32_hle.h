@@ -193,6 +193,7 @@ typedef struct {
 typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     uint32_t last_error;
+    uint32_t com_init_count;
     uint32_t main_module_base;
     uint32_t builtin_module_refcounts[STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT];
     uint32_t command_line_guest_va;
@@ -517,5 +518,15 @@ void stronghold_win32_hle_global_unlock(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_global_handle(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_environment_strings_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_free_environment_strings_a(StrongholdX86CpuState *cpu);
+
+/* Offline-only legacy network/COM adapters. These return truthful unavailable
+ * errors and null interface results; they do not emulate multiplayer. */
+void stronghold_win32_hle_co_initialize(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_co_create_instance(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_wsa_startup(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_gethostname(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_gethostbyname(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_wsa_cleanup(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_direct_play_create(StrongholdX86CpuState *cpu);
 
 #endif
