@@ -67,10 +67,10 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     fence_pending_log = (
         (WINDOW * 6) + MEMORY
         + "XENIA_PROFILE_STOP_REASON=GPU_FENCE_TIMEOUT_AFTER_WINDOWS "
-          "windows=6 status=0xC00000B5\\n"
-        + "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=6\\n"
+          "windows=6 status=0xC00000B5\n"
+        + "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=6\n"
         + "STRONGHOLD WARNING operation=xenia_present_fence_timeout_after_profile "
-          "status=0xC00000B5\\n"
+          "status=0xC00000B5\n"
     )
     fence_pending = run(root, fence_pending_log)
     assert fence_pending.returncode == 0, fence_pending.stdout + fence_pending.stderr
@@ -86,15 +86,15 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     too_short_fence = run(
         root,
         (WINDOW * 2) + MEMORY
-        + "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=2\\n"
-        + "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=2\\n",
+        + "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=2\n"
+        + "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=2\n",
     )
     assert too_short_fence.returncode == 1
     assert "GPU fence was left pending after only 2 windows" in too_short_fence.stderr
     missing_retain = run(
         root,
         (WINDOW * 3) + MEMORY
-        + "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=3\\n",
+        + "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=3\n",
     )
     assert missing_retain.returncode == 1
     assert "did not retain queued GPU resources" in missing_retain.stderr
