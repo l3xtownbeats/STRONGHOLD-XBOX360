@@ -12,7 +12,7 @@
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "WAITING-EVIDENCE: C1/C2/C3 machine scans pass on the source-locked 63-map corpus (run 47185681146: previews 63/63, C2 778/778; C3 histograms 1005/1037/1045 each 63×80,400 with exact per-map sums). G2 remains pending until required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified."
+      "note": "WAITING-EVIDENCE: C1/C2/C3 machine scans pass on the source-locked 63-map corpus (run 47185681146: previews 63/63, C2 778/778; C3 histograms 1005/1037/1045 each 63×80,400 with exact per-map sums). Additional local parser probe: 415/415 MAPs across HD 179, 2001 63 and DE 173; sections 1001,1002,1003,1036,1037 present, decoded and CRC-verified 415/415 each using CI-built probe commit 10a9bf8 (binary SHA-256 3d832e7d...). This local-only probe does not close G2. G2 remains pending until required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified."
     },
     "G3": {
       "status": "pending",

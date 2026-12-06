@@ -268,3 +268,11 @@
 - `main.c` runs `stronghold_asset_probe()`; CMake explicitly labels the PE32 bootstrap dormant. The built XEX therefore remains a diagnostic asset-probe title, not a running Stronghold game.
 - Recon bundle updated with these integration facts: `StrongholdHD_PE32_RECON_PRELIM.zip`, SHA-256 `f962494441489e8e23b887b57cb9dc217cc15434e7bcd2df310fc57b1d2e85ea`.
 - State updated in commit `ea275001fa662bf57b2377bde5e6a37f0ec78a5b`.
+
+## 2026-12-06 — full MAP corpus parser probe
+
+- Module: MAP directory parser / real asset format validation.
+- Built the generic host probe from current project sources in GitHub Actions run 47593369286; binary SHA-256 3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1.
+- Ran that exact binary locally against all 415 extracted MAP files: HD 179/179 PASS, Stronghold 2001 63/63 PASS, DE 173/173 PASS.
+- For every map, sections 1001, 1002, 1003, 1036 and 1037 were present, decoded successfully and passed CRC (415/415 per section). All five use compression type 1. MAP sizes ranged from 401,691 to 1,288,061 bytes.
+- The proprietary maps were not uploaded to public CI. This is local parser/CRC evidence only; it does not prove campaign/editor semantics or close G2. Editor screenshots, held-out evidence and per-map provenance/verdicts remain open.

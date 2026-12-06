@@ -423,6 +423,83 @@
       },
       "private_manifest_policy": "Per-file manifests are stored only in the private working directory; no proprietary payload or derived imagery was committed to public Git.",
       "ci_mount": "not_mounted"
+    },
+    "map_corpus_probe": {
+      "status": "LOCAL_PASS_NOT_CI_ASSET_MOUNT",
+      "probe_source_commit": "10a9bf8a3b68cdc95330eaaccfc586c991b7ded6",
+      "workflow_run_id": 47593369286,
+      "artifact_id": 15964060903,
+      "binary_sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+      "total_maps": 415,
+      "editions": {
+        "2001": {
+          "maps": 63,
+          "passed": 63,
+          "failed": 0
+        },
+        "HD": {
+          "maps": 179,
+          "passed": 179,
+          "failed": 0
+        },
+        "DE": {
+          "maps": 173,
+          "passed": 173,
+          "failed": 0
+        }
+      },
+      "sections": {
+        "1001": {
+          "present": 415,
+          "decode_ok": 415,
+          "crc_ok": 415,
+          "compression_type_1": 415,
+          "uncompressed_bytes": 160800
+        },
+        "1002": {
+          "present": 415,
+          "decode_ok": 415,
+          "crc_ok": 415,
+          "compression_type_1": 415,
+          "uncompressed_bytes": 160800
+        },
+        "1003": {
+          "present": 415,
+          "decode_ok": 415,
+          "crc_ok": 415,
+          "compression_type_1": 415,
+          "uncompressed_bytes": 321600
+        },
+        "1036": {
+          "present": 415,
+          "decode_ok": 415,
+          "crc_ok": 415,
+          "compression_type_1": 415,
+          "uncompressed_bytes": 160800
+        },
+        "1037": {
+          "present": 415,
+          "decode_ok": 415,
+          "crc_ok": 415,
+          "compression_type_1": 415,
+          "uncompressed_bytes": 80400
+        }
+      },
+      "map_file_bytes": {
+        "min": 401691,
+        "max": 1288061,
+        "mean": 658893.8
+      },
+      "section_count_range": {
+        "min": 78,
+        "max": 96
+      },
+      "summary_file": "STRONGHOLD_MAP_CORPUS_PROBE_REPORT.md",
+      "summary_sha256": "d3371686be5c8086f180eacd289f48f5eaf9d3c412ea69190465dfd62a3e3b50",
+      "summary_json_sha256": "583ca1f7f0b540989553ed2086be2bee534903f928ab3988a0efa128b911624e",
+      "local_only": true,
+      "gate_G2_closed": false,
+      "limitation": "The probe binary was built by GitHub Actions but proprietary MAP files were tested locally only. Editor screenshots, held-out evidence and per-map provenance/verdicts remain outstanding."
     }
   },
   "milestones": {
