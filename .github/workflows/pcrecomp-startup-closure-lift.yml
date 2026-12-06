@@ -545,6 +545,51 @@ jobs:
           print(f"FULL_CLOSURE_XEX_LINK_PASS bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")
           PY
 
+      - name: Package private JTAG/Aurora release candidate
+        if: ${{ success() && github.event.repository.private == true }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/release-xex
+          install -m 0644 build/closure-xex/StrongholdHD.xex build/release-xex/StrongholdHD.xex
+          cat > build/release-xex/README_RELEASE.md <<'EOF'
+          # Stronghold Xbox 360 — native PE-recomp release candidate
+
+          This package contains the single primary XEX2 entrypoint StrongholdHD.xex.
+          It requires the owner's legally obtained Stronghold data and exact Stronghold.exe
+          bytes staged as GameData/Stronghold.exe.bin; proprietary game data is not bundled.
+          Physical-console acceptance and complete gameplay remain subject to the runtime gates.
+          EOF
+          bash tools/release/package_distribution.sh \
+            build/release-xex \
+            tools/release/README_INSTALL.md \
+            build/release-candidate \
+            "v0-private-${GITHUB_SHA:0:12}" \
+            "$GITHUB_SHA"
+          bash tools/release/package_aurora.sh \
+            build/release-xex \
+            build/release-candidate/Stronghold360_Aurora_XEX2.zip
+          test -s build/release-candidate/StrongholdHD-XEX2-FreeBoot.zip
+          test -s build/release-candidate/Stronghold360_Aurora_XEX2.zip
+          sha256sum \
+            build/closure-xex/StrongholdHD.xex \
+            build/release-candidate/StrongholdHD-XEX2-FreeBoot.zip \
+            build/release-candidate/Stronghold360_Aurora_XEX2.zip
+
+      - name: Upload private JTAG/Aurora release candidate
+        if: ${{ success() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Private-Release-${{ github.sha }}
+          path: |
+            build/release-candidate/StrongholdHD-XEX2-FreeBoot.zip
+            build/release-candidate/Stronghold360_Aurora_XEX2.zip
+            build/release-candidate/SHA256SUMS.txt
+            build/release-candidate/RELEASE_ASSET_SHA256.txt
+            build/closure-xex/StrongholdHD.xex
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload metadata-only closure coverage report
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
