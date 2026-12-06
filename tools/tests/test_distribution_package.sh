@@ -16,7 +16,7 @@ printf 'Test README — no proprietary data.\n' > "$tmp/README.md"
 STRONGHOLD_RELEASE_SPLIT_CHUNK_BYTES=128 \
   bash "$script" "$tmp/xex" "$tmp/README.md" "$tmp/out" "test" "0123456789abcdef"
 
-archive="Stronghold360-XEX2-FreeBoot.zip"
+archive="StrongholdHD-XEX2-FreeBoot.zip"
 test ! -e "$tmp/out/$archive"
 test -s "$tmp/out/RELEASE_ARCHIVE.json"
 test -s "$tmp/out/RELEASE_ASSET_SHA256.txt"
@@ -25,10 +25,10 @@ python3 "$repo_root/tools/release/verify_split_release.py" "$tmp/out" "$archive"
 unzip -t "$tmp/restored.zip" >/dev/null
 unzip -Z1 "$tmp/restored.zip" > "$tmp/contents.txt"
 for required in \
-  Stronghold360/StrongholdHD.xex \
-  Stronghold360/README.md \
-  Stronghold360/CHANGELOG.md \
-  Stronghold360/SHA256SUMS.txt
+  StrongholdHD/StrongholdHD.xex \
+  StrongholdHD/README.md \
+  StrongholdHD/CHANGELOG.md \
+  StrongholdHD/SHA256SUMS.txt
 do
   grep -Fxq "$required" "$tmp/contents.txt"
 done
@@ -39,5 +39,5 @@ grep -q 'this GitHub Actions staging artifact only' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'not an official public Release' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'not v1.0' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'Original archive SHA-256' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'cat Stronghold360-XEX2-FreeBoot.zip.part-\* > Stronghold360-XEX2-FreeBoot.zip' "$tmp/out/RELEASE_NOTES.md"
+grep -q 'cat StrongholdHD-XEX2-FreeBoot.zip.part-\* > StrongholdHD-XEX2-FreeBoot.zip' "$tmp/out/RELEASE_NOTES.md"
 echo "DISTRIBUTION_SPLIT_TEST_PASS: F-1 ZIP volumes, checksums, recovery, ZIP CRC and asset limit"

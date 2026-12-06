@@ -24,8 +24,8 @@ for name in StrongholdHD.xex; do
 done
 
 rm -rf "$out"
-mkdir -p "$out/stage/Stronghold360" "$out/tmp"
-stage="$out/stage/Stronghold360"
+mkdir -p "$out/stage/StrongholdHD" "$out/tmp"
+stage="$out/stage/StrongholdHD"
 for name in StrongholdHD.xex; do
   install -m 0644 "$input/$name" "$stage/$name"
 done
@@ -42,15 +42,15 @@ No proprietary game assets, extracted archives or third-party components are bun
 
 ## Archive recovery
 
-Only when this Release contains volumes named Stronghold360-DIAG-pre-N.zip.part-aa, restore the ZIP before extraction.
+Only when this Release contains volumes named StrongholdHD-DIAG-pre-N.zip.part-aa, restore the ZIP before extraction.
 
 Linux/macOS:
-    cat Stronghold360-DIAG-pre-N.zip.part-* > Stronghold360-DIAG-pre-N.zip
+    cat StrongholdHD-DIAG-pre-N.zip.part-* > StrongholdHD-DIAG-pre-N.zip
     sha256sum -c SHA256SUMS.txt
 
 Windows PowerShell:
-    $parts = Get-ChildItem '.\Stronghold360-DIAG-pre-N.zip.part-*' | Sort-Object Name
-    $dest = [System.IO.File]::Create('.\Stronghold360-DIAG-pre-N.zip')
+    $parts = Get-ChildItem '.\StrongholdHD-DIAG-pre-N.zip.part-*' | Sort-Object Name
+    $dest = [System.IO.File]::Create('.\StrongholdHD-DIAG-pre-N.zip')
     try { foreach ($part in $parts) { $src = [System.IO.File]::OpenRead($part.FullName); try { $src.CopyTo($dest) } finally { $src.Dispose() } } } finally { $dest.Dispose() }
 
 The SHA-256 manifest verifies the original ZIP after reconstruction, each volume, and separately published binaries/documentation. If the ZIP is published as a single file, verify it directly with the same manifest.
@@ -72,9 +72,9 @@ EOF
   cd "$stage"
   sha256sum StrongholdHD.xex README_DIAG.md CHANGELOG.md > SHA256SUMS.txt
 )
-archive_name="Stronghold360-DIAG-pre-N.zip"
+archive_name="StrongholdHD-DIAG-pre-N.zip"
 archive_source="$out/tmp/$archive_name"
-(cd "$out/stage" && zip -qr "$archive_source" Stronghold360)
+(cd "$out/stage" && zip -qr "$archive_source" StrongholdHD)
 test -s "$archive_source"
 
 python3 "$splitter" "$archive_source" "$out"

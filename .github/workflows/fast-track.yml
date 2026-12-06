@@ -854,17 +854,17 @@ jobs:
           bash tools/release/package_distribution.sh \
             release-prep/normalized tools/release/README_INSTALL.md \
             release-prep/distribution pre-N "$GITHUB_SHA"
-          test -s release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+          test -s release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip
           test -s release-prep/distribution/RELEASE_NOTES.md
           test -s release-prep/distribution/RELEASE_ASSET_SHA256.txt
-          unzip -t release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+          unzip -t release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip
           cat release-prep/distribution/RELEASE_NOTES.md
       - name: Upload staged GitHub Release assets (not a public download)
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-distribution-${{ github.sha }}
           path: |
-            release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
+            release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
             release-prep/distribution/StrongholdHD.xex
             release-prep/distribution/CHANGELOG.md
@@ -907,7 +907,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="Stronghold360-XEX2-FreeBoot.zip"
+          archive="StrongholdHD-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
           python3 tools/release/verify_release_assets.py release-assets
@@ -1050,7 +1050,7 @@ jobs:
           generate_release_notes: false
           body_path: release-out/RELEASE_NOTES.md
           files: |
-            release-out/Stronghold360-DIAG-pre-N.zip*
+            release-out/StrongholdHD-DIAG-pre-N.zip*
             release-out/RELEASE_ARCHIVE.json
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
@@ -1090,7 +1090,7 @@ jobs:
           for file in StrongholdHD.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
-          archive="Stronghold360-XEX2-FreeBoot.zip"
+          archive="StrongholdHD-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
           python3 tools/release/verify_release_assets.py release-assets
@@ -1108,7 +1108,7 @@ jobs:
           generate_release_notes: false
           body_path: release-assets/RELEASE_NOTES.md
           files: |
-            release-assets/Stronghold360-XEX2-FreeBoot.zip*
+            release-assets/StrongholdHD-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
             release-assets/StrongholdHD.xex
             release-assets/CHANGELOG.md

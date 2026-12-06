@@ -17,8 +17,8 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 ### 2.1 FreeBoot / RGH / JTAG — XEX2 folder (available format)
 
 1. Download the ZIP from this repository's GitHub Release page only. Do not use third-party mirrors.
-2. Extract `Stronghold360` into `Hdd1:\\Games\\Stronghold360\\`.
-3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\Stronghold360\\data\\`.
+2. Extract `StrongholdHD` into `Hdd1:\\Games\\StrongholdHD\\`.
+3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\StrongholdHD\\data\\`.
 4. The resulting directory must contain:
    - `StrongholdHD.xex`
    - `data\\stronghold.mlb`
