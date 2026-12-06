@@ -480,7 +480,19 @@ jobs:
           print(f"FULL_CLOSURE_XEX_LINK_PASS bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")
           PY
 
-      - name: Upload closure and lift coverage report
+      - name: Upload metadata-only closure coverage report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Direct-Call-Closure-Metadata-${{ github.sha }}
+          path: |
+            build/closure/closure-lift-report.json
+            build/closure/eh-metadata-audit.json
+            build/closure/catalog/manifest.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload private closure payload and XEX
         if: ${{ always() && github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
