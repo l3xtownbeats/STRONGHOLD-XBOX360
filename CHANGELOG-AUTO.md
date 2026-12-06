@@ -499,3 +499,14 @@
 - Added atomic registration for PE entrypoint, security-cookie helper, CRT startup and WinMain candidate.
 - Bootstrap registers the slice only after all imports resolve; execution remains gated pending the rest of the call closure, indirect calls and IAT adapters.
 - Added host regression for all four addresses, duplicate rejection and rollback.
+
+## 2026-12-06 — exact PE32 source revalidation and RECON baseline
+
+- Revalidated the owner-library source archive `Stronghold HD.rar`: 132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`. Extracted only `Stronghold.exe` with libarchive RAR5 reader; 924 archive entries scanned.
+- Exact HD 1.11 PE32 identity: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`, i386, ImageBase 0x00400000, AddressOfEntryPoint VA 0x005394D4, SizeOfImage 0x012AB000.
+- Full section map: .text, .rdata, .data, .rsrc (4/4). Original PE32 contains 14 DLL descriptors and 185 imports (180 named + 5 ordinal); all 5 ordinal identities resolved. The often-quoted 84 count is from the diagnostic XEX2, not the original PE32. Base-relocation directory is absent and IMAGE_FILE_RELOCS_STRIPPED is set; loader must preserve preferred base or fail closed.
+- Reused exact-source PCRecomp CFG artifact: run 47607603461, artifact 15970540485, ZIP SHA-256 `9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd`, pinned PCRecomp revision 904ac3129d0c9d05efbeec19a1dce6abbe7f5d26. Catalogue: 7,434 rows (4,168 starts / 3,266 aliases), 2,059,552 instruction records, 96.41% code-byte recovery; all 4,168 start extents pass positive/disjoint/size/entry-boundary checks. Exported stable marker rows for all 7,434 catalogue records.
+- Static control-flow inventory from the CFG catalogue: 1,095 unique indirect CALL sites and 543 indirect JMP sites; 499 indexed switch/jump-table dispatch candidates at 481 bases, with raw code-pointer sequences found at 471 bases and 10 bases not yet confirmed. There are 509 register-indirect CALL sites whose target/data-flow remains unresolved, plus 11 base+offset virtual-call/struct candidates. Numeric instruction candidate map: 809 x87 and 361 SSE/SSE2 sites.
+- Mandate gate state: PE metadata/import subgate G1-PE-METADATA-IMPORTS PASS; overall G1 remains PARTIAL/OPEN. Unresolved target attribution, 10 table bases and 3.59% CFG byte recovery prohibit a full RECON closure claim.
+- Report bundle: `StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip`, 3,306,062 bytes, SHA-256 `1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7`. Kept as a conversation artifact; no proprietary EXE, assets, disassembly payload or CFG function JSON was added to the public repository.
+- No game/Xenon code was changed, no XEX was rebuilt in this pass, and no new Xenia/physical-console smoke result is claimed. Existing XEX remains diagnostic only.
