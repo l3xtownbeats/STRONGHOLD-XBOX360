@@ -28,9 +28,9 @@
     "executable": "StrongholdHD.xex",
     "bytes": 811008,
     "sha256": "30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf",
-    "last_verified_commit": "47829a826496d855513ca345d352de66117ae059",
-    "evidence_run_id": 47590842741,
-    "xenia_smoke": "15-second process survival only; not gameplay or graphics acceptance"
+    "last_verified_commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159",
+    "evidence_run_id": 47592392718,
+    "xenia_smoke": "exact XEX survived 15-second Xenia Canary session at 1280x720; screenshot captured; this is process/presentation survival evidence, not game logic execution or gameplay acceptance"
   },
   "active_front": {
     "immediate": "Fast Track CI verified green on current main head; continue original PE32 RECON/MARK and close the execution-logic gap.",
@@ -124,7 +124,8 @@
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
     "recompilation": "PCRecomp translation, complete guest ABI/x87/SSE/MMX coverage, entrypoint bootstrap and real game-loop execution remain incomplete; current XEX is a diagnostic/native subsystem scaffold.",
-    "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release."
+    "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
+    "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled."
   },
   "ci": {
     "latest_known_failure": {
@@ -165,12 +166,13 @@
     }
   },
   "next_queue": [
-    "Resolve STATE.json versus gates.status schema/content mismatch before relying on any gate closure.",
-    "Inspect current PE32 bootstrap, function registry and guest call dispatch; identify first nontrivial original game function that can be lifted end-to-end.",
-    "Build deterministic PE32 recon output: sections, imports, relocations, function/data ranges and unresolved control-flow report.",
-    "Integrate PCRecomp output in bounded batches with guest ABI/endian and x87/SSE/MMX differential tests.",
-    "Wire original PE AddressOfEntryPoint only after imported APIs and called functions are implemented and tested.",
-    "Do not authorize JTAG package until original game code executes and a playable Xenia menu/controller gate passes."
+    "Reconcile STATE.json and gates.status gate identifiers/status schema; preserve all historical evidence and avoid false closure.",
+    "Inspect PE32 bootstrap and function registry; first original Stronghold.exe function remains unregistered and the real entrypoint is not dispatched.",
+    "Use the hash-pinned PCRecomp disassembler to produce a complete function catalog once the exact Stronghold.exe input is available in the execution environment.",
+    "Extend PE recon with base-relocation records, jump-table candidates, vtable/data-range markers and unresolved CFG coverage; test against synthetic PE fixtures and the pinned executable.",
+    "Lift the first bounded original function batch; run x86 guest-state and memory/endian differential tests before linking.",
+    "Wire original PE AddressOfEntryPoint only after every reachable entry path and required HLE imports are resolved.",
+    "Keep JTAG package unauthorized until real menu/map/gameplay/controller evidence passes."
   ],
   "updated_at": "2026-12-06"
 }
