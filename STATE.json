@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "pending_commit",
+    "last_changelog_commit": "b8b415a677bef4c7b33fe9140f76beb8bc12eb38",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
@@ -354,7 +354,7 @@
       "music_source": "MISSING_SEPARATE_STREAMINGASSETS_MUSIC_DIRECTORY",
       "russian_voice_source": "METADATA_ONLY_REFERENCE_TO_DEPOT_2140028"
     },
-    "journal_sync_note": "The detailed CHANGELOG checkpoint is commit ce9b8f217edc92538d7bcd6587c9169cc893ac06; the STATE evidence checkpoint is 5d351c672060bfe0a64a7f2c5e1f438fb5b35032. This final STATE sync records both. Subsequent current STATE commit is the commit that writes this synchronization note.",
+    "journal_sync_note": "HD 23-volume original source media audit was recorded in STATE commit 3c3124228bbcc29c04a6e584e19185670ab12a95 and CHANGELOG-AUTO.md commit b8b415a677bef4c7b33fe9140f76beb8bc12eb38. This follow-up STATE commit synchronizes those references; no gameplay gate was closed.",
     "de_assets_sprite_audit": {
       "workflow_run_id": 47627793481,
       "artifact_id": 15978253421,
@@ -386,7 +386,7 @@
         "overlaps_bytes": 0
       }
     },
-    "last_state_checkpoint_commit": "5d351c672060bfe0a64a7f2c5e1f438fb5b35032",
+    "last_state_checkpoint_commit": "3c3124228bbcc29c04a6e584e19185670ab12a95",
     "de_assets_required_source_files": {
       "current_base_depot_reference": {
         "provider": "SteamDB public depot file inventory metadata only",
@@ -3650,10 +3650,10 @@
       "runtime_promoted": false
     },
     "latest_journal_sync": {
-      "state_checkpoint_commit": "2fe3f13866c3f77d81ea48682a2183b769fd987c",
-      "changelog_commit": "b523af145a6837e74ce9dcd734046c7decfd29d5",
-      "source_head": "817dde501b39ad9b2cfa880ff593905a5236c627",
-      "gates_closed_by_this_session": []
+      "hd_source_media_state_commit": "3c3124228bbcc29c04a6e584e19185670ab12a95",
+      "hd_source_media_changelog_commit": "b8b415a677bef4c7b33fe9140f76beb8bc12eb38",
+      "workflow_run_id": 47631197339,
+      "gates_closed": []
     },
     "latest_de_unity_container_audit": {
       "run_id": 47627793481,
