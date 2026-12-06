@@ -120,10 +120,26 @@ def inspect_func_info(data: bytes, pe: dict[str, Any], va: int) -> dict[str, Any
         rows=[]
         for i in range(try_count):
             v=read_dwords(data,try_off+i*20,5)
-            rows.append({"index":i,"try_low":struct.unpack("<i",struct.pack("<I",v[0]))[0],
-                         "try_high":struct.unpack("<i",struct.pack("<I",v[1]))[0],
-                         "catch_high":struct.unpack("<i",struct.pack("<I",v[2]))[0],
-                         "catch_count":v[3],"handler_array_va":f"0x{v[4]:08X}"})
+            row={"index":i,"try_low":struct.unpack("<i",struct.pack("<I",v[0]))[0],
+                 "try_high":struct.unpack("<i",struct.pack("<I",v[1]))[0],
+                 "catch_high":struct.unpack("<i",struct.pack("<I",v[2]))[0],
+                 "catch_count":v[3],"handler_array_va":f"0x{v[4]:08X}"}
+            h_off=va_to_file_offset(pe,v[4],v[3]*16,len(data)) if v[3] else None
+            row["handler_array_mapped"]=(v[3]==0 and v[4]==0) or h_off is not None
+            if h_off is not None and v[3]:
+                handlers=[]
+                for n in range(v[3]):
+                    hv=read_dwords(data,h_off+n*16,4)
+                    handlers.append({
+                        "index":n,"adjectives":hv[0],
+                        "type_descriptor_va":f"0x{hv[1]:08X}",
+                        "catch_object_offset":struct.unpack("<i",struct.pack("<I",hv[2]))[0],
+                        "handler_va":f"0x{hv[3]:08X}",
+                        "type_descriptor_mapped":va_to_file_offset(pe,hv[1],9,len(data)) is not None,
+                        "handler_mapped":hv[3]==0 or va_to_file_offset(pe,hv[3],1,len(data)) is not None
+                    })
+                row["handlers"]=handlers
+            rows.append(row)
         candidate["try_blocks"]=rows
     return candidate
 
@@ -161,16 +177,53 @@ def main() -> int:
             candidates.append(inspect_func_info(data,pe,va))
         pos+=1
     dis={}
-    for name,(start,stop) in {**HANDLERS,**CALL_SITES}.items():
+    fixed_ranges={**HANDLERS,**CALL_SITES,
+      "seh_shared_helper_00540f14":(0x00540F14,0x00541000),
+      "vc8_cxx_funclet_cluster_0054e200":(0x0054E200,0x0054E760)}
+    for name,(start,stop) in fixed_ranges.items():
         dis[name]=run_objdump(a.exe,start,stop)
+
+    text_section=next((x for x in pe["sections"] if x["name"]==".text"),None)
+    text_bytes=(data[text_section["raw_ptr"]:text_section["raw_ptr"]+text_section["raw_size"]]
+                if text_section else b"")
+    for item in candidates:
+        if item.get("verdict")!="FUNC_INFO_CANDIDATE":
+            continue
+        va=int(item["va"],16)
+        needle=struct.pack("<I",va)
+        refs=[]
+        at=0
+        while True:
+            at=text_bytes.find(needle,at)
+            if at<0:break
+            refs.append(f"0x{pe['image_base']+text_section['virtual_address']+at:08X}")
+            at+=1
+            if len(refs)>=64:break
+        item["direct_text_xrefs"]=refs
+
+    action_vas=sorted({
+        int(row["action_va"],16)
+        for item in candidates if item.get("verdict")=="FUNC_INFO_CANDIDATE"
+        for row in item.get("unwind_entries",[])
+        if int(row["action_va"],16)!=0 and row.get("action_mapped")
+    })
+    action_disassembly={}
+    for va in action_vas:
+        action_disassembly[f"0x{va:08X}"]=run_objdump(a.exe,va,va+0x50)
+    for name,body in action_disassembly.items():
+        dis["eh3_action_"+name[2:]]=body
+
     a.disassembly.parent.mkdir(parents=True,exist_ok=True)
-    a.disassembly.write_text("\n\n".join(
-        f"===== {name} =====\n{body}" for name,body in dis.items()),encoding="utf-8")
+    a.disassembly.write_text("\\n\\n".join(
+        f"===== {name} =====\\n{body}" for name,body in dis.items()),encoding="utf-8")
     report={
       "schema":1,"source":{"bytes":len(data),"sha256":digest,"machine":f"0x{pe['machine']:04X}",
       "image_base":f"0x{pe['image_base']:08X}","size_image":pe["size_image"]},
       "sections":pe["sections"],
       "func_info_magic_hits":len(candidates),
+      "valid_func_info_candidates":sum(x.get("verdict")=="FUNC_INFO_CANDIDATE" for x in candidates),
+      "mapped_unwind_action_count":len(action_vas),
+      "unwind_action_vas":[f"0x{x:08X}" for x in action_vas],
       "func_info_candidates":candidates,
       "disassembly_file":a.disassembly.name,
       "disassembly_sha256":sha256(a.disassembly.read_bytes()),
