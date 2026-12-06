@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "63337df90de0f5eb027bf16161f43e5ff741c535",
+    "head_checked": "6fc9c3997fca2ac1422587becb91f51616d428c9",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: Fast Track 47617440157 on 0694ab7051786d858684f12df7cf6daf65d548e2 SUCCESS. Gate-A host suite and XSDK/XEX2 build pass; Miles no-audio HLE ABI/registry tests pass. XEX 831,488 bytes SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia 15-second process survival PASS, but frame is exactly 2 colors and explicitly unverified; this is not gameplay. G3 and Gate-B skipped. Gate ledger remains 1/11 closed; release unauthorized.",
     "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: Added opt-in CRC-checked raw MAP section-1002 export; utility compile/run against private corpus pending.",
+    "journal_checkpoint": "2026-12-06: Fast Track 47618364615 Gate-A/XEX2 success on preceding source; section-1002 dump utility commit remains unbuilt/unrun.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 MAP section-1002 extraction utility committed; no proprietary payloads committed.",
     "latest_verified_ci": {
@@ -16,16 +16,22 @@
       "run_id": 47618364615,
       "run_number": 4320,
       "head_sha": "a95545dde5c8a6a39636126dde142d32dd0f61d9",
-      "status": "in_progress",
+      "status": "completed_with_diagnostic_publication_in_progress_at_last_inspection",
       "jobs": {
         "host_smoke": "success",
         "source_archive_lock": "success",
-        "gate_a_host_tests_static_analysis_r101": "success",
-        "gate_a_xsdk_xex2": "in_progress",
+        "gate_a_host_tests": "success",
+        "gate_a_static_analysis": "success",
+        "gate_a_r101": "success",
+        "gate_a_xsdk_xex2": "success",
         "gate_b_private_real_map_gm1": "skipped",
-        "g3_independent_512_record_pixel_oracle": "skipped"
+        "g3_independent_512_record_pixel_oracle": "skipped",
+        "xenia_canary": "queued_at_last_inspection",
+        "diagnostic_prerelease": "in_progress_at_last_inspection",
+        "v1_0": "skipped",
+        "release_lock": "success_diagnostic_only"
       },
-      "acceptance_boundary": "No XEX2 result yet. Even a successful build remains diagnostic-only; no original game loop/menu/map/gameplay acceptance."
+      "acceptance_boundary": "XEX2 build success is not gameplay acceptance. This run predates the section-1002 raw-export utility commit; no build or execution evidence exists for that new utility."
     }
   },
   "branch": "main",
@@ -95,7 +101,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Section-1002 raw-export CLI added to main; compilation and real-source execution pending. Fast Track #4320 on the preceding source commit had host smoke/source lock/Gate-A host tests pass, with XSDK/XEX2 in progress and private Gate-B/G3 skipped."
+    "latest_checkpoint": "Fast Track #4320 / run 47618364615: Gate-A host tests/static analysis/R101/XSDK/XEX2 passed; source lock and smoke passed. Private Gate-B/G3 skipped. Xenia queued and diagnostic publication in progress at last inspection. New section-1002 export CLI commit is newer than this run and remains unbuilt/unrun."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
