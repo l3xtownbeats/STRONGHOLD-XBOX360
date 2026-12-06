@@ -3752,3 +3752,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Current XEX evidence remains diagnostic-only: its Xenia frame was a two-colour asset-probe HUD with core data 0/5, not the original game menu/map/gameplay. The last Release-Lock evidence remains 1/11 gates closed and `final_release_authorized=false`.
 - Repository remains public. No attempt was made to bypass the private-only upload/Xenia/release guard or expose proprietary game code/assets. No XEX, media payload, release tag or “finished” release was published.
 - STATE.json records this decision and the concrete G4 work still required. No gate was closed.
+
+## 2026-12-06 — W05 SEH runtime attachment audit / Fast Track #4619
+
+- Verified current `main`: `52a95d013eb9422d05867204b3303f703c7cdda8`.
+- Fast Track #4619 / run `47636185264`: SUCCESS overall. Source archive lock (73 volumes), Smoke First, Gate-A host tests, `-fanalyzer`, R101, and XSDK/XEX2 build passed. Gate-B, G3, Xenia, PREP-RELEASE, publication, and Release-Lock jobs were skipped by the public-repository guard. No artifacts were created; no gates closed.
+- Corrected an earlier SEH assumption after direct source inspection: `xbox360/win32_hle_runtime.c` already allocates and initializes one guest NT_TIB page, writes `ExceptionList=0xFFFFFFFF` and `Self`, and `stronghold_win32_hle_runtime_attach_cpu` assigns `cpu->fs_base` to that TIB. `xbox360/tests/test_win32_hle_runtime.c` verifies the TIB fields, FS-relative access, and address-space reservation.
+- TIB `StackBase`/`StackLimit` remain zero deliberately because the runtime has not established verified guest stack ownership. This is a real existing infrastructure capability, not a complete SEH implementation.
+- `RaiseException` and `RtlUnwind` remain unresolved. The registration walker remains read-only; handler search, disposition execution, MSVC scope-table interpretation, exception/context construction, unwind restoration, nested-frame semantics, and exact-PE runtime tests remain open.
+- No XEX artifact was uploaded; no playable release was published; G4 remains OPEN.
