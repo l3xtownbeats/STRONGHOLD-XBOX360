@@ -6,11 +6,11 @@
     "branch": "main",
     "head_checked": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 sprint checkpoint: Fast Track 47614850623 succeeded on this HEAD; Gate-A host tests/static analysis/XSDK XEX2 build and packaging passed. Xenia process smoke 15s captured nonblack diagnostic HUD only (2 colors), no original Stronghold menu/gameplay. No G1-G12 gate newly closed; G1 remains partial, G3 partial, G4/G5/G7/G11 not accepted.",
+    "head_checked_note": "2026-12-06: Fast Track 47614850623 passed smoke/archive-lock/host-tests/Gate-A XEX2/Xenia Canary/release-lock; Gate-B and G3 skipped, v1.0 skipped. Latest XEX remains diagnostic-only (831,488 bytes; SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1). Independently re-read HD/DE/2001/Streaming Assets RAR5 archives with zero errors. Optional help/audio add-on verified; no runtime help/audio/video playback acceptance.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: verified current Fast Track build/package and Xenia capture; diagnostic-only, no gameplay gate closure.",
+    "journal_checkpoint": "2026-12-06: expanded source corpus rechecked; optional HD help + DE help/visual + Stronghold 2001 SCA WAV add-on built and SHA-verified. Runtime still diagnostic-only.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 Fast Track 47614850623; see CHANGELOG-AUTO.md."
+    "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
   },
   "branch": "main",
   "state_bootstrap": {
@@ -50,7 +50,8 @@
     "jtag_zip_bytes": 357792,
     "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
     "embedded_executable_count": 1,
-    "playable": false
+    "playable": false,
+    "runtime_acceptance": "DIAGNOSTIC_ONLY; Xenia screenshot shows missing 0/5 data folders, missing MLB/TEX/image; no original game menu or gameplay"
   },
   "active_front": {
     "immediate": "G1 advanced: six embedded .text switch tables have exact index domains and all 20 targets are CFG basic-block starts. Seven indexed indirect-CALL array byte scans are complete (391 entries, 289 unique targets). Four BSS tables remain unresolved: three use index 0; 0x71CC80 uses index 64 despite a known 32-DWORD allocation/initializer, and 128 BSS targets are not yet CFG block roots.",
@@ -1106,7 +1107,7 @@
     },
     "G6": {
       "status": "pending",
-      "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 d7fe263f80531a101c3b5d45dea59d993d3f177e71cb3ac87378643e6077426a. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
+      "note": "Base private HD/DE/2001 data stage remains hash-verified. Expanded optional add-on: 1,042 payload files / 114,146,017 bytes, ZIP 111,886,085 bytes SHA-256 ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd; ZIP CRC and all payload SHA-256 checks PASS. Includes HD help, DE HTML/PNG/CSS/TTF and 53 Super Castle Attack WAV files. These are not auto-loaded; current XEX has no HTML help/audio/video playback subsystem and still does not execute original game loop. G6 stays pending."
     },
     "G7": {
       "status": "pending"
@@ -1491,6 +1492,32 @@
       ],
       "public_repository_assets": "NONE",
       "runtime_acceptance": "NOT_CLAIMED"
+    },
+    "expanded_content_addon": {
+      "status": "OPTIONAL_CONTENT_ADDON_VERIFIED",
+      "package": "StrongholdHD_Optional_Content_Addon.zip",
+      "package_bytes": 111886085,
+      "package_sha256": "ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd",
+      "payload_files": 1042,
+      "payload_bytes": 114146017,
+      "zip_entries": 1045,
+      "zip_crc": "PASS",
+      "per_file_sha256": "PASS_all_1042_payload_files",
+      "content": {
+        "hd_streaming_help_files": 368,
+        "de_help_visual_files": 621,
+        "stronghold2001_super_castle_attack_wav_files": 53
+      },
+      "runtime_status": "OPTIONAL_SOURCE_CONTENT_ONLY_NOT_AUTOLOADED",
+      "excluded_video": "21 GitHub HD VIDEO volumes / 509536128 bytes; 174 VP8/WebM sources from prior audit; no native playback subsystem"
+    },
+    "github_source_archives": {
+      "hd_volumes": 23,
+      "hd_bytes": 561339346,
+      "hd_video_volumes": 21,
+      "hd_video_bytes": 509536128,
+      "total_volumes": 44,
+      "release_excluded": true
     }
   },
   "milestones": {
@@ -2232,7 +2259,7 @@
       },
       "G6": {
         "status": "pending",
-        "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 d7fe263f80531a101c3b5d45dea59d993d3f177e71cb3ac87378643e6077426a. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
+        "note": "Base private HD/DE/2001 data stage remains hash-verified. Expanded optional add-on: 1,042 payload files / 114,146,017 bytes, ZIP 111,886,085 bytes SHA-256 ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd; ZIP CRC and all payload SHA-256 checks PASS. Includes HD help, DE HTML/PNG/CSS/TTF and 53 Super Castle Attack WAV files. These are not auto-loaded; current XEX has no HTML help/audio/video playback subsystem and still does not execute original game loop. G6 stays pending."
       },
       "G7": {
         "status": "pending",
