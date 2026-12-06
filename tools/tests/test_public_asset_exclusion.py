@@ -5,11 +5,11 @@ import json, subprocess, sys
 from pathlib import Path
 FORBIDDEN_SUFFIXES={".rar",".r00",".r01",".7z",".pak",".gm1",".tgx",".map",".bik",".aud"}
 result=subprocess.run(["git","ls-files","-z"],check=True,stdout=subprocess.PIPE)
-tracked=[Path(raw.decode("utf-8",errors="strict")) for raw in result.stdout.split(b"\\0") if raw]
+tracked=[Path(raw.decode("utf-8",errors="strict")) for raw in result.stdout.split(b"\0") if raw]
 payloads=sorted(str(p) for p in tracked if p.suffix.lower() in FORBIDDEN_SUFFIXES)
 outside=[p for p in payloads if not p.startswith("ARHIVE/")]
 if outside:
- print("FAIL: source payloads are only permitted in the locked ARHIVE source folder:",file=sys.stderr);print("\\n".join(outside),file=sys.stderr);sys.exit(1)
+ print("FAIL: source payloads are only permitted in the locked ARHIVE source folder:",file=sys.stderr);print("\n".join(outside),file=sys.stderr);sys.exit(1)
 lock=json.loads(Path("ARHIVE_LOCK.json").read_text(encoding="utf-8"))
 expected=sorted(item["path"] for item in lock["tracked_files"] if item["path"].endswith(".rar"))
 if payloads!=expected or len(payloads)!=44:
