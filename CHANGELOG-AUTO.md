@@ -1,3 +1,10 @@
+## 2026-12-06 — MAP decoder failure isolation instrumentation
+
+- Added diagnostic-only assertions to `xbox360/tests/test_asset_probe.c::test_map_preview_decoder` so the next run distinguishes: initial DCL decode failure; decoded dimensions/byte-count/CRC/RGBA mismatch; unexpected CRC-mismatch rejection; or missing CRC mismatch reporting.
+- Test assertions and acceptance criteria are unchanged. This is instrumentation, not a decoder fix.
+- Test commit: `6b634ee921d25c6597fb7fa2385487058d765fb7`. Its Fast Track run `47620691660` was cancelled before jobs. Latest subsequent push run `47620699068` was also cancelled before jobs; neither provides test evidence.
+- Current task: obtain a non-cancelled run and use the new exact diagnostic to isolate the MAP fixture failure before any source fix. Do not weaken/bypass the decoder test.
+
 ## 2026-12-06 — MAP preview fidelity and false-isometric path disabled
 
 - Sourcehold reference confirms that MAP preview data is a 200×200 indexed bitmap: 512-byte little-endian RGB555 palette followed by 40,000 palette indices. The reference decoder converts the palette using 5-bit channel replication `(v << 3) | (v >> 2)` (Sourcehold `Preview.py` / `palette/__init__.py`).
