@@ -122,6 +122,9 @@ def main() -> int:
         "object_types": {},
         "texture2d": [],
         "sprite": [],
+        "audio_clips": [],
+        "audio_summary": {},
+        "audio_output_manifest": [],
         "known_atlas_name_hits": [],
         "sprite_ref_summary": {},
         "sprite_atlas_tag_counts": {},
@@ -135,6 +138,16 @@ def main() -> int:
         if assets or ress or ext_counts[".bundle"] or ext_counts[".assetbundle"]:
             env = UnityPy.load(str(root))
             type_counts = collections.Counter()
+            audio_compression_counts = collections.Counter()
+            audio_channel_counts = collections.Counter()
+            audio_frequency_counts = collections.Counter()
+            audio_resource_status = collections.Counter()
+            audio_ranges = []
+            audio_output_manifest = []
+            audio_extract_errors = []
+            audio_total_duration = 0.0
+            audio_embedded_bytes = 0
+            audio_stream_bytes = 0
             texture_cache = {}
             texture_ref_counts = collections.Counter()
             texture_ref_samples = collections.defaultdict(list)
@@ -195,6 +208,100 @@ def main() -> int:
                         })
                     continue
 
+                if kind == "AudioClip":
+                    try:
+                        data = obj.read()
+                        name = str(getattr(data, "m_Name", ""))
+                        resource = getattr(data, "m_Resource", None)
+                        source = str(getattr(resource, "m_Source", "") or "") if resource is not None else ""
+                        offset = int(getattr(resource, "m_Offset", 0) or 0) if resource is not None else 0
+                        size = int(getattr(resource, "m_Size", 0) or 0) if resource is not None else 0
+                        audio_data = getattr(data, "m_AudioData", None)
+                        try:
+                            embedded_size = len(audio_data) if audio_data is not None else 0
+                            embedded_magic = bytes(audio_data[:8]).hex() if embedded_size else ""
+                        except Exception:
+                            embedded_size, embedded_magic = 0, ""
+                        disk_source = file_by_name.get(Path(source.replace("\\", "/")).name.casefold()) if source else None
+                        if embedded_size:
+                            source_status = "INLINE"
+                        elif not source:
+                            source_status = "MISSING_SOURCE"
+                        elif disk_source is None:
+                            source_status = "MISSING_FILE"
+                        elif offset < 0 or size < 0:
+                            source_status = "INVALID_RANGE"
+                        elif offset > disk_source.stat().st_size or size > disk_source.stat().st_size - offset:
+                            source_status = "OUT_OF_BOUNDS"
+                        else:
+                            source_status = "RANGE_VALID"
+                        audio_resource_status[source_status] += 1
+                        if source_status == "RANGE_VALID":
+                            audio_ranges.append((offset, offset + size, name, int(getattr(obj, "path_id", 0))))
+                        compression = getattr(data, "m_CompressionFormat", None)
+                        try:
+                            compression_key = str(int(compression))
+                        except (TypeError, ValueError):
+                            compression_key = str(compression)
+                        channels = getattr(data, "m_Channels", None)
+                        frequency = getattr(data, "m_Frequency", None)
+                        if channels is not None:
+                            audio_channel_counts[str(channels)] += 1
+                        if frequency is not None:
+                            audio_frequency_counts[str(frequency)] += 1
+                        audio_compression_counts[compression_key] += 1
+                        duration = float(getattr(data, "m_Length", 0.0) or 0.0)
+                        audio_total_duration += duration
+                        audio_embedded_bytes += embedded_size
+                        audio_stream_bytes += size
+                        clip_row = {
+                            "name": name,
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "length_seconds": duration,
+                            "channels": int(channels) if channels is not None else None,
+                            "frequency_hz": int(frequency) if frequency is not None else None,
+                            "bits_per_sample": int(getattr(data, "m_BitsPerSample", 0) or 0),
+                            "load_type": str(getattr(data, "m_LoadType", "")),
+                            "compression_format": compression_key,
+                            "embedded_audio_bytes": embedded_size,
+                            "embedded_magic_hex": embedded_magic,
+                            "resource": {
+                                "source": source,
+                                "offset": offset,
+                                "size": size,
+                                "validation": source_status,
+                                "source_file_bytes": disk_source.stat().st_size if disk_source else None,
+                            },
+                        }
+                        try:
+                            from UnityPy.export.AudioClipConverter import extract_audioclip_samples
+                            samples = extract_audioclip_samples(data)
+                            for output_name, sample in samples.items():
+                                sample_bytes = bytes(sample)
+                                audio_output_manifest.append({
+                                    "clip_name": name,
+                                    "path_id": int(getattr(obj, "path_id", 0)),
+                                    "output_name": output_name,
+                                    "extension": Path(output_name).suffix.lower(),
+                                    "bytes": len(sample_bytes),
+                                    "sha256": hashlib.sha256(sample_bytes).hexdigest(),
+                                    "magic_hex": sample_bytes[:8].hex(),
+                                })
+                        except Exception as exc:
+                            audio_extract_errors.append({
+                                "clip_name": name,
+                                "path_id": int(getattr(obj, "path_id", 0)),
+                                "error_type": type(exc).__name__,
+                                "error": str(exc)[:250],
+                            })
+                        unity_summary["audio_clips"].append(clip_row)
+                    except Exception as exc:
+                        unity_summary["audio_clips"].append({
+                            "name": str(getattr(obj, "path_id", "unknown")),
+                            "error": f"{type(exc).__name__}: {exc}",
+                        })
+                    continue
+
                 if kind != "Sprite":
                     continue
                 try:
@@ -245,6 +352,43 @@ def main() -> int:
                         "name": str(getattr(obj, "path_id", "unknown")),
                         "error": type(exc).__name__
                     })
+
+            audio_ranges.sort()
+            audio_cursor = 0
+            audio_gap_bytes = 0
+            audio_overlap_bytes = 0
+            for range_start, range_end, _, _ in audio_ranges:
+                if range_start > audio_cursor:
+                    audio_gap_bytes += range_start - audio_cursor
+                elif range_start < audio_cursor:
+                    audio_overlap_bytes += max(0, min(audio_cursor, range_end) - range_start)
+                audio_cursor = max(audio_cursor, range_end)
+            audio_resource_file = file_by_name.get("resources.resource")
+            unity_summary["audio_output_manifest"] = audio_output_manifest
+            unity_summary["audio_summary"] = {
+                "clip_count": len(unity_summary["audio_clips"]),
+                "total_duration_seconds": round(audio_total_duration, 6),
+                "embedded_bytes": audio_embedded_bytes,
+                "streamed_bytes_sum": audio_stream_bytes,
+                "compression_formats": dict(sorted(audio_compression_counts.items())),
+                "channel_counts": dict(sorted(audio_channel_counts.items())),
+                "frequency_hz_counts": dict(sorted(audio_frequency_counts.items())),
+                "source_range_validation": dict(sorted(audio_resource_status.items())),
+                "resource_file_bytes": audio_resource_file.stat().st_size if audio_resource_file else None,
+                "source_range_coverage_end": audio_cursor,
+                "source_range_gap_bytes": audio_gap_bytes,
+                "source_range_overlap_bytes": audio_overlap_bytes,
+                "sample_extraction_success": len(audio_output_manifest),
+                "sample_extraction_errors": len(audio_extract_errors),
+                "sample_extraction_error_examples": audio_extract_errors[:20],
+                "sample_output_formats": dict(sorted(collections.Counter(
+                    item["extension"] for item in audio_output_manifest
+                ).items())),
+                "sample_output_bytes": sum(item["bytes"] for item in audio_output_manifest),
+            }
+            unity_summary["audio_summary"]["audio_read_errors"] = sum(
+                "error" in item for item in unity_summary["audio_clips"]
+            )
 
             unity_summary["object_types"] = dict(sorted(type_counts.items()))
             unity_summary["unitypy"]["status"] = "PASS_METADATA_SCAN"
@@ -334,6 +478,7 @@ def main() -> int:
             "ress": unity_summary["ress_files"],
             "texture2d": len(unity_summary["texture2d"]),
             "sprite": len(unity_summary["sprite"]),
+            "audio": unity_summary["audio_summary"],
             "texture_refs": unity_summary["sprite_ref_summary"],
             "atlas_tags": unity_summary["sprite_atlas_tag_counts"],
             "atlas_pixel_decode": [
