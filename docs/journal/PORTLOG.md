@@ -43,3 +43,12 @@
 - **Owner constraint:** user explicitly declined moving source archives to private storage. No archives were moved, deleted, renamed, or altered; no policy test was disabled or weakened.
 - **Build path:** Fast Track already contains the direct pinned-XSDK CMake/Ninja build for `StrongholdHD.xex`, XEX2 magic check, default.xex byte comparison, import/section inspection, SHA-256 logging, and console-safety scan. The CI change now allows that build step to execute even while the separate source-policy job reports the known public-tree violation.
 - **Validation boundary:** workflow edit committed to `main`; a fresh GitHub Actions run must confirm the new job graph and provide an actual XEX artifact. No XEX build, physical-console boot, original PC guest-code execution, complete gamepad integration, Russian UI, save/load, JTAG package, or GOD/STFS package is claimed by this journal entry. GOD remains blocked until a lawful real sample and physical mount evidence are available.
+
+
+## [S0016] 2026-12-06 — SINGLE-EXECUTABLE RELEASE CONTRACT
+
+- **User instruction:** one project and one executable identity, StrongholdHD; no separate `default.xex` release file or alias.
+- **Build/package changes:** manual build, Fast Track distribution and prerelease paths now stage only `StrongholdHD.xex`. Removed the legacy `default.xex` copy/check from those release paths and updated the distribution fixture.
+- **Release validator:** updated the final milestone validator to require exactly one `StrongholdHD.xex`, XEX2 magic, and the canonical F-1 package. Updated the unit fixture to match the one-XEX release contract.
+- **Documentation:** deployment and installation instructions are being aligned to `Hdd1:\\Games\\StrongholdHD\\` and the single executable name.
+- **Evidence boundary:** CI smoke packaging is not a native XEX build. The previous failed host-test run uploaded a 35-byte fixture called `StrongholdHD.xex`; it is not a valid release artifact. No physical-console launch, full original PC code execution, complete gamepad integration, Russian UI, save/load, or GOD package is claimed.
