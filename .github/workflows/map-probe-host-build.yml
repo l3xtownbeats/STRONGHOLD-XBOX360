@@ -8,6 +8,7 @@ on:
       - "tools/research/map_corpus_probe.c"
       - "tools/research/map_section_stats.c"
       - "tools/research/map_section_stats.h"
+      - "tools/tests/test_map_corpus_probe.py"
       - "xbox360/map_directory.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/blast.c"
@@ -33,6 +34,7 @@ jobs:
             tools/research/map_corpus_probe.c
             tools/research/map_section_stats.c
             tools/research/map_section_stats.h
+            tools/tests/test_map_corpus_probe.py
             xbox360/map_directory.c
             xbox360/map_directory.h
             xbox360/third_party/zlib_blast/blast.c
@@ -52,6 +54,7 @@ jobs:
             -o build/map_corpus_probe
           file build/map_corpus_probe
           sha256sum build/map_corpus_probe | tee build/map_corpus_probe.sha256
+          python3 tools/tests/test_map_corpus_probe.py build/map_corpus_probe
 
       - name: Upload generic host probe binary
         uses: actions/upload-artifact@v4

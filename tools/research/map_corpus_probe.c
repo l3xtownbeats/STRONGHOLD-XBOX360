@@ -153,9 +153,12 @@ int main(int argc, char **argv)
     const bool dump_section_1002 = argc == 4 &&
         argv[2] != NULL && strcmp(argv[2], "--dump-section-1002") == 0 &&
         argv[3] != NULL && argv[3][0] != '\0';
-    if ((argc != 2 && !dump_section_1002) ||
+    const bool dump_preview = argc == 4 &&
+        argv[2] != NULL && strcmp(argv[2], "--dump-preview") == 0 &&
+        argv[3] != NULL && argv[3][0] != '\0';
+    if ((argc != 2 && !dump_section_1002 && !dump_preview) ||
         argv[1] == NULL || argv[1][0] == '\0') {
-        fputs("usage: map_corpus_probe <map-file> [--dump-section-1002 <output-file>]\n", stderr);
+        fputs("usage: map_corpus_probe <map-file> [--dump-section-1002 <output-file> | --dump-preview <output-file>]\n", stderr);
         return 2;
     }
 
@@ -193,6 +196,49 @@ int main(int argc, char **argv)
     if (!stronghold_map_container_parse(file_data, file_size, &container)) {
         free(file_data);
         return 1;
+    }
+
+    if (dump_preview) {
+        if (container.preview_uncompressed_size == 0u ||
+            container.preview_uncompressed_size > MAP_PROBE_MAX_FILE_BYTES) {
+            fputs("preview size is outside the audited output bound\n", stderr);
+            free(file_data);
+            return 1;
+        }
+        const size_t preview_capacity = container.preview_uncompressed_size;
+        uint8_t *preview = (uint8_t *)malloc(preview_capacity);
+        if (preview == NULL) {
+            free(file_data);
+            return 2;
+        }
+        size_t preview_size = 0u;
+        bool crc_matches = false;
+        const bool valid = stronghold_map_container_decode_preview(
+            file_data, file_size, &container, preview, preview_capacity,
+            &preview_size, &crc_matches);
+        if (!valid || !crc_matches || preview_size != preview_capacity) {
+            fputs("preview decode/CRC validation failed\n", stderr);
+            free(preview);
+            free(file_data);
+            return 1;
+        }
+        FILE *output = fopen(argv[3], "wb");
+        if (output == NULL) {
+            perror("fopen preview output");
+            free(preview);
+            free(file_data);
+            return 2;
+        }
+        const size_t written = fwrite(preview, 1u, preview_size, output);
+        const int close_status = fclose(output);
+        free(preview);
+        free(file_data);
+        if (written != preview_size || close_status != 0) {
+            fputs("preview output write failed\n", stderr);
+            return 2;
+        }
+        fprintf(stderr, "preview bytes=%zu crc=PASS output=%s\n", preview_size, argv[3]);
+        return 0;
     }
 
     if (dump_section_1002) {
