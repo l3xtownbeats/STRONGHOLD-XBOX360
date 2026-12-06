@@ -5,12 +5,12 @@
   "archive_sets": [
     {
       "id": "HD",
-      "filename_pattern": "^ARHIVE/Stronghold HD\\\\.part[0-9]{2}\\\\.rar$",
+      "filename_pattern": "^ARHIVE/Stronghold HD\\.part[0-9]{2}\\.rar$",
       "volume_count": 23
     },
     {
       "id": "HD_VIDEO",
-      "filename_pattern": "^ARHIVE/Stronghold HD VIDEO\\\\.part[0-9]{2}\\\\.rar$",
+      "filename_pattern": "^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$",
       "volume_count": 21
     }
   ],
