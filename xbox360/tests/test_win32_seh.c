@@ -154,10 +154,21 @@ static void test_exception_frame_stack_lifecycle(void)
     assert(frame.original_esp == original_esp);
     assert(frame.handler_esp == cpu.esp);
     assert(frame.context_guest_va == cpu.esp);
-    assert(frame.exception_record_guest_va >=
+    assert(frame.dispatcher_context_guest_va ==
         frame.context_guest_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES);
+    assert(frame.dispatcher_context_guest_va +
+        STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES <=
+        frame.exception_record_guest_va);
+    assert(frame.exception_record_guest_va >=
+        frame.dispatcher_context_guest_va +
+        STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES);
     assert(frame.exception_record_guest_va +
         STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <= original_esp);
+    uint32_t dispatcher_context_first = UINT32_MAX;
+    assert(stronghold_guest_read32(
+        &memory, frame.dispatcher_context_guest_va,
+        &dispatcher_context_first));
+    assert(dispatcher_context_first == 0u);
     assert((frame.context_guest_va & 0x0Fu) == 0u);
     assert((frame.exception_record_guest_va & 0x0Fu) == 0u);
     assert(stronghold_guest_read32(
