@@ -531,6 +531,64 @@ int main(void)
     assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_CLOCK_UNAVAILABLE);
     assert(cpu.eip == get_tick_count_va && cpu.esp == 0x1050u);
 
+
+    /* Offline-only Winsock and DirectPlay exports are bound by ordinal. */
+    {
+        const uint32_t ordinal_stub_base =
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+            (STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS - 5u) *
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE;
+        uint32_t ordinal_stub = 0u;
+        uint32_t output_value = UINT32_MAX;
+
+        memset(&import, 0, sizeof(import));
+        (void)strcpy(import.module, "WSOCK32.dll");
+        import.by_ordinal = true;
+        import.ordinal = 115u; /* WSAStartup */
+        assert(stronghold_win32_import_resolve(&imports, &import,
+                                               &ordinal_stub));
+        assert(ordinal_stub == ordinal_stub_base +
+            2u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+        cpu.esp = 0x10A0u;
+        assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408500u));
+        assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x0101u));
+        assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0x10D0u));
+        cpu.eip = ordinal_stub;
+        assert(stronghold_recomp_step(&dispatch, &cpu) ==
+               STRONGHOLD_RECOMP_DISPATCH_OK);
+        assert(cpu.eax == 10091u);
+        assert(cpu.eip == 0x00408500u && cpu.esp == 0x10ACu);
+
+        memset(&import, 0, sizeof(import));
+        (void)strcpy(import.module, "DPLAYX.dll");
+        import.by_ordinal = true;
+        import.ordinal = 1u; /* DirectPlayCreate */
+        assert(stronghold_win32_import_resolve(&imports, &import,
+                                               &ordinal_stub));
+        assert(ordinal_stub == ordinal_stub_base +
+            4u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+        assert(stronghold_guest_write32(&memory, 0x10D0u, UINT32_MAX));
+        cpu.esp = 0x10A0u;
+        assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408510u));
+        assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x10C0u));
+        assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0x10D0u));
+        assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 0u));
+        cpu.eip = ordinal_stub;
+        assert(stronghold_recomp_step(&dispatch, &cpu) ==
+               STRONGHOLD_RECOMP_DISPATCH_OK);
+        assert(cpu.eax == 0x887700FAu);
+        assert(cpu.eip == 0x00408510u && cpu.esp == 0x10B0u);
+        assert(stronghold_guest_read32(&memory, 0x10D0u, &output_value));
+        assert(output_value == 0u);
+
+        memset(&import, 0, sizeof(import));
+        (void)strcpy(import.module, "ole32.dll");
+        (void)strcpy(import.name, "CoInitialize");
+        assert(stronghold_win32_import_resolve(&imports, &import,
+                                               &ordinal_stub));
+        assert(stronghold_recomp_bind /* compile-time API presence */ != NULL);
+    }
+
     puts("win32_hle_registry: PASS");
     return 0;
 }
