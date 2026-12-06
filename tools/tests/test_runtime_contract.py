@@ -48,7 +48,7 @@ assert "half_tile_milli=%u,%u" in main
 assert "result.half_tile_width * 1000.0f" in main
 assert "result.half_tile_height * 1000.0f" in main
 assert "%0.3f" not in main
-assert "game:/data/bake/" in main
+assert "game:/GameData/bake/" in main
 # Crash handling must not depend on opening device:/storage.
 entrypoint = main[main.index("int main(void)"):]
 assert entrypoint.index("SetUnhandledExceptionFilter(runtime_unhandled_exception_filter)") < entrypoint.index("runtime_fault_log_open()")
