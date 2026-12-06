@@ -594,8 +594,14 @@ assert "/tmp/test_stronghold_hd_lift_00467F70_fast" in workflow
 assert "/tmp/test_stronghold_hd_lift_00467F70" in asset_workflow
 assert '"docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"' in workflow
 assert '"docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"' in asset_workflow
-audio_fast_command = workflow.rsplit("test_stronghold_hd_lift_00467F70.c", 1)[0].rsplit("gcc -std=c17", 1)[-1]
-audio_asset_command = asset_workflow.rsplit("test_stronghold_hd_lift_00467F70.c", 1)[0].rsplit("gcc -std=c17", 1)[-1]
+audio_fast_path = workflow.index("xbox360/tests/test_stronghold_hd_lift_00467F70.c")
+audio_fast_start = workflow.rfind("gcc -std=c17", 0, audio_fast_path)
+audio_fast_output = workflow.index("-o /tmp/test_stronghold_hd_lift_00467F70_fast", audio_fast_path)
+audio_fast_command = workflow[audio_fast_start:workflow.find("\\n", audio_fast_output)]
+audio_asset_path = asset_workflow.index("xbox360/tests/test_stronghold_hd_lift_00467F70.c")
+audio_asset_start = asset_workflow.rfind("gcc -std=c17", 0, audio_asset_path)
+audio_asset_output = asset_workflow.index("-o /tmp/test_stronghold_hd_lift_00467F70", audio_asset_path)
+audio_asset_command = asset_workflow[audio_asset_start:asset_workflow.find("\\n", audio_asset_output)]
 assert "xbox360/recomp_dispatch.c" in "\n".join(audio_fast_command)
 assert "xbox360/recomp_dispatch.c" in "\n".join(audio_asset_command)
 assert all(source in "\n".join(audio_fast_command) for source in (
