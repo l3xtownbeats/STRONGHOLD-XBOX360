@@ -32,16 +32,22 @@ def synthetic_pe32() -> bytes:
 
 
 def test_coff_optional_header_size_is_read_from_offset_16() -> None:
-    base, rows = (lambda parsed: (parsed[0], parsed[1]))(MODULE.parse_pe(synthetic_pe32()))
+    base, rows, machine, magic, optional_size, nt_offset = MODULE.parse_pe(
+        synthetic_pe32()
+    )
     assert base == 0x00400000
+    assert machine == 0x014C
+    assert magic == 0x010B
+    assert optional_size == 0xE0
+    assert nt_offset == 0x80
     assert len(rows) == 1
-    assert rows[0] == {
-        "name": ".text",
-        "rva": 0x1000,
-        "vsize": 0x180,
-        "raw_size": 0x200,
-        "raw_offset": 0x200,
-    }
+    assert rows[0]["name"] == ".text"
+    assert rows[0]["rva"] == 0x1000
+    assert rows[0]["vsize"] == 0x180
+    assert rows[0]["raw_size"] == 0x200
+    assert rows[0]["raw_offset"] == 0x200
+    assert rows[0]["va_start"] == 0x00401000
+    assert rows[0]["va_end"] == 0x00401200
 
 
 def test_truncated_section_table_fails_closed() -> None:
@@ -56,12 +62,12 @@ def test_truncated_section_table_fails_closed() -> None:
 
 
 def test_target_rva_is_file_backed() -> None:
-    base, rows = (lambda parsed: (parsed[0], parsed[1]))(MODULE.parse_pe(synthetic_pe32()))
+    base, rows, *_ = MODULE.parse_pe(synthetic_pe32())
     target = 0x00401020
-    rva = target - base
-    section = rows[0]
-    assert section["rva"] <= rva < section["rva"] + section["raw_size"]
-    assert section["raw_offset"] + rva - section["rva"] == 0x220
+    section, raw = MODULE.map_target(synthetic_pe32(), base, rows, target)
+    assert section is rows[0]
+    assert raw == 0x220
+    assert section["rva"] <= target - base < section["rva"] + section["raw_size"]
 
 
 if __name__ == "__main__":
