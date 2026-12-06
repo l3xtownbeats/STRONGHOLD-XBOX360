@@ -168,7 +168,7 @@ jobs:
             --catalog build/stronghold-hd-recomp/functions.json \
             --json-out build/stronghold-hd-recomp/indexed-call-table-byte-audit.json \
             --md-out build/stronghold-hd-recomp/indexed-call-table-byte-audit.md \
-            --max-entries 64
+            --max-entries 256
       # The Xenon patch injects per-instruction fault guards; the leaf corpus includes a guest-memory fault case.
       - name: Lift and differentially test the reviewed integer-only leaf
         shell: bash
