@@ -4009,3 +4009,14 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Mission 1 runtime still has `RTS_HOST=NOT_ATTACHED`; simulation, inventory, build queue and unit roster are not instantiated by the main loop. Original PE entry/CRT/WinMain is not dispatched by the default production XEX.
 - This audit is source-level reverse engineering only. No resource or gameplay code was changed, no gate was closed, and no release artifact was uploaded. Repository remains public and private-only release guards remain active.
 - STATE.json now records Fast Track #5044, Mission 1 #135, current XEX/package hashes and the section-1015 audit. All gate statuses remain unchanged.
+
+## 2026-12-06 — Fast Track #5047 on audit head; Mission 1 #136 package build
+
+- Fast Track run [47669111930](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669111930), #5047, completed **SUCCESS** on source commit `57bdb92269de1212998dda1a090eb67f5dc1e7b3` (the section-1015 audit documentation + state/changelog head).
+- Owner archive lock 73/73 PASS; Smoke First PASS; host tests PASS; static analysis `-fanalyzer` PASS; R101 PASS; XSDK/XEX2 and retail inspection PASS.
+- `StrongholdHD.xex`: 851,968 bytes, Title ID `0x53545250`, SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`.
+- The experimental startup slice compiled but remains research-only, not the production XEX. Gate-B, G3, Xenia, PREP-RELEASE, Release-Lock, both publish paths and artifact upload were SKIPPED by the public repository guard. No artifacts were returned and no gates closed.
+- Mission 1 build [47669020027](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669020027), #136, completed **SUCCESS** on commit `7609191d5fca43955a2e546319971c1cb4635144`: native XEX2 build and Aurora folder ZIP assembly passed. XEX: 851,968 bytes / SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`. Aurora ZIP SHA-256 `4ceb4337672ff2bdee3ee216070b2fb5a235d21ce781c3a97b0558b5bdb0541f`. Binary upload was skipped; no artifact was returned.
+- Mission 1 follow-up build #138, run `47669111964`, was in progress on source commit `57bdb92269de1212998dda1a090eb67f5dc1e7b3` when this checkpoint was written. No result is claimed yet.
+- This is still a MAP-preview/controller development build. Mission 1 main loop logs `RTS_HOST=NOT_ATTACHED`; it does not instantiate the simulation, inventory, build queue or units, and it does not dispatch the original PE32 entry/CRT/WinMain. No Xenia or physical Freeboot/RGH evidence exists.
+- `STATE.json` now records #5047, #136, current XEX/package hashes and the #138 pending run. The MAP section-1015 audit remains metadata-only: no guessed fields, no runtime promotion, no release claim.
