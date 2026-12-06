@@ -369,8 +369,13 @@ static void test_rtl_unwind_call_stack_decoder(void)
         assert(stronghold_guest_write32(&memory, stack_pointer + 12u, 0u));
         assert(stronghold_guest_write32(&memory, stack_pointer + 16u, 0x55AAu));
         cpu.esp = stack_pointer;
-        assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
-            &cpu, &plan) == STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
+        const StrongholdWin32SehUnwindPlanResult exit_result =
+            stronghold_win32_seh_build_unwind_plan_from_call_stack(
+                &cpu, &plan);
+        if (exit_result != STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK)
+            fprintf(stderr, "RtlUnwind exit decoder failed: %u\\n",
+                    (unsigned)exit_result);
+        assert(exit_result == STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
         assert(plan.exit_unwind == 1u);
         assert(plan.target_frame_guest_va == 0u);
         assert(plan.target_ip_guest_va == 0u);
