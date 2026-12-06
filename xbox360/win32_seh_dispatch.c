@@ -114,7 +114,9 @@ stronghold_win32_seh_invoke_guest_handler(
     if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
         disposition == NULL || handler_guest_va == 0u ||
         exception_record_guest_va == 0u || establisher_frame_guest_va == 0u ||
-        context_guest_va == 0u || cpu->exception_code != 0u)
+        context_guest_va == 0u || dispatcher_context_guest_va == 0u ||
+        (dispatcher_context_guest_va & 3u) != 0u ||
+        cpu->exception_code != 0u)
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_INVALID;
 
     if (!stronghold_guest_memory_contains(cpu->memory, handler_guest_va, 1u) ||
@@ -125,9 +127,9 @@ stronghold_win32_seh_invoke_guest_handler(
             cpu->memory, establisher_frame_guest_va, 2u * sizeof(uint32_t)) ||
         !stronghold_guest_memory_contains(
             cpu->memory, context_guest_va, STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
-        (dispatcher_context_guest_va != 0u &&
-         !stronghold_guest_memory_contains(
-            cpu->memory, dispatcher_context_guest_va, sizeof(uint32_t))))
+        !stronghold_guest_memory_contains(
+            cpu->memory, dispatcher_context_guest_va,
+            STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
 
     if (cpu->fs_base == 0u ||
