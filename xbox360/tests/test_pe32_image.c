@@ -2,6 +2,7 @@
 #include "guest_address_space.h"
 #include "win32_imports.h"
 #include "pe32_loader.h"
+#include "guest_module_registry.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -859,9 +860,110 @@ static void test_reserved_map_rolls_back_after_mapper_rejection(void)
     free(file);
 }
 
+
+static void test_guest_module_registry_resolves_exports_and_fails_closed(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(0x8000u, 1u);
+    assert(arena != NULL);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image importer = { 0 };
+    StrongholdPe32Image dependency = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, 0x8000u));
+    assert(stronghold_pe32_map_image(
+        file, file_size, &memory, &importer));
+    assert(stronghold_pe32_map_image_at(
+        file, file_size, &memory, TEST_BASE + 0x4000u, &dependency));
+
+    const char module_name[] = "fixture.dll";
+    const char export_name[] = "FixtureExport";
+    assert(stronghold_guest_write_bytes(
+        &memory, TEST_BASE + 0x2030u, module_name, sizeof(module_name)));
+    assert(stronghold_guest_write_bytes(
+        &memory, TEST_BASE + 0x2072u, export_name, sizeof(export_name)));
+
+    StrongholdGuestModule storage[1] = { 0 };
+    StrongholdGuestModuleRegistry registry = { 0 };
+    assert(stronghold_guest_module_registry_init(&registry, storage, 1u));
+    assert(stronghold_guest_module_register(
+        &registry, "plugins/Fixture.DLL", &dependency) ==
+        STRONGHOLD_GUEST_MODULE_OK);
+    assert(stronghold_guest_module_register(
+        &registry, "FIXTURE.dll", &dependency) ==
+        STRONGHOLD_GUEST_MODULE_DUPLICATE);
+    assert(stronghold_guest_module_find(
+        &registry, "fixture.DLL") == &storage[0].image);
+
+    size_t unresolved = SIZE_MAX;
+    assert(stronghold_guest_module_bind_imports(
+        &memory, &importer, &registry, NULL, &unresolved) ==
+        STRONGHOLD_GUEST_MODULE_OK);
+    assert(unresolved == SIZE_MAX);
+    uint32_t value = 0u;
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &value));
+    assert(value == dependency.image_base + 0x1000u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2064u, &value));
+    assert(value == dependency.image_base + 0x1000u);
+
+    /* A loaded module with a missing export must not silently fall back to HLE. */
+    assert(stronghold_guest_write32(
+        &memory, TEST_BASE + 0x2060u, 0x2070u));
+    assert(stronghold_guest_write32(
+        &memory, TEST_BASE + 0x2064u, 0x80000007u));
+    const char missing_name[] = "MissingExport";
+    assert(stronghold_guest_write_bytes(
+        &memory, TEST_BASE + 0x2072u, missing_name, sizeof(missing_name)));
+    assert(stronghold_guest_module_bind_imports(
+        &memory, &importer, &registry, NULL, &unresolved) ==
+        STRONGHOLD_GUEST_MODULE_EXPORT_NOT_FOUND);
+    assert(unresolved == 0u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &value) && value == 0x2070u);
+
+    /* Forwarded exports are reported, never treated as callable guest VAs. */
+    assert(stronghold_guest_write32(
+        &memory, dependency.image_base + 0x20C8u, 0x20F0u));
+    assert(stronghold_guest_write_bytes(
+        &memory, TEST_BASE + 0x2072u, export_name, sizeof(export_name)));
+    assert(stronghold_guest_module_bind_imports(
+        &memory, &importer, &registry, NULL, &unresolved) ==
+        STRONGHOLD_GUEST_MODULE_FORWARDER_UNSUPPORTED);
+    assert(unresolved == 0u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &value) && value == 0x2070u);
+
+    /* Unregistered Win32 modules continue through the existing HLE table. */
+    assert(stronghold_guest_write_bytes(
+        &memory, TEST_BASE + 0x2030u, "KERNEL32.dll", 13u));
+    StrongholdWin32ImportBinding hle_storage[2] = { 0 };
+    StrongholdWin32ImportTable hle = { 0 };
+    assert(stronghold_win32_import_table_init(&hle, hle_storage, 2u));
+    assert(stronghold_win32_import_bind_name(
+        &hle, "KERNEL32.dll", "GetTickCount",
+        TEST_BASE + 0x1100u) == STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_win32_import_bind_ordinal(
+        &hle, "KERNEL32.dll", 7u,
+        TEST_BASE + 0x1120u) == STRONGHOLD_WIN32_IMPORT_OK);
+    assert(stronghold_guest_module_bind_imports(
+        &memory, &importer, &registry, &hle, &unresolved) ==
+        STRONGHOLD_GUEST_MODULE_OK);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2060u, &value) && value == TEST_BASE + 0x1100u);
+    assert(stronghold_guest_read32(
+        &memory, TEST_BASE + 0x2064u, &value) && value == TEST_BASE + 0x1120u);
+
+    free(arena);
+    free(file);
+}
+
 int main(void)
 {
     test_valid_image_and_imports();
+    test_guest_module_registry_resolves_exports_and_fails_closed();
     test_export_lookup_by_name_and_ordinal();
     test_export_forwarders_and_malformed_tables_fail_closed();
     test_staged_load_maps_then_binds_imports();
