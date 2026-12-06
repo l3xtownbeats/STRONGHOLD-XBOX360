@@ -59,6 +59,9 @@ jobs:
           git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
           test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
 
+      - name: Verify XSDK exception import patch contract
+        run: python3 tools/tests/test_xsdk_import_patch.py
+
       - name: Apply pinned XSDK retail runtime and XAM exception-import patch
         shell: bash
         run: |
