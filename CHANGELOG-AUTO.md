@@ -3781,3 +3781,16 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fix commit: `395c6d2004bac436d094db7bc0d6ede7fcc3af5b`; updated test blob SHA: `de6b155a961fc588da904a1ef96a56c43aa680ec`.
 - Verification boundary: the GitHub connector returned no push workflow runs for this commit at journal time. The corrected test is NOT yet CI-verified; DE archive extraction, sprite export and pixel crosswalk remain unrun after the fix. No gameplay/release gate closed.
 - Next: verify CI on the exact fix commit, then continue with the actual SEH runtime blocker. Do not treat this fixture repair as game progress or a gate closure.
+
+
+## 2026-12-06 — GM1 regression fixture completed to the full 512-record contract
+
+- Re-inspected exact CI logs from runs `47637104623` and `47637104638`. Both failed before archive extraction or pixel comparison at the same regression fixture.
+- The first newline-only correction in commit `395c6d2` exposed the second fixture defect: only records 0 and 511 were supplied, while the production normalizer correctly requires sequential record order beginning at 0. The failure was `record order mismatch: 511 != 1`.
+- Updated `tools/tests/test_compare_de_sprites_to_hd_gm1.py` to generate all 512 rows (0..511) using real Python newline escapes. The test checks full row count, first/last generated filenames, PASS status, and a fail-closed out-of-order input.
+- Production `compare_de_sprites_to_hd_gm1.py` was not changed; its contiguous-order validation remains intact.
+- Fix commit: `b2f7f7e56e12066ca38da76fc17b3b923b3781d2`; test blob SHA: `09909026979538f01244d7eb08334d6f397abaa8`.
+- Exact-commit CI currently: focused crosswalk `47637653023` pending/no jobs returned; Fast Track `47637653036` in progress; DE full resource audit `47637653054` in progress (job `146044439911`). Artifacts not yet available. The fix is source-verified but not yet CI-verified.
+- Fast Track on the previous test-failing commit `395c6d2` had a successful Gate-A build: XEX2 `StrongholdHD.xex`, 815,104 bytes, SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`; host tests, static analysis, R101 and XSDK build passed. That binary is not accepted as playable.
+- Re-audited SEH sources: `xbox360/win32_seh.c` only snapshots/validates the FS:[0] registration chain; it does not dispatch handlers or unwind. `win32_hle_registry.c` does not register `RaiseException` or `RtlUnwind`. `pe32_bootstrap.c` leaves `execution_ready=false` until the entry-point function is registered (the experimental generated startup slice is absent from the production build).
+- G4 remains OPEN; no original game main/menu/map execution is proven. No runtime or release gate was closed.
