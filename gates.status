@@ -816,7 +816,7 @@
   },
   "updated_at": "2026-12-06",
   "asset_source_audit": {
-    "status": "DE_UNITY_ATLAS_DECODE_PASS_HD_GM1_PIXEL_CROSSWALK_IN_PROGRESS",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_ONLY_TILE_GOODS_MULTIPART_OPEN",
     "checked_surfaces": [
       "ChatGPT Library (190 visible entries)",
       "owner Stronghold DE.rar",
@@ -866,7 +866,7 @@
     "dispositions": {
       "de_map": "OFFLINE_CONVERT_CANDIDATE_PENDING_FULL_SEMANTIC_VALIDATION",
       "de_native_gm1": "REJECT_NOT_PRESENT",
-      "de_unity_atlases": "OFFLINE_CONVERT_CANDIDATE_ATLAS_PIXEL_DECODE_PASS_SPRITE_GM1_CROSSWALK_PENDING",
+      "de_unity_atlases": "OFFLINE_CONVERT_CANDIDATE; TILE_LAND8_AND_CHEVRONS_INDEX_ORDER_STATISTICALLY_SUPPORTED_BUT_GEOMETRY/MAP_SEMANTICS_NOT_ACCEPTED; TILE_GOODS_MULTIPART_OPEN",
       "hd_gm1": "HD_FALLBACK"
     },
     "gate_effect": "NONE; G2/G3/G6 and all gameplay/release gates remain unchanged.",
@@ -898,9 +898,13 @@
     },
     "hd_gm1_pixel_crosswalk": {
       "workflow_run_id": 47632258767,
-      "status": "IN_PROGRESS",
-      "no_runtime_promotion": true,
-      "no_gate_closure": true
+      "status": "SUCCESS",
+      "artifact_id": 15979594369,
+      "tile_land8": "STATISTICAL_ORDER_SIGNAL_NOT_ACCEPTED",
+      "tile_chevrons": "STATISTICAL_ORDER_SIGNAL_NOT_ACCEPTED",
+      "tile_goods": "MULTIPART_COMPOSITION_PENDING",
+      "runtime_promoted": false,
+      "gate_effect": "NONE"
     }
   },
   "asset_source_intake": {
@@ -1025,7 +1029,7 @@
     },
     "hd_gm1_pixel_audit": {
       "workflow_run_id": 47632258767,
-      "status": "IN_PROGRESS",
+      "status": "SUCCESS",
       "first_attempt_run_id": 47632061445,
       "first_attempt_status": "FAILED_MISSING_NUMPY",
       "fix_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
@@ -1057,7 +1061,44 @@
       "artifact_output": "de-sprite-hd-gm1-crosswalk.json",
       "source_payloads_in_artifact": false,
       "runtime_promoted": false,
-      "release_promoted": false
+      "release_promoted": false,
+      "artifact_id": 15979594369,
+      "artifact_bytes": 7983448,
+      "artifact_sha256": "38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4",
+      "crosswalk_json_bytes": 379909,
+      "crosswalk_json_sha256": "b98e01e49340cf0542ab95dc28087b6a59e691f056caf61c8f8dbc3a2a22446b",
+      "hd_gm1_files_extracted": 180,
+      "results": {
+        "tile_land8": {
+          "records": 512,
+          "same_index_rgba_mae_mean": 34.25180524439594,
+          "random_permutation_rgba_mae_mean": 39.876367623480306,
+          "improvement_percent": 14.105001820106777,
+          "alpha_iou_mean": 0.7513187228729508,
+          "exact_matches": 0,
+          "geometry_candidate": "crop x=3 y=4 width60 then 2x downscale",
+          "verdict": "STATISTICAL_ORDER_SIGNAL_NOT_ACCEPTED"
+        },
+        "tile_chevrons": {
+          "records": 512,
+          "same_index_rgba_mae_mean": 46.597105695199275,
+          "random_permutation_rgba_mae_mean": 53.5646873584692,
+          "improvement_percent": 13.007789285954397,
+          "random_trials": 32,
+          "all_random_trials_worse": true,
+          "empirical_p_value": 0.030303030303030304,
+          "alpha_iou_mean": 0.6623794212218648,
+          "exact_matches": 0,
+          "verdict": "STATISTICAL_ORDER_SIGNAL_NOT_ACCEPTED"
+        },
+        "tile_goods": {
+          "records": 1032,
+          "sprites": 1032,
+          "data_type": 3,
+          "multipart_roots": 258,
+          "verdict": "MULTIPART_COMPOSITION_PENDING"
+        }
+      }
     }
   }
 }
