@@ -989,6 +989,34 @@ bool stronghold_x87_arith_m64(
     return x87_arith_mem(cpu, guest_va, op, 64u);
 }
 
+static bool x87_fiarith_mem32(
+    StrongholdX86CpuState *cpu, uint32_t guest_va, unsigned op)
+{
+    X87Ext80 left;
+    uint32_t raw;
+    int32_t signed_value;
+    if (cpu == NULL || !x87_get_st(cpu, 0u, &left))
+        return false;
+    if (!stronghold_guest_read32(
+            (const StrongholdGuestMemory *)cpu->memory, guest_va, &raw))
+        return guest_fault(cpu);
+    signed_value = (int32_t)raw;
+    const bool negative = signed_value < 0;
+    const uint32_t magnitude = negative
+        ? (uint32_t)(-(int64_t)signed_value)
+        : (uint32_t)signed_value;
+    const X87Ext80 integer_value = x87_from_integer(magnitude, negative);
+    const StrongholdX87CompatScalar a = x87_to_float_compat(&left);
+    const StrongholdX87CompatScalar b = x87_to_float_compat(&integer_value);
+    return x87_replace_st0(cpu, x87_apply_binary(a, b, op));
+}
+
+bool stronghold_x87_fiarith_m32(
+    StrongholdX86CpuState *cpu, uint32_t guest_va, unsigned op)
+{
+    return x87_fiarith_mem32(cpu, guest_va, op);
+}
+
 bool stronghold_x87_fsqrt(StrongholdX86CpuState *cpu)
 {
     X87Ext80 value;
