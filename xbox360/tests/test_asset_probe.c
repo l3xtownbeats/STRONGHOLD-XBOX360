@@ -501,7 +501,7 @@ int main(void)
         "gm", "gfx", "gfx8", "maps", "help"
     };
 
-    if (!make_directory("game:") || !make_directory("game:/data") ||
+    if (!make_directory("game:") || !make_directory("game:/GameData") ||
         !make_directory("game:/GameData")) {
         fputs("FAIL: cannot create fixture directory tree\n", stderr);
         return 1;
