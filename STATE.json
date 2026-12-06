@@ -4,9 +4,9 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
+    "head_checked": "a66bf897d646a32ee7637c3f049584787859e2e8",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Journal-only commits follow code head df53b84. Latest Fast Track run 47639740090 and DE full audit 47639740142 have been verified; see latest_verified_ci and latest_de_gm1_component_audit.",
+    "head_checked_note": "2026-12-06: Added Windows x86 guest exception-state materialization. win32_seh now serializes the 80-byte EXCEPTION_RECORD and 716-byte CONTEXT into validated caller-provided guest ranges; CONTEXT advertises CONTROL|INTEGER|SEGMENTS only. Regression tests are included in run_hle_host_tests.sh. Fast Track run 47643074880 (#4674) is pending on this exact code HEAD at journal checkpoint. Earlier Fast Track run 47640260356 (#4670) on predecessor a997629 passed owner archive lock, Smoke First and Gate-A (819200-byte XEX, SHA-256 f60edde2...); release/Xenia jobs skipped by public guard. G4 remains open; no handler dispatch or unwind.",
     "last_state_commit": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
     "journal_checkpoint": "2026-12-06: Full TYPE_TILE base+overlay exporter and report merger confirmed in audit run 47639740142; artifact 15983697222 SHA 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. tile_goods 1032 records mean IoU 0.947405; group association remains candidate-only; no runtime promotion. Fast Track 47639740090 PASS Gate-A; standard XEX2 819200 bytes SHA f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0; experimental startup slice 860160 bytes SHA 5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e validated then removed. TIB stack bounds and bounded FS:[0] chain checks host-tested. Current main() is still diagnostic asset-probe renderer and does not dispatch original PE bootstrap/WinMain. RaiseException/RtlUnwind and handler dispatch remain unimplemented; G4 and gameplay/release gates open.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
@@ -5434,7 +5434,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "W05: recover the concrete handler ABI and MSVC scope-table metadata from the locked Stronghold.exe, then implement search/unwind as separately testable phases; do not bind imports until guest handler control-flow tests pass.",
+  "next_step": "W05: disassemble and classify the exact handler entrypoints 0x00540FA4 and 0x00549C68 and their caller/scope metadata from the locked Stronghold.exe; recover handler ABI/disposition rules before integrating the new EXCEPTION_RECORD/CONTEXT materializer. Implement search and unwind as separate tested phases. Keep RaiseException/RtlUnwind unbound.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6231,66 +6231,38 @@
     }
   },
   "latest_build_evidence": {
-    "workflow_run_id": 47634450690,
-    "workflow_run_number": 4613,
-    "source_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
+    "workflow_run_id": 47640260356,
+    "workflow_run_number": 4670,
+    "source_commit": "a99762926c0b599bf82e026d8bc749f711d85b32",
     "conclusion": "SUCCESS",
     "gate_a": {
+      "owner_archive_lock": "PASS_73_PINNED_VOLUMES",
+      "smoke_first": "PASS",
       "host_tests": "PASS",
       "host_static_analysis": "PASS",
       "r101": "PASS",
       "xsdk_build": "PASS",
       "xex2_retail_check": "PASS",
-      "xex_bytes": 815104,
-      "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+      "xex_name": "StrongholdHD.xex",
+      "xex_bytes": 819200,
+      "xex_sha256": "f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0",
       "title_id": "0x53545250",
-      "pe_sections": 3,
-      "import_libraries": 2,
       "r101_imports": 84,
       "nand": 0,
-      "flash": 0
+      "flash": 0,
+      "experimental_startup_slice": {
+        "status": "COMPILE_ONLY_EXPERIMENTAL_NOT_PRODUCTION",
+        "bytes": 860160,
+        "sha256": "5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e"
+      }
     },
-    "artifacts": {
-      "build_id": 15980912547,
-      "build_zip_bytes": 357141,
-      "build_zip_sha256": "a373e630e67fddf166c7b0d91400373fef18348be5e7b0b7bd3a677bdfc43c67",
-      "normalized_id": 15981107620,
-      "normalized_zip_bytes": 347186,
-      "normalized_zip_sha256": "4e432e32a770edc88b754eb34e2910c57d199ce0d1b2e9868f3b3b99f9bf8932",
-      "distribution_id": 15981665596,
-      "distribution_zip_bytes": 351547,
-      "distribution_zip_sha256": "17416e6c3b655d523bdb98f032b8df057ca705f06cc883a0f6d2582d5c86b640",
-      "embedded_freeboot_zip_sha256": "e33f816878a7efde3ca2666a673eb713c06e6a54a8d72120dccf10c301a718de",
-      "embedded_xex_count": 1,
-      "embedded_xex_bytes": 815104
-    },
-    "xenia": {
-      "workflow_run_id": 47634450690,
-      "artifact_id": 15981332884,
-      "artifact_bytes": 28153,
-      "artifact_zip_sha256": "3494c8b50bfd6013bf45a1a4c3f74f79f30555955368caf7292886105a1ed0a3",
-      "xex_survival_seconds": 15,
-      "capture_resolution": "1280x720",
-      "viewport_resolution": "1280x694",
-      "viewport_nonblack_ratio": 1,
-      "unique_colors": 2,
-      "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-      "visual_status": "NONBLACK_FRAME_UNVERIFIED",
-      "visual_interpretation": "Diagnostic HUD only: CORE DATA 0/5; MLB missing; TEX missing; IMAGE not found. Not original Stronghold rendering."
-    },
-    "skipped": [
-      "GATE-B private real MAP/GM1 spot-check",
-      "G3 independent 512-record GM1 pixel oracle"
-    ],
-    "release_lock": {
-      "job_id": 146035554245,
-      "job_conclusion": "SUCCESS",
-      "ledger_closed_count": "1/11",
-      "g1_to_g9_complete": false,
-      "final_release_authorized": false,
-      "publish_v1": "SKIPPED",
-      "publish_diagnostic_pre_n": "SKIPPED"
-    },
+    "artifacts": "none_uploaded",
+    "xenia": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "gate_b": "SKIPPED_PRIVATE_ASSET_CONFIGURATION",
+    "g3": "SKIPPED_PRIVATE_ASSET_CONFIGURATION",
+    "prep_release": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "release_lock": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "publication": "SKIPPED",
     "playable": false,
     "physical_console_test": false
   },
@@ -6358,14 +6330,80 @@
     },
     "correction": "Earlier note suggesting runtime attach does not establish a TIB/FS base was inaccurate. It already establishes a minimal single-thread NT_TIB and FS base. Do not duplicate this work.",
     "remaining_gaps": [
-      "TIB StackBase/StackLimit and stack ownership are unset pending a verified guest stack allocation.",
-      "No EXCEPTION_RECORD or CONTEXT model.",
+      "Independent TIB and stack state are only provided for the main guest thread; additional guest threads require their own TIB/StackBase/StackLimit.",
+      "EXCEPTION_RECORD/CONTEXT guest-state materialization now exists for caller-provided memory; runtime allocation, lifetime and exact RaiseException callsite integration remain absent.",
       "No handler search/disposition execution.",
       "No MSVC scope-table interpretation.",
       "No unwind phase or nonvolatile register/stack restoration.",
       "No RaiseException/RtlUnwind binding or exact-PE exception execution tests."
     ],
-    "status": "TIB_AND_FS_BASE_INFRASTRUCTURE_PRESENT_SEH_DISPATCH_NOT_IMPLEMENTED",
+    "status": "TIB_STACK_BOUNDS_AND_EXCEPTION_STATE_SERIALIZER_PRESENT_SEH_DISPATCH_NOT_IMPLEMENTED",
     "gate_effect": "G4 remains OPEN; no gate closure."
+  },
+  "latest_seh_context_materialization": {
+    "date": "2026-12-06",
+    "source_commit": "a66bf897d646a32ee7637c3f049584787859e2e8",
+    "files": [
+      "xbox360/win32_seh.h",
+      "xbox360/win32_seh.c",
+      "xbox360/tests/test_win32_seh.c",
+      "tools/tests/run_hle_host_tests.sh"
+    ],
+    "implementation": {
+      "exception_record_bytes": 80,
+      "x86_context_bytes": 716,
+      "context_flags": "0x00010007 (I386 | CONTROL | INTEGER | SEGMENTS)",
+      "materializes": [
+        "ExceptionCode",
+        "ExceptionFlags",
+        "NestedRecord",
+        "ExceptionAddress",
+        "NumberParameters",
+        "ExceptionInformation[15]",
+        "x86 GPRs",
+        "EIP",
+        "ESP",
+        "EFLAGS",
+        "CS/DS/ES/FS/GS/SS"
+      ],
+      "deliberately_not_advertised": [
+        "debug registers",
+        "FLOATING_SAVE_AREA",
+        "ExtendedRegisters"
+      ]
+    },
+    "safety": {
+      "guest_ranges": "caller-supplied; full-range validation before writes",
+      "alignment": "4-byte",
+      "overlap": "record/context overlap rejected",
+      "nested_record": "must reference a guest-mapped 80-byte record when non-null",
+      "parameters": "maximum 15; null parameter vector rejected when count is nonzero",
+      "explicit_exception_address": true
+    },
+    "regression_tests": [
+      "record field offsets",
+      "up to three info parameters and zeroed unused entries",
+      "GPR/EIP/ESP/EFLAGS/segment mapping",
+      "non-advertised debug/FPU areas zero",
+      "invalid parameter count",
+      "misalignment",
+      "overlap",
+      "out-of-range guest write"
+    ],
+    "ci": {
+      "run_id": 47643074880,
+      "run_number": 4674,
+      "status": "PENDING_AT_CHECKPOINT",
+      "conclusion": null
+    },
+    "limitations": [
+      "no guest allocation of record/context objects",
+      "no RaiseException or RtlUnwind import binding",
+      "no exception search/disposition execution",
+      "no MSVC scope-table parsing",
+      "no unwind phase or register/stack restoration",
+      "no exact-PE exception runtime test"
+    ],
+    "gate_effect": "G4 REMAINS OPEN; NO GATE CLOSED"
   }
 }

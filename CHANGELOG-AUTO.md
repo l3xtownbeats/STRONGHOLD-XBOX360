@@ -3834,3 +3834,20 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The four-function PCRecomp slice remains experimental and incomplete. The direct-call closure is a lower bound of 1,411 functions with 619 indirect CALL sites; unresolved imports include RaiseException and Bink/Miles/SHFOLDER services.
 - The SEH implementation is still groundwork: TIB/FS attachment and bounded registration-chain inspection exist, but EXCEPTION_RECORD/CONTEXT construction, handler search/invocation, MSVC scope-table interpretation, nested-frame semantics, RtlUnwind and RaiseException dispatch are not implemented. Both imports remain unbound.
 - Gate-A is green. Gate-B, G3, Xenia Canary, original PE main/menu/map execution and all gameplay/release gates remain open or skipped. No playable release is claimed or published.
+
+
+## 2026-12-06 — W05: Windows x86 exception-state guest ABI materializer added
+
+- Added `stronghold_win32_seh_materialize_exception_state` in `xbox360/win32_seh.c`.
+- It serializes the x86 Windows `EXCEPTION_RECORD` (80 bytes / 0x50) and 32-bit `CONTEXT` (716 bytes / 0x2CC) into caller-provided guest addresses. The exception record supports up to 15 DWORD parameters. The CONTEXT advertises only `CONTEXT_i386 | CONTEXT_CONTROL | CONTEXT_INTEGER | CONTEXT_SEGMENTS` (`0x00010007`); debug and floating/extended state are zero and are not claimed.
+- The writer validates 4-byte alignment, full guest-memory coverage, nested-record mapping, parameter count and record/context non-overlap before writing. `ExceptionAddress` is supplied explicitly: it cannot be safely inferred from the post-CALL EIP alone.
+- Added exact field-mapping and fail-closed regression cases to `xbox360/tests/test_win32_seh.c`; wired this test into mandatory `tools/tests/run_hle_host_tests.sh`.
+- Windows ABI references: Microsoft Learn [x86 CONTEXT](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-context-r2) and [EXCEPTION_RECORD](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-exception_record). The x86 CONTEXT sequence includes the 112-byte FLOATING_SAVE_AREA and 512-byte ExtendedRegisters tail; those areas are not advertised by this CPU snapshot.
+- Exact-code Fast Track run `47643074880` (#4674) is pending at checkpoint. No test pass is claimed until that run completes.
+- This is state serialization only. It does not allocate these objects, execute a handler, parse MSVC scope tables, implement search/disposition, perform `RtlUnwind`, restore the guest stack/registers, or bind either import. G4 remains OPEN; no gate closed.
+
+### Latest predecessor Fast Track baseline
+
+- Fast Track run `47640260356` (#4670), source commit `a99762926c0b599bf82e026d8bc749f711d85b32`, completed SUCCESS: 73-volume source archive lock, Smoke First, host tests, `-fanalyzer`, R101 and XSDK/XEX2 build passed.
+- Standard `StrongholdHD.xex`: 819,200 bytes, Title ID `0x53545250`, SHA-256 `f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0`. Experimental four-function startup slice also compiled (860,160 bytes; SHA-256 `5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e`) but remains opt-in and was not the production XEX.
+- No workflow artifacts were produced. Gate-B, G3, Xenia and release/publication jobs were skipped by the public/private-asset guards. This predecessor run does not test the newly added exception serializer.
