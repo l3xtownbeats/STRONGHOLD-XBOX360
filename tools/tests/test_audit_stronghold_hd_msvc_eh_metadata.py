@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import importlib.util
 import struct
+import sys
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "research" / "audit_stronghold_hd_msvc_eh_metadata.py"
 spec = importlib.util.spec_from_file_location("audit_msvc_eh", SCRIPT)
 module = importlib.util.module_from_spec(spec)
 assert spec and spec.loader
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
 
