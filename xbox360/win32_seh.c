@@ -595,7 +595,11 @@ stronghold_win32_seh_build_unwind_plan_from_call_stack(
     enum {
         RtlUnwindThunk = 0x0054E296u,
         RtlUnwindCallBytes = 5u,
+        RtlUnwindThunkBytes = 6u,
         RtlUnwindArgumentBytes = 20u
+    };
+    static const uint8_t expected_thunk[RtlUnwindThunkBytes] = {
+        0xFFu, 0x25u, 0x14u, 0x21u, 0x55u, 0x00u
     };
     uint32_t stack_base = 0u;
     uint32_t stack_limit = 0u;
@@ -605,6 +609,7 @@ stronghold_win32_seh_build_unwind_plan_from_call_stack(
     uint32_t exception_record = 0u;
     uint32_t return_value = 0u;
     uint8_t call_bytes[RtlUnwindCallBytes];
+    uint8_t thunk_bytes[RtlUnwindThunkBytes];
     bool verified_return_site = false;
 
     if (cpu == NULL || cpu->memory == NULL || plan == NULL ||
@@ -653,7 +658,10 @@ stronghold_win32_seh_build_unwind_plan_from_call_stack(
         ((uint32_t)call_bytes[3] << 16) |
         ((uint32_t)call_bytes[4] << 24);
     const uint32_t direct_target = return_va + displacement;
-    if (direct_target != RtlUnwindThunk)
+    if (direct_target != RtlUnwindThunk ||
+        !stronghold_guest_read_bytes(
+            cpu->memory, RtlUnwindThunk, thunk_bytes, sizeof(thunk_bytes)) ||
+        memcmp(thunk_bytes, expected_thunk, sizeof(expected_thunk)) != 0)
         return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED;
 
     return stronghold_win32_seh_build_unwind_plan(
