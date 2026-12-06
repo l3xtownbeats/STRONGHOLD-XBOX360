@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "be4f553dff64544500edb49d56de1eaa288b91a4",
+    "head_checked": "52a95d013eb9422d05867204b3303f703c7cdda8",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: verified current main at be4f553dff64544500edb49d56de1eaa288b91a4. Fast Track run 47635183072 (#4615) succeeded for 73-volume source lock, smoke and Gate-A/XEX2 build; XEX upload, G3/Gate-B, Xenia and release jobs skipped by public repository guard. No artifacts and no gate closure. The XEX remains diagnostic-only; release blocked.",
-    "last_state_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
+    "head_checked_note": "2026-12-06: verified main at 52a95d013eb9422d05867204b3303f703c7cdda8. Fast Track #4619 run 47636185264 completed success: source archive lock, Smoke First, host tests, -fanalyzer, R101 and XSDK/XEX2 build passed; Gate-B/G3/Xenia/release jobs skipped by public repository guard. No artifacts and no gate closure.",
+    "last_state_commit": "52a95d013eb9422d05867204b3303f703c7cdda8",
     "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
+    "last_journal_checkpoint": "2026-12-06: W05 source audit corrected the prior SEH assumption: the current runtime DOES allocate/init one guest NT_TIB page, set ExceptionList=FFFFFFFF and Self, and attach cpu.fs_base to it. Existing test_win32_hle_runtime.c verifies attach, FS read/write and TIB fields. TIB StackBase/StackLimit remain zero by deliberate design until a verified guest stack range exists. This is infrastructure only; RaiseException/RtlUnwind remain unimplemented.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -5365,7 +5365,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Strict gate order: continue G1 exact PE32 coverage and resolve register-indirect CALL targets, 10 jump-table bases and 3.59% .text gap. In parallel, keep HD media in source-only staging; next media task is a non-destructive RAW parser/callsite differential and exact PE WAV/BIK filename-to-source manifest. Do not promote DE Sprite candidates or HD/DE VIDEO into runtime until pixel/format/semantic and Xenon budget checks pass.",
+  "next_step": "W05: recover the concrete handler ABI and MSVC scope-table metadata from the locked Stronghold.exe, then implement search/unwind as separately testable phases; do not bind imports until guest handler control-flow tests pass.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6271,5 +6271,32 @@
     },
     "action_taken": "No public XEX upload, no release tag, no release claim. Existing public repository guard retained.",
     "gates_closed": []
+  },
+  "seh_runtime_attachment_audit": {
+    "date": "2026-12-06",
+    "files": {
+      "runtime": "xbox360/win32_hle_runtime.c",
+      "runtime_header": "xbox360/win32_hle_runtime.h",
+      "cpu": "xbox360/recomp_cpu.c",
+      "cpu_header": "xbox360/recomp_cpu.h",
+      "tests": "xbox360/tests/test_win32_hle_runtime.c",
+      "registration_walker": "xbox360/win32_seh.c"
+    },
+    "verified": {
+      "runtime_attach_tib": "Allocates one aligned 0x1000 guest NT_TIB page, zeroes it, writes ExceptionList=0xFFFFFFFF at +0 and Self at +0x18; optionally reserves it in guest address space.",
+      "runtime_attach_cpu": "Calls attach_tib, binds CPU memory/dispatch, sets cpu.fs_base=tib_guest_va, host_context and thread_id.",
+      "existing_tests": "Assert fs_base==tib_guest_va; TIB ExceptionList sentinel; Self pointer; StackBase/StackLimit zero; FS-relative read/write; loader reservation."
+    },
+    "correction": "Earlier note suggesting runtime attach does not establish a TIB/FS base was inaccurate. It already establishes a minimal single-thread NT_TIB and FS base. Do not duplicate this work.",
+    "remaining_gaps": [
+      "TIB StackBase/StackLimit and stack ownership are unset pending a verified guest stack allocation.",
+      "No EXCEPTION_RECORD or CONTEXT model.",
+      "No handler search/disposition execution.",
+      "No MSVC scope-table interpretation.",
+      "No unwind phase or nonvolatile register/stack restoration.",
+      "No RaiseException/RtlUnwind binding or exact-PE exception execution tests."
+    ],
+    "status": "TIB_AND_FS_BASE_INFRASTRUCTURE_PRESENT_SEH_DISPATCH_NOT_IMPLEMENTED",
+    "gate_effect": "G4 remains OPEN; no gate closure."
   }
 }
