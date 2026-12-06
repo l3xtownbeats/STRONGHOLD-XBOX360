@@ -1,5 +1,29 @@
 #include "recomp_dispatch.h"
 
+#include <string.h>
+
+/* Entries are kept sorted by guest VA. The generated full closure binds 1,559
+ * functions and resolves direct calls at runtime; binary search avoids a
+ * linear scan for every translated CALL/JMP dispatch. */
+static size_t dispatch_lower_bound(
+    const StrongholdRecompDispatch *dispatch,
+    uint32_t guest_va,
+    bool *found)
+{
+    size_t first = 0u;
+    size_t last = dispatch->count;
+    while (first < last) {
+        const size_t middle = first + (last - first) / 2u;
+        if (dispatch->entries[middle].guest_va < guest_va)
+            first = middle + 1u;
+        else
+            last = middle;
+    }
+    *found = first < dispatch->count &&
+             dispatch->entries[first].guest_va == guest_va;
+    return first;
+}
+
 int stronghold_recomp_dispatch_init(
     StrongholdRecompDispatch *dispatch,
     StrongholdRecompEntry *storage,
@@ -23,15 +47,21 @@ StrongholdRecompDispatchResult stronghold_recomp_bind(
         (dispatch->capacity != 0u && dispatch->entries == NULL))
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
 
-    for (size_t i = 0u; i < dispatch->count; ++i) {
-        if (dispatch->entries[i].guest_va == guest_va)
-            return STRONGHOLD_RECOMP_DISPATCH_DUPLICATE;
-    }
+    bool found = false;
+    const size_t index = dispatch_lower_bound(dispatch, guest_va, &found);
+    if (found)
+        return STRONGHOLD_RECOMP_DISPATCH_DUPLICATE;
     if (dispatch->count == dispatch->capacity)
         return STRONGHOLD_RECOMP_DISPATCH_FULL;
 
-    dispatch->entries[dispatch->count].guest_va = guest_va;
-    dispatch->entries[dispatch->count].function = function;
+    if (index < dispatch->count) {
+        memmove(
+            &dispatch->entries[index + 1u],
+            &dispatch->entries[index],
+            (dispatch->count - index) * sizeof(dispatch->entries[0]));
+    }
+    dispatch->entries[index].guest_va = guest_va;
+    dispatch->entries[index].function = function;
     ++dispatch->count;
     return STRONGHOLD_RECOMP_DISPATCH_OK;
 }
@@ -44,14 +74,20 @@ StrongholdRecompDispatchResult stronghold_recomp_unbind(
         (dispatch->capacity != 0u && dispatch->entries == NULL))
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
 
-    for (size_t i = 0u; i < dispatch->count; ++i) {
-        if (dispatch->entries[i].guest_va == guest_va) {
-            --dispatch->count;
-            dispatch->entries[i] = dispatch->entries[dispatch->count];
-            return STRONGHOLD_RECOMP_DISPATCH_OK;
-        }
+    bool found = false;
+    const size_t index = dispatch_lower_bound(dispatch, guest_va, &found);
+    if (!found)
+        return STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND;
+
+    if (index + 1u < dispatch->count) {
+        memmove(
+            &dispatch->entries[index],
+            &dispatch->entries[index + 1u],
+            (dispatch->count - index - 1u) * sizeof(dispatch->entries[0]));
     }
-    return STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND;
+    --dispatch->count;
+    dispatch->entries[dispatch->count] = (StrongholdRecompEntry){0};
+    return STRONGHOLD_RECOMP_DISPATCH_OK;
 }
 
 StrongholdRecompDispatchResult stronghold_recomp_invoke(
@@ -64,20 +100,25 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
         (dispatch->capacity != 0u && dispatch->entries == NULL))
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
 
-    for (size_t i = 0u; i < dispatch->count; ++i) {
-        if (dispatch->entries[i].guest_va == guest_va) {
-            if (cpu->dispatch_depth >= 1024u) {
-                cpu->exception_code = UINT32_C(0xC00000FD); /* stack overflow */
-                return STRONGHOLD_RECOMP_DISPATCH_INVALID;
-            }
-            cpu->dispatch = dispatch;
-            ++cpu->dispatch_depth;
-            dispatch->entries[i].function(cpu);
-            --cpu->dispatch_depth;
-            return STRONGHOLD_RECOMP_DISPATCH_OK;
-        }
+    bool found = false;
+    const size_t index = dispatch_lower_bound(dispatch, guest_va, &found);
+    if (!found)
+        return STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND;
+
+    if (cpu->dispatch_depth >= 1024u) {
+        cpu->exception_code = UINT32_C(0xC00000FD); /* stack overflow */
+        return STRONGHOLD_RECOMP_DISPATCH_INVALID;
     }
-    return STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND;
+    const StrongholdRecompFunction function =
+        dispatch->entries[index].function;
+    if (function == NULL)
+        return STRONGHOLD_RECOMP_DISPATCH_INVALID;
+
+    cpu->dispatch = dispatch;
+    ++cpu->dispatch_depth;
+    function(cpu);
+    --cpu->dispatch_depth;
+    return STRONGHOLD_RECOMP_DISPATCH_OK;
 }
 
 StrongholdRecompDispatchResult stronghold_recomp_step(
