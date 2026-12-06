@@ -81,6 +81,8 @@ REPLACEMENTS = (
     ('    def sse(self, insn):\n',
      '    def sse(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");\']\n'),
     ('#include "cpu.h"', '#include "recomp_pcrecomp_abi_guestmem.h"'),
+    ('        if m == "ret":\n            n = (ops[0].imm if ops and ops[0].type == X86_OP_IMM else 0)\n            return [f"c->esp += {4 + n}; return;"]\n',
+     '        if m == "ret":\n            n = (ops[0].imm if ops and ops[0].type == X86_OP_IMM else 0)\n            return [f"{{ c->eip = 0x{ea:08X}u; uint32_t _return_va = pop32(c); if (c->exception_code != 0u) return; c->esp += {n}; c->eip = _return_va; return; }}"]\n'),
     ('f"rd8({a})"', 'f"rd8(c, {a})"'),
     ('f"rd16({a})"', 'f"rd16(c, {a})"'),
     ('f"rd32({a})"', 'f"rd32(c, {a})"'),
@@ -122,6 +124,8 @@ REPLACEMENTS = (
      'f"wr64(c, {self.addr_expr(insn, d)},"'),
     ('f" float _a = rdf32(_p), _b = rdf32(_p + 4u);"',
      'f" float _a = rdf32(c, _p), _b = rdf32(c, _p + 4u);"'),
+    ('            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")\n',
+     '            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")\n            out.append("    if (c->exception_code != 0u) return;")\n'),
 )
 
 def build():
