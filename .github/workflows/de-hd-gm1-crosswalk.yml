@@ -125,12 +125,12 @@ jobs:
         with:
           name: de-hd-gm1-pixel-crosswalk-audit
           path: |
-            \${{ runner.temp }}/de-hd-gm1-crosswalk.json
-            \${{ runner.temp }}/hd-gm1-sha256.txt
-            \${{ runner.temp }}/hd-rar-test.log
-            \${{ runner.temp }}/hd-extract.log
-            \${{ runner.temp }}/de-assets-rar-test.log
-            \${{ runner.temp }}/de-resource-rar-test.log
-            \${{ runner.temp }}/de-extra-rar-test.log
+            ${{ runner.temp }}/de-hd-gm1-crosswalk.json
+            ${{ runner.temp }}/hd-gm1-sha256.txt
+            ${{ runner.temp }}/hd-rar-test.log
+            ${{ runner.temp }}/hd-extract.log
+            ${{ runner.temp }}/de-assets-rar-test.log
+            ${{ runner.temp }}/de-resource-rar-test.log
+            ${{ runner.temp }}/de-extra-rar-test.log
           if-no-files-found: error
           retention-days: 14
