@@ -141,3 +141,18 @@ startup_images = main_controller_source.split(
 assert startup_images.index("de-campaign-map-720p.shbe") < startup_images.index("sh1-background-720p.shbe")
 assert "game:/GameData/bake/de-campaign-map-720p.shbe" in startup_images
 
+
+# The JTAG payload must be built from the full lifted closure artifact, never
+# the smaller diagnostic Fast Track XEX. Keep the copyrighted GameData package
+# behind the private-repository guard and retain exactly one console XEX.
+jtag_workflow = Path(
+    ".github/workflows/strongholdhd-jtag-release.yml"
+).read_text(encoding="utf-8")
+assert 'workflows: ["Stronghold HD 1.11 — direct-call closure lift coverage"]' in jtag_workflow
+assert "github.event.repository.private == true" in jtag_workflow
+assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.workflow_run.head_sha }}" in jtag_workflow
+assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.inputs.closure_run_id }}" in jtag_workflow
+assert "GameData/Stronghold.exe.bin" in jtag_workflow
+assert "find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete" in jtag_workflow
+assert 'if xex != ["StrongholdHD.xex"]' in jtag_workflow
+print("PASS: JTAG package consumes full closure XEX and keeps original GameData private")
