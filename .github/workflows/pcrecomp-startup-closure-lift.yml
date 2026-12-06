@@ -9,6 +9,7 @@ on:
       - "ARHIVE_LOCK.json"
       - "tools/research/verify_archive_lock.py"
       - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/recon/stronghold_hd_eh3_seed_functions.json"
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
@@ -49,6 +50,7 @@ jobs:
             ARHIVE_LOCK.json
             tools/research/verify_archive_lock.py
             tools/stronghold_hd_recomp_prepare.py
+            tools/recon/stronghold_hd_eh3_seed_functions.json
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
@@ -120,7 +122,19 @@ jobs:
           by_va = {int(r["address"]): r for r in rows if r.get("entry_kind") == "start"}
           startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
           seh_handler_seeds = (0x00540FA4, 0x00549C68)
-          seeds = startup_seeds + seh_handler_seeds
+          eh3_seed_manifest = json.loads(Path(
+              "tools/recon/stronghold_hd_eh3_seed_functions.json"
+          ).read_text(encoding="utf-8"))
+          if eh3_seed_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
+              raise SystemExit("EH3_SEED_FAIL: source PE hash mismatch")
+          eh3_funclet_seeds = tuple(
+              int(row["va"], 16) for row in eh3_seed_manifest.get("seeds", [])
+          )
+          if len(eh3_funclet_seeds) != eh3_seed_manifest.get("counts", {}).get("total"):
+              raise SystemExit("EH3_SEED_FAIL: manifest count mismatch")
+          if len(set(eh3_funclet_seeds)) != len(eh3_funclet_seeds):
+              raise SystemExit("EH3_SEED_FAIL: duplicate seed address")
+          seeds = startup_seeds + seh_handler_seeds + eh3_funclet_seeds
           missing = [va for va in seeds if va not in by_va]
           if missing:
               raise SystemExit("CLOSURE_FAIL: missing seed rows " + repr([hex(x) for x in missing]))
@@ -243,6 +257,13 @@ jobs:
               "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
               "seed_vas": [f"0x{x:08X}" for x in seeds],
               "seh_handler_seed_vas": [f"0x{x:08X}" for x in seh_handler_seeds],
+              "eh3_seed_manifest": {
+                  "schema": eh3_seed_manifest.get("schema"),
+                  "source_audit_workflow_run": eh3_seed_manifest.get("input", {}).get("audit_workflow_run"),
+                  "source_audit_artifact_id": eh3_seed_manifest.get("input", {}).get("audit_artifact_id"),
+                  "seed_count": len(eh3_funclet_seeds),
+                  "seed_vas": [f"0x{x:08X}" for x in eh3_funclet_seeds]
+              },
               "closure": {
                   "reachable_start_rows": len(reachable),
                   "direct_call_references": direct_refs,
@@ -279,6 +300,19 @@ jobs:
                   print(label, "TODO", todo_by_va[handler_va]["todo_count"])
               else:
                   print(label, "LIFT_EXCEPTION_OR_MISSING")
+          eh3_status = Counter()
+          for eh3_va in eh3_funclet_seeds:
+              label = f"EH3_SEED_0x{eh3_va:08X}"
+              if eh3_va in safe_set:
+                  eh3_status["ZERO_TODO"] += 1
+                  print(label, "ZERO_TODO")
+              elif eh3_va in todo_by_va:
+                  eh3_status["TODO"] += 1
+                  print(label, "TODO", todo_by_va[eh3_va]["todo_count"])
+              else:
+                  eh3_status["LIFT_EXCEPTION_OR_MISSING"] += 1
+                  print(label, "LIFT_EXCEPTION_OR_MISSING")
+          print("EH3_SEED_STATUS", json.dumps(dict(eh3_status), sort_keys=True))
           if not safe:
               raise SystemExit("LIFT_FAIL: no function translated without TODO markers")
           PY
