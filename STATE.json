@@ -214,7 +214,8 @@
   },
   "milestones": {
     "M-GOD": {
-      "status": "pending_real_sample_and_mount_evidence"
+      "status": "pending",
+      "note": "Awaiting a real source-locked GOD sample and physical NXE/Aurora mount-and-launch evidence."
     }
   }
 }
