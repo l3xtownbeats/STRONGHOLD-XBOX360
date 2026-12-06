@@ -424,10 +424,10 @@ static bool test_map_preview_decoder(void)
         return false;
 
     static const uint8_t expected[] = {
-        248, 0, 0, 255,
-        0, 248, 0, 255,
-        0, 0, 248, 255,
-        248, 248, 248, 255
+        255, 0, 0, 255,
+        0, 255, 0, 255,
+        0, 0, 255, 255,
+        255, 255, 255, 255
     };
     const bool decoded_ok =
         preview.width == 2 && preview.height == 2 &&
