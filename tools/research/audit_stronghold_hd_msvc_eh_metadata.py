@@ -19,7 +19,7 @@ LOCKED_PE_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542b
 LOCKED_IMAGE_BASE = 0x00400000
 LOCKED_HANDLER_VA = 0x00537223
 EH3_MAGIC = 0x19930522
-FUNC_INFO_BYTES = 32
+FUNC_INFO_BYTES = 36
 UNWIND_MAP_ENTRY_BYTES = 8
 TRY_BLOCK_ENTRY_BYTES = 20
 HANDLER_TYPE_BYTES = 16
@@ -28,6 +28,9 @@ MAX_STATES = 128
 MAX_TRY_BLOCKS = 64
 MAX_CATCHES = 32
 MAX_IP_TO_STATE = 2048
+MAX_EH_FLAGS = 0x00000003
+ESTYPE_LIST_BYTES = 8
+TYPE_DESCRIPTOR_MIN_BYTES = 9
 EXPECTED_HANDLER_THUNKS = 40
 
 
@@ -177,8 +180,9 @@ def _scan_handler_thunks(
 def _audit_func_info(
     data: bytes, image_base: int, sections: list[Section], va: int
 ) -> dict[str, int]:
-    words = _read_words(data, image_base, sections, va, 8, ".rdata")
-    magic, max_state_raw, unwind_va, try_count, try_va, ip_count, ip_va, estype_list_va = words
+    words = _read_words(data, image_base, sections, va, 9, ".rdata")
+    (magic, max_state_raw, unwind_va, try_count, try_va, ip_count,
+     ip_va, estype_list_va, eh_flags) = words
     if magic != EH3_MAGIC:
         raise AuditError(f"FuncInfo {va:#010x} has unsupported magic {magic:#010x}")
     max_state = struct.unpack("<i", struct.pack("<I", max_state_raw))[0]
@@ -186,14 +190,13 @@ def _audit_func_info(
         raise AuditError(f"FuncInfo {va:#010x} maxState out of range: {max_state}")
     if try_count > MAX_TRY_BLOCKS or ip_count > MAX_IP_TO_STATE:
         raise AuditError(f"FuncInfo {va:#010x} count exceeds parser limits")
-    # The locked VC8 x86 subset has neither the x64 IP-to-state map nor an
-    # ESTypeList. Reject other variants until their metadata is implemented.
-    if ip_count != 0 or ip_va != 0 or estype_list_va != 0:
-        raise AuditError(f"FuncInfo {va:#010x} uses unsupported x86 EH metadata extensions")
+    if ip_count != 0 or ip_va != 0:
+        raise AuditError(f"FuncInfo {va:#010x} has an IP-to-state map, reserved on x86")
+    if eh_flags & ~MAX_EH_FLAGS:
+        raise AuditError(f"FuncInfo {va:#010x} EHFlags contain unsupported bits: {eh_flags:#x}")
 
-    # In the verified VC8/EH3 layout, maxState is the number of UnwindMap
-    # entries (not a zero-based last index). This was confirmed by every
-    # descriptor in the locked PE: maxState=1 has one 8-byte map entry.
+    # VC8 x86 FuncInfo is 9 DWORDs (36 bytes); maxState is the number of
+    # UnwindMap entries, not a zero-based final index.
     unwind_count = max(max_state, 0)
     if unwind_count == 0:
         if unwind_va != 0:
@@ -244,7 +247,8 @@ def _audit_func_info(
                 type_descriptor = handlers[catch_index * 4 + 1]
                 handler = handlers[catch_index * 4 + 3]
                 if type_descriptor and _section_for_va(
-                    image_base, sections, type_descriptor, 1, ".rdata"
+                    image_base, sections, type_descriptor,
+                    TYPE_DESCRIPTOR_MIN_BYTES, ".rdata"
                 ) is None:
                     raise AuditError(
                         f"FuncInfo {va:#010x} HandlerType type descriptor is not .rdata"
@@ -255,20 +259,33 @@ def _audit_func_info(
                     )
             total_catches += catch_count
 
-    if ip_count == 0:
-        if ip_va != 0:
-            raise AuditError(f"FuncInfo {va:#010x} has an unexpected empty IP-to-state pointer")
-    else:
-        ip_words = _read_words(data, image_base, sections, ip_va, ip_count * 2, ".rdata")
-        previous_ip = 0
-        for index in range(ip_count):
-            ip = ip_words[index * 2]
-            state = struct.unpack("<i", struct.pack("<I", ip_words[index * 2 + 1]))[0]
-            if not _is_text_va(image_base, sections, ip):
-                raise AuditError(f"FuncInfo {va:#010x} IP map contains a non-.text IP")
-            if state < -1 or state > max_state or (index and ip < previous_ip):
-                raise AuditError(f"FuncInfo {va:#010x} IP-to-state entry is invalid")
-            previous_ip = ip
+    # pESTypeList is an optional {signed nCount, HandlerType*} pair at +0x1C.
+    estype_count = 0
+    if estype_list_va != 0:
+        estype_words = _read_words(
+            data, image_base, sections, estype_list_va, 2, ".rdata"
+        )
+        estype_count_raw, estype_array_va = estype_words
+        estype_count = struct.unpack("<i", struct.pack("<I", estype_count_raw))[0]
+        if estype_count < 0 or estype_count > MAX_CATCHES:
+            raise AuditError(f"FuncInfo {va:#010x} ESTypeList count is invalid")
+        if estype_count == 0:
+            if estype_array_va != 0:
+                raise AuditError(f"FuncInfo {va:#010x} empty ESTypeList has a non-null array")
+        else:
+            estype_handlers = _read_words(
+                data, image_base, sections, estype_array_va,
+                estype_count * 4, ".rdata"
+            )
+            for index in range(estype_count):
+                type_descriptor = estype_handlers[index * 4 + 1]
+                if type_descriptor == 0 or _section_for_va(
+                    image_base, sections, type_descriptor,
+                    TYPE_DESCRIPTOR_MIN_BYTES, ".rdata"
+                ) is None:
+                    raise AuditError(
+                        f"FuncInfo {va:#010x} ESTypeList contains an invalid TypeDescriptor"
+                    )
 
     return {
         "func_info_va": va,
@@ -277,8 +294,10 @@ def _audit_func_info(
         "unwind_map_count": unwind_count,
         "try_block_count": try_count,
         "ip_to_state_count": ip_count,
-        "catch_handler_count": total_catches,
         "estype_list_guest_va": estype_list_va,
+        "estype_list_count": estype_count,
+        "eh_flags": eh_flags,
+        "catch_handler_count": total_catches,
     }
 
 
@@ -312,9 +331,14 @@ def audit_pe32(
         "try_block_count": sum(item["try_block_count"] for item in descriptors),
         "catch_handler_count": sum(item["catch_handler_count"] for item in descriptors),
         "ip_to_state_entry_count": sum(item["ip_to_state_count"] for item in descriptors),
+        "estype_list_count": sum(item["estype_list_count"] for item in descriptors),
+        "eh_flags_or": 0 if not descriptors else _or_fields(descriptors, "eh_flags"),
         "layout": {
             "magic": EH3_MAGIC,
             "func_info_bytes": FUNC_INFO_BYTES,
+            "estype_list_offset": 0x1C,
+            "eh_flags_offset": 0x20,
+            "eh_flags_allowed_mask": MAX_EH_FLAGS,
             "unwind_map_entry_bytes": UNWIND_MAP_ENTRY_BYTES,
             "try_block_entry_bytes": TRY_BLOCK_ENTRY_BYTES,
             "handler_type_bytes": HANDLER_TYPE_BYTES,
