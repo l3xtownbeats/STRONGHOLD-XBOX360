@@ -8,9 +8,9 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: DE Sprite numeric suffixes compared with six legacy GM1 global-ID ranges. Exact 1-based count matches for tile_land8, tile_chevrons and tile_goods; sea8/cliffs/land3 partial/expanded. Candidate only; no pixel/semantic proof.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE Sprite→GM1 name/index audit: tile_land8 512/512, tile_chevrons 512/512 and tile_goods 1032/1032 have exact 1-based suffix-count matches to legacy GM1 ranges (candidate global IDs 0..511, 512..1023, 6215..7246). tile_sea8, tile_cliffs, tile_land3 mismatch or incomplete; no direct crosswalk accepted. Main BC7 atlases remain blocked pending full sidecar RAR.",
+    "journal_checkpoint": "2026-12-06: ARHIVE now has 20/20 contiguous resources.assets candidate volumes (482,761,644 bytes), SHA-pinned by DE_TEXTURE_STREAM lock; separate Resources.rar (409,673 bytes) is still an unpinned candidate. Archive-lock CI run 47630170264 and synthetic pending-candidate tests PASS. Full RAR5/UnityPy audit run 47630127213 is still in progress; no RAR or atlas pixel PASS claimed, no runtime promotion or gate changes.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: DE Sprite→GM1 name/index audit: tile_land8 512/512, tile_chevrons 512/512 and tile_goods 1032/1032 have exact 1-based suffix-count matches to legacy GM1 ranges (candidate global IDs 0..511, 512..1023, 6215..7246). tile_sea8, tile_cliffs, tile_land3 mismatch or incomplete; no direct crosswalk accepted. Main BC7 atlases remain blocked pending full sidecar RAR.",
+    "last_journal_checkpoint": "2026-12-06: ARHIVE now has 20/20 contiguous resources.assets candidate volumes (482,761,644 bytes), SHA-pinned by DE_TEXTURE_STREAM lock; separate Resources.rar (409,673 bytes) is still an unpinned candidate. Archive-lock CI run 47630170264 and synthetic pending-candidate tests PASS. Full RAR5/UnityPy audit run 47630127213 is still in progress; no RAR or atlas pixel PASS claimed, no runtime promotion or gate changes.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -502,6 +502,152 @@
       "sprite_records_in_other_tile_groups": 10000,
       "acceptance": "INDEX_CANDIDATE_NOT_PROVEN; visual and semantic pixel oracle required; no runtime crosswalk",
       "runtime_promoted": false
+    },
+    "de_resource_archive_intake": {
+      "source": "GitHub main ARHIVE/resources.assets.part01.rar .. part20.rar",
+      "status": "CONTIGUOUS_20_PART_CANDIDATE_RAR_TEST_PENDING",
+      "parts": 20,
+      "part_numbers": "01..20 contiguous; no gaps in observed sequence",
+      "total_bytes": 482761644,
+      "volumes": [
+        {
+          "path": "ARHIVE/resources.assets.part01.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "1a77272cab511b1a2fdf1fbaeeae884576d32a86"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part02.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "02eeac7837af5cb89e702e38e859ced1367e297d"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part03.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "7b543dc35e81088b52bf08a58a3d9b09ef5a7b7e"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part04.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "f88c1c72b61d83354e48962635177d1b8b625158"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part05.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "ec5d23fd0ca37fdd17310dfb2d47620bc0345ef5"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part06.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "21d01367d8e78c26b625999da5c6bf809f377957"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part07.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "a1f5541beea99f5869bd163ba6aa12df5935169f"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part08.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "fc2a0096e3f44f255bc66e9b2173cb758b3c2573"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part09.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "2d1aefcc89aef36714245f6783abad3ec7563dd7"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part10.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "dace5f08d00fb56fdedeab157709bf9260acc9ed"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part11.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "e6f0fe95ac07965307183c15baee31b5e112ab62"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part12.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "972752ca0696242c659e94c69ed69fcb9c137ffe"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part13.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "ea6898c38f506004f03b2bae7fe986923ed0ebb2"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part14.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "08a4c96b6519eb931bc1f6cd8618eeef23c719d1"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part15.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "9c35b142d9963d119db9cb38e37cb695b4469e4e"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part16.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "9d519efe3e8f262f84596f29902dc4c681eeb45d"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part17.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "5ff65d32cb0b0ddebfd5cd3ad1db5769e93b0395"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part18.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "e0bbd9f79dca11cc0105911c2a1f95040942594d"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part19.rar",
+          "bytes": 25165824,
+          "git_blob_sha1": "153bfb48a9a7cc416390212ac05cb8c575108c0a"
+        },
+        {
+          "path": "ARHIVE/resources.assets.part20.rar",
+          "bytes": 4610988,
+          "git_blob_sha1": "cd08d9ac5319f1a8722f78185150e55d06dacbd1"
+        }
+      ],
+      "expected_sidecar": {
+        "filename": "resources.assets.resS",
+        "required_stream_end": 1141102800,
+        "referenced_stream_payload_bytes": 1140850688,
+        "official_depot_metadata_size": "1.06 GiB",
+        "extracted_identity": "NOT_YET_CONFIRMED"
+      },
+      "separate_candidate": {
+        "path": "ARHIVE/Resources.rar",
+        "bytes": 409673,
+        "git_blob_sha1": "2cb492fe7be919409d83cc2fbcfbfff7399d15d3",
+        "integrity": "NOT_TESTED",
+        "contents": "UNKNOWN"
+      },
+      "integrity_boundary": {
+        "repository_blob_identity": "PINNED_BY_DE_TEXTURE_STREAM_SOURCE_LOCK",
+        "volume_sequence": "PASS_20_OF_20_METADATA_ONLY",
+        "rar_crc": "PENDING_GITHUB_ACTIONS",
+        "extraction": "PENDING",
+        "unitypy_main_atlas_pixel_decode": "PENDING",
+        "runtime_promoted": false,
+        "release_included": false,
+        "gates_changed": false
+      },
+      "audit_workflow": {
+        "path": ".github/workflows/de-full-resource-audit.yml",
+        "run_id": 47630127213,
+        "status": "IN_PROGRESS",
+        "intended_checks": [
+          "7z test Assets DE 8-part archive",
+          "7z test resources.assets 20-part candidate",
+          "7z test standalone Resources.rar",
+          "extract to ephemeral runner disk",
+          "UnityPy validate all 19 primary BC7 atlas stream ranges and pixel decode"
+        ],
+        "artifact_policy": "metadata and logs only; no extracted payloads"
+      }
     }
   },
   "branch": "main",
