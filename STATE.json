@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "92110cd05274be96fe4f58e3bd58712d82752ca7",
+    "head_checked": "355f0ee021a0acd96cebdf8836176f7424f566c7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 User clarified strict asset priority: DE first, HD second/baseline/fallback, Stronghold 2001 only secondary fallback/reference. Archive hashes and counts verified from ReadyAssets manifest. Compatibility gates and resource budgets remain unchanged.",
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: Locked user's explicit 100% original Stronghold HD fidelity requirement: complete original gameplay/presentation, music/SFX, full Russian text and Russian voice where original source assets exist, and comfortable controller-only RTS UX. Added traceable acceptance areas and evidence policy. Full implementation and runtime/hardware acceptance remain open; current diagnostic XEX is not a playable release.",
+    "last_journal_checkpoint": "2026-12-06 DE-first quality-based substitution, HD parity, Russian audio and controller UX acceptance policy recorded. Implementation and runtime acceptance remain open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47621641246,
@@ -3531,7 +3531,38 @@
       "save/load G10",
       "long Xenia and physical console",
       "JTAG/GOD"
-    ]
+    ],
+    "asset_quality_policy": {
+      "objective": "100_PERCENT_STRONGHOLD_HD_FIDELITY_WITH_PER_ASSET_QUALITY_UPGRADES",
+      "reference": "Stronghold HD is the authoritative gameplay, presentation, mission and compatibility reference.",
+      "selection_order": [
+        "Stronghold DE asset when it is demonstrably higher quality and fully compatible or offline-convertible without semantic loss",
+        "Stronghold HD original asset as baseline and per-resource fallback",
+        "Stronghold 2001 only as secondary fallback/reference"
+      ],
+      "quality_checks": [
+        "native resolution and source detail",
+        "pixel fidelity, palette, alpha and color-space correctness",
+        "atlas geometry, dimensions, animation frames and multipart records",
+        "compression/decode integrity and CRC where defined",
+        "all referenced IDs and mission/object semantics",
+        "visual comparison against HD reference",
+        "Xenos upload, memory, CPU, frame-time and loading cost"
+      ],
+      "rejection_rules": [
+        "Do not replace an HD asset merely because a DE file exists or has a similar name/signature.",
+        "Reject a DE replacement that loses HD content, animation, palette/alpha, readability, localization, or mission semantics.",
+        "Prefer offline deterministic conversion over expensive runtime conversion.",
+        "Keep source assets immutable and record source SHA-256, conversion recipe and output SHA-256."
+      ],
+      "runtime_audio_localization": [
+        "Original music, ambience and SFX must be audited and played through the runtime audio path.",
+        "Russian text requires complete string/font/glyph and clipping regression.",
+        "Russian voice-over requires verified Russian voice files or a separately created/licensed Russian dub; do not infer availability from non-Russian WAV files."
+      ],
+      "controller_acceptance": "All game flows controller-only, with simple and comfortable RTS interaction; validate first-run usability and all actions, not just input polling.",
+      "status": "REQUIREMENTS_LOCKED_IMPLEMENTATION_AND_RUNTIME_ACCEPTANCE_OPEN"
+    }
   },
   "release_acceptance": {
     "user_requirement": "Native Xbox 360 port must match original Stronghold HD 100% in gameplay, presentation and content; boot reliably; reproduce original music and audio; provide complete Russian text and Russian voice-over wherever present/required; and provide comfortable, simple, intuitive, fully gamepad-operated RTS controls.",
@@ -3548,6 +3579,37 @@
       "packaging_and_install": "Exactly one StrongholdHD.xex, correct Title ID/metadata, valid JTAG package and GOD/STFS install/launch through Aurora."
     },
     "validation_rule": "Each item requires a reproducible test case, artifact/log/video or physical-console evidence and regression coverage. Diagnostic HUD, process survival, static asset audits and CI skips do not count as gameplay/audio/localization/controller acceptance.",
-    "status": "REQUIREMENTS_LOCKED_IMPLEMENTATION_AND_FULL_ACCEPTANCE_OPEN"
+    "status": "REQUIREMENTS_LOCKED_IMPLEMENTATION_AND_FULL_ACCEPTANCE_OPEN",
+    "asset_quality_policy": {
+      "objective": "100_PERCENT_STRONGHOLD_HD_FIDELITY_WITH_PER_ASSET_QUALITY_UPGRADES",
+      "reference": "Stronghold HD is the authoritative gameplay, presentation, mission and compatibility reference.",
+      "selection_order": [
+        "Stronghold DE asset when it is demonstrably higher quality and fully compatible or offline-convertible without semantic loss",
+        "Stronghold HD original asset as baseline and per-resource fallback",
+        "Stronghold 2001 only as secondary fallback/reference"
+      ],
+      "quality_checks": [
+        "native resolution and source detail",
+        "pixel fidelity, palette, alpha and color-space correctness",
+        "atlas geometry, dimensions, animation frames and multipart records",
+        "compression/decode integrity and CRC where defined",
+        "all referenced IDs and mission/object semantics",
+        "visual comparison against HD reference",
+        "Xenos upload, memory, CPU, frame-time and loading cost"
+      ],
+      "rejection_rules": [
+        "Do not replace an HD asset merely because a DE file exists or has a similar name/signature.",
+        "Reject a DE replacement that loses HD content, animation, palette/alpha, readability, localization, or mission semantics.",
+        "Prefer offline deterministic conversion over expensive runtime conversion.",
+        "Keep source assets immutable and record source SHA-256, conversion recipe and output SHA-256."
+      ],
+      "runtime_audio_localization": [
+        "Original music, ambience and SFX must be audited and played through the runtime audio path.",
+        "Russian text requires complete string/font/glyph and clipping regression.",
+        "Russian voice-over requires verified Russian voice files or a separately created/licensed Russian dub; do not infer availability from non-Russian WAV files."
+      ],
+      "controller_acceptance": "All game flows controller-only, with simple and comfortable RTS interaction; validate first-run usability and all actions, not just input polling.",
+      "status": "REQUIREMENTS_LOCKED_IMPLEMENTATION_AND_RUNTIME_ACCEPTANCE_OPEN"
+    }
   }
 }
