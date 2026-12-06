@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "e00c18154e7f1ffa300d3a696a1bd1a0765b9a48",
+    "head_checked": "e8274c2c0bdf0f57d34dbf8a848812d5a751d64d",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: DE sidecar recovered; 19/19 BC7 atlases decoded; 2,056 selected Sprite crops exported. Numeric suffix candidates are not yet accepted as GM1 record mapping; geometry-aware pixel/semantic crosswalk pending.",
+    "head_checked_note": "2026-12-06: full owner HD 23-volume source-media inventory verified (RAR CRC and extraction PASS); 1,933 valid WAV, 41 music RAW, 1,252 speech-folder WAV, 95 BIK (ffprobe 95/95), and GM1/TGX/MAP counts recorded in STATE.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE Sprite crop export run 47630963482 SUCCESS; artifact 15979359637 (25,480,116 bytes; SHA-256 29806c0c...). 2,056/2,056 crops exported. tile_land8/tile_chevrons/tile_goods suffix domains match candidate GM1 counts but remain unproven. Simple same-index pixel probe did not validate direct identity. No runtime promotion or gate closure.",
+    "journal_checkpoint": "HD source-media intake PASS; music, speech and BIK source files identified; no runtime promotion.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: DE Sprite crop export run 47630963482 SUCCESS; artifact 15979359637 (25,480,116 bytes; SHA-256 29806c0c...). 2,056/2,056 crops exported. tile_land8/tile_chevrons/tile_goods suffix domains match candidate GM1 counts but remain unproven. Simple same-index pixel probe did not validate direct identity. No runtime promotion or gate closure.",
     "latest_verified_ci": {
@@ -2494,7 +2494,7 @@
     },
     "G6": {
       "status": "pending",
-      "note": "Base private HD/DE/2001 data stage remains hash-verified. Expanded optional add-on: 1,042 payload files / 114,146,017 bytes, ZIP 111,886,085 bytes SHA-256 ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd; ZIP CRC and all payload SHA-256 checks PASS. Includes HD help, DE HTML/PNG/CSS/TTF and 53 Super Castle Attack WAV files. These are not auto-loaded; current XEX has no HTML help/audio/video playback subsystem and still does not execute original game loop. G6 stays pending."
+      "note": "HD source-media intake verified: 23 RAR volumes CRC PASS; 2,913 files/815,099,160 bytes; 1,933 WAV with valid RIFF/WAVE headers; 41 fx/music RAW candidates; 1,252 fx/speech WAV; 95 BIK with 95/95 ffprobe metadata PASS. Source presence does not prove game runtime loading/playback. RAW format, sound event/language mapping, Bink playback, Xenos compatibility and in-game SHA-256 loading remain open. No G6 closure."
     },
     "G7": {
       "status": "pending"
@@ -2657,7 +2657,10 @@
     "Continue tracing the remaining register-indirect CALLs, ten indexed jump-table bases and 3.59% .text coverage gap.",
     "Continue guest SEH EXCEPTION_RECORD/CONTEXT/search/unwind semantics; leave RaiseException/RtlUnwind unbound until exact guest handler behavior is validated.",
     "Complete the targeted UI-MasterAtlas 160 MiB DE texture retry; retain only hashes/metadata until pixel output passes format and Xenos memory-budget checks.",
-    "Locate complete owner-supplied matching-build DE music and Russian speech payloads from the installed data set; existing depot inventory entries are metadata references only and must not be treated as acquired assets."
+    "Audio: identify and decode the 41 HD fx/music RAW streams from exact Miles AIL_open_stream/AIL_load_sample_buffer call sites; verify sample format, buffer cadence and callback lifetime before XAudio2 adaptation.",
+    "Build deterministic SHA-256/name manifest for all 1,933 HD WAV and 1,252 fx/speech WAV files; prove language and map files to game events; do not label them Russian until verified.",
+    "Audit 95 HD BIK assets and their 41 embedded Bink Audio RDFT tracks; recover playback sequence/timing and choose native decoder or offline transcode only after console budget tests.",
+    "Keep G6 and audio/video gates open until in-game loader and playback evidence exists; do not package source archives or extracted proprietary payloads."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -3892,6 +3895,100 @@
       },
       "gate_effect": "G1_PARTIAL_NO_GATE_CLOSED_NO_G2_ADVANCE",
       "payload_policy": "The downloadable audit bundle contains only analysis script, tests, metadata, hashes and aggregate report; it excludes Stronghold.exe, source archives, raw disassembly and game assets."
+    },
+    "latest_hd_source_media_audit": {
+      "date": "2026-12-06",
+      "source": {
+        "archive": "ARHIVE/Stronghold HD.part01.rar … part23.rar",
+        "volume_count": 23,
+        "stored_bytes": 561339346,
+        "rar5_crc": "PASS",
+        "extraction": "PASS",
+        "workflow_run_id": 47631197339,
+        "source_commit": "9a01860957fe2b63e3d36a21ee608d51bce60483"
+      },
+      "extraction": {
+        "files": 2913,
+        "total_bytes": 815099160,
+        "extensions": {
+          "wav": 1933,
+          "raw": 41,
+          "bik": 95,
+          "gm1": 180,
+          "tgx": 527,
+          "map": 104,
+          "act": 7,
+          "ani": 4,
+          "gif": 8,
+          "bmp": 1,
+          "cfg": 1,
+          "dll": 4,
+          "exe": 1,
+          "hlp": 1,
+          "mlb": 1,
+          "sfk": 1,
+          "tex": 1,
+          "txt": 3
+        }
+      },
+      "audio": {
+        "wav_count": 1933,
+        "valid_riff_wave_headers": 1933,
+        "total_bytes": 242008374,
+        "speech_directory": {
+          "path": "Stronghold HD/fx/speech/",
+          "wav_count": 1252,
+          "bytes": 224573586
+        },
+        "music_raw": {
+          "path": "Stronghold HD/fx/music/",
+          "count": 41,
+          "bytes": 301611820,
+          "format": "not yet decoded; must recover Miles sample/stream encoding"
+        },
+        "header_formats": {
+          "22050Hz_mono_PCM16": 1094,
+          "22050Hz_mono_IMA_ADPCM": 713,
+          "22050Hz_stereo_IMA_ADPCM": 101,
+          "22050Hz_stereo_PCM16": 18,
+          "44100Hz_stereo_IMA_ADPCM": 6,
+          "44100Hz_mono_PCM16": 1
+        },
+        "language_and_event_mapping": "not yet proven",
+        "runtime_wired": false
+      },
+      "video": {
+        "bik_count": 95,
+        "total_bytes": 74163216,
+        "ffprobe": "95/95 PASS",
+        "video_codec": "Bink Video",
+        "duration_seconds": 485.724958,
+        "audio_streams": 41,
+        "video_only": 54,
+        "bink_audio": {
+          "codec": "Bink Audio RDFT",
+          "sample_rate_hz": 22050,
+          "stereo": 36,
+          "mono": 5
+        },
+        "runtime_wired": false
+      },
+      "artifact": {
+        "id": 15979573940,
+        "name": "stronghold-hd-source-media-audit",
+        "zip_bytes": 314578,
+        "zip_sha256": "f6f7f4b8a9a567f3f819ebe62179533935696131c3847e441956f338a8db6daa",
+        "json_bytes": 2327269,
+        "json_sha256": "cca87d4b5129904da999ba1f9232e012836f752286d2dfd408906027cd92346e",
+        "rar_test_log_sha256": "c29097765d6e56066ca18d9606024a1abf61ebb5fe1e0c55937767c40ff01459",
+        "extraction_log_sha256": "45bf6e881668c0935f432c6aa24547b98c4a2cf3f3e24d29ad8f0d8f595da1dd21"
+      },
+      "promotion": {
+        "payload_uploaded": false,
+        "runtime_promoted": false,
+        "release_included": false
+      },
+      "gate_effect": "G6 remains open; archive intake is verified, but runtime data loading, RAW decode, audio event mapping, Bink playback and Xenon compatibility have not been proven."
     }
   },
   "recon_latest": {
@@ -4913,7 +5010,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Prove runtime index value domains for the 16 table-backed CALL sites. Then continue the other unresolved indirect call provenance, ten indexed jump tables and remaining .text coverage before closing G1. Keep RaiseException/RtlUnwind fail-closed until real SEH search/unwind handlers are proven. Continue the DE UI-MasterAtlas retry as a parallel data-only task; no asset promotion before Xenos format/budget validation.",
+  "next_step": "Continue G1 PE32 reconstruction as the critical gameplay path. Parallel audio-source work: identify the 41 fx/music RAW stream format from exact Stronghold HD call sites and Mss32 AIL_open_stream/AIL_load_sample_buffer lifetimes; validate a non-destructive host parser before XAudio2 adaptation. Build a deterministic filename/SHA-256 manifest for 1,933 WAV and 1,252 speech-folder files, then map in-game events and spoken language separately. Audit Bink sequencing for 95 source clips before choosing a Xenon-compatible playback/transcode path. No audio/video promotion until decoding, buffer lifetime, timing and Xenon tests pass.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -5109,7 +5206,7 @@
     },
     "duration_seconds_approx": 69.695714,
     "inventory_report_sha256": "00dcb4329f99723af1b462aeb9ff53c8290f48e5adcb3451c4bd7bb8a692a142",
-    "conclusion": "DE Unity archive adds 765 validated AudioClip sources and a successful offline WAV extraction path; these appear to be SFX/voice/ambience, not a complete campaign soundtrack. Stronghold 2001 loose files remain SCA-only. No XAudio2 runtime, game-event binding, full original music library or verified Russian voice-over is wired. Audio integration remains open.",
+    "conclusion": "The 23-volume owner-supplied HD archive is CRC-tested and extracted: 1,933 valid RIFF/WAVE files, 41 raw music candidates under fx/music (301,611,820 bytes), 1,252 speech-folder WAVs (224,573,586 bytes), and 95 BIK videos. All 95 BIK files pass ffprobe; 41 contain Bink Audio RDFT. This establishes source availability, not finished runtime playback: the 41 RAW files still need exact Miles format/stream-callsite analysis; WAV event mapping, language coverage and Bink playback are not wired. DE separately provides a 765-clip Unity Vorbis bank. Audio integration remains open.",
     "DE_Unity_audio": {
       "workflow_run_id": 47627429133,
       "artifact_id": 15978416421,
@@ -5138,6 +5235,100 @@
       "interpretation": "Validated DE SFX/voice/ambience clip library and offline WAV conversion; not a complete music soundtrack or confirmed Russian voice-over.",
       "runtime_wired": false,
       "payload_committed": false
+    },
+    "HD_23_volume_source_media_audit": {
+      "date": "2026-12-06",
+      "source": {
+        "archive": "ARHIVE/Stronghold HD.part01.rar … part23.rar",
+        "volume_count": 23,
+        "stored_bytes": 561339346,
+        "rar5_crc": "PASS",
+        "extraction": "PASS",
+        "workflow_run_id": 47631197339,
+        "source_commit": "9a01860957fe2b63e3d36a21ee608d51bce60483"
+      },
+      "extraction": {
+        "files": 2913,
+        "total_bytes": 815099160,
+        "extensions": {
+          "wav": 1933,
+          "raw": 41,
+          "bik": 95,
+          "gm1": 180,
+          "tgx": 527,
+          "map": 104,
+          "act": 7,
+          "ani": 4,
+          "gif": 8,
+          "bmp": 1,
+          "cfg": 1,
+          "dll": 4,
+          "exe": 1,
+          "hlp": 1,
+          "mlb": 1,
+          "sfk": 1,
+          "tex": 1,
+          "txt": 3
+        }
+      },
+      "audio": {
+        "wav_count": 1933,
+        "valid_riff_wave_headers": 1933,
+        "total_bytes": 242008374,
+        "speech_directory": {
+          "path": "Stronghold HD/fx/speech/",
+          "wav_count": 1252,
+          "bytes": 224573586
+        },
+        "music_raw": {
+          "path": "Stronghold HD/fx/music/",
+          "count": 41,
+          "bytes": 301611820,
+          "format": "not yet decoded; must recover Miles sample/stream encoding"
+        },
+        "header_formats": {
+          "22050Hz_mono_PCM16": 1094,
+          "22050Hz_mono_IMA_ADPCM": 713,
+          "22050Hz_stereo_IMA_ADPCM": 101,
+          "22050Hz_stereo_PCM16": 18,
+          "44100Hz_stereo_IMA_ADPCM": 6,
+          "44100Hz_mono_PCM16": 1
+        },
+        "language_and_event_mapping": "not yet proven",
+        "runtime_wired": false
+      },
+      "video": {
+        "bik_count": 95,
+        "total_bytes": 74163216,
+        "ffprobe": "95/95 PASS",
+        "video_codec": "Bink Video",
+        "duration_seconds": 485.724958,
+        "audio_streams": 41,
+        "video_only": 54,
+        "bink_audio": {
+          "codec": "Bink Audio RDFT",
+          "sample_rate_hz": 22050,
+          "stereo": 36,
+          "mono": 5
+        },
+        "runtime_wired": false
+      },
+      "artifact": {
+        "id": 15979573940,
+        "name": "stronghold-hd-source-media-audit",
+        "zip_bytes": 314578,
+        "zip_sha256": "f6f7f4b8a9a567f3f819ebe62179533935696131c3847e441956f338a8db6daa",
+        "json_bytes": 2327269,
+        "json_sha256": "cca87d4b5129904da999ba1f9232e012836f752286d2dfd408906027cd92346e",
+        "rar_test_log_sha256": "c29097765d6e56066ca18d9606024a1abf61ebb5fe1e0c55937767c40ff01459",
+        "extraction_log_sha256": "45bf6e881668c0935f432c6aa24547b98c4a2cf3f3e24d29ad8f0d8f595da1dd21"
+      },
+      "promotion": {
+        "payload_uploaded": false,
+        "runtime_promoted": false,
+        "release_included": false
+      },
+      "gate_effect": "G6 remains open; archive intake is verified, but runtime data loading, RAW decode, audio event mapping, Bink playback and Xenon compatibility have not been proven."
     }
   },
   "asset_source_audit": {
@@ -5304,6 +5495,25 @@
         "release_promoted": false,
         "next": "Derive geometry-aware mapping using Sprite rect/pivot/offset/UV metadata and HD GM1 record group metadata; then validate against MAP global-ID domains."
       }
+    },
+    "HD_23_volume_media": {
+      "archive": "ARHIVE/Stronghold HD.part01.rar … part23.rar",
+      "volume_count": 23,
+      "stored_bytes": 561339346,
+      "rar5_crc": "PASS",
+      "extracted_files": 2913,
+      "extracted_bytes": 815099160,
+      "gm1": 180,
+      "tgx": 527,
+      "map": 104,
+      "wav": 1933,
+      "raw_music_candidates": 41,
+      "speech_wav": 1252,
+      "bik": 95,
+      "audit_run_id": 47631197339,
+      "artifact_id": 15979573940,
+      "metadata_json_sha256": "cca87d4b5129904da999ba1f9232e012836f752286d2dfd408906027cd92346e",
+      "runtime_promoted": false
     }
   }
 }
