@@ -308,14 +308,6 @@ def _audit_func_info(
     }
 
 
-def _or_fields(rows: list[dict[str, int]], field: str) -> int:
-    """Bitwise-OR a bounded scalar field across parsed metadata records."""
-    value = 0
-    for row in rows:
-        value |= int(row[field])
-    return value
-
-
 def audit_pe32(
     data: bytes,
     expected_sha256: Optional[str] = LOCKED_PE_SHA256,
