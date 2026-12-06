@@ -846,6 +846,24 @@ static bool load_map_preview(
         (unsigned)preview.expected_crc32,
         (unsigned)preview.actual_crc32);
 
+    /* A decoded preview with a bad CRC is not a trusted render input.
+     * Reject it before texture allocation/upload; do not silently display
+     * corrupted pixels or accept an unexpected preview geometry. */
+    if (!preview.crc_matches ||
+        preview.width != STRONGHOLD_MAP_PREVIEW_SIDE ||
+        preview.height != STRONGHOLD_MAP_PREVIEW_SIDE) {
+        xsdk_log_write(
+            "map: preview rejected (crc=%u dimensions=%ux%u expected=%u)",
+            (unsigned)preview.crc_matches,
+            (unsigned)preview.width,
+            (unsigned)preview.height,
+            (unsigned)STRONGHOLD_MAP_PREVIEW_SIDE);
+        stronghold_map_preview_free(&preview);
+        free(candidate_world_storage);
+        free(file_data);
+        return false;
+    }
+
     const bool uploaded = upload_rgba_image(
         path, "map", preview.width, preview.height, preview.rgba, preview.rgba_bytes, image);
     stronghold_map_preview_free(&preview);
