@@ -252,8 +252,9 @@ int main(void)
     assert(stronghold_x86_fs_write32(&cpu, 0u, GUEST_BASE + 0x4000u));
     assert(stronghold_win32_seh_walk_registration_chain(
         &cpu, records, 2u, &record_count) ==
-        STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION);
-    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+        STRONGHOLD_WIN32_SEH_WALK_FRAME_OUTSIDE_STACK);
+    /* Stack metadata rejects this before any guest-memory read occurs. */
+    assert(cpu.exception_code == 0u);
 
     /* Handler code pointers must also refer to mapped guest memory. */
     cpu.exception_code = 0u;
