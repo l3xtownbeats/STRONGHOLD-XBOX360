@@ -10,6 +10,8 @@ on:
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/audit_pcrecomp_catalog.py"
       - "tools/recon/audit_indexed_call_tables.py"
+      - "tools/recon/audit_register_indirect_targets.py"
+      - "tools/tests/test_register_indirect_targets.py"
       - "tools/recon/audit_bss_switch_tables.py"
       - "tools/recon/audit_pe32_hle_import_bindings.py"
       - "tools/tests/test_pe32_hle_import_bindings.py"
@@ -52,6 +54,8 @@ jobs:
             tools/stronghold_hd_recomp_prepare.py
             tools/audit_pcrecomp_catalog.py
             tools/recon/audit_indexed_call_tables.py
+            tools/recon/audit_register_indirect_targets.py
+            tools/tests/test_register_indirect_targets.py
             tools/recon/audit_bss_switch_tables.py
             tools/recon/audit_pe32_hle_import_bindings.py
             tools/tests/test_pe32_hle_import_bindings.py
@@ -220,6 +224,19 @@ jobs:
             --json-out build/stronghold-hd-recomp/indexed-call-table-byte-audit.json \
             --md-out build/stronghold-hd-recomp/indexed-call-table-byte-audit.md \
             --max-entries 256
+
+      - name: Resolve exact same-block IAT identities for register-indirect CALLs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest -v tools.tests.test_register_indirect_targets
+          python3 tools/recon/audit_register_indirect_targets.py \
+            --catalog build/stronghold-hd-recomp/functions.json \
+            --manifest build/stronghold-hd-recomp/manifest.json \
+            --import-coverage build/stronghold-hd-recomp/pe32-hle-import-coverage.json \
+            --json-out build/stronghold-hd-recomp/register-indirect-call-target-audit.json \
+            --md-out build/stronghold-hd-recomp/register-indirect-call-target-audit.md
+
       # The Xenon patch injects per-instruction fault guards; the leaf corpus includes a guest-memory fault case.
       - name: Lift and differentially test the reviewed integer-only leaf
         shell: bash
@@ -261,6 +278,8 @@ jobs:
             build/stronghold-hd-recomp/catalog-quality-audit.md
             build/stronghold-hd-recomp/indexed-call-table-byte-audit.json
             build/stronghold-hd-recomp/indexed-call-table-byte-audit.md
+            build/stronghold-hd-recomp/register-indirect-call-target-audit.json
+            build/stronghold-hd-recomp/register-indirect-call-target-audit.md
             build/stronghold-hd-recomp/pe32-hle-import-coverage.json
             build/stronghold-hd-recomp/pe32-hle-import-coverage.md
             build/stronghold-hd-recomp/bss-switch-table-audit.json
