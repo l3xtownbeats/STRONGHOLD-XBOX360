@@ -29,6 +29,10 @@ cc "${COMMON[@]}" xbox360/tests/test_win32_hle.c \
   -Wl,--gc-sections -o /tmp/test_win32_hle_offline
 /tmp/test_win32_hle_offline
 
+cc "${COMMON[@]}" xbox360/tests/test_win32_hle_seh.c \
+  -Wl,--gc-sections -o /tmp/test_win32_hle_seh_offline
+/tmp/test_win32_hle_seh_offline
+
 cc "${COMMON[@]}" \
   xbox360/user32_hle.c \
   xbox360/ddraw_hle.c \
