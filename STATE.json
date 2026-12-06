@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "945d63b361993cd6a990c77c2562ef8bc74f9f09",
+    "head_checked": "8fbe282a9d15abd68939e0a9b3b4c41a605883f0",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: XEX2 build and Xenia Canary smoke completed on f3559c6; screenshot inspected and is diagnostic HUD only. Exact log confirms missing asset directories, 0/5 core data, MLB/TEX missing, image not found, unresolved SetUnhandledExceptionFilter, 3 unimplemented XAM imports. Direct-call closure lift on f3559c failed at runtime with AttributeError: Lifter has no is_sse; fresh CFG/closure/startup workflows launched on c7a9f717 and remain in progress at checkpoint. This failure is explicitly open, not fixed.",
+    "head_checked_note": "2026-12-06: root cause of AttributeError isolated: patcher replaced x87 method through def sse, deleting _is_xmm/_xi/is_sse/_ss/_sd/_xm helpers. Fix commit 7f1310b80af13ea3baa172998bc30c7b3d8cc79a changes anchor to SSE section comment and restores helper methods in generated lifter. CI validation run 47613972889 pending; Fast Track 47613972862 and CFG 47613972839 running.",
     "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: Xenia screenshot+host log reviewed; diagnostic HUD proves scaffold boot only. Fast Track f3559 build Gate-A and release-lock pass. Direct-call lift failure captured (missing Lifter.is_sse runtime method); fresh c7a9f717 CFG/closure/startup reruns are running."
+    "journal_checkpoint": "2026-12-06: precise root cause identified and code fix committed (7f1310b8); preserve SSE operand helpers. CI verification pending."
   },
   "branch": "main",
   "state_bootstrap": {
@@ -42,8 +42,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Xenia Canary run 47613643172 completed; screenshot and host log inspected. It launches StrongholdHD.xex and displays only the diagnostic HUD. It reports CORE DATA 0/5, MLB missing, TEX missing, IMAGE NOT FOUND, menu catalog not loaded; log records unresolved SetUnhandledExceptionFilter and 3 unimplemented XAM imports. The nonblack 1280x720 frame is not game-render proof. Direct-call closure run 47613643140 failed at lift time with AttributeError: Lifter has no attribute is_sse. Fresh CFG, closure-lift, startup-lift and Fast Track jobs on c7a9f717 are in progress.",
-    "next": "First resolve why the PCRecomp Lifter runtime lacks is_sse despite the checked-in source showing that method; add a deterministic import/class API smoke test before lifting any function. Keep SSE/x87 unsupported instructions fail-closed. Then inspect fresh c7a9f717 workflow results. In parallel use exact PE-byte predecessor dataflow to validate indexed-call table domains; do not infer extents from scan prefixes.",
+    "immediate": "Root cause of the closure-lift AttributeError is now identified: the deterministic patcher used `def sse` as the x87 replacement boundary and accidentally removed the intervening `_is_xmm`, `_xi`, `is_sse`, `_ss`, `_sd`, `_xm` methods. Fix commit 7f1310b80af13ea3baa172998bc30c7b3d8cc79a changes the boundary to the `# ---- SSE ----` section comment and restores all helpers in generated `lift32_cpu_xenon.py`. Current main includes the fix; CI run 47613972889 is pending, Fast Track 47613972862 and CFG run 47613972839 are running.",
+    "next": "Verify the deterministic patcher `--check` and direct-call closure lift on commit 7f1310b8. If it passes, inspect the new closure report and only then promote functions that have zero RECOMP_TODO and no translation exceptions. Continue exact-byte indexed-call dataflow and keep unsupported instructions fail-closed.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
