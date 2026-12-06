@@ -101,6 +101,22 @@ static void test_exception_state_materialization(void)
         &cpu, record_va, record_va + 4u, 1u, 0u, 0u, cpu.eip, 0u, NULL) ==
         STRONGHOLD_WIN32_SEH_MATERIALIZE_OVERLAP);
     assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, context_va, 1u, 0u, record_va + 1u,
+        cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_INVALID);
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, context_va, 1u, 0u, record_va,
+        cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_OVERLAP);
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, context_va, 1u, 0u, context_va + 4u,
+        cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_OVERLAP);
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, context_va, 1u, 0u, 0x00403FC0u,
+        cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_ACCESS_VIOLATION);
+    assert(stronghold_win32_seh_materialize_exception_state(
         &cpu, 0x00403FC0u, 0x00401100u, 1u, 0u, 0u, cpu.eip, 0u, NULL) ==
         STRONGHOLD_WIN32_SEH_MATERIALIZE_ACCESS_VIOLATION);
 }
