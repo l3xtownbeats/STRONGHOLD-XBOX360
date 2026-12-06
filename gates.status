@@ -973,6 +973,40 @@
         "expected_records": 315
       }
     },
-    "gm1_crosswalk": "PENDING_GEOMETRY_AWARE_PIXEL_AND_MAP_SEMANTIC_VALIDATION"
+    "gm1_crosswalk": "GLOBAL_ID_DOMAINS_CONFIRMED_SPRITE_RECORD_MAPPING_PENDING",
+    "de_map_section1002_crosswalk": {
+      "status": "PASS_173_OF_173_MAPS",
+      "cells": 13909200,
+      "unique_values": 1000,
+      "unmapped_values": 0,
+      "ranges": {
+        "tile_land8": {
+          "unique_ids": 62,
+          "cells": 4908086
+        },
+        "tile_chevrons": {
+          "unique_ids": 512,
+          "cells": 3487652
+        },
+        "tile_sea8": {
+          "unique_ids": 349,
+          "cells": 821206
+        },
+        "tile_cliffs": {
+          "unique_ids": 31,
+          "cells": 4587938
+        },
+        "tile_land3": {
+          "unique_ids": 15,
+          "cells": 20
+        },
+        "tile_goods": {
+          "unique_ids": 31,
+          "cells": 104298
+        }
+      },
+      "sprite_suffix_to_gm1_local_record": "NOT_PROVEN",
+      "gate_effect": "NONE"
+    }
   }
 }
