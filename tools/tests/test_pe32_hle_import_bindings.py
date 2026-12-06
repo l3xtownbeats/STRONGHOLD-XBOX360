@@ -43,7 +43,7 @@ void bind_clock(void)
 
 class ImportCoverageTests(unittest.TestCase):
     def test_module_normalization(self):
-        self.assertEqual(normalize_module("C:\\Windows\\System32\\KERNEL32.DLL"), "kernel32.dll")
+        self.assertEqual(normalize_module(r"C:\Windows\System32\KERNEL32.DLL"), "kernel32.dll")
 
     def test_registry_parses_name_ordinal_and_clock(self):
         mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK)
