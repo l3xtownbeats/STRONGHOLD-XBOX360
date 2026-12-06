@@ -1,4 +1,14 @@
 
+## 2026-12-07 — Original dynamic PE loader blocker pinned to exact VAs
+
+- Extracted the exact owner-supplied `Stronghold.exe` from the 127 MiB Library archive and reverified SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Disassembly confirms custom export walker `0x0053136D` and dynamic module resolver `0x0053163D`. The latter uses `GetModuleHandleA` IAT `0x00552098`, `LoadLibraryA` IAT `0x00552144`, `InterlockedExchange` IAT `0x005520A8`, and `FreeLibrary` IAT `0x00552090`; returned module handles must point to readable PE images.
+- Bootstrap code `0x0054E0FE–0x0054E11D` resolves `kernel32.dll!GetProcAddress` into global `0x0063FDF8` through the custom resolver. The original game's export walker therefore requires a valid synthetic Kernel32 export image before later dynamic API lookups can proceed.
+- The dynamic module table at `0x0063D8A4` contains 17 names: kernel32, user32, msvfw32, sensapi, oledlg, oleacc, secur32, avicap32, winspool.drv, winmm, rasapi32, mpr, version, comdlg32, shell32, advapi32 and gdi32. Separate strings identify unicows.dll, security.dll, ntdll.dll and LdrUnloadDll.
+- Current HLE builtin module table still exposes only five opaque sentinel handles (`0xE4000000`…); they are not PE images, so the original resolver cannot parse exports even for those five. The other 12 module names are not recognized by the current builtin name resolver. This is now documented as a deterministic startup incompatibility, not a speculative runtime issue.
+- Detailed reverse-engineering and implementation sequence: `xbox360/DYNAMIC_LOADER_RESEARCH.md`. This was a documentation/research commit only; no runtime code was changed and no gate was closed.
+
+
 ## 2026-12-07 — Exact-head CFG recovery, switch-table aliases and leaf differential
 
 - Audited current main source commit `5c4c6ed519625e268fab59afbad0f9eaf56f902b`; workflow run **47696991565** completed SUCCESS.
