@@ -48,8 +48,9 @@ bool stronghold_platform_normalize_title_path(
     if (source_length >= sizeof(normalized))
         return false;
 
-    for (size_t i = 0u; i < source_length; ++i)
+    for (size_t i = 0u; i < source_length; ++i) {
         normalized[i] = source[i] == '/' ? '\\' : source[i];
+    }
     normalized[source_length] = '\0';
 
     const bool legacy_root =
