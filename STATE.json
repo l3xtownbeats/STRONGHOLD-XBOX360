@@ -70,8 +70,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Restored ARHIVE tree is present on main: 23 Stronghold HD + 21 Stronghold HD VIDEO volumes. The source archive lock identity check passed for all 44 blobs. Latest Fast Track run 47605785127 failed only in the GATE-A preflight because sparse checkout omitted ARHIVE_LOCK.json and the archive-lock synthetic regression fixture was stale; targeted repair is committed and awaits CI rerun. No original archives were modified.",
-    "next": "After the repaired Fast Track passes, resume the real PE32 x86-32 → Xenon translation path: exact-HD-1.11 recursive CFG recovery and a bounded PCRecomp lifted batch, then verify the entrypoint dependency slice. Do not execute guest DLLs or mark game logic connected until ABI, imports, SEH, and differential replay gates pass. Keep the existing XEX diagnostic-only.",
+    "immediate": "Repository baseline reconciled against live main: the production CMake target is already StrongholdHD.xex with no default.xex alias; the XEX2 count of 84 imports is distinct from the original HD 1.11 PE32 import census of 185 (180 named + 5 ordinal). Original PE32 entrypoint/game loop remains unwired. PCRecomp pinned source was audited: the generic translator emits FAILED placeholder bodies after lift exceptions and is prohibited for production; use the CPU-struct lifter through a fail-closed project adapter.",
+    "next": "Implement a fail-closed adapter for the pinned PCRecomp CPU-struct lifter, backed by an explicit reviewed function catalog and per-function differential tests; generate the first bounded startup batch from the exact HD 1.11 PE. Do not register any function or wire the entrypoint until lift, ABI, guest-memory, SEH/x87/SSE and import semantics pass. Keep the existing diagnostic asset-probe XEX separate from playable acceptance.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -341,7 +341,26 @@
       "current_fast_track_commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
       "current_fast_track_run_id": 47595239850,
       "current_fast_track_status": "success"
-    }
+    },
+    "pcrecomp_pipeline_audit": {
+      "date": "2026-12-06",
+      "repository": "sp00nznet/pcrecomp",
+      "revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
+      "relevant_tools": [
+        "tools/pe/pe_analyze.py",
+        "tools/disasm/disasm32.py",
+        "tools/lift/lift32_cpu.py",
+        "tools/lift/difftest.py"
+      ],
+      "generic_translator_status": "REJECTED_FOR_PRODUCTION",
+      "reason": "tools/lift/translator.py catches lift exceptions and emits placeholder FAILED functions into the generated dispatch table; violates no-stubs rule.",
+      "required_adapter": "Use CPU-struct lifter with explicit reviewed catalog; fail batch on any lift error/unsupported instruction; emit source/revision/function/edge/generated-hash/difftest manifest.",
+      "report": "docs/PCRECOMP_HD111_INTEGRATION_AUDIT.md",
+      "report_commit": "59d010ade6d66106079c9363ee7966867c2351c2",
+      "generated_game_code": false,
+      "xdk_integration": false
+    },
+    "import_count_note": "Original PE32: 185 imports (180 named + 5 ordinal) across 14 DLL descriptors. The previously reported 84 refers to imports observed in the diagnostic XEX2, not the original PE32."
   },
   "endian": {
     "source_guest": "x86 PE32 little-endian",
@@ -396,7 +415,9 @@
       "Exactly one executable: StrongholdHD.xex",
       "No default.xex or helper XEX",
       "Do not describe diagnostic XEX2 or Xenia process survival as playable",
-      "No GOD/STFS without a source-locked real sample and physical mount evidence"
+      "No GOD/STFS without a source-locked real sample and physical mount evidence",
+      "Never equate 84 diagnostic XEX imports with the 185 original PE32 Win32 imports.",
+      "Do not use the generic PCRecomp translator while it emits FAILED placeholder functions; production lifting must fail closed."
     ],
     "diagnostic_prerelease": {
       "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159",
@@ -482,7 +503,7 @@
     "Resolve HLE semantic coverage for the entrypoint dependency slice; do not infer from import-name matches.",
     "Integrate the approved gamepad mapping only through verified XAM polling and original engine callbacks."
   ],
-  "updated_at": "2026-12-06T04:00:15.863Z",
+  "updated_at": "2026-12-06T08:59:00+05:00",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
