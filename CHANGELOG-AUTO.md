@@ -202,3 +202,14 @@
 - Module: session handoff state and release-gate summary.
 - Fix: aligned STATE.json G1-G10/M-GOD statuses with authoritative gates.status; marked the duplicate-standalone-XEX CI failure resolved by successful Fast Track run 47592392718; updated the last verified XEX2, screenshot, ccache and distribution evidence.
 - Verification: the successful run remains diagnostic-only. Private-source lock, gameplay, physical console and GOD gates remain open.
+
+
+## 2026-12-06 — exact Stronghold HD PE32 recovered and preliminary recon completed
+
+- Source: user-provided Library archive `Stronghold HD.rar`; archive SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`, size 132,672,590 bytes. RAR5 extraction through libarchive succeeded: 918 files, 247,952,164 extracted bytes. A private local SHA-256 manifest for all extracted files was generated (manifest SHA-256 `d7b7e8c196fa879a647f83c85ff9980d29e0cbc8f352ffded0e9e763f76ab7e9`). Original payloads remain outside the public Git tree.
+- Extracted `Stronghold.exe`: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`; exact match to the repository's pinned PE32 source hash.
+- PE32 facts independently parsed: i386 PE32; image base `0x00400000`; AddressOfEntryPoint RVA `0x001394D4`, VA `0x005394D4`; SizeOfImage `0x012AB000`; four sections `.text/.rdata/.data/.rsrc`; 14 import DLLs; 185 PE imports (180 named + 5 ordinal). The COFF `RELOCS_STRIPPED` flag is set and the base-relocation directory is empty, so this image must load at its fixed image base unless a separate relocation strategy is proven.
+- GNU objdump preliminary control-flow pass: 2,576 direct CALL-target candidates, 1,044 indirect CALL/JMP sites, 71 candidate pointer runs in `.rdata/.data`; 2,577 marker rows including the PE entrypoint were generated. These are candidate markers only, not a verified recursive CFG, complete function map, jump-table classification or vtable proof.
+- Local report bundle: `StrongholdHD_PE32_RECON_PRELIM.zip`, SHA-256 `2b32403936cb89c244be9bb0ef30e6c202a72cb643593f29e7c6f77876b7374a`. Standalone JSON SHA-256 `5ae0b794f122e85ecab7400f887661d904a3a2e221527a62ee78410e6232c164`. Neither contains the original executable or proprietary game assets.
+- Limitation: this execution environment has no Capstone/pefile/Unicorn packages and no network access to install them. PCRecomp's pinned recursive-descent CFG and lifting stage therefore remains pending; GNU objdump output is not accepted as a substitute. Private source is not mounted into GitHub Actions.
+- State updated in commits `75201eaa9d462fb703764825c2474d9fa4899e93` and `6e997573ea1c7656097e17593ac70a7a3b5815ac` (archive byte-count correction).
