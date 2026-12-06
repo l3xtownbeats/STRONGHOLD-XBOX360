@@ -111,7 +111,7 @@ def raw_prefix_probe(path: Path) -> dict:
         }
     return {
         "bytes": size,
-        "sha256": sha256(path),
+        "sha256": sha(path),
         "first_4_bytes_hex": magic.hex(),
         "first_4_bytes_ascii": magic.decode("ascii", errors="replace"),
         "first_64_sha256": hashlib.sha256(prefix).hexdigest(),
