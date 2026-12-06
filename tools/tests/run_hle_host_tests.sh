@@ -11,6 +11,15 @@ cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Ixbox360 
 python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
 python3 tools/tests/test_full_closure_boot_policy.py
 
+# Sorted guest-VA dispatch is the runtime index used by the full translated
+# closure. Exercise out-of-order code/import insertions, binary-search lookup,
+# duplicate/full/not-found handling and removal in the mandatory host suite.
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_dispatch.c \
+  xbox360/tests/test_recomp_dispatch.c \
+  -o /tmp/test_recomp_dispatch_offline
+/tmp/test_recomp_dispatch_offline
+
 COMMON=(
   -std=c17 -Wall -Wextra -Werror
   -ffunction-sections -fdata-sections
