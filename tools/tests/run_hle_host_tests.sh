@@ -38,3 +38,10 @@ cc "${COMMON[@]}" \
 /tmp/test_win32_hle_registry_offline
 
 echo "PASS: offline COM/Winsock/DirectPlay HLE ABI and registry tests"
+
+# Windows x86 EXCEPTION_RECORD/CONTEXT guest-layout materialization is a
+# required, independently tested SEH primitive; it does not enable dispatch.
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/win32_seh.c \
+  xbox360/tests/test_win32_seh.c -o /tmp/test_win32_seh_offline
+/tmp/test_win32_seh_offline
