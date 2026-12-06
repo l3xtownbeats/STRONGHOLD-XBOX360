@@ -194,7 +194,219 @@
         "kind": "jmp_import_thunk"
       }
     ],
-    "note": "Counts absolute IAT operand references anywhere in the direct-call closure, including CALL [IAT], JMP [IAT] thunks and function-pointer loads. Register-indirect call targets are not fully dataflow-resolved; this remains a lower bound."
+    "note": "Counts absolute IAT operand references anywhere in the direct-call closure, including CALL [IAT], JMP [IAT] thunks and function-pointer loads. Register-indirect call targets are not fully dataflow-resolved; this remains a lower bound.",
+    "direct_call_unresolved_imports": [
+      {
+        "module": "KERNEL32.dll",
+        "name": "RaiseException",
+        "ordinal": null,
+        "iat_va": "0x0055211C"
+      },
+      {
+        "module": "SHFOLDER.dll",
+        "name": "SHGetFolderPathA",
+        "ordinal": null,
+        "iat_va": "0x00552190"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkWait@4",
+        "ordinal": null,
+        "iat_va": "0x00552258"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkNextFrame@4",
+        "ordinal": null,
+        "iat_va": "0x00552268"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkDoFrame@4",
+        "ordinal": null,
+        "iat_va": "0x0055225C"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkCopyToBuffer@28",
+        "ordinal": null,
+        "iat_va": "0x00552264"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkDDSurfaceType@4",
+        "ordinal": null,
+        "iat_va": "0x00552260"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkOpen@8",
+        "ordinal": null,
+        "iat_va": "0x00552250"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkClose@4",
+        "ordinal": null,
+        "iat_va": "0x0055224C"
+      },
+      {
+        "module": "binkw32.dll",
+        "name": "_BinkSetSoundSystem@8",
+        "ordinal": null,
+        "iat_va": "0x00552248"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_redist_directory@4",
+        "ordinal": null,
+        "iat_va": "0x00552284"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_startup@0",
+        "ordinal": null,
+        "iat_va": "0x00552288"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_waveOutOpen@16",
+        "ordinal": null,
+        "iat_va": "0x0055228C"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_minimum_sample_buffer_size@12",
+        "ordinal": null,
+        "iat_va": "0x00552294"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_close_stream@4",
+        "ordinal": null,
+        "iat_va": "0x005522A0"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_sample_type@12",
+        "ordinal": null,
+        "iat_va": "0x005522A4"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_init_sample@4",
+        "ordinal": null,
+        "iat_va": "0x005522A8"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_sample_playback_rate@8",
+        "ordinal": null,
+        "iat_va": "0x005522AC"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_open_stream@12",
+        "ordinal": null,
+        "iat_va": "0x005522B0"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_stream_loop_count@8",
+        "ordinal": null,
+        "iat_va": "0x005522B4"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_start_stream@4",
+        "ordinal": null,
+        "iat_va": "0x005522B8"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_sample_buffer_ready@4",
+        "ordinal": null,
+        "iat_va": "0x005522BC"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_load_sample_buffer@16",
+        "ordinal": null,
+        "iat_va": "0x005522C0"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_named_sample_file@20",
+        "ordinal": null,
+        "iat_va": "0x005522C4"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_sample_pan@8",
+        "ordinal": null,
+        "iat_va": "0x005522C8"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_sample_loop_count@8",
+        "ordinal": null,
+        "iat_va": "0x005522CC"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_file_read@8",
+        "ordinal": null,
+        "iat_va": "0x005522D0"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_file_size@4",
+        "ordinal": null,
+        "iat_va": "0x005522D4"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_sample_volume@4",
+        "ordinal": null,
+        "iat_va": "0x005522D8"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_stream_volume@4",
+        "ordinal": null,
+        "iat_va": "0x005522DC"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_sample_status@4",
+        "ordinal": null,
+        "iat_va": "0x005522E4"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_end_sample@4",
+        "ordinal": null,
+        "iat_va": "0x005522E8"
+      },
+      {
+        "module": "mss32.dll",
+        "name": "_AIL_set_sample_adpcm_block_size@8",
+        "ordinal": null,
+        "iat_va": "0x005522EC"
+      },
+      {
+        "module": "ole32.dll",
+        "name": "CoCreateInstance",
+        "ordinal": null,
+        "iat_va": "0x0055230C"
+      },
+      {
+        "module": "ole32.dll",
+        "name": "CoInitialize",
+        "ordinal": null,
+        "iat_va": "0x00552314"
+      }
+    ]
   },
   "limitations": [
     "Direct CALL edges only; indirect targets not traversed.",
