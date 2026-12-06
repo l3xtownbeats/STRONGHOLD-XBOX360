@@ -689,11 +689,11 @@ static void test_msvc_eh3_func_info_validation(void)
         &cpu, FUNC_INFO, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER);
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, UNWIND_MAP));
-    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x08u, 2u));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x00u, 2u));
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE);
-    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x08u, 0u));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x00u, UINT32_MAX));
 
     /* Try ranges and handler funclet targets must be valid. */
     assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x00u, 2u));
