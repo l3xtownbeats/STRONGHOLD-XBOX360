@@ -232,7 +232,7 @@ def main() -> int:
                         "texture_rect_offset": vector_value(getattr(rd, "textureRectOffset", None), ("x", "y")) if rd is not None else None,
                         "atlas_rect_offset": vector_value(getattr(rd, "atlasRectOffset", None), ("x", "y")) if rd is not None else None,
                         "uv_transform": vector_value(getattr(rd, "uvTransform", None), ("x", "y", "z", "w")) if rd is not None else None,
-                        "settings_raw": int(getattr(rd, "settingsRaw", 0)) if rd is not None else None,
+                        "settings_raw": (int(getattr(getattr(rd, "settingsRaw", None), "settingsRaw", getattr(rd, "settingsRaw", 0))) if rd is not None else None),
                     }
                     if sprite_decode_schema is None:
                         sprite_decode_schema = {
