@@ -916,22 +916,22 @@ static bool x87_replace_st0(
 }
 
 bool stronghold_x87_arith_st(
-    StrongholdX86CpuState *cpu, uint32_t index, unsigned op,
-    bool reverse, bool pop)
+    StrongholdX86CpuState *cpu, uint32_t dest_index, uint32_t src_index,
+    unsigned op, bool pop)
 {
-    X87Ext80 left, right;
-    if (cpu == NULL || index >= 8u ||
-        !x87_get_st(cpu, 0u, &left) ||
-        !x87_get_st(cpu, index, &right))
+    X87Ext80 dest, src;
+    if (cpu == NULL || dest_index >= 8u || src_index >= 8u ||
+        !x87_get_st(cpu, dest_index, &dest) ||
+        !x87_get_st(cpu, src_index, &src))
         return false;
-    double a = x87_to_double_compat(&left);
-    double b = x87_to_double_compat(&right);
-    double r = x87_apply_binary(reverse ? b : a, reverse ? a : b, op);
-    if (pop) {
-        x87_write_slot(cpu, x87_physical(cpu, index), &x87_from_double_compat(r));
+    const double a = x87_to_double_compat(&dest);
+    const double b = x87_to_double_compat(&src);
+    const double result = x87_apply_binary(a, b, op);
+    x87_write_slot(cpu, x87_physical(cpu, dest_index),
+                   &x87_from_double_compat(result));
+    if (pop)
         return x87_pop(cpu);
-    }
-    return x87_replace_st0(cpu, r);
+    return true;
 }
 
 static bool x87_arith_mem(
