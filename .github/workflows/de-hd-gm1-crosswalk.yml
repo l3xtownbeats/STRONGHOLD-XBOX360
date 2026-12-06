@@ -119,10 +119,7 @@ jobs:
           "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_goods.gm1" "$RUNNER_TEMP/hd-probe/tile_goods"
       - name: Compare DE Sprites to corresponding HD GM1 records
         run: |
-          python3 tools/research/compare_de_sprites_to_hd_gm1.py \
-            --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" \
-            --hd-root "$RUNNER_TEMP/hd-probe" \
-            --output "$RUNNER_TEMP/de-hd-gm1-crosswalk.json"
+          python3 tools/research/compare_de_sprites_to_hd_gm1.py --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" --hd-root "$RUNNER_TEMP/hd-probe" --output "$RUNNER_TEMP/de-hd-gm1-crosswalk.json"
       - name: Upload metadata-only pixel comparison report
         uses: actions/upload-artifact@v4
         with:
