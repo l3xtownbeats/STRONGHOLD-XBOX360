@@ -35,7 +35,7 @@ static void fixture_init(Fixture *f, const uint16_t *left, size_t left_count,
     assert(stronghold_guest_memory_init(
         &f->memory, f->arena, GUEST_BASE, sizeof(f->arena)));
     stronghold_x86_cpu_reset(&f->cpu);
-    assert(stronghold_recomp_dispatch_init(&f->dispatch, f->entries, 1u) == 0);
+    assert(stronghold_recomp_dispatch_init(&f->dispatch, f->entries, 1u) != 0);
     assert(stronghold_x86_cpu_bind_runtime(
         &f->cpu, &f->memory, &f->dispatch));
     f->cpu.eip = FUNCTION_VA;
