@@ -82,7 +82,9 @@ typedef enum {
     STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID,
     STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_OVERLAP,
     STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_CYCLE,
-    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_TOO_DEEP
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_TOO_DEEP,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALL_STACK_UNAVAILABLE,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED
 } StrongholdWin32SehUnwindPlanResult;
 
 typedef struct {
@@ -196,6 +198,17 @@ stronghold_win32_seh_build_unwind_plan(
     uint32_t target_ip_guest_va,
     uint32_t exception_record_guest_va,
     uint32_t return_value,
+    StrongholdWin32SehUnwindPlan *plan);
+
+/*
+ * Decode the four stdcall RtlUnwind arguments at the current guest ESP,
+ * verify the return address and CALL rel32 against one of the three observed
+ * original-PE callsites and its 0x0054E296 import thunk, then build the plan.
+ * This is request validation only; it does not execute a handler or adjust ESP.
+ */
+StrongholdWin32SehUnwindPlanResult
+stronghold_win32_seh_build_unwind_plan_from_call_stack(
+    StrongholdX86CpuState *cpu,
     StrongholdWin32SehUnwindPlan *plan);
 
 #endif
