@@ -4,18 +4,18 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "7bd9c52e8d7c92e72acf67ad58d51e394166b967",
+    "head_checked": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: Corrected optional experimental PCRecomp startup-slice ABI-header path and added isolated Xenon XSDK compile verification. Production Fast Track remains option OFF; standard XEX does not include startup slice. Exact-head Fast Track run 47638075105 pending. Documentation corrected to state no original PE execution; execution_ready remains gated.",
-    "last_state_commit": "8273ae8ce4389ed5ad883fce8480e32e8edec104",
-    "journal_checkpoint": "2026-12-06: Experimental startup-slice CMake path fixed; source ABI header is under tools/experimental/pcrecomp_abi. Default production XEX build does not enable the option. Fast Track has separate experimental XSDK build that deletes its output; run 47638075105 pending. Source documentation corrected. Prior GM1 test fixture fix b2f7f7e is host-test and XEX2 Gate-A successful on Fast Track 47637653036; crosswalk 47637653023 and DE full audit 47637653054 active. SEH remains incomplete: read-only FS:[0] walker, no handler dispatch/unwind; RaiseException/RtlUnwind not registered; original game main not executed.",
+    "head_checked_note": "2026-12-06: Current source head verified before journal sync. DE full-resource audit 47639740142 PASS with metadata merge (artifact 15983697222, SHA 95be2862...); Gate-A Fast Track 47639740090 PASS (standard XEX2 819200 bytes, SHA f60edde2..., isolated experimental startup slice 860160 bytes, SHA 5bd404bf...). TIB StackBase/Limit and bounded SEH-chain checks implemented and host-tested. Actual main() still runs asset probe/diagnostic renderer; original PE bootstrap/WinMain not dispatched. G4 and release gates remain open.",
+    "last_state_commit": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
+    "journal_checkpoint": "2026-12-06: Full TYPE_TILE base+overlay exporter and report merger confirmed in audit run 47639740142; artifact 15983697222 SHA 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. tile_goods 1032 records mean IoU 0.947405; group association remains candidate-only; no runtime promotion. Fast Track 47639740090 PASS Gate-A; standard XEX2 819200 bytes SHA f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0; experimental startup slice 860160 bytes SHA 5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e validated then removed. TIB stack bounds and bounded FS:[0] chain checks host-tested. Current main() is still diagnostic asset-probe renderer and does not dispatch original PE bootstrap/WinMain. RaiseException/RtlUnwind and handler dispatch remain unimplemented; G4 and gameplay/release gates open.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: W05 SEH runtime audit confirms guest NT_TIB allocation/init and cpu.fs_base attachment already exist; runtime tests verify TIB ExceptionList/Self and FS access. StackBase/StackLimit remain unset; exception/context construction, handler search, scope-table interpretation and unwind remain open. Latest main observed: 543de5f28a312abba0babf1607cfa9ddafe43219.",
+    "last_journal_checkpoint": "2026-12-06: Full TYPE_TILE base+overlay exporter and report merger confirmed in audit run 47639740142; artifact 15983697222 SHA 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. tile_goods 1032 records mean IoU 0.947405; group association remains candidate-only; no runtime promotion. Fast Track 47639740090 PASS Gate-A; standard XEX2 819200 bytes SHA f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0; experimental startup slice 860160 bytes SHA 5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e validated then removed. TIB stack bounds and bounded FS:[0] chain checks host-tested. Current main() is still diagnostic asset-probe renderer and does not dispatch original PE bootstrap/WinMain. RaiseException/RtlUnwind and handler dispatch remain unimplemented; G4 and gameplay/release gates open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
-      "run_id": 47622039760,
-      "run_number": 4427,
-      "head_sha": "6584bbacb60db312e4695027dd0a3d93581c7039",
+      "run_id": 47639740090,
+      "run_number": 4664,
+      "head_sha": "7ef839108bc15e1f4b84d64b3a03807e47ba689d",
       "status": "completed",
       "conclusion": "success",
       "jobs": {
@@ -25,44 +25,27 @@
         "gate_a_static_analysis": "success",
         "gate_a_r101": "success",
         "gate_a_xsdk_xex2": "success",
+        "experimental_startup_slice_xsdk": "success",
         "gate_b_private_real_map_gm1": "skipped_private_asset_configuration",
-        "g3_independent_512_record_pixel_oracle": "skipped_private_asset_configuration",
-        "prep_release": "success",
-        "release_lock": "success",
-        "diagnostic_prerelease": "success",
-        "xenia_canary": "success"
+        "g3_independent_512_record_pixel_comparison": "skipped_private_asset_configuration",
+        "xenia_canary": "skipped_public_repository_guard",
+        "release_prep": "skipped_public_repository_guard",
+        "release_lock": "skipped_public_repository_guard",
+        "release_publication": "skipped_release_guard"
       },
       "xex": {
         "name": "StrongholdHD.xex",
-        "bytes": 815104,
+        "bytes": 819200,
         "title_id": "0x53545250",
-        "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224"
+        "sha256": "f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0"
       },
-      "build_artifact": {
-        "id": 15975722571,
-        "bytes": 357129,
-        "zip_sha256": "be9a208128e2842b907d7a176052928169069e6f3256cb82d6e2acd86a771370"
+      "experimental_startup_slice": {
+        "name": "StrongholdHD.xex",
+        "bytes": 860160,
+        "sha256": "5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e",
+        "disposition": "temporary_validation_output_removed"
       },
-      "xenia": {
-        "artifact_id": 15976575625,
-        "artifact_zip_sha256": "c4857b2b09b9e2dd25276a0f2649fdaa8dd6a734efedaee2a20ab158539c90ae",
-        "survival_seconds": 15,
-        "nonblack_viewport_ratio": 1,
-        "unique_colors": 2,
-        "viewport": [
-          1280,
-          694
-        ],
-        "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-        "status": "NONBLACK_FRAME_UNVERIFIED"
-      },
-      "distribution": {
-        "prep_release": "success",
-        "release_lock": "success",
-        "diagnostic_prerelease": "success",
-        "v1_release": "skipped_gate_contour_not_closed"
-      },
-      "acceptance_boundary": "Gate-A/XEX2 and 15-second Xenia process-survival PASS; screenshot is only 2 colors and does not prove game rendering. Gate-B/G3 skipped. Output remains diagnostic-only, not playable."
+      "acceptance_boundary": "Gate-A/XEX2 and experimental four-function Xenon compile PASS. This XEX main() enters the asset probe/diagnostic renderer; it does not dispatch the original PE entry or WinMain. Not a playable release."
     },
     "followup_ci": {
       "run_id": 47618572662,
@@ -75,7 +58,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "8eb92c152627648df1fbfc29a051c435b88e1ea8",
+    "last_changelog_commit": "14f88f2de1a10b37c100fb2c62e86d5f6aa6f326",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
@@ -711,6 +694,56 @@
       "runtime_promoted": false,
       "gates_changed": false,
       "release_authorized": false
+    },
+    "latest_de_gm1_component_audit": {
+      "workflow": "Stronghold DE full resource archive audit",
+      "run_id": 47639740142,
+      "status": "completed",
+      "conclusion": "success",
+      "artifact_id": 15983697222,
+      "artifact_bytes": 8418231,
+      "artifact_sha256": "95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2",
+      "tile_goods": {
+        "records": 1032,
+        "alpha_iou_mean": 0.9474051047636055,
+        "ge_0_80": 1032,
+        "ge_0_90": 965,
+        "multipart_groups": 258,
+        "de_sprite_group_association": "CANDIDATE_ORDER_ONLY_NOT_PROVEN",
+        "runtime_promotion": false,
+        "release_promotion": false
+      },
+      "tile_land8": {
+        "records": 512,
+        "alpha_iou_mean": 0.8714713462243997,
+        "ge_0_80": 512,
+        "ge_0_85": 434
+      },
+      "tile_chevrons": {
+        "records": 512,
+        "alpha_iou_mean": 0.7373271889400924,
+        "ge_0_80": 0
+      },
+      "artifact_policy": "metadata/reports/manifests/logs only; no extracted Sprite PNG or raw game asset payloads"
+    },
+    "seh_runtime": {
+      "tib_stack_base_limit": "implemented for main guest thread; PE bootstrap writes reserved [0x03000000,0x03100000)",
+      "fs_base": "attached to guest NT_TIB",
+      "registration_chain": "bounded read-only inspection; validates frames against StackLimit/StackBase",
+      "raise_exception": "UNBOUND",
+      "rtl_unwind": "UNBOUND",
+      "handler_search_dispatch": "NOT_IMPLEMENTED",
+      "exception_record_context_construction": "NOT_IMPLEMENTED",
+      "msvc_scope_table_and_nested_unwind": "NOT_IMPLEMENTED",
+      "gate_g4": "OPEN"
+    },
+    "main_entrypoint_audit": {
+      "path": "xbox360/main.c",
+      "sha256_blob": "b51d4a2fcd0b0c4204b56cac3bdb82eb5df04ba9",
+      "observed": "main() starts GPU/text subsystem and calls stronghold_asset_probe(), then runs native diagnostic/asset renderer",
+      "original_pe_bootstrap_called": false,
+      "original_entry_or_winmain_dispatched": false,
+      "gate_g4": "OPEN"
     }
   },
   "branch": "main",
