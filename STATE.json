@@ -10,7 +10,7 @@
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06 DE MAP/GM1 source search: 173 DE MAPs extracted; supplied DE RAR contains no native GM1 or Unity runtime assets; DE is Unity Texture2D/Sprite atlas source, requiring full installed resources.assets/resS for offline extraction. No code/assets changed and no gates closed.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 full native-port mandate resumed; current main runtime inspected; audio inventory: 53 Stronghold 2001 SCA WAVs (52 IMA ADPCM, 1 PCM), no loose HD/DE audio, no playback runtime; Xenia exact-XEX 15s survival but 2-color viewport; no gates closed.",
+    "last_journal_checkpoint": "2026-12-06: 415/415 MAP corpus re-probe; 2,075 selected section CRC passes; 999 HD/DE section-1002 IDs range-resolved; original PE32 entry chain found (EP 0x5394d4 -> CRT 0x5392f4 -> WinMain 0x530960); HLE binds 183/185 imports, RtlUnwind/RaiseException open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -75,7 +75,58 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "663ef92e0383109dbcb8b1d49d3aa5372f3e358b"
+    "last_changelog_commit": "818b3a60fc5c96d3a58aae6125884ed397b2b9f7",
+    "pe32_entry_import_audit": {
+      "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
+      "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
+      "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "imports": {
+        "named": 180,
+        "ordinal": 5,
+        "total": 185,
+        "modules": 14
+      },
+      "entrypoint_va": "0x005394d4",
+      "crt_startup_va": "0x005392f4",
+      "winmain_va": "0x00530960",
+      "hle_binding_coverage": {
+        "bound": 183,
+        "total": 185,
+        "unresolved": [
+          "KERNEL32.RtlUnwind",
+          "KERNEL32.RaiseException"
+        ]
+      },
+      "status": "STATIC_ENTRY_CHAIN_IDENTIFIED_RUNTIME_DISPATCH_BLOCKED_BY_SEH"
+    },
+    "map_deep_audit": {
+      "report_path": "/mnt/data/stronghold_map_deep_audit.json",
+      "report_sha256": "1b15923cf8a6df3397a0c2d6c8c0d8382c40cf1f330b6c2834bcda691d627689",
+      "probe_sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+      "maps": {
+        "HD": 179,
+        "DE": 173,
+        "Stronghold_2001": 63,
+        "total": 415
+      },
+      "selected_sections_crc_pass": 2075,
+      "section_1002_nonzero_unique_ids": {
+        "HD": 999,
+        "DE": 999,
+        "Stronghold_2001": 983
+      },
+      "hd_de_id_set": {
+        "intersection": 999,
+        "HD_only": 0,
+        "DE_only": 0
+      },
+      "unresolved_range_ids": {
+        "HD": 0,
+        "DE": 0,
+        "Stronghold_2001": 0
+      },
+      "note": "Range membership only; semantic mapping and rendered pixel oracle remain open."
+    }
   },
   "branch": "main",
   "state_bootstrap": {
@@ -135,8 +186,8 @@
     }
   },
   "active_front": {
-    "immediate": "Implement the real MAP/GM1 world-to-Xenos renderer using verified original semantics, while continuing PE32 entrypoint closure. Do not equate section-1002 draw-list/scene metadata with rendered terrain. Audio integration waits on verified campaign source assets and playback backend.",
-    "next": "Obtain the installed Stronghold 1 Definitive Edition_Data Unity asset files; extract Texture2D atlases and Sprite metadata offline; compare each required atlas against HD GM1 records and the pixel oracle, then make per-resource DIRECT_REPLACE/OFFLINE_CONVERT/HD_FALLBACK/REJECT decisions. Continue full DE MAP semantic validation separately.",
+    "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
+    "next": "Trace the four actual RaiseException/RtlUnwind call sites and their stack arguments/handlers; build host tests for handled/unhandled exceptions and unwind termination handlers. In parallel preserve MAP/GM1 work: the 415-map ID-range corpus is clean, but semantic layer interpretation and real Xenos world rendering are still open.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
