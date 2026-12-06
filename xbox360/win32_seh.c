@@ -559,6 +559,19 @@ stronghold_win32_seh_build_raise_request_from_call_stack(
     if (frame_result != STRONGHOLD_WIN32_SEH_FRAME_OK)
         return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_FRAME_FAILED;
 
+    /* RaiseException captures the guest caller at the instruction after CALL.
+     * cpu->eip at this point may still be the HLE import thunk, so use only the
+     * return address recovered and byte-verified from the original guest stack. */
+    if (!stronghold_guest_write32(
+            cpu->memory,
+            candidate.frame.context_guest_va +
+                STRONGHOLD_WIN32_X86_CONTEXT_EIP_OFFSET,
+            return_va)) {
+        (void)stronghold_win32_seh_release_exception_frame(
+            cpu, &candidate.frame);
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_FRAME_FAILED;
+    }
+
     candidate.call_guest_va = call_va;
     candidate.return_guest_va = return_va;
     candidate.exception_code = exception_code;
