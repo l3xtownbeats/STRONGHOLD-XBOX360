@@ -73,9 +73,9 @@
   },
   "used_iat_imports": {
     "unique_slots_referenced_anywhere": 146,
-    "bound_by_current_hle_registry": 100,
-    "unresolved_by_current_hle_registry": 46,
-    "coverage_percent": 68.49,
+    "bound_by_current_hle_registry": 107,
+    "unresolved_by_current_hle_registry": 39,
+    "coverage_percent": 73.29,
     "module_counts": {
       "KERNEL32.dll": 70,
       "mss32.dll": 27,
@@ -93,72 +93,32 @@
       "KERNEL32.dll": 69,
       "USER32.dll": 25,
       "WINMM.dll": 4,
+      "ole32.dll": 2,
+      "WSOCK32.dll": 4,
       "DDRAW.dll": 1,
+      "DPLAYX.dll": 1,
       "GDI32.dll": 1
     },
     "unbound_module_counts": {
       "KERNEL32.dll": 1,
       "mss32.dll": 27,
       "binkw32.dll": 10,
-      "WSOCK32.dll": 4,
-      "ole32.dll": 2,
-      "DPLAYX.dll": 1,
       "SHFOLDER.dll": 1
     },
     "direct_absolute_call_slots": {
       "total": 124,
-      "bound": 88,
-      "unresolved": 36,
-      "coverage_percent": 70.97
+      "bound": 90,
+      "unresolved": 34,
+      "coverage_percent": 72.58
     },
     "additional_pointer_or_thunk_slots": {
       "total": 22,
-      "bound": 12,
-      "unresolved": 10,
-      "coverage_percent": 54.55
+      "bound": 17,
+      "unresolved": 5,
+      "coverage_percent": 77.27
     },
     "not_seen_in_direct_closure": 39,
     "additional_unresolved_references": [
-      {
-        "module": "DPLAYX.dll",
-        "ordinal": 1,
-        "display_name": "DirectPlayCreate",
-        "iat_va": "0x00552018",
-        "reference_va": "0x0053191E",
-        "kind": "jmp_import_thunk"
-      },
-      {
-        "module": "WSOCK32.dll",
-        "ordinal": 52,
-        "display_name": "gethostbyname",
-        "iat_va": "0x00552230",
-        "reference_va": "0x00531906",
-        "kind": "jmp_import_thunk"
-      },
-      {
-        "module": "WSOCK32.dll",
-        "ordinal": 57,
-        "display_name": "gethostname",
-        "iat_va": "0x00552234",
-        "reference_va": "0x0053190C",
-        "kind": "jmp_import_thunk"
-      },
-      {
-        "module": "WSOCK32.dll",
-        "ordinal": 115,
-        "display_name": "WSAStartup",
-        "iat_va": "0x00552238",
-        "reference_va": "0x00531912",
-        "kind": "jmp_import_thunk"
-      },
-      {
-        "module": "WSOCK32.dll",
-        "ordinal": 116,
-        "display_name": "WSACleanup",
-        "iat_va": "0x0055223C",
-        "reference_va": "0x00531900",
-        "kind": "jmp_import_thunk"
-      },
       {
         "module": "binkw32.dll",
         "name": "_BinkOpenMiles@4",
@@ -195,7 +155,7 @@
         "kind": "jmp_import_thunk"
       }
     ],
-    "note": "Counts absolute IAT operand references anywhere in the direct-call closure, including CALL [IAT], JMP [IAT] thunks and function-pointer loads. Register-indirect call targets are not fully dataflow-resolved; this remains a lower bound.",
+    "note": "Counts absolute IAT operand references anywhere in the direct-call closure, including CALL [IAT], JMP [IAT] thunks and IAT function-pointer loads. Seven newly bound references are explicit fail-closed offline COM/Winsock/DirectPlay adapters. Register-indirect call targets are not fully dataflow-resolved; this remains a lower bound.",
     "direct_call_unresolved_imports": [
       {
         "module": "KERNEL32.dll",
@@ -400,18 +360,6 @@
         "name": "_AIL_set_sample_adpcm_block_size@8",
         "ordinal": null,
         "iat_va": "0x00552304"
-      },
-      {
-        "module": "ole32.dll",
-        "name": "CoCreateInstance",
-        "ordinal": null,
-        "iat_va": "0x0055230C"
-      },
-      {
-        "module": "ole32.dll",
-        "name": "CoInitialize",
-        "ordinal": null,
-        "iat_va": "0x00552314"
       }
     ]
   },
@@ -454,9 +402,9 @@
     "production_linked": false
   },
   "unresolved_iat_call_depth": {
-    "total_call_sites": 51,
-    "unique_imports": 36,
-    "unique_caller_functions": 21,
+    "total_call_sites": 49,
+    "unique_imports": 34,
+    "unique_caller_functions": 19,
     "depth_semantics": "Shortest direct-CALL path from the four seed functions, computed breadth-first; indirect calls are not traversed.",
     "by_module": {
       "mss32.dll": {
@@ -549,33 +497,6 @@
           }
         ]
       },
-      "ole32.dll": {
-        "call_sites": 2,
-        "unique_imports": 2,
-        "unique_callers": 2,
-        "min_depth": 1,
-        "max_depth": 2,
-        "earliest_sites": [
-          {
-            "name": "CoInitialize",
-            "caller": "0x0045D6E0",
-            "site": "0x0045D704",
-            "depth": 1,
-            "parents": [
-              "0x00530960"
-            ]
-          },
-          {
-            "name": "CoCreateInstance",
-            "caller": "0x0046A4F0",
-            "site": "0x0046A5B4",
-            "depth": 2,
-            "parents": [
-              "0x00479310"
-            ]
-          }
-        ]
-      },
       "SHFOLDER.dll": {
         "call_sites": 1,
         "unique_imports": 1,
@@ -622,6 +543,7 @@
           }
         ]
       }
-    }
+    },
+    "note": "Only unresolved direct CALL [IAT] imports are included. Offline OLE32, Winsock and DirectPlay failure adapters are now HLE-bound; remaining call-depth imports are Miles, Bink, SHFolder and RaiseException."
   }
 }
