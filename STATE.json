@@ -36,8 +36,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Fresh libarchive extraction and SHA-256 inventories passed for HD, Stronghold 2001, DE and Streaming Assets. HD/2001 source comparisons and HD/DE MAP comparison reproduced the existing audit. HD RU V3 resources and gamepad V5 host tests are verified. Exact bundled PE32 DLLs were audited: 46/62 HLE-unbound imports have matching exports in Bink, Miles or SHFolder; candidate only, not runtime-bound.",
-    "next": "Add a bounded guest DLL export resolver/module registry for the exact Bink, Miles and SHFolder binaries; keep PCRecomp recursive CFG and controller callback binding as independent open fronts.",
+    "immediate": "A bounded guest PE32 module registry is now implemented and linked into the production target. It reuses the existing PE32 export-name/ordinal resolver and falls back to the existing HLE import table only for modules not registered as guest images. Synthetic tests cover case-insensitive module lookup, name/ordinal binding, missing exports, forwarded-export fail-closed behavior, and HLE fallback; current Fast Track is pending. Original-game portable game/*.c test suite passed GATE-A on run 47594970761.",
+    "next": "Validate the new module registry on the current Fast Track run; then extend it with verified forwarder resolution and dependency-order loading only after auditing exact Bink/Miles/SHFolder dependency imports. Keep DLL mapping/entrypoint execution disabled until dependency imports, ABI and DllMain semantics are proven. In parallel continue recursive CFG/PCRecomp recovery for the exact HD 1.11 PE32.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -270,6 +270,43 @@
         "Bink and Miles bring 239 additional Win32 dependency imports (107 and 132 respectively); they must also be resolved semantically.",
         "Export presence does not verify ABI, structure layouts, callback behavior, threading, file lifetime, audio/video timing or Xbox host equivalence."
       ]
+    },
+    "guest_module_registry": {
+      "status": "IMPLEMENTED_BOUNDED_REGISTRY_STATIC_BINDING_TEST_PENDING",
+      "source_files": [
+        "xbox360/guest_module_registry.h",
+        "xbox360/guest_module_registry.c"
+      ],
+      "production_target_linked": true,
+      "reuses_existing": [
+        "pe32_image.c export-name/ordinal resolver",
+        "win32_imports.c HLE import table",
+        "pe32_loader.c PE32 mapping/import metadata"
+      ],
+      "behavior": [
+        "bounded registry of already-mapped PE32 images",
+        "case-insensitive basename matching",
+        "name and ordinal export binding",
+        "HLE fallback only when guest module is not registered",
+        "all imports resolved and IAT slots validated before writes"
+      ],
+      "fail_closed": [
+        "missing export from a registered module",
+        "forwarded export (not yet followed)",
+        "unresolved import",
+        "invalid or overlapping IAT slot"
+      ],
+      "does_not_yet_do": [
+        "read DLLs from game filesystem",
+        "discover/load dependency graph",
+        "run DLL entrypoints/DllMain",
+        "FreeLibrary/refcount lifecycle",
+        "resolve forwarded exports",
+        "prove Bink/Miles ABI or runtime behavior"
+      ],
+      "current_fast_track_commit": "91c011499ed1f11338faf29861f5e89045ac6398",
+      "current_fast_track_run_id": 47595131534,
+      "current_fast_track_status": "pending"
     }
   },
   "endian": {
@@ -347,7 +384,7 @@
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
-    "guest_dll_loading": "PE32 mapping and HIGHLOW relocation are implemented for one image, and export-name matches are now audited, but there is no guest module registry, export-directory lookup, dependency-order loader, DllMain initialization or dynamic LoadLibrary/FreeLibrary lifecycle. Bundled Bink/Miles also import 239 Win32 APIs (107 + 132), which require a semantic dependency audit."
+    "guest_dll_loading": "Bounded registry and import binder now exist for already-mapped guest images and reuse the existing PE32 export resolver. The current patch does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. The new synthetic test suite is awaiting Fast Track run 47595131534. Bink/Miles still import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof."
   },
   "ci": {
     "latest_known_failure": {
@@ -364,12 +401,12 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47593661036,
-      "commit": "31ff3891101e680e497a55d407b25f3544271a21",
-      "status": "in_progress",
+      "run_id": 47595131534,
+      "commit": "91c011499ed1f11338faf29861f5e89045ac6398",
+      "status": "pending",
       "conclusion": null,
-      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47593661036",
-      "note": "Fast Track for the exact main HEAD observed during the bundled DLL export audit; status is live CI metadata, not a local test result."
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47595131534",
+      "note": "Fast Track triggered for the bounded guest module registry, production CMake integration and synthetic export-binding tests. Awaiting result; no pass is claimed yet."
     },
     "latest_successful_fast_track": {
       "run_id": 47592392718,
@@ -390,16 +427,19 @@
         "distribution_package": "StrongholdHD-XEX2-FreeBoot.zip; exactly one embedded StrongholdHD/StrongholdHD.xex; no original game data; CI staging only"
       },
       "skipped": "Private real-asset G3 and GATE-B checks skipped; final release lock and v1.0 publication skipped."
+    },
+    "reuse_game_module_tests": {
+      "run_id": 47594970761,
+      "commit": "113cf1bfec267c833c60c209da7d90621d26ef06",
+      "gate_a": "success",
+      "note": "GATE-A host tests passed on the commit that added compilation of every game/*.c source against each game/tests/test_*.c. Xenia/Release-lock jobs were still in progress at last inspection."
     }
   },
   "next_queue": [
-    "Implement and test a bounded PE32 export-directory reader (name and ordinal lookup, bounds checks, zero-function rejection, forwarded-export fail-closed) and a guest module registry for shfolder.dll, binkw32.dll and Mss32.dll; do not mark imports resolved until dependency binding and initialization work.",
-    "Resolve the 16 remaining original PE imports without bundled export candidates using semantically correct HLE adapters; no fake stubs.",
-    "Provision Capstone/pefile for PCRecomp on an execution runner with access to the exact private Stronghold.exe; produce recursive CFG/function catalog and classify jump tables/vtables.",
-    "Do not extend the 25 unlinked manual-lift prototypes; migrate hot, profiled logic through PCRecomp-generated C with x87/SSE/MMX and guest-memory differential tests.",
-    "Link the PE32 bootstrap only after 185/185 imports, SEH, entrypoint and reachable CFG coverage are verified.",
-    "Replace the diagnostic asset-probe main with the real PE32 bootstrap and actual game loop only after the above gates; wire the actual game callback host.",
-    "Keep JTAG package unauthorized until real menu/map/gameplay/controller evidence passes."
+    "Verify Fast Track 47595131534, especially test_pe32_image guest-module registry coverage and XEX2 compile.",
+    "If tests pass, audit exact Bink/Miles/SHFolder import dependencies and add only verified forwarder/dependency semantics; do not execute x86 DLL machine code on Xenon.",
+    "Continue exact HD 1.11 recursive CFG recovery and PCRecomp lift; keep the diagnostic entrypoint dormant until entry/control-flow/ABI gates pass.",
+    "Bind existing gamepad core through approved mandate mapping and real XAM/XDK callbacks; preserve native gameplay callbacks rather than inventing game rules."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
