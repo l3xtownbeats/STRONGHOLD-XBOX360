@@ -11,7 +11,7 @@ assert spec is not None and spec.loader is not None
 module = module_from_spec(spec)
 spec.loader.exec_module(module)
 
-fixture = b\'''\
+fixture = b'''
 static const StrongholdWin32HleOrdinalExport ordinal_exports[] = {
     { "WSOCK32.dll", 52u, stronghold_win32_hle_gethostbyname },
     { "WSOCK32.dll", 57u, stronghold_win32_hle_gethostname },
@@ -22,7 +22,7 @@ static const StrongholdWin32HleOrdinalExport ordinal_exports[] = {
 static const StrongholdWin32HleExport named_exports[] = {
     { "KERNEL32.dll", "GetLastError", stronghold_win32_hle_get_last_error },
 };
-\'''
+'''
 with tempfile.TemporaryDirectory() as directory:
     source = Path(directory) / "registry.c"
     source.write_bytes(fixture)
