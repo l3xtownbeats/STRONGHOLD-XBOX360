@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "dd700defcac8a9a42685008a708a8d2ccdadcf7c",
+    "head_checked": "f620c5cdf7441263523a38c418e191109c67d8fe",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: Exact owner-supplied Stronghold HD 1.11 PE32 verified 16 indexed MOV/CALL-reg pairs across seven candidate .data function-pointer tables. All 371 entries point into .text and match the function marker start catalogue. Runtime index value domains remain unproven. Recent DE embedded-texture/audio-source work already in main is preserved.",
+    "head_checked_note": "2026-12-06: DE Sprite numeric suffixes compared with six legacy GM1 global-ID ranges. Exact 1-based count matches for tile_land8, tile_chevrons and tile_goods; sea8/cliffs/land3 partial/expanded. Candidate only; no pixel/semantic proof.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "G1 register-indirect function-table sub-pass: 16/16 indexed load/CALL pairs, 7 tables, 371/371 target pointers matched .text function-start markers; 5 host unit tests PASS. No source executable or proprietary assets committed. G1 remains partial.",
+    "journal_checkpoint": "2026-12-06: DE Sprite→GM1 name/index audit: tile_land8 512/512, tile_chevrons 512/512 and tile_goods 1032/1032 have exact 1-based suffix-count matches to legacy GM1 ranges (candidate global IDs 0..511, 512..1023, 6215..7246). tile_sea8, tile_cliffs, tile_land3 mismatch or incomplete; no direct crosswalk accepted. Main BC7 atlases remain blocked pending full sidecar RAR.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: DE small texture audit decoded 123/134 supplementary Texture2D pixel payloads (77 inline, 46 from present sidecars). UI-CandleAtlas, UI-ROL, logo, campaign/story/briefing backgrounds, UI cursors/icons, etc. all decode; UI-MasterAtlas 8192x4096/128MiB was skipped by general 64MiB limit only. Added 160MiB one-object exception; all other textures remain 64MiB capped.",
+    "last_journal_checkpoint": "2026-12-06: DE Sprite→GM1 name/index audit: tile_land8 512/512, tile_chevrons 512/512 and tile_goods 1032/1032 have exact 1-based suffix-count matches to legacy GM1 ranges (candidate global IDs 0..511, 512..1023, 6215..7246). tile_sea8, tile_cliffs, tile_land3 mismatch or incomplete; no direct crosswalk accepted. Main BC7 atlases remain blocked pending full sidecar RAR.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -450,6 +450,58 @@
       "acquisition_policy": "Obtain assets only from the owner's installed/source DE package. This audit uses metadata references only; no proprietary depot payload downloaded or copied.",
       "runtime_promoted": false,
       "gates_changed": false
+    },
+    "de_assets_sprite_gm1_candidate_audit": {
+      "report_path": "docs/DE_SPRITE_GM1_INDEX_CANDIDATES_2026-12-06.json",
+      "report_sha256": "7d74da30cea4b9fe8b0620b5f751d041556a70e97f1702ddbd847b31560c5120",
+      "source_audit_artifact_id": 15977919244,
+      "source_audit_artifact_sha256": "0805bf8f476208e8cb2fb5a2660912402e8f7686f0f82c7775a9e4954b792d6a",
+      "sprite_records": 83203,
+      "sprite_parse_errors": 0,
+      "candidate_index_groups": {
+        "tile_land8": {
+          "suffixes": 512,
+          "expected_gm1_records": 512,
+          "global_id_candidate": "0..511"
+        },
+        "tile_chevrons": {
+          "suffixes": 512,
+          "expected_gm1_records": 512,
+          "global_id_candidate": "512..1023"
+        },
+        "tile_goods": {
+          "suffixes": 1032,
+          "expected_gm1_records": 1032,
+          "global_id_candidate": "6215..7246"
+        }
+      },
+      "partial_or_expanded_groups": {
+        "tile_sea8": {
+          "sprite_suffixes": 1159,
+          "expected_gm1_records": 1060,
+          "suffixes_in_legacy_domain": 355,
+          "missing_expected": 705,
+          "extra_suffixes": 804
+        },
+        "tile_cliffs": {
+          "sprite_suffixes": 65,
+          "expected_gm1_records": 49,
+          "suffixes_in_legacy_domain": 48,
+          "missing_expected": 1,
+          "extra_suffixes": 17
+        },
+        "tile_land3": {
+          "sprite_suffixes": 195,
+          "expected_gm1_records": 315,
+          "suffixes_in_legacy_domain": 195,
+          "missing_expected": 120,
+          "extra_suffixes": 0
+        }
+      },
+      "sprite_records_in_six_registry_groups": 3475,
+      "sprite_records_in_other_tile_groups": 10000,
+      "acceptance": "INDEX_CANDIDATE_NOT_PROVEN; visual and semantic pixel oracle required; no runtime crosswalk",
+      "runtime_promoted": false
     }
   },
   "branch": "main",

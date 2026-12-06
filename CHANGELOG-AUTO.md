@@ -1,3 +1,10 @@
+## 2026-12-06 — DE Sprite numeric suffixes compared to legacy GM1 ID ranges
+
+- Added a reproducible metadata-only probe comparing all 83,203 parsed DE Sprite records to the six previously validated legacy GM1 global-ID ranges. Report: `docs/DE_SPRITE_GM1_INDEX_CANDIDATES_2026-12-06.json`, SHA-256 `7d74da30cea4b9fe8b0620b5f751d041556a70e97f1702ddbd847b31560c5120`.
+- Three families have exact 1-based suffix/count agreement with a legacy range: `tile_land8` 512→0–511; `tile_chevrons` 512→512–1023; `tile_goods` 1,032→6215–7246. Their aggregate 2,056 entries are classified only as `INDEX_CANDIDATE_NOT_PROVEN`.
+- Other families do not support direct indexing: `tile_sea8` 1,159 Sprites against 1,060 GM1 slots (705 expected suffixes missing, 804 extra); `tile_cliffs` 65 against 49 (suffix 33 missing, 50–66 extra); `tile_land3` 195 against 315 (120 missing).
+- Synthetic tests cover exact, partial/expanded and empty-family classifications and pass. No direct crosswalk, asset promotion or runtime code change. Pixel/semantic proof remains gated on the full DE atlas payload.
+
 ## 2026-12-06 — G1 exact-source indexed function-table byte audit
 
 - Input: owner-supplied `Stronghold HD.rar` (132,672,590 bytes; SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`). Extracted original `Stronghold.exe`: 2,787,616 bytes, PE32/i386, ImageBase `0x00400000`, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.

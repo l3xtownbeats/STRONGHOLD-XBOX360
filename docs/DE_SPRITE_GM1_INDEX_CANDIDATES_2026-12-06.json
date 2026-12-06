@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "title": "DE Sprite suffix vs legacy GM1 global-ID range candidate audit",
+  "input": {
+    "de_audit_artifact_id": 15977919244,
+    "de_audit_artifact_sha256": "0805bf8f476208e8cb2fb5a2660912402e8f7686f0f82c7775a9e4954b792d6a",
+    "de_resources_assets_sha256": "d55e013682c45818c70b111ec1616cc1f1fc7c4acd88aa94321ca892dd5abfe7",
+    "sprite_records": 83203,
+    "sprite_parse_errors": 0
+  },
+  "mapping_hypothesis": "GM1 global_id_candidate = resource_first_id + (DE Sprite numeric suffix - 1); name/count/index-pattern agreement is not semantic or pixel proof.",
+  "registry": {
+    "tile_land8": {
+      "resource": "tile_land8.gm1",
+      "first_id": 0,
+      "last_id": 511,
+      "expected_record_count": 512,
+      "sprite_records": 512,
+      "unique_suffixes": 512,
+      "suffix_min": 1,
+      "suffix_max": 512,
+      "candidate_global_id_formula": "0 + (suffix - 1)",
+      "suffixes_matching_expected_1_based_domain": 512,
+      "expected_suffixes_missing": 0,
+      "suffixes_outside_expected_domain": 0,
+      "duplicate_suffix_records": 0,
+      "exact_count_and_suffix_match": true,
+      "verdict": "INDEX_CANDIDATE_NOT_PROVEN",
+      "rect_dimensions_top10": [
+        {
+          "width": 64,
+          "height": 41,
+          "count": 286
+        },
+        {
+          "width": 64,
+          "height": 40,
+          "count": 114
+        },
+        {
+          "width": 64,
+          "height": 39,
+          "count": 96
+        },
+        {
+          "width": 64,
+          "height": 37,
+          "count": 16
+        }
+      ],
+      "texture_name_counts": {
+        "AllTileSprites": 512
+      }
+    },
+    "tile_chevrons": {
+      "resource": "tile_chevrons.gm1",
+      "first_id": 512,
+      "last_id": 1023,
+      "expected_record_count": 512,
+      "sprite_records": 512,
+      "unique_suffixes": 512,
+      "suffix_min": 1,
+      "suffix_max": 512,
+      "candidate_global_id_formula": "512 + (suffix - 1)",
+      "suffixes_matching_expected_1_based_domain": 512,
+      "expected_suffixes_missing": 0,
+      "suffixes_outside_expected_domain": 0,
+      "duplicate_suffix_records": 0,
+      "exact_count_and_suffix_match": true,
+      "verdict": "INDEX_CANDIDATE_NOT_PROVEN",
+      "rect_dimensions_top10": [
+        {
+          "width": 64,
+          "height": 77,
+          "count": 512
+        }
+      ],
+      "texture_name_counts": {
+        "AllTileSprites": 512
+      }
+    },
+    "tile_sea8": {
+      "resource": "tile_sea8.gm1",
+      "first_id": 1024,
+      "last_id": 2083,
+      "expected_record_count": 1060,
+      "sprite_records": 1159,
+      "unique_suffixes": 1159,
+      "suffix_min": 1,
+      "suffix_max": 1864,
+      "candidate_global_id_formula": "1024 + (suffix - 1)",
+      "suffixes_matching_expected_1_based_domain": 355,
+      "expected_suffixes_missing": 705,
+      "suffixes_outside_expected_domain": 804,
+      "duplicate_suffix_records": 0,
+      "exact_count_and_suffix_match": false,
+      "verdict": "PARTIAL_OR_EXPANDED_NAMESPACE_NO_DIRECT_CROSSWALK",
+      "rect_dimensions_top10": [
+        {
+          "width": 64,
+          "height": 62,
+          "count": 432
+        },
+        {
+          "width": 64,
+          "height": 32,
+          "count": 358
+        },
+        {
+          "width": 64,
+          "height": 38,
+          "count": 256
+        },
+        {
+          "width": 64,
+          "height": 42,
+          "count": 99
+        }
+      ],
+      "texture_name_counts": {
+        "AllTileSprites": 1159
+      }
+    },
+    "tile_cliffs": {
+      "resource": "tile_cliffs.gm1",
+      "first_id": 5717,
+      "last_id": 5765,
+      "expected_record_count": 49,
+      "sprite_records": 65,
+      "unique_suffixes": 65,
+      "suffix_min": 1,
+      "suffix_max": 66,
+      "candidate_global_id_formula": "5717 + (suffix - 1)",
+      "suffixes_matching_expected_1_based_domain": 48,
+      "expected_suffixes_missing": 1,
+      "suffixes_outside_expected_domain": 17,
+      "duplicate_suffix_records": 0,
+      "exact_count_and_suffix_match": false,
+      "missing_suffix_sample": [
+        33
+      ],
+      "extra_suffix_sample": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ],
+      "verdict": "PARTIAL_OR_EXPANDED_NAMESPACE_NO_DIRECT_CROSSWALK",
+      "rect_dimensions_top10": [
+        {
+          "width": 64,
+          "height": 334,
+          "count": 64
+        },
+        {
+          "width": 64,
+          "height": 46,
+          "count": 1
+        }
+      ],
+      "texture_name_counts": {
+        "AllTileSprites": 65
+      }
+    },
+    "tile_land3": {
+      "resource": "tile_land3.gm1",
+      "first_id": 5838,
+      "last_id": 6152,
+      "expected_record_count": 315,
+      "sprite_records": 195,
+      "unique_suffixes": 195,
+      "suffix_min": 1,
+      "suffix_max": 315,
+      "candidate_global_id_formula": "5838 + (suffix - 1)",
+      "suffixes_matching_expected_1_based_domain": 195,
+      "expected_suffixes_missing": 120,
+      "suffixes_outside_expected_domain": 0,
+      "duplicate_suffix_records": 0,
+      "exact_count_and_suffix_match": false,
+      "verdict": "PARTIAL_OR_EXPANDED_NAMESPACE_NO_DIRECT_CROSSWALK",
+      "rect_dimensions_top10": [
+        {
+          "width": 64,
+          "height": 81,
+          "count": 13
+        },
+        {
+          "width": 64,
+          "height": 41,
+          "count": 11
+        },
+        {
+          "width": 64,
+          "height": 47,
+          "count": 10
+        },
+        {
+          "width": 64,
+          "height": 78,
+          "count": 9
+        },
+        {
+          "width": 64,
+          "height": 54,
+          "count": 9
+        }
+      ],
+      "texture_name_counts": {
+        "AllTileSprites": 195
+      }
+    },
+    "tile_goods": {
+      "resource": "tile_goods.gm1",
+      "first_id": 6215,
+      "last_id": 7246,
+      "expected_record_count": 1032,
+      "sprite_records": 1032,
+      "unique_suffixes": 1032,
+      "suffix_min": 1,
+      "suffix_max": 1032,
+      "candidate_global_id_formula": "6215 + (suffix - 1)",
+      "suffixes_matching_expected_1_based_domain": 1032,
+      "expected_suffixes_missing": 0,
+      "suffixes_outside_expected_domain": 0,
+      "duplicate_suffix_records": 0,
+      "exact_count_and_suffix_match": true,
+      "verdict": "INDEX_CANDIDATE_NOT_PROVEN",
+      "rect_dimensions_top10": [
+        {
+          "width": 64,
+          "height": 32,
+          "count": 258
+        },
+        {
+          "width": 64,
+          "height": 77,
+          "count": 37
+        },
+        {
+          "width": 64,
+          "height": 38,
+          "count": 33
+        },
+        {
+          "width": 64,
+          "height": 67,
+          "count": 31
+        },
+        {
+          "width": 64,
+          "height": 44,
+          "count": 31
+        }
+      ],
+      "texture_name_counts": {
+        "AllTileSprites": 1032
+      }
+    }
+  },
+  "other_tile_groups": {
+    "tile_buildings1": 434,
+    "tile_buildings2": 1052,
+    "tile_castle": 1467,
+    "tile_churches": 286,
+    "tile_farmland": 62,
+    "tile_flatties": 46,
+    "tile_land_and_stones": 512,
+    "tile_land_macros": 1648,
+    "tile_rocks8": 544,
+    "tile_ruins": 100,
+    "tile_sea_new_01": 937,
+    "tile_sea_shore": 816,
+    "tile_walls": 80,
+    "tile_workshops": 2016
+  },
+  "aggregate": {
+    "exact_index_candidate_groups": [
+      "tile_land8",
+      "tile_chevrons",
+      "tile_goods"
+    ],
+    "partial_or_expanded_groups": [
+      "tile_sea8",
+      "tile_cliffs",
+      "tile_land3"
+    ],
+    "sprite_records_in_six_registry_groups": 3475,
+    "sprite_records_in_other_tile_groups": 10000
+  },
+  "acceptance_policy": "No runtime crosswalk is accepted from names/counts alone. Require exact Sprite pixel extraction, comparison with every relevant GM1 record, alpha/offset semantics, and MAP global-ID sampling before DIRECT_REPLACE or OFFLINE_CONVERT promotion."
+}

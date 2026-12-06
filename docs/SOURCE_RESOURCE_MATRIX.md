@@ -49,6 +49,23 @@ SteamDB separately lists Russian-language depot 2140028 (build 18858814; last pu
 
 **Required source intake before DE art/audio promotion:** owner-provided `resources.assets.resS`; `StreamingAssets/Music/`; and, where Russian speech/video is needed, the matching installed Russian `Assets/GUI/Speech/` and `Assets/GUI/Video/` assets. Do not download, synthesize, rename or substitute proprietary payloads from metadata references. Every imported file still needs SHA-256, container/CRC, format, and Xenos-compatible offline-conversion/pixel/audio oracle checks. No DE asset has been runtime-promoted.
 
+## 1.2 DE Sprite suffix vs legacy GM1 index candidates — 2026-12-06
+
+A metadata-only comparison was run against all 83,203 parsed DE Sprite records and the six previously validated legacy GM1 global-ID ranges. Numeric Sprite suffixes use a candidate 1-based index convention only; they are **not** accepted as production crosswalks without per-record pixel and semantic validation.
+
+| DE Sprite group | DE Sprite count / suffix set | Legacy GM1 global range | Candidate result |
+|---|---:|---:|---|
+| `tile_land8` | 512; exact suffixes 1–512 | 0–511 (512 records) | Exact count and suffix set; candidate `global_id = suffix - 1` |
+| `tile_chevrons` | 512; exact suffixes 1–512 | 512–1023 (512 records) | Exact count and suffix set; candidate `global_id = 511 + suffix` |
+| `tile_goods` | 1,032; exact suffixes 1–1032 | 6215–7246 (1,032 records) | Exact count and suffix set; candidate `global_id = 6214 + suffix` |
+| `tile_sea8` | 1,159; suffixes 1–1864 | 1024–2083 (1,060 records) | Only 355 suffixes in 1–1060; 705 expected suffixes absent and 804 suffixes above range |
+| `tile_cliffs` | 65; suffixes 1–66 | 5717–5765 (49 records) | 48 expected suffixes match; suffix 33 missing; 17 extra suffixes 50–66 |
+| `tile_land3` | 195; suffixes within 1–315 | 5838–6152 (315 records) | 195 suffixes match; 120 expected suffixes absent |
+
+The three exact candidate groups contain 2,056 Sprite records. Across all six legacy-mapped families there are 3,475 Sprite records; the other tile-prefixed Sprite groups add another 10,000 records not covered by these six ranges. Each compared Sprite group is packed under `AllTileSprites`; rectangles are 64 px wide with varying heights. That geometry is not proof of legacy GM1 pixel identity.
+
+**Verdict:** `INDEX_CANDIDATE_NOT_PROVEN` for tile_land8, tile_chevrons and tile_goods; `PARTIAL_OR_EXPANDED_NAMESPACE_NO_DIRECT_CROSSWALK` for sea8, cliffs and land3. No DE Sprite or GM1 asset has been promoted. Required next proof: decode exact DE atlas pixels once `resources.assets.resS` is validated, compare every candidate Sprite against its GM1 record including alpha/offset/padding, then test sampled MAP global IDs. Report SHA-256: `7d74da30cea4b9fe8b0620b5f751d041556a70e97f1702ddbd847b31560c5120`.
+
 ## 2. Executable identity — never mix editions
 
 | Input | Bytes | SHA-256 | PE identity |
