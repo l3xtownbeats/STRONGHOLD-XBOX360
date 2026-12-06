@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "b7e91d0b4a684ad46476843826c2afd5ca82b342",
+    "head_checked": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: verified main b7e91d0b4a684ad46476843826c2afd5ca82b342. HD media audit v2 run 47632881547 SUCCESS: 1,933 valid WAV (speech directory corrected to 1,251), 41 RAW vs 45 PE names, 95/95 BIK ffprobe PASS and exact Miles AIL_open_stream callsite reviewed. No media payload uploaded or runtime-promoted. G6 remains open. Current-head CI runs: Stronghold Xbox 360 Fast Track 47634165467 in_progress.",
-    "last_state_commit": "pending_commit",
+    "head_checked_note": "2026-12-06 final session synchronization: reviewed main ce2b4525d9447fc434ab72e6ba4dc882b370be89; state/resource evidence committed at f2bcdddbc3652b317c9d64942a906a02712b62c2, changelog/checksum correction committed at ce2b4525d9447fc434ab72e6ba4dc882b370be89. HD source-media v2 retained with corrected speech count (1,251); no proprietary payload/runtime promotion; no G6 or gameplay gate closed.",
+    "last_state_commit": "f2bcdddbc3652b317c9d64942a906a02712b62c2",
     "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "b8b415a677bef4c7b33fe9140f76beb8bc12eb38",
+    "last_changelog_commit": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
@@ -3500,7 +3500,7 @@
       "index_domain": "0..31",
       "tables": 4
     },
-    "inspected_main_head": "b7e91d0b4a684ad46476843826c2afd5ca82b342",
+    "inspected_main_head": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
     "map_gm1_render_audit": {
       "status": "metadata_path_audited",
       "map_host_run": 47620217171,
@@ -3715,7 +3715,15 @@
         "conclusion": null
       }
     ],
-    "gates_closed_this_checkpoint": []
+    "gates_closed_this_checkpoint": [],
+    "final_state_sync": {
+      "verified_parent": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
+      "prior_state_and_resource_commit": "f2bcdddbc3652b317c9d64942a906a02712b62c2",
+      "latest_changelog_and_source_checksum_commit": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
+      "gates_closed_this_checkpoint": [],
+      "no_gate_closed_in_this_checkpoint": true,
+      "note": "This commit finalizes STATE synchronization; its own hash is recorded in the Git branch history."
+    }
   },
   "session": {
     "date": "2026-12-06",
