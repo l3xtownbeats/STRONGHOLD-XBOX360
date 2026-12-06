@@ -346,8 +346,8 @@ static bool parse_tex(StrongholdAssetProbe *result)
 StrongholdAssetProbe stronghold_asset_probe(void)
 {
     // Verified Stronghold HD 1.11 installation layout has five core data
-    // directories. It does not ship an "fx" directory; audio is handled by
-    // the bundled Miles middleware and is not a prerequisite for asset parsing.
+    // directories. It does not ship an "fx" directory; media/audio
+    // payload availability is tracked separately from core asset parsing.
     static const char *const required_dirs[] = {
         "gm", "gfx", "gfx8", "maps", "help"
     };
