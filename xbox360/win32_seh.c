@@ -466,6 +466,109 @@ stronghold_win32_seh_build_unwind_plan(
 }
 
 
+
+StrongholdWin32SehRaiseRequestResult
+stronghold_win32_seh_build_raise_request_from_call_stack(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehRaiseRequest *request)
+{
+    static const uint32_t verified_return_sites[] = {
+        UINT32_C(0x00537037),
+        UINT32_C(0x0054CB60)
+    };
+    static const uint8_t expected_call_bytes[6] = {
+        0xFFu, 0x15u, 0x1Cu, 0x21u, 0x55u, 0x00u
+    };
+    enum {
+        RaiseExceptionArgumentBytes = 20u,
+        RaiseExceptionCallBytes = 6u
+    };
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    uint32_t return_va = 0u;
+    uint32_t exception_code = 0u;
+    uint32_t exception_flags = 0u;
+    uint32_t parameter_count = 0u;
+    uint32_t parameter_va = 0u;
+    uint8_t call_bytes[sizeof(expected_call_bytes)];
+    uint32_t parameters[STRONGHOLD_WIN32_EXCEPTION_MAXIMUM_PARAMETERS] = { 0u };
+    StrongholdWin32SehRaiseRequest candidate = { 0 };
+    bool verified_return_site = false;
+
+    if (cpu == NULL || cpu->memory == NULL || request == NULL ||
+        cpu->fs_base == 0u)
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_INVALID;
+
+    if (!stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit) ||
+        stack_limit == 0u || stack_base <= stack_limit ||
+        cpu->esp < stack_limit ||
+        (uint64_t)cpu->esp + RaiseExceptionArgumentBytes > stack_base ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, cpu->esp, RaiseExceptionArgumentBytes))
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_STACK_UNAVAILABLE;
+
+    if (!stronghold_guest_read32(cpu->memory, cpu->esp, &return_va) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 4u, &exception_code) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 8u, &exception_flags) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 12u, &parameter_count) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &parameter_va))
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_STACK_UNAVAILABLE;
+
+    for (size_t i = 0u;
+         i < sizeof(verified_return_sites) / sizeof(verified_return_sites[0]);
+         ++i) {
+        if (return_va == verified_return_sites[i]) {
+            verified_return_site = true;
+            break;
+        }
+    }
+    if (!verified_return_site || return_va < RaiseExceptionCallBytes)
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_CALLSITE_UNVERIFIED;
+
+    const uint32_t call_va = return_va - RaiseExceptionCallBytes;
+    if (!stronghold_guest_read_bytes(
+            cpu->memory, call_va, call_bytes, sizeof(call_bytes)) ||
+        memcmp(call_bytes, expected_call_bytes, sizeof(expected_call_bytes)) != 0)
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_CALLSITE_UNVERIFIED;
+
+    if (parameter_count > STRONGHOLD_WIN32_EXCEPTION_MAXIMUM_PARAMETERS)
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_COUNT_INVALID;
+
+    if (parameter_count != 0u) {
+        const uint64_t parameter_bytes = (uint64_t)parameter_count * sizeof(uint32_t);
+        if (parameter_va == 0u || (parameter_va & 3u) != 0u ||
+            (uint64_t)parameter_va + parameter_bytes > UINT64_C(0x100000000) ||
+            !stronghold_guest_memory_contains(
+                cpu->memory, parameter_va, (size_t)parameter_bytes))
+            return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_ARRAY_UNMAPPED;
+        for (uint32_t i = 0u; i < parameter_count; ++i) {
+            if (!stronghold_guest_read32(
+                    cpu->memory, parameter_va + i * sizeof(uint32_t),
+                    &parameters[i]))
+                return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_ARRAY_UNMAPPED;
+        }
+    }
+
+    const StrongholdWin32SehFrameResult frame_result =
+        stronghold_win32_seh_prepare_exception_frame(
+            cpu, &candidate.frame, exception_code, exception_flags, 0u,
+            call_va, parameter_count, parameters);
+    if (frame_result != STRONGHOLD_WIN32_SEH_FRAME_OK)
+        return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_FRAME_FAILED;
+
+    candidate.call_guest_va = call_va;
+    candidate.return_guest_va = return_va;
+    candidate.exception_code = exception_code;
+    candidate.exception_flags = exception_flags;
+    candidate.parameter_count = parameter_count;
+    candidate.exception_information_guest_va = parameter_va;
+    *request = candidate;
+    return STRONGHOLD_WIN32_SEH_RAISE_REQUEST_OK;
+}
+
 StrongholdWin32SehUnwindPlanResult
 stronghold_win32_seh_build_unwind_plan_from_call_stack(
     StrongholdX86CpuState *cpu,
