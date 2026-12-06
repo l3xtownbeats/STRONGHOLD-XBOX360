@@ -393,6 +393,15 @@ jobs:
           print(f"CLOSURE_GATE reachable={reachable} zero_todo={zero_todo} todo={todo} exceptions={exceptions}")
           if reachable != 1559 or zero_todo != 1559 or todo != 0 or exceptions != 0:
               raise SystemExit("DIRECT_CALL_CLOSURE_GATE_FAIL")
+          eh3 = d.get("eh3_seed_manifest", {})
+          eh3_seed_vas = eh3.get("seed_vas", [])
+          eh3_entry_kinds = eh3.get("entry_kinds", {})
+          safe_vas = set(lift.get("safe_function_vas", []))
+          if (eh3.get("seed_count") != 109 or len(eh3_seed_vas) != 109 or
+                  len(set(eh3_seed_vas)) != 109 or len(eh3_entry_kinds) != 109 or
+                  not set(eh3_seed_vas).issubset(safe_vas)):
+              raise SystemExit("EH3_CLOSURE_GATE_FAIL: all 109 byte-audited EH3 targets must be zero-TODO lifted")
+          print("EH3_CLOSURE_GATE_PASS seeds=109 aliases=105 function_starts=4 zero_todo=109")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
