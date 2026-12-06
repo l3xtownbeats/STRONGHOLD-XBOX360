@@ -26,7 +26,7 @@ This is a lower bound. The analysis follows direct CALL edges only, and filters 
 | Kind | Sites |
 |---|---:|
 | Absolute IAT call sites | 278 |
-| Unique IAT slots referenced | 124 |
+| Unique direct `CALL [IAT]` slots referenced | 124 |
 | Other memory-indirect calls | 28 |
 | Register-indirect calls | 309 |
 | Other operand forms | 4 |
@@ -48,7 +48,8 @@ The direct-call closure contains 146 distinct absolute IAT slots referenced by a
 | WSOCK32.dll | 4 | 0 | 4 |
 | DPLAYX.dll | 1 | 0 | 1 |
 | DDRAW.dll | 1 | 1 | 0 |
-| GDI32.dll | 1 | 1 | 0 |\n| SHFOLDER.dll | 1 | 0 | 1 |
+| GDI32.dll | 1 | 1 | 0 |
+| SHFOLDER.dll | 1 | 0 | 1 |
 | **Total** | **146** | **100** | **46** |
 
 ### Unresolved imports actually referenced by this closure
@@ -84,8 +85,8 @@ The direct-call closure contains 146 distinct absolute IAT slots referenced by a
 | mss32.dll | _AIL_set_sample_loop_count@8 | 0x005522E8 |
 | mss32.dll | _AIL_file_read@8 | 0x005522EC |
 | mss32.dll | _AIL_file_size@4 | 0x005522F0 |
-| mss32.dll | _AIL_set_sample_volume@4 | 0x005522F4 |
-| mss32.dll | _AIL_set_stream_volume@4 | 0x005522F8 |
+| mss32.dll | _AIL_set_sample_volume@8 | 0x005522F4 |
+| mss32.dll | _AIL_set_stream_volume@8 | 0x005522F8 |
 | mss32.dll | _AIL_sample_status@4 | 0x005522FC |
 | mss32.dll | _AIL_end_sample@4 | 0x00552300 |
 | mss32.dll | _AIL_set_sample_adpcm_block_size@8 | 0x00552304 |
@@ -130,7 +131,7 @@ This means audio, video and COM are present in the earliest direct-call neighbor
 
 ## Engineering conclusion
 
-The four startup functions are not sufficient to start the game. The direct-call lower bound is 1,411 functions, with 619 indirect CALL sites. The direct-call closure already reaches 36 unresolved IAT imports, primarily Miles audio (24) and Bink video (8), plus OLE32, SHFolder and RaiseException. These require real guest-module/HLE implementations and ABI validation; fake-success stubs are not acceptable.
+The four startup functions are not sufficient to start the game. The direct-call lower bound is 1,411 functions, with 619 indirect CALL sites. The direct-call closure references 146 absolute IAT slots by any operand; 46 are unresolved. Of these, 36 are direct CALL imports (24 Miles, 8 Bink, 2 OLE32, SHFolder and RaiseException), and 10 more are pointer/thunk references (DirectPlayCreate, four Winsock ordinals, BinkOpenMiles/BinkSetVolume and three Miles exports). Network failure paths may be optional for single-player but are not runtime-proven. Audio/video and all remaining ABI paths require real implementations and validation; fake-success stubs are not acceptable.
 
 The next translation stage should use the recovered direct-call closure as a prioritization seed, then resolve indirect targets (especially IAT slots, vtables and callbacks) before attempting full startup. The 1,411 functions are not all lifted yet; the current startup C artifact contains only four function bodies.
 
