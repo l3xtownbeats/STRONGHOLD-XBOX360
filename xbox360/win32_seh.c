@@ -667,3 +667,271 @@ stronghold_win32_seh_build_unwind_plan_from_call_stack(
     return stronghold_win32_seh_build_unwind_plan(
         cpu, target_frame, target_ip, exception_record, return_value, plan);
 }
+
+
+
+static bool seh_guest_array_contains(
+    const StrongholdGuestMemory *memory,
+    uint32_t guest_va,
+    uint32_t count,
+    uint32_t stride)
+{
+    const uint64_t bytes = (uint64_t)count * stride;
+    if (memory == NULL || guest_va == 0u ||
+        (guest_va & 3u) != 0u || bytes == 0u ||
+        bytes > SIZE_MAX || bytes > UINT32_MAX)
+        return false;
+    return stronghold_guest_memory_contains(
+        memory, guest_va, (size_t)bytes);
+}
+
+static bool seh_read_func_info_word(
+    const StrongholdGuestMemory *memory,
+    uint32_t base,
+    uint32_t offset,
+    uint32_t *value)
+{
+    const uint64_t address = (uint64_t)base + offset;
+    if (address > UINT32_MAX)
+        return false;
+    return stronghold_guest_read32(memory, (uint32_t)address, value);
+}
+
+StrongholdWin32SehFuncInfoResult
+stronghold_win32_seh_validate_func_info(
+    const StrongholdX86CpuState *cpu,
+    uint32_t func_info_guest_va,
+    StrongholdWin32SehFuncInfoSummary *summary)
+{
+    enum {
+        FuncInfoMagicOffset = 0x00u,
+        FuncInfoMaxStateOffset = 0x04u,
+        FuncInfoUnwindMapOffset = 0x08u,
+        FuncInfoTryBlockCountOffset = 0x0Cu,
+        FuncInfoTryBlockMapOffset = 0x10u,
+        FuncInfoIpMapCountOffset = 0x14u,
+        FuncInfoIpMapOffset = 0x18u,
+        FuncInfoUnwindHelpOffset = 0x1Cu,
+
+        UnwindMapToStateOffset = 0x00u,
+        UnwindMapActionOffset = 0x04u,
+
+        TryBlockTryLowOffset = 0x00u,
+        TryBlockTryHighOffset = 0x04u,
+        TryBlockCatchHighOffset = 0x08u,
+        TryBlockCatchCountOffset = 0x0Cu,
+        TryBlockHandlersOffset = 0x10u,
+
+        HandlerTypeDescriptorOffset = 0x04u,
+        HandlerTypeHandlerOffset = 0x0Cu,
+
+        IpToStateIpOffset = 0x00u,
+        IpToStateStateOffset = 0x04u
+    };
+    uint32_t magic = 0u;
+    uint32_t max_state_raw = 0u;
+    uint32_t unwind_map_va = 0u;
+    uint32_t try_block_count = 0u;
+    uint32_t try_block_map_va = 0u;
+    uint32_t ip_map_count = 0u;
+    uint32_t ip_map_va = 0u;
+    uint32_t unwind_help_raw = 0u;
+    uint32_t total_catches = 0u;
+    StrongholdWin32SehFuncInfoSummary candidate = { 0 };
+
+    if (cpu == NULL || cpu->memory == NULL || summary == NULL ||
+        func_info_guest_va == 0u || (func_info_guest_va & 3u) != 0u)
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_INVALID;
+
+    if (!stronghold_guest_memory_contains(
+            cpu->memory, func_info_guest_va,
+            STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES))
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
+
+    if (!seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoMagicOffset, &magic) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoMaxStateOffset,
+            &max_state_raw) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoUnwindMapOffset,
+            &unwind_map_va) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoTryBlockCountOffset,
+            &try_block_count) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoTryBlockMapOffset,
+            &try_block_map_va) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoIpMapCountOffset,
+            &ip_map_count) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoIpMapOffset,
+            &ip_map_va) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoUnwindHelpOffset,
+            &unwind_help_raw))
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
+
+    /* This locked executable uses the MSVC 8 EH3/VC8 FuncInfo magic only. */
+    if (magic != UINT32_C(0x19930522))
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_MAGIC;
+
+    const int32_t max_state = (int32_t)max_state_raw;
+    if (max_state < -1 ||
+        max_state > (int32_t)STRONGHOLD_WIN32_MSVC_EH_MAX_STATES ||
+        try_block_count > STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS ||
+        ip_map_count > STRONGHOLD_WIN32_MSVC_EH_MAX_IP_TO_STATE_ENTRIES)
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT;
+
+    const uint32_t unwind_count = max_state < 0
+        ? 0u
+        : (uint32_t)max_state + 1u;
+    if ((unwind_count == 0u && unwind_map_va != 0u) ||
+        (unwind_count != 0u &&
+         !seh_guest_array_contains(
+             cpu->memory, unwind_map_va, unwind_count,
+             STRONGHOLD_WIN32_MSVC_EH_UNWIND_MAP_ENTRY_BYTES)))
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+
+    for (uint32_t i = 0u; i < unwind_count; ++i) {
+        const uint64_t entry_va64 =
+            (uint64_t)unwind_map_va +
+            (uint64_t)i * STRONGHOLD_WIN32_MSVC_EH_UNWIND_MAP_ENTRY_BYTES;
+        if (entry_va64 > UINT32_MAX)
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+        const uint32_t entry_va = (uint32_t)entry_va64;
+        uint32_t to_state_raw = 0u;
+        uint32_t action_va = 0u;
+        if (!seh_read_func_info_word(
+                cpu->memory, entry_va, UnwindMapToStateOffset,
+                &to_state_raw) ||
+            !seh_read_func_info_word(
+                cpu->memory, entry_va, UnwindMapActionOffset,
+                &action_va))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
+        const int32_t to_state = (int32_t)to_state_raw;
+        if (to_state < -1 || to_state > max_state)
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE;
+        if (action_va != 0u &&
+            !stronghold_guest_memory_contains(cpu->memory, action_va, 1u))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+    }
+
+    if ((try_block_count == 0u && try_block_map_va != 0u) ||
+        (try_block_count != 0u &&
+         !seh_guest_array_contains(
+             cpu->memory, try_block_map_va, try_block_count,
+             STRONGHOLD_WIN32_MSVC_EH_TRY_BLOCK_ENTRY_BYTES)))
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+
+    for (uint32_t i = 0u; i < try_block_count; ++i) {
+        const uint64_t entry_va64 =
+            (uint64_t)try_block_map_va +
+            (uint64_t)i * STRONGHOLD_WIN32_MSVC_EH_TRY_BLOCK_ENTRY_BYTES;
+        if (entry_va64 > UINT32_MAX)
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+        const uint32_t entry_va = (uint32_t)entry_va64;
+        uint32_t try_low_raw = 0u;
+        uint32_t try_high_raw = 0u;
+        uint32_t catch_high_raw = 0u;
+        uint32_t catch_count = 0u;
+        uint32_t handlers_va = 0u;
+        if (!seh_read_func_info_word(
+                cpu->memory, entry_va, TryBlockTryLowOffset, &try_low_raw) ||
+            !seh_read_func_info_word(
+                cpu->memory, entry_va, TryBlockTryHighOffset, &try_high_raw) ||
+            !seh_read_func_info_word(
+                cpu->memory, entry_va, TryBlockCatchHighOffset, &catch_high_raw) ||
+            !seh_read_func_info_word(
+                cpu->memory, entry_va, TryBlockCatchCountOffset, &catch_count) ||
+            !seh_read_func_info_word(
+                cpu->memory, entry_va, TryBlockHandlersOffset, &handlers_va))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
+
+        const int32_t try_low = (int32_t)try_low_raw;
+        const int32_t try_high = (int32_t)try_high_raw;
+        const int32_t catch_high = (int32_t)catch_high_raw;
+        if (try_low < 0 || try_high < try_low || try_high > max_state ||
+            catch_high < try_high || catch_high > max_state ||
+            catch_count == 0u ||
+            catch_count > STRONGHOLD_WIN32_MSVC_EH_MAX_CATCHES)
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE;
+
+        if (!seh_guest_array_contains(
+                cpu->memory, handlers_va, catch_count,
+                STRONGHOLD_WIN32_MSVC_EH_HANDLER_TYPE_BYTES))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+
+        for (uint32_t j = 0u; j < catch_count; ++j) {
+            const uint64_t handler_va64 =
+                (uint64_t)handlers_va +
+                (uint64_t)j * STRONGHOLD_WIN32_MSVC_EH_HANDLER_TYPE_BYTES;
+            if (handler_va64 > UINT32_MAX)
+                return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+            const uint32_t handler_va = (uint32_t)handler_va64;
+            uint32_t type_descriptor_va = 0u;
+            uint32_t handler_code_va = 0u;
+            if (!seh_read_func_info_word(
+                    cpu->memory, handler_va, HandlerTypeDescriptorOffset,
+                    &type_descriptor_va) ||
+                !seh_read_func_info_word(
+                    cpu->memory, handler_va, HandlerTypeHandlerOffset,
+                    &handler_code_va))
+                return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
+            if ((type_descriptor_va != 0u &&
+                 !stronghold_guest_memory_contains(
+                     cpu->memory, type_descriptor_va, 1u)) ||
+                handler_code_va == 0u ||
+                !stronghold_guest_memory_contains(
+                    cpu->memory, handler_code_va, 1u))
+                return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_HANDLER;
+        }
+        total_catches += catch_count;
+    }
+
+    if ((ip_map_count == 0u && ip_map_va != 0u) ||
+        (ip_map_count != 0u &&
+         !seh_guest_array_contains(
+             cpu->memory, ip_map_va, ip_map_count,
+             STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES)))
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+
+    uint32_t previous_ip = 0u;
+    for (uint32_t i = 0u; i < ip_map_count; ++i) {
+        const uint64_t entry_va64 =
+            (uint64_t)ip_map_va +
+            (uint64_t)i * STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES;
+        if (entry_va64 > UINT32_MAX)
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+        const uint32_t entry_va = (uint32_t)entry_va64;
+        uint32_t ip_va = 0u;
+        uint32_t state_raw = 0u;
+        if (!seh_read_func_info_word(
+                cpu->memory, entry_va, IpToStateIpOffset, &ip_va) ||
+            !seh_read_func_info_word(
+                cpu->memory, entry_va, IpToStateStateOffset, &state_raw))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
+        const int32_t state = (int32_t)state_raw;
+        if (ip_va == 0u ||
+            !stronghold_guest_memory_contains(cpu->memory, ip_va, 1u) ||
+            state < -1 || state > max_state ||
+            (i != 0u && ip_va < previous_ip))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE;
+        previous_ip = ip_va;
+    }
+
+    candidate.guest_va = func_info_guest_va;
+    candidate.magic = magic;
+    candidate.max_state = max_state;
+    candidate.unwind_map_guest_va = unwind_map_va;
+    candidate.unwind_map_count = unwind_count;
+    candidate.try_block_map_guest_va = try_block_map_va;
+    candidate.try_block_count = try_block_count;
+    candidate.ip_to_state_map_guest_va = ip_map_va;
+    candidate.ip_to_state_count = ip_map_count;
+    candidate.unwind_help_displacement = (int32_t)unwind_help_raw;
+    candidate.total_catch_handlers = total_catches;
+    *summary = candidate;
+    return STRONGHOLD_WIN32_SEH_FUNC_INFO_OK;
+}
