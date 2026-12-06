@@ -3733,3 +3733,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Security commit `cce94e95436424a1ee548d9dba222f7a4b1f2f49` adds fail-closed workflow conditions: XEX artifact upload, Xenia Canary and PREP-RELEASE are private-repository-only; G3 reference also requires private repository plus private asset mount.
 - Follow-up run `47634815356` on security commit `cce94e9` completed SUCCESS: source archive lock, host smoke and Gate-A all PASS; XEX upload, Xenia, PREP-RELEASE, Release-Lock and publication jobs were SKIPPED by the public-repository guard. The XEX build output hash in that run matches the previously verified `aada7e5e...` binary; no XEX/private payload artifact was uploaded from this run.
 - No current gate closure, no original game-loop execution, no audio/video runtime integration, no physical Freeboot/RGH test, no JTAG/GOD release. G1 remains partial, G3 partial, G6 pending, others pending.
+
+
+## 2026-12-06 — Fast Track #4615 verification on current main
+
+- Verified branch head `be4f553dff64544500edb49d56de1eaa288b91a4` and repository visibility `public`.
+- Fast Track run `47635183072` completed SUCCESS. Owner archive lock verified all 73 pinned RAR volume identities; smoke-first passed; Gate-A host tests, static analysis, R101 and XSDK XEX2 build passed.
+- XEX artifact upload was skipped by the private-repository guard. Gate-B and G3 were skipped because private source assets are not mounted; Xenia, PREP-RELEASE, Release-Lock and both publication jobs were skipped by the public-repository guard.
+- Run produced no artifacts. It does not provide a fresh XEX hash artifact, runtime/Xenia evidence, or any media payload. The previously audited XEX remains diagnostic-only and not a playable Stronghold build.
+- STATE.json now records this exact run and its skip reasons. No gate was closed; release authorization remains false.
