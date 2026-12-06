@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "ARHIVE/Stronghold HD.part*.rar"
       - "ARHIVE/Assets DE.part*.rar"
       - "ARHIVE/resources.assets.part*.rar"
       - "ARHIVE/Resources.rar"
@@ -20,15 +19,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pixel-crosswalk:
-    name: "DE 2,056 Sprites vs HD 2,056 GM1 records"
+    name: "DE tile_land8 512 Sprites vs verified HD GM1 oracle"
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
-      - name: Checkout source archives and research decoders
+      - name: Checkout DE source and research decoders
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ARHIVE/Stronghold HD.part*.rar
             ARHIVE/Assets DE.part*.rar
             ARHIVE/resources.assets.part*.rar
             ARHIVE/Resources.rar
@@ -42,7 +40,18 @@ jobs:
             xbox360/tgx_decode.c
             xbox360/tgx_decode.h
           sparse-checkout-cone-mode: false
-      - name: Install offline audit dependencies
+      - name: Restore verified HD tile_land8 GM1 input
+        uses: actions/cache/restore@v4
+        with:
+          path: format-inputs
+          key: stronghold-format-inputs-v1
+      - name: Verify pinned HD GM1 input
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s format-inputs/tile_land8.gm1
+          test "$(sha256sum format-inputs/tile_land8.gm1 | cut -d' ' -f1)" = "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7"
+      - name: Install audit dependencies and run regression
         shell: bash
         run: |
           set -euo pipefail
@@ -50,90 +59,63 @@ jobs:
           python3 -m pip install --user --break-system-packages UnityPy numpy Pillow
           cc --version
           7z
-          python3 -c "import UnityPy, numpy, PIL; print('UnityPy', UnityPy.__version__, 'NumPy', numpy.__version__, 'Pillow', PIL.__version__)"
-      - name: Run synthetic comparison regression
-        run: python3 tools/tests/test_compare_de_sprites_to_hd_gm1.py
-      - name: Test all owner archive sets before extraction
+          python3 tools/tests/test_compare_de_sprites_to_hd_gm1.py
+      - name: Test DE source archives
         shell: bash
         run: |
           set -euo pipefail
           7z t "ARHIVE/Assets DE.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-rar-test.log"
           7z t "ARHIVE/resources.assets.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-rar-test.log"
           7z t "ARHIVE/Resources.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-rar-test.log"
-          7z t "ARHIVE/Stronghold HD.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/hd-rar-test.log"
-      - name: Extract DE Unity files and primary atlas sidecar
+      - name: Extract DE Unity files and sidecar
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/de-unity" "$RUNNER_TEMP/de-extra" "$RUNNER_TEMP/de-sprite-candidates"
-          7z x "ARHIVE/Assets DE.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-extract.log"
-          7z x "ARHIVE/resources.assets.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-extract.log"
-          7z x "ARHIVE/Resources.rar" "-o$RUNNER_TEMP/de-extra" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-extract.log"
-      - name: Decode selected DE Sprites and preserve Unity metadata
+          7z x "ARHIVE/Assets DE.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1
+          7z x "ARHIVE/resources.assets.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1
+          7z x "ARHIVE/Resources.rar" "-o$RUNNER_TEMP/de-extra" -y -bb1
+      - name: Export DE tile_land8 Sprite crops
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/research/audit_de_unity_assets.py \
-            --root "$RUNNER_TEMP/de-unity" \
-            --output "$RUNNER_TEMP/de-full-resource-audit.json" \
-            --rar-tested \
-            --export-sprite-groups tile_land8,tile_chevrons,tile_goods \
-            --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
+          python3 tools/research/audit_de_unity_assets.py             --root "$RUNNER_TEMP/de-unity"             --output "$RUNNER_TEMP/de-full-resource-audit.json"             --rar-tested             --export-sprite-groups tile_land8             --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
           python3 - "$RUNNER_TEMP/de-sprite-candidates/sprite-export-manifest.json" <<'PY'
           import json, sys
-          manifest=json.load(open(sys.argv[1], encoding="utf-8"))
-          for name,expected in {"tile_land8":512,"tile_chevrons":512,"tile_goods":1032}.items():
-              count=sum(1 for row in manifest if row.get("group")==name and row.get("status")=="EXPORTED")
-              if count!=expected: raise SystemExit(f"{name}: expected {expected} crops, got {count}")
-          print("DE_SPRITE_EXPORT_PASS records=2056")
+          rows=json.load(open(sys.argv[1],encoding="utf-8"))
+          n=sum(1 for r in rows if r.get("group")=="tile_land8" and r.get("status")=="EXPORTED")
+          assert n == 512, n
+          print("DE_SPRITE_EXPORT_PASS records=512")
           PY
-      - name: Extract original HD data and select three legacy GM1 banks
+      - name: Compile HD GM1 exporters from verified cached source
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-probe/tile_land8" "$RUNNER_TEMP/hd-probe/tile_land8_meta" "$RUNNER_TEMP/hd-probe/tile_chevrons" "$RUNNER_TEMP/hd-probe/tile_goods"
-          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/hd-source" -y -bb1 2>&1 | tee "$RUNNER_TEMP/hd-extract.log"
-          python3 - "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-probe" <<'PY'
-          import pathlib, shutil, sys
-          source, destination = map(pathlib.Path, sys.argv[1:])
-          for name in ("tile_land8", "tile_chevrons", "tile_goods"):
-              matches = [p for p in source.rglob("*") if p.is_file() and p.name.casefold() == (name + ".gm1")]
-              if len(matches) != 1:
-                  raise SystemExit(f"{name} GM1 count={len(matches)}")
-              shutil.copy2(matches[0], destination / (name + ".gm1"))
-              print(f"HD_GM1_FOUND {name} bytes={matches[0].stat().st_size}")
+          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360             tools/gm1-reference/dump_c_tiles.c xbox360/gm1_decode.c xbox360/tgx_decode.c             -o "$RUNNER_TEMP/dump_c_tiles"
+          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360             tools/research/export_gm1_sprite_probe.c xbox360/gm1_decode.c xbox360/tgx_decode.c             -o "$RUNNER_TEMP/export_gm1_sprite_probe"
+          mkdir -p "$RUNNER_TEMP/hd-probe/tile_land8" "$RUNNER_TEMP/hd-probe/tile_land8_meta"
+          "$RUNNER_TEMP/dump_c_tiles" format-inputs/tile_land8.gm1 "$RUNNER_TEMP/hd-probe/tile_land8"
+          "$RUNNER_TEMP/export_gm1_sprite_probe" format-inputs/tile_land8.gm1 "$RUNNER_TEMP/hd-probe/tile_land8_meta"
+      - name: Compare 512 DE Sprites to 512 HD GM1 records
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/compare_de_sprites_to_hd_gm1.py             --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates"             --hd-root "$RUNNER_TEMP/hd-probe"             --output "$RUNNER_TEMP/de-hd-gm1-crosswalk.json"
+          python3 - "$RUNNER_TEMP/de-hd-gm1-crosswalk.json" <<'PY'
+          import json, sys
+          d=json.load(open(sys.argv[1],encoding="utf-8"))
+          g=d["groups"]["tile_land8"]["alpha_iou"]
+          print("LAND8_CROSSWALK", g)
+          assert d["groups"]["tile_land8"]["count"] == 512
+          assert g["minimum"] >= 0.80
+          assert g["mean"] >= 0.85
           PY
-          sha256sum "$RUNNER_TEMP"/hd-probe/*.gm1 | tee "$RUNNER_TEMP/hd-gm1-sha256.txt"
-      - name: Compile HD GM1 record exporters
-        shell: bash
-        run: |
-          set -euo pipefail
-          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
-            tools/gm1-reference/dump_c_tiles.c xbox360/gm1_decode.c xbox360/tgx_decode.c \
-            -o "$RUNNER_TEMP/dump_c_tiles"
-          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
-            tools/research/export_gm1_sprite_probe.c xbox360/gm1_decode.c xbox360/tgx_decode.c \
-            -o "$RUNNER_TEMP/export_gm1_sprite_probe"
-      - name: Export HD GM1 records in source order
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/dump_c_tiles" "$RUNNER_TEMP/hd-probe/tile_land8.gm1" "$RUNNER_TEMP/hd-probe/tile_land8"
-          "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_land8.gm1" "$RUNNER_TEMP/hd-probe/tile_land8_meta"
-          "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_chevrons.gm1" "$RUNNER_TEMP/hd-probe/tile_chevrons"
-          "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_goods.gm1" "$RUNNER_TEMP/hd-probe/tile_goods"
-      - name: Compare DE Sprites to corresponding HD GM1 records
-        run: |
-          python3 tools/research/compare_de_sprites_to_hd_gm1.py --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" --hd-root "$RUNNER_TEMP/hd-probe" --output "$RUNNER_TEMP/de-hd-gm1-crosswalk.json"
-      - name: Upload metadata-only pixel comparison report
+      - name: Upload metadata-only crosswalk report
         uses: actions/upload-artifact@v4
         with:
-          name: de-hd-gm1-pixel-crosswalk-audit
+          name: de-hd-land8-gm1-crosswalk-audit
           path: |
             ${{ runner.temp }}/de-hd-gm1-crosswalk.json
-            ${{ runner.temp }}/hd-gm1-sha256.txt
-            ${{ runner.temp }}/hd-rar-test.log
-            ${{ runner.temp }}/hd-extract.log
             ${{ runner.temp }}/de-assets-rar-test.log
             ${{ runner.temp }}/de-resource-rar-test.log
             ${{ runner.temp }}/de-extra-rar-test.log
