@@ -18,8 +18,8 @@ print("PASS: bounded DE-to-HD silhouette fit and empty-alpha fail-closed")
 import tempfile
 with tempfile.TemporaryDirectory() as td:
     p=Path(td)/"c-manifest.csv"
-    manifest="record,width,height,rgba_bytes\\n"+"".join(
-        f"{i},30,17,2040\\n" for i in range(512))
+    manifest="record,width,height,rgba_bytes\n"+"".join(
+        f"{i},30,17,2040\n" for i in range(512))
     p.write_text(manifest,encoding="utf-8")
     rows=module.rows(p)
     normalized=module.normalize_tile_land8_manifest(rows)
