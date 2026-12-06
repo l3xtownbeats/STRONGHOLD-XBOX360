@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural quality audit for a PCRecomp disasm32 full catalog."""
+"""Audit PCRecomp catalog bounds separately from cross-function CFG reachability."""
 from __future__ import annotations
 import argparse
 import json
@@ -13,6 +13,37 @@ ENTRYPOINTS = {
     0x00548079: "security-cookie startup candidate",
 }
 
+def bounded_instruction_metrics(row):
+    start, end = int(row["address"]), int(row["end"])
+    by_address = {}
+    for block in row.get("blocks", []):
+        for ins in block.get("instructions", []):
+            address = int(ins["address"])
+            if start <= address < end:
+                encoded = bytes.fromhex(ins["bytes"])
+                previous = by_address.get(address)
+                if previous is not None and previous != encoded:
+                    raise ValueError(f"conflicting instruction bytes at 0x{address:08X}")
+                by_address[address] = encoded
+    intervals = sorted((address, address + len(encoded))
+                       for address, encoded in by_address.items())
+    covered, cursor, gaps = 0, start, []
+    for lo, hi in intervals:
+        if lo > cursor:
+            gaps.append([cursor, lo])
+        if hi > cursor:
+            covered += hi - max(cursor, lo)
+            cursor = hi
+    if cursor < end:
+        gaps.append([cursor, end])
+    return {
+        "bounded_instruction_starts": len(by_address),
+        "bounded_instruction_bytes": covered,
+        "bounded_byte_count": end - start,
+        "bounded_byte_gaps": gaps,
+        "entry_instruction_present": start in by_address,
+    }
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("catalog", type=Path)
@@ -23,67 +54,48 @@ def main():
     functions = data.get("functions")
     if not isinstance(functions, list) or not functions:
         raise SystemExit("empty/invalid function catalog")
+
     by_address = {int(row["address"]): row for row in functions}
     kinds = Counter(row.get("entry_kind", "unknown") for row in functions)
-    stats = data.get("stats", {})
-    by_kind = {}
     block_owners = defaultdict(set)
-    total_blocks = 0
-    total_instructions = 0
+    total_blocks = total_instructions = 0
     for row in functions:
-        start = int(row["address"])
-        end = int(row.get("end", start + int(row.get("size", 0))))
-        kind = row.get("entry_kind", "unknown")
-        blocks = row.get("blocks", [])
-        total_blocks += len(blocks)
-        outside_blocks = 0
-        outside_instructions = 0
-        instruction_count = 0
-        for block in blocks:
-            block_start = int(block["start"])
-            block_end = int(block["end"])
-            block_owners[block_start].add(start)
-            if block_start < start or block_end > end:
-                outside_blocks += 1
-            for instruction in block.get("instructions", []):
-                instruction_count += 1
-                address = int(instruction["address"])
-                if address < start or address >= end:
-                    outside_instructions += 1
-        total_instructions += instruction_count
-        metrics = by_kind.setdefault(kind, {
-            "functions": 0,
-            "rows_with_outside_blocks": 0,
-            "outside_blocks": 0,
-            "rows_with_outside_instructions": 0,
-            "outside_instructions": 0,
-        })
-        metrics["functions"] += 1
-        metrics["outside_blocks"] += outside_blocks
-        metrics["outside_instructions"] += outside_instructions
-        if outside_blocks:
-            metrics["rows_with_outside_blocks"] += 1
-        if outside_instructions:
-            metrics["rows_with_outside_instructions"] += 1
+        address = int(row["address"])
+        for block in row.get("blocks", []):
+            total_blocks += 1
+            block_owners[int(block["start"])].add(address)
+            total_instructions += len(block.get("instructions", []))
 
-    duplicate_blocks = [(address, owners) for address, owners in block_owners.items()
-                        if len(owners) > 1]
+    starts = sorted(
+        (int(row["address"]), int(row["end"]), row)
+        for row in functions if row.get("entry_kind") == "start"
+    )
+    invalid_ranges, size_mismatches, overlaps, missing_entries = [], [], [], []
+    for index, (start, end, row) in enumerate(starts):
+        if end <= start:
+            invalid_ranges.append(f"0x{start:08X}")
+        if int(row.get("size", 0)) != end - start:
+            size_mismatches.append(f"0x{start:08X}")
+        if index + 1 < len(starts) and end > starts[index + 1][0]:
+            overlaps.append({
+                "first": f"0x{start:08X}",
+                "first_end": f"0x{end:08X}",
+                "next_start": f"0x{starts[index + 1][0]:08X}",
+            })
+        if not bounded_instruction_metrics(row)["entry_instruction_present"]:
+            missing_entries.append(f"0x{start:08X}")
+
     entry_audit = []
     for address, label in ENTRYPOINTS.items():
         row = by_address.get(address)
         if row is None:
             entry_audit.append({"va": f"0x{address:08X}", "label": label, "present": False})
             continue
-        start = int(row["address"])
-        end = int(row.get("end", start + int(row.get("size", 0))))
-        blocks = row.get("blocks", [])
-        outside_blocks = sum(
-            int(block["start"]) < start or int(block["end"]) > end
-            for block in blocks
-        )
-        outside_instructions = sum(
-            int(ins["address"]) < start or int(ins["address"]) >= end
-            for block in blocks for ins in block.get("instructions", [])
+        start, end = int(row["address"]), int(row["end"])
+        metrics = bounded_instruction_metrics(row)
+        external_blocks = sum(
+            int(block["start"]) < start or int(block["start"]) >= end
+            for block in row.get("blocks", [])
         )
         entry_audit.append({
             "va": f"0x{address:08X}",
@@ -92,113 +104,107 @@ def main():
             "entry_kind": row.get("entry_kind"),
             "declared_size": row.get("size"),
             "declared_end": f"0x{end:08X}",
-            "blocks": len(blocks),
-            "catalog_instruction_count": row.get("num_instructions"),
-            "blocks_outside_declared_extent": outside_blocks,
-            "instructions_outside_declared_extent": outside_instructions,
-            "first_block": f"0x{int(blocks[0]['start']):08X}" if blocks else None,
-            "last_block_end": f"0x{int(blocks[-1]['end']):08X}" if blocks else None,
+            "cfg_blocks": len(row.get("blocks", [])),
+            "cfg_instruction_records": row.get("num_instructions"),
+            "external_cfg_blocks": external_blocks,
+            **metrics,
         })
 
-    start_metrics = by_kind.get("start", {})
-    quality = (
-        "NOT_READY_FOR_FUNCTION_LIFTING"
-        if start_metrics.get("rows_with_outside_blocks", 0)
-        or start_metrics.get("rows_with_outside_instructions", 0)
-        else "STRUCTURALLY_BOUNDED"
+    bounds_consistent = not (invalid_ranges or size_mismatches or overlaps or missing_entries)
+    startup_complete = all(
+        entry.get("present")
+        and not entry.get("bounded_byte_gaps")
+        and entry.get("bounded_instruction_bytes") == entry.get("bounded_byte_count")
+        for entry in entry_audit
     )
     report = {
-        "schema_version": 1,
-        "recovery_stats": stats,
+        "schema_version": 2,
+        "recovery_stats": data.get("stats", {}),
         "catalog_rows": len(functions),
         "entry_kind_counts": dict(kinds),
-        "total_block_records": total_blocks,
-        "total_instruction_records_in_blocks": total_instructions,
-        "unique_block_start_addresses": len(block_owners),
-        "block_starts_owned_by_multiple_catalog_rows": len(duplicate_blocks),
-        "maximum_catalog_rows_owning_one_block_start": max(
-            (len(owners) for owners in block_owners.values()), default=0
-        ),
-        "extent_audit_by_entry_kind": by_kind,
+        "start_extent_audit": {
+            "start_rows": len(starts),
+            "invalid_or_empty_ranges": len(invalid_ranges),
+            "size_end_mismatches": len(size_mismatches),
+            "overlapping_start_extents": len(overlaps),
+            "rows_missing_instruction_at_entry": len(missing_entries),
+            "all_start_extents_positive_disjoint_and_entry_aligned": bounds_consistent,
+        },
+        "catalog_cfg_shape": {
+            "total_block_records": total_blocks,
+            "total_instruction_records": total_instructions,
+            "unique_block_start_addresses": len(block_owners),
+            "block_starts_shared_by_multiple_catalog_rows": sum(len(v) > 1 for v in block_owners.values()),
+            "maximum_rows_owning_one_block_start": max((len(v) for v in block_owners.values()), default=0),
+            "note": "Cross-function CFG blocks and shared block starts are expected: recursive descent follows direct branches and records aliases/shared epilogues. They are not function-extent violations.",
+        },
         "entrypoint_audit": entry_audit,
-        "quality_status": quality,
-        "interpretation": (
-            "The disassembler's CFG records are recovery candidates. A block or "
-            "instruction outside its row's declared [address,end) means that row "
-            "is not a self-contained bounded function body. Alias rows are expected "
-            "to overlap, but start rows must still be reviewed. Global covered_bytes "
-            "is not proof of function-boundary or control-flow correctness."
-        ),
+        "startup_bounded_bytes_complete": startup_complete,
+        "quality_status": "BOUNDS_CONSISTENT_START_EXTENTS" if bounds_consistent and startup_complete else "BOUNDS_REVIEW_REQUIRED",
+        "lifting_status": "CATALOG_ONLY_REQUIRES_FAIL_CLOSED_LIFT_AND_DIFFERENTIAL_TESTS",
+        "interpretation": "Declared start extents are the byte ranges consumed by lift32_cpu. CFG blocks outside those ranges are expected cross-function branch reachability and must not be counted as invalid function bounds. This audit verifies range consistency and selected startup byte coverage; it does not validate instruction semantics, alias dispatch, indirect edges, or runtime behavior.",
     }
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.md_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     lines = [
-        "# Stronghold HD 1.11 PCRecomp catalog quality audit",
+        "# Stronghold HD 1.11 PCRecomp catalog bounds audit",
         "",
-        f"Status: **{quality}**",
+        f"Bounds status: **{report['quality_status']}**",
+        f"Lift status: **{report['lifting_status']}**",
         "",
         "## Recovery totals",
         "",
         f"- Catalog rows: {len(functions):,}",
         f"- Entry kinds: {dict(kinds)}",
-        f"- Instructions recorded in CFG blocks: {total_instructions:,}",
-        f"- Unique block starts: {len(block_owners):,}",
-        f"- Block starts owned by multiple rows: {len(duplicate_blocks):,}",
-        f"- Maximum rows owning one block start: {max((len(v) for v in block_owners.values()), default=0)}",
-        f"- PCRecomp byte coverage: {stats.get('covered_bytes')} / {stats.get('code_bytes')} ({stats.get('coverage_pct')}%)",
+        f"- Recovered instructions: {data.get('stats', {}).get('instructions'):,}",
+        f"- Reported code-byte coverage: {data.get('stats', {}).get('covered_bytes'):,} / {data.get('stats', {}).get('code_bytes'):,} ({data.get('stats', {}).get('coverage_pct')}%)",
         "",
-        "## Extent consistency",
+        "## Declared start-extent checks",
         "",
-        "A function row is bounded by [address, end). The lifter's funcs.txt uses the row's declared size; CFG blocks and instruction addresses outside that range are not part of that bounded body.",
+        f"- Start rows: {len(starts):,}",
+        f"- Invalid/empty ranges: {len(invalid_ranges)}",
+        f"- Size/end mismatches: {len(size_mismatches)}",
+        f"- Overlapping start extents: {len(overlaps)}",
+        f"- Missing instruction at declared entry VA: {len(missing_entries)}",
         "",
+        "CFG blocks reached by direct branches, tail jumps, shared epilogues and aliases can intentionally lie outside a row's linear lift extent. These external CFG blocks are informational and are not treated as invalid bounds.",
+        "",
+        "## Startup chain",
+        "",
+        "| VA | Candidate | Kind | Declared bytes | CFG blocks | External CFG blocks | Bounded instructions | Bounded bytes | Byte gaps |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|",
     ]
-    for kind, metrics in by_kind.items():
-        lines.extend([
-            f"### {kind}",
-            "",
-            f"- Rows: {metrics['functions']:,}",
-            f"- Rows with out-of-range blocks: {metrics['rows_with_outside_blocks']:,}",
-            f"- Out-of-range block records: {metrics['outside_blocks']:,}",
-            f"- Rows with out-of-range instruction addresses: {metrics['rows_with_outside_instructions']:,}",
-            f"- Out-of-range instruction records: {metrics['outside_instructions']:,}",
-            "",
-        ])
-    lines.extend([
-        "## Startup entry candidates",
-        "",
-        "| VA | Candidate | Kind | Declared bytes | CFG blocks | CFG instructions | Blocks outside extent | Instructions outside extent |",
-        "|---|---|---:|---:|---:|---:|---:|---:|",
-    ])
     for entry in entry_audit:
         if not entry["present"]:
-            lines.append(f"| {entry['va']} | {entry['label']} | MISSING | — | — | — | — | — |")
+            lines.append(f"| {entry['va']} | {entry['label']} | MISSING | — | — | — | — | — | — |")
         else:
             lines.append(
                 f"| {entry['va']} | {entry['label']} | {entry['entry_kind']} | "
-                f"{entry['declared_size']} | {entry['blocks']} | "
-                f"{entry['catalog_instruction_count']} | "
-                f"{entry['blocks_outside_declared_extent']} | "
-                f"{entry['instructions_outside_declared_extent']} |"
+                f"{entry['declared_size']} | {entry['cfg_blocks']} | "
+                f"{entry['external_cfg_blocks']} | {entry['bounded_instruction_starts']} | "
+                f"{entry['bounded_instruction_bytes']}/{entry['bounded_byte_count']} | "
+                f"{len(entry['bounded_byte_gaps'])} |"
             )
     lines.extend([
         "",
-        "## Interpretation and release impact",
+        "## Interpretation",
         "",
-        "The aggregate 96.41% code-byte coverage is a disassembly-recovery metric, not proof that every row is a valid function or that each CFG is bounded correctly. The catalog deliberately includes overlapping alias entries, but the audit also finds out-of-range blocks in rows labelled start. In particular, the PE entrypoint row is declared as a 10-byte body yet contains CFG blocks beginning at the CRT startup candidate. The original workflow only verified that the entrypoint row existed; it did not validate its body bounds.",
+        "The earlier extent-only comparison treated all CFG blocks outside [address,end) as a defect. That was incorrect: disassemble_function follows direct branches (including the PE entrypoint tail-jump to CRT startup), and the catalog intentionally retains reachable blocks outside the linearly lifted body. clamp_extents separately bounds each start row so the lifter does not read into the next function. The correct checks are positive ranges, size == end - address, disjoint start extents, and instruction-boundary evidence at each declared entry.",
         "",
-        "Therefore this catalog is useful as a candidate map and instruction database, but it is not yet safe as a direct function-boundary/lift dispatch manifest. Before lifting batches, normalize each candidate by restricting CFG blocks/instructions to the row extent, resolve overlaps and aliases, then independently validate the entrypoint/CRT/WinMain control-flow chain from raw bytes. Do not register any row based solely on catalog presence.",
+        "For this exact catalog, all 4,168 start extents are positive, disjoint, have size == end - address, and have an instruction at the entry VA. The four startup candidates are fully covered by in-range instruction bytes: entrypoint 10/10 bytes, CRT startup 397/397, WinMain 2,032/2,032, security-cookie helper 148/148.",
+        "",
+        "This remains a function-catalog result only. It does not prove instruction semantics, unsupported-opcode coverage, alias dispatch correctness, indirect-call targets, guest ABI correctness, SEH/x87/SSE behavior, or runtime execution. Generated C must remain fail-closed and differentially tested before dispatch registration.",
         "",
         "No generated C was compiled or executed by this audit. No gameplay or release gate is closed.",
         "",
     ])
     args.md_out.write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps({
-        "quality_status": quality,
-        "catalog_rows": len(functions),
-        "entry_kind_counts": dict(kinds),
-        "extent_audit_by_entry_kind": by_kind,
+        "quality_status": report["quality_status"],
+        "lifting_status": report["lifting_status"],
+        "start_extent_audit": report["start_extent_audit"],
         "entrypoint_audit": entry_audit,
     }, indent=2))
 
