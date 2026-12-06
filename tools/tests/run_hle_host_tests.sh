@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
+
 COMMON=(
   -std=c17 -Wall -Wextra -Werror
   -ffunction-sections -fdata-sections
