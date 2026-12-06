@@ -16,15 +16,13 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 Current deployment target: `Hdd1:\\Games\\StrongholdHD\\`. The only primary launch filename is `StrongholdHD.xex`; this verified XEX is an incremental diagnostic build, not the final game release.
 ## Verified source corpus
 
-The user's Library contains the single-file Stronghold HD, Stronghold 2001 and Stronghold DE archives. The public GitHub `ARHIVE/` folder retains the 23-volume HD archive and 21-volume HD VIDEO archive as owner-authorized source inputs. Their identities, inventories, cross-edition comparisons, Russian V3 text overlays and SHBE atlas are recorded in [the source resource matrix](docs/SOURCE_RESOURCE_MATRIX.md).
+The user's Library contains private source archives for Stronghold HD, Stronghold 2001 and Stronghold DE. The public Git tree is code/tooling/documentation only: original game archives and extracted proprietary payloads are not included in the current tree. The verified HD MAP+GM1 snapshot is recorded in `SOURCE_LOCK.json`, but it is not yet pinned to a private Git repository and is not mounted into GitHub Actions. Consequently real-asset CI gates remain skipped.
 
-HD is the primary game/data edition. The full 63-map Stronghold 2001 corpus is already represented in HD by byte-identical map content; 2001 remains useful for its 53 WAV files and original-edition comparisons. DE supplies 78 unique additional map contents plus high-resolution PNG/help resources; these remain optional until runtime metadata and references are validated.
+HD is the primary game/data edition. Stronghold 2001 and DE are comparative/secondary sources; their files must be provenance-checked and hash-verified before runtime integration. The 115-map HD MAP+GM1 snapshot is mixed-provenance and must not be treated wholesale as the official Stronghold (2001) campaign.
 
 ## Source archive integrity and release exclusion
 
-The 44 owner-authorized RAR volumes in `ARHIVE/` (23 HD + 21 HD VIDEO) are pinned in `ARHIVE_LOCK.json` by Git blob SHA-1, file mode and byte size. CI verifies the exact tree metadata without downloading or unpacking the large RAR payloads. Release packagers stage only `StrongholdHD.xex` and explicitly selected runtime data/documentation; source RAR volumes are never copied into JTAG/GOD packages. The archives remain in `ARHIVE/` per the owner's instruction; none are moved to private storage or deleted.
-
-The separate `SOURCE ARCHIVE LOCK` job verifies the exact source-volume inventory and release exclusion. A GitHub ruleset with required status checks and Code Owner review is still needed for hard branch protection.
+The public source-policy job checks that no game-payload extensions are tracked in the current Git tree and that release packagers stage the canonical `StrongholdHD.xex`. The current-tree check does not by itself prove that proprietary blobs have been purged from every historical Git commit. A complete history rewrite/filter-repo operation remains outstanding and requires a controlled force-push. Private asset CI is configured to consume a commit-pinned private repository through `STRONGHOLD_ASSET_READ_TOKEN`, but the private repository, immutable commit and manifest hash are not yet configured.
 
 ## Build
 
