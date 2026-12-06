@@ -1,3 +1,11 @@
+## 2026-12-06 — DE-first / HD-second resource priority clarified
+
+- User instruction: prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD resources. Adopted strict order: **DE first**, **HD second as compatible baseline/fallback**, and **Stronghold 2001 only as a secondary fallback/reference** when DE/HD lacks a required resource or 2001 compatibility is independently proven.
+- Verified source archive identity from the ReadyAssets manifest: DE `Stronghold DE.rar` — 166,014,178 bytes, SHA-256 `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3`, 794 files / 223,897,650 extracted bytes; HD `Stronghold HD.rar` — 132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`, 918 files / 247,952,164 extracted bytes; 2001 archive is retained as secondary only.
+- Existing DE MAP evidence remains unchanged: 173 DE MAPs in the 415-map corpus, 78 unique DE payloads plus 95 exact SHA aliases to HD; 2,075 selected-section decompression/CRC checks pass; all 999 observed nonzero section-1002 IDs resolve through the existing six HD/2001 GM1 ranges. This does **not** establish full DE mission/object/runtime compatibility. No standalone DE GM1 files have yet been verified.
+- Execution rule: audit unique DE MAPs first with the production decoder, all runtime-required sections, CRCs, dimensions/layout, section-1002 IDs and mission/object semantics. Promote only verified DE content; use HD fallback; consult 2001 only as secondary source. Preserve streaming, SHA deduplication, ≤440 MiB system-memory target, 10 MiB Xenos eDRAM render-target budget, and measured CPU/frame/load/storage costs. Do not import Unity runtime or bulk high-resolution assets.
+- This is a priority/policy and journal update only; no code/assets were modified and no compatibility gate was closed.
+
 ## 2026-12-06 — DE asset reuse preference and resource-budget policy
 
 - User instruction recorded: reuse Stronghold: Definitive Edition (DE) source/assets when they are technically compatible and provide a meaningful content/quality benefit without materially increasing Xenon CPU, RAM, Xenos bandwidth, storage, or load-time costs. Prefer original source data and verified existing game logic over re-creating equivalent systems.
