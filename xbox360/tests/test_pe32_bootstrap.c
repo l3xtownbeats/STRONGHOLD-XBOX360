@@ -116,6 +116,28 @@ int main(void)
     assert(stronghold_pe32_bootstrap_entry_point(&bootstrap) == TEST_ENTRY_VA);
     assert(stronghold_pe32_bootstrap_stack_pointer(&bootstrap) != 0u);
     assert(bootstrap.runtime.process_heap_initialized);
+    assert(bootstrap.runtime.tib_stack_bounds_initialized);
+    assert(bootstrap.runtime.tib_stack_limit ==
+        STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE);
+    assert(bootstrap.runtime.tib_stack_base ==
+        STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE +
+        STRONGHOLD_PE32_BOOTSTRAP_STACK_SIZE);
+    uint32_t guest_stack_base = 0u;
+    uint32_t guest_stack_limit = 0u;
+    assert(stronghold_guest_read32(
+        &bootstrap.memory,
+        bootstrap.runtime.tib_guest_va +
+            STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET,
+        &guest_stack_base));
+    assert(stronghold_guest_read32(
+        &bootstrap.memory,
+        bootstrap.runtime.tib_guest_va +
+            STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET,
+        &guest_stack_limit));
+    assert(guest_stack_base == bootstrap.runtime.tib_stack_base);
+    assert(guest_stack_limit == bootstrap.runtime.tib_stack_limit);
+    assert(bootstrap.cpu.esp >= guest_stack_limit);
+    assert(bootstrap.cpu.esp < guest_stack_base);
 
     const uint32_t entry = stronghold_pe32_bootstrap_entry_point(&bootstrap);
     assert(stronghold_pe32_bootstrap_register_function(
