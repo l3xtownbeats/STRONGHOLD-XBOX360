@@ -51,21 +51,46 @@ assert handler["type_descriptor_va"]=="0x00401160",handler
 assert handler["type_descriptor_mapped"],handler
 assert handler["handler_va"]=="0x00401180",handler
 assert handler["handler_mapped"],handler
-# The generated per-function SEH stub must match exact x86 opcodes and embed
-# the FuncInfo VA at stub+18 before it is accepted as an entry seed.
+# The generated per-function EH3 stub loads FuncInfo and tail-jumps to
+# the common handler. Frame-relative displacements and instruction lengths vary.
+def rel32(op_va, target):
+    return struct.pack("<i", target - (op_va + 5))
+
 stub_va=0x401250
 stub_off=0x450
-stub=bytearray(27)
-stub[:12]=bytes.fromhex("8b5424088d42ec8b4ae833c8")
-stub[12]=0xE8
-stub[17]=0xB8
-struct.pack_into("<I",stub,18,va)
-stub[22]=0xE9
-b[stub_off:stub_off+27]=stub
-stub_ok=m.eh3_handler_stub_from_xref(bytes(b),pe,va,stub_va+18)
+stub=bytearray()
+stub += bytes.fromhex("8b542408")                         # mov edx,[esp+8]
+stub += b"\xE8" + rel32(stub_va + len(stub), 0x00534095) # __security_check_cookie
+stub += b"\xB8" + struct.pack("<I", va)                  # mov eax, FuncInfo
+stub += b"\xE9" + rel32(stub_va + len(stub), 0x00537223) # jmp __CxxFrameHandler3
+assert len(stub) == 14
+b[stub_off:stub_off+len(stub)] = stub
+imm_va=stub_va + 10
+stub_ok=m.eh3_handler_stub_from_xref(bytes(b),pe,va,imm_va)
 assert stub_ok==stub_va,hex(stub_ok or 0)
-b[stub_off+12]=0x90
-assert m.eh3_handler_stub_from_xref(bytes(b),pe,va,stub_va+18) is None
+
+# Second compiler variant uses disp32 LEA/MOV and a variable-size prologue.
+stub2_va=0x401290
+stub2_off=0x490
+stub2=bytearray()
+stub2 += bytes.fromhex("8b542408")
+stub2 += bytes.fromhex("8d8278ffffff")                    # lea eax,[edx-0x88]
+stub2 += bytes.fromhex("8b8a74ffffff")                    # mov ecx,[edx-0x8c]
+stub2 += bytes.fromhex("33c8")
+stub2 += b"\xE8" + rel32(stub2_va + len(stub2),0x00534095)
+stub2 += b"\xB8" + struct.pack("<I",va)
+stub2 += b"\xE9" + rel32(stub2_va + len(stub2),0x00537223)
+b[stub2_off:stub2_off+len(stub2)] = stub2
+imm2_va=stub2_va + 24
+stub2_ok=m.eh3_handler_stub_from_xref(bytes(b),pe,va,imm2_va)
+assert stub2_ok==stub2_va,hex(stub2_ok or 0)
+
+# Same immediate and tail jump without a security-cookie call is not accepted.
+negative=bytearray(stub2)
+negative[18]=0x90
+b[stub2_off:stub2_off+len(negative)] = negative
+assert m.eh3_handler_stub_from_xref(bytes(b),pe,va,imm2_va) is None
+
 # Reject malformed unwind map pointers and preserve fail-closed semantics.
 struct.pack_into("<I",b,off+8,0x70000000)
 x=m.inspect_func_info(bytes(b),m.parse_pe(bytes(b)),va)
