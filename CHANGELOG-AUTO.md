@@ -749,3 +749,15 @@
 - Re-downloaded and inspected the exact distribution artifact: outer artifact ZIP SHA-256 `5a78a2ad4c956516d4cd81bc412e693b3a770b05a8b18f35b21e18d0ff967321`; nested `StrongholdHD-XEX2-FreeBoot.zip` 357,794 bytes, SHA-256 `4ff8f642ba7ede7d3a628d986ff1382de1f8cf7bcf92eed15f8eb440a7e611a8`; exactly one executable, `StrongholdHD.xex`, 831,488 bytes, SHA-256 `3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1`.
 - Xenia smoke artifact was independently inspected. Process survived; 1280×720 capture, 1280×694 viewport, nonblack ratio 1.0, two unique colors. Screenshot is still diagnostic HUD only (`CORE DATA 0/5`, missing MLB/TEX/image, menu catalog unavailable); original Stronghold gameplay is not running. No G1–G12 gate closed; JTAG/GOD release remain blocked.
 - Next G1 action: resolve 128 BSS CFG roots, four BSS table extents/index domains and 509 register-indirect CALL sites; do not infer targets from scan heuristics. Parallel G3 work remains the 17 fail-closed x87/STI/INS* operations.
+
+
+## 2026-12-06 — vFINAL sprint checkpoint: XSDK/XEX2 build verified (run 47617070929)
+
+- Reconciled the live `main` head: `4729953e4bf98a0e485e19e3d875791b0468eea8`. The current run is `https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47617070929`.
+- OWNER-AUTHORIZED SOURCE ARCHIVE LOCK passed for all 44 HD source volumes; host GM1/MAP fixture + Aurora packager smoke steps completed successfully.
+- Gate-A passed: fast regression checks, host tests, `-fanalyzer`, R101 source gate, pinned XSDK provisioning, XSDK libraries/toolchain, and native XEX2 build.
+- Downloaded and independently inspected build artifact `StrongholdHD-build-381a6a2eef574bab2e8664cc3737d2408bddeb1a` (artifact ZIP SHA-256 `66fc4433bf31792a65edb780dce68a0e3f5f50bf8f5609beaef24749f7061e39`). `StrongholdHD.xex`: 831,488 bytes; SHA-256 `3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1`; XEX2 retail check PASS; Title ID `0x53545250`; two import libraries / three PE sections.
+- The XEX hash is unchanged from the prior diagnostic scaffold. The build proves a reproducible native XEX2 build, not execution of the original PE32 entrypoint or Stronghold game loop.
+- Prepared F-1 staging archive `StrongholdHD-XEX2-FreeBoot.zip` (357,791 bytes; SHA-256 `cbd693442d8588f5eae4d5bfb082d4b08699df607565f1b597b342be53dc63dd`). It contains exactly one XEX, plus README/checksums/changelog; it contains no game data and is NOT a playable JTAG release.
+- Gate-B and G3 reference jobs skipped because private real MAP/GM1 sources are not mounted in CI. Xenia Canary was queued at checkpoint; diagnostic pre-N publication was in progress; v1.0 release correctly skipped by release lock.
+- No G1-G12 mandate gate is closed by this checkpoint. JTAG playable acceptance and GOD remain blocked. Next: capture Xenia result and diagnostic pre-release status, then continue G1 BSS CFG roots/table-domain proof and indirect-call attribution; private runtime data integration remains required before game-loop acceptance.

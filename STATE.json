@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "e506952579b7bfe5a89f3fcd6f73ce89fa11a684",
+    "head_checked": "4729953e4bf98a0e485e19e3d875791b0468eea8",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 vFINAL Fast Track 47616976898 completed SUCCESS on code head 8627e217d045ff8445087062e621721716ca9efc. 44-volume source lock, host fixtures/packager, Gate-A host tests/-fanalyzer/R101, XSDK build and XEX2 passed. Xenia Canary boot/smoke completed; screenshot is diagnostic HUD only (CORE DATA 0/5, MLB/TEX missing, image not found, Russian fallback ЯЯ, menu catalog/mission unavailable). G3 and Gate-B skipped because private source corpus is not mounted. No mandate game gate closed; no playable JTAG/GOD release.",
+    "head_checked_note": "2026-12-06 vFINAL sprint checkpoint against live main 4729953e4bf98a0e485e19e3d875791b0468eea8. Fast Track 47617070929: 44-volume source lock PASS; host GM1/MAP fixture + Aurora packager smoke steps PASS; Gate-A host tests/-fanalyzer/R101 and pinned XSDK/XEX2 build PASS. StrongholdHD.xex 831488 B SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1; Title ID 0x53545250; hash unchanged diagnostic scaffold. Gate-B/G3 skipped; Xenia queued; diagnostic pre-N publish in progress; v1.0 skipped. No playable release.",
     "last_state_commit": "a16b39993ffcbcdd8aaca5203d8e47d85a43719d",
-    "journal_checkpoint": "2026-12-06 completed vFINAL Fast Track 47616976898; STATE commit a16b39993ffcbcdd8aaca5203d8e47d85a43719d; CHANGELOG commit 28f0286b5a21a269f59fdcde00d6bd34da95cee7. XEX2 and diagnostic-only Xenia evidence inspected.",
+    "journal_checkpoint": "2026-12-06 vFINAL sprint checkpoint: XSDK/XEX2 Gate-A PASS in run 47617070929; JTAG staging package is diagnostic-only; Xenia pending; Gate-B/G3 skipped; see CHANGELOG-AUTO.md.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
   },
@@ -1689,26 +1689,48 @@
   },
   "session_checkpoint": {
     "date": "2026-12-06",
-    "mandate": "MANDATE vFINAL-MAX",
-    "inspected_main_head": "8627e217d045ff8445087062e621721716ca9efc",
-    "workflow_run_id": 47616976898,
+    "mandate": "MANDATE vFINAL",
+    "inspected_main_head": "4729953e4bf98a0e485e19e3d875791b0468eea8",
+    "workflow_run_id": 47617070929,
     "workflow_status": "in_progress",
     "completed_jobs": [
       "OWNER-AUTHORIZED SOURCE ARCHIVE LOCK — 44 volumes pinned, release-excluded: success",
-      "SMOKE FIRST — host GM1/MAP fixtures + Aurora packager: success"
+      "GATE-A BUILD — host tests then XEX2: success",
+      "PREP-RELEASE — metadata and honest changelog: success"
     ],
     "gate_a_steps": {
       "Fast regression checks": "success",
       "Host tests": "success",
       "Host static analysis (-fanalyzer)": "success",
       "R101 source-level NAND/flash gate": "success",
-      "Install XSDK build dependencies": "in_progress",
-      "XEX2 build": "not_started_at_checkpoint"
+      "Pinned XSDK compiler/toolchain and required libraries": "success",
+      "Native StrongholdHD.xex XEX2 build": "success"
+    },
+    "build_artifact": {
+      "artifact_id": 15973762222,
+      "artifact_zip_sha256": "66fc4433bf31792a65edb780dce68a0e3f5f50bf8f5609beaef24749f7061e39",
+      "xex": "StrongholdHD.xex",
+      "bytes": 831488,
+      "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+      "title_id": "0x53545250",
+      "xex2_retail_check": "PASS",
+      "libraries": 2,
+      "sections": 3
+    },
+    "distribution_staging": {
+      "artifact_id": 15973738550,
+      "artifact_zip_sha256": "1861c464e2db0dbf513fc27a62e78e3df43cddef379c318c6b058d4a97e51963",
+      "inner_jtag_zip": "StrongholdHD-XEX2-FreeBoot.zip",
+      "bytes": 357791,
+      "sha256": "cbd693442d8588f5eae4d5bfb082d4b08699df607565f1b597b342be53dc63dd",
+      "embedded_xex_count": 1,
+      "game_data_included": false,
+      "playable": false
     },
     "gate_results": {
-      "G1": "partial; no G1 subgate closed in this sprint",
+      "G1": "partial",
       "G2": "pending",
-      "G3": "partial; latest closure remains research-only; G3 reference CI job skipped",
+      "G3": "partial; reference job skipped",
       "G4": "pending",
       "G5": "pending",
       "G6": "pending",
@@ -1719,8 +1741,8 @@
       "G11": "pending",
       "G12": "pending"
     },
-    "release_decision": "BLOCKED; no playable release artifact",
-    "next": "Complete Fast Track XSDK/XEX2/Xenia smoke; inspect exact job logs and artifacts; then continue G1 BSS CFG root and indirect-call attribution. Do not mark any gate closed without source-pinned evidence."
+    "release_decision": "BLOCKED; diagnostic-only XEX2 staging package, not playable; Xenia pending; Gate-B/G3 skipped",
+    "next": "Capture Xenia Canary and diagnostic pre-N publication outcome; then continue G1 BSS CFG roots/table-domain proof and register-indirect CALL attribution. Do not mark the unchanged diagnostic XEX as game-loop execution."
   },
   "session": {
     "date": "2026-12-06",
