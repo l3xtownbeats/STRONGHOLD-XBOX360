@@ -932,11 +932,10 @@ static void xenia_profile_pace_frame(uint64_t frame_start_us)
     if (elapsed_us >= frame_period_us)
         return;
 
-    LARGE_INTEGER relative_interval;
-    relative_interval.QuadPart =
+    const int64_t relative_interval_100ns =
         -(int64_t)((frame_period_us - elapsed_us) * 10u);
     const NTSTATUS status = KeDelayExecutionThread(
-        0u, 0u, &relative_interval);
+        0u, 0u, &relative_interval_100ns);
     if (!NT_SUCCESS(status))
         xsdk_log_write(
             "XENIA_PROFILE_PACING_FAIL status=0x%08X",
