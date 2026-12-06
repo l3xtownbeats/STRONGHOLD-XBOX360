@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "c2eb1785512cd207fa0d22ae0bb986ba8f08ec22",
+    "head_checked": "63337df90de0f5eb027bf16161f43e5ff741c535",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: Fast Track 47617440157 on 0694ab7051786d858684f12df7cf6daf65d548e2 SUCCESS. Gate-A host suite and XSDK/XEX2 build pass; Miles no-audio HLE ABI/registry tests pass. XEX 831,488 bytes SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia 15-second process survival PASS, but frame is exactly 2 colors and explicitly unverified; this is not gameplay. G3 and Gate-B skipped. Gate ledger remains 1/11 closed; release unauthorized.",
     "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: MAP-1002/GM1 crosswalk audited at code/aggregate level; raw section-1002 extraction still required; Fast Track 47618364615 active.",
+    "journal_checkpoint": "2026-12-06: Added opt-in CRC-checked raw MAP section-1002 export; utility compile/run against private corpus pending.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 MAP-1002 crosswalk audit checkpoint; no proprietary assets committed.",
+    "last_journal_checkpoint": "2026-12-06 MAP section-1002 extraction utility committed; no proprietary payloads committed.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47618364615,
@@ -86,8 +86,8 @@
     }
   },
   "active_front": {
-    "immediate": "MAP-1002 crosswalk implementation has six explicit GM1 resource ranges, but aggregate MAP probe output cannot independently verify every global ID. Raw section-1002 extraction is the next required research step. Fast Track 47618364615: host smoke, 44-volume source lock, Gate-A host tests/static analysis/R101 passed; XSDK/XEX2 in progress; private Gate-B/G3 skipped.",
-    "next": "Extend map_corpus_probe with bounded raw section-1002 output using the exact validated parser/decompressor. Verify every nonzero global ID against the retail-derived GM1 registry and real HD/2001 GM1 record tables; then wire only verified mappings into runtime draw commands. Do not mark G6/G7 complete until runtime asset consumption and Xenos rendering are demonstrated.",
+    "immediate": "Research utility committed: map_corpus_probe now has opt-in --dump-section-1002 output, guarded by exact 160800-byte schema and the existing parser's decode/CRC validation. Commit f9a8c4aa620aaf3101d1d71b6964e31243dd44c6. No CI run or private-corpus execution yet; do not treat as validated.",
+    "next": "Compile and run the new probe against HD mission0.map, then all 415 owner MAPs. Verify raw dump hashes and every distinct nonzero global record ID against the GM1 registry and actual HD/2001 GM1 records. Add regression tests before runtime wiring.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -95,7 +95,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Fast Track #4320 / run 47618364615: smoke, source lock and Gate-A host tests passed; XSDK/XEX2 still running; private Gate-B/G3 skipped. No release authorization."
+    "latest_checkpoint": "Section-1002 raw-export CLI added to main; compilation and real-source execution pending. Fast Track #4320 on the preceding source commit had host smoke/source lock/Gate-A host tests pass, with XSDK/XEX2 in progress and private Gate-B/G3 skipped."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -1765,7 +1765,15 @@
         "GOODS 6215-7246"
       ],
       "evidence_limit": "Current probe reports aggregate statistics only; raw section-1002 values and per-value GM1 resource/local-record resolution were not emitted in this checkpoint.",
-      "next": "Add raw bounded section-1002 extraction; compare all nonzero IDs to registry and real GM1 tables; add private fixture tests."
+      "next": "Add raw bounded section-1002 extraction; compare all nonzero IDs to registry and real GM1 tables; add private fixture tests.",
+      "raw_export_utility": {
+        "status": "COMMITTED_NOT_YET_BUILT_OR_EXECUTED",
+        "commit": "f9a8c4aa620aaf3101d1d71b6964e31243dd44c6",
+        "cli": "map_corpus_probe <map-file> --dump-section-1002 <output-file>",
+        "guard": "section 1002 only; exact 160800-byte output; production decoder and CRC required",
+        "output": "raw little-endian 16-bit section bytes",
+        "validation": "pending compile and execution on private owner MAP corpus"
+      }
     }
   },
   "milestones": {
