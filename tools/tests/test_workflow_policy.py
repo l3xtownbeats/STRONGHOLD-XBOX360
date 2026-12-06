@@ -26,7 +26,6 @@ assert "test_map_section_stats_fast" in workflow
 assert "xbox360/map_tiles.c xbox360/map_projection.c xbox360/camera.c" in workflow
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
-assert "XENIA Canary — real XEX runtime profile" in workflow
 assert "Boot the exact StrongholdHD.xex in Xenia Canary" in workflow
 assert "XENIA_PRIMARY_BOOT_SURVIVAL_PASS" in workflow
 assert 'find build-artifact -type f -name StrongholdHD.xex' in workflow
@@ -35,8 +34,6 @@ present_header = Path("xbox360/xenia_headless_present.h").read_text(encoding="ut
 assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
 assert "buffers[2]" in present_header and "fence_pending[2]" in present_header
 assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia presenter regression must run in Fast Track"
-assert 'find "$HOME" -type f -name StrongholdXeniaProfile.log' in workflow, "Xenia cache: profile guest-log fallback is not collected"
-assert 'XENIA_GUEST_LOG_FOUND:' in workflow, "Xenia guest-log provenance is not reported"
 
 print("PASS: Fast Track preserves active runs and wires R101, retail-import and Xenia gates")
 
@@ -46,9 +43,9 @@ assert "-c tools/research/map_section_stats.c -o /tmp/map_section_stats.o" in wo
 assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o" in workflow_text
 
 assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
-assert 'cmake --build build-xbox360 --target StrongholdXeniaProfile --parallel "$(nproc)"' in workflow
 
 assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF" in workflow
 assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in workflow
 assert "StrongholdXeniaProfile.xex" not in workflow
 assert "XENIA Canary — primary XEX smoke (non-blocking)" in workflow
+assert "continue-on-error: true" in workflow
