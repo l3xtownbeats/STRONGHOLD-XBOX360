@@ -14,7 +14,7 @@ branch = main[branch_start:main.index("#endif", branch_start)]
 
 # The full closure is executed synchronously on the existing logic thread.
 # The old worker-thread implementation is forbidden by the Xenon thread budget.
-assert "if (!run_experimental_full_closure_pe_boot() ||" in branch
+assert "if (!run_experimental_full_closure_pe_boot())" in branch
 assert "!start_experimental_full_closure_guest_thread()" not in branch
 assert "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" in source
 assert "FULL_CLOSURE_GUEST=THREAD_STARTED" not in source
