@@ -68,6 +68,8 @@ def compare_pair(de,hd):
 def build_bank(name,de_root,hd_root,sprite_meta):
     count=BANKS[name];de_bank=de_root/name;hd_dir=hd_root/name
     manifest=rows(hd_dir/("c-manifest.csv" if name=="tile_land8" else "manifest.csv"))
+    metadata_rows=rows(hd_root/"tile_land8_meta"/"manifest.csv") if name=="tile_land8" else manifest
+    if len(metadata_rows)!=count:raise ValueError(f"{name}: metadata manifest count {len(metadata_rows)} != {count}")
     if len(manifest)!=count:raise ValueError(f"{name}: GM1 rows {len(manifest)} != {count}")
     if name=="tile_land8":
         for r in manifest:r["status"]="PASS";r["file"]=f"c_group_{int(r['record']):04d}.rgba"
@@ -81,8 +83,9 @@ def build_bank(name,de_root,hd_root,sprite_meta):
         if Image.open(de_path).size==(w,h):exact_dims+=1
         score=compare_pair(de,hd)
         meta=sprite_meta.get((name,i+1),{})
-        hd_meta={k:(int(row[k]) if row.get(k,"").isdigit() else row.get(k))
-          for k in ("type","offset_x","offset_y","part","parts","tile_offset_y","direction","horizontal_offset","part_width","entry_size") if k in row}
+        md_row=metadata_rows[i]
+        hd_meta={k:(int(md_row[k]) if md_row.get(k,"").isdigit() else md_row.get(k))
+          for k in ("type","offset_x","offset_y","part","parts","tile_offset_y","direction","horizontal_offset","part_width","entry_size") if k in md_row}
         results.append({"de_suffix":i+1,"gm1_record":i,"de_png_sha256":sha(de_path),
           "hd_rgba_sha256":sha(hd_path),"de_sprite_metadata":meta,"hd_gm1_metadata":hd_meta,**score})
     ious=np.asarray([x["iou"] for x in results],dtype=np.float64)
