@@ -222,16 +222,35 @@ stronghold_win32_seh_release_exception_frame(
     if (cpu->esp != frame->handler_esp)
         return STRONGHOLD_WIN32_SEH_FRAME_STACK_NOT_RESTORED;
 
+    const uint64_t context_end =
+        (uint64_t)frame->context_guest_va +
+        STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
+    const uint64_t record_end =
+        (uint64_t)frame->exception_record_guest_va +
+        STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+
     if (!stronghold_x86_fs_read32(
             cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
         !stronghold_x86_fs_read32(
             cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit) ||
         stack_base != frame->stack_base ||
         stack_limit != frame->stack_limit ||
+        stack_limit >= stack_base ||
         frame->original_esp < stack_limit ||
         frame->original_esp > stack_base ||
-        frame->context_guest_va < stack_limit ||
-        frame->handler_esp != frame->context_guest_va)
+        frame->handler_esp < stack_limit ||
+        frame->handler_esp >= stack_base ||
+        frame->handler_esp != frame->context_guest_va ||
+        (frame->context_guest_va & 0x0Fu) != 0u ||
+        (frame->exception_record_guest_va & 0x0Fu) != 0u ||
+        context_end > frame->exception_record_guest_va ||
+        record_end > frame->original_esp ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, frame->context_guest_va,
+            STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, frame->exception_record_guest_va,
+            STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES))
         return STRONGHOLD_WIN32_SEH_FRAME_STACK_CHANGED;
 
     cpu->esp = frame->original_esp;
