@@ -376,6 +376,75 @@ static void test_rtl_unwind_exception_record_rollback(void)
     runtime_destroy(&test);
 }
 
+static void test_rtl_unwind_target_frame(void)
+{
+    TestRuntime test;
+    static const uint8_t thunk_bytes[6] = {
+        0xFFu, 0x25u, 0x14u, 0x21u, 0x55u, 0x00u
+    };
+    const uint32_t target_frame = FRAME_ONE + 0x10u;
+    const uint32_t return_value = 0xAABBCCDDu;
+    const uint32_t displacement = UNWIND_THUNK - UNWIND_RETURN;
+    const uint8_t call_bytes[5] = {
+        0xE8u,
+        (uint8_t)(displacement & 0xFFu),
+        (uint8_t)((displacement >> 8) & 0xFFu),
+        (uint8_t)((displacement >> 16) & 0xFFu),
+        (uint8_t)((displacement >> 24) & 0xFFu)
+    };
+    uint32_t exception_head = 0u;
+
+    assert(runtime_init(&test));
+    assert(stronghold_guest_write_bytes(
+        &test.memory, UNWIND_CALL, call_bytes, sizeof(call_bytes)));
+    assert(stronghold_guest_write_bytes(
+        &test.memory, UNWIND_THUNK, thunk_bytes, sizeof(thunk_bytes)));
+
+    /* The top frame is unwound; TargetFrame remains registered and is not
+     * itself invoked as a cleanup handler. */
+    assert(stronghold_guest_write32(
+        &test.memory, FRAME_ONE, target_frame));
+    assert(stronghold_guest_write32(
+        &test.memory, FRAME_ONE + 4u, HANDLER_ONE));
+    assert(stronghold_guest_write32(
+        &test.memory, target_frame,
+        STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
+    assert(stronghold_guest_write32(
+        &test.memory, target_frame + 4u, HANDLER_ONE));
+
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP, UNWIND_RETURN));
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP + 4u, target_frame));
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP + 8u, UNWIND_RETURN));
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP + 12u, 0u));
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP + 16u, return_value));
+
+    expected_exception_code = STATUS_UNWIND;
+    expected_exception_flags = EXCEPTION_UNWINDING;
+    requested_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    write_context_eax = false;
+    test.cpu.esp = ORIGINAL_ESP;
+    test.cpu.eip = UNWIND_THUNK;
+    test.cpu.exception_code = 0u;
+
+    stronghold_win32_hle_rtl_unwind(&test.cpu);
+
+    assert(!test.context.process_exit_requested);
+    assert(test.cpu.exception_code == 0u);
+    assert(test.cpu.eip == UNWIND_RETURN);
+    assert(test.cpu.esp == target_frame);
+    assert(test.cpu.gpr[STRONGHOLD_X86_EAX] == return_value);
+    assert(stronghold_guest_read32(
+        &test.memory, TIB_VA, &exception_head));
+    assert(exception_head == target_frame);
+    runtime_destroy(&test);
+}
+
 static void test_rtl_unwind_exit(void)
 {
     TestRuntime test;
@@ -431,6 +500,7 @@ int main(void)
     test_raise_exception_continue_execution();
     test_raise_exception_unhandled_filter();
     test_raise_exception_unhandled_and_noncontinuable();
+    test_rtl_unwind_target_frame();
     test_rtl_unwind_exit();
     test_rtl_unwind_exception_record_rollback();
     puts("win32_hle_seh: PASS");
