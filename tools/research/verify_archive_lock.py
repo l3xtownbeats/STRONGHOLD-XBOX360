@@ -111,6 +111,8 @@ def main() -> int:
     except (OSError,UnicodeDecodeError,json.JSONDecodeError,KeyError,TypeError,ValueError) as error:
         print(f"SOURCE_ARCHIVE_LOCK_FAIL: {error}",file=sys.stderr); return 1
     total = sum(item["volume_count"] for item in json.loads(args.lock.read_text(encoding="utf-8"))["archive_sets"])
-    print(f"SOURCE_ARCHIVE_LOCK_PASS: {total} owner-authorized RAR volumes + README pinned by Git blob SHA; excluded from release payloads")
+    print(f"SOURCE_ARCHIVE_LOCK_PASS: {total} pinned owner-authorized RAR volumes + README; excluded from release payloads")
+    if pending:
+        print("SOURCE_ARCHIVE_PENDING_CANDIDATES: " + json.dumps(pending, sort_keys=True))
     return 0
 if __name__=="__main__": raise SystemExit(main())
