@@ -3864,3 +3864,16 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The current public-repository security guard still skips XEX upload, Xenia, release preparation and publication. There is no workflow artifact for the exact current HEAD, so no current XEX download link is claimed.
 - `RaiseException` and `RtlUnwind` are now registered and dispatched through the guest SEH implementation; G4 is therefore **partial/open**, not an unresolved-import blocker. Exact original-PE startup and gameplay remain unverified.
 - Next technical gate: exact 109-record EH3 seed closure and exact-PE startup at entrypoint `0x005394D4`, fail-closed on missing lifted targets.
+
+
+## 2026-12-06 — PCRecomp final-instruction AUTO-FIX checkpoint
+
+- Direct-call closure run 47654682254 reached 1,559 reachable functions / 1,557 zero-TODO / 2 TODO / 0 translation exceptions. The two blocking functions were isolated to three instruction classes: fimul dword ptr [esp+0x20] at 0x004035D0, plus sti and two insb instructions at 0x00536990.
+- Applied minimal semantic fixes:
+  - xbox360/x87.c and xbox360/x87.h: added stronghold_x87_fiarith_m32() for signed 32-bit integer x87 memory arithmetic; fimul now maps to STRONGHOLD_X87_OP_MUL rather than a float-memory approximation.
+  - third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py: added fimul translation and explicit sti/cli IF-bit handling.
+  - xbox360/recomp_cpu.c and xbox360/recomp_cpu.h: added stronghold_x86_insb() as an explicit fail-closed unsupported-I/O primitive with status 0xC0E90001; no fabricated input byte or silent no-op.
+  - xbox360/tests/test_x87.c: added signed integer multiply coverage for positive/negative operands and memory-fault behavior.
+- Fresh closure workflow 47655668372 is pending against workflow commit d64b076d29e92416dd80db999b339f4ceef15618. No G3/G4 gate is closed until the fresh report proves zero TODO and the isolated closure XEX link succeeds.
+- The closure workflow now uploads isolated XEX link/inspection logs even on failure, so the next link error can be diagnosed without repeating the full research pass.
+- Source/runtime release remains unchanged: no DE asset promotion, no production entrypoint wiring, no JTAG/GOD release claim.
