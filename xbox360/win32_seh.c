@@ -14,6 +14,8 @@ StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
         STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES];
     size_t count = 0u;
     uint32_t frame_va = 0u;
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
 
     if (record_count == NULL)
         return STRONGHOLD_WIN32_SEH_WALK_INVALID;
@@ -22,14 +24,29 @@ StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
         (record_capacity != 0u && records == NULL))
         return STRONGHOLD_WIN32_SEH_WALK_INVALID;
 
-    if (!stronghold_x86_fs_read32(cpu, 0u, &frame_va))
+    if (!stronghold_x86_fs_read32(cpu, 0u, &frame_va) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET,
+            &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET,
+            &stack_limit))
         return STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION;
+
+    if (stack_base == 0u || stack_limit == 0u ||
+        stack_limit >= stack_base ||
+        (stack_base & 3u) != 0u || (stack_limit & 3u) != 0u ||
+        cpu->esp < stack_limit || cpu->esp > stack_base)
+        return STRONGHOLD_WIN32_SEH_WALK_STACK_BOUNDS_UNAVAILABLE;
 
     while (frame_va != STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END) {
         if (count >= STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES)
             return STRONGHOLD_WIN32_SEH_WALK_TOO_DEEP;
         if (frame_va == 0u || (frame_va & 3u) != 0u)
             return STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN;
+        if (frame_va < stack_limit ||
+            (uint64_t)frame_va + 2u * sizeof(uint32_t) > stack_base)
+            return STRONGHOLD_WIN32_SEH_WALK_FRAME_OUTSIDE_STACK;
         if (!stronghold_guest_memory_contains(
                 cpu->memory, frame_va, 2u * sizeof(uint32_t))) {
             cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
