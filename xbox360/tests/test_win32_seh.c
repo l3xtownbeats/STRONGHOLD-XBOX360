@@ -263,6 +263,11 @@ static void test_rtl_unwind_call_stack_decoder(void)
         &memory, target_frame, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END,
         0x00400600u);
     assert(stronghold_x86_fs_write32(&cpu, 0u, 0x02001000u));
+    static const uint8_t rtl_unwind_thunk[6] = {
+        0xFFu, 0x25u, 0x14u, 0x21u, 0x55u, 0x00u
+    };
+    assert(stronghold_guest_write_bytes(
+        &memory, 0x0054E296u, rtl_unwind_thunk, sizeof(rtl_unwind_thunk)));
 
     for (size_t i = 0u; i < 3u; ++i) {
         const uint32_t return_va = return_sites[i];
@@ -326,6 +331,19 @@ static void test_rtl_unwind_call_stack_decoder(void)
         assert(stronghold_guest_write32(&memory, stack_pointer + 8u, 0x00401234u));
         assert(stronghold_guest_write32(&memory, stack_pointer + 12u, 0u));
         assert(stronghold_guest_write32(&memory, stack_pointer + 16u, 0u));
+        assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
+            &cpu, &plan) ==
+            STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
+        assert(stronghold_guest_write_bytes(
+            &memory, call_va, call, sizeof(call)));
+        assert(stronghold_guest_write32(&memory, stack_pointer, return_va));
+        assert(stronghold_guest_write32(
+            &memory, stack_pointer + 8u, return_va));
+        const uint8_t wrong_thunk[6] = {
+            0xFFu, 0x25u, 0x1Cu, 0x21u, 0x55u, 0x00u
+        };
+        assert(stronghold_guest_write_bytes(
+            &memory, 0x0054E296u, wrong_thunk, sizeof(wrong_thunk)));
         assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
             &cpu, &plan) ==
             STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
