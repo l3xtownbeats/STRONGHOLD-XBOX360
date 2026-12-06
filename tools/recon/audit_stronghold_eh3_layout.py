@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Audit the locked Stronghold HD PE32 MSVC EH3 metadata and real handler code."""
+from __future__ import annotations
+import argparse, hashlib, json, re, struct, subprocess
+from pathlib import Path
+from typing import Any
+
+EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+EXPECTED_BYTES = 2_787_616
+IMAGE_BASE = 0x00400000
+FUNC_INFO_MAGIC = 0x19930522
+HANDLERS = {
+    "seh_handler_00540fa4": (0x00540FA4, 0x00541280),
+    "seh_handler_00549c68": (0x00549C68, 0x0054A480),
+}
+CALL_SITES = {
+    "raise_00537031": (0x00537000, 0x00537100),
+    "unwind_005371f5": (0x00537180, 0x00537280),
+    "unwind_00541046": (0x00541000, 0x005410C0),
+    "unwind_00549c5b": (0x00549C20, 0x00549D20),
+}
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+def parse_pe(data: bytes) -> dict[str, Any]:
+    if len(data) < 0x100 or data[:2] != b"MZ":
+        raise ValueError("not an MZ PE image")
+    pe_off = struct.unpack_from("<I", data, 0x3C)[0]
+    if pe_off + 24 > len(data) or data[pe_off:pe_off+4] != b"PE\0\0":
+        raise ValueError("invalid PE signature")
+    machine, nsects, _, _, _, opt_size, characteristics = struct.unpack_from("<HHIIIHH", data, pe_off + 4)
+    opt = pe_off + 24
+    if machine != 0x14C or opt_size < 96 or struct.unpack_from("<H", data, opt)[0] != 0x10B:
+        raise ValueError("expected PE32/i386")
+    image_base = struct.unpack_from("<I", data, opt + 28)[0]
+    size_image = struct.unpack_from("<I", data, opt + 56)[0]
+    size_headers = struct.unpack_from("<I", data, opt + 60)[0]
+    sect_off = opt + opt_size
+    sections = []
+    for i in range(nsects):
+        off = sect_off + i * 40
+        if off + 40 > len(data):
+            raise ValueError("truncated section table")
+        name = data[off:off+8].split(b"\0",1)[0].decode("ascii","replace")
+        virtual_size, virtual_address, raw_size, raw_ptr = struct.unpack_from("<IIII", data, off + 8)
+        sections.append({"name":name,"virtual_size":virtual_size,"virtual_address":virtual_address,
+                         "raw_size":raw_size,"raw_ptr":raw_ptr})
+    return {"pe_offset":pe_off,"image_base":image_base,"size_image":size_image,
+            "size_headers":size_headers,"sections":sections,
+            "machine":machine,"characteristics":characteristics}
+
+def file_offset_to_va(pe: dict[str, Any], off: int) -> int | None:
+    if off < pe["size_headers"]:
+        return pe["image_base"] + off
+    for s in pe["sections"]:
+        if s["raw_ptr"] <= off < s["raw_ptr"] + s["raw_size"]:
+            return pe["image_base"] + s["virtual_address"] + (off - s["raw_ptr"])
+    return None
+
+def va_to_file_offset(pe: dict[str, Any], va: int, size: int, data_len: int) -> int | None:
+    rva = va - pe["image_base"]
+    if rva < 0 or rva + size > pe["size_image"]:
+        return None
+    if rva < pe["size_headers"]:
+        off = rva
+        return off if off + size <= min(pe["size_headers"], data_len) else None
+    for s in pe["sections"]:
+        extent = max(s["virtual_size"], s["raw_size"])
+        if s["virtual_address"] <= rva and rva + size <= s["virtual_address"] + extent:
+            off = s["raw_ptr"] + (rva - s["virtual_address"])
+            return off if off + size <= s["raw_ptr"] + s["raw_size"] and off + size <= data_len else None
+    return None
+
+def read_dwords(data: bytes, off: int, count: int) -> list[int]:
+    if off < 0 or off + count*4 > len(data):
+        raise ValueError("dword array outside file")
+    return list(struct.unpack_from("<" + "I"*count, data, off))
+
+def inspect_func_info(data: bytes, pe: dict[str, Any], va: int) -> dict[str, Any]:
+    off = va_to_file_offset(pe, va, 36, len(data))
+    if off is None:
+        return {"va":f"0x{va:08X}","mapped":False}
+    words = read_dwords(data, off, 9)
+    magic,max_state_raw,unwind_va,try_count,try_va,ip_count,ip_va,estype_va,eh_flags = words
+    max_state = struct.unpack("<i", struct.pack("<I", max_state_raw))[0]
+    candidate = {
+        "va":f"0x{va:08X}","file_offset":off,"magic":f"0x{magic:08X}",
+        "max_state":max_state,"unwind_map_va":f"0x{unwind_va:08X}",
+        "try_block_count":try_count,"try_block_map_va":f"0x{try_va:08X}",
+        "ip_map_count":ip_count,"ip_map_va":f"0x{ip_va:08X}",
+        "estype_list_va":f"0x{estype_va:08X}","eh_flags":eh_flags,
+    }
+    if magic != FUNC_INFO_MAGIC:
+        candidate["verdict"]="MAGIC_MISMATCH"
+        return candidate
+    if max_state < -1 or max_state > 512 or try_count > 256 or ip_count > 4096 or eh_flags & ~3:
+        candidate["verdict"]="BOUNDS_OR_FLAGS_REJECT"
+        return candidate
+    unwind_count = max(0,max_state)
+    unwind_off = va_to_file_offset(pe,unwind_va,unwind_count*8,len(data)) if unwind_count else None
+    try_off = va_to_file_offset(pe,try_va,try_count*20,len(data)) if try_count else None
+    ip_off = va_to_file_offset(pe,ip_va,ip_count*8,len(data)) if ip_count else None
+    estype_off = va_to_file_offset(pe,estype_va,8,len(data)) if estype_va else None
+    candidate["unwind_map_mapped"] = (unwind_count == 0 and unwind_va == 0) or unwind_off is not None
+    candidate["try_map_mapped"] = (try_count == 0 and try_va == 0) or try_off is not None
+    candidate["ip_map_mapped"] = (ip_count == 0 and ip_va == 0) or ip_off is not None
+    candidate["estype_pair_mapped"] = estype_va == 0 or estype_off is not None
+    candidate["verdict"] = "FUNC_INFO_CANDIDATE" if all(candidate[k] for k in (
+        "unwind_map_mapped","try_map_mapped","ip_map_mapped","estype_pair_mapped")) else "ARRAY_POINTER_REJECT"
+    if unwind_off is not None and unwind_count:
+        rows=[]
+        for i in range(unwind_count):
+            to_state, action = read_dwords(data, unwind_off+i*8, 2)
+            rows.append({"index":i,"to_state":struct.unpack("<i",struct.pack("<I",to_state))[0],
+                         "action_va":f"0x{action:08X}",
+                         "action_mapped":action==0 or va_to_file_offset(pe,action,1,len(data)) is not None})
+        candidate["unwind_entries"]=rows
+    if try_off is not None and try_count:
+        rows=[]
+        for i in range(try_count):
+            v=read_dwords(data,try_off+i*20,5)
+            rows.append({"index":i,"try_low":struct.unpack("<i",struct.pack("<I",v[0]))[0],
+                         "try_high":struct.unpack("<i",struct.pack("<I",v[1]))[0],
+                         "catch_high":struct.unpack("<i",struct.pack("<I",v[2]))[0],
+                         "catch_count":v[3],"handler_array_va":f"0x{v[4]:08X}"})
+        candidate["try_blocks"]=rows
+    return candidate
+
+def run_objdump(exe: Path, start: int, stop: int) -> str:
+    p=subprocess.run(["objdump","-d","-Mintel",f"--start-address=0x{start:08X}",
+                      f"--stop-address=0x{stop:08X}",str(exe)],
+                     capture_output=True,text=True,check=False)
+    if p.returncode:
+        raise RuntimeError(p.stderr[-2000:])
+    lines=[]
+    for line in p.stdout.splitlines():
+        if re.match(r"^\s*[0-9a-f]+:",line):
+            lines.append(line)
+    return "\n".join(lines)
+
+def main() -> int:
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--exe",type=Path,required=True)
+    ap.add_argument("--output",type=Path,required=True)
+    ap.add_argument("--disassembly",type=Path,required=True)
+    a=ap.parse_args()
+    data=a.exe.read_bytes()
+    digest=sha256(data)
+    if len(data)!=EXPECTED_BYTES or digest!=EXPECTED_SHA256:
+        raise SystemExit(f"HD_PE_LOCK_FAIL bytes={len(data)} sha256={digest}")
+    pe=parse_pe(data)
+    magic=b"\x22\x05\x93\x19"
+    candidates=[]
+    pos=0
+    while True:
+        pos=data.find(magic,pos)
+        if pos<0:break
+        va=file_offset_to_va(pe,pos)
+        if va is not None:
+            candidates.append(inspect_func_info(data,pe,va))
+        pos+=1
+    dis={}
+    for name,(start,stop) in {**HANDLERS,**CALL_SITES}.items():
+        dis[name]=run_objdump(a.exe,start,stop)
+    a.disassembly.parent.mkdir(parents=True,exist_ok=True)
+    a.disassembly.write_text("\n\n".join(
+        f"===== {name} =====\n{body}" for name,body in dis.items()),encoding="utf-8")
+    report={
+      "schema":1,"source":{"bytes":len(data),"sha256":digest,"machine":f"0x{pe['machine']:04X}",
+      "image_base":f"0x{pe['image_base']:08X}","size_image":pe["size_image"]},
+      "sections":pe["sections"],
+      "func_info_magic_hits":len(candidates),
+      "func_info_candidates":candidates,
+      "disassembly_file":a.disassembly.name,
+      "disassembly_sha256":sha256(a.disassembly.read_bytes()),
+      "handlers":{name:{"start":f"0x{span[0]:08X}","stop":f"0x{span[1]:08X}",
+                         "instruction_lines":len(dis[name].splitlines())}
+                  for name,span in HANDLERS.items()},
+      "call_sites":{name:{"start":f"0x{span[0]:08X}","stop":f"0x{span[1]:08X}",
+                           "instruction_lines":len(dis[name].splitlines())}
+                    for name,span in CALL_SITES.items()},
+      "acceptance":"STATIC_HANDLER_AND_EH3_METADATA_AUDIT_ONLY; no funclet execution or runtime promotion."
+    }
+    a.output.parent.mkdir(parents=True,exist_ok=True)
+    a.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps({"sha256":digest,"func_info_magic_hits":len(candidates),
+      "mapped_candidates":sum(x.get("verdict")=="FUNC_INFO_CANDIDATE" for x in candidates),
+      "handler_lines":{k:v["instruction_lines"] for k,v in report["handlers"].items()}},sort_keys=True))
+    return 0
+
+if __name__=="__main__":raise SystemExit(main())
