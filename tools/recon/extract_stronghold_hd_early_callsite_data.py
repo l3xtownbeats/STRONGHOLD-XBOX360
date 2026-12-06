@@ -12,6 +12,7 @@ EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be
 GUIDS = {
     "CoCreateInstance_CLSID": 0x00559300,
     "CoCreateInstance_IID": 0x005592F0,
+    "DirectPlayCreate_ServiceProvider": 0x0055933C,
 }
 STRINGS = {
     "AIL_redist_directory": 0x005591CC,
