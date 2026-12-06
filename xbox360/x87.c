@@ -1017,6 +1017,22 @@ bool stronghold_x87_fiarith_m32(
     return x87_fiarith_mem32(cpu, guest_va, op);
 }
 
+bool stronghold_x87_fimul_m32(
+    StrongholdX86CpuState *cpu, uint32_t guest_va)
+{
+    X87Ext80 value;
+    uint32_t raw = 0u;
+    if (cpu == NULL || cpu->memory == NULL ||
+        !x87_get_st(cpu, 0u, &value) ||
+        !stronghold_guest_read32(cpu->memory, guest_va, &raw))
+        return false;
+    const int32_t integer_value = (int32_t)raw;
+    const StrongholdX87CompatScalar a = x87_to_float_compat(&value);
+    const StrongholdX87CompatScalar b = (StrongholdX87CompatScalar)integer_value;
+    return x87_replace_st0(cpu, x87_apply_binary(
+        a, b, STRONGHOLD_X87_OP_MUL));
+}
+
 bool stronghold_x87_fsqrt(StrongholdX86CpuState *cpu)
 {
     X87Ext80 value;
