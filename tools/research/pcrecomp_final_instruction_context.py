@@ -1,33 +1,61 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, json, hashlib
+import argparse, json, hashlib, struct
 from pathlib import Path
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 
 TARGETS=(0x004035D0,0x00536990)
+
+def sections(pe: bytes):
+    if pe[:2] != b"MZ":
+        raise SystemExit("BAD_MZ")
+    nt_off=struct.unpack_from("<I",pe,0x3C)[0]
+    if pe[nt_off:nt_off+4] != b"PE\0\0":
+        raise SystemExit("BAD_PE")
+    coff=nt_off+4
+    nsec,opt_size=struct.unpack_from("<HH",pe,coff+2)
+    opt=coff+20
+    image_base=struct.unpack_from("<I",pe,opt+28)[0]
+    magic=struct.unpack_from("<H",pe,opt)[0]
+    if magic != 0x10B:
+        raise SystemExit(f"NOT_PE32: 0x{magic:04X}")
+    sec_table=opt+opt_size
+    out=[]
+    for i in range(nsec):
+        p=sec_table+i*40
+        name=pe[p:p+8].rstrip(b"\0").decode("ascii","replace")
+        vsize,vaddr,rsize,roff=struct.unpack_from("<IIII",pe,p+8)
+        out.append({"name":name,"rva":vaddr,"vsize":vsize,"raw_size":rsize,"raw_offset":roff})
+    return image_base,out
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--pe",type=Path,required=True)
     ap.add_argument("--output",type=Path,required=True)
     a=ap.parse_args()
     data=a.pe.read_bytes()
-    image_base=0x00400000
-    text_rva=0x1000
-    text_off=0x400
-    text_size=0x2F0000
-    text=data[text_off:text_off+text_size]
+    image_base,secs=sections(data)
     md=Cs(CS_ARCH_X86,CS_MODE_32);md.detail=True
-    report={"pe_sha256":hashlib.sha256(data).hexdigest(),"targets":{}}
+    report={"pe_sha256":hashlib.sha256(data).hexdigest(),"image_base":image_base,"sections":secs,"targets":{}}
     for target in TARGETS:
-        text_va=image_base+text_rva
-        rel=target-text_va
-        if rel<0 or rel>=len(text): raise SystemExit(f"target outside .text: 0x{target:08X}")
-        begin=max(0,rel-32);end=min(len(text),rel+48)
+        rva=target-image_base
+        hit=None
+        for sec in secs:
+            span=max(sec["vsize"],sec["raw_size"])
+            if sec["rva"] <= rva < sec["rva"]+span:
+                hit=sec;break
+        if hit is None:
+            raise SystemExit(f"TARGET_NOT_IN_SECTION: 0x{target:08X}")
+        rel=rva-hit["rva"]
+        raw=hit["raw_offset"]+rel
+        start=max(hit["raw_offset"],raw-32)
+        end=min(len(data),raw+48)
         rows=[]
-        for ins in md.disasm(text[begin:end],text_va+begin):
+        for ins in md.disasm(data[start:end],image_base+hit["rva"]+(start-hit["raw_offset"])):
             rows.append({"address":ins.address,"bytes":ins.bytes.hex(),"mnemonic":ins.mnemonic,"op_str":ins.op_str})
-        report["targets"][f"0x{target:08X}"]=rows
+        report["targets"][f"0x{target:08X}"]={"section":hit["name"],"section_rva":hit["rva"],"file_offset":raw,"instructions":rows}
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps({k:[(r["mnemonic"],r["op_str"]) for r in v] for k,v in report["targets"].items()},indent=2))
+    print(json.dumps({k:v for k,v in report["targets"].items()},indent=2))
+
 if __name__=="__main__":main()
