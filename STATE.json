@@ -36,8 +36,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Fast Track CI verified green on current main head; continue original PE32 RECON/MARK and close the execution-logic gap.",
-    "next": "RECON PE and MARK FUNCTIONS for original StrongholdHD.exe",
+    "immediate": "Verified the user-provided Stronghold HD RAR, extracted the exact pinned PE32 executable, and completed a preliminary PE/import/control-flow inventory.",
+    "next": "Run pinned PCRecomp recursive CFG recovery and classify candidate function markers; then batch-lift only after guest ABI/differential gates.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -73,7 +73,57 @@
     "pe_timestamp": "2013-10-31",
     "entry_point_va": "0x005394D4",
     "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
-    "pc_decomp_compatibility": "The public pc_decomp_strhld GOG 1.41 executable hashes do not include this HD 1.11 binary; generated code/address maps are not reusable."
+    "pc_decomp_compatibility": "The public pc_decomp_strhld GOG 1.41 executable hashes do not include this HD 1.11 binary; generated code/address maps are not reusable.",
+    "source_archive": {
+      "filename": "Stronghold HD.rar",
+      "bytes": 133169152,
+      "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+      "extraction": "PASS via libarchive RAR5 reader",
+      "extracted_files": 918,
+      "extracted_bytes": 247952164,
+      "private_manifest_sha256": "d7b7e8c196fa879a647f83c85ff9980d29e0cbc8f352ffded0e9e763f76ab7e9",
+      "ci_mounted": false
+    },
+    "pe32_preflight": {
+      "executable": "Stronghold.exe",
+      "bytes": 2787616,
+      "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "machine": "i386 / PE32",
+      "image_base": "0x00400000",
+      "entry_rva": "0x001394D4",
+      "entry_va": "0x005394D4",
+      "size_of_image": "0x012AB000",
+      "sections": [
+        ".text",
+        ".rdata",
+        ".data",
+        ".rsrc"
+      ],
+      "imports": {
+        "modules": 14,
+        "total": 185,
+        "named": 180,
+        "ordinal": 5
+      },
+      "base_relocations": {
+        "rva": "0x00000000",
+        "size": 0,
+        "relocations_stripped": true
+      },
+      "control_flow_preflight": {
+        "direct_call_target_candidates": 2576,
+        "indirect_call_jump_sites": 1044,
+        "candidate_pointer_runs": 71,
+        "marker_rows_including_entrypoint": 2577,
+        "status": "preliminary objdump candidates only; not recursive CFG-verified"
+      },
+      "report": {
+        "json": "StrongholdHD_PE32_RECON.json",
+        "json_sha256": "5ae0b794f122e85ecab7400f887661d904a3a2e221527a62ee78410e6232c164",
+        "bundle": "StrongholdHD_PE32_RECON_PRELIM.zip",
+        "bundle_sha256": "2b32403936cb89c244be9bb0ef30e6c202a72cb643593f29e7c6f77876b7374a"
+      }
+    }
   },
   "endian": {
     "source_guest": "x86 PE32 little-endian",
@@ -142,10 +192,10 @@
     }
   },
   "blockers": {
-    "private_asset_ci": "Complete HD/2001/DE archives and SHA-256 manifests are verified locally, but the private Git repository, immutable commit, manifest SHA and STRONGHOLD_ASSET_READ_TOKEN are still missing; real-asset CI remains skipped.",
+    "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "The exact HD target is PE32/i386 v1.11, SHA-256 90436b1c…; the public pc_decomp_strhld GOG 1.41 generated code is not binary-compatible. PCRecomp must lift this exact executable; function map, ABI/endian bridge, x87/SSE/MMX coverage, entrypoint bootstrap and game-loop execution remain incomplete.",
+    "recompilation": "PCRecomp recursive CFG recovery and lifting remain incomplete. The exact PE32 is now locally available and hash-verified; current execution environment lacks capstone/pefile/unicorn packages and has no network access to install them. GNU objdump preflight is not a substitute for PCRecomp/Ghidra validation.",
     "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled."
   },
@@ -191,13 +241,13 @@
     }
   },
   "next_queue": [
-    "Create or identify the private asset repository, pin an immutable commit and manifest SHA-256, and configure STRONGHOLD_ASSET_READ_TOKEN.",
-    "After private preservation, perform controlled full-history and branch audit/cleanup; current-tree source policy does not prove history purge.",
-    "Complete PE32 sections/imports/relocations/function-range recon for the exact Stronghold HD 1.11 executable and prepare PCRecomp CPU-struct lifting.",
-    "Integrate bounded lifted functions with guest little-endian memory, Xenon big-endian ABI and x87/SSE/MMX differential tests.",
-    "Mount private HD assets in CI and close real MAP/GM1/TGX gates; keep nine differing HD/DE maps on an explicit validation path.",
-    "Wire the original entrypoint only after required imports/functions are implemented; then validate menu, map, construction, combat, gamepad, Russian text and save/load.",
-    "Do not authorize JTAG/GOD until playable Xenia and physical Freeboot/RGH/Aurora evidence closes the required gates."
+    "Provision Capstone/pefile for PCRecomp on an execution runner that can access the private source; run pinned recursive-descent CFG recovery on the exact Stronghold.exe SHA.",
+    "Review 2,576 direct-call targets, 1,044 indirect call/jump sites and 71 pointer-run candidates; classify verified function entries, jump tables, vtables and data.",
+    "Generate full function/data marker map and unresolved CFG coverage report; do not treat objdump candidates as final markers.",
+    "Lift the first bounded PCRecomp function batch and compile against the bounded Xenon guest ABI; add x87/SSE/MMX differential tests.",
+    "Resolve all 185 PE imports (180 named + 5 ordinal), including the currently unregistered modules, before enabling PE entrypoint execution.",
+    "Wire AddressOfEntryPoint only after its full reachable call tree and required HLE semantics are validated.",
+    "Keep the diagnostic pre-release distinct from a JTAG game release; JTAG remains unauthorized until actual menu/map/gameplay/controller evidence passes."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
