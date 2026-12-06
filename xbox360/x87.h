@@ -68,6 +68,7 @@ bool stronghold_x87_arith_m64(
 bool stronghold_x87_fiarith_m32(
     StrongholdX86CpuState *cpu, uint32_t guest_va, unsigned op);
 bool stronghold_x87_fsqrt(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fimul_m32(StrongholdX86CpuState *cpu, uint32_t guest_va);
 bool stronghold_x87_fsin(StrongholdX86CpuState *cpu);
 bool stronghold_x87_fcos(StrongholdX86CpuState *cpu);
 bool stronghold_x87_fptan(StrongholdX86CpuState *cpu);
