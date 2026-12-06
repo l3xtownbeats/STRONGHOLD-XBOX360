@@ -769,13 +769,17 @@ stronghold_win32_seh_validate_func_info(
             cpu->memory, func_info_guest_va, FuncInfoIpMapOffset,
             &ip_map_va) ||
         !seh_read_func_info_word(
-            cpu->memory, func_info_guest_va, FuncInfoUnwindHelpOffset,
-            &unwind_help_raw))
+            cpu->memory, func_info_guest_va, FuncInfoESTypeListOffset,
+            &estype_list_va))
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
 
     /* This locked executable uses the MSVC 8 EH3/VC8 FuncInfo magic only. */
     if (magic != UINT32_C(0x19930522))
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_MAGIC;
+
+    /* The locked x86 EH3 subset has no IP-to-state map or ESTypeList. */
+    if (ip_map_count != 0u || ip_map_va != 0u || estype_list_va != 0u)
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT;
 
     const int32_t max_state = (int32_t)max_state_raw;
     if (max_state < -1 ||
