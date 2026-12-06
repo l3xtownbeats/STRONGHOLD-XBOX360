@@ -225,3 +225,12 @@
 - Local report bundle: `StrongholdHD_PE32_RECON_PRELIM.zip`, SHA-256 `2b32403936cb89c244be9bb0ef30e6c202a72cb643593f29e7c6f77876b7374a`. Standalone JSON SHA-256 `5ae0b794f122e85ecab7400f887661d904a3a2e221527a62ee78410e6232c164`. Neither contains the original executable or proprietary game assets.
 - Limitation: this execution environment has no Capstone/pefile/Unicorn packages and no network access to install them. PCRecomp's pinned recursive-descent CFG and lifting stage therefore remains pending; GNU objdump output is not accepted as a substitute. Private source is not mounted into GitHub Actions.
 - State updated in commits `75201eaa9d462fb703764825c2474d9fa4899e93` and `6e997573ea1c7656097e17593ac70a7a3b5815ac` (archive byte-count correction).
+
+
+## 2026-12-06 — PE entrypoint trace and exact HLE import coverage
+
+- Recovered startup call path from the exact pinned PE32: AddressOfEntryPoint `0x005394D4` calls CRT cookie setup `0x00548079`, then jumps to CRT startup `0x005392F4`. CRT startup pushes the four WinMain arguments in right-to-left order and calls `0x00530960`; its `ret 0x10` confirms four 32-bit arguments. `0x00530960` is therefore a high-confidence WinMain candidate, not the PE entrypoint itself. WinMain calls `GetModuleFileNameA`, `SetCurrentDirectoryA`, `CreateMutexA`, `timeBeginPeriod`, and later the Win32 message pump. This is static inference only; the original entrypoint is not yet executed by the Xbox runtime.
+- Audited current HLE registry: 144 non-clock exports plus 9 clock exports = 153 implemented bindings. Compared against the original PE's 185 imports, 123 are currently covered by name/ordinal and 62 remain unresolved (66.49% static import coverage). This is registry-name coverage only, not semantic or dynamic-call proof.
+- Unresolved imports: `SHFOLDER.dll` 1; `WSOCK32.dll` 4 ordinals; `DPLAYX.dll` 1 ordinal; `KERNEL32.dll` `RaiseException` and `RtlUnwind` 2; `comdlg32.dll` 2; `ADVAPI32.dll` 3; `SHELL32.dll` 1; `ole32.dll` 3; `binkw32.dll` 11; `mss32.dll` 34. Bink/Miles audio/video paths must receive real semantic adapters; no fake success stubs are accepted.
+- Recon bundle updated: `StrongholdHD_PE32_RECON_PRELIM.zip`, SHA-256 `a7a64a7cac1cc13b680096c8b8b5c7c4f9ed546a31833d525ed6e189162a813f`; includes PE32 JSON, candidate markers, import coverage, entrypoint path and checksums. No original executable or proprietary game assets are included.
+- State updated in commit `be6e620df7d2849bef7fe5b33e03eebbff10359d`.
