@@ -3650,3 +3650,11 @@ The follow-up DE Unity audit completed successfully in GitHub Actions run `47630
 - HD GM1 remains the runtime fallback. DE Sprite groups are `OFFLINE_CONVERT_CANDIDATE_PENDING_GEOMETRY_AWARE_PIXEL_AND_MAP_SEMANTIC_CROSSWALK`; no DE art has been promoted. G2/G3/G6 and all gameplay/release gates remain open.
 
 The earlier crop-export follow-up reference to run `47630649511` is superseded: that attempt failed on a YAML folded-command invocation; the corrected workflow run `47630963482` is the successful artifact-producing run.
+
+
+## 2026-12-06 — DE MAP section-1002 global-ID crosswalk PASS
+
+- Independently decoded section 1002 from all 173 DE MAPs in `Stronghold_DE_MAPs_only.zip` (SHA-256 `5d4bd54ed5e00b43741ea69586ff1555fd7812f99afbbeb08253680c9574e8c6`). Result: 173/173 pass decompression and CRC; 13,909,200 uint16 cells; 1,000 unique values including zero; range 0–6,421; zero unmapped values.
+- All values map into the six HD GM1 global-ID domains. Unique IDs/cells: tile_land8 62 / 4,908,086; tile_chevrons 512 / 3,487,652; tile_sea8 349 / 821,206; tile_cliffs 31 / 4,587,938; tile_land3 15 / 20; tile_goods 31 / 104,298.
+- Probe provenance: `map_corpus_probe` SHA-256 `133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180`, artifact `15975665129`, source commit `8d1481867fca814a2f77345b9cb13b5f9b93f9d6`; synthetic regression test PASS. Per-map JSON report: 88,191 bytes, SHA-256 `89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec`.
+- This confirms the DE MAP global-ID ranges, not the Unity Sprite suffix-to-GM1 local-record mapping. Sprite groups remain unproven index candidates; geometry-aware pixel/semantic crosswalk is still required. No runtime promotion and no gameplay/release gate closure.
