@@ -832,7 +832,6 @@ static double x87_sqrt_compat(double x)
 
 static double x87_reduce_angle(double x)
 {
-    static const double pi = 3.1415926535897932384626433832795;
     static const double two_pi = 6.283185307179586476925286766559;
     if (x != x || x == 0.0)
         return x;
@@ -854,7 +853,7 @@ static double x87_sin_compat(double x)
     return x * (1.0 + x2 * (-1.0 / 6.0 +
         x2 * (1.0 / 120.0 +
         x2 * (-1.0 / 5040.0 +
-        x2 * (1.0 / 362880.0))));
+        x2 * (1.0 / 362880.0)))));
 }
 
 static double x87_cos_compat(double x)
@@ -868,10 +867,8 @@ static double x87_atan_compat(double x)
     static const double pi_over_4 = 0.7853981633974483096156608458199;
     static const double pi_over_2 = 1.57079632679489661923132169164;
     const double ax = x87_abs_compat(x);
-    if (ax <= 1.0) {
-        const double x2 = x * x;
+    if (ax <= 1.0)
         return x * (pi_over_4 + 0.273 * (1.0 - ax));
-    }
     const double inv = 1.0 / x;
     const double base = pi_over_2 - x87_atan_compat(inv);
     return x < 0.0 ? base - pi_over_2 - pi_over_2 : base;
@@ -927,8 +924,8 @@ bool stronghold_x87_arith_st(
     const double a = x87_to_double_compat(&dest);
     const double b = x87_to_double_compat(&src);
     const double result = x87_apply_binary(a, b, op);
-    x87_write_slot(cpu, x87_physical(cpu, dest_index),
-                   &x87_from_double_compat(result));
+    const X87Ext80 converted = x87_from_double_compat(result);
+    x87_write_slot(cpu, x87_physical(cpu, dest_index), &converted);
     if (pop)
         return x87_pop(cpu);
     return true;
