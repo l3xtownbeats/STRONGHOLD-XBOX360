@@ -453,6 +453,9 @@ class Lifter:
         # Prefetches are hints. They move no data and set no flags, so the
         # correct translation really is nothing at all - and leaving them as a
         # TODO aborts a game in the middle of code that was working.
+        if m == "sti":
+            return ["/* STI: guest interrupt scheduler is not modelled. */"]
+
         if m.startswith("prefetch"):
             return ["/* prefetch: hint only */"]
 
@@ -669,6 +672,8 @@ class Lifter:
                 if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
                 if rep in ("repne","repnz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
                 return [cmp]
+            elif base == "insb":
+                body = "if (!stronghold_x86_insb(c)) return; c->edi += 1u;"
             elif base.startswith("cmps"):
                 cmp = f"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};"
                 if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
@@ -897,6 +902,10 @@ class Lifter:
         if m == "fimul" and memop is not None and memop.size == 4:
             address = self.addr_expr(insn, memop)
             return [f"(void)stronghold_x87_fiarith_m32(c, {address}, STRONGHOLD_X87_OP_MUL);"]
+
+        if m == "fimul" and memop is not None and memop.size == 4:
+            address = self.addr_expr(insn, memop)
+            return [f"(void)stronghold_x87_fimul_m32(c, {address});"]
 
         arith = {
             "fadd": ("STRONGHOLD_X87_OP_ADD", False, False),
