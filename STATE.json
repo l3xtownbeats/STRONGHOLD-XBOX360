@@ -41,8 +41,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp gates now PASS: exact PE32 catalog/bounds audit (7,434 rows; 96.41% byte recovery), generated integer leaf differential (2,007 cases, including guest-memory faults), and four-function startup lift with zero TODOs plus host object compile. Static startup closure remains 1,411 direct-call functions, 619 indirect calls and 36 unresolved used IAT imports. Fast Track 47607631262 passed Gate-A/XEX2 and published DIAG pre-N; Xenia frame is NONBLACK_FRAME_UNVERIFIED with 19 skipped instructions, no original game data, and no playable-game claim. v1.0/GOD remain blocked.",
-    "next": "Prioritize lifting the 1,411-function direct-call closure and resolving 619 indirect call sites; implement real Miles/Bink/COM/SHFolder/RaiseException/SEH adapters and validate Xenon guest ABI. Extend differential tests beyond the first integer leaf. Keep production dispatch and v1.0/GOD locked until original-game gameplay, controller, audio/video, save/load, performance and physical-console evidence pass.",
+    "immediate": "PCRecomp leaf differential (2,007 cases) and four-function startup host object compile PASS. BFS over direct CALL edges maps 1,411 functions to depth 14 and exposes 51 unresolved IAT call references across 21 callers; Miles (32 sites/24 imports), Bink (14/8) and OLE32 are reached at depth 1 directly from WinMain. The XEX remains diagnostic only: Gate-A passed, G3/Gate-B skipped, Xenia frame unverified with 19 skipped instructions, no original game data; v1.0/GOD locked.",
+    "next": "Implement semantically correct Miles audio, Bink video and COM adapters first (all appear at direct-call depth 1 from WinMain), then SHFolder path handling and RaiseException/SEH. Extend differential coverage and resolve all 619 indirect calls before production dispatch; keep final release locked until real game data and physical-console gameplay acceptance.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -503,7 +503,25 @@
         "additional_start_rows_beyond_seeds": 1407,
         "unique_direct_code_call_targets": 1409,
         "direct_code_call_references": 4979,
-        "targets_missing_from_start_catalog": 0
+        "targets_missing_from_start_catalog": 0,
+        "maximum_shortest_path_depth": 14,
+        "shortest_path_depth_histogram": {
+          "0": 4,
+          "1": 82,
+          "2": 238,
+          "3": 302,
+          "4": 296,
+          "5": 233,
+          "6": 144,
+          "7": 44,
+          "8": 20,
+          "9": 21,
+          "10": 15,
+          "11": 5,
+          "12": 4,
+          "13": 2,
+          "14": 1
+        }
       },
       "indirect_call_sites": {
         "total": 619,
@@ -548,7 +566,112 @@
         "imports_csv_sha256": "fb775f098d4c7e88e40b573d6b84f348b65591c6f65acb93d832e0e57fa65cfc",
         "import_coverage_json_sha256": "3e85cf8c1d5a96aa5a807bb531d984114b0dd6e326e93c855dda169a99e23941"
       },
-      "interpretation": "Direct-call closure is a lower bound only; 619 indirect calls remain to resolve. 36 imports used in this closure are still unresolved by current HLE registry, especially Miles audio (24) and Bink video (8). No production dispatch or game execution."
+      "interpretation": "Direct-call closure is a lower bound only; 619 indirect calls remain to resolve. 36 imports used in this closure are still unresolved by current HLE registry, especially Miles audio (24) and Bink video (8). No production dispatch or game execution.",
+      "unresolved_iat_call_depth": {
+        "total_call_sites": 51,
+        "unique_imports": 36,
+        "unique_caller_functions": 21,
+        "depth_semantics": "Minimum direct-CALL path from the four seed functions (BFS); indirect calls are not traversed.",
+        "by_module": {
+          "mss32.dll": {
+            "call_sites": 32,
+            "unique_imports": 24,
+            "unique_callers": 10,
+            "min_depth": 1,
+            "max_depth": 4,
+            "earliest_direct_child_of_winmain": [
+              "AIL_set_redist_directory",
+              "AIL_startup",
+              "AIL_waveOutOpen",
+              "AIL_minimum_sample_buffer_size"
+            ],
+            "caller": "0x00468F70",
+            "parent": "0x00530960"
+          },
+          "binkw32.dll": {
+            "call_sites": 14,
+            "unique_imports": 8,
+            "unique_callers": 6,
+            "min_depth": 1,
+            "max_depth": 5,
+            "earliest_direct_child_of_winmain": [
+              "BinkWait",
+              "BinkDoFrame",
+              "BinkNextFrame",
+              "BinkCopyToBuffer"
+            ],
+            "callers": [
+              "0x004084B0",
+              "0x004086B0"
+            ],
+            "parent": "0x00530960"
+          },
+          "ole32.dll": {
+            "call_sites": 2,
+            "unique_imports": 2,
+            "unique_callers": 2,
+            "min_depth": 1,
+            "max_depth": 2,
+            "earliest": [
+              {
+                "name": "CoInitialize",
+                "caller": "0x0045D6E0",
+                "site": "0x0045D704",
+                "depth": 1,
+                "parent": "0x00530960"
+              },
+              {
+                "name": "CoCreateInstance",
+                "caller": "0x0046A4F0",
+                "site": "0x0046A5B4",
+                "depth": 2,
+                "parent": "0x00479310"
+              }
+            ]
+          },
+          "SHFOLDER.dll": {
+            "call_sites": 1,
+            "unique_imports": 1,
+            "unique_callers": 1,
+            "min_depth": 3,
+            "max_depth": 3,
+            "earliest": {
+              "name": "SHGetFolderPathA",
+              "caller": "0x00464520",
+              "site": "0x0046454F",
+              "depth": 3,
+              "parent": "0x00464600"
+            }
+          },
+          "KERNEL32.dll": {
+            "call_sites": 2,
+            "unique_imports": 1,
+            "unique_callers": 2,
+            "min_depth": 5,
+            "max_depth": 9,
+            "earliest": [
+              {
+                "name": "RaiseException",
+                "caller": "0x00536FF1",
+                "site": "0x00537031",
+                "depth": 5,
+                "parents": [
+                  "0x005331AB",
+                  "0x0053323C"
+                ]
+              },
+              {
+                "name": "RaiseException",
+                "caller": "0x0054C938",
+                "site": "0x0054CB5A",
+                "depth": 9,
+                "parent": "0x0054CC12"
+              }
+            ]
+          }
+        },
+        "priority": "Miles, Bink and OLE32 imports are reached at depth 1 directly from WinMain; these are early dependencies, not safe late-stage optional adapters."
+      }
     },
     "fast_track_47607631262": {
       "workflow_run_id": 47607631262,
@@ -658,7 +781,7 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "Initial PCRecomp catalog, bounds audit, one 53-byte generated leaf differential (2,007 cases) and four-function startup host object compile now PASS. Remaining: 1,411-function direct-call lower bound not fully lifted; 619 indirect CALL sites; 36 unresolved used IAT imports (24 Miles, 8 Bink, 2 OLE32, SHFolder, RaiseException); full x87/SSE, SEH, guest ABI, dispatch and runtime/gameplay validation.",
+    "recompilation": "One generated integer leaf differential and four startup host-object compilation pass. Direct-call lower bound is 1,411 functions to depth 14; 619 indirect CALL sites remain. Used IAT closure has 36 unresolved imports / 51 call references; Miles, Bink and OLE32 are direct WinMain callees at depth 1. Need real guest modules, SEH, full ABI, alias/indirect dispatch and runtime tests.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
