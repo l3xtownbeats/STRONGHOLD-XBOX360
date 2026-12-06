@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "54c91e98379648462c927f90d8337be5d38bb97a",
+    "head_checked": "11871ea21ab28ab201568323b738aecaafe8decb",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 User's DE asset reuse preference recorded. Existing audited evidence reconciled: 173 DE MAPs among 415 maps; 2075 selected-section decode/CRC checks pass; 999 section-1002 IDs map to six HD/2001 GM1 ranges; 78 unique DE MAP payloads + 95 exact HD aliases; no standalone DE GM1 files. No code/assets changed.",
+    "head_checked_note": "2026-12-06 User clarified strict asset priority: DE first, HD second/baseline/fallback, Stronghold 2001 only secondary fallback/reference. Archive hashes and counts verified from ReadyAssets manifest. Compatibility gates and resource budgets remain unchanged.",
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1. Gates commit ac77ded11e3c488fd9111ce357a0ef712d1ebfa1; current main before final STATE sync ac77ded11e3c488fd9111ce357a0ef712d1ebfa1.",
+    "last_journal_checkpoint": "2026-12-06 DE-first / HD-second resource priority recorded. DE source archive 794 files / 223,897,650 extracted bytes / SHA-256 1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3; HD source archive 918 files / 247,952,164 extracted bytes / SHA-256 6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82; 2001 is secondary only. Existing 173 DE MAP / 78 unique payload / 95 exact HD aliases / 999 section-1002 ID evidence unchanged; full runtime semantics open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47620551214,
@@ -150,8 +150,8 @@
     }
   },
   "active_front": {
-    "immediate": "Continue DE MAP compatibility audit from owner ReadyAssets: 78 unique DE MAP payloads are staged under data/variants/StrongholdDE/maps and 95 DE maps are exact SHA-256 aliases of HD. Run the production MAP decoder over all 173 originals, validate required sections/CRC and prove every section-1002 ID resolves through the verified GM1 registry. Do not promote variants into default lookup until evidence exists.",
-    "next": "After DE MAP audit, prioritize independent G3 MIT pixel oracle and exact MAP 1002→GM1 semantic crosswalk; then wire only verified assets into runtime. Current session runtime did not expose the extracted DE archive bytes, so no fresh per-file DE decoder run is claimed.",
+    "immediate": "DE-first / HD-second asset audit: validate all 78 unique DE MAP payloads with the production decoder, every runtime-required section and mission/object semantics; preserve 95 exact HD aliases without duplicate copies. Prioritize compatible DE resources, use HD as baseline/fallback, and consult Stronghold 2001 only as secondary source. Do not promote unverified DE content into default lookup.",
+    "next": "After DE-first MAP audit, independently validate any DE Unity-bundle assets only where needed; implement/test the MAP 1002→GM1 compositor with a pixel oracle, preferring DE then HD resources and 2001 fallback. Wire only verified assets into runtime.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -161,7 +161,7 @@
     },
     "latest_checkpoint": "Fast Track 47620616208 completed: Gate-A host tests/static analysis/R101/XSDK/XEX2 PASS; StrongholdHD.xex 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia exact-XEX process survived 15 seconds; 1280x694 viewport has 2 colors only, visual acceptance NOT passed. Gate-B/G3 skipped. ReadyAssets manifest has 78 unique DE MAP variants + 95 SHA aliases; compatibility remains unverified.",
     "de_asset_policy": {
-      "preference": "Reuse Stronghold: Definitive Edition assets/source data when verified compatible and materially beneficial, provided CPU, memory, bandwidth, storage and load-time costs remain low. Prefer original code/assets and reuse over reimplementation.",
+      "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_MAP_CORPUS_FORMAT_AND_SECTION1002_CROSSWALK_PASS_RUNTIME_SEMANTICS_OPEN",
       "evidence": {
         "map_inventory": {
@@ -187,9 +187,32 @@
           "exact_sha256_aliases_to_hd": 95,
           "standalone_gm1_files": 0
         },
-        "gm1_reuse": "Six verified HD/2001 GM1 resource ranges cover all observed section-1002 IDs; hashes match between HD and Stronghold 2001."
+        "gm1_reuse": "Six verified HD/2001 GM1 resource ranges cover all observed section-1002 IDs; hashes match between HD and Stronghold 2001.",
+        "source_archives": {
+          "DE": {
+            "archive": "Stronghold DE.rar",
+            "bytes": 166014178,
+            "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+            "files": 794,
+            "extracted_bytes": 223897650
+          },
+          "HD": {
+            "archive": "Stronghold HD.rar",
+            "bytes": 132672590,
+            "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+            "files": 918,
+            "extracted_bytes": 247952164
+          },
+          "Stronghold_2001": {
+            "archive": "Stronghold 2001.rar",
+            "bytes": 91185404,
+            "sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95",
+            "files": 859,
+            "extracted_bytes": 171999740
+          }
+        }
       },
-      "use_rule": "DE MAPs may be used as optional additional map content after validating each candidate's required sections, CRC, dimensions/layout and mission/object semantics. Use existing HD/2001 GM1 resources only where the crosswalk proves the mapping. Preserve HD fallback. Do not silently replace the default corpus or assume all DE-only objects/buildings are represented.",
+      "use_rule": "Priority order: (1) verified DE resource for compatible content; (2) verified HD resource/baseline and fallback; (3) Stronghold 2001 only as secondary fallback/reference where DE/HD lacks a required resource or its compatibility is independently demonstrated. DE MAP candidates require validation of every runtime-required section, CRC, dimensions/layout, section-1002 object mapping and mission semantics before exposure. Existing six GM1 ranges are HD/2001 resources and may be reused only for IDs covered by the proven crosswalk. Keep unverified DE objects fail-closed; do not silently replace the HD baseline.",
       "resource_cost_guardrails": {
         "memory_target_mib": 440,
         "xenos_edram_mib": 10,
@@ -205,7 +228,12 @@
         "Do not reuse Unity game code/runtime as Xbox game code.",
         "Firefly's documented old-map-to-DE compatibility is not proof of reverse DE-to-HD runtime compatibility."
       ],
-      "next": "Use the proven 78 unique DE MAP payloads as optional test corpus, retain 95 SHA aliases without duplicate copies, and validate remaining mission/object semantics. Investigate Unity bundles only if a concrete missing asset can justify extraction cost."
+      "next": "Audit the 78 unique DE MAP payloads first using the production decoder and full required-section/mission/object checks. Promote compatible DE maps/resources selectively with on-demand streaming and HD fallback. For any required resource absent or incompatible in DE/HD, consult 2001 as a secondary source. Investigate DE Unity bundles only for a concrete missing GM1/object/texture asset, independently validate the extracted native format, then measure runtime cost.",
+      "priority_order": [
+        "DE: first choice when native format and runtime semantics are verified",
+        "HD: second choice, compatible baseline and fallback",
+        "Stronghold 2001: secondary fallback/reference only when DE/HD lacks a required resource or compatibility is independently proven"
+      ]
     }
   },
   "recon": {
