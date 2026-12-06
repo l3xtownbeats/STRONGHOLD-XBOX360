@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "b30846a7201daf0fc0d964538d27d971452d65ed",
+    "head_checked": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: DE Unity sidecar and all 19 BC7 atlas payloads verified; 2,056 selected Sprite crops exported and index candidates classified. New HD GM1 comparison workflow now extracts verified tile_land8, tile_chevrons and tile_goods source records and compares them to DE crops; run 47632258767 in progress. No runtime promotion.",
+    "head_checked_note": "2026-12-06: DE Unity resources.assets.resS recovered and all 19 main BC7 atlas streams decoded. Pixel crosswalk workflow 47632258767 SUCCESS: tile_land8 and tile_chevrons show same-index order signals against 32 shuffled baselines (14.1% and 13.0% lower RGBA MAE), but zero exact matches and geometry is not accepted; tile_goods multipart remains open. No runtime promotion.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: HD GM1 pixel crosswalk pipeline added. Verified HD source identities: tile_land8.gm1 366,384 bytes SHA b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; tile_chevrons.gm1 509,016 bytes SHA 3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a; tile_goods.gm1 1,053,252 bytes SHA 098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7. C record exporters and geometry/pixel comparison script added. Workflow run 47632258767 is in progress after fixing missing NumPy dependency from run 47632061445. No assets promoted and no gates closed.",
+    "journal_checkpoint": "2026-12-06: HD GM1 pixel audit 47632258767 SUCCESS; artifact 15979594369 (7,983,448 bytes, SHA-256 38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4). tile_land8: same-index RGBA MAE 34.25 vs shuffled 39.88, 2x crop candidate (x=3,y=4), zero exact matches. tile_chevrons: same-index MAE 46.60 vs shuffled 53.56 (32/32 shuffles worse; empirical p=0.0303), zero exact matches. tile_goods: 1,032 multipart records still unresolved. These are statistical index-order signals only, not accepted runtime mappings. No assets promoted and no gates closed.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: HD GM1 pixel crosswalk pipeline added. Verified HD source identities: tile_land8.gm1 366,384 bytes SHA b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; tile_chevrons.gm1 509,016 bytes SHA 3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a; tile_goods.gm1 1,053,252 bytes SHA 098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7. C record exporters and geometry/pixel comparison script added. Workflow run 47632258767 is in progress after fixing missing NumPy dependency from run 47632061445. No assets promoted and no gates closed.",
+    "last_journal_checkpoint": "2026-12-06: HD GM1 pixel audit 47632258767 SUCCESS; artifact 15979594369 (7,983,448 bytes, SHA-256 38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4). tile_land8: same-index RGBA MAE 34.25 vs shuffled 39.88, 2x crop candidate (x=3,y=4), zero exact matches. tile_chevrons: same-index MAE 46.60 vs shuffled 53.56 (32/32 shuffles worse; empirical p=0.0303), zero exact matches. tile_goods: 1,032 multipart records still unresolved. These are statistical index-order signals only, not accepted runtime mappings. No assets promoted and no gates closed.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Complete workflow 47632258767; inspect same-index vs shuffled pixel metrics for tile_land8 and tile_chevrons. Accept only supported per-record mappings with geometry/offset evidence; then decode tile_goods multipart records and validate the mappings against DE MAP global-ID domains. Keep runtime and release gates open.",
+    "next": "Derive and validate Sprite pivot/offset/UV geometry for tile_land8 and tile_chevrons, then test candidate global IDs against real DE MAP section-1002 placements and a rendered scene. Implement per-record/multipart export for tile_goods (1,032 records, 258 multipart roots). Only after semantic validation design deterministic offline conversion to the runtime resource format; keep HD GM1 fallback and all gates open.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,10 +717,10 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "DE Unity sidecar recovered; 19/19 BC7 atlas streams decode; 83,203 Sprite records parsed; 2,056 selected DE Sprite crops exported. HD GM1 crosswalk pipeline now compares tile_land8 and tile_chevrons pixels against verified HD source files; workflow run 47632258767 in progress.",
+    "latest_checkpoint": "HD GM1 pixel audit 47632258767 PASS. tile_land8 and tile_chevrons 512/512 show statistically better same-index similarity than shuffled GM1 records, but no exact RGBA matches; geometry and runtime global-ID mapping remain unaccepted. tile_goods 1,032 multipart records remain unresolved.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
-      "status": "DE_MAPS_PRESENT_NATIVE_DE_GM1_ABSENT_UNITY_ATLAS_PIXELS_RECOVERED_SPRITE_CROSSWALK_PENDING",
+      "status": "DE_ATLAS_PIXELS_RECOVERED_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_SUPPORTED_GEOMETRY_AND_MAP_SEMANTICS_PENDING",
       "evidence": {
         "map_inventory": {
           "HD": 179,
@@ -1036,6 +1036,71 @@
           "runtime_promoted": false,
           "release_promoted": false,
           "gate_effect": "NONE"
+        },
+        "hd_gm1_pixel_crosswalk": {
+          "workflow_run_id": 47632258767,
+          "source_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
+          "status": "SUCCESS",
+          "artifact_id": 15979594369,
+          "artifact_bytes": 7983448,
+          "artifact_zip_sha256": "38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4",
+          "crosswalk_json_bytes": 379909,
+          "crosswalk_json_sha256": "b98e01e49340cf0542ab95dc28087b6a59e691f056caf61c8f8dbc3a2a22446b",
+          "de_sprite_manifest_sha256": "93890375296bf700cb794152632edabe3ae1598c39dcaa487b31186c8c9b1873",
+          "hd_archive_rar5_test": "PASS",
+          "hd_gm1_files_extracted": 180,
+          "gm1_exporters": {
+            "tile_land8": "C TYPE_TILE + TGX overlay export PASS, 512 records",
+            "tile_chevrons": "C TYPE5 ARGB1555 export PASS, 512 records"
+          },
+          "tile_land8": {
+            "status": "STATISTICAL_INDEX_ORDER_SIGNAL; GEOMETRY_NOT_ACCEPTED",
+            "records": 512,
+            "exact_rgba_matches": 0,
+            "best_global_transform": {
+              "crop_x": 3,
+              "crop_y": 4,
+              "crop_width": 60,
+              "scale": "2x to 30px width"
+            },
+            "same_index_rgba_mae_mean": 34.25180524439594,
+            "random_permutation_rgba_mae_mean": 39.876367623480306,
+            "improvement_percent": 14.105001820106777,
+            "alpha_iou_mean": 0.7513187228729508,
+            "runtime_crosswalk_accepted": false
+          },
+          "tile_chevrons": {
+            "status": "STATISTICAL_INDEX_ORDER_SIGNAL; GEOMETRY_NOT_ACCEPTED",
+            "records": 512,
+            "exact_rgba_matches": 0,
+            "same_index_rgba_mae_mean": 46.597105695199275,
+            "random_permutation_rgba_mae_mean": 53.5646873584692,
+            "random_permutation_min": 53.06427338088768,
+            "random_permutation_max": 54.07058423913044,
+            "improvement_percent": 13.007789285954397,
+            "empirical_p_value": 0.030303030303030304,
+            "alpha_iou_mean": 0.6623794212218648,
+            "best_simple_orientation_mae_mean": 46.14658061594203,
+            "best_orientation_counts": {
+              "identity": 118,
+              "flip_lr": 144,
+              "flip_tb": 131,
+              "rotate180": 119
+            },
+            "runtime_crosswalk_accepted": false
+          },
+          "tile_goods": {
+            "status": "MULTIPART_COMPOSITION_NOT_YET_PIXEL_AUDITED",
+            "gm1_records": 1032,
+            "de_sprites": 1032,
+            "gm1_data_type": 3,
+            "part_zero_records": 258,
+            "runtime_crosswalk_accepted": false
+          },
+          "policy": "Statistical index-order evidence is not proof of a runtime global-ID mapping; Sprite pivots/offsets and MAP semantics must still be validated.",
+          "runtime_promoted": false,
+          "release_promoted": false,
+          "gate_effect": "NONE"
         }
       },
       "use_rule": "Priority order: (1) verified DE resource for compatible content; (2) verified HD resource/baseline and fallback; (3) Stronghold 2001 only as secondary fallback/reference where DE/HD lacks a required resource or its compatibility is independently demonstrated. DE MAP candidates require validation of every runtime-required section, CRC, dimensions/layout, section-1002 object mapping and mission semantics before exposure. Existing six GM1 ranges are HD/2001 resources and may be reused only for IDs covered by the proven crosswalk. Keep unverified DE objects fail-closed; do not silently replace the HD baseline.",
@@ -1194,50 +1259,64 @@
       "hd_gm1_pixel_crosswalk": {
         "workflow_run_id": 47632258767,
         "source_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
-        "status": "IN_PROGRESS",
-        "first_attempt": {
-          "workflow_run_id": 47632061445,
-          "status": "FAILED",
-          "cause": "NumPy was not installed in the UnityPy environment; comparison helper import failed before any archive extraction."
+        "status": "SUCCESS",
+        "artifact_id": 15979594369,
+        "artifact_bytes": 7983448,
+        "artifact_zip_sha256": "38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4",
+        "crosswalk_json_bytes": 379909,
+        "crosswalk_json_sha256": "b98e01e49340cf0542ab95dc28087b6a59e691f056caf61c8f8dbc3a2a22446b",
+        "de_sprite_manifest_sha256": "93890375296bf700cb794152632edabe3ae1598c39dcaa487b31186c8c9b1873",
+        "hd_archive_rar5_test": "PASS",
+        "hd_gm1_files_extracted": 180,
+        "gm1_exporters": {
+          "tile_land8": "C TYPE_TILE + TGX overlay export PASS, 512 records",
+          "tile_chevrons": "C TYPE5 ARGB1555 export PASS, 512 records"
         },
-        "fix_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
-        "dependencies": [
-          "UnityPy 1.25.4",
-          "NumPy",
-          "Pillow",
-          "7-Zip",
-          "C compiler"
-        ],
-        "hd_gm1_sources": {
-          "tile_land8": {
-            "path": "Stronghold HD/gm/tile_land8.gm1",
-            "bytes": 366384,
-            "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
-            "data_type": 3,
-            "records": 512
+        "tile_land8": {
+          "status": "STATISTICAL_INDEX_ORDER_SIGNAL; GEOMETRY_NOT_ACCEPTED",
+          "records": 512,
+          "exact_rgba_matches": 0,
+          "best_global_transform": {
+            "crop_x": 3,
+            "crop_y": 4,
+            "crop_width": 60,
+            "scale": "2x to 30px width"
           },
-          "tile_chevrons": {
-            "path": "Stronghold HD/gm/tile_chevrons.gm1",
-            "bytes": 509016,
-            "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a",
-            "data_type": 5,
-            "records": 512
+          "same_index_rgba_mae_mean": 34.25180524439594,
+          "random_permutation_rgba_mae_mean": 39.876367623480306,
+          "improvement_percent": 14.105001820106777,
+          "alpha_iou_mean": 0.7513187228729508,
+          "runtime_crosswalk_accepted": false
+        },
+        "tile_chevrons": {
+          "status": "STATISTICAL_INDEX_ORDER_SIGNAL; GEOMETRY_NOT_ACCEPTED",
+          "records": 512,
+          "exact_rgba_matches": 0,
+          "same_index_rgba_mae_mean": 46.597105695199275,
+          "random_permutation_rgba_mae_mean": 53.5646873584692,
+          "random_permutation_min": 53.06427338088768,
+          "random_permutation_max": 54.07058423913044,
+          "improvement_percent": 13.007789285954397,
+          "empirical_p_value": 0.030303030303030304,
+          "alpha_iou_mean": 0.6623794212218648,
+          "best_simple_orientation_mae_mean": 46.14658061594203,
+          "best_orientation_counts": {
+            "identity": 118,
+            "flip_lr": 144,
+            "flip_tb": 131,
+            "rotate180": 119
           },
-          "tile_goods": {
-            "path": "Stronghold HD/gm/tile_goods.gm1",
-            "bytes": 1053252,
-            "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7",
-            "data_type": 3,
-            "records": 1032
-          }
+          "runtime_crosswalk_accepted": false
         },
-        "comparison_scope": {
-          "tile_land8": "C GM1 type-3 tile/overlay export; geometry-aware 2x crop/scale probe; shuffled-index baseline.",
-          "tile_chevrons": "C GM1 type-5 ARGB1555 decode; direct RGBA/alpha and simple orientation comparisons against 512 DE Sprites.",
-          "tile_goods": "Source/header/count validation only; multipart record composition remains unimplemented."
+        "tile_goods": {
+          "status": "MULTIPART_COMPOSITION_NOT_YET_PIXEL_AUDITED",
+          "gm1_records": 1032,
+          "de_sprites": 1032,
+          "gm1_data_type": 3,
+          "part_zero_records": 258,
+          "runtime_crosswalk_accepted": false
         },
-        "output": "de-sprite-hd-gm1-crosswalk.json",
-        "raw_gm1_or_sprite_payloads_uploaded": false,
+        "policy": "Statistical index-order evidence is not proof of a runtime global-ID mapping; Sprite pivots/offsets and MAP semantics must still be validated.",
         "runtime_promoted": false,
         "release_promoted": false,
         "gate_effect": "NONE"
@@ -5383,7 +5462,7 @@
     }
   },
   "asset_source_audit": {
-    "status": "DE_UNITY_ATLAS_DECODE_PASS_HD_GM1_PIXEL_CROSSWALK_IN_PROGRESS",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_TILE_LAND8_AND_CHEVRONS_INDEX_ORDER_SIGNALS_GOODS_MULTIPART_OPEN",
     "checked_surfaces": [
       "GitHub ARHIVE/ 20-volume DE_TEXTURE_STREAM set",
       "GitHub Actions RAR5 integrity and extraction audit"
@@ -5549,50 +5628,64 @@
       "hd_gm1_pixel_crosswalk": {
         "workflow_run_id": 47632258767,
         "source_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
-        "status": "IN_PROGRESS",
-        "first_attempt": {
-          "workflow_run_id": 47632061445,
-          "status": "FAILED",
-          "cause": "NumPy was not installed in the UnityPy environment; comparison helper import failed before any archive extraction."
+        "status": "SUCCESS",
+        "artifact_id": 15979594369,
+        "artifact_bytes": 7983448,
+        "artifact_zip_sha256": "38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4",
+        "crosswalk_json_bytes": 379909,
+        "crosswalk_json_sha256": "b98e01e49340cf0542ab95dc28087b6a59e691f056caf61c8f8dbc3a2a22446b",
+        "de_sprite_manifest_sha256": "93890375296bf700cb794152632edabe3ae1598c39dcaa487b31186c8c9b1873",
+        "hd_archive_rar5_test": "PASS",
+        "hd_gm1_files_extracted": 180,
+        "gm1_exporters": {
+          "tile_land8": "C TYPE_TILE + TGX overlay export PASS, 512 records",
+          "tile_chevrons": "C TYPE5 ARGB1555 export PASS, 512 records"
         },
-        "fix_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
-        "dependencies": [
-          "UnityPy 1.25.4",
-          "NumPy",
-          "Pillow",
-          "7-Zip",
-          "C compiler"
-        ],
-        "hd_gm1_sources": {
-          "tile_land8": {
-            "path": "Stronghold HD/gm/tile_land8.gm1",
-            "bytes": 366384,
-            "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
-            "data_type": 3,
-            "records": 512
+        "tile_land8": {
+          "status": "STATISTICAL_INDEX_ORDER_SIGNAL; GEOMETRY_NOT_ACCEPTED",
+          "records": 512,
+          "exact_rgba_matches": 0,
+          "best_global_transform": {
+            "crop_x": 3,
+            "crop_y": 4,
+            "crop_width": 60,
+            "scale": "2x to 30px width"
           },
-          "tile_chevrons": {
-            "path": "Stronghold HD/gm/tile_chevrons.gm1",
-            "bytes": 509016,
-            "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a",
-            "data_type": 5,
-            "records": 512
+          "same_index_rgba_mae_mean": 34.25180524439594,
+          "random_permutation_rgba_mae_mean": 39.876367623480306,
+          "improvement_percent": 14.105001820106777,
+          "alpha_iou_mean": 0.7513187228729508,
+          "runtime_crosswalk_accepted": false
+        },
+        "tile_chevrons": {
+          "status": "STATISTICAL_INDEX_ORDER_SIGNAL; GEOMETRY_NOT_ACCEPTED",
+          "records": 512,
+          "exact_rgba_matches": 0,
+          "same_index_rgba_mae_mean": 46.597105695199275,
+          "random_permutation_rgba_mae_mean": 53.5646873584692,
+          "random_permutation_min": 53.06427338088768,
+          "random_permutation_max": 54.07058423913044,
+          "improvement_percent": 13.007789285954397,
+          "empirical_p_value": 0.030303030303030304,
+          "alpha_iou_mean": 0.6623794212218648,
+          "best_simple_orientation_mae_mean": 46.14658061594203,
+          "best_orientation_counts": {
+            "identity": 118,
+            "flip_lr": 144,
+            "flip_tb": 131,
+            "rotate180": 119
           },
-          "tile_goods": {
-            "path": "Stronghold HD/gm/tile_goods.gm1",
-            "bytes": 1053252,
-            "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7",
-            "data_type": 3,
-            "records": 1032
-          }
+          "runtime_crosswalk_accepted": false
         },
-        "comparison_scope": {
-          "tile_land8": "C GM1 type-3 tile/overlay export; geometry-aware 2x crop/scale probe; shuffled-index baseline.",
-          "tile_chevrons": "C GM1 type-5 ARGB1555 decode; direct RGBA/alpha and simple orientation comparisons against 512 DE Sprites.",
-          "tile_goods": "Source/header/count validation only; multipart record composition remains unimplemented."
+        "tile_goods": {
+          "status": "MULTIPART_COMPOSITION_NOT_YET_PIXEL_AUDITED",
+          "gm1_records": 1032,
+          "de_sprites": 1032,
+          "gm1_data_type": 3,
+          "part_zero_records": 258,
+          "runtime_crosswalk_accepted": false
         },
-        "output": "de-sprite-hd-gm1-crosswalk.json",
-        "raw_gm1_or_sprite_payloads_uploaded": false,
+        "policy": "Statistical index-order evidence is not proof of a runtime global-ID mapping; Sprite pivots/offsets and MAP semantics must still be validated.",
         "runtime_promoted": false,
         "release_promoted": false,
         "gate_effect": "NONE"
