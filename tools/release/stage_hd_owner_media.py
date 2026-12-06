@@ -129,8 +129,9 @@ def stage_records(source_root: Path, data_root: Path, records: list[dict],
                   *, dry_run: bool = False) -> dict:
     source_root = source_root.resolve(strict=True)
     data_root = data_root.resolve()
-    if data_root == source_root or source_root in data_root.parents:
-        raise ValueError("destination must not be inside the extracted source tree")
+    if (data_root == source_root or source_root in data_root.parents or
+            data_root in source_root.parents):
+        raise ValueError("destination and source trees must be disjoint")
     if data_root.exists() and data_root.is_symlink():
         raise ValueError("destination root must not be a symlink")
 
