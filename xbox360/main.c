@@ -480,7 +480,7 @@ typedef struct {
     uint8_t **world_storage;
 } StrongholdMapPreviewLoadContext;
 
-static bool load_first_map_preview(
+static bool load_mission_one_map_preview(
     StrongholdImage *image,
     StrongholdMapWorld *world,
     uint8_t **world_storage);
@@ -905,19 +905,27 @@ static bool try_map_preview_path(const char *path, void *context)
         path, load->image, load->world, load->world_storage);
 }
 
-static bool load_first_map_preview(
+static bool load_mission_one_map_preview(
     StrongholdImage *image,
     StrongholdMapWorld *world,
     uint8_t **world_storage)
 {
+    static const char mission_one_map[] = "game:/data/maps/mission1.map";
     if (image == NULL)
         return false;
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    return stronghold_platform_visit_maps(try_map_preview_path, &load);
+
+    /*
+     * Mission selection is source-backed: Stronghold.exe contains the
+     * mission-index path table at VA 0x0061BC70 and entry 1 resolves to
+     * "mission1.map". Do not select whichever MAP the filesystem returns
+     * first. A missing mission1.map fails this route closed instead of
+     * silently starting an unrelated standalone/custom map.
+     */
+    const bool loaded = load_map_preview(
+        mission_one_map, image, world, world_storage);
+    xsdk_log_write("MISSION1_MAP_ROUTE=%s path=%s",
+                   loaded ? "READY" : "UNAVAILABLE", mission_one_map);
+    return loaded;
 }
 
 static uint64_t runtime_time_us(void)
@@ -946,16 +954,18 @@ static uint32_t camera_view_extent(
 }
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
-static bool load_first_map_preview_profiled(
+static bool load_mission_one_map_preview_profiled(
     StrongholdImage *image,
     StrongholdMapWorld *world,
     uint8_t **world_storage)
 {
     const uint64_t start_us = runtime_time_us();
-    const bool loaded = load_first_map_preview(image, world, world_storage);
+    const bool loaded = load_mission_one_map_preview(
+        image, world, world_storage);
     const uint64_t elapsed_us = runtime_time_us() - start_us;
-    xsdk_log_write("PERF_MAP_LOAD elapsed_us=%llu loaded=%u",
-                   (unsigned long long)elapsed_us, (unsigned)loaded);
+    xsdk_log_write(
+        "PERF_MISSION1_MAP_LOAD elapsed_us=%llu loaded=%u mode=preview_only",
+        (unsigned long long)elapsed_us, (unsigned)loaded);
     return loaded;
 }
 #endif
@@ -1687,7 +1697,7 @@ int main(void)
     // warning-clean; K2 deliberately boots directly into the GM1 tile view.
     if (false) {
         load_startup_image(&image);
-        (void)load_first_map_preview(&map_preview_image, NULL, NULL);
+        (void)load_mission_one_map_preview(&map_preview_image, NULL, NULL);
     }
     (void)load_runtime_gm1_tileset(&baked_atlas_image);
     xsdk_log_write(
@@ -1699,7 +1709,7 @@ int main(void)
         load_startup_image(&image);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
-    (void)load_first_map_preview_profiled(&map_preview_image, NULL, NULL);
+    (void)load_mission_one_map_preview_profiled(&map_preview_image, NULL, NULL);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #elif defined(STRONGHOLD_XENIA_PROFILE)
@@ -1713,7 +1723,7 @@ int main(void)
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     const bool original_map_ready =
-        load_first_map_preview_profiled(
+        load_mission_one_map_preview_profiled(
             &map_preview_image, &runtime_map_world,
             &runtime_map_world_storage);
     if (original_map_ready) {
@@ -1725,12 +1735,19 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
-    load_startup_image(&image);
     /* Populate the metadata catalog before MAP section 1002 is inspected. */
     (void)audit_runtime_gm1_registry();
-    (void)load_first_map_preview_profiled(
-        &map_preview_image, &runtime_map_world,
-        &runtime_map_world_storage);
+    const bool mission_one_map_ready =
+        load_mission_one_map_preview_profiled(
+            &map_preview_image, &runtime_map_world,
+            &runtime_map_world_storage);
+    if (!mission_one_map_ready) {
+        /* Startup art is only a fallback; never substitute another MAP. */
+        load_startup_image(&image);
+    } else {
+        xsdk_log_write(
+            "BOOT_SCENE=MISSION1_MAP_PREVIEW_ONLY RTS_SIMULATION=NOT_ATTACHED");
+    }
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
     uint32_t baked_atlas_page_count = 1u;
