@@ -725,8 +725,6 @@ stronghold_win32_seh_validate_func_info(
         HandlerTypeDescriptorOffset = 0x04u,
         HandlerTypeHandlerOffset = 0x0Cu,
 
-        IpToStateIpOffset = 0x00u,
-        IpToStateStateOffset = 0x04u
     };
     uint32_t magic = 0u;
     uint32_t max_state_raw = 0u;
@@ -777,11 +775,19 @@ stronghold_win32_seh_validate_func_info(
     if (magic != UINT32_C(0x19930522))
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_MAGIC;
 
+    /*
+     * This is the 32-bit x86 FuncInfo layout from the locked PE. The
+     * IP-to-state map is absent on x86, and UnwindHelp is a non-x86 field.
+     * Reject non-zero values instead of treating another architecture's
+     * metadata layout as an x86 graph.
+     */
+    if (ip_map_count != 0u || ip_map_va != 0u || unwind_help_raw != 0u)
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT;
+
     const int32_t max_state = (int32_t)max_state_raw;
     if (max_state < -1 ||
         max_state > (int32_t)STRONGHOLD_WIN32_MSVC_EH_MAX_STATES ||
-        try_block_count > STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS ||
-        ip_map_count > STRONGHOLD_WIN32_MSVC_EH_MAX_IP_TO_STATE_ENTRIES)
+        try_block_count > STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS)
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT;
 
     /* In this VC8 EH3 layout maxState is the UnwindMap entry count,
@@ -884,44 +890,13 @@ stronghold_win32_seh_validate_func_info(
                 return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
             if ((type_descriptor_va != 0u &&
                  !stronghold_guest_memory_contains(
-                     cpu->memory, type_descriptor_va, 1u)) ||
+                     cpu->memory, type_descriptor_va, 8u)) ||
                 handler_code_va == 0u ||
                 !stronghold_guest_memory_contains(
                     cpu->memory, handler_code_va, 1u))
                 return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_HANDLER;
         }
         total_catches += catch_count;
-    }
-
-    if ((ip_map_count == 0u && ip_map_va != 0u) ||
-        (ip_map_count != 0u &&
-         !seh_guest_array_contains(
-             cpu->memory, ip_map_va, ip_map_count,
-             STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES)))
-        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
-
-    uint32_t previous_ip = 0u;
-    for (uint32_t i = 0u; i < ip_map_count; ++i) {
-        const uint64_t entry_va64 =
-            (uint64_t)ip_map_va +
-            (uint64_t)i * STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES;
-        if (entry_va64 > UINT32_MAX)
-            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
-        const uint32_t entry_va = (uint32_t)entry_va64;
-        uint32_t ip_va = 0u;
-        uint32_t state_raw = 0u;
-        if (!seh_read_func_info_word(
-                cpu->memory, entry_va, IpToStateIpOffset, &ip_va) ||
-            !seh_read_func_info_word(
-                cpu->memory, entry_va, IpToStateStateOffset, &state_raw))
-            return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
-        const int32_t state = (int32_t)state_raw;
-        if (ip_va == 0u ||
-            !stronghold_guest_memory_contains(cpu->memory, ip_va, 1u) ||
-            state < -1 || state > max_state ||
-            (i != 0u && ip_va < previous_ip))
-            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE;
-        previous_ip = ip_va;
     }
 
     candidate.guest_va = func_info_guest_va;
