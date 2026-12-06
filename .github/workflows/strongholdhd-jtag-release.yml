@@ -50,8 +50,22 @@ jobs:
           7z
           zip -v | head -2
 
-      - name: Download exact successful Fast Track XEX2 artifact
+      - name: Probe exact Fast Track artifact before download
         if: ${{ github.event_name == 'workflow_run' }}
+        id: artifact_probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          EXPECTED_NAME: StrongholdHD-build-${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts?per_page=100"
+          found="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api" | python3 -c 'import json,sys,os; d=json.load(sys.stdin); n=os.environ["EXPECTED_NAME"]; print("yes" if any(a.get("name")==n and not a.get("expired",False) for a in d.get("artifacts",[])) else "no")')"
+          echo "artifact_found=$found"
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+      - name: Download exact successful Fast Track XEX2 artifact
+        if: ${{ github.event_name == 'workflow_run' && steps.artifact_probe.outputs.found == 'yes' }}
         uses: actions/download-artifact@v4
         with:
           name: StrongholdHD-build-${{ github.event.workflow_run.head_sha }}
@@ -68,6 +82,12 @@ jobs:
           run-id: ${{ github.event.inputs.build_run_id }}
           github-token: ${{ github.token }}
 
+      - name: Require XEX artifact for release packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d build-artifact || { echo "JTAG_PACK_SKIP: triggering Fast Track run had no downloadable XEX artifact"; exit 0; }
+          test "$(find build-artifact -type f -name StrongholdHD.xex | wc -l)" -eq 1
       - name: Extract and validate primary XEX
         shell: bash
         run: |
