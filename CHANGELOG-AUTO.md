@@ -3707,3 +3707,29 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 
 - Corrected the SHA-256 displayed for the smaller Library `Stronghold HD.rar` in the superseding media-source note. The authoritative SHA-256 is `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`.
 - No source asset, runtime code, XEX or gate state changed. G6 remains pending.
+
+
+## 2026-12-06 — Gate-A XEX2 rebuild, Xenia diagnostic result and public-repository security guard
+
+### Verified XEX2 build (Fast Track #4613)
+
+- Fast Track run `47634450690`, source commit `f4b7375a30aed30ec4d14bf41d0c7cff745b5c96`, completed SUCCESS.
+- Host tests, `-fanalyzer`, R101, pinned XSDK build and XEX2 retail check all PASS. Host test log: 7 tests, all PASS.
+- `StrongholdHD.xex`: 815,104 bytes; SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`; Title ID `0x53545250`; 2 import libraries / 3 PE sections. R101: 84 XEX imports, zero NAND/flash references. XEX inspection and the extracted build archive agree byte-for-byte.
+- Build artifact `15980912547`, ZIP 357,141 bytes, SHA-256 `a373e630e67fddf166c7b0d91400373fef18348be5e7b0b7bd3a677bdfc43c67`.
+- Normalized XEX artifact `15981107620`, ZIP 347,186 bytes, SHA-256 `4e432e32a770edc88b754eb34e2910c57d199ce0d1b2e9868f3b3b99f9bf8932`.
+- Staged distribution artifact `15981665596`, ZIP 351,547 bytes, SHA-256 `17416e6c3b655d523bdb98f032b8df057ca705f06cc883a0f6d2582d5c86b640`. Its nested `StrongholdHD-XEX2-FreeBoot.zip` SHA-256 is `e33f816878a7efde3ca2666a673eb713c06e6a54a8d72120dccf10c301a718de`; extracted inventory contains exactly one `StrongholdHD/StrongholdHD.xex` (815,104 bytes), plus README, changelog and checksum manifest. It includes no original game data and is explicitly pre-N CI staging, not v1.0 or a complete playable game.
+
+### Xenia result (same exact XEX hash)
+
+- Xenia Canary pinned revision `60622f4`; run `47634450690`, Xenia artifact `15981332884`, 28,153 bytes, ZIP SHA-256 `3494c8b50bfd6013bf45a1a4c3f74f79f30555955368caf7292886105a1ed0a3`.
+- Exact XEX remained active 15 seconds, no recognized fatal marker. Capture 1280×720; measured client viewport 1280×694, non-black ratio 100%, **2 unique colors**. Screenshot SHA-256 `925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33`.
+- Visual verdict `NONBLACK_FRAME_UNVERIFIED`. The frame shows only the diagnostic asset-probe HUD: `CORE DATA 0/5`, `MLB MISSING`, `TEX MISSING`, `IMAGE NOT FOUND`. It is not the original Stronghold menu, map or gameplay. No G4/G5/G7/G11 closure is permitted.
+
+### Release lock and security guard
+
+- Release-Lock job `146035554245` completed successfully as a ledger validation: `1/11` ledger gates closed; G1–G9 contour incomplete; `final_release_authorized=false`. v1.0 and diagnostic pre-N publication jobs were SKIPPED in this run.
+- Repository remains PUBLIC. Existing pre-N diagnostic prerelease remains exposed; it is not the playable JTAG release.
+- Security commit `cce94e95436424a1ee548d9dba222f7a4b1f2f49` adds fail-closed workflow conditions: XEX artifact upload, Xenia Canary and PREP-RELEASE are private-repository-only; G3 reference also requires private repository plus private asset mount.
+- Follow-up run `47634815356` on security commit `cce94e9` completed SUCCESS: source archive lock, host smoke and Gate-A all PASS; XEX upload, Xenia, PREP-RELEASE, Release-Lock and publication jobs were SKIPPED by the public-repository guard. The XEX build output hash in that run matches the previously verified `aada7e5e...` binary; no XEX/private payload artifact was uploaded from this run.
+- No current gate closure, no original game-loop execution, no audio/video runtime integration, no physical Freeboot/RGH test, no JTAG/GOD release. G1 remains partial, G3 partial, G6 pending, others pending.

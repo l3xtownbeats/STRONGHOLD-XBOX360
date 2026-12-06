@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
+    "head_checked": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 final session synchronization: reviewed main ce2b4525d9447fc434ab72e6ba4dc882b370be89; state/resource evidence committed at f2bcdddbc3652b317c9d64942a906a02712b62c2, changelog/checksum correction committed at ce2b4525d9447fc434ab72e6ba4dc882b370be89. HD source-media v2 retained with corrected speech count (1,251); no proprietary payload/runtime promotion; no G6 or gameplay gate closed.",
-    "last_state_commit": "f2bcdddbc3652b317c9d64942a906a02712b62c2",
+    "head_checked_note": "2026-12-06 final verification: main cce94e95436424a1ee548d9dba222f7a4b1f2f49 is public. Fast Track 47634450690 on f4b7375 completed Gate-A/XEX2 PASS and 15s Xenia process survival, but viewport was only a two-colour diagnostic HUD. Release-Lock valid 1/11, release_authorized=false; both publication jobs skipped. Security guard commit cce94e adds private-only XEX artifact upload, Xenia and release-prep. Follow-up run 47634815356 on cce94 completed Gate-A but skipped XEX upload/Xenia/release jobs because repo is public. No G gate closed in this checkpoint.",
+    "last_state_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
     "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
@@ -2694,7 +2694,8 @@
       "Do not describe diagnostic XEX2 or Xenia process survival as playable",
       "No GOD/STFS without a source-locked real sample and physical mount evidence",
       "Never equate 84 diagnostic XEX imports with the 185 original PE32 Win32 imports.",
-      "Do not use the generic PCRecomp translator while it emits FAILED placeholder functions; production lifting must fail closed."
+      "Do not use the generic PCRecomp translator while it emits FAILED placeholder functions; production lifting must fail closed.",
+      "Current main security guard: public repository runs may build Gate-A locally in CI but must not upload XEX/private assets or run Xenia/release-prep until repository visibility is private."
     ],
     "diagnostic_prerelease": {
       "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
@@ -3478,8 +3479,8 @@
       "SECTION1002_GLOBAL_TO_GM1_CROSSWALK",
       "G1_RUNTIME_BSS_SWITCH_TABLES"
     ],
-    "release_decision": "BLOCKED; no original game-loop execution, playable Xenia menu/map, full media playback, controller scenario, save/load or physical-console acceptance.",
-    "next": "Continue G1 PE32 exact CFG/indirect-call closure. Keep HD media source-only; build SHA-256 path-to-event/language manifest and identify RAW encoding from original Miles calls. Re-run DE geometry crosswalk on corrected workflow and promote no resources until oracle/semantic tests pass.",
+    "release_decision": "BLOCKED. XEX2 builds, but current binary is diagnostic asset-probe HUD. Original PE entry/WinMain/game loop not wired or evidenced. Xenia 15-second process survival is only diagnostic; no Stronghold game rendering. No full data/audio/video integration, controller scenario, save/load, JTAG/GOD or physical console evidence.",
+    "next": "Continue strict G1: recover 509 unresolved register-indirect call sites, 10 indexed jump-table bases and remaining 3.59% of .text. Keep data/media in source/staging only. Build real Win32 SEH (RaiseException/RtlUnwind), wire original PE entry only after 185/185 import runtime coverage and lifted call closure. Keep G6 open until hash manifest loader, native format decoders and in-game consumer proof. Move repository private before any XEX/private asset artifact upload or release.",
     "section1002_crosswalk": {
       "status": "LOCAL_PASS",
       "distinct_nonzero_global_ids": 999,
@@ -3500,7 +3501,7 @@
       "index_domain": "0..31",
       "tables": 4
     },
-    "inspected_main_head": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
+    "inspected_main_head": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
     "map_gm1_render_audit": {
       "status": "metadata_path_audited",
       "map_host_run": 47620217171,
@@ -3657,7 +3658,14 @@
       "verification_status": "queued",
       "runtime_promoted": false
     },
-    "repository_visibility": "PUBLIC; private required; no visibility mutation available through connected GitHub actions.",
+    "repository_visibility": {
+      "visibility": "public",
+      "security_commit": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
+      "guard_runtime_verified_by_run": 47634815356,
+      "existing_diagnostic_prerelease_remains_published": true,
+      "existing_diagnostic_prerelease_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "change_visibility_or_delete_release_tool_available": false
+    },
     "hd_media_audit_v2": {
       "workflow_run_id": 47632881547,
       "workflow_run_number": 7,
@@ -3723,6 +3731,86 @@
       "gates_closed_this_checkpoint": [],
       "no_gate_closed_in_this_checkpoint": true,
       "note": "This commit finalizes STATE synchronization; its own hash is recorded in the Git branch history."
+    },
+    "latest_build_evidence": {
+      "workflow_run_id": 47634450690,
+      "workflow_run_number": 4613,
+      "source_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
+      "conclusion": "SUCCESS",
+      "gate_a": {
+        "host_tests": "PASS",
+        "host_static_analysis": "PASS",
+        "r101": "PASS",
+        "xsdk_build": "PASS",
+        "xex2_retail_check": "PASS",
+        "xex_bytes": 815104,
+        "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+        "title_id": "0x53545250",
+        "pe_sections": 3,
+        "import_libraries": 2,
+        "r101_imports": 84,
+        "nand": 0,
+        "flash": 0
+      },
+      "artifacts": {
+        "build_id": 15980912547,
+        "build_zip_bytes": 357141,
+        "build_zip_sha256": "a373e630e67fddf166c7b0d91400373fef18348be5e7b0b7bd3a677bdfc43c67",
+        "normalized_id": 15981107620,
+        "normalized_zip_bytes": 347186,
+        "normalized_zip_sha256": "4e432e32a770edc88b754eb34e2910c57d199ce0d1b2e9868f3b3b99f9bf8932",
+        "distribution_id": 15981665596,
+        "distribution_zip_bytes": 351547,
+        "distribution_zip_sha256": "17416e6c3b655d523bdb98f032b8df057ca705f06cc883a0f6d2582d5c86b640",
+        "embedded_freeboot_zip_sha256": "e33f816878a7efde3ca2666a673eb713c06e6a54a8d72120dccf10c301a718de",
+        "embedded_xex_count": 1,
+        "embedded_xex_bytes": 815104
+      },
+      "xenia": {
+        "workflow_run_id": 47634450690,
+        "artifact_id": 15981332884,
+        "artifact_bytes": 28153,
+        "artifact_zip_sha256": "3494c8b50bfd6013bf45a1a4c3f74f79f30555955368caf7292886105a1ed0a3",
+        "xex_survival_seconds": 15,
+        "capture_resolution": "1280x720",
+        "viewport_resolution": "1280x694",
+        "viewport_nonblack_ratio": 1,
+        "unique_colors": 2,
+        "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
+        "visual_status": "NONBLACK_FRAME_UNVERIFIED",
+        "visual_interpretation": "Diagnostic HUD only: CORE DATA 0/5; MLB missing; TEX missing; IMAGE not found. Not original Stronghold rendering."
+      },
+      "skipped": [
+        "GATE-B private real MAP/GM1 spot-check",
+        "G3 independent 512-record GM1 pixel oracle"
+      ],
+      "release_lock": {
+        "job_id": 146035554245,
+        "job_conclusion": "SUCCESS",
+        "ledger_closed_count": "1/11",
+        "g1_to_g9_complete": false,
+        "final_release_authorized": false,
+        "publish_v1": "SKIPPED",
+        "publish_diagnostic_pre_n": "SKIPPED"
+      },
+      "playable": false,
+      "physical_console_test": false
+    },
+    "latest_security_guard_verification": {
+      "workflow_run_id": 47634815356,
+      "workflow_run_number": 4614,
+      "source_commit": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
+      "conclusion": "SUCCESS",
+      "owner_archive_lock": "PASS",
+      "smoke_first": "PASS",
+      "gate_a": "PASS",
+      "xex_sha256_from_build_log": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+      "xex_upload": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+      "xenia": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+      "release_prep": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+      "release_lock": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+      "release_publication": "SKIPPED",
+      "notes": "XEX2 compilation succeeded in CI but no XEX or private asset artifact was uploaded from the public repository."
     }
   },
   "session": {
@@ -6045,5 +6133,85 @@
       "release_promoted": false,
       "gate_effect": "NONE"
     }
+  },
+  "latest_build_evidence": {
+    "workflow_run_id": 47634450690,
+    "workflow_run_number": 4613,
+    "source_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
+    "conclusion": "SUCCESS",
+    "gate_a": {
+      "host_tests": "PASS",
+      "host_static_analysis": "PASS",
+      "r101": "PASS",
+      "xsdk_build": "PASS",
+      "xex2_retail_check": "PASS",
+      "xex_bytes": 815104,
+      "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+      "title_id": "0x53545250",
+      "pe_sections": 3,
+      "import_libraries": 2,
+      "r101_imports": 84,
+      "nand": 0,
+      "flash": 0
+    },
+    "artifacts": {
+      "build_id": 15980912547,
+      "build_zip_bytes": 357141,
+      "build_zip_sha256": "a373e630e67fddf166c7b0d91400373fef18348be5e7b0b7bd3a677bdfc43c67",
+      "normalized_id": 15981107620,
+      "normalized_zip_bytes": 347186,
+      "normalized_zip_sha256": "4e432e32a770edc88b754eb34e2910c57d199ce0d1b2e9868f3b3b99f9bf8932",
+      "distribution_id": 15981665596,
+      "distribution_zip_bytes": 351547,
+      "distribution_zip_sha256": "17416e6c3b655d523bdb98f032b8df057ca705f06cc883a0f6d2582d5c86b640",
+      "embedded_freeboot_zip_sha256": "e33f816878a7efde3ca2666a673eb713c06e6a54a8d72120dccf10c301a718de",
+      "embedded_xex_count": 1,
+      "embedded_xex_bytes": 815104
+    },
+    "xenia": {
+      "workflow_run_id": 47634450690,
+      "artifact_id": 15981332884,
+      "artifact_bytes": 28153,
+      "artifact_zip_sha256": "3494c8b50bfd6013bf45a1a4c3f74f79f30555955368caf7292886105a1ed0a3",
+      "xex_survival_seconds": 15,
+      "capture_resolution": "1280x720",
+      "viewport_resolution": "1280x694",
+      "viewport_nonblack_ratio": 1,
+      "unique_colors": 2,
+      "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
+      "visual_status": "NONBLACK_FRAME_UNVERIFIED",
+      "visual_interpretation": "Diagnostic HUD only: CORE DATA 0/5; MLB missing; TEX missing; IMAGE not found. Not original Stronghold rendering."
+    },
+    "skipped": [
+      "GATE-B private real MAP/GM1 spot-check",
+      "G3 independent 512-record GM1 pixel oracle"
+    ],
+    "release_lock": {
+      "job_id": 146035554245,
+      "job_conclusion": "SUCCESS",
+      "ledger_closed_count": "1/11",
+      "g1_to_g9_complete": false,
+      "final_release_authorized": false,
+      "publish_v1": "SKIPPED",
+      "publish_diagnostic_pre_n": "SKIPPED"
+    },
+    "playable": false,
+    "physical_console_test": false
+  },
+  "latest_security_guard_verification": {
+    "workflow_run_id": 47634815356,
+    "workflow_run_number": 4614,
+    "source_commit": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
+    "conclusion": "SUCCESS",
+    "owner_archive_lock": "PASS",
+    "smoke_first": "PASS",
+    "gate_a": "PASS",
+    "xex_sha256_from_build_log": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+    "xex_upload": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "xenia": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "release_prep": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "release_lock": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+    "release_publication": "SKIPPED",
+    "notes": "XEX2 compilation succeeded in CI but no XEX or private asset artifact was uploaded from the public repository."
   }
 }
