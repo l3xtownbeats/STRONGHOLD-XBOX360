@@ -9,6 +9,7 @@ cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Ixbox360 
 /tmp/test_x87_offline
 
 python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
+python3 tools/tests/test_full_closure_boot_policy.py
 
 COMMON=(
   -std=c17 -Wall -Wextra -Werror
