@@ -66,8 +66,11 @@ jobs:
             --export-sprite-groups tile_land8,tile_chevrons,tile_goods \
             --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
       - name: Build DE Sprite/GM1 candidate index report
-        run: python3 tools/research/audit_de_sprite_gm1_candidates.py \\
-            --input "$RUNNER_TEMP/de-full-resource-audit.json" \\
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/audit_de_sprite_gm1_candidates.py \
+            --input "$RUNNER_TEMP/de-full-resource-audit.json" \
             --output "$RUNNER_TEMP/de-sprite-gm1-candidates.json"
       - name: Upload selected DE Sprite crops, metadata and audit logs
         uses: actions/upload-artifact@v4
