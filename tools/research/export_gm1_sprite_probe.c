@@ -111,10 +111,12 @@ static bool decode_tile_component(
     *height_out = 0u;
     *rgba_bytes_out = 0u;
 
+    if (data_start > file_size)
+        return false;
     const size_t data_bytes = file_size - data_start;
     const size_t entry_offset = info->entry_offset;
     const size_t entry_size = info->entry_size;
-    if (data_start > file_size || entry_size < GM1_TILE_PREFIX_BYTES ||
+    if (entry_size < GM1_TILE_PREFIX_BYTES ||
         entry_offset > data_bytes || entry_size > data_bytes - entry_offset ||
         info->width == 0u || info->width > GM1_TILE_WIDTH ||
         info->parts == 0u || info->part >= info->parts ||
@@ -139,7 +141,7 @@ static bool decode_tile_component(
     if (overlay_bytes != 0u) {
         const uint32_t shift_x = info->direction == 3u ? 14u : 0u;
         if (info->part_width == 0u ||
-            shift_x + (uint32_t)info->part_width > width ||
+            shift_x >= width ||
             !stronghold_tgx_decode_rle_offset(
                 payload + GM1_TILE_PREFIX_BYTES, overlay_bytes,
                 width, height, shift_x, 0u, NULL, 0u, rgba, rgba_bytes)) {
