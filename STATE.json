@@ -121,8 +121,37 @@
         "json": "StrongholdHD_PE32_RECON.json",
         "json_sha256": "5ae0b794f122e85ecab7400f887661d904a3a2e221527a62ee78410e6232c164",
         "bundle": "StrongholdHD_PE32_RECON_PRELIM.zip",
-        "bundle_sha256": "2b32403936cb89c244be9bb0ef30e6c202a72cb643593f29e7c6f77876b7374a"
+        "bundle_sha256": "a7a64a7cac1cc13b680096c8b8b5c7c4f9ed546a31833d525ed6e189162a813f"
+      },
+      "entrypoint_path": {
+        "pe_entry_va": "0x005394D4",
+        "crt_startup_va": "0x005392F4",
+        "winmain_candidate_va": "0x00530960",
+        "evidence": "CRT startup pushes nCmdShow, lpCmdLine, hPrevInstance=0, hInstance=0x00400000 and calls 0x00530960; target returns ret 0x10. WinMain calls GetModuleFileNameA, SetCurrentDirectoryA, CreateMutexA, timeBeginPeriod and uses the Win32 message pump.",
+        "status": "high_confidence_static_inference_not_runtime_execution"
       }
+    },
+    "import_coverage": {
+      "pe_imports": 185,
+      "hle_implemented_exports": 153,
+      "registry_exports": 144,
+      "clock_exports": 9,
+      "currently_resolved_import_names": 123,
+      "unresolved_imports": 62,
+      "coverage_percent": 66.49,
+      "unresolved_by_module": {
+        "SHFOLDER.dll": 1,
+        "WSOCK32.dll": 4,
+        "DPLAYX.dll": 1,
+        "KERNEL32.dll": 2,
+        "comdlg32.dll": 2,
+        "ADVAPI32.dll": 3,
+        "SHELL32.dll": 1,
+        "ole32.dll": 3,
+        "binkw32.dll": 11,
+        "mss32.dll": 34
+      },
+      "note": "Static registry-name coverage only; does not prove semantic correctness or dynamic call coverage."
     }
   },
   "endian": {
@@ -197,7 +226,8 @@
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
     "recompilation": "PCRecomp recursive CFG recovery and lifting remain incomplete. The exact PE32 is now locally available and hash-verified; current execution environment lacks capstone/pefile/unicorn packages and has no network access to install them. GNU objdump preflight is not a substitute for PCRecomp/Ghidra validation.",
     "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
-    "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled."
+    "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
+    "hle_imports": "62/185 original PE imports remain unbound: SHFOLDER(1), WSOCK32(4), DPLAYX ordinal(1), KERNEL32 RaiseException/RtlUnwind(2), COMDLG32(2), ADVAPI32(3), SHELL32(1), OLE32(3), BINKW32(11), MSS32(34). BINK/MSS are required for video/audio paths; no placeholder stubs accepted."
   },
   "ci": {
     "latest_known_failure": {
@@ -242,13 +272,12 @@
     }
   },
   "next_queue": [
-    "Provision Capstone/pefile for PCRecomp on an execution runner that can access the private source; run pinned recursive-descent CFG recovery on the exact Stronghold.exe SHA.",
-    "Review 2,576 direct-call targets, 1,044 indirect call/jump sites and 71 pointer-run candidates; classify verified function entries, jump tables, vtables and data.",
-    "Generate full function/data marker map and unresolved CFG coverage report; do not treat objdump candidates as final markers.",
-    "Lift the first bounded PCRecomp function batch and compile against the bounded Xenon guest ABI; add x87/SSE/MMX differential tests.",
-    "Resolve all 185 PE imports (180 named + 5 ordinal), including the currently unregistered modules, before enabling PE entrypoint execution.",
-    "Wire AddressOfEntryPoint only after its full reachable call tree and required HLE semantics are validated.",
-    "Keep the diagnostic pre-release distinct from a JTAG game release; JTAG remains unauthorized until actual menu/map/gameplay/controller evidence passes."
+    "Resolve the 62 missing original PE imports with semantically correct HLE adapters; prioritize KERNEL32 RaiseException/RtlUnwind and SHFOLDER/ADVAPI32/COMDLG32/OLE32/SHELL32, then BINK/MSS media and network ordinals.",
+    "Build and test each HLE batch against exact x86 stdcall/ordinal contracts; require 185/185 import-name/ordinal coverage before enabling PE entrypoint execution.",
+    "Run pinned PCRecomp recursive CFG recovery on the exact hash-pinned Stronghold.exe, then classify direct-call candidates, indirect dispatch, jump tables and vtables.",
+    "Generate complete function/data marker map and unresolved CFG coverage; lift first bounded batch and run x87/SSE/MMX + memory/endian differential tests.",
+    "Wire original PE AddressOfEntryPoint 0x005394D4 only after import coverage and reachable CFG are green; WinMain candidate is 0x00530960.",
+    "Keep JTAG package unauthorized until real menu/map/gameplay/controller evidence passes."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
