@@ -240,7 +240,7 @@ def build():
                 if rep in ("repne","repnz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
                 return [cmp]
             elif base == "insb":
-                body = "do { if (!stronghold_x86_insb(c)) return; c->edi += 1u; } while (0);"
+                body = "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);"
             elif base.startswith("cmps"):
                 cmp = f"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};"
                 if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
@@ -297,7 +297,7 @@ def build():
         "fimul": "stronghold_x87_fimul_m32",
         "sti": "c->eflags |= STRONGHOLD_X86_IF",
         "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
-        "insb": "do { if (!stronghold_x86_insb(c)) return; c->edi += 1u; } while (0);",
+        "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
     if missing:
