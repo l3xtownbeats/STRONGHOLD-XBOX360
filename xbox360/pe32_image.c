@@ -9,8 +9,11 @@ enum {
     PE_COFF_HEADER_BYTES = 20u,
     PE_OPTIONAL32_MIN_BYTES = 96u,
     PE_SECTION_HEADER_BYTES = 40u,
+    PE_EXPORT_DIRECTORY_BYTES = 40u,
     PE_IMPORT_DESCRIPTOR_BYTES = 20u,
+    PE_DIRECTORY_EXPORT = 0u,
     PE_DIRECTORY_IMPORT = 1u,
+    PE_MAX_EXPORT_ENTRIES = 16384u,
     PE_DIRECTORY_BASERELOC = 5u,
     PE_ORDINAL_FLAG32 = 0x80000000u,
     PE_SCN_MEM_EXECUTE = 0x20000000u,
@@ -323,6 +326,12 @@ bool stronghold_pe32_map_image_at(
         directory_count > max_directories)
         return false;
 
+    const uint32_t export_rva = directory_count > PE_DIRECTORY_EXPORT
+        ? read_u32(file_data + optional_offset + PE_OPTIONAL32_MIN_BYTES +
+                   PE_DIRECTORY_EXPORT * 8u) : 0u;
+    const uint32_t export_size = directory_count > PE_DIRECTORY_EXPORT
+        ? read_u32(file_data + optional_offset + PE_OPTIONAL32_MIN_BYTES +
+                   PE_DIRECTORY_EXPORT * 8u + 4u) : 0u;
     const uint32_t import_rva = directory_count > PE_DIRECTORY_IMPORT
         ? read_u32(file_data + optional_offset + PE_OPTIONAL32_MIN_BYTES +
                    PE_DIRECTORY_IMPORT * 8u) : 0u;
@@ -336,7 +345,11 @@ bool stronghold_pe32_map_image_at(
         ? read_u32(file_data + optional_offset + PE_OPTIONAL32_MIN_BYTES +
                    PE_DIRECTORY_BASERELOC * 8u + 4u) : 0u;
 
-    if ((import_rva == 0u) != (import_size == 0u) ||
+    if ((export_rva == 0u) != (export_size == 0u) ||
+        (export_size != 0u &&
+         (export_size < PE_EXPORT_DIRECTORY_BYTES ||
+          !((uint64_t)export_rva + export_size <= size_of_image))) ||
+        (import_rva == 0u) != (import_size == 0u) ||
         (import_size != 0u &&
          (import_size < PE_IMPORT_DESCRIPTOR_BYTES ||
           (import_size % PE_IMPORT_DESCRIPTOR_BYTES) != 0u ||
@@ -367,6 +380,8 @@ bool stronghold_pe32_map_image_at(
     parsed.file_alignment = file_alignment;
     parsed.size_of_image = size_of_image;
     parsed.size_of_headers = size_of_headers;
+    parsed.export_directory_rva = export_rva;
+    parsed.export_directory_size = export_size;
     parsed.import_directory_rva = import_rva;
     parsed.import_directory_size = import_size;
     parsed.base_relocation_rva = reloc_rva;
@@ -411,6 +426,8 @@ bool stronghold_pe32_map_image_at(
     }
 
     if (!entry_is_executable ||
+        (export_rva != 0u &&
+         !image_rva_is_mapped(&parsed, export_rva, export_size)) ||
         (import_rva != 0u &&
          !image_rva_is_mapped(&parsed, import_rva, import_size)) ||
         (reloc_rva != 0u &&
@@ -620,6 +637,190 @@ bool stronghold_pe32_collect_imports(
     return written == required;
 }
 
+
+
+typedef struct {
+    uint32_t ordinal_base;
+    uint32_t function_count;
+    uint32_t name_count;
+    uint32_t functions_rva;
+    uint32_t names_rva;
+    uint32_t ordinals_rva;
+} StrongholdPe32ExportView;
+
+static StrongholdPe32ExportResult read_export_view(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    StrongholdPe32ExportView *view)
+{
+    if (memory == NULL || image == NULL || view == NULL)
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+    memset(view, 0, sizeof(*view));
+
+    if (image->export_directory_rva == 0u &&
+        image->export_directory_size == 0u)
+        return STRONGHOLD_PE32_EXPORT_NOT_FOUND;
+    if (image->export_directory_rva == 0u ||
+        image->export_directory_size < PE_EXPORT_DIRECTORY_BYTES ||
+        !image_rva_is_mapped(image, image->export_directory_rva,
+                             PE_EXPORT_DIRECTORY_BYTES))
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    const uint32_t directory = image->export_directory_rva;
+    uint32_t ordinal_base = 0u;
+    uint32_t function_count = 0u;
+    uint32_t name_count = 0u;
+    uint32_t functions_rva = 0u;
+    uint32_t names_rva = 0u;
+    uint32_t ordinals_rva = 0u;
+    if (!read_image_u32(memory, image, directory + 16u, &ordinal_base) ||
+        !read_image_u32(memory, image, directory + 20u, &function_count) ||
+        !read_image_u32(memory, image, directory + 24u, &name_count) ||
+        !read_image_u32(memory, image, directory + 28u, &functions_rva) ||
+        !read_image_u32(memory, image, directory + 32u, &names_rva) ||
+        !read_image_u32(memory, image, directory + 36u, &ordinals_rva))
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    if (function_count > PE_MAX_EXPORT_ENTRIES ||
+        name_count > function_count ||
+        (uint64_t)ordinal_base + function_count >
+            (uint64_t)UINT32_MAX + UINT64_C(1))
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+    if (function_count == 0u)
+        return name_count == 0u
+            ? STRONGHOLD_PE32_EXPORT_NOT_FOUND
+            : STRONGHOLD_PE32_EXPORT_INVALID;
+    if (functions_rva == 0u ||
+        !image_rva_is_mapped(image, functions_rva,
+                             (size_t)function_count * sizeof(uint32_t)))
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+    if (name_count != 0u &&
+        (names_rva == 0u || ordinals_rva == 0u ||
+         !image_rva_is_mapped(image, names_rva,
+                              (size_t)name_count * sizeof(uint32_t)) ||
+         !image_rva_is_mapped(image, ordinals_rva,
+                              (size_t)name_count * sizeof(uint16_t))))
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    view->ordinal_base = ordinal_base;
+    view->function_count = function_count;
+    view->name_count = name_count;
+    view->functions_rva = functions_rva;
+    view->names_rva = names_rva;
+    view->ordinals_rva = ordinals_rva;
+    return STRONGHOLD_PE32_EXPORT_FOUND;
+}
+
+static StrongholdPe32ExportResult resolve_export_index(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    const StrongholdPe32ExportView *view,
+    uint32_t index,
+    uint32_t *function_guest_va)
+{
+    if (function_guest_va != NULL)
+        *function_guest_va = 0u;
+    if (memory == NULL || image == NULL || view == NULL ||
+        function_guest_va == NULL || index >= view->function_count)
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    const uint64_t slot_rva64 =
+        (uint64_t)view->functions_rva + (uint64_t)index * 4u;
+    if (slot_rva64 > UINT32_MAX)
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+    uint32_t function_rva = 0u;
+    if (!read_image_u32(memory, image, (uint32_t)slot_rva64,
+                        &function_rva))
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+    if (function_rva == 0u)
+        return STRONGHOLD_PE32_EXPORT_NOT_FOUND;
+
+    const uint64_t export_end =
+        (uint64_t)image->export_directory_rva +
+        image->export_directory_size;
+    if ((uint64_t)function_rva >= image->export_directory_rva &&
+        (uint64_t)function_rva < export_end)
+        return STRONGHOLD_PE32_EXPORT_FORWARDED;
+    if (!image_rva_is_mapped(image, function_rva, 1u) ||
+        (uint64_t)image->image_base + function_rva > UINT32_MAX)
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    *function_guest_va = image->image_base + function_rva;
+    return STRONGHOLD_PE32_EXPORT_FOUND;
+}
+
+StrongholdPe32ExportResult stronghold_pe32_find_export_by_name(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    const char *name,
+    uint32_t *function_guest_va)
+{
+    if (function_guest_va != NULL)
+        *function_guest_va = 0u;
+    if (memory == NULL || image == NULL || name == NULL ||
+        function_guest_va == NULL || name[0] == '\0' ||
+        strlen(name) >= STRONGHOLD_PE32_SYMBOL_NAME_BYTES)
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    StrongholdPe32ExportView view;
+    const StrongholdPe32ExportResult view_result =
+        read_export_view(memory, image, &view);
+    if (view_result != STRONGHOLD_PE32_EXPORT_FOUND)
+        return view_result;
+
+    for (uint32_t i = 0u; i < view.name_count; ++i) {
+        const uint64_t name_slot64 =
+            (uint64_t)view.names_rva + (uint64_t)i * 4u;
+        const uint64_t ordinal_slot64 =
+            (uint64_t)view.ordinals_rva + (uint64_t)i * 2u;
+        if (name_slot64 > UINT32_MAX || ordinal_slot64 > UINT32_MAX)
+            return STRONGHOLD_PE32_EXPORT_INVALID;
+
+        uint32_t name_rva = 0u;
+        uint16_t function_index = 0u;
+        if (!read_image_u32(memory, image, (uint32_t)name_slot64,
+                            &name_rva) ||
+            !read_image_u16(memory, image, (uint32_t)ordinal_slot64,
+                            &function_index) ||
+            function_index >= view.function_count)
+            return STRONGHOLD_PE32_EXPORT_INVALID;
+
+        char candidate[STRONGHOLD_PE32_SYMBOL_NAME_BYTES];
+        if (!read_image_string(memory, image, name_rva,
+                               candidate, sizeof(candidate)))
+            return STRONGHOLD_PE32_EXPORT_INVALID;
+        if (strcmp(candidate, name) == 0)
+            return resolve_export_index(memory, image, &view,
+                                         function_index,
+                                         function_guest_va);
+    }
+    return STRONGHOLD_PE32_EXPORT_NOT_FOUND;
+}
+
+StrongholdPe32ExportResult stronghold_pe32_find_export_by_ordinal(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    uint32_t ordinal,
+    uint32_t *function_guest_va)
+{
+    if (function_guest_va != NULL)
+        *function_guest_va = 0u;
+    if (memory == NULL || image == NULL || function_guest_va == NULL)
+        return STRONGHOLD_PE32_EXPORT_INVALID;
+
+    StrongholdPe32ExportView view;
+    const StrongholdPe32ExportResult view_result =
+        read_export_view(memory, image, &view);
+    if (view_result != STRONGHOLD_PE32_EXPORT_FOUND)
+        return view_result;
+    if (ordinal < view.ordinal_base)
+        return STRONGHOLD_PE32_EXPORT_NOT_FOUND;
+    const uint32_t index = ordinal - view.ordinal_base;
+    if (index >= view.function_count)
+        return STRONGHOLD_PE32_EXPORT_NOT_FOUND;
+    return resolve_export_index(memory, image, &view,
+                                 index, function_guest_va);
+}
 
 bool stronghold_pe32_get_image_range(
     const uint8_t *file_data, size_t file_size,

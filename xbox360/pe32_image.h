@@ -39,12 +39,21 @@ typedef struct {
     uint32_t file_alignment;
     uint32_t size_of_image;
     uint32_t size_of_headers;
+    uint32_t export_directory_rva;
+    uint32_t export_directory_size;
     uint32_t import_directory_rva;
     uint32_t import_directory_size;
     uint32_t base_relocation_rva;
     uint32_t base_relocation_size;
     StrongholdPe32Section sections[STRONGHOLD_PE32_MAX_SECTIONS];
 } StrongholdPe32Image;
+
+typedef enum {
+    STRONGHOLD_PE32_EXPORT_FOUND = 0,
+    STRONGHOLD_PE32_EXPORT_NOT_FOUND,
+    STRONGHOLD_PE32_EXPORT_FORWARDED,
+    STRONGHOLD_PE32_EXPORT_INVALID
+} StrongholdPe32ExportResult;
 
 typedef struct {
     char module[STRONGHOLD_PE32_MODULE_NAME_BYTES];
@@ -98,5 +107,20 @@ bool stronghold_pe32_collect_imports(
     StrongholdPe32Import *imports,
     size_t capacity,
     size_t *import_count);
+
+/* Resolve an exported PE32 symbol to its guest VA. Forwarded exports are
+ * reported separately and never returned as callable addresses. Lookups use
+ * GetProcAddress-compatible case-sensitive symbol matching. */
+StrongholdPe32ExportResult stronghold_pe32_find_export_by_name(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    const char *name,
+    uint32_t *function_guest_va);
+
+StrongholdPe32ExportResult stronghold_pe32_find_export_by_ordinal(
+    const StrongholdGuestMemory *memory,
+    const StrongholdPe32Image *image,
+    uint32_t ordinal,
+    uint32_t *function_guest_va);
 
 #endif

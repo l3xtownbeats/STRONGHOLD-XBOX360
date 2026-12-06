@@ -59,6 +59,8 @@ static uint8_t *make_pe32(size_t *size_out)
     put_u32(optional + 60u, 0x200u);
     put_u16(optional + 68u, 2u);
     put_u32(optional + 92u, 16u);
+    put_u32(optional + 96u, 0x20A0u);
+    put_u32(optional + 96u + 4u, 0x60u);
     put_u32(optional + 96u + 8u, 0x2000u);
     put_u32(optional + 96u + 12u, 0x28u);
     put_u32(optional + 96u + 5u * 8u, 0x2080u);
@@ -100,6 +102,22 @@ static uint8_t *make_pe32(size_t *size_out)
     put_u32(file + 0x484u, 12u);
     put_u16(file + 0x488u, 0x3010u);
     put_u16(file + 0x48Au, 0u);
+
+    /* A one-symbol export directory with ordinal base 7. */
+    put_u32(file + 0x4ACu, 0x20E0u); /* DLL name RVA */
+    put_u32(file + 0x4B0u, 7u);      /* Ordinal base */
+    put_u32(file + 0x4B4u, 1u);      /* NumberOfFunctions */
+    put_u32(file + 0x4B8u, 1u);      /* NumberOfNames */
+    put_u32(file + 0x4BCu, 0x20C8u); /* AddressOfFunctions */
+    put_u32(file + 0x4C0u, 0x20CCu); /* AddressOfNames */
+    put_u32(file + 0x4C4u, 0x20D0u); /* AddressOfNameOrdinals */
+    put_u32(file + 0x4C8u, 0x1000u); /* Function RVA */
+    put_u32(file + 0x4CCu, 0x20D2u); /* Export name RVA */
+    put_u16(file + 0x4D0u, 0u);      /* Function index */
+    memcpy(file + 0x4D2u, "FixtureExport", 14u);
+    memcpy(file + 0x4E0u, "fixture.dll", 12u);
+    memcpy(file + 0x4F0u, "OtherDLL.Symbol", 16u); /* Forwarder test */
+
     return file;
 }
 
@@ -119,6 +137,8 @@ static void test_valid_image_and_imports(void)
     assert(image.image_base == TEST_BASE);
     assert(image.entry_point_va == TEST_BASE + 0x1000u);
     assert(image.import_directory_rva == 0x2000u);
+    assert(image.export_directory_rva == 0x20A0u);
+    assert(image.export_directory_size == 0x60u);
     assert(image.sections[0].mapped_size == 0x200u);
     assert(image.sections[1].virtual_address == 0x2000u);
     assert(image.import_directory_size == 0x28u);
@@ -231,6 +251,103 @@ static void test_valid_image_and_imports(void)
     free(file);
 }
 
+
+
+static void test_export_lookup_by_name_and_ordinal(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+
+    uint32_t guest_va = UINT32_MAX;
+    assert(stronghold_pe32_find_export_by_name(
+        &memory, &image, "FixtureExport", &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_FOUND);
+    assert(guest_va == TEST_BASE + 0x1000u);
+    assert(stronghold_pe32_find_export_by_ordinal(
+        &memory, &image, 7u, &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_FOUND);
+    assert(guest_va == TEST_BASE + 0x1000u);
+
+    guest_va = UINT32_MAX;
+    assert(stronghold_pe32_find_export_by_name(
+        &memory, &image, "fixtureexport", &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+    assert(guest_va == 0u);
+    assert(stronghold_pe32_find_export_by_name(
+        &memory, &image, "MissingExport", &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+    assert(stronghold_pe32_find_export_by_ordinal(
+        &memory, &image, 6u, &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+    assert(stronghold_pe32_find_export_by_ordinal(
+        &memory, &image, 8u, &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+
+    free(arena);
+    free(file);
+}
+
+static void test_export_forwarders_and_malformed_tables_fail_closed(void)
+{
+    size_t file_size = 0u;
+    uint8_t *file = make_pe32(&file_size);
+    uint8_t *arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    /* A function RVA inside the export directory denotes a forwarder string. */
+    put_u32(file + 0x4C8u, 0x20F0u);
+    StrongholdGuestMemory memory = { 0 };
+    StrongholdPe32Image image = { 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+    uint32_t guest_va = UINT32_MAX;
+    assert(stronghold_pe32_find_export_by_name(
+        &memory, &image, "FixtureExport", &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_FORWARDED);
+    assert(guest_va == 0u);
+    free(arena);
+    free(file);
+
+    file = make_pe32(&file_size);
+    arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    /* A name ordinal index outside NumberOfFunctions is malformed. */
+    put_u16(file + 0x4D0u, 1u);
+    memory = (StrongholdGuestMemory){ 0 };
+    image = (StrongholdPe32Image){ 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(stronghold_pe32_find_export_by_name(
+        &memory, &image, "FixtureExport", &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_INVALID);
+    assert(guest_va == 0u);
+    free(arena);
+    free(file);
+
+    file = make_pe32(&file_size);
+    arena = (uint8_t *)calloc(TEST_IMAGE_BYTES, 1u);
+    assert(arena != NULL);
+    /* Name count cannot exceed function count. */
+    put_u32(file + 0x4B8u, 2u);
+    memory = (StrongholdGuestMemory){ 0 };
+    image = (StrongholdPe32Image){ 0 };
+    assert(stronghold_guest_memory_init(
+        &memory, arena, TEST_BASE, TEST_IMAGE_BYTES));
+    assert(stronghold_pe32_map_image(file, file_size, &memory, &image));
+    assert(stronghold_pe32_find_export_by_ordinal(
+        &memory, &image, 7u, &guest_va) ==
+        STRONGHOLD_PE32_EXPORT_INVALID);
+    free(arena);
+    free(file);
+}
 
 static void test_staged_load_maps_then_binds_imports(void)
 {
@@ -745,6 +862,8 @@ static void test_reserved_map_rolls_back_after_mapper_rejection(void)
 int main(void)
 {
     test_valid_image_and_imports();
+    test_export_lookup_by_name_and_ordinal();
+    test_export_forwarders_and_malformed_tables_fail_closed();
     test_staged_load_maps_then_binds_imports();
     test_empty_import_directory_and_invalid_binding_table();
     test_rejects_unaligned_import_thunk_tables();
@@ -762,6 +881,6 @@ int main(void)
     test_preflight_image_range_before_reservation();
     test_reserved_map_success_and_collision_rejection();
     test_reserved_map_rolls_back_after_mapper_rejection();
-    puts("PASS: bounded PE32/i386 image map and import inventory");
+    puts("PASS: bounded PE32/i386 mapping, import inventory and export lookup");
     return 0;
 }

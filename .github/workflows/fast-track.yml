@@ -312,6 +312,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/logs build/asset-probe-fixture
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/guest_memory.c xbox360/guest_address_space.c \
+            xbox360/win32_imports.c xbox360/tests/test_pe32_image.c \
+            -o build/test_pe32_image
+          ./build/test_pe32_image
           # Keep the declared sparse checkout identical to paths.yaml, including host reference tools.
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
