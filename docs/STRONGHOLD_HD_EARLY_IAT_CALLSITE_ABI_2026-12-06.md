@@ -86,6 +86,13 @@ The four WSOCK32 ordinal imports resolve to:
 
 This path strongly indicates optional multiplayer/network-address discovery. WSAStartup/gethostname/gethostbyname failures have explicit skip paths, and DirectPlayCreate failure is not propagated by the immediate parent. A truthful no-network mode may be viable for single-player, but all later consumers and actual game startup still need runtime validation.
 
+
+### Offline-only HLE implementation and test result
+
+The project now binds the two OLE32 imports and five ordinal network imports to explicit offline-only failure adapters. `WSAStartup` returns `WSASYSNOTREADY` (10091), `gethostname` returns `SOCKET_ERROR`, `gethostbyname` returns NULL, `WSACleanup` returns `SOCKET_ERROR`, `DirectPlayCreate` returns `DPERR_UNAVAILABLE` (0x887700FA) and nulls its output, and `CoCreateInstance` returns `REGDB_E_CLASSNOTREG` (0x80040154) and nulls `ppv`. `CoInitialize` returns S_OK/S_FALSE. No sockets or DirectPlay objects are fabricated.
+
+Fast Track run `47611233912` passed `tools/tests/run_hle_host_tests.sh`, including ABI stack-cleanup, HRESULT/return-value, null-output and registry ordinal-binding checks. This is a host-level HLE test only; the original PE32 startup path has not yet been executed. Multiplayer remains unsupported.
+
 ## 5. SHGetFolderPathA — depth 3
 
 - Call VA: `0x0046454F`, caller `0x00464520`, parent `0x00464600`.
