@@ -236,7 +236,7 @@ clock_pairs = {
 registered_pairs = registry_pairs | clock_pairs
 matched_imports = guest_imports & registered_pairs
 assert len(guest_imports) == 185
-assert len(registry_pairs) == 144
+assert len(registry_pairs) == int(export_count.group(1))
 assert len(clock_pairs) == 9
 assert len(registered_pairs) == 153
 assert len(matched_imports) == 123
