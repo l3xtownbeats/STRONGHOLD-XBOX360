@@ -1,3 +1,12 @@
+## 2026-12-06 — Autonomous vFINAL-MAX sprint checkpoint (run 47616976898)
+
+- Re-read STATE.json, CHANGELOG-AUTO.md, gates.status and reconciled the live `main` head: `8627e217d045ff8445087062e621721716ca9efc`. The previous STATE checkpoint was stale at `c8ff3994...`; this checkpoint records the live head and active workflow.
+- Fast Track run 47616976898: 44-volume owner-source archive lock PASS; host GM1/MAP fixture and Aurora packager smoke PASS; Fast regression checks, host tests, host static analysis (`-fanalyzer`) and R101 NAND/flash source gate PASS.
+- At journal time, XSDK dependency installation was still in progress. XSDK compilation, XEX2 generation and Xenia smoke were not yet verified in this run; no new executable hash is claimed.
+- G3 reference and Gate-B private source spot-check were skipped because the private source corpus is not mounted in CI. No mandate gate is closed by this checkpoint. G1 remains partial; G2/G4-G12 remain pending; G3 remains research-only/partial.
+- Existing 831,488-byte XEX (`3fdacab...`) remains diagnostic-only. It does not execute the original PE32 entrypoint or original game loop. No JTAG/GOD release is authorized.
+- Next: finish and inspect run 47616976898, capture XEX2/Xenia evidence, then continue G1 exact CFG recovery. This is a progress checkpoint, not a 40-minute sprint acceptance.
+
 ## 2026-12-06 — Add Stronghold DE high-resolution visual assets to the Xbox 360 bake path
 
 - Audited the owner-supplied Stronghold DE archive: 166,014,178 bytes, SHA-256 1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3; 794 extracted files / 223,897,650 bytes.
