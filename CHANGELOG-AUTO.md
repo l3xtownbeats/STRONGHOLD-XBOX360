@@ -19,3 +19,11 @@
 - Fix: remove all 44 RAR payloads from the current public tree; replace the allow-list with a deny-all public payload policy; update CI checks and ARHIVE documentation. Source archives remain in the user's Library and are not deleted there.
 - Verification: Fast Track CI triggered by this commit.
 - Limitation: this GitHub integration cannot rewrite repository history or create/configure a new private repository. Historical blobs remain reachable until an authorized Git remote credential and private destination are available.
+
+## 2026-12-06 — FIX-CI cycle 1: policy fixture failure
+
+- Module: `tools/tests/test_verify_archive_lock.py`.
+- Symptom: the first CI run after removing the 44 public RAR volumes failed in the old synthetic archive-lock test.
+- Root cause: the fixture still created and expected an allow-listed public RAR archive and asserted the retired `.github/workflows/archive-lock.yml` workflow.
+- Fix: replace the old allow-list fixture with a code-only acceptance test and a synthetic RAR rejection test against the new public-source policy.
+- Verification: rerun Fast Track CI on the follow-up commit.
