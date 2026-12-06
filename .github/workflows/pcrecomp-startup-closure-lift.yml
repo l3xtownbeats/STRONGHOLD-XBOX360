@@ -101,7 +101,20 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
           python tools/patch_pcrecomp_lifter_for_xenon.py --check
-          python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" --out-dir build/closure/catalog --full
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("tools/recon/stronghold_hd_eh3_seed_functions.json").read_text(encoding="utf-8"))
+          alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
+          aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
+          starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
+          if len(aliases) != 105 or len(starts) != 4:
+              raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
+          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
+          Path("${{ runner.temp }}/eh3-function-seeds.json").write_text(json.dumps(starts), encoding="utf-8")
+          print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
+          PY
+          python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"             --out-dir build/closure/catalog --full             --seed-functions "${{ runner.temp }}/eh3-function-seeds.json"             --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
 
       - name: Compute bounded direct-call closure and lift each function fail-closed
         shell: bash
