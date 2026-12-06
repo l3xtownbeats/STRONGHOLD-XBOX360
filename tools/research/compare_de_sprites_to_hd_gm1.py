@@ -84,6 +84,41 @@ def normalize_tile_land8_manifest(manifest):
         normalized.append(item)
     return normalized
 
+
+def decoded_dimensions(row):
+    """Use the dimensions of the exported RGBA canvas, not only GM1 header bounds."""
+    try:
+        width = int(row.get("decoded_width") or row["width"])
+        height = int(row.get("decoded_height") or row["height"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("GM1 manifest has invalid decoded dimensions") from exc
+    if width <= 0 or height <= 0 or width > 8192 or height > 8192:
+        raise ValueError(f"GM1 decoded dimensions out of bounds: {width}x{height}")
+    return width, height
+
+
+def validate_tile_goods_multipart(manifest):
+    """Require the observed four-record contiguous part layout; do not infer DE mapping."""
+    expected_records = BANKS["tile_goods"]
+    if len(manifest) != expected_records:
+        raise ValueError(
+            f"tile_goods metadata count {len(manifest)} != {expected_records}")
+    for first in range(0, expected_records, 4):
+        group = manifest[first:first + 4]
+        indices = [int(row["index"]) for row in group]
+        parts = [int(row["part"]) for row in group]
+        part_counts = [int(row["parts"]) for row in group]
+        if indices != list(range(first, first + 4)):
+            raise ValueError(f"tile_goods record order mismatch at group {first // 4}")
+        if parts != [0, 1, 2, 3] or part_counts != [4, 4, 4, 4]:
+            raise ValueError(f"tile_goods multipart metadata mismatch at group {first // 4}")
+    return {
+        "group_count": expected_records // 4,
+        "records_per_group": 4,
+        "metadata_validation": "PASS_CONTIGUOUS_PARTS_0_TO_3",
+        "de_sprite_group_association": "CANDIDATE_ORDER_ONLY_NOT_PROVEN",
+    }
+
 def build_bank(name,de_root,hd_root,sprite_meta):
     count=BANKS[name];de_bank=de_root/name;hd_dir=hd_root/name
     manifest=rows(hd_dir/("c-manifest.csv" if name=="tile_land8" else "manifest.csv"))
@@ -92,12 +127,13 @@ def build_bank(name,de_root,hd_root,sprite_meta):
     if len(manifest)!=count:raise ValueError(f"{name}: GM1 rows {len(manifest)} != {count}")
     if name=="tile_land8":
         manifest=normalize_tile_land8_manifest(manifest)
+    multipart_layout=validate_tile_goods_multipart(metadata_rows) if name=="tile_goods" else None
     results=[];exact_dims=0
     for i,row in enumerate(manifest):
         de_path=de_bank/f"{i+1:04d}.png"
         if not de_path.is_file():raise ValueError(f"missing DE sprite {name}#{i+1}")
         if row.get("status")!="PASS":raise ValueError(f"GM1 record failed {name}#{i}")
-        w,h=int(row["width"]),int(row["height"]);hd_path=hd_dir/row["file"]
+        w,h=decoded_dimensions(row);hd_path=hd_dir/row["file"]
         de=np.asarray(Image.open(de_path).convert("RGBA"));hd=load_rgba(hd_path,w,h)
         if Image.open(de_path).size==(w,h):exact_dims+=1
         score=compare_pair(de,hd)
@@ -106,13 +142,15 @@ def build_bank(name,de_root,hd_root,sprite_meta):
         hd_meta={k:(int(md_row[k]) if md_row.get(k,"").isdigit() else md_row.get(k))
           for k in ("type","offset_x","offset_y","part","parts","tile_offset_y","direction","horizontal_offset","part_width","entry_size") if k in md_row}
         results.append({"de_suffix":i+1,"gm1_record":i,"de_png_sha256":sha(de_path),
-          "hd_rgba_sha256":sha(hd_path),"de_sprite_metadata":meta,"hd_gm1_metadata":hd_meta,**score})
+          "hd_rgba_sha256":sha(hd_path),"hd_decoded_dimensions":[w,h],
+          "de_sprite_metadata":meta,"hd_gm1_metadata":hd_meta,**score})
     ious=np.asarray([x["iou"] for x in results],dtype=np.float64)
     maes=[x["colour_mae_0_255"] for x in results if x["colour_mae_0_255"] is not None]
     corrs=[x["colour_correlation"] for x in results if x["colour_correlation"] is not None]
     shifts=Counter((x["dx"],x["dy"]) for x in results)
     return {"count":count,"hd_gm1_sha256":sha(hd_root/f"{name}.gm1"),"de_sprite_count":count,
       "hd_decoded_count":len(manifest),"exact_dimension_matches":exact_dims,
+      "multipart_layout":multipart_layout,
       "alpha_iou":{"mean":float(ious.mean()),"median":float(np.median(ious)),
         "p10":float(np.quantile(ious,.1)),"p90":float(np.quantile(ious,.9)),
         "minimum":float(ious.min()),"maximum":float(ious.max()),
@@ -136,7 +174,7 @@ def main():
             sprite_meta[(str(x["group"]),int(x["suffix"]))]={k:x.get(k) for k in
               ("sprite_name","path_id","rect","pivot","offset","texture_rect","texture_rect_offset",
                "atlas_rect_offset","uv_transform","texture_name","rgba_sha256","png_sha256")}
-    report={"schema":1,"method":"Bounded nearest-neighbour alpha silhouette IoU and colour metrics after independent per-record scale/translation fit; heuristic visual evidence only.",
+    report={"schema":1,"method":"Bounded nearest-neighbour alpha silhouette IoU and colour metrics after independent per-record scale/translation fit. TYPE_TILE export includes the 512-byte RGB555 base diamond prefix plus its RLE overlay; multipart part rows are still compared individually. Heuristic evidence only.",
       "runtime_promotion":False,"groups":{}}
     for name in BANKS:report["groups"][name]=build_bank(name,a.de_sprite_root,a.hd_root,sprite_meta)
     report["decision"]={"status":"VISUAL_CROSSWALK_RESEARCH_ONLY",
