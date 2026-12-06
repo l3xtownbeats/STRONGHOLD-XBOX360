@@ -3877,3 +3877,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fresh closure workflow 47655668372 is pending against workflow commit d64b076d29e92416dd80db999b339f4ceef15618. No G3/G4 gate is closed until the fresh report proves zero TODO and the isolated closure XEX link succeeds.
 - The closure workflow now uploads isolated XEX link/inspection logs even on failure, so the next link error can be diagnosed without repeating the full research pass.
 - Source/runtime release remains unchanged: no DE asset promotion, no production entrypoint wiring, no JTAG/GOD release claim.
+
+
+## 2026-12-06 — PCRecomp generator-path AUTO-FIX
+
+- Root cause of repeated 2-TODO closure reports identified: `tools/patch_pcrecomp_lifter_for_xenon.py` regenerates `third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py` from pinned upstream and was overwriting the final instruction fixes.
+- Corrective fix is now in the generator itself (commit e46d629a425d9d3e6b43167e0fc24a3011e225d7d3): generated lifter preserves FIMUL, INSB and explicit STI/CLI IF semantics.
+- Closure workflow now verifies the generated lifter contains all four required patterns before generating the closure and enforces 1559/1559 zero-TODO, 0 TODO, 0 exceptions.
+- Fresh generator-backed closure run 47656512069 is pending. Prior run 47655668372 reported 1559 reachable / 1557 zero-TODO / 2 TODO because the generator had overwritten the fixes; that report is retained as historical diagnosis, not current gate evidence.
+- No production release, runtime asset promotion or gameplay gate changed.
