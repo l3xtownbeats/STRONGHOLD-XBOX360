@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-source-archive-lock-") as te
  "archive_sets":[{"id":"HD","filename_pattern":"^ARHIVE/Stronghold HD\.part[0-9]{2}\.rar$","volume_count":1},{"id":"HD_VIDEO","filename_pattern":"^ARHIVE/Stronghold HD VIDEO\.part[0-9]{2}\.rar$","volume_count":1}],
  "tracked_files":[entry(root,"ARHIVE/README.md"),entry(root,"ARHIVE/Stronghold HD.part01.rar","HD"),entry(root,"ARHIVE/Stronghold HD VIDEO.part01.rar","HD_VIDEO")],
  "release_exclusion":{"include_source_archives":False,"primary_executable":"StrongholdHD.xex","forbidden_source_suffixes":[".rar",".r00",".r01"]}}
- (root/"ARHIVE_LOCK.json").write_text(json.dumps(lock,indent=2)+"\\n",encoding="utf-8");git(root,"add","ARHIVE_LOCK.json");git(root,"commit","-qm","locked source volumes")
+ (root/"ARHIVE_LOCK.json").write_text(json.dumps(lock,indent=2)+"\n",encoding="utf-8");git(root,"add","ARHIVE_LOCK.json");git(root,"commit","-qm","locked source volumes")
  passed=run(root);assert passed.returncode==0,passed.stdout+passed.stderr
  (root/"ARHIVE/Stronghold HD.part01.rar").write_bytes(b"tampered volume");git(root,"add","ARHIVE/Stronghold HD.part01.rar");git(root,"commit","-qm","tamper source volume")
  tampered=run(root);assert tampered.returncode==1 and "source archive tree mismatch" in tampered.stderr
