@@ -259,7 +259,7 @@ jobs:
           """
           cmake = Path("xbox360/CMakeLists.txt")
           c = cmake.read_text()
-          marker = "  third_party/zlib_blast/blast.c\\n)\\n\\nadd_executable(StrongholdHD ${STRONGHOLD_SOURCES})"
+          marker = "  third_party/zlib_blast/blast.c\n)\n\nadd_executable(StrongholdHD ${STRONGHOLD_SOURCES})"
           replacement = """  third_party/zlib_blast/blast.c
           )
 
@@ -278,26 +278,26 @@ jobs:
           c = c.replace(marker, replacement, 1)
           c = c.replace(
               "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)",
-              "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)\\nif(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)\\n  target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_HAS_GENERATED_STARTUP_SLICE=1)\\nendif()",
+              "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)\nif(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)\n  target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_HAS_GENERATED_STARTUP_SLICE=1)\nendif()",
               1)
           cmake.write_text(c)
 
           h = Path("xbox360/pe32_bootstrap.h")
           hs = h.read_text()
-          old = "    bool cpu_attached;\\n    bool execution_ready;"
+          old = "    bool cpu_attached;\n    bool execution_ready;"
           if old not in hs: raise SystemExit("BOOTSTRAP_HEADER_MARKER_NOT_FOUND")
-          h.write_text(hs.replace(old, "    bool cpu_attached;\\n    bool startup_slice_registered;\\n    bool execution_ready;", 1))
+          h.write_text(hs.replace(old, "    bool cpu_attached;\n    bool startup_slice_registered;\n    bool execution_ready;", 1))
 
           p = Path("xbox360/pe32_bootstrap.c")
           ps = p.read_text()
-          inc = '#include "pe32_bootstrap.h"\\n'
+          inc = '#include "pe32_bootstrap.h"\n'
           if inc not in ps: raise SystemExit("BOOTSTRAP_SOURCE_INCLUDE_NOT_FOUND")
-          ps = ps.replace(inc, inc + '#if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)\\n#include "stronghold_hd_startup_registry.h"\\n#endif\\n', 1)
+          ps = ps.replace(inc, inc + '#if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)\n#include "stronghold_hd_startup_registry.h"\n#endif\n', 1)
           old = """    bootstrap->cpu_attached = true;
               bootstrap->execution_ready = false;
               return STRONGHOLD_PE32_BOOTSTRAP_OK;"""
           if old not in ps:
-              old = "    bootstrap->cpu_attached = true;\\n    bootstrap->execution_ready = false;\\n    return STRONGHOLD_PE32_BOOTSTRAP_OK;"
+              old = "    bootstrap->cpu_attached = true;\n    bootstrap->execution_ready = false;\n    return STRONGHOLD_PE32_BOOTSTRAP_OK;"
           new = """    bootstrap->cpu_attached = true;
               bootstrap->execution_ready = false;
           #if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
@@ -314,6 +314,8 @@ jobs:
           ps = ps.replace(old, new, 1)
           p.write_text(ps)
 
+          Path("xbox360/tests").mkdir(parents=True, exist_ok=True)
+          Path("docs").mkdir(parents=True, exist_ok=True)
           Path("xbox360/stronghold_hd_startup_registry.h").write_text(registry_h)
           Path("xbox360/stronghold_hd_startup_registry.c").write_text(registry_c)
           Path("xbox360/tests/test_stronghold_hd_startup_registry.c").write_text(test_c)
@@ -322,23 +324,23 @@ jobs:
           if source.count("void L_") != 4 or "RECOMP_TODO(" in source:
               raise SystemExit("STARTUP_SLICE_SOURCE_VALIDATION_FAILED")
           Path("docs/STRONGHOLD_HD_STARTUP_SLICE_PRODUCTION_REGISTRATION_2026-12-06.md").write_text(
-              "# Stronghold HD 1.11 — startup slice production registration\\n\\n"
+              "# Stronghold HD 1.11 — startup slice production registration\n\n"
               "Four PCRecomp functions are now compiled into the primary XEX and registered "
               "in the PE32 bootstrap dispatch after all imports resolve: entrypoint "
               "0x005394D4, security-cookie helper 0x00548079, CRT startup 0x005392F4, "
               "and WinMain candidate 0x00530960. Generated C SHA-256: "
-              "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005.\\n\\n"
+              "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005.\n\n"
               "Registration is atomic and tested for duplicate rejection and rollback. "
               "This is not a full startup implementation: 1,411 direct-call-reachable "
               "functions, 619 indirect CALL sites and 36 used IAT imports remain. "
-              "execution_ready deliberately remains false; no gameplay or console test is claimed.\\n"
+              "execution_ready deliberately remains false; no gameplay or console test is claimed.\n"
           )
           with Path("CHANGELOG-AUTO.md").open("a") as log:
-              log.write("\\n## 2026-12-06 — four-function startup slice wired to production dispatch\\n"
-                        "- Materialized the exact zero-TODO PCRecomp startup C into xbox360/.\\n"
-                        "- Added atomic registration for PE entrypoint, security-cookie helper, CRT startup and WinMain candidate.\\n"
-                        "- Bootstrap registers the slice only after all imports resolve; execution remains gated pending the rest of the call closure, indirect calls and IAT adapters.\\n"
-                        "- Added host regression for all four addresses, duplicate rejection and rollback.\\n")
+              log.write("\n## 2026-12-06 — four-function startup slice wired to production dispatch\n"
+                        "- Materialized the exact zero-TODO PCRecomp startup C into xbox360/.\n"
+                        "- Added atomic registration for PE entrypoint, security-cookie helper, CRT startup and WinMain candidate.\n"
+                        "- Bootstrap registers the slice only after all imports resolve; execution remains gated pending the rest of the call closure, indirect calls and IAT adapters.\n"
+                        "- Added host regression for all four addresses, duplicate rejection and rollback.\n")
 
           import hashlib
           print("STARTUP_SLICE_SHA256=" + hashlib.sha256(source.encode()).hexdigest())
@@ -351,7 +353,7 @@ jobs:
             xbox360/tests/test_stronghold_hd_startup_registry.c \
             -o build/stronghold-hd-startup-lift/startup-registry-test
           build/stronghold-hd-startup-lift/startup-registry-test
-          git add xbox360/stronghold_hd_startup_slice.c xbox360/stronghold_hd_startup_registry.c \
+          git add --sparse xbox360/stronghold_hd_startup_slice.c xbox360/stronghold_hd_startup_registry.c \
             xbox360/stronghold_hd_startup_registry.h xbox360/pe32_bootstrap.c \
             xbox360/pe32_bootstrap.h xbox360/CMakeLists.txt \
             xbox360/tests/test_stronghold_hd_startup_registry.c \
