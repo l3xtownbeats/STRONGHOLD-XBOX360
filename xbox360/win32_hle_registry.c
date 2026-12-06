@@ -172,6 +172,15 @@ static const StrongholdWin32HleOrdinalExport ordinal_exports[] = {
     { "DPLAYX.dll", 1u, stronghold_win32_hle_direct_play_create },
 };
 
+_Static_assert(
+    sizeof(exports) / sizeof(exports[0]) ==
+        STRONGHOLD_WIN32_HLE_NAMED_EXPORTS,
+    "named HLE export count mismatch");
+_Static_assert(
+    sizeof(ordinal_exports) / sizeof(ordinal_exports[0]) ==
+        STRONGHOLD_WIN32_HLE_ORDINAL_EXPORTS,
+    "ordinal HLE export count mismatch");
+
 size_t stronghold_win32_hle_implemented_export_count(void)
 {
     return (sizeof(exports) / sizeof(exports[0])) +
