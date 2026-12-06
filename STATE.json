@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "1358a43a9c001627c8b9f148521b35720357d8a4",
+    "head_checked": "7233aadcb15742d76c618b4e89ed07e5d43079ef",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 MAP preview palette fix: Sourcehold RGB555 bit replication now used instead of lossy <<3; exhaustive 32,768-value host test added and inserted into Fast Track. CI run 47620473228 pending at checkpoint; intermediate push runs cancelled. No XEX build or release-gate evidence yet.",
+    "head_checked_note": "Live main synchronized to code commit 7233aadcb15742d76c618b4e89ed07e5d43079ef. Added fail-closed validation at the MAP preview consumer: CRC must match and dimensions must be exactly 200x200 before GPU texture allocation/upload. This is a runtime integrity guard, not gameplay. Prior current-head Fast Track runs 47620217166 and 47620473228 were cancelled before jobs; neither provides build/Xenia evidence.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06 MAP preview palette correction. Changelog commit 92b949390d8847aac22408587a1fc5051138e1eb. Code commits: header 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; Fast Track workflow 1358a43a9c001627c8b9f148521b35720357d8a4. Run 47620473228 pending, no PASS attributed.",
+    "journal_checkpoint": "2026-12-06: MAP preview consumer now rejects CRC mismatch and non-200x200 dimensions before texture upload; source commit 7233aadcb15742d76c618b4e89ed07e5d43079ef. Changelog commit e906856c7975ae11830d4bb3b0de192f98ab3cb0. Fast Track verification pending; no release gate closed.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 MAP preview palette correction. Changelog commit 92b949390d8847aac22408587a1fc5051138e1eb. Code commits: header 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; Fast Track workflow 1358a43a9c001627c8b9f148521b35720357d8a4. Run 47620473228 pending, no PASS attributed.",
     "latest_verified_ci": {
@@ -57,7 +57,8 @@
       "jobs": "not returned",
       "artifacts": "none returned",
       "interpretation": "No build or runtime evidence."
-    }
+    },
+    "updated_at": "2026-12-06"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -117,8 +118,8 @@
     }
   },
   "active_front": {
-    "immediate": "Local owner-source section-1002 crosswalk PASS: 415/415 MAPs (HD179, 2001 63, DE173), 415/415 section-1002 dumps/CRC checks, 999 distinct nonzero global IDs, 0 unmapped. All resolve to six registry ranges and actual HD/2001 GM1 records; all six resource files are byte-identical across those editions. G1 BSS switch-table subgate also CI PASS: four 32-entry arrays, 128/128 CFG alias roots, index 0..31.",
-    "next": "Poll Fast Track 47620473228. If exhaustive RGB555 test and host suite pass, inspect build/XEX/Xenia jobs. Then correct the preview-vs-game-world boundary: the 200x200 Sourcehold preview is a palette-indexed thumbnail; do not treat it as 40,000 isometric gameplay tiles. Continue GM1 geometry/compositor only from independently validated projection and atlas semantics.",
+    "immediate": "MAP preview consumer now fails closed on CRC mismatch or dimensions other than 200x200 before Xenos texture allocation/upload (source commit 7233aadcb15742d76c618b4e89ed07e5d43079ef); CI verification pending.",
+    "next": "Run current Fast Track and capture compile/XEX/Xenia evidence. Add host regression around preview-consumer rejection (bad CRC and wrong dimensions). Then implement/test actual GM1 tile/object compositor and connect proven geometry/UVs to Xenos. Continue G1 indirect-call and indexed-jump closure; keep original PE32 entrypoint unwired until exact-source/ABI gates pass.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
