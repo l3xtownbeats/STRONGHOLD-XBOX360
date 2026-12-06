@@ -11,7 +11,9 @@ assert "const uint64_t byte_offset = offset;" in source
 fake_kernel = Path("xbox360/tests/fakes/xsdk/kernel.h").read_text(encoding="utf-8")
 assert "const uint64_t *byte_offset" in fake_kernel
 assert "LARGE_INTEGER" not in source
-assert "LARGE_INTEGER" not in fake_kernel
+assert "typedef union" in fake_kernel
+assert "int64_t QuadPart" in fake_kernel
+assert "LARGE_INTEGER *interval" in fake_kernel
 assert "destination, (uint32_t)request, &byte_offset" in source
 assert "stream->position += (uint64_t)received;" in source
 assert "NT_SUCCESS(NtClose(handle))" in source
