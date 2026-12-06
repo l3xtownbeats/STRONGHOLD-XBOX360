@@ -44,13 +44,13 @@ These call sites prove the Bink path is not a single optional open/close wrapper
 The PE data extractor resolved the GUIDs exactly:
 
 - CLSID at `0x00559300`: `D1EB6D20-8923-11D0-9D97-00A0C90A43CB` = `CLSID_DirectPlay`.
-- IID at `0x005592F0`: `0AB1C531-4745-11D1-A7A1-0000F803ABFC` = `IID_IDirectPlay4A` (ANSI DirectPlay 4 interface). The GUID identities are independently listed in the DirectPlay headers. citeturn174379search0turn918455search7
+- IID at `0x005592F0`: `0AB1C531-4745-11D1-A7A1-0000F803ABFC` = `IID_IDirectPlay4A` (ANSI DirectPlay 4 interface). The GUID identities are independently listed in DirectPlay headers (Wine dplay.h and DirectPlay interface definitions).
 
 Call-site observations:
 
 - `CoInitialize` at `0x0045D704`, caller `0x0045D6E0`, direct parent WinMain `0x00530960`. It pushes a single null argument and calls CoInitialize(NULL).
 - `CoCreateInstance` at `0x0046A5B4`, caller `0x0046A4F0`, direct parent `0x00479310`. Five arguments are pushed: CLSID pointer `0x00559300`, null outer unknown, CLSCTX value 1, IID pointer `0x005592F0`, and an output-interface pointer into the caller's stack frame.
-- The returned interface is called through the IDirectPlay4A vtable. From the DirectPlay4 method order, offset `0x98` (slot 38) is `InitializeConnection`; offset `0x60` (slot 24) is `Open`; offset `0x10` (slot 4) is `Close`; offset `0x08` (slot 2) is `Release`. citeturn575433view0
+- The returned interface is called through the IDirectPlay4A vtable. From the DirectPlay4 method order, offset `0x98` (slot 38) is `InitializeConnection`; offset `0x60` (slot 24) is `Open`; offset `0x10` (slot 4) is `Close`; offset `0x08` (slot 2) is `Release`. (Wine dplay.h, IDirectPlay4 declaration and method order, lines 2116–2176).
 - `InitializeConnection` receives a connection descriptor pointer and flags 0. `Open` is called with a session descriptor and flags 1 or 2. On a negative HRESULT from InitializeConnection/Open, the code closes/releases the interface and propagates the negative result.
 - Important fallback detail: a negative HRESULT from CoCreateInstance itself branches to a local epilogue that returns 0; the parent caller tests only for a negative result. Thus absence of the DirectPlay class may be tolerated by this specific initialization path, but later DirectPlay method failures are propagated. This is a static observation, not proof that the full game safely runs offline.
 
