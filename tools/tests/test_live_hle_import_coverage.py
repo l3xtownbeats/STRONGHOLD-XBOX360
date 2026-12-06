@@ -8,7 +8,10 @@ import re
 import struct
 from pathlib import Path
 
-import pefile
+try:
+    import pefile
+except ImportError:  # Bundled DLL export scanning is optional.
+    pefile = None
 
 
 REGISTRY_REGEX = re.compile(
@@ -125,6 +128,10 @@ def parse_bundled_exports(directory: Path | None) -> dict[str, dict[str, set]]:
     result: dict[str, dict[str, set]] = {}
     if directory is None:
         return result
+    if pefile is None:
+        raise RuntimeError(
+            "--bundled-dll-dir requires the optional 'pefile' package"
+        )
     for path in directory.rglob("*"):
         if not path.is_file() or path.suffix.lower() != ".dll":
             continue
