@@ -1,4 +1,18 @@
 
+## 2026-12-07 — Exact-head CFG recovery, switch-table aliases and leaf differential
+
+- Audited current main source commit `5c4c6ed519625e268fab59afbad0f9eaf56f902b`; workflow run **47696991565** completed SUCCESS.
+- Exact Stronghold HD 1.11 input: `Stronghold.exe`, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- CFG recovery: **7,557** catalog rows (4,161 start rows + 3,396 aliases), 2,066,943 instruction records, 96.41% of `.text` covered. Catalog bounds audit: no invalid/empty start ranges, no size/end mismatches, no overlapping start extents, and all selected startup byte ranges complete. This remains a function catalog, not a fully lifted or executed game.
+- BSS switch audit: four zero-filled arrays, 32 entries each; the `AND CL, 0x1F` dispatch proves index domain 0..31. All **128/128** targets are instruction boundaries and catalog aliases; alias-root audit PASS.
+- Register-indirect CFG audit: 509 sites; 205 exact IAT identities across 28 symbols, 238 single non-IAT candidates, 4 conflicting path definitions and 62 unknown/partial paths; no ownerless sites. No non-IAT candidate was promoted to runtime dispatch.
+- PE static imports: **185/185** mapped across 14 modules. Registry snapshot: 205 named + 5 ordinal + 9 clock exports. This is static name/ordinal coverage only, not ABI or runtime behavior proof.
+- One reviewed integer-only leaf lifted with zero TODO and differential-tested: **2,007 cases PASS**.
+- Artifact `StrongholdHD-PE32-CFG-5c4c6ed519625e268fab59afbad0f9eaf56f902b`: ID `16008110117`, 26,284,373 bytes, SHA-256 `1ec9f3742c79b00ec73808d3714a0b93ad1e7a05bbdd9727dc82f228155af4ce`.
+- Acceptance boundary: no original Stronghold entrypoint/game-loop execution, no differential gameplay replay, no console boot, and no JTAG/GOD release. The workflow manifest explicitly says `function-catalog-only; no lifted C was compiled or executed`; the one leaf differential is a separate narrow test. No G1-G12 gate is closed.
+- Next technical priority: resolve the 238 non-IAT candidates and remaining 66 conflict/partial paths conservatively, then implement guest-readable PE export images for dynamic `LoadLibraryA`/custom `GetProcAddress` resolution. Current fake module handles are not valid PE image bases for the original game's export walker.
+
+
 ## 2026-12-07 — Full PCRecomp closure + isolated XEX2 link milestone
 
 - AUTO-FIXed the remaining production link blocker in `xbox360/main.c`: the full-closure input bridge still referenced the removed worker-thread flag `runtime_full_closure_thread_running`. It now gates guest input on the main-thread closure state (`runtime_full_closure_bootstrap_ready`, `faulted==0`, `process_exited==0`).
