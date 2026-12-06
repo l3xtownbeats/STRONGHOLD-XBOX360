@@ -16,10 +16,7 @@ test "$(head -c 4 "$primary")" = "XEX2"
 # The Aurora folder is a release boundary: exactly one executable is allowed.
 # Count regular files and symlinks so a disguised executable cannot bypass the gate.
 mapfile -d '' executable_files < <(
-  find "$input_dir" \( -type f -o -type l \) \(
-    -iname '*.xex' -o -iname '*.xbe' -o -iname '*.elf' -o
-    -iname '*.exe' -o -iname '*.dll' -o -iname '*.so'
-  \) -print0
+  find "$input_dir" \( -type f -o -type l \) \( -iname '*.xex' -o -iname '*.xbe' -o -iname '*.elf' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.so' \) -print0
 )
 if [[ "${#executable_files[@]}" -ne 1 || "${executable_files[0]}" != "$primary" ]]; then
   printf 'FAIL: Aurora package must contain exactly one executable: %s\n' "$primary" >&2
