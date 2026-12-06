@@ -12,6 +12,12 @@ on:
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
+      - "tools/experimental/pcrecomp_abi/**"
+      - "xbox360/guest_memory.*"
+      - "xbox360/recomp_cpu.*"
+      - "xbox360/recomp_call.*"
+      - "xbox360/recomp_dispatch.*"
+      - "xbox360/x87.*"
   workflow_dispatch:
 
 permissions:
