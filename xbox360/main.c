@@ -103,6 +103,19 @@ static char runtime_ru_mission_line[256] = "МИССИЯ 1: текст недо�
 static char runtime_ru_mission_hint_line[256] = "ПОДСКАЗКА 1: недоступна";
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+enum {
+    STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME = 2048u,
+    STRONGHOLD_FULL_CLOSURE_PROGRESS_INTERVAL = 300u
+};
+
+static StrongholdPe32Bootstrap runtime_full_closure_bootstrap;
+static bool runtime_full_closure_bootstrap_initialized;
+static bool runtime_full_closure_bootstrap_ready;
+static bool runtime_full_closure_process_exited;
+static bool runtime_full_closure_faulted;
+static uint32_t runtime_full_closure_frames;
+static uint64_t runtime_full_closure_total_steps;
+
 static bool run_experimental_full_closure_pe_boot(void)
 {
     size_t pe_bytes = 0u;
@@ -110,58 +123,106 @@ static bool run_experimental_full_closure_pe_boot(void)
         "game:/GameData/Stronghold.exe.bin", 4u * 1024u * 1024u, &pe_bytes);
     if (pe_data == NULL) {
         xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=SKIP missing game:/GameData/Stronghold.exe.bin");
+            "FULL_CLOSURE_PE_BOOT=FAIL missing game:/GameData/Stronghold.exe.bin");
         return false;
     }
 
-    StrongholdPe32Bootstrap bootstrap = { 0 };
-    if (!stronghold_pe32_bootstrap_init(&bootstrap)) {
+    if (!stronghold_pe32_bootstrap_init(&runtime_full_closure_bootstrap)) {
         free(pe_data);
         xsdk_log_write("FULL_CLOSURE_PE_BOOT=FAIL bootstrap_init");
         return false;
     }
+    runtime_full_closure_bootstrap_initialized = true;
 
     const StrongholdPe32BootstrapStatus load_status =
-        stronghold_pe32_bootstrap_load(&bootstrap, pe_data, pe_bytes);
+        stronghold_pe32_bootstrap_load(
+            &runtime_full_closure_bootstrap, pe_data, pe_bytes);
     free(pe_data);
 
-    if (load_status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+    if (load_status != STRONGHOLD_PE32_BOOTSTRAP_OK ||
+        !runtime_full_closure_bootstrap.execution_ready) {
         xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=FAIL load_status=%u unresolved=%u",
+            "FULL_CLOSURE_PE_BOOT=FAIL load_status=%u unresolved=%u ready=%u",
             (unsigned)load_status,
-            (unsigned)bootstrap.unresolved_count);
-        stronghold_pe32_bootstrap_destroy(&bootstrap);
+            (unsigned)runtime_full_closure_bootstrap.unresolved_count,
+            (unsigned)runtime_full_closure_bootstrap.execution_ready);
+        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+        runtime_full_closure_bootstrap_initialized = false;
         return false;
     }
 
+    runtime_full_closure_bootstrap_ready = true;
     xsdk_log_write(
         "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u",
-        (unsigned)stronghold_pe32_bootstrap_entry_point(&bootstrap),
-        (unsigned)stronghold_pe32_bootstrap_stack_pointer(&bootstrap),
+        (unsigned)stronghold_pe32_bootstrap_entry_point(
+            &runtime_full_closure_bootstrap),
+        (unsigned)stronghold_pe32_bootstrap_stack_pointer(
+            &runtime_full_closure_bootstrap),
         (unsigned)stronghold_hd_full_closure_function_count());
+    return true;
+}
 
-    StrongholdPe32BootstrapStatus status =
-        STRONGHOLD_PE32_BOOTSTRAP_OK;
+static bool pump_experimental_full_closure_pe_boot(void)
+{
+    if (!runtime_full_closure_bootstrap_ready ||
+        runtime_full_closure_faulted)
+        return false;
+    if (runtime_full_closure_process_exited)
+        return true;
+
+    StrongholdPe32BootstrapStatus status = STRONGHOLD_PE32_BOOTSTRAP_OK;
     uint32_t steps = 0u;
-    const uint32_t max_steps = 2000000u;
-    for (; steps < max_steps; ++steps) {
-        status = stronghold_pe32_bootstrap_step(&bootstrap);
+    for (; steps < STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME; ++steps) {
+        status = stronghold_pe32_bootstrap_step(
+            &runtime_full_closure_bootstrap);
         if (status != STRONGHOLD_PE32_BOOTSTRAP_OK)
             break;
     }
+    runtime_full_closure_total_steps += steps;
+    ++runtime_full_closure_frames;
 
-    xsdk_log_write(
-        "FULL_CLOSURE_PE_BOOT=STOP status=%u steps=%u eip=0x%08X esp=0x%08X exc=0x%08X",
-        (unsigned)status,
-        (unsigned)steps,
-        (unsigned)bootstrap.cpu.eip,
-        (unsigned)bootstrap.cpu.esp,
-        (unsigned)bootstrap.cpu.exception_code);
+    if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
+        runtime_full_closure_process_exited = true;
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=PROCESS_EXITED frames=%u steps=%llu eip=0x%08X",
+            (unsigned)runtime_full_closure_frames,
+            (unsigned long long)runtime_full_closure_total_steps,
+            (unsigned)runtime_full_closure_bootstrap.cpu.eip);
+        return true;
+    }
+    if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+        runtime_full_closure_faulted = true;
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=FAULT status=%u frame=%u steps=%llu "
+            "eip=0x%08X esp=0x%08X exc=0x%08X",
+            (unsigned)status,
+            (unsigned)runtime_full_closure_frames,
+            (unsigned long long)runtime_full_closure_total_steps,
+            (unsigned)runtime_full_closure_bootstrap.cpu.eip,
+            (unsigned)runtime_full_closure_bootstrap.cpu.esp,
+            (unsigned)runtime_full_closure_bootstrap.cpu.exception_code);
+        return false;
+    }
 
-    const bool completed =
-        status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED;
-    stronghold_pe32_bootstrap_destroy(&bootstrap);
-    return completed;
+    if (runtime_full_closure_frames == 1u ||
+        runtime_full_closure_frames % STRONGHOLD_FULL_CLOSURE_PROGRESS_INTERVAL == 0u) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=RUNNING frames=%u steps=%llu eip=0x%08X esp=0x%08X",
+            (unsigned)runtime_full_closure_frames,
+            (unsigned long long)runtime_full_closure_total_steps,
+            (unsigned)runtime_full_closure_bootstrap.cpu.eip,
+            (unsigned)runtime_full_closure_bootstrap.cpu.esp);
+    }
+    return true;
+}
+
+static void close_experimental_full_closure_pe_boot(void)
+{
+    if (runtime_full_closure_bootstrap_initialized) {
+        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+        runtime_full_closure_bootstrap_initialized = false;
+    }
+    runtime_full_closure_bootstrap_ready = false;
 }
 #endif
 static bool load_russian_text_runtime(void)
@@ -1781,24 +1842,6 @@ extern uint32_t stronghold_hd_full_closure_anchor(void);
 
 int main(void)
 {
-#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-    /*
-     * A full-closure build is an original-PE execution build, not an asset
-     * preview. Never fall through to the diagnostic renderer if the guest PE
-     * is missing, imports are unresolved, dispatch fails, or the guest does
-     * not reach its modeled process-exit path.
-     */
-    if (!run_experimental_full_closure_pe_boot()) {
-        xsdk_log_write(
-            "FATAL: full-closure PE boot did not complete; diagnostic fallback disabled");
-        return 1;
-    }
-
-    const uint32_t linked_guest_functions = stronghold_hd_full_closure_anchor();
-    xsdk_log_write("PCRECOMP_FULL_CLOSURE_EXECUTED functions=%u",
-                   (unsigned)linked_guest_functions);
-    return 0;
-#endif
     /*
      * Install the process-wide exception filter independently of storage.
      * device:/storage is only a best-effort crash-log sink, never a condition
@@ -2138,12 +2181,40 @@ int main(void)
     xsdk_log_write("XAM_SYSTEM_UI_LISTENER_READY open=%u", (unsigned)system_ui_open);
     bool running = true;
     bool runtime_fault = false;
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    if (!run_experimental_full_closure_pe_boot()) {
+        xsdk_log_write(
+            "FATAL: full-closure PE state could not be initialized; guest scheduler not started");
+        runtime_fault = true;
+        running = false;
+    } else {
+        const uint32_t linked_guest_functions =
+            stronghold_hd_full_closure_anchor();
+        xsdk_log_write(
+            "PCRECOMP_FULL_CLOSURE_REGISTERED functions=%u",
+            (unsigned)linked_guest_functions);
+        xsdk_log_write(
+            "PCRECOMP_GUEST_SCHEDULER=PER_FRAME steps_per_frame=%u",
+            (unsigned)STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME);
+    }
+#endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
     bool xenia_first_begin_logged = false;
     bool xenia_first_draw_logged = false;
     bool xenia_first_end_logged = false;
 #endif
     while (running) {
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+        if (!pump_experimental_full_closure_pe_boot()) {
+            runtime_fault = true;
+            running = false;
+            break;
+        }
+        if (runtime_full_closure_process_exited) {
+            running = false;
+            break;
+        }
+#endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
         const uint64_t frame_start_us = runtime_time_us();
 #endif
@@ -2524,6 +2595,9 @@ int main(void)
         }
     }
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    close_experimental_full_closure_pe_boot();
+#endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
     if (!stronghold_xenia_present_close(&xenia_present_state)) {
         xsdk_log_write("probe: Xenia offscreen present close/fence failed");
