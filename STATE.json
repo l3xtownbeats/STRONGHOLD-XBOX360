@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "7233aadcb15742d76c618b4e89ed07e5d43079ef",
+    "head_checked": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Code HEAD under test 7233aadcb15742d76c618b4e89ed07e5d43079ef. Fail-closed MAP preview CRC/dimension gate is source committed. Current Fast Track 47620551214: source archive lock and smoke/packager PASS; Gate-A failed at synthetic MAP preview decoder test; Gate-B/G3 skipped because private CI asset mount is absent; no XEX2 or Xenia result. Root cause within test_map_preview_decoder is not yet isolated; do not attribute it to main.c gate.",
+    "head_checked_note": "2026-12-06 MAP preview fidelity correction: Sourcehold RGB555 bit replication implemented; exhaustive 32768-word test and fixture golden updated. Experimental isometric diamond transformation disabled by default because MAP preview is an indexed 200x200 bitmap, not gameplay geometry. Fast Track 47620616208 on c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7 in progress at checkpoint; no build result yet.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: MAP preview consumer fail-closed change committed 7233aadcb15742d76c618b4e89ed07e5d43079ef. Fast Track 47620551214 failed Gate-A host test at test_asset_probe.c::test_map_preview_decoder; no static analysis/XSDK/XEX2/Xenia. Failure artifact 15974984441 SHA-256 cfab7c698395876f8b40e4d1ec026a84b681cd1a744a0933fffb2809f210dba2. Changelog updated bc870ad815f9bbb3e7d9d393090d1e6d36a96dd4.",
+    "journal_checkpoint": "2026-12-06 MAP preview palette and geometry fidelity. Changelog commit f082abf25a4b028f0967e85d2325b60b58d40428. Code: palette API 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; CI test hook 1358a43a9c001627c8b9f148521b35720357d8a4; thumbnail geometry correction 2fb80a73d9a1e4c4960e20d6b7534e93f16611b9; MAP golden correction c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track 47620616208 in progress, no PASS attributed.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 MAP preview palette correction. Changelog commit 92b949390d8847aac22408587a1fc5051138e1eb. Code commits: header 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; Fast Track workflow 1358a43a9c001627c8b9f148521b35720357d8a4. Run 47620473228 pending, no PASS attributed.",
+    "last_journal_checkpoint": "2026-12-06 MAP preview palette and geometry fidelity. Changelog commit f082abf25a4b028f0967e85d2325b60b58d40428. Code: palette API 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; CI test hook 1358a43a9c001627c8b9f148521b35720357d8a4; thumbnail geometry correction 2fb80a73d9a1e4c4960e20d6b7534e93f16611b9; MAP golden correction c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track 47620616208 in progress, no PASS attributed.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47620551214,
@@ -33,7 +33,14 @@
         "zip_sha256": "cfab7c698395876f8b40e4d1ec026a84b681cd1a744a0933fffb2809f210dba2",
         "bytes": 245
       },
-      "acceptance_boundary": "No XEX2 build or Xenia runtime evidence from this run; no release gate closed."
+      "acceptance_boundary": "No XEX2 build or Xenia runtime evidence from this run; no release gate closed.",
+      "map_preview_fidelity": {
+        "run_id": 47620616208,
+        "head_sha": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
+        "status": "in_progress",
+        "conclusion": null,
+        "scope": "Host MAP preview fixture + exhaustive RGB555 test + Fast Track; no build/Xenia result yet"
+      }
     },
     "followup_ci": {
       "run_id": 47618572662,
@@ -105,7 +112,7 @@
   },
   "active_front": {
     "immediate": "AUTO-FIX: isolate the synthetic MAP preview decoder fixture failure in test_asset_probe.c (DCL status/output length, preview dimensions, CRC, RGBA and malformed-input branches). Preserve test assertions; no bypass.",
-    "next": "Fix the exact MAP decoder regression and rerun Gate-A to XEX2. Then validate the fail-closed consumer change on the same head. Continue GM1 compositor and G1 exact-source closure only after current host suite passes.",
+    "next": "Poll Fast Track 47620616208 on c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. If host suite passes, require XSDK XEX2 build and Xenia smoke; then implement a real MAP/GM1 gameplay compositor from proven MAP layer semantics and GM1 atlas references. Do not re-enable thumbnail diamond transform as gameplay geometry.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -113,7 +120,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "MAP preview decoder already feeds RGBA8 to Xenos. Corrected its RGB555 expansion to Sourcehold bit replication; exhaustive test added to Fast Track. CI pending. No new playable XEX."
+    "latest_checkpoint": "MAP preview now follows Sourcehold indexed bitmap semantics and RGB555 bit replication. Thumbnail is rendered square by default; speculative diamond mesh is opt-in. Fast Track 47620616208 running; no gate closure."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -2268,6 +2275,16 @@
       "gameplay_world_compositor": "not implemented",
       "original_entrypoint": "not connected",
       "physical_console_test": false
+    },
+    "map_preview_fidelity": {
+      "format": "200x200 indexed bitmap; 512-byte little-endian RGB555 palette + 40000 indices",
+      "palette_expansion": "(channel5 << 3) | (channel5 >> 2)",
+      "all_32768_rgb555_values_tested": true,
+      "existing_fixture_golden": "updated to 255 channel peaks",
+      "preview_mesh": "speculative per-pixel isometric diamond transform now opt-in; square bitmap default",
+      "gameplay_world_compositor": "not implemented",
+      "workflow_run": 47620616208,
+      "workflow_status": "in_progress"
     }
   },
   "session": {
@@ -2445,7 +2462,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "1358a43a9c001627c8b9f148521b35720357d8a4",
+    "source_code_head_audited": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
     "gates": {
       "G1": {
         "status": "partial",
@@ -2780,7 +2797,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Wait for Fast Track 47620473228 to prove palette test and native XEX build. Next, establish actual game-world tile projection and GM1 compositor from MAP layers + independent GM1 reference; keep diagnostic preview thumbnail separate from gameplay. G1/entrypoint and original game loop remain unclosed.",
+    "next_step": "Complete Fast Track 47620616208. After passing palette fixture + exhaustive test, confirm XEX2 build and Xenia. Then derive gameplay terrain/object projection from verified MAP layers and GM1 crosswalk; current thumbnail is not gameplay. G1 original entrypoint and game loop remain open.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
