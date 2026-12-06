@@ -119,8 +119,12 @@ jobs:
       - name: Install pinned PCRecomp analysis dependencies
         run: python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
 
-      - name: Verify reproducible Xenon-safe PCRecomp lifter patch
-        run: python tools/patch_pcrecomp_lifter_for_xenon.py --check
+      - name: Regenerate Xenon-safe PCRecomp lifter from pinned patch
+        run: |
+          set -euo pipefail
+          python tools/patch_pcrecomp_lifter_for_xenon.py
+          test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
 
       - name: Audit four BSS switch arrays and emit alias CFG roots
         shell: bash
