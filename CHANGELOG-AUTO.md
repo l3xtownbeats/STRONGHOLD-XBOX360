@@ -1,5 +1,20 @@
 # CHANGELOG-AUTO
 
+## 2026-12-06 — User Library source retrieval and provenance check
+
+- Module: private source intake / release-input selection.
+- Retrieved the user's Library archives into the current working session and independently recalculated SHA-256:
+  - Stronghold HD.rar — 132,672,590 bytes — `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`.
+  - Stronghold 2001.rar — 91,185,404 bytes — `8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95`.
+  - Stronghold DE.rar — 166,014,178 bytes — `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3`.
+  - Streaming Assets.rar — 8,254,261 bytes — `35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4`.
+  - Stronghold.exe — 2,787,616 bytes — `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Stronghold HD.rar and Stronghold HD_2.rar are byte-identical (same size and SHA-256); the duplicate is excluded from processing.
+- Reviewed Stronghold360-build-REV93.zip: it contains multiple executable files, including `default.xex`, legacy and diagnostic XEX targets. Rejected it as a release payload; it is historical diagnostic evidence only.
+- Existing source audit records complete HD/2001/DE archive manifests and asset comparisons. This session verified the raw archive and executable hashes, not a fresh extraction of every RAR entry.
+- CI boundary: Library files are available in this ChatGPT session but are not mounted into GitHub Actions. Keep private-source CI and final-release gates open; do not publish proprietary assets to public Git.
+- Current main head at intake: `ff86a632f32f764f9e73f5ce57b65b536707a5cc`; Fast Track run `47593061248` was pending at the time of inspection.
+
 ## 2026-12-06 — LOGIC gate preflight: original PE32 execution
 
 - Module: Stronghold HD PE32 loader/bootstrap, Win32 HLE import binding, static recompilation path.
