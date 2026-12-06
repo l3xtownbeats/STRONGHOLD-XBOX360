@@ -48,10 +48,10 @@ python3 tools/research/audit_hd_source_media.py \
 python3 tools/release/stage_hd_owner_media.py \
   --source-root "$HD_EXTRACT" \
   --audit-json "$HD_EXTRACT/hd-source-media-audit.json" \
-  --data-root "$DEPLOYMENT/StrongholdHD/data"
+  --data-root "${DEPLOYMENT}/StrongholdHD/GameData"
 ```
 
-The staging tool copies the verified original files to `data/fx/` and `data/binks/` without re-encoding, checks every SHA-256 before and after copying, refuses conflicting destination files, and writes `HD_MEDIA_SHA256.json` plus `HD_MEDIA_SHA256SUMS.txt`. It records four additional music filenames referenced by the PE but absent from this archive: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw`, and `strhld2_22k.raw`.
+The staging tool copies the verified original files to `GameData/fx/` and `GameData/binks/` without re-encoding, checks every SHA-256 before and after copying, refuses conflicting destination files, and writes `HD_MEDIA_SHA256.json` plus `HD_MEDIA_SHA256SUMS.txt`. It records four additional music filenames referenced by the PE but absent from this archive: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw`, and `strhld2_22k.raw`.
 
 **This is local asset staging, not audio/video runtime integration.** The 41 RAW stream format remains unproven; no music playback is claimed. WAV language/event mapping is not proven, so the presence of `fx/speech/` files does not establish Russian voice coverage. The current XEX still has no Bink playback path. Keep the staged payload and resulting installation ZIP in owner-controlled local storage; do not upload them to the public repository or its public CI artifacts. The staging tool does not change G6's open status.
 
@@ -66,7 +66,7 @@ python3 tools/bake/video_frame_to_shbe.py \\
   --manifest-sha256 "$EXPECTED_MANIFEST_SHA256" \\
   --source-video "path/inside/private/source/front_end_background.mp4" \\
   --timestamp 4.0 \\
-  --output deployment/data/bake/frontend-background-720p.shbe
+  --output deployment/GameData/bake/frontend-background-720p.shbe
 ```
 
 The source video must be listed in the verified private `SHA256SUMS.txt` and be at least 1280x720. The tool does not upscale lower-resolution footage; it scales down with Lanczos when the source is larger, preserves aspect ratio with padding, writes an SHBE CRC and records the source/decoder hashes in a sidecar provenance JSON. The original video is unchanged. Keep the generated SHBE and provenance with the local deployment only; do not commit or release the original video or extracted proprietary assets.
@@ -131,7 +131,7 @@ The current renderer/build is not a finished playable Stronghold game. Do not ex
 
 ## 4. Legal asset handling
 
-The release archive contains project XEX binaries and documentation only. It does **not** contain the original game's `data\\` directory or any original `gm\\`, `gfx\\`, `gfx8\\`, `fx\\`, `maps\\`, `help\\`, `binks\\`, `stronghold.mlb`, or `sh.tex` assets. Do not redistribute extracted/ripped game assets through this project. Copy these files only from your own legally obtained installation.
+The release archive contains project XEX binaries and documentation only. It does **not** contain the original game's `GameData\\` directory or any original `gm\\`, `gfx\\`, `gfx8\\`, `fx\\`, `maps\\`, `help\\`, `binks\\`, `stronghold.mlb`, or `sh.tex` assets. Do not redistribute extracted/ripped game assets through this project. Copy these files only from your own legally obtained installation.
 
 No Aurora plugin is included; the project does not own or distribute an Aurora plugin. Use Aurora's normal scan/manual-path functionality.
 
