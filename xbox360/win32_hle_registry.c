@@ -190,6 +190,17 @@ static const StrongholdWin32HleExport exports[] = {
     { "mss32.dll", "_AIL_sample_status@4", stronghold_mss32_hle_sample_status },
     { "mss32.dll", "_AIL_end_sample@4", stronghold_mss32_hle_end_sample },
     { "mss32.dll", "_AIL_set_sample_adpcm_block_size@8", stronghold_mss32_hle_set_sample_adpcm_block_size },
+    { "binkw32.dll", "_BinkOpenMiles@4", stronghold_bink_hle_open_miles },
+    { "binkw32.dll", "_BinkSetSoundSystem@8", stronghold_bink_hle_set_sound_system },
+    { "binkw32.dll", "_BinkClose@4", stronghold_bink_hle_close },
+    { "binkw32.dll", "_BinkOpen@8", stronghold_bink_hle_open },
+    { "binkw32.dll", "_BinkSetVolume@12", stronghold_bink_hle_set_volume },
+    { "binkw32.dll", "_BinkDoFrame@4", stronghold_bink_hle_do_frame },
+    { "binkw32.dll", "_BinkPause@8", stronghold_bink_hle_pause },
+    { "binkw32.dll", "_BinkDDSurfaceType@4", stronghold_bink_hle_dd_surface_type },
+    { "binkw32.dll", "_BinkCopyToBuffer@28", stronghold_bink_hle_copy_to_buffer },
+    { "binkw32.dll", "_BinkNextFrame@4", stronghold_bink_hle_next_frame },
+    { "binkw32.dll", "_BinkWait@4", stronghold_bink_hle_wait },
 };
 
 typedef struct {
