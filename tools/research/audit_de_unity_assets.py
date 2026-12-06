@@ -131,7 +131,15 @@ def main() -> int:
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--rar-tested", action="store_true")
+    ap.add_argument("--export-sprite-groups", default="", help="Comma-separated tile_* Sprite groups to export as PNG")
+    ap.add_argument("--sprite-output-dir", type=Path, default=None)
     args = ap.parse_args()
+    sprite_export_groups = {x.strip() for x in args.export_sprite_groups.split(",") if x.strip()}
+    if sprite_export_groups and args.sprite_output_dir is None:
+        ap.error("--sprite-output-dir is required when --export-sprite-groups is used")
+    if args.sprite_output_dir is not None:
+        args.sprite_output_dir.mkdir(parents=True, exist_ok=True)
+    sprite_export_manifest = []
     root = args.root.resolve()
     files = [p for p in root.rglob("*") if p.is_file()]
     ext_counts = collections.Counter(p.suffix.lower() for p in files)
@@ -440,6 +448,50 @@ def main() -> int:
                             "render_data_fields": declared_fields(rd),
                         }
                     unity_summary["sprite"].append(row)
+                    if gm and gm.group(1) in sprite_export_groups:
+                        export_row = {
+                            "sprite_name": name,
+                            "group": gm.group(1),
+                            "suffix": int(gm.group(2)),
+                            "path_id": int(safe_get(obj, "path_id", 0)),
+                            "rect": row["rect"],
+                            "pivot": row["pivot"],
+                            "offset": row["offset"],
+                            "texture_rect": row["texture_rect"],
+                            "texture_rect_offset": row["texture_rect_offset"],
+                            "atlas_rect_offset": row["atlas_rect_offset"],
+                            "uv_transform": row["uv_transform"],
+                            "settings_raw": row["settings_raw"],
+                            "texture_name": (main_texture or {}).get("name"),
+                        }
+                        try:
+                            sprite_image = data.image
+                            rgba = sprite_image.convert("RGBA")
+                            pixel_bytes = rgba.tobytes()
+                            group_dir = args.sprite_output_dir / gm.group(1)
+                            group_dir.mkdir(parents=True, exist_ok=True)
+                            png_path = group_dir / f"{int(gm.group(2)):04d}.png"
+                            rgba.save(png_path, format="PNG", compress_level=1)
+                            png_bytes = png_path.read_bytes()
+                            export_row.update({
+                                "status": "EXPORTED",
+                                "width": rgba.width,
+                                "height": rgba.height,
+                                "rgba_bytes": len(pixel_bytes),
+                                "rgba_sha256": hashlib.sha256(pixel_bytes).hexdigest(),
+                                "png_bytes": len(png_bytes),
+                                "png_sha256": hashlib.sha256(png_bytes).hexdigest(),
+                                "relative_path": png_path.relative_to(args.sprite_output_dir).as_posix(),
+                            })
+                            rgba.close()
+                            sprite_image.close()
+                        except Exception as export_exc:
+                            export_row.update({
+                                "status": "EXPORT_FAIL",
+                                "error_type": type(export_exc).__name__,
+                                "error": str(export_exc)[:300],
+                            })
+                        sprite_export_manifest.append(export_row)
                 except Exception as exc:
                     unity_summary["sprite"].append({
                         "name": str(safe_get(obj, "path_id", "unknown")),
@@ -486,6 +538,20 @@ def main() -> int:
             )
 
             unity_summary["object_types"] = dict(sorted(type_counts.items()))
+            if args.sprite_output_dir is not None:
+                manifest_path = args.sprite_output_dir / "sprite-export-manifest.json"
+                manifest_path.write_text(
+                    json.dumps(sprite_export_manifest, indent=2, ensure_ascii=False) + "\\n",
+                    encoding="utf-8",
+                )
+                unity_summary["sprite_export"] = {
+                    "groups_requested": sorted(sprite_export_groups),
+                    "records": len(sprite_export_manifest),
+                    "exported": sum(x.get("status") == "EXPORTED" for x in sprite_export_manifest),
+                    "errors": sum(x.get("status") != "EXPORTED" for x in sprite_export_manifest),
+                    "png_bytes": sum(x.get("png_bytes", 0) for x in sprite_export_manifest),
+                    "manifest": "sprite-export-manifest.json",
+                }
             unity_summary["unitypy"]["status"] = "PASS_METADATA_SCAN"
             unity_summary["sprite_schema"] = sprite_decode_schema or {}
             unity_summary["sprite_ref_summary"] = {
@@ -673,6 +739,7 @@ def main() -> int:
             },
             "known_atlas_hits": unity_summary["known_atlas_name_hits"],
             "scan_status": unity_summary["unitypy"]["status"],
+            "sprite_export": unity_summary.get("sprite_export", {}),
         },
         "gm1": len(gm1), "tgx": ext_counts[".tgx"], "maps": ext_counts[".map"],
     }, ensure_ascii=False))
