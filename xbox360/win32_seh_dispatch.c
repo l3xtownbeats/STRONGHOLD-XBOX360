@@ -140,17 +140,8 @@ stronghold_win32_seh_invoke_guest_handler(
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
     frame_range = find_verified_handler_frame_range(handler_guest_va);
-    /*
-     * Production Stronghold handlers are all byte-verified and have an exact
-     * frame range. Host-only synthetic handlers used by regression tests do not
-     * have PE-derived cookie metadata; keep them bounded to the handler frame
-     * itself rather than rejecting the generic ABI exercise.
-     */
-    StrongholdSehHandlerFrameRange synthetic_range = {
-        handler_guest_va, 0x00, 0x30
-    };
     if (frame_range == NULL)
-        frame_range = &synthetic_range;
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER;
 
     old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum {
