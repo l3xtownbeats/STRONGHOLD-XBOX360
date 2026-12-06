@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest tools/tests/test_hd_source_media_audit.py tools/tests/test_stage_hd_owner_media.py -v
+          python3 -m unittest discover -s tools/tests -p 'test_*media*.py' -v
       - name: SMOKE FIRST — exact workflow invocation
         shell: bash
         run: |
