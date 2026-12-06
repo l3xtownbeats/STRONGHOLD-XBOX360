@@ -150,8 +150,12 @@ static bool probe_section(
 
 int main(int argc, char **argv)
 {
-    if (argc != 2 || argv[1] == NULL || argv[1][0] == '\0') {
-        fputs("usage: map_corpus_probe <map-file>\n", stderr);
+    const bool dump_section_1002 = argc == 4 &&
+        argv[2] != NULL && strcmp(argv[2], "--dump-section-1002") == 0 &&
+        argv[3] != NULL && argv[3][0] != '\0';
+    if ((argc != 2 && !dump_section_1002) ||
+        argv[1] == NULL || argv[1][0] == '\0') {
+        fputs("usage: map_corpus_probe <map-file> [--dump-section-1002 <output-file>]\n", stderr);
         return 2;
     }
 
@@ -189,6 +193,53 @@ int main(int argc, char **argv)
     if (!stronghold_map_container_parse(file_data, file_size, &container)) {
         free(file_data);
         return 1;
+    }
+
+    if (dump_section_1002) {
+        const StrongholdMapSectionInfo *entry =
+            find_section(&container.directory, 1002u);
+        if (entry == NULL || entry->uncompressed_size != 160800u) {
+            fputs("section 1002 missing or has an unverified size\n", stderr);
+            free(file_data);
+            return 1;
+        }
+        uint8_t *decoded = (uint8_t *)malloc(160800u);
+        if (decoded == NULL) {
+            free(file_data);
+            return 2;
+        }
+        size_t decoded_size = 0u;
+        bool crc_matches = false;
+        const bool valid = stronghold_map_directory_decode_section(
+            file_data, file_size, container.directory_offset,
+            &container.directory, 1002u, decoded, 160800u,
+            &decoded_size, &crc_matches) &&
+            decoded_size == 160800u && crc_matches;
+        if (!valid) {
+            fputs("section 1002 decode/CRC validation failed\n", stderr);
+            free(decoded);
+            free(file_data);
+            return 1;
+        }
+        FILE *output = fopen(argv[3], "wb");
+        if (output == NULL) {
+            perror("fopen output");
+            free(decoded);
+            free(file_data);
+            return 2;
+        }
+        const size_t written = fwrite(decoded, 1u, decoded_size, output);
+        const int close_status = fclose(output);
+        free(decoded);
+        free(file_data);
+        if (written != decoded_size || close_status != 0) {
+            fputs("section 1002 output write failed\n", stderr);
+            return 2;
+        }
+        fprintf(stderr,
+                "section=1002 bytes=%zu element_width=2 elements=80400 crc=PASS output=%s\n",
+                decoded_size, argv[3]);
+        return 0;
     }
 
     fputs("{\"file\":", stdout);
