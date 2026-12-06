@@ -3613,7 +3613,18 @@ The owner reconfirmed that the Xbox 360 native port must match Stronghold HD com
 - Exact missing source for the next extraction stage: full installed Stronghold 1 Definitive Edition_Data directory, especially resources.assets + resources.assets.resS, globalgamemanagers.assets + .resS, and relevant sharedassets*.assets + .resS. No Unity runtime/code port is authorized; extract textures and metadata only. No code/assets changed in the game repository and no release gate closed.
 
 
-## 2026-12-06 — DE texture-stream archive CRC and extraction pass (Unity audit running)
+## 2026-12-06 — DE primary BC7 atlas sidecar recovered; 19/19 pixel decodes PASS
+
+- The 20-volume `ARHIVE/resources.assets.part01.rar` … `part20.rar` RAR5 set passed full 7-Zip CRC testing and extracted exactly one file: `resources.assets.resS`, 1,141,102,800 bytes, SHA-256 `b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69`.
+- DE full-resource audit run `47630127213` completed SUCCESS on source commit `0c647c1904f5eeb9f830decae3b1ca56569b8f50`. UnityPy 1.25.4 parsed 4 `.assets`, 3 `.resS`, 153 Texture2D, 83,203 Sprite and 765 AudioClip objects. All 83,203 Sprite records parsed without errors and all non-null local texture references resolved.
+- All 19 main 4K/8K BC7 atlas Texture2D payloads decoded successfully. Their ranges total 1,140,850,688 bytes, are all within the sidecar, have zero overlaps and 252,112 bytes of prefix/alignment gaps. Report SHA-256 `5d4adbbebf193a170b38e38ca73f81ae2e7eb99cb0ff0d40e030c4b63845a16e`; metadata/log artifact `15978999871`, 7,474,211 bytes, ZIP SHA-256 `521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47`.
+- Reconfirmed the Sprite suffix candidates: `tile_land8` 512/512, `tile_chevrons` 512/512 and `tile_goods` 1,032/1,032 contiguous 1-based suffixes. `tile_sea8`, `tile_cliffs` and `tile_land3` remain partial/expanded relative to legacy GM1 record ranges. No pixel-to-GM1 crosswalk has yet been accepted.
+- The 765 DE AudioClip ranges validated and extracted to WAV with zero errors (76,130,512 bytes; 1,119.345785 seconds); this is still not a full campaign soundtrack and is not runtime-wired.
+- `ARHIVE/Resources.rar` was also RAR5-tested and extracted (Unity built-in resource files). It is now registered as `DE_BUILTIN_RESOURCES`; source-lock run `47630717353` passed. The 72 multipart source volumes plus this one-file archive are source inputs only and remain excluded from release packages.
+- Added deterministic Sprite crop export to `audit_de_unity_assets.py` for `tile_land8`, `tile_chevrons`, `tile_goods`, `tile_sea8`, `tile_cliffs` and `tile_land3`. Follow-up run `47630649511` is processing the PNG crop/metadata artifact for visual and pixel/geometry crosswalk work.
+- No DE art was promoted into the runtime. No gameplay/release gate was closed. The earlier "missing resources.assets.resS" checkpoint is superseded by this verified extraction/decode result.
+
+
 
 - Re-inspected the owner-provided `ARHIVE/` tree. The 20-volume `resources.assets.part01.rar` … `part20.rar` DE texture-stream set is present, with all part numbers 01–20 and 482,761,644 stored bytes. The set is pinned in `ARHIVE_LOCK.json` as `DE_TEXTURE_STREAM`; source-lock workflow run 47630170264 passed on commit `ffb6dc38915315fc226c2d8a893d4cffe77b5e8d`. The lock job also surfaced `ARHIVE/Resources.rar` as an unpinned candidate (blob SHA-1 `2cb492fe7be919409d83cc2fbcfbfff7399d15d3`); it remains excluded from the lock until its role is identified.
 - DE full-resource audit workflow run `47630127213` (job `146020511859`, source commit `0c647c1904f5eeb9f830decae3b1ca56569b8f50`) passed checkout, UnityPy/7-Zip setup, RAR integrity test for all three input sets (`Assets DE`, `resources.assets`, `Resources.rar`), and extraction of the DE data plus candidate texture stream to ephemeral CI storage.
