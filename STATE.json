@@ -8,7 +8,7 @@
     "inspected_head_before_bootstrap": "9c1f9f5a2050b3bcbdaf6019c154dea46c0a5586",
     "authoritative_gate_ledger": "gates.status",
     "changelog": "CHANGELOG-AUTO.md",
-    "note": "STATE.json is a handoff summary; gates.status is the detailed authoritative gate ledger. This summary mirrors G1-G10 and M-GOD; do not close a gate from this file alone."
+    "note": "STATE.json is a handoff summary; gates.status is the detailed authoritative gate ledger. The gates object mirrors G1-G10; milestones mirrors M-GOD."
   },
   "platform": {
     "target": "Xbox 360 Xenon PPC / ATI Xenos",
@@ -116,9 +116,6 @@
     },
     "G10": {
       "status": "pending"
-    },
-    "M-GOD": {
-      "status": "pending"
     }
   },
   "release": {
@@ -214,5 +211,10 @@
     "compatibility_report_sha256": "d2a23a25789713088bfcc3817c054abaa93ced7f1deb31964972700816e716c3",
     "map_csv_sha256": "7b048c7339f3772d5a60c51edb86a50f8b907a335a9995c0d667e1379ec4a141",
     "findings": "HD/2001: 54/54 common maps byte-identical; HD/DE: 95/104 common maps identical and 9 differ; HD/2001 GM1: 179/180 identical; HD/2001 TGX: 479/481 identical. DE archive has maps/help assets but no EXE/DLL."
+  },
+  "milestones": {
+    "M-GOD": {
+      "status": "pending_real_sample_and_mount_evidence"
+    }
   }
 }
