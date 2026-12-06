@@ -139,7 +139,7 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "2f850dd0de408a14ccbd5caec5a157ab157f4dfc",
+    "source_code_head_audited": "c720cc6b1f0736cba6bdd398b4d86a63c9c26cf2",
     "note": "MAP preview fidelity fix verified by Fast Track 47620616208: host tests PASS; Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia job 145991032523 pending; PREP-RELEASE job 145991032543 in progress. Gate-B/G3 skipped because private asset CI is not configured. This does not close gameplay or release acceptance.",
     "gates": {
       "G1": {
@@ -457,7 +457,7 @@
       },
       "G6": {
         "status": "pending",
-        "note": "All 173 DE MAPs and 15,798 directory sections now pass structural decode/CRC; section-1002 IDs resolve to all six validated HD GM1 banks. DE-only section semantics, mission/object behavior, full asset manifest lock and runtime consumption are not accepted; G6 remains pending."
+        "note": "HD and DE map corpora pass full structural section decoding; all section-1002 IDs resolve to the six validated HD GM1 banks. DE adds seven section IDs absent from all HD maps, and same-name maps differ in critical layers; semantics, mission/object behavior, complete asset manifest lock and runtime consumption are not accepted. G6 remains pending."
       },
       "G7": {
         "status": "pending",
@@ -484,17 +484,17 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "journal_checkpoint": "2026-12-06 DE full-section audit: 173/173 maps; 15,798/15,798 sections decoded; 7,039 compressed CRC PASS; 8,759 raw bounds PASS; section1002 GM1 crosswalk 999 IDs, 0 unmapped. DE-only semantics and runtime use remain open.",
+    "journal_checkpoint": "2026-12-06 HD/DE MAP corpus comparison: DE 173 maps/15,798 sections; HD 179 maps/15,774 sections; all compressed CRC and raw bounds pass. Both corpora map all 999 section-1002 global IDs to the same six GM1 ranges. DE adds seven section IDs absent from HD; nine same-name pairs contain differences in critical layers. DE semantics/runtime use open.",
     "next_step": "Audit unique DE MAP payloads first using the production decoder and full required-section/mission/object validation; use HD as second-choice baseline/fallback and Stronghold 2001 only as secondary fallback/reference. Then independently validate any required DE Unity-bundle resources and test the DE/HD-priority MAP/GM1 compositor against a pixel oracle. No runtime promotion before evidence.",
     "de_asset_policy": {
-      "status": "DE_MAP_ALL_15_798_SECTIONS_DECODE_CRC_PASS; SECTION1002_GM1_CROSSWALK_PASS; SEMANTIC_AND_RUNTIME_OPEN",
+      "status": "DE_HD_ALL_MAP_SECTIONS_DECODE_AND_GM1_CROSSWALK_PASS; DE_ONLY_SEMANTICS_AND_RUNTIME_OPEN",
       "preference": "Prefer DE MAP/GM1 resources as direct replacements for HD wherever drop-in compatibility or low-cost deterministic offline conversion is proven.",
       "priority_order": [
         "Use DE MAP/GM1 directly in place of corresponding HD resources when verified drop-in compatible or cheaply/offline convertible",
         "Use HD only as per-resource fallback where DE is absent or fails compatibility/resource-cost checks",
         "Use Stronghold 2001 only as secondary fallback/reference where neither DE nor HD provides a suitable resource"
       ],
-      "evidence": "See mandate_vfinal_max.de_map_corpus_audit: all 15,798 sections decode; all compressed CRCs pass; all 999 section-1002 IDs resolve. Semantics of DE-only sections and runtime use remain unverified; no default lookup promotion.",
+      "evidence": "See mandate_vfinal_max.de_map_corpus_audit. Full structural decode/CRC and section-1002 GM1 crosswalk pass for both HD and DE corpora; seven DE-only section IDs and mission/object semantics remain unclassified. No DE runtime promotion.",
       "guardrails": "Stream maps on demand; deduplicate exact aliases; do not import Unity runtime or bulk high-resolution textures; ≤440 MiB system memory; 10 MiB Xenos eDRAM render-target budget; measure CPU/decode/frame/load/storage before promotion.",
       "acceptance_boundary": "Do not promote DE assets based on extension/name alone. Require native format/record layout, dimensions, palette/format, atlas geometry, IDs, multipart references, CRC/bounds and loader compatibility evidence. Unity-bundle extraction is research only until actual GM1 payloads are validated.",
       "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support.",
@@ -504,7 +504,7 @@
         "HD_FALLBACK",
         "REJECT"
       ],
-      "next_step": "Reverse-engineer the semantics and consumers of DE-only section 1096 and IDs 2013/2015/2016/2025/2099; compare against original Stronghold HD MAP/PC consumer behavior. Validate mission/object structures and visual output with the HD/DE GM1 renderer before assigning DIRECT_REPLACE/OFFLINE_CONVERT/HD_FALLBACK/REJECT. Keep DE variant excluded from default lookup until these semantics and Xenos runtime behavior are proven."
+      "next_step": "Reverse-engineer DE-only sections 1096, 1101, 2013, 2015, 2016, 2025 and 2099; trace original Stronghold HD MAP consumer to determine whether it ignores or consumes them. Compare all nine same-name DE/HD map variants section-by-section; do not replace HD mission content without gameplay-semantic and visual proof. For DE-only maps without HD counterparts, validate mission/object structures and renderer output before exposing them. Only then assign DIRECT_REPLACE/OFFLINE_CONVERT/HD_FALLBACK/REJECT."
     },
     "de_map_corpus_audit": {
       "source_archive": {
@@ -574,6 +574,12 @@
           "maps": 78,
           "semantic_type": "unknown"
         },
+        "1101": {
+          "maps": 67,
+          "uncompressed_bytes": 4,
+          "compression": "raw",
+          "semantic_type": "unknown"
+        },
         "2013": {
           "maps": 73,
           "uncompressed_bytes": 1424000,
@@ -618,7 +624,81 @@
         "bytes": 49044,
         "sha256": "2c020e2a9c624c4c94bd80396c2d236680cdf0e4123a751780c9f62518b0f5e0"
       },
-      "interpretation": "All 15,798 directory sections across 173 DE MAPs pass the production decoder. All 7,039 compressed sections decompressed to their declared lengths and passed embedded CRC32; 8,759 raw sections passed bounded length validation. Section 1002 covers 12,260,804 nonzero tile cells and 999 distinct global GM1 IDs with zero unmapped references. This establishes structural/CRC and GM1-ID compatibility, but not semantics of DE-only sections, mission/object behavior, or Xenos/runtime compatibility."
+      "interpretation": "All 15,798 DE and 15,774 HD directory sections pass production decoding and structural checks. Both corpora resolve all 999 distinct nonzero section-1002 IDs to the same six HD GM1 ranges with zero unmapped references. All 90 section IDs in HD are also present in DE; DE adds seven IDs absent from all HD maps (1096,1101,2013,2015,2016,2025,2099). Nine same-name pairs show DE content changes in critical map layers; no blanket replacement is justified. Semantic interpretation of DE-only IDs, mission/object behavior and runtime/Xenos compatibility remain open.",
+      "hd_baseline_comparison": {
+        "archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+        "maps": 179,
+        "maps_parsed": 179,
+        "sections_total": 15774,
+        "compressed_sections": 6860,
+        "compressed_decode_crc_pass": 6860,
+        "raw_sections": 8914,
+        "raw_bounds_length_pass": 8914,
+        "parse_or_decode_failures": 0,
+        "section_ids": 90,
+        "distinct_nonzero_section1002_ids": 999,
+        "section1002_nonzero_cells": 11992331,
+        "section1002_unmapped_nonzero_cells": 0,
+        "report_sha256": "7bbb8b1a5fe4939a53ddcea8264ef6f8c744d7af8c64b6ee7308dc58a5fcf95e"
+      },
+      "de_vs_hd_section_id_diff": {
+        "common_section_ids": 90,
+        "de_only_section_ids": [
+          1096,
+          1101,
+          2013,
+          2015,
+          2016,
+          2025,
+          2099
+        ],
+        "hd_only_section_ids": [],
+        "note": "Every section ID observed in the 179-map HD corpus also occurs in the DE corpus; DE adds seven IDs absent from all HD MAPs. Presence is not a semantic/compatibility verdict."
+      },
+      "same_name_pair_comparison": {
+        "pairs": 9,
+        "de_only_without_same_name_hd": 69,
+        "section_ids": [
+          1001,
+          1002,
+          1003,
+          1004,
+          1005,
+          1006,
+          1008,
+          1036,
+          1037
+        ],
+        "identical_payload_pair_counts": {
+          "1001": 0,
+          "1002": 0,
+          "1003": 3,
+          "1004": 7,
+          "1005": 5,
+          "1006": 0,
+          "1008": 9,
+          "1036": 0,
+          "1037": 4
+        },
+        "report_sha256": "082278f4b847007670506071166a029bac03fb932caf3856e9b792bb18923448",
+        "report_bytes": 12588,
+        "interpretation": "All nine same-name DE/HD pairs differ in sections 1001, 1002, 1006 and 1036; 1008 is identical in all nine. DE maps are content variants, not blanket replacements for same-name HD maps."
+      },
+      "hd_de_comparison_report": {
+        "path": "private local artifact HD_DE_MAP_CORPUS_COMPARISON_2026-12-06.json",
+        "bytes": 1738,
+        "sha256": "530270a5ea97275d8d7f41e14e4680e3698554dca7df3a98b27a9a5c3333cec0"
+      },
+      "full_de_report": {
+        "path": "private local artifact DE_MAP_FULL_SECTION_AUDIT_2026-12-06.json",
+        "bytes": 51337,
+        "sha256": "5c6fd0af4fef6df55a665c83f965e49b79b27838619a4f9838c45b5d3cd982e"
+      },
+      "same_name_report": {
+        "path": "private local artifact DE_HD_SAME_NAME_MAP_COMPARISON_2026-12-06.json",
+        "bytes": 12588,
+        "sha256": "082278f4b847007670506071166a029bac03fb932caf3856e9b792bb18923448"
+      }
     }
   },
   "real_asset_checks": {

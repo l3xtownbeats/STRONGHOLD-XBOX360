@@ -3442,3 +3442,17 @@ The owner reconfirmed that the Xbox 360 native port must match Stronghold HD com
 
 - Exact XEX remained active in Xenia Canary for the required 15-second smoke interval with no fatal marker. The client viewport was nonblack at all three capture samples, but contained exactly **2 colors** across 1280×694 pixels (mean RGB 20.0642/27.9282/35.7921). Status remains `NONBLACK_FRAME_UNVERIFIED`: this is diagnostic HUD/background, not a rendered Stronghold menu, map or gameplay.
 - Screenshot SHA-256 `925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33`; Xenia smoke artifact ID `15975573778`, ZIP SHA-256 `895731d34719df041f88ccf2b151970c9d04f4f34e47985fedaa11fd05e06aa2`.
+
+
+## 2026-12-06 — HD baseline MAP corpus and DE/HD content comparison
+
+- Extracted the owner-provided HD archive privately and verified its SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`. Audited all 179 HD MAPs with the same production decoder: 15,774/15,774 sections decoded; 6,860/6,860 compressed sections passed CRC; 8,914 raw sections passed bounds/length checks; zero failures.
+- Both corpora resolve all 999 distinct nonzero section-1002 GM1 IDs with zero unmapped references. HD: 11,992,331 nonzero cells; DE: 12,260,804. All 90 section IDs found in HD also occur in DE. DE adds seven IDs absent from every HD MAP: 1096 (78 maps), 1101 (67), 2013/2015/2016/2025/2099 (73 each). Their semantics remain unknown.
+- Compared nine DE-only payloads whose basenames also exist in HD. All nine differ in sections 1001, 1002, 1006 and 1036; section 1008 is byte-identical in all nine; 1004 in seven; 1005 in five; 1003 in three; 1037 in four. These are content variants, not blanket drop-in replacements. The other 69 DE-only maps have no same-basename HD counterpart.
+- Private reports: HD corpus audit SHA-256 `7bbb8b1a5fe4939a53ddcea8264ef6f8c744d7af8c64b6ee7308dc58a5fcf95e`; DE full audit SHA-256 `5c6fd0af4fef6df55a665c83f965e49b79b27838619a4f9838c45b5d3cd982e9`; combined comparison SHA-256 `530270a5ea97275d8d7f41e14e4680e3698554dca7df3a98b27a9a5c3333cec0`; same-name pair report SHA-256 `082278f4b847007670506071166a029bac03fb932caf3856e9b792bb18923448`. All remain private/local.
+- Decision: full MAP structural/CRC and GM1 crosswalk checks are PASS for both editions, but DE-only section semantics and same-name mission content differences remain open. No default DE replacement. Trace original HD MAP section consumer, classify the seven extra DE IDs, and validate map rendering/gameplay before any per-resource verdict.
+
+## 2026-12-06 — Fast Track #4427 Xenia canary result
+
+- Run `47622039760` completed successfully: Gate-A host tests/static analysis/R101/XSDK/XEX2, prep-release, release-lock and diagnostic pre-release passed. Gate-B and G3 skipped because the private asset CI mount is unavailable. The exact `StrongholdHD.xex` remains 815,104 bytes with SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`.
+- Xenia Canary kept the exact XEX alive for 15 seconds. The 1280×694 client viewport is nonblack, but contains exactly **2 colors**; status `NONBLACK_FRAME_UNVERIFIED`. This is not a Stronghold menu/map/gameplay frame. Screenshot SHA-256 `925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33`; Xenia artifact ID `15976575625`, ZIP SHA-256 `c4857b2b09b9e2dd25276a0f2649fdaa8dd6a734efedaee2a20ab158539c90ae`.
