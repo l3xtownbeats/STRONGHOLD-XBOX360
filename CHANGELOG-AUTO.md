@@ -1,3 +1,13 @@
+## 2026-12-06 — vFINAL Fast Track completion and Xenia evidence (run 47616976898)
+
+- Reconciled the run against code head `8627e217d045ff8445087062e621721716ca9efc`; workflow conclusion SUCCESS.
+- Passed: 44-volume owner-source lock; deterministic host GM1/MAP fixture and Aurora packager smoke; Gate-A regression/host tests; GCC `-fanalyzer`; R101 NAND/flash source gate; pinned XSDK dependency/toolchain setup; native XEX2 build; normalized distribution and one-XEX package validation.
+- Verified XEX: `StrongholdHD.xex`, 831,488 bytes, Title ID `0x53545250`, SHA-256 `3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1`.
+- Downloaded and inspected artifacts: build `15973134106`; normalized `15973633824` (ZIP SHA-256 `c87231b20b1a96771101173729111fdabb0ad52a9fa0039bd00fe7b64709e159`); distribution `15973658625` (ZIP SHA-256 `5f832b99fb884de541ae159f96ddb2e4ad4037e457bedcd75f642ee536a58b15`). Nested `StrongholdHD-XEX2-FreeBoot.zip`: 357,795 bytes, SHA-256 `76067c03aba00ac53565504378bd093616b723fa32105f800261c77818b2706c`; exactly one executable, same XEX SHA.
+- Xenia Canary smoke job completed SUCCESS and screenshot/log artifact `15973169227` was inspected. Capture 1280×720, viewport 1280×694, nonblack ratio 1.0 but exactly two colors. Screenshot is diagnostic HUD only: CORE DATA 0/5; MLB/TEX missing; image not found; Russian fallback `ЯЯ`; menu catalog and mission text unavailable. No original Stronghold menu, map, game loop or gameplay is running. Process/boot smoke is not G5 acceptance.
+- G3 private GM1 reference and Gate-B private MAP/GM1 spot-check were skipped because the private source corpus is not mounted in CI. No mandate gate closed; G1 remains partial, G3 remains research-only/partial, G4-G12 remain open. No playable JTAG or GOD release is authorized.
+- Next engineering work: G1 exact recovery of 128 BSS CFG roots, four BSS tables (including `0x0071CC80` index-64/backing-range mismatch), 509 register-indirect CALL sites and remaining 3.59% `.text` gap; parallel G3 raw-80 x87 arithmetic with independent differential tests.
+
 ## 2026-12-06 — Autonomous vFINAL-MAX sprint checkpoint (run 47616976898)
 
 - Re-read STATE.json, CHANGELOG-AUTO.md, gates.status and reconciled the live `main` head: `8627e217d045ff8445087062e621721716ca9efc`. The previous STATE checkpoint was stale at `c8ff3994...`; this checkpoint records the live head and active workflow.
