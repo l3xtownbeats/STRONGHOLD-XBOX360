@@ -1055,10 +1055,6 @@ jobs:
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
             release-out/StrongholdHD.xex
-            release-out/StrongholdK1.xex
-            release-out/StrongholdK2.xex
-            release-out/StrongholdK3.xex
-            release-out/StrongholdK4.xex
             release-out/CHANGELOG.md
             release-out/SHA256SUMS.txt
 
