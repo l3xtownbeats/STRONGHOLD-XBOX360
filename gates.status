@@ -18,13 +18,13 @@
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "Independent pixel oracle historically passed 512/512 tile_land8 records and 258,240 pixels with 0 mismatches in run 47194590881 (PodeCaradox/Gm1KonverterCrossPlatform, pinned revision 8402c8d). Local section-1002 crosswalk now resolves all 999 nonzero IDs to actual HD/2001 GM1 entries. Current-HEAD private CI mount and runtime map rendering remain unverified; G3 stays pending.\n2026-12-06: DE/HD per-record component report now passes metadata merge: tile_goods base+overlay mean Alpha IoU 0.947405 over 1,032 records, 258 multipart groups. Association remains candidate-only; this is not the independent private 512-record oracle and no G3 closure."
+      "note": "Await fresh generator-backed direct-call closure. Prior 1557/2 report is obsolete as production evidence because the generator overwrote final-instruction fixes."
     },
     "G4": {
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "SEH runtime dispatch/context/unwind implementation is present in current source; original PE entrypoint remains unwired. Fresh PCRecomp closure/link evidence is still required before G4 can advance."
+      "note": "SEH runtime is present; original PE entrypoint remains unwired. Advance only after fresh 1559/1559 closure and isolated XEX proof."
     },
     "G5": {
       "status": "pending",
@@ -1173,6 +1173,17 @@
       "sti/cli -> explicit STRONGHOLD_X86_IF update",
       "insb -> explicit STRONGHOLD_X86_STATUS_UNSUPPORTED_IO fail-closed trap"
     ],
+    "no_gate_closed": true
+  },
+  "pcrecomp_pipeline_fix": {
+    "status": "GENERATOR_FIXED_CI_PENDING",
+    "current_closure_run_id": 47656512069,
+    "expected": {
+      "reachable": 1559,
+      "zero_todo": 1559,
+      "todo": 0,
+      "exceptions": 0
+    },
     "no_gate_closed": true
   }
 }
