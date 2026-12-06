@@ -79,3 +79,10 @@
 - Module: CMake target metadata and release-policy tests.
 - Fix: set the primary target's `OUTPUT_NAME` explicitly to `StrongholdHD`; replace retired-name-specific assertions and fixtures with generic single-executable invariants. The release policy now checks only that the published executable path is the canonical one.
 - Verification: the next Fast Track run must pass CMake configuration, host policy tests, XEX2 build and Xenia smoke. No release output may contain a second executable.
+
+## 2026-12-06 — Xenia startup screenshot evidence
+
+- Module: Xenia Canary smoke and CI evidence capture.
+- Symptom: the Xenia smoke only recorded 15-second process survival and logs; it did not retain the requested startup screenshot.
+- Fix: install Pillow in the Xenia job, capture the 1280×720 Xvfb display while the exact primary XEX is running, and upload the PNG plus SHA-256 with the smoke logs. Add workflow-policy assertions for the capture dependency and artifact.
+- Verification: the next Fast Track run must prove screenshot capture, PNG validity and Xenia survival before this evidence step is considered closed.
