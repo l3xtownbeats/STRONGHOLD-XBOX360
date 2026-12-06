@@ -7,24 +7,34 @@ from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 TARGETS=(0x004035D0,0x00536990)
 
 def sections(pe: bytes):
-    if pe[:2] != b"MZ":
+    if len(pe) < 0x40 or pe[:2] != b"MZ":
         raise SystemExit("BAD_MZ")
     nt_off=struct.unpack_from("<I",pe,0x3C)[0]
-    if pe[nt_off:nt_off+4] != b"PE\0\0":
+    if nt_off > len(pe)-24 or pe[nt_off:nt_off+4] != b"PE\0\0":
         raise SystemExit("BAD_PE")
     coff=nt_off+4
-    nsec,opt_size=struct.unpack_from("<HH",pe,coff+2)
+    # COFF fields are not adjacent: NumberOfSections is +2, while
+    # SizeOfOptionalHeader is +16. Reading two adjacent WORDs here shifted
+    # the section-table address into the middle of the file header.
+    nsec=struct.unpack_from("<H",pe,coff+2)[0]
+    opt_size=struct.unpack_from("<H",pe,coff+16)[0]
     opt=coff+20
+    if nsec == 0 or nsec > 96 or opt_size < 0x60 or opt+opt_size > len(pe):
+        raise SystemExit("BAD_PE_HEADERS")
     image_base=struct.unpack_from("<I",pe,opt+28)[0]
     magic=struct.unpack_from("<H",pe,opt)[0]
     if magic != 0x10B:
         raise SystemExit(f"NOT_PE32: 0x{magic:04X}")
     sec_table=opt+opt_size
+    if sec_table+nsec*40 > len(pe):
+        raise SystemExit("TRUNCATED_SECTION_TABLE")
     out=[]
     for i in range(nsec):
         p=sec_table+i*40
         name=pe[p:p+8].rstrip(b"\0").decode("ascii","replace")
         vsize,vaddr,rsize,roff=struct.unpack_from("<IIII",pe,p+8)
+        if roff > len(pe) or rsize > len(pe)-roff:
+            raise SystemExit(f"BAD_RAW_SECTION_RANGE: {name}")
         out.append({"name":name,"rva":vaddr,"vsize":vsize,"raw_size":rsize,"raw_offset":roff})
     return image_base,out
 
@@ -47,9 +57,11 @@ def main():
         if hit is None:
             raise SystemExit(f"TARGET_NOT_IN_SECTION: 0x{target:08X}")
         rel=rva-hit["rva"]
+        if rel >= hit["raw_size"]:
+            raise SystemExit(f"TARGET_NOT_FILE_BACKED: 0x{target:08X}")
         raw=hit["raw_offset"]+rel
         start=max(hit["raw_offset"],raw-32)
-        end=min(len(data),raw+48)
+        end=min(hit["raw_offset"]+hit["raw_size"],len(data),raw+48)
         rows=[]
         for ins in md.disasm(data[start:end],image_base+hit["rva"]+(start-hit["raw_offset"])):
             rows.append({"address":ins.address,"bytes":ins.bytes.hex(),"mnemonic":ins.mnemonic,"op_str":ins.op_str})
