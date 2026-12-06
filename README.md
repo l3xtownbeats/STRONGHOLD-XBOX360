@@ -1,14 +1,13 @@
-# STRONGHOLD-XBOX360
+# StrongholdHD — Xbox 360 Native Port
 
 Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
 
 ## Current build state
 
-- XEX2 probe build: CI PASS on pinned XSDK; this remains a diagnostic/native port scaffold, not a complete playable game.
+- XEX2 build: no current release-grade XEX2 artifact has yet been verified from the active Fast Track run. The project remains an incomplete native-port scaffold, not a complete playable game.
 - Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
 - The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
-- Current deployment target: `Hdd1:\\Games\\Stronghold360\\`.
-- `default.xex` is intentionally a byte-for-byte copy of `StrongholdHD.xex` for DashLaunch's Default entry point. This is a packaging alias, not a second executable or an independent build.
+- Current deployment target: `Hdd1:\\Games\\StrongholdHD\\`.
 - The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
 
 ## Private asset intake snapshot
@@ -38,8 +37,7 @@ Compiler: `powerpc-xsdk-elf-gcc`. Do not substitute Makefile or `xenon-elf-gcc` 
 ## Deployment layout
 
 ```
-Hdd1:\\Games\\Stronghold360\\
-  default.xex
+Hdd1:\\Games\\StrongholdHD\\
   StrongholdHD.xex
   data\\
     stronghold.mlb
