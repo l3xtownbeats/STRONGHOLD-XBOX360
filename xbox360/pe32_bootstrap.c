@@ -2,6 +2,9 @@
 #if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
 #include "stronghold_hd_startup_registry.h"
 #endif
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+#include "stronghold_hd_full_closure_registry.h"
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -150,7 +153,19 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
     bootstrap->cpu.thread_id = 1u;
     bootstrap->cpu_attached = true;
     bootstrap->execution_ready = false;
-#if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
+    bootstrap->full_closure_registered = false;
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    /*
+     * Experimental full-closure builds contain a generated registry for every
+     * lifted zero-TODO entry in the verified direct-call closure. Register it
+     * before exposing the original PE entrypoint to the stepper.
+     */
+    if (!stronghold_hd_register_full_closure(&bootstrap->runtime))
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+    bootstrap->full_closure_registered = true;
+    bootstrap->startup_slice_registered = false;
+    bootstrap->execution_ready = true;
+#elif defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
     if (bootstrap->image.entry_point_va == STRONGHOLD_HD_PE_ENTRY_POINT_VA) {
         if (!stronghold_hd_register_startup_slice(&bootstrap->runtime.dispatch))
             return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
