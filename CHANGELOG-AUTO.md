@@ -3658,3 +3658,16 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - All values map into the six HD GM1 global-ID domains. Unique IDs/cells: tile_land8 62 / 4,908,086; tile_chevrons 512 / 3,487,652; tile_sea8 349 / 821,206; tile_cliffs 31 / 4,587,938; tile_land3 15 / 20; tile_goods 31 / 104,298.
 - Probe provenance: `map_corpus_probe` SHA-256 `133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180`, artifact `15975665129`, source commit `8d1481867fca814a2f77345b9cb13b5f9b93f9d6`; synthetic regression test PASS. Per-map JSON report: 88,191 bytes, SHA-256 `89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec`.
 - This confirms the DE MAP global-ID ranges, not the Unity Sprite suffix-to-GM1 local-record mapping. Sprite groups remain unproven index candidates; geometry-aware pixel/semantic crosswalk is still required. No runtime promotion and no gameplay/release gate closure.
+
+## 12. HD GM1 pixel-crosswalk pipeline — 2026-12-06
+
+- Added `tools/gm1-reference/dump_c_misc1.c`, a C decoder/exporter for type-5 GM1 ARGB1555 records using the validated GM1 decode API.
+- Added `tools/research/compare_de_sprites_hd_gm1.py` and synthetic tests. It verifies the source GM1 hashes, compares `tile_chevrons` DE Sprite crops with type-5 GM1 records (RGBA/alpha plus simple orientation variants), performs a geometry-aware 2× crop/scale probe for `tile_land8`, and records a shuffled-index baseline. `tile_goods` is source/header-count checked only; multipart pixel composition is still open.
+- The pipeline uses the pinned HD archive files:
+  - `tile_land8.gm1`: 366,384 bytes, SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`, type 3, 512 records.
+  - `tile_chevrons.gm1`: 509,016 bytes, SHA-256 `3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a`, type 5, 512 records.
+  - `tile_goods.gm1`: 1,053,252 bytes, SHA-256 `098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7`, type 3, 1,032 records.
+- First attempt run `47632061445` failed before archive extraction because NumPy was missing. Added NumPy to the CI dependency install; corrected run `47632258767` is in progress.
+- The workflow reuses the owner-supplied DE RAR inputs, extracts only HD `.gm1` files, decodes the selected HD records on the runner, and uploads metadata/metrics only. Raw HD GM1 payloads and temporary crop files are not uploaded.
+- No mapping is accepted by suffix count alone. No DE assets are promoted to the runtime and no G2/G3/G6 or gameplay/release gate is closed.
+
