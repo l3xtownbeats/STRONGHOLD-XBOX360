@@ -14,7 +14,7 @@ X87_FPU_METHOD = r"""    def fpu(self, insn):
 
         def st_index(op):
             name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else ""
-            match = re.match(r"st(?:\\((\\d)\\))?", name)
+            match = re.match(r"st(?:\((\d)\))?", name)
             return int(match.group(1)) if match and match.group(1) else 0
 
         if m == "fld1":
