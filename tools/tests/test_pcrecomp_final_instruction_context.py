@@ -61,17 +61,27 @@ def test_truncated_section_table_fails_closed() -> None:
         raise AssertionError("truncated section table must fail closed")
 
 
-def test_target_rva_is_file_backed() -> None:
-    base, rows, *_ = MODULE.parse_pe(synthetic_pe32())
+def test_target_va_maps_to_file_offset_and_decodes_exactly() -> None:
+    image = bytearray(synthetic_pe32())
+    image[0x220:0x224] = bytes((0xFB, 0x6C, 0x6C, 0xC3))  # sti; insb; insb; ret
+    data = bytes(image)
+    base, rows, *_ = MODULE.parse_pe(data)
     target = 0x00401020
-    section, raw = MODULE.map_target(synthetic_pe32(), base, rows, target)
+    section, raw = MODULE.map_target(data, base, rows, target)
     assert section is rows[0]
     assert raw == 0x220
     assert section["rva"] <= target - base < section["rva"] + section["raw_size"]
+    md = MODULE.Cs(MODULE.CS_ARCH_X86, MODULE.CS_MODE_32)
+    result = MODULE.disassemble_context(md, data, base, section, target)
+    assert result["file_offset"] == 0x220
+    assert result["target_decode_status"] == "PASS"
+    assert [row["mnemonic"] for row in result["instructions_from_target"]] == [
+        "sti", "insb", "insb", "ret"
+    ]
 
 
 if __name__ == "__main__":
     test_coff_optional_header_size_is_read_from_offset_16()
     test_truncated_section_table_fails_closed()
-    test_target_rva_is_file_backed()
-    print("PASS: PE32 COFF/optional-header and section mapping")
+    test_target_va_maps_to_file_offset_and_decodes_exactly()
+    print("PASS: PE32 COFF/optional-header, VA mapping and target-boundary disassembly")
