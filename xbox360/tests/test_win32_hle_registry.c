@@ -652,6 +652,48 @@ int main(void)
                 STRONGHOLD_WIN32_HLE_MSS32_WAVEOUTOPEN_INDEX *
                     STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
         }
+
+        /* Bink is bound in explicit no-video mode: BinkOpen returns NULL,
+         * and the immediate pre-null-check BinkSetVolume call is null-safe. */
+        {
+            static const char *const bink_names[] = {
+                "_BinkOpenMiles@4",
+                "_BinkSetSoundSystem@8",
+                "_BinkClose@4",
+                "_BinkOpen@8",
+                "_BinkSetVolume@12",
+                "_BinkDoFrame@4",
+                "_BinkPause@8",
+                "_BinkDDSurfaceType@4",
+                "_BinkCopyToBuffer@28",
+                "_BinkNextFrame@4",
+                "_BinkWait@4"
+            };
+            for (size_t i = 0u;
+                 i < sizeof(bink_names) / sizeof(bink_names[0]); ++i) {
+                memset(&import, 0, sizeof(import));
+                (void)strcpy(import.module, "binkw32.dll");
+                (void)strcpy(import.name, bink_names[i]);
+                assert(stronghold_win32_import_resolve(
+                    &imports, &import, &ordinal_stub));
+            }
+            memset(&import, 0, sizeof(import));
+            (void)strcpy(import.module, "binkw32.dll");
+            (void)strcpy(import.name, "_BinkOpen@8");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_BINK_OPEN_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            (void)strcpy(import.name, "_BinkSetVolume@12");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_BINK_SET_VOLUME_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+        }
     }
 
     puts("win32_hle_registry: PASS");
