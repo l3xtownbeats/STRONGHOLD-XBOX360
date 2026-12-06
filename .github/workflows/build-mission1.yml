@@ -1,0 +1,199 @@
+name: Build Stronghold Xbox 360 Mission 1
+
+on:
+  push:
+    branches:
+      - release/mission1-boot-2026-12-06
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-xbox360-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
+  XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout port sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: R101 and runtime contract — fail before toolchain work
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/scan_console_safety.py --source-root xbox360 --readme README.md
+          python3 tools/release/scan_runtime_contract.py --source-root xbox360
+
+      - name: Install toolchain build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
+
+      # The GCC/binutils/newlib cross-toolchain dominates clean build time.
+      # Cache is tied to the exact xsdk revision whose patches define its ABI.
+      - name: Restore cached Xenon cross-toolchain
+        id: xsdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Fetch pinned xsdk sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/xsdk"
+          git -C "$HOME/xsdk" remote add origin https://github.com/xenosworks/xsdk.git
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
+          git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+
+      - name: Build Xenon cross-toolchain (cache miss only)
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$HOME/xsdk"
+          # This title and libxsdk are C-only. Build binutils, GCC stage 1 and
+          # newlib, then skip the much larger GCC C++/libstdc++ stage.
+          # Stage 1 is installed before newlib and can compile/link C titles once
+          # newlib has populated the target include and library directories.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+
+          source = Path.home() / "xsdk/tools/toolchain/build.sh"
+          script = source.with_name("build-c-only.sh")
+          text = source.read_text()
+          final_cpp_stage = 'configure_and_make gcc "$WORK/src/$GCC" all install -- "${GCC_COMMON[@]}" --enable-languages=c,c++ --enable-threads=posix'
+          if final_cpp_stage not in text:
+              raise SystemExit("Pinned XSDK toolchain script changed; refusing an unverified edit")
+          text = text.replace(
+              final_cpp_stage,
+              "# Skipped for this C-only title: the C stage-1 compiler plus newlib is sufficient."
+          )
+          script.write_text(text)
+          script.chmod(0o755)
+          PY
+          PREFIX="$XSDK_PREFIX" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build-c-only.sh
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      - name: Verify cached or newly built compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+
+      # Save the expensive compiler as soon as it is verified. A later SDK or
+      # title compile failure must not throw away the first clean toolchain build.
+      - name: Save Xenon cross-toolchain cache
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Build only the SDK library needed by this title
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Avoid the default 'all' target, which also builds the SDK's full probe suite.
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a build/host/libxsc.so
+          test -s "$HOME/xsdk/build/libxsdk.a"
+          test -s "$HOME/xsdk/build/host/libxsc.so"
+
+      - name: Build Stronghold native XEX2
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The title is C-only, so it does not need libstdc++; omit that
+          # archive and avoid building GCC's C++ frontend on a clean runner.
+          sed 's/-lstdc++ //' "$HOME/xsdk/cmake/xsdk.cmake" > "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          cmake -S xbox360 -B build-xbox360 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-xbox360 --parallel "$(nproc)" --verbose
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+
+          p = Path("build-xbox360/StrongholdHD.xex")
+          if not p.is_file():
+              raise SystemExit(f"XEX not found: {p}")
+          data = p.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit(f"Unexpected XEX header: {data[:4]!r}")
+          print(f"PASS: {p} ({len(data):,} bytes)")
+          print(f"SHA256: {hashlib.sha256(data).hexdigest()}")
+          PY
+          python3 tools/release/inspect_xex2.py \
+            build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360/StrongholdHD.imports-sections.json
+          python3 tools/release/scan_console_safety.py \
+            --source-root xbox360 --readme README.md \
+            --sdk-imports "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --xex build-xbox360/StrongholdHD.xex \
+            | tee build-xbox360/r101-xex.log
+
+      - name: Assemble Aurora folder package
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE="dist/Stronghold360_Aurora"
+          mkdir -p "$PACKAGE/data"
+          install -m 0644 build-xbox360/StrongholdHD.xex "$PACKAGE/StrongholdHD.xex"
+          cat > "$PACKAGE/INSTALL_RU.txt" <<'EOF'
+          STRONGHOLD XBOX 360 — DEV BUILD
+          Установка для Freeboot / RGH / JTAG:
+          1. Скопируйте папку Stronghold360_Aurora в Hdd1:\Games\
+          2. Добавьте оригинальные игровые ресурсы Stronghold 1 в папку data.
+          3. Сохраните структуру каталогов оригинальной папки data: gm, gfx, gfx8, fx, maps, help.
+          4. В Aurora добавьте папку в путь сканирования или запустите StrongholdHD.xex вручную.
+
+          ВАЖНО:
+          Это нативная тестовая сборка с прямым запуском HD military campaign Mission 1.
+          При старте используется data/maps/mission1.map; русский brief/hint загружаются из sh.tex.
+          Это ещё не полный 1:1 порт всей игры: AI, строительство, экономика и объектная симуляция продолжают интегрироваться.
+          Для запуска нужны собственные легально полученные игровые ресурсы.
+          GOD не используется: обычная папка XEX удобнее для разработки.
+          EOF
+          cat > "$PACKAGE/data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt" <<'EOF'
+          Place the original Stronghold 1 data directory contents here.
+          Required top-level files: stronghold.mlb, sh.tex
+          Expected directories: gm, gfx, gfx8, fx, maps, help
+          Do not put the Windows executable or InstallShield installer here.
+          EOF
+          (
+            cd dist
+            zip -qr Stronghold360_Aurora_XEX2.zip Stronghold360_Aurora
+          )
+          sha256sum build-xbox360/StrongholdHD.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
+
+      - name: Upload XEX2 and symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-XEX2-${{ github.sha }}
+          path: |
+            build-xbox360/StrongholdHD.xex
+            build-xbox360/StrongholdHD.elf
+            dist/Stronghold360_Aurora_XEX2.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
