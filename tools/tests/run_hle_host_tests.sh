@@ -45,6 +45,11 @@ cc "${COMMON[@]}" \
 
 echo "PASS: offline COM/Winsock/DirectPlay HLE ABI and registry tests"
 
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  xbox360/title_data_path.c xbox360/tests/test_title_data_path.c \
+  -o /tmp/test_title_data_path_offline
+/tmp/test_title_data_path_offline
+
 # Windows x86 EXCEPTION_RECORD/CONTEXT guest-layout materialization is a
 # required, independently tested SEH primitive; it does not enable dispatch.
 cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
