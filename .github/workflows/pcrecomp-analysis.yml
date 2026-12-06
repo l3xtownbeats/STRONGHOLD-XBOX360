@@ -157,6 +157,7 @@ jobs:
             --json-out build/stronghold-hd-recomp/catalog-quality-audit.json \
             --md-out build/stronghold-hd-recomp/catalog-quality-audit.md
 
+      # The Xenon patch injects per-instruction fault guards; the leaf corpus includes a guest-memory fault case.
       - name: Lift and differentially test the reviewed integer-only leaf
         shell: bash
         run: |
