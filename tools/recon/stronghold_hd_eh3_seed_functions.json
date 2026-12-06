@@ -4,14 +4,18 @@
     "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
     "executable_bytes": 2787616,
     "audit_workflow_run": 47649916641,
-    "audit_artifact_id": 15987991292
+    "audit_artifact_id": 15987991292,
+    "handler_stub_audit_workflow_run": 47650866383,
+    "handler_stub_audit_artifact_id": 15988083243,
+    "handler_stub_audit_artifact_sha256": "PENDING_COMPUTE"
   },
   "counts": {
     "common_handler": 1,
     "unwind_actions": 60,
     "catch_handlers": 5,
     "tail_jump_targets": 3,
-    "total": 69
+    "total": 109,
+    "frame_handler_stubs": 40
   },
   "policy": "Candidate function seeds for exact HD PCRecomp closure only. Every address must exist as a recovered function start in functions.json or the workflow fails closed. No source stubs or runtime promotion.",
   "seeds": [
@@ -359,6 +363,206 @@
       "va": "0x00462670",
       "kind": "EH3_FUNCLET_TAIL_JUMP_TARGET",
       "evidence": "Direct JMP target from EH3 action funclets; audit disassembly run 47649916641."
+    },
+    {
+      "va": "0x0054E2AB",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E2D0",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E324",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E348",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E378",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E3A8",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E3D8",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E43C",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E468",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E49B",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E4DB",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E518",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E550",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E590",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E5D0",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E608",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E638",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E66B",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E6B6",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E6FB",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E728",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E75B",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E788",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E7B0",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E7D8",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E808",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E838",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E870",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E8C2",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E904",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E950",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E980",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E9A3",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E9D1",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054E9FE",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054EA21",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054EA44",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054EA67",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054EA8A",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
+    },
+    {
+      "va": "0x0054EAA5",
+      "kind": "EH3_FRAME_HANDLER_STUB",
+      "evidence": "Byte-verified x86 handler stub: stack argument load, call to __security_check_cookie at 0x00534095, embedded FuncInfo VA and tail JMP to 0x00537223; audit run 47650866383 artifact 15988083243."
     }
   ]
 }
