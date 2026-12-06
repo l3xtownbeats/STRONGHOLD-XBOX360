@@ -1,3 +1,12 @@
+## 2026-12-06 — Fast Track regression captured: MAP preview decoder fixture
+
+- Fast Track run `47620551214` on code commit `7233aadcb15742d76c618b4e89ed07e5d43079ef`: source archive lock PASS; host smoke/packager PASS; G3 and Gate-B SKIPPED (private asset CI mount absent); Gate-A host tests FAILED before static analysis, R101, XSDK, XEX2 or Xenia.
+- Exact failure: `xbox360/tests/test_asset_probe.c::test_map_preview_decoder` returned false with aggregate message `MAP PKWARE-DCL decompression, palette preview, CRC, or bounds validation`. Other preceding HLE, game-text, TGX, GM1 and manifest tests logged PASS. No exact sub-assertion is yet isolated.
+- Failure artifact ID `15974984441`, ZIP SHA-256 `cfab7c698395876f8b40e4d1ec026a84b681cd1a744a0933fffb2809f210dba2`; only a 245-byte empty/diagnostic artifact, no XEX.
+- This failure is in the existing synthetic MAP decoder test, not yet attributed to the newly added runtime CRC/dimension gate (that gate is in `main.c`, which was not reached by this host fixture). No release evidence is produced.
+- AUTO-FIX cycle 1: isolate the decoder fixture's individual failure conditions (DCL return code/output byte count, decoded dimensions, CRC, RGBA bytes, malformed magic/length). Do not weaken the test or bypass it. Re-run Gate-A before XSDK/XEX2.
+- Release gates remain open.
+
 ## 2026-12-06 — Fail-closed MAP preview texture gate
 
 - Found a runtime integrity gap in `load_map_preview`: the decoder reported the embedded preview CRC result, but the caller uploaded RGBA pixels even when the CRC mismatched. The renderer also relied on the mesh builder to reject non-200×200 dimensions later, after decoding and before a clear diagnostic.
