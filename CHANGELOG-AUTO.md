@@ -295,3 +295,15 @@
 - Root cause: K4 diagnostic call site was updated, main executable call site was missed.
 - Fix: renamed the main-loop query and ownership variable to right-Y; added a workflow-policy regression asserting the old symbol is absent from `main.c`.
 - Verification: rerun Fast Track; expected path is host tests → XEX2 compile/inspection → Xenia smoke. No playable-game claim is made by this compile fix.
+
+
+## 2026-12-06 — bounded guest PE32 module registry and import binding
+
+- Reuse-first implementation: added `xbox360/guest_module_registry.h/.c`, linked it into the one production `StrongholdHD` target, and added Fast Track coverage in `test_pe32_image.c`.
+- The registry stores bounded snapshots of already-mapped PE32 images; it does not own memory or execute DLL entrypoints. Module names are matched case-insensitively by basename.
+- Import resolution reuses the existing `stronghold_pe32_find_export_by_name/ordinal` implementation and existing HLE binding table. Registered guest modules take precedence; HLE fallback is allowed only when the requested module is not registered.
+- IAT updates are transactional with respect to resolution and prevalidation: all imports must resolve, all slots must be aligned/readable and non-overlapping before the first write.
+- Synthetic tests cover name and ordinal export binding, module basename/case matching, duplicate registration, missing-export failure, forwarded-export failure, unchanged IAT on failure, and fallback to explicit HLE bindings.
+- Forwarded exports deliberately fail closed; this patch does not load DLL files, order dependencies, run DllMain, implement dynamic LoadLibrary/FreeLibrary, or establish Bink/Miles ABI compatibility.
+- The portable original-game data/text modules are now included in the Fast Track host regression loop. GATE-A passed on run 47594970761 for commit 113cf1bfec267c833c60c209da7d90621d26ef06.
+- Current module-registry Fast Track: run 47595131534 for commit 91c011499ed1f11338faf29861f5e89045ac6398; pending at update time. No test pass is claimed until this run completes.
