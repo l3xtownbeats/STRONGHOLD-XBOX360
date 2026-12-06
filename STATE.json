@@ -42,7 +42,7 @@
   },
   "active_front": {
     "immediate": "PCRecomp leaf differential (2,007 cases) and four-function startup host object compile PASS. BFS over direct CALL edges maps 1,411 functions to depth 14 and exposes 51 unresolved IAT call references across 21 callers; Miles (32 sites/24 imports), Bink (14/8) and OLE32 are reached at depth 1 directly from WinMain. The XEX remains diagnostic only: Gate-A passed, G3/Gate-B skipped, Xenia frame unverified with 19 skipped instructions, no original game data; v1.0/GOD locked.",
-    "next": "Implement semantically correct Miles audio, Bink video and COM adapters first (all appear at direct-call depth 1 from WinMain), then SHFolder path handling and RaiseException/SEH. Extend differential coverage and resolve all 619 indirect calls before production dispatch; keep final release locked until real game data and physical-console gameplay acceptance.",
+    "next": "Implement and differential-test real Miles audio, Bink video and COM adapters first; their calls occur at direct-call depth 1 from WinMain. Use the exact call-site stack/return contexts and WAVEFORMATEX configuration in docs/STRONGHOLD_HD_EARLY_IAT_CALLSITE_ABI_2026-12-06.md. Then implement SHFolder path mapping and RaiseException/RtlUnwind SEH semantics. Do not register fake-success stubs.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -671,6 +671,77 @@
           }
         },
         "priority": "Miles, Bink and OLE32 imports are reached at depth 1 directly from WinMain; these are early dependencies, not safe late-stage optional adapters."
+      },
+      "callsite_abi_report": {
+        "path": "docs/STRONGHOLD_HD_EARLY_IAT_CALLSITE_ABI_2026-12-06.md",
+        "observations": {
+          "miles_audio": {
+            "caller": "0x00468F70",
+            "parent": "0x00530960",
+            "depth": 1,
+            "imports": [
+              "AIL_set_redist_directory@4",
+              "AIL_startup@0",
+              "AIL_waveOutOpen@16",
+              "AIL_minimum_sample_buffer_size@12"
+            ],
+            "wave_format": {
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "average_bytes_per_second": 176400,
+              "block_align": 4,
+              "bits_per_sample": 16
+            }
+          },
+          "bink_video": {
+            "callers": [
+              "0x004084B0",
+              "0x004086B0"
+            ],
+            "parent": "0x00530960",
+            "depth": 1,
+            "imports": [
+              "BinkWait@4",
+              "BinkDoFrame@4",
+              "BinkNextFrame@4",
+              "BinkCopyToBuffer@28"
+            ]
+          },
+          "com": {
+            "coinitialize": {
+              "caller": "0x0045D6E0",
+              "parent": "0x00530960",
+              "depth": 1,
+              "args": "NULL"
+            },
+            "cocreateinstance": {
+              "caller": "0x0046A4F0",
+              "parent": "0x00479310",
+              "depth": 2,
+              "clsid_va": "0x00559300",
+              "iid_va": "0x005592F0",
+              "clsctx": 1
+            }
+          },
+          "shfolder": {
+            "caller": "0x00464520",
+            "parent": "0x00464600",
+            "depth": 3,
+            "api": "SHGetFolderPathA"
+          },
+          "seh": {
+            "raise_exception_callers": [
+              "0x00536FF1",
+              "0x0054C938"
+            ],
+            "depths": [
+              5,
+              9
+            ],
+            "requires": "RaiseException/RtlUnwind semantics"
+          }
+        },
+        "status": "static call-site analysis only; no adapters implemented"
       }
     },
     "fast_track_47607631262": {
