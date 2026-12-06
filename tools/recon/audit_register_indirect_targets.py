@@ -200,6 +200,161 @@ def run_audit(catalog_path: Path, manifest_path: Path, import_path: Path) -> dic
         "limitations":["Only a preceding definition within the same extent-bounded basic block is resolved.","No register value is propagated across basic-block edges in this pass.","An IAT symbol match proves imported identity, not ABI-equivalent side effects or runtime DLL loading.","Writable global pointer initial values are not promoted to resolved targets.","Object/vtable and indexed-table producers remain unresolved until their bounds and index domains are independently proven.","No call target is registered in the production guest dispatcher by this audit."]
     }
 
+
+def bounded_cfg_blocks(row: dict[str, Any]) -> list[dict[str, Any]]:
+    lo, hi = addr(row["address"]), addr(row["end"])
+    out = []
+    for block in row.get("blocks", []):
+        ins = sorted((x for x in block.get("instructions", []) if lo <= addr(x["address"]) < hi), key=lambda x: addr(x["address"]))
+        if ins:
+            out.append({"start": addr(block.get("start", ins[0]["address"])), "successors": [addr(x) for x in block.get("successors", [])], "instructions": ins})
+    return out
+
+def full_width_copy(ins: dict[str, Any]) -> tuple[str, str] | None:
+    if str(ins.get("mnemonic", "")).lower() != "mov":
+        return None
+    op = [x.strip().lower() for x in str(ins.get("op_str", "")).split(",")]
+    regs = {"eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp"}
+    return (op[0], op[1]) if len(op) == 2 and op[0] in regs and op[1] in regs else None
+
+def resolve_cfg_calls(row: dict[str, Any], imports: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
+    blocks = bounded_cfg_blocks(row)
+    if not blocks:
+        return []
+    starts = {b["start"]: b for b in blocks}
+    preds: dict[int, set[int]] = collections.defaultdict(set)
+    for b in blocks:
+        for succ in b["successors"]:
+            if succ in starts:
+                preds[succ].add(b["start"])
+    indirect_jmp = any(str(i.get("mnemonic", "")).lower() == "jmp" and not re.fullmatch(r"0x[0-9a-f]+", str(i.get("op_str", "")).strip().lower()) for b in blocks for i in b["instructions"])
+    if indirect_jmp:
+        preds = collections.defaultdict(set)
+
+    regs = {"eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp"}
+    unknown = -1
+    incoming = {b["start"]: {r: frozenset({unknown}) for r in regs} for b in blocks}
+    outgoing = {k: dict(v) for k, v in incoming.items()}
+
+    def run_block(block: dict[str, Any], state: dict[str, frozenset[int]]) -> dict[str, frozenset[int]]:
+        cur = {r: set(v) for r, v in state.items()}
+        for ins in block["instructions"]:
+            cp = full_width_copy(ins)
+            killed = written_registers(ins)
+            if cp:
+                dst, src = cp
+                cur[dst] = set(cur[src])
+                killed.discard(dst)
+            for reg in killed:
+                if reg in cur:
+                    cur[reg] = {addr(ins["address"])}
+        return {r: frozenset(v) for r, v in cur.items()}
+
+    changed, rounds = True, 0
+    while changed and rounds < 256:
+        changed, rounds = False, rounds + 1
+        for b in sorted(blocks, key=lambda x: x["start"]):
+            parents = preds[b["start"]]
+            if parents:
+                state = {r: frozenset().union(*(outgoing[p][r] for p in parents)) for r in regs}
+            else:
+                state = {r: frozenset({unknown}) for r in regs}
+            out = run_block(b, state)
+            if state != incoming[b["start"]] or out != outgoing[b["start"]]:
+                incoming[b["start"]], outgoing[b["start"]] = state, out
+                changed = True
+    if changed:
+        raise RuntimeError("CFG reaching definitions failed to converge")
+
+    ins_by_va = {addr(i["address"]): i for b in blocks for i in b["instructions"]}
+    results = []
+    for b in blocks:
+        for n, ins in enumerate(b["instructions"]):
+            reg = GPR.get(str(ins.get("op_str", "")).strip().lower()) if str(ins.get("mnemonic", "")).lower() == "call" else None
+            if not reg:
+                continue
+            state = {k: set(v) for k, v in incoming[b["start"]].items()}
+            for prior in b["instructions"][:n]:
+                cp = full_width_copy(prior)
+                killed = written_registers(prior)
+                if cp:
+                    dst, src = cp
+                    state[dst] = set(state[src])
+                    killed.discard(dst)
+                for k in killed:
+                    if k in state:
+                        state[k] = {addr(prior["address"])}
+            defs = sorted(v for v in state[reg] if v != unknown)
+            values = [classify_definition(ins_by_va[v], imports) for v in defs if v in ins_by_va]
+            if unknown in state[reg] or not values:
+                status, resolution = "UNKNOWN_OR_PARTIAL_PATH", {"kind": "UNRESOLVED"}
+            else:
+                signatures = {json.dumps(x, sort_keys=True) for x in values}
+                exact_iat = [x for x in values if x.get("kind") == "IAT_IMPORT"]
+                iat_ids = {(x.get("iat_va"), x.get("module"), x.get("symbol")) for x in exact_iat}
+                if len(exact_iat) == len(values) and len(iat_ids) == 1:
+                    status = "IAT_IMPORT_ALL_PATHS_SAME_TARGET" if len(defs) > 1 else "IAT_IMPORT_SINGLE_REACHING_DEF"
+                    resolution = dict(exact_iat[0])
+                    resolution["definitions"] = ["0x%08X" % x for x in defs]
+                elif len(signatures) == 1:
+                    status = "SINGLE_NON_IAT_CANDIDATE" if len(defs) == 1 else "MULTIPLE_PATHS_SAME_NON_IAT_CANDIDATE"
+                    resolution = dict(values[0])
+                else:
+                    status, resolution = "MULTI_PATH_DIFFERENT_TARGETS", {"kind": "MULTIPLE_PATH_DEFINITIONS", "possible": values}
+            results.append({"call_va": "0x%08X" % addr(ins["address"]), "owner_va": "0x%08X" % addr(row["address"]), "register": reg, "status": status, "has_indirect_jmp_in_owner": indirect_jmp, "resolution": resolution})
+    return results
+
+def run_audit_cfg(catalog_path: Path, manifest_path: Path, import_path: Path) -> dict[str, Any]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    source = manifest.get("input", {})
+    if source.get("sha256") != EXPECTED_PE_SHA256 or source.get("size_bytes") != 2787616:
+        raise ValueError("PCRecomp manifest PE identity mismatch")
+    imports, _ = import_map(import_path)
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    functions = catalog.get("functions")
+    if not isinstance(functions, list) or not functions:
+        raise ValueError("empty CFG catalog")
+    starts = [x for x in functions if x.get("entry_kind") == "start"]
+    aliases = [x for x in functions if x.get("entry_kind") == "alias"]
+    sites = set()
+    for row in starts + aliases:
+        for block in row.get("blocks", []):
+            for ins in block.get("instructions", []):
+                if str(ins.get("mnemonic", "")).lower() == "call" and GPR.get(str(ins.get("op_str", "")).strip().lower()):
+                    sites.add(addr(ins["address"]))
+    output, ownerless = [], []
+    for va in sorted(sites):
+        owners = []
+        for row in starts + aliases:
+            if addr(row["address"]) <= va < addr(row["end"]) and any(addr(i["address"]) == va for b in bounded_cfg_blocks(row) for i in b["instructions"]):
+                owners.append(row)
+        if not owners:
+            ownerless.append("0x%08X" % va)
+            continue
+        owners.sort(key=lambda x: (addr(x["end"]) - addr(x["address"]), x.get("entry_kind") != "start"))
+        row = owners[0]
+        item = next((x for x in resolve_cfg_calls(row, imports) if x["call_va"] == "0x%08X" % va), None)
+        if item is None:
+            ownerless.append("0x%08X" % va)
+        else:
+            output.append(item)
+    counts = collections.Counter(x["status"] for x in output)
+    reached = collections.defaultdict(list)
+    for x in output:
+        v = x["resolution"]
+        if v.get("kind") == "IAT_IMPORT":
+            reached[v["module"] + "!" + v["symbol"]].append(x["call_va"])
+    return {
+        "schema": "stronghold-hd-register-indirect-call-cfg-reaching-definitions-v2",
+        "source": {"pe32_sha256": EXPECTED_PE_SHA256, "catalog_sha256": sha256(catalog_path), "manifest": manifest_path.name, "import_coverage_sha256": sha256(import_path)},
+        "catalog": {"rows": len(functions), "start_rows": len(starts), "alias_rows": len(aliases)},
+        "counts": {"unique_register_indirect_call_sites": len(sites), "site_rows_with_owner": len(output), "no_owner": len(ownerless), "statuses": dict(counts), "exact_iat_import_sites": sum(len(v) for v in reached.values()), "unique_iat_import_symbols": len(reached), "unknown_or_partial": counts["UNKNOWN_OR_PARTIAL_PATH"], "multiple_path_conflicts": counts["MULTI_PATH_DIFFERENT_TARGETS"]},
+        "iat_imports_reached": [{"import": k, "call_sites": v} for k, v in sorted(reached.items())],
+        "no_owner_sites": ownerless,
+        "sites": output,
+        "limitations": ["CFG analysis does not prove runtime values for mutable globals/external state.", "An unresolved indirect JMP disables cross-block propagation in that function.", "Only full-width MOV register copies and exact unconditional MOV loads from IAT slots are treated as pointer provenance.", "Exact import identity is not ABI/runtime equivalence; DLL loading, forwarding and DllMain remain separate.", "Object/vtable/indexed-table candidates are not promoted to runtime targets.", "No target is registered in production dispatch by this audit."]
+    }
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--catalog", type=Path, required=True)
@@ -208,23 +363,17 @@ def main() -> None:
     ap.add_argument("--json-out", type=Path, required=True)
     ap.add_argument("--md-out", type=Path, required=True)
     args = ap.parse_args()
-    report = run_audit(args.catalog, args.manifest, args.import_coverage)
+    report = run_audit_cfg(args.catalog, args.manifest, args.import_coverage)
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.md_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     c = report["counts"]
-    lines = ["# Stronghold HD register-indirect CALL same-block audit", "",
-        f"- Exact Stronghold.exe SHA-256: {report['source']['pe32_sha256']}",
-        f"- Unique register-indirect CALL sites: **{c['unique_register_indirect_call_sites']}**",
-        f"- Same-block producer definitions: **{c['same_block_definitions']}**",
-        f"- Exact indirect IAT identities: **{c['same_block_iat_calls']} sites / {c['unique_iat_imports_reached']} symbols**", "",
-        "| Imported symbol | Static HLE registry | CALL sites |", "|---|---|---:|"]
+    lines = ["# Stronghold HD register-indirect CALL CFG audit", "", "Sites: %d" % c["unique_register_indirect_call_sites"], "Exact IAT sites: %d" % c["exact_iat_import_sites"], "IAT symbols: %d" % c["unique_iat_import_symbols"], "Unknown/partial: %d" % c["unknown_or_partial"], "Conflicts: %d" % c["multiple_path_conflicts"], "", "| Imported symbol | CALL sites |", "|---|---:|"]
     for item in report["iat_imports_reached"]:
-        lines.append(f"| {item['import']} | {item['binding_status']} | {item['same_block_call_count']} |")
-    lines.extend(["", "## Limits", ""])
-    lines.extend(f"- {item}" for item in report["limitations"])
-    args.md_out.write_text("\n".join(lines)+"\n", encoding="utf-8")
-    print(f"REGISTER_INDIRECT_TARGET_AUDIT_PASS sites={c['unique_register_indirect_call_sites']} same_block={c['same_block_definitions']} iat={c['same_block_iat_calls']} imports={c['unique_iat_imports_reached']}")
+        lines.append("| %s | %d |" % (item["import"], len(item["call_sites"])))
+    lines.extend(["", "## Limitations", ""] + ["- " + x for x in report["limitations"]])
+    args.md_out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("REGISTER_INDIRECT_CFG_REACHING_DEFS_PASS sites=%d iat=%d symbols=%d unknown=%d conflicts=%d" % (c["unique_register_indirect_call_sites"], c["exact_iat_import_sites"], c["unique_iat_import_symbols"], c["unknown_or_partial"], c["multiple_path_conflicts"]))
 
 if __name__ == "__main__":
     main()
