@@ -172,6 +172,15 @@ static void test_exception_frame_stack_lifecycle(void)
     assert(stronghold_win32_seh_release_exception_frame(
         &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_STACK_NOT_RESTORED);
     cpu.esp = frame.handler_esp;
+    assert(stronghold_guest_write32(
+        &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        0x00405000u));
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_STACK_CHANGED);
+    assert(frame.active == 1u);
+    assert(stronghold_guest_write32(
+        &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        0x00404000u));
     assert(stronghold_win32_seh_release_exception_frame(
         &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
     assert(cpu.esp == original_esp);
