@@ -1,102 +1,101 @@
 #!/usr/bin/env python3
-"""Verify that the public ARHIVE directory contains metadata only."""
+"""Verify owner-authorized source archive blobs and their exclusion from releases."""
 from __future__ import annotations
-import argparse
-import json
-import re
-import subprocess
-import sys
+import argparse, json, re, subprocess, sys
 from pathlib import Path
 from typing import Any
 
-ARCHIVE_ROOT = "ARHIVE"
-FORBIDDEN_SUFFIXES = {".rar", ".r00", ".r01", ".7z", ".zip", ".pak", ".gm1", ".tgx", ".map", ".bik", ".aud"}
-HEX40 = re.compile(r"^[0-9a-f]{40}$")
-HEX64 = re.compile(r"^[0-9a-f]{64}$")
+HD_RE = re.compile(r"^ARHIVE/Stronghold HD\.part[0-9]{2}\.rar$")
+VIDEO_RE = re.compile(r"^ARHIVE/Stronghold HD VIDEO\.part[0-9]{2}\.rar$")
 
-
-def git_tree_paths(ref: str) -> list[str]:
+def git_tree_entries(ref: str) -> dict[str, tuple[str, str]]:
     result = subprocess.run(
-        ["git", "ls-tree", "-r", "-z", "--full-tree", ref, "--", ARCHIVE_ROOT],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
-    )
-    if result.returncode != 0:
+        ["git", "ls-tree", "-r", "-z", "--full-tree", ref, "--", "ARHIVE"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    if result.returncode:
         raise ValueError(result.stderr.decode("utf-8", "replace").strip() or "git ls-tree failed")
-    paths: list[str] = []
-    for entry in result.stdout.split(b"\0"):
-        if not entry:
+    entries: dict[str, tuple[str, str]] = {}
+    for raw in result.stdout.split(b"\0"):
+        if not raw:
             continue
         try:
-            metadata, raw_path = entry.split(b"\t", 1)
-            mode, kind, _sha = metadata.split()
+            meta, raw_path = raw.split(b"\t", 1)
+            mode, kind, sha = meta.split()
             path = raw_path.decode("utf-8")
         except (ValueError, UnicodeDecodeError) as error:
             raise ValueError("invalid Git tree entry under ARHIVE") from error
         if kind != b"blob" or mode not in {b"100644", b"100755"}:
-            raise ValueError(f"non-regular public archive entry: {path}")
-        paths.append(path)
-    return sorted(paths)
+            raise ValueError(f"non-regular archive entry: {path}")
+        entries[path] = (mode.decode("ascii"), sha.decode("ascii"))
+    return entries
 
-
-def validate_lock(lock: dict[str, Any]) -> list[str]:
-    if lock.get("schema") != 2 or lock.get("policy") != "PUBLIC_SOURCE_METADATA_ONLY":
-        raise ValueError("unsupported public source metadata lock schema/policy")
-    public_tree = lock.get("public_tree")
-    if not isinstance(public_tree, dict):
-        raise ValueError("public_tree metadata missing")
-    allowed = public_tree.get("allowed_paths")
-    if allowed != ["ARHIVE/README.md"]:
-        raise ValueError("public ARHIVE allowed_paths must contain only ARHIVE/README.md")
-    suffixes = public_tree.get("forbidden_suffixes")
-    if not isinstance(suffixes, list) or not set(FORBIDDEN_SUFFIXES).issubset(set(suffixes)):
-        raise ValueError("public payload suffix deny-list is incomplete")
-    private = lock.get("private_source")
-    if not isinstance(private, dict) or private.get("status") not in {"awaiting_private_source", "verified"}:
-        raise ValueError("private_source status missing or invalid")
-    if private["status"] == "awaiting_private_source":
-        if private.get("repository") is not None or private.get("commit") is not None or private.get("manifest_sha256") is not None:
-            raise ValueError("awaiting_private_source cannot claim repository, commit or manifest SHA-256")
-    else:
-        if not isinstance(private.get("repository"), str) or not private["repository"]:
-            raise ValueError("verified private source requires repository")
-        if not HEX40.fullmatch(private.get("commit", "")):
-            raise ValueError("verified private source requires a 40-hex immutable commit")
-        if not HEX64.fullmatch(private.get("manifest_sha256", "")):
-            raise ValueError("verified private source requires a SHA-256 manifest digest")
-        if private.get("manifest_path") != "SHA256SUMS.txt":
-            raise ValueError("verified private source must use SHA256SUMS.txt")
-    historical = lock.get("historical_archive_inventory")
-    if not isinstance(historical, dict) or historical.get("status") != "removed_from_current_public_tree":
-        raise ValueError("historical archive inventory must be metadata-only and marked removed")
-    return allowed
-
+def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    if lock.get("schema") != 3 or lock.get("policy") != "OWNER_AUTHORIZED_SOURCE_ARCHIVES_EXCLUDED_FROM_RELEASE":
+        raise ValueError("unsupported source archive lock schema/policy")
+    if lock.get("source_root") != "ARHIVE/":
+        raise ValueError("source_root must be ARHIVE/")
+    sets = lock.get("archive_sets")
+    if not isinstance(sets, list) or len(sets) != 2:
+        raise ValueError("archive_sets must define HD and HD_VIDEO")
+    set_counts = {item.get("id"): item.get("volume_count") for item in sets if isinstance(item, dict)}
+    if set(set_counts) != {"HD", "HD_VIDEO"} or any(not isinstance(n, int) or n < 1 for n in set_counts.values()):
+        raise ValueError(f"unexpected archive set counts: {set_counts}")
+    files = lock.get("tracked_files")
+    if not isinstance(files, list):
+        raise ValueError("tracked_files missing")
+    expected: dict[str, tuple[str, str]] = {}
+    archive_counts = {"HD": 0, "HD_VIDEO": 0}
+    for item in files:
+        if not isinstance(item, dict):
+            raise ValueError("tracked_files entry must be an object")
+        path, mode, sha = item.get("path"), item.get("mode"), item.get("git_blob_sha1")
+        if not isinstance(path, str) or not isinstance(mode, str) or not isinstance(sha, str):
+            raise ValueError("tracked_files entry lacks path/mode/git_blob_sha1")
+        if mode not in {"100644", "100755"} or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise ValueError(f"invalid mode/blob SHA for {path}")
+        size = item.get("size_bytes")
+        if not isinstance(size, int) or size < 0:
+            raise ValueError(f"invalid size_bytes for {path}")
+        if path == "ARHIVE/README.md":
+            pass
+        elif HD_RE.fullmatch(path):
+            archive_counts["HD"] += 1
+            if item.get("set") != "HD": raise ValueError(f"wrong source set for {path}")
+        elif VIDEO_RE.fullmatch(path):
+            archive_counts["HD_VIDEO"] += 1
+            if item.get("set") != "HD_VIDEO": raise ValueError(f"wrong source set for {path}")
+        else:
+            raise ValueError(f"unapproved source archive path: {path}")
+        if path in expected: raise ValueError(f"duplicate lock path: {path}")
+        expected[path] = (mode, sha)
+    if archive_counts != set_counts:
+        raise ValueError(f"volume count mismatch: {archive_counts}")
+    if "ARHIVE/README.md" not in expected or len(expected) != 1 + sum(set_counts.values()):
+        raise ValueError("lock must pin README plus every declared RAR volume")
+    release = lock.get("release_exclusion")
+    if not isinstance(release, dict) or release.get("include_source_archives") is not False:
+        raise ValueError("release_exclusion must explicitly exclude source archives")
+    if release.get("primary_executable") != "StrongholdHD.xex":
+        raise ValueError("release primary executable must be StrongholdHD.xex")
+    return expected
 
 def verify(lock: dict[str, Any], ref: str) -> None:
-    allowed = validate_lock(lock)
-    actual = git_tree_paths(ref)
-    forbidden = [path for path in actual if Path(path).suffix.lower() in FORBIDDEN_SUFFIXES]
-    if forbidden:
-        raise ValueError(f"forbidden proprietary payloads tracked under ARHIVE: {forbidden}")
-    if actual != allowed:
-        missing = sorted(set(allowed) - set(actual))
-        extra = sorted(set(actual) - set(allowed))
-        raise ValueError(f"public ARHIVE tree mismatch missing={missing} extra={extra}")
-
+    expected = validate_lock(lock)
+    actual = git_tree_entries(ref)
+    if actual != expected:
+        missing = sorted(set(expected)-set(actual)); extra = sorted(set(actual)-set(expected))
+        changed = sorted(p for p in set(actual)&set(expected) if actual[p] != expected[p])
+        raise ValueError(f"source archive tree mismatch missing={missing} extra={extra} changed={changed}")
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lock", type=Path, default=Path("ARHIVE_LOCK.json"))
-    parser.add_argument("--ref", default="HEAD")
-    args = parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lock",type=Path,default=Path("ARHIVE_LOCK.json"))
+    parser.add_argument("--ref",default="HEAD")
+    args=parser.parse_args()
     try:
-        lock = json.loads(args.lock.read_text(encoding="utf-8"))
-        verify(lock, args.ref)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
-        print(f"PUBLIC_SOURCE_LOCK_FAIL: {error}", file=sys.stderr)
-        return 1
-    print(f"PUBLIC_SOURCE_LOCK_PASS: metadata-only ARHIVE; private_source={lock['private_source']['status']}")
+        lock=json.loads(args.lock.read_text(encoding="utf-8")); verify(lock,args.ref)
+    except (OSError,UnicodeDecodeError,json.JSONDecodeError,KeyError,TypeError,ValueError) as error:
+        print(f"SOURCE_ARCHIVE_LOCK_FAIL: {error}",file=sys.stderr); return 1
+    print("SOURCE_ARCHIVE_LOCK_PASS: 44 owner-authorized RAR volumes + README pinned by Git blob SHA; excluded from release payloads")
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())

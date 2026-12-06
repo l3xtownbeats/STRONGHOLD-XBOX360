@@ -1,18 +1,12 @@
-# Original asset source policy
+# Owner-authorized Stronghold source archives
 
-This public directory contains metadata only. The original multi-volume archive payloads were removed from the current public tree in commit `a75a691420cabbac342d36c0d4248874913b1d4a`.
+This folder intentionally retains 44 original source RAR volumes supplied by the project owner:
 
-Historical inventory (metadata only; not a claim that binaries remain available here):
+- `Stronghold HD.part01.rar` … `Stronghold HD.part23.rar` — 23 HD source volumes.
+- `Stronghold HD VIDEO.part01.rar` … `Stronghold HD VIDEO.part21.rar` — 21 HD video volumes.
 
-| Set | Prior volumes |
-|---|---:|
-| Stronghold original installation | 28 |
-| MAP + GM1 + TGX ED reference | 32 |
-| BINK videos | 3 |
-| **Total** | **63** |
+The exact Git blob SHA-1, file mode and byte size of every volume are pinned in the root `ARHIVE_LOCK.json`. CI verifies this inventory without downloading or unpacking the RAR payloads.
 
-Original MAP/GM1/TGX/BINK/AUD assets for production bake belong in a private, immutable, commit-pinned source with `SHA256SUMS.txt`. The public repository must not contain proprietary asset payloads.
+These files are source inputs for local inspection, reverse engineering and asset extraction. **They are not release assets** and must never be copied into JTAG, GOD/STFS, Aurora or XEX distribution packages. Extracted game assets are only staged into a release when explicitly selected and validated by the asset manifest.
 
-The private source lock remains `awaiting_private_source` until repository, immutable commit and manifest SHA-256 are configured and verified.
-
-Removing files from the current branch does not rewrite earlier Git commits; historical Git objects remain in repository history unless history is separately rewritten.
+The single-file Stronghold HD, Stronghold 2001 and Stronghold DE archives are also available in the user's ChatGPT Library folder `/Stronghold HD/`. See `docs/SOURCE_RESOURCE_MATRIX.md` for hashes, inventories, cross-edition comparisons and the Russian V3 runtime text resources.
