@@ -201,7 +201,7 @@ jobs:
               ]
           }
           Path("build/stronghold-hd-startup-lift/lift-report.json").write_text(
-              json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+              json.dumps(report, indent=2) + "\n", encoding="utf-8")
           print("STARTUP_SLICE_RESEARCH_ONLY=PASS")
           print("PRODUCTION_LINKED=false")
           print("ENTRYPOINT_WIRED=false")
