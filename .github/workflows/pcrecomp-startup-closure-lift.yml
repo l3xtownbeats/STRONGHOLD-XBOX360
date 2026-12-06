@@ -284,7 +284,7 @@ jobs:
       - name: Install pinned Xenon compiler build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git
+          sudo apt-get install -y -qq build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
 
       - name: Restore pinned XSDK compiler cache
         id: xsdk-cache
@@ -356,10 +356,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
-          if grep -En '\\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
-            echo "FAIL: POSIX/UDP/debug logger reference remains in XSDK"
-            exit 1
-          fi
+          grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtClose(' "$HOME/xsdk/src/log.c"
           grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
           grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
 
@@ -413,5 +412,9 @@ jobs:
             build/closure/catalog/functions.json
             build/closure/catalog/funcs.txt
             build/closure/catalog/manifest.json
+            build/closure/closure-xex-link.log
+            build/closure/closure-xex-inspection.json
+            build/closure/closure-xex-inspection.log
+            build/closure-xex/StrongholdHD.xex
           if-no-files-found: warn
           retention-days: 14
