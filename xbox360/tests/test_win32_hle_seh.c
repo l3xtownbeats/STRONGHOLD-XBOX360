@@ -245,7 +245,8 @@ static void test_rtl_unwind_exit(void)
     stronghold_win32_hle_rtl_unwind(&test.cpu);
 
     uint32_t exception_head = 0u;
-    assert(stronghold_x86_fs_read32(&test.cpu, 0u, &exception_head));
+    assert(stronghold_guest_read32(
+        &test.memory, TIB_VA, &exception_head));
     assert(exception_head == STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END);
     assert(test.context.process_exit_requested);
     assert(test.context.process_exit_code == 0x55AAu);
