@@ -314,6 +314,7 @@ jobs:
           mkdir -p build/logs build/asset-probe-fixture
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/pe32_image.c xbox360/pe32_loader.c \
+            xbox360/guest_module_registry.c \
             xbox360/guest_memory.c xbox360/guest_address_space.c \
             xbox360/win32_imports.c xbox360/tests/test_pe32_image.c \
             -o build/test_pe32_image
