@@ -1,5 +1,17 @@
 # CHANGELOG-AUTO
 
+## 2026-12-06 — HD Russian runtime package and gamepad V5 validation
+
+- Module: runtime localization resources / controller-core candidate intake.
+- Selected `Stronghold_HD_RU_Runtime_Text_V3.zip` from Library (77,629 bytes; SHA-256 `9700e6979fff146ea3041497360e430b42c74ebd90da0f05484f57058097d5d6`). All 9 entries in its SHA256SUMS manifest matched.
+- Extracted and ran the package's pinned verifiers:
+  - `data/sh.tex`: 201,022 bytes; SHA-256 `f5aead3ae23b6e167af0ddfa1a22abeaa5d5ba57162ae6487701121084ab02ae`; PASS; 249 sections, 2,874 records, 2,804 Russian Cyrillic records, zero untranslated “Free text line” placeholders.
+  - `data/stronghold.mlb`: 81,526 bytes; SHA-256 `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55`; PASS; 384 records, 209 non-empty Cyrillic records.
+- Rejected the older Library-root `stronghold.mlb` (80,842 bytes; SHA-256 `daa2951e04dc473d04e17e8f50c5493658c8acd083c70ec291e49bb7312222ed`): V3 README explicitly supersedes it with the 81,526-byte HD-layout candidate. Also rejected the unrelated `locale_ru.shlc` overlay for this runtime because its 3,178-slot source layout does not match the HD 2,874-record `sh.tex`.
+- Selected `Stronghold_Gamepad_Control_Core_v5_ActionCommit.zip` (49,153 bytes; SHA-256 `12a82acd3b27e1d7ca7028bc6a54a425b42a640a1627df782b4f08120617cbae`). Independent local CMake/CTest: Release 7/7 PASS, AddressSanitizer 7/7 PASS, UndefinedBehaviorSanitizer 7/7 PASS.
+- Controller package is a platform-neutral C++11 candidate, not integrated into the XDK XEX. Its current Y/D-pad/RT routing conflicts with the user's approved mapping, so it is not merged unchanged. Native XDK polling and real Stronghold build/order callbacks remain unbound.
+- These resource and host-test passes do not prove in-game text coverage, gamepad acceptance, or physical-console behavior.
+
 ## 2026-12-06 — User Library source retrieval and provenance check
 
 - Module: private source intake / release-input selection.
