@@ -3909,3 +3909,15 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Repository public: Gate-B/G3 pixel oracle, Xenia, JTAG, release prep and v1.0 publication skipped. JTAG run `47660049037` skipped; no JTAG ZIP or GOD/STFS package.
 - `RaiseException` and `RtlUnwind` have explicit KERNEL32 registry entries/tests; old 183/185 audit must be rerun. DLL loading, forwarders and DllMain remain open.
 - Release lock FALSE; no playable game, 10-minute Xenia soak, full controller flow, full Russian UI, saves, physical Freeboot/RGH launch or GOD mount is claimed.
+
+## 2026-12-06 — Continue from verified HD source archive: Miles RAW music path audit
+
+- The verified 23-volume `Stronghold HD.part01.rar` … `part23.rar` source set remains the **immutable base**. No source media was replaced, rewritten, or promoted.
+- CI run `47632881547` passed: RAR CRC, extraction, existing media inventory, unit tests, and exact PE/Miles callsite audit all PASS.
+- Audit artifact: `stronghold-hd-source-media-audit`, artifact `15980521790`, SHA-256 `3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025`.
+- Exact `Stronghold.exe` identity remains 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Exact PE contains **45** unique `fx\\music\\*.raw` references; verified source archive contains **41** music RAW files. All 41 archive files are referenced by the PE; coverage is **41/45**. No unreferenced RAW files were found.
+- Four PE-referenced music files are still missing from the verified archive: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw`, `strhld2_22k.raw`.
+- Exact Miles stream path is pinned: `AIL_open_stream@12` at VA `0x00467BE0`, then `AIL_set_stream_volume@8` at `0x00467C71`, `AIL_set_stream_loop_count@8` at `0x00467C8B`, and `AIL_start_stream@4` at `0x00467C96`.
+- This path does **not** explicitly set PCM format. RAW codec/sample rate/channel/bit depth/endianness remain **NOT PROVEN**. File-size alignment is not treated as proof of PCM.
+- Policy: continue adding only verified metadata/sidecars to this immutable base; do not replace source RAW/WAV/BIK payloads until the format and playback path are proven.
