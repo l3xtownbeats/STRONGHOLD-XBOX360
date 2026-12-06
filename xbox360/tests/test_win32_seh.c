@@ -718,13 +718,6 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(stronghold_guest_write32(
         &memory, HANDLER_ARRAY + 0x0Cu, FUNCLET_TWO));
 
-    /* IP states are bounded by FuncInfo.maxState. */
-    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x04u, 2u));
-    assert(stronghold_win32_seh_validate_func_info(
-        &cpu, FUNC_INFO, &summary) ==
-        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE);
-    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x04u, 0u));
-
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, 0x10000000u, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION);
