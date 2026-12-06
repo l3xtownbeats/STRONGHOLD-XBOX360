@@ -107,10 +107,10 @@ static bool run_experimental_full_closure_pe_boot(void)
 {
     size_t pe_bytes = 0u;
     uint8_t *const pe_data = stronghold_platform_read_file(
-        "game:/data/Stronghold.exe", 4u * 1024u * 1024u, &pe_bytes);
+        "game:/GameData/Stronghold.exe", 4u * 1024u * 1024u, &pe_bytes);
     if (pe_data == NULL) {
         xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=SKIP missing game:/data/Stronghold.exe");
+            "FULL_CLOSURE_PE_BOOT=SKIP missing game:/GameData/Stronghold.exe");
         return false;
     }
 
@@ -168,14 +168,14 @@ static bool load_russian_text_runtime(void)
 {
     size_t tex_bytes = 0u;
     uint8_t *const tex_data = stronghold_platform_read_file(
-        "game:/data/sh.tex", 1024u * 1024u, &tex_bytes);
+        "game:/GameData/sh.tex", 1024u * 1024u, &tex_bytes);
     if (tex_data != NULL &&
         !stronghold_locale_open_owned(&runtime_ru_locale, tex_data, tex_bytes))
         free(tex_data);
 
     size_t mlb_bytes = 0u;
     uint8_t *const mlb_data = stronghold_platform_read_file(
-        "game:/data/stronghold.mlb", 1024u * 1024u, &mlb_bytes);
+        "game:/GameData/stronghold.mlb", 1024u * 1024u, &mlb_bytes);
     if (mlb_data != NULL &&
         !stronghold_mission_text_open_owned(
             &runtime_ru_missions, mlb_data, mlb_bytes))
@@ -300,13 +300,13 @@ static const XsdkVertexElement vertex_layout[] = {
 static const char *const startup_baked_images[] = {
     /* Optional owner-supplied Stronghold DE campaign artwork; if absent,
      * retain the verified original Stronghold 1 fallback chain below. */
-    "game:/data/bake/de-campaign-map-720p.shbe",
-    "game:/data/bake/sh1-background-720p.shbe",
-    "game:/data/bake/startup-screen-hd.shbe",
-    "game:/data/bake/frontend-background-720p.shbe",
-    "game:/data/bake/frontend-main.shbe",
-    "game:/data/bake/startup-screen.shbe",
-    "game:/data/bake/logo1.shbe"
+    "game:/GameData/bake/de-campaign-map-720p.shbe",
+    "game:/GameData/bake/sh1-background-720p.shbe",
+    "game:/GameData/bake/startup-screen-hd.shbe",
+    "game:/GameData/bake/frontend-background-720p.shbe",
+    "game:/GameData/bake/frontend-main.shbe",
+    "game:/GameData/bake/startup-screen.shbe",
+    "game:/GameData/bake/logo1.shbe"
 };
 
 
@@ -1032,14 +1032,14 @@ static bool load_first_map_preview(
         .world_storage = world_storage
     };
     if (load_map_preview(
-            "game:/data/maps/mission1.map",
+            "game:/GameData/maps/mission1.map",
             load.image, load.world, load.world_storage)) {
         xsdk_log_write(
-            "MISSION1_MAP_BOOT=READY path=game:/data/maps/mission1.map");
+            "MISSION1_MAP_BOOT=READY path=game:/GameData/maps/mission1.map");
         return true;
     }
     xsdk_log_write(
-        "MISSION1_MAP_BOOT=FAIL path=game:/data/maps/mission1.map");
+        "MISSION1_MAP_BOOT=FAIL path=game:/GameData/maps/mission1.map");
     return false;
 #else
     StrongholdMapPreviewLoadContext load = {
@@ -1253,7 +1253,7 @@ static bool audit_runtime_gm1_registry(void)
 
         char path[STRONGHOLD_PLATFORM_PATH_BYTES];
         const int written = snprintf(
-            path, sizeof(path), "game:/data/gm/%s", resource.filename);
+            path, sizeof(path), "game:/GameData/gm/%s", resource.filename);
         if (written <= 0 || (size_t)written >= sizeof(path)) {
             xsdk_log_write("GM1 registry: invalid path for %s", resource.filename);
             continue;
