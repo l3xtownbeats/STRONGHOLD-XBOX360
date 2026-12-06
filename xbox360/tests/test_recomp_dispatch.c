@@ -3,6 +3,8 @@
 #include <assert.h>
 #include <stdio.h>
 
+enum { STRESS_FUNCTION_COUNT = 1559, STRESS_GAME_FUNCTIONS = 1200 };
+
 static void generated_entry_a(StrongholdX86CpuState *cpu)
 {
     cpu->gpr[STRONGHOLD_X86_EAX] = 0x12345678u;
@@ -14,11 +16,81 @@ static void generated_entry_b(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EBX] ^= 0xFFu;
 }
 
+static void generated_entry_counter(StrongholdX86CpuState *cpu)
+{
+    ++cpu->gpr[STRONGHOLD_X86_EAX];
+}
+
+static uint32_t stress_guest_va(size_t index)
+{
+    if (index < STRESS_GAME_FUNCTIONS)
+        return UINT32_C(0x00400000) + (uint32_t)index * 4u;
+    return UINT32_C(0x01000000) +
+           (uint32_t)(index - STRESS_GAME_FUNCTIONS) * 4u;
+}
+
 static void assert_sorted(const StrongholdRecompDispatch *dispatch)
 {
     for (size_t i = 1u; i < dispatch->count; ++i)
         assert(dispatch->entries[i - 1u].guest_va <
                dispatch->entries[i].guest_va);
+}
+
+static void test_sorted_lookup_and_mutation(void)
+{
+    StrongholdRecompDispatch dispatch;
+    static StrongholdRecompEntry storage[STRESS_FUNCTION_COUNT];
+    StrongholdX86CpuState cpu;
+
+    assert(stronghold_recomp_dispatch_init(
+        &dispatch, storage, STRESS_FUNCTION_COUNT));
+    stronghold_x86_cpu_reset(&cpu);
+
+    /* Bind the entire 1,559-function closure in descending VA order.
+     * This exercises insertion at the front and both game/import address
+     * ranges, then verifies each target through the binary-search path. */
+    for (size_t n = STRESS_FUNCTION_COUNT; n > 0u; --n) {
+        const size_t index = n - 1u;
+        assert(stronghold_recomp_bind(
+            &dispatch, stress_guest_va(index),
+            generated_entry_counter) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    }
+    assert(dispatch.count == STRESS_FUNCTION_COUNT);
+    assert_sorted(&dispatch);
+
+    assert(stronghold_recomp_bind(
+        &dispatch, stress_guest_va(777u), generated_entry_counter) ==
+        STRONGHOLD_RECOMP_DISPATCH_DUPLICATE);
+    assert(stronghold_recomp_invoke(
+        &dispatch, UINT32_C(0x7FFFFFFC), &cpu) ==
+        STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND);
+
+    for (size_t i = 0u; i < STRESS_FUNCTION_COUNT; ++i) {
+        assert(stronghold_recomp_invoke(
+            &dispatch, stress_guest_va(i), &cpu) ==
+            STRONGHOLD_RECOMP_DISPATCH_OK);
+    }
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == STRESS_FUNCTION_COUNT);
+    assert(cpu.dispatch_depth == 0u);
+
+    const uint32_t removed_va = stress_guest_va(777u);
+    assert(stronghold_recomp_unbind(&dispatch, removed_va) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert_sorted(&dispatch);
+    assert(stronghold_recomp_invoke(
+        &dispatch, removed_va, &cpu) ==
+        STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND);
+    assert(stronghold_recomp_unbind(&dispatch, removed_va) ==
+           STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND);
+
+    assert(stronghold_recomp_bind(
+        &dispatch, removed_va, generated_entry_counter) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert_sorted(&dispatch);
+    assert(stronghold_recomp_invoke(
+        &dispatch, removed_va, &cpu) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == STRESS_FUNCTION_COUNT + 1u);
 }
 
 int main(void)
@@ -84,6 +156,7 @@ int main(void)
     assert(!stronghold_recomp_dispatch_init(NULL, storage, 3u));
     assert(!stronghold_recomp_dispatch_init(&dispatch, NULL, 1u));
 
-    puts("recomp_dispatch: PASS sorted guest VA index");
+    test_sorted_lookup_and_mutation();
+    puts("recomp_dispatch: PASS sorted guest VA index and 1,559-target stress");
     return 0;
 }
