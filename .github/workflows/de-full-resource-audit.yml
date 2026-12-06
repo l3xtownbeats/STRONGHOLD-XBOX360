@@ -155,22 +155,16 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/research/merge_gm1_component_probe.py --crosswalk "$RUNNER_TEMP/de-sprite-hd-gm1-crosswalk.json" --geometry "$RUNNER_TEMP/de-sprite-gm1-geometry-probe.json" --output "$RUNNER_TEMP/de-sprite-hd-gm1-crosswalk.json"
-      - name: Bake three exact DE candidate groups to SHBE v1 offline pages
+      - name: Bake selected DE candidate groups from the existing full Sprite export
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/de-sprite-candidates-3" "$RUNNER_TEMP/de-shbe-candidate"
-          python3 tools/research/audit_de_unity_assets.py \
-            --root "$RUNNER_TEMP/de-unity" \
-            --output "$RUNNER_TEMP/de-three-group-audit.json" \
-            --rar-tested \
-            --export-sprite-groups tile_land8,tile_chevrons,tile_goods \
-            --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates-3"
+          mkdir -p "$RUNNER_TEMP/de-shbe-candidate"
           ASSETS="$(find "$RUNNER_TEMP/de-unity" -type f -name resources.assets -print -quit)"
           STREAM="$(find "$RUNNER_TEMP/de-unity" -type f -name resources.assets.resS -print -quit)"
-          SPRITE_MANIFEST="$RUNNER_TEMP/de-sprite-candidates-3/sprite-export-manifest.json"
+          SPRITE_MANIFEST="$RUNNER_TEMP/de-sprite-candidates/sprite-export-manifest.json"
           python3 tools/bake/de_sprite_gm1_candidate_to_shbe.py \
-            --sprite-root "$RUNNER_TEMP/de-sprite-candidates-3" \
+            --sprite-root "$RUNNER_TEMP/de-sprite-candidates" \
             --output-dir "$RUNNER_TEMP/de-shbe-candidate" \
             --resources-assets-sha256 "$(sha256sum "$ASSETS" | cut -d' ' -f1)" \
             --resources-sidecar-sha256 "$(sha256sum "$STREAM" | cut -d' ' -f1)" \
@@ -211,7 +205,7 @@ jobs:
           PY
           sha256sum "$RUNNER_TEMP/de-shbe-candidate"/*.shbe "$RUNNER_TEMP/de-shbe-candidate/DE_GM1_CANDIDATE_ATLAS_MANIFEST.json" > "$RUNNER_TEMP/de-shbe-candidate/SHA256SUMS.txt"
       - name: Remove extracted DE Sprite crops before artifact upload
-        run: rm -rf "$RUNNER_TEMP/de-sprite-candidates" "$RUNNER_TEMP/de-sprite-candidates-3"
+        run: rm -rf "$RUNNER_TEMP/de-sprite-candidates"
       - name: Upload metadata-only Sprite index, pixel hashes and RAR logs
         uses: actions/upload-artifact@v4
         with:
