@@ -3601,19 +3601,19 @@
   },
   "session_checkpoint": {
     "date": "2026-12-07",
-    "inspected_main_head": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
-    "latest_fast_track_run": 47691791127,
-    "latest_fast_track_number": 5050,
+    "inspected_main_head": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
+    "latest_fast_track_run": 47692839949,
+    "latest_fast_track_number": 5051,
     "latest_fast_track_conclusion": "SUCCESS",
-    "latest_mission1_build_run": 47691791066,
-    "latest_mission1_build_number": 141,
+    "latest_mission1_build_run": 47692839811,
+    "latest_mission1_build_number": 142,
     "latest_mission1_build_conclusion": "SUCCESS",
     "latest_production_xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
       "title_id": "0x53545250",
-      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "verified_in_run": 47691791127
+      "sha256": "02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+      "verified_in_run": 47692839949
     },
     "experimental_startup_slice": {
       "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
@@ -3644,12 +3644,13 @@
     "physical_console_test": false,
     "latest_aurora_package": {
       "name": "Stronghold360_Aurora_XEX2.zip",
-      "sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
+      "sha256": "12d661f8039fa4f308f90cff4fbebf73b42fc2024abe110013bbc5bf76e5dbbb",
       "assembled_in_ci": true,
-      "uploaded": false
+      "uploaded": false,
+      "external_extraction_verified": false
     },
-    "new_reverse_engineering_result": "Section 1015 strongly correlates with 1,500 × 0x414-byte runtime object-pool records; the earlier 1,566-byte hypothesis is withdrawn.",
-    "journal_update_commit_pending": true
+    "new_reverse_engineering_result": "Confirmed 0x414-stride object-slot allocator/reset and descriptor-driven object registration; actual producer for section-1015 object-pool bytes remains unidentified.",
+    "journal_update_commit_pending": false
   },
   "session": {
     "date": "2026-12-06",
@@ -4961,16 +4962,16 @@
     "next": "Run the new bounded MAP preview decoder against the 415 owner MAPs; establish pixel format and preview/GM1 rendering correspondence; trace retail section-1002 consumer."
   },
   "latest_verified_ci": {
-    "run_id": 47691791127,
-    "run_number": 5050,
-    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47691791127",
-    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
-    "current_main_head_at_run": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "run_id": 47692839949,
+    "run_number": 5051,
+    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47692839949",
+    "source_commit": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
+    "current_main_head_at_run": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
     "status": "completed",
     "conclusion": "success",
     "repository_private": false,
     "owner_source_archive_lock": "PASS_73_PINNED_ARCHIVES",
-    "smoke_first": "PASS",
+    "smoke_first": "PASS_HOST_ONLY_FIXTURES",
     "gate_a": {
       "host_tests": "PASS",
       "host_static_analysis": "PASS_-fanalyzer",
@@ -4981,9 +4982,12 @@
         "name": "StrongholdHD.xex",
         "bytes": 851968,
         "title_id": "0x53545250",
-        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+        "sha256": "02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
         "libraries": 2,
-        "sections": 3
+        "sections": 3,
+        "imports": 84,
+        "nand": 0,
+        "flash": 0
       },
       "experimental_startup_slice": {
         "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
@@ -6088,12 +6092,12 @@
   },
   "latest_build_evidence": {
     "workflow": "Stronghold Xbox 360 Fast Track",
-    "workflow_run_id": 47691791127,
-    "workflow_run_number": 5050,
-    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "workflow_run_id": 47692839949,
+    "workflow_run_number": 5051,
+    "source_commit": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
     "conclusion": "SUCCESS",
     "source_archive_lock": "PASS_73_PINNED_ARCHIVES",
-    "smoke_first": "PASS",
+    "smoke_first": "PASS_HOST_ONLY_FIXTURES",
     "gate_a": {
       "host_tests": "PASS",
       "host_static_analysis": "PASS_-fanalyzer",
@@ -6102,7 +6106,7 @@
       "xex2_retail_check": "PASS",
       "xex_name": "StrongholdHD.xex",
       "xex_bytes": 851968,
-      "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+      "xex_sha256": "02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
       "title_id": "0x53545250",
       "import_libraries": 2,
       "pe_sections": 3,
@@ -6348,30 +6352,26 @@
     "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
   },
   "latest_mission1_build": {
-    "workflow_run_id": 47691791066,
-    "workflow_run_number": 141,
-    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47691791066",
-    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "workflow_run_id": 47692839811,
+    "workflow_run_number": 142,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47692839811",
+    "source_commit": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
     "conclusion": "SUCCESS",
     "xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
       "title_id": "0x53545250",
-      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+      "sha256": "02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
       "xex2_magic": "PASS",
       "retail_inspection": "PASS"
     },
     "aurora_package": {
       "name": "Stronghold360_Aurora_XEX2.zip",
-      "sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
+      "sha256": "12d661f8039fa4f308f90cff4fbebf73b42fc2024abe110013bbc5bf76e5dbbb",
       "assembled_in_ci": true,
       "uploaded": false,
       "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-      "contains": [
-        "StrongholdHD.xex",
-        "INSTALL_RU.txt",
-        "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
-      ],
+      "external_extraction_verified": false,
       "original_game_assets_included": false
     },
     "steps": {
@@ -6511,52 +6511,55 @@
     "superseded_by": "map_section_1015_object_pool_audit"
   },
   "latest_mission1_build_followup": {
-    "workflow_run_id": 47691791066,
-    "workflow_run_number": 141,
-    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "workflow_run_id": 47692839811,
+    "workflow_run_number": 142,
+    "source_commit": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
     "status": "SUCCESS",
     "xex_and_zip_pending": false,
-    "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-    "aurora_package_sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
-    "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
+    "xex_sha256": "02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+    "aurora_package_sha256": "12d661f8039fa4f308f90cff4fbebf73b42fc2024abe110013bbc5bf76e5dbbb",
+    "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "external_download_available": false
   },
   "autonomous_sprint_checkpoint": {
     "date": "2026-12-07",
-    "bootstrap_source_head": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "bootstrap_source_head": "e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea",
     "workflow_runs": {
       "fast_track": {
-        "run_id": 47691791127,
-        "run_number": 5050,
+        "run_id": 47692839949,
+        "run_number": 5051,
         "conclusion": "SUCCESS"
       },
       "mission1_build": {
-        "run_id": 47691791066,
-        "run_number": 141,
+        "run_id": 47692839811,
+        "run_number": 142,
         "conclusion": "SUCCESS"
       }
     },
-    "work_scope": "Exact-head CI reconciliation plus metadata-only reverse-engineering audit of MAP section 1015 against the original PE object pool.",
+    "work_scope": "Exact-head CI reconciliation plus metadata-only trace of MAP section-1015 object-pool allocator, reset, descriptor registration and post-load callback.",
     "verified": {
       "archive_lock": "73/73 pinned source archives PASS",
-      "smoke_first": "PASS",
+      "smoke_first": "PASS_HOST_ONLY_FIXTURES",
       "host_tests": "PASS",
       "static_analysis": "PASS (-fanalyzer)",
       "r101": "PASS",
       "xsdk_xex2_build": "PASS",
       "xex2_retail_inspection": "PASS",
-      "mission1_aurora_package_assembly": "PASS",
-      "map_section_1015": "6/6 owner MAP section payloads PKWARE-DCL decoded and inner CRC32 verified; each is exactly 1,500 × 0x414 bytes"
+      "mission1_aurora_package_assembly": "PASS_CI_ASSEMBLY_ONLY",
+      "map_section_1015": "6/6 owner MAP section payloads PKWARE-DCL decoded and inner CRC32 verified; each is exactly 1,566,000 bytes = 1,500 x 0x414",
+      "object_pool_trace": "Allocator 0x004FE0E0, reset 0x004FE400, descriptor-driven registration via 0x004E62A6, post-load handler 0x004DEB40 traced."
     },
     "artifacts": {
       "production_named_xex": {
         "name": "StrongholdHD.xex",
         "bytes": 851968,
         "title_id": "0x53545250",
-        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
+        "sha256": "02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+        "verified_in_run": 47692839949
       },
       "aurora_package": {
         "name": "Stronghold360_Aurora_XEX2.zip",
-        "sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
+        "sha256": "12d661f8039fa4f308f90cff4fbebf73b42fc2024abe110013bbc5bf76e5dbbb",
         "assembled_in_ci": true,
         "uploaded": false,
         "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
@@ -6565,18 +6568,19 @@
         "path": "docs/MISSION1_MAP_SECTION1015_OBJECT_POOL_AUDIT_2026-12-07.md",
         "sha256": "ac9efa8efbb7700b2c8506addefc995fcf36dfb8be598d90d50a732d8ca1d185"
       },
-      "object_pool_audit_json_local": {
-        "path": "/mnt/data/StrongholdHD_MAP_Section1015_ObjectPool_Audit_2026-12-07.json",
-        "bytes": 15984,
-        "sha256": "74df8ebf0b8fcd6451d5b7bf2dc65dc4535b5e581c3ce0b70cd85a6832ca9a2b"
+      "load_path_trace_markdown": {
+        "path": "docs/MISSION1_MAP_SECTION1015_LOAD_PATH_TRACE_2026-12-07.md",
+        "sha256": "c7f2367b6a0c51e442b89b5571df5063f2764cc713a44cd19c4e1f37b04a8ef1"
       }
     },
     "skipped_or_unverified": [
       "Gate-B and private G3 oracle skipped by public repository guard.",
-      "Xenia Canary skipped; no Xenia screenshot/runtime log for this exact head.",
+      "Xenia Canary skipped by public repository guard; no Xenia screenshot/runtime log for this exact head.",
       "Original PE32 entry/CRT/WinMain dispatch and 10-minute gameplay soak not proven.",
       "Physical Freeboot/RGH/JTAG acceptance not performed.",
-      "Section-1015 direct load/copy to 0x00AE7178 is not yet proven; object field semantics and pointer fix-ups remain unknown."
+      "Direct section-1015 payload copy or reconstruction into 0x00AE7178 remains unproven.",
+      "Object-record field meanings and pointer/handle fix-ups remain unknown.",
+      "Aurora ZIP was assembled in CI but upload was skipped; no external archive extraction was possible."
     ],
     "gate_effect": {
       "gates_closed": [],
@@ -6593,8 +6597,8 @@
       "G11": "pending",
       "G12": "pending"
     },
-    "result": "PARTIAL_RECON_CHECKPOINT_NO_GATE_CLOSED; no playable-game or release milestone.",
-    "next_gate": "G1 RECON: trace section-1015 loading through all writes into 0x00AE7178 while continuing to resolve 509 register-indirect CALLs, 10 indexed-jump bases and the 3.59% .text coverage gap."
+    "result": "CI_BUILD_AND_ASSEMBLY_PASS; MAP OBJECT-POOL PRODUCER STILL UNTRACED; NO GAMEPLAY OR RELEASE GATE CLOSED.",
+    "next_gate": "G1 RECON: trace the generic section read/decompression path from destination-buffer selection to first writes in the object-pool span; if no bulk copy exists, prove reconstruction through slot allocator/initializers. Continue resolving 509 register-indirect CALLs, 10 indexed-jump bases and .text coverage."
   },
   "map_section_1015_object_pool_audit": {
     "date": "2026-12-07",
@@ -6722,5 +6726,43 @@
     "runtime_promoted": false,
     "release_promoted": false,
     "next_action": "Trace the complete section-1015 loader path to writes that populate 0x00AE7178; determine direct copy versus reconstructed records before implementing a typed parser."
+  },
+  "map_section_1015_load_path_trace": {
+    "date": "2026-12-07",
+    "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "documentation_path": "docs/MISSION1_MAP_SECTION1015_LOAD_PATH_TRACE_2026-12-07.md",
+    "documentation_sha256": "c7f2367b6a0c51e442b89b5571df5063f2764cc713a44cd19c4e1f37b04a8ef1",
+    "findings": {
+      "allocator_va": "0x004FE0E0",
+      "allocator_manager_base_va": "0x00AE6EE0",
+      "allocator_first_candidate_va": "0x00AE7618",
+      "allocator_scan": "slot indices 1..1499, stride 0x414; candidate field begins at slot+0x8C",
+      "allocator_initializes_fields": [
+        "+0x324",
+        "+0x32E",
+        "+0x330",
+        "+0x334",
+        "+0x34E",
+        "+0x350",
+        "+0x352"
+      ],
+      "allocator_followup_initializer_va": "0x004FBCF0",
+      "reset_va": "0x004FE400",
+      "reset_memset_va": "0x0045F270",
+      "reset_fill": 0,
+      "reset_bytes": 1044,
+      "descriptor_driven_create_va": "0x004E62A6",
+      "descriptor_stride_bytes": 520,
+      "postload_consumer_va": "0x004DEB40",
+      "postload_dispatch_va": "0x004E7635",
+      "section_iteration_va": "0x004E72C0",
+      "section_selector_va": "0x004DC9E0"
+    },
+    "conclusion": "Object pool has a 0x414-stride allocator/reset and descriptor-driven registration path. Section-1015 callback performs post-load object iteration and spatial bookkeeping; the generic section reader/decompressor or reconstruction producer that populates the pool is still not identified.",
+    "direct_section_to_pool_copy_proven": false,
+    "typed_parser_implemented": false,
+    "runtime_changed": false,
+    "gates_changed": false,
+    "next_action": "Trace generic section-reader/decompressor from destination buffer selection to first writes into pool span; or prove record reconstruction through allocator."
   }
 }

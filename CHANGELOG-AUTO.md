@@ -4045,3 +4045,16 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fast Track #5050 (run `47691791127`) passed archive lock, Smoke First, host tests, `-fanalyzer`, R101, XSDK/XEX2 build and retail XEX inspection on source head `0c9d8c82226465cd89ce8dc71daad595532f7dd9`. Mission 1 build #141 (run `47691791066`) passed native XEX2 build and Aurora package assembly. XEX hash: `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`; Aurora ZIP hash: `226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206`.
 - XEX/ZIP upload, private G3 and Gate-B, Xenia, Release-Lock and publication were skipped by the public-repository guard. No downloadable artifacts were returned; no Xenia or physical-console gameplay test was run.
 - No G1–G12 gate closed. G1 remains partial; G6 remains pending. Next: trace the exact 1015 loader-to-object-pool write path, without implementing guessed typed fields or promoting runtime state.
+
+
+## 2026-12-07 — MAP section-1015 allocator / reset / consumer trace; exact-head CI
+
+- Added `docs/MISSION1_MAP_SECTION1015_LOAD_PATH_TRACE_2026-12-07.md` (SHA-256 `c7f2367b6a0c51e442b89b5571df5063f2764cc713a44cd19c4e1f37b04a8ef1`), metadata-only.
+- Traced `0x004FE0E0`: scans 0x414-stride object slots, index 1 through 1499, initializes record metadata and calls `0x004FBCF0`.
+- Traced `0x004FE400`: reset/cleanup path zeroes a 0x414-byte record via `0x0045F270`; this is not a MAP bulk loader.
+- Traced `0x004E62A6`: descriptor-driven path allocates runtime records and registers them through `0x004E5A20`.
+- Reconfirmed section 1015 dispatch: `0x004E72C0` enumerates descriptor masks; `0x004E7635` dispatches to `0x004DEB40`; that callback reads existing records and updates spatial bookkeeping, with no observed 1,566,000-byte bulk copy.
+- The producer that reads/decompresses section 1015 into the pool, or any reconstruction pass that populates it, remains unidentified. No typed MAP parser or runtime loader change was made. G1 remains partial; no gate closed.
+- Fast Track #5051 (run `47692839949`, source `e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea`) completed SUCCESS: 73 pinned archives, Smoke First host fixtures, host tests, `-fanalyzer`, R101, XSDK/XEX2 build and retail inspection all PASS. XEX: 851,968 bytes, SHA-256 `02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`, Title ID `0x53545250`.
+- Mission 1 build #142 (run `47692839811`, same source) completed SUCCESS and assembled `Stronghold360_Aurora_XEX2.zip`; logged SHA-256 `12d661f8039fa4f308f90cff4fbebf73b42fc2024abe110013bbc5bf76e5dbbb`. The package was not uploaded and was not externally extracted.
+- G3, Gate-B, Xenia, Release-Lock, publication and artifact upload were skipped by the public-repository guard. No playable-game, Xenia, or physical-console validation is claimed.
