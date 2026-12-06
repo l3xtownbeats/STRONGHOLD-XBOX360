@@ -23,10 +23,15 @@ concurrency:
 jobs:
   package:
     name: "JTAG: StrongholdHD.xex + GameData"
+    # GameData contains copyrighted original Stronghold assets. Never
+    # produce a downloadable copy from a public repository or public Actions run.
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+      github.event.repository.private == true &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_branch == 'main')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -184,6 +189,7 @@ jobs:
           echo "JTAG_PACKAGE_PASS"
 
       - name: Upload final JTAG package
+        if: ${{ github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD_JTAG
