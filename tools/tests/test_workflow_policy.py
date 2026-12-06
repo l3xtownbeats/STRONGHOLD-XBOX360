@@ -594,26 +594,47 @@ assert "/tmp/test_stronghold_hd_lift_00467F70_fast" in workflow
 assert "/tmp/test_stronghold_hd_lift_00467F70" in asset_workflow
 assert '"docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"' in workflow
 assert '"docs/STRONGHOLD_HD_AUDIO_CALLBACK_LIFT_V1.md"' in asset_workflow
+def compile_command_before_source(
+    workflow_text: str,
+    run_start: int,
+    source_path: str,
+    output_path: str,
+) -> str:
+    """Return the compiler invocation that owns a source operand in a run block.
+
+    Fast Track uses gcc while the lighter asset-stage job uses cc. Looking up
+    the first source-path occurrence in the whole YAML can accidentally select
+    the paths filter instead of the shell command, so both lookups are scoped
+    to the run block and the nearest preceding compiler command.
+    """
+    source_start = workflow_text.index(source_path, run_start)
+    compile_starts = (
+        workflow_text.rfind("gcc -std=c17", run_start, source_start),
+        workflow_text.rfind("cc -std=c17", run_start, source_start),
+    )
+    command_start = max(compile_starts)
+    if command_start < run_start:
+        raise AssertionError(
+            f"no gcc/cc C17 compile command found before {source_path}"
+        )
+    output_start = workflow_text.index(output_path, source_start)
+    if output_start <= command_start:
+        raise AssertionError(f"invalid output boundary for {source_path}")
+    return workflow_text[command_start:output_start]
+
+
 audio_fast_run_start = workflow.index("run: |")
-audio_fast_path = workflow.index(
-    "xbox360/tests/test_stronghold_hd_lift_00467F70.c", audio_fast_run_start
+audio_fast_command = compile_command_before_source(
+    workflow, audio_fast_run_start,
+    "xbox360/tests/test_stronghold_hd_lift_00467F70.c",
+    "-o /tmp/test_stronghold_hd_lift_00467F70_fast",
 )
-audio_fast_start = workflow.rfind("gcc -std=c17", audio_fast_run_start, audio_fast_path)
-audio_fast_output = workflow.index(
-    "-o /tmp/test_stronghold_hd_lift_00467F70_fast", audio_fast_path
-)
-audio_fast_command = workflow[audio_fast_start:audio_fast_output]
 audio_asset_run_start = asset_workflow.index("run: |")
-audio_asset_path = asset_workflow.index(
-    "xbox360/tests/test_stronghold_hd_lift_00467F70.c", audio_asset_run_start
+audio_asset_command = compile_command_before_source(
+    asset_workflow, audio_asset_run_start,
+    "xbox360/tests/test_stronghold_hd_lift_00467F70.c",
+    "-o /tmp/test_stronghold_hd_lift_00467F70",
 )
-audio_asset_start = asset_workflow.rfind(
-    "gcc -std=c17", audio_asset_run_start, audio_asset_path
-)
-audio_asset_output = asset_workflow.index(
-    "-o /tmp/test_stronghold_hd_lift_00467F70", audio_asset_path
-)
-audio_asset_command = asset_workflow[audio_asset_start:audio_asset_output]
 assert "xbox360/recomp_dispatch.c" in "\n".join(audio_fast_command)
 assert "xbox360/recomp_dispatch.c" in "\n".join(audio_asset_command)
 assert all(source in "\n".join(audio_fast_command) for source in (
