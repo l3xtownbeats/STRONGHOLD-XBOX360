@@ -88,15 +88,17 @@ def build_fixture() -> bytes:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print("usage: test_map_corpus_probe.py PATH_TO_PROBE", file=sys.stderr)
+    if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--report"):
+        print("usage: test_map_corpus_probe.py PATH_TO_PROBE [--report JSON_PATH]", file=sys.stderr)
         return 2
+    probe_path = sys.argv[1]
+    report_path = Path(sys.argv[3]) if len(sys.argv) == 4 else None
 
     with tempfile.TemporaryDirectory(prefix="stronghold-map-probe-") as tmp:
         fixture = Path(tmp) / "typed-sections.map"
         fixture.write_bytes(build_fixture())
         completed = subprocess.run(
-            [sys.argv[1], str(fixture)],
+            [probe_path, str(fixture)],
             check=False, capture_output=True, text=True,
         )
         if completed.returncode != 0:
@@ -162,6 +164,17 @@ def main() -> int:
         assert "preview decode/CRC validation failed" in preview.stderr
         assert not preview_path.exists()
 
+    if report_path is not None:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps({
+            "status": "PASS",
+            "binary_sha256": hashlib.sha256(Path(probe_path).read_bytes()).hexdigest(),
+            "synthetic_sections": list(SECTION_IDS),
+            "section_1002_bytes": 160800,
+            "section_1002_sha256": "044683c2ec3e9fbab5ed05fce8e5786cc548e6c4b6edab9415cb8e035991c542",
+            "preview_invalid_input": "FAIL_CLOSED",
+            "partial_preview_output_written": False
+        }, indent=2) + "\\n", encoding="utf-8")
     print("PASS: MAP probe parses container, decodes five audited raw sections and emits valid typed JSON")
     return 0
 
