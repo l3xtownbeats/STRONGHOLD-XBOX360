@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+  "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
+  "workflow_run_id": 47606372714,
+  "artifact_id": 15969636206,
+  "artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
+  "recovery": {
+    "functions": 7434,
+    "thunks": 8,
+    "leaves": 1984,
+    "instructions": 2059552,
+    "covered_bytes": 1330779,
+    "code_bytes": 1380352,
+    "coverage_pct": 96.41
+  },
+  "catalog": {
+    "entry_kind_counts": {
+      "start": 4168,
+      "alias": 3266
+    },
+    "unique_block_start_addresses": 67940,
+    "block_starts_owned_by_multiple_rows": 21527,
+    "max_rows_owning_one_block_start": 139
+  },
+  "extent_audit_by_entry_kind": {
+    "start": {
+      "functions": 4168,
+      "rows_with_outside_blocks": 569,
+      "outside_blocks": 22812,
+      "rows_with_outside_instructions": 569,
+      "outside_instructions": 118963
+    },
+    "alias": {
+      "functions": 3266,
+      "rows_with_outside_blocks": 2089,
+      "outside_blocks": 239786,
+      "rows_with_outside_instructions": 2089,
+      "outside_instructions": 1199741
+    }
+  },
+  "entrypoint_audit": [
+    {
+      "va": "0x005394D4",
+      "label": "PE AddressOfEntryPoint",
+      "entry_kind": "start",
+      "declared_size": 10,
+      "blocks": 28,
+      "instructions": 135,
+      "blocks_outside_extent": 27,
+      "instructions_outside_extent": 133,
+      "first_block": "0x005392F4"
+    },
+    {
+      "va": "0x005392F4",
+      "label": "CRT startup candidate",
+      "entry_kind": "start",
+      "declared_size": 397,
+      "blocks": 27,
+      "instructions": 133,
+      "blocks_outside_extent": 3,
+      "instructions_outside_extent": 6
+    },
+    {
+      "va": "0x00530960",
+      "label": "WinMain candidate",
+      "entry_kind": "start",
+      "declared_size": 2032,
+      "blocks": 83,
+      "instructions": 523,
+      "blocks_outside_extent": 5,
+      "instructions_outside_extent": 36
+    },
+    {
+      "va": "0x00548079",
+      "label": "security-cookie startup candidate",
+      "entry_kind": "start",
+      "declared_size": 148,
+      "blocks": 9,
+      "instructions": 52,
+      "blocks_outside_extent": 0,
+      "instructions_outside_extent": 0
+    }
+  ],
+  "quality_status": "NOT_READY_FOR_FUNCTION_LIFTING",
+  "release_impact": "candidate map only; do not generate/register production dispatch from raw catalog"
+}
