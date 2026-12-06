@@ -4,12 +4,12 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "f8636dcf6126b0883c807a5f859d215f626f8dc2",
+    "head_checked": "c920162219c194f3aedbc05b19355952bab013a0",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 DE PPtr fix: all 83,203 Sprite->Texture2D local references resolved, atlas groups identified. Null pointers identified correctly. Atlas pixel extraction remains blocked by missing resources.assets.resS; new audit fingerprints resources.pak/resources.resource and related containers.",
+    "head_checked_note": "DE archive audit run 47627793481 on commit 33c9864: all 83,203 Sprite texture links resolved; UnityPy Texture2D stream refs show 19 main BC7 atlas payloads in absent resources.assets.resS, expected end offset >1.1GB. Existing resources.pak is a 7.23MB custom-index-looking binary (unknown format), not UnityFS/UnityRaw/ZIP/RAR/GZIP. No texture atlas bytes decoded. Current main c920162 adds fail-closed repository-private conditions to both publication jobs; visibility itself remains public.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: UnityPy Sprite PPtr fix succeeded: 83,203/83,203 Sprite rows decoded; all nonzero local texture pointers resolve to actual Texture2D. Main atlas names matched by Sprite records (AllTileSprites 13,782 references; body1 14,444; body2 12,058; body8 10,799; body13 10,183; body5 10,031; body7 5,729; anims1 3,519; body4 1,970; trees 668). Empty PPtrs are null. Main BC7 atlas pixel stream remains missing at resources.assets.resS; investigating resources.pak/container headers.",
-    "note": "Repository visibility is PUBLIC although mandate requires private. Latest audit artifacts contain metadata/hashes/logs only; no WAV or extracted texture payload was committed. Existing source RAR files and public diagnostic pre-release are still reachable publicly. Connected GitHub tools expose no repository-visibility or release-deletion mutation action; security blocker remains open.",
+    "journal_checkpoint": "DE supplemental archive: RAR CRC PASS; UnityPy parses 153 Texture2D, 83,203 Sprite, 765 AudioClip. Sprite->Texture2D links now resolve 83,203/83,203. Audio export 765/765 WAV PASS. Graphics blocked: 19 main 4K/8K BC7 atlas streams reside in absent resources.assets.resS; resource offsets reach >1.1GB. resources.pak 7,234,202 bytes is custom/unknown, no recognized UnityFS/ZIP signature; not assumed to contain sidecar. No runtime promotion.",
+    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain.",
     "last_journal_checkpoint": "2026-12-06: UnityPy Sprite PPtr fix succeeded: 83,203/83,203 Sprite rows decoded; all nonzero local texture pointers resolve to actual Texture2D. Main atlas names matched by Sprite records (AllTileSprites 13,782 references; body1 14,444; body2 12,058; body8 10,799; body13 10,183; body5 10,031; body7 5,729; anims1 3,519; body4 1,970; trees 668). Empty PPtrs are null. Main BC7 atlas pixel stream remains missing at resources.assets.resS; investigating resources.pak/container headers.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
@@ -2047,8 +2047,8 @@
     "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair.",
     "de_visual_assets": "Stronghold DE 720p SHBE pack and hashes are audited, and CampaignMap path is in startup preference. Private SHBE is not staged in public CI/JTAG package; no Xenia or physical-console rendering proof. Siege/victory/portraits/credits await real UI-state and sprite metadata.",
     "pcrecomp_startup_lift": "Startup slice run 47614374328 passed four-function zero-TODO host lift/object compile. Valid JSON report confirms research-only; no production dispatch, entrypoint or execution.",
-    "repository_visibility": "CRITICAL: repository l3xtownbeats/STRONGHOLD-XBOX360 reports visibility=public (private=false) despite mandate requiring private. Admin permission is present, but the connected GitHub action surface has no repository visibility update action; not changed in this session. Source archives already present in the public repo remain exposed.",
-    "public_diagnostic_prerelease": "Public GitHub diagnostic pre-release pre-4459-c7321b67212dcbd89383256ad1906f7899687675 exists; asset StrongholdHD-DIAG-pre-N.zip (344101 bytes, SHA-256 432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad). Diagnostic only, not a playable game, but public binary publication conflicts with the mandate's tools-only public distribution rule. The available GitHub tool surface has no release-delete or visibility mutation action."
+    "repository_visibility": "CRITICAL: repository remains public (private=false). Workflow guard commit c920162219c194f3aedbc05b19355952bab013a0 blocks future diagnostic and final XEX publication while public, but does not alter visibility or remove already published source archives/releases. No visibility mutation operation exposed.",
+    "public_diagnostic_prerelease": "Existing public diagnostic prerelease pre-4459 remains online; asset StrongholdHD-DIAG-pre-N.zip (344101 bytes; sha256 432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad). Workflow now fail-closed for future publication while repository public; existing release deletion remains unavailable."
   },
   "ci": {
     "latest_known_failure": {
@@ -2148,12 +2148,11 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Verify PPtr.deref() fix and Sprite->Texture2D/atlas linkage for all 83,203 DE Sprite records.",
-    "Acquire and SHA-256-lock the complete licensed resources.assets.resS; decode 19 main atlases, recover Sprite rect/pivot/packing metadata and classify each candidate for Xenos.",
-    "Build deterministic offline DE audio manifest from the 765 WAV extractions; audit names/semantic groups, then map only verified SFX/voice events to the audio runtime. Locate complete original BGM and Russian voice-over sources separately.",
-    "Continue exact PE32 KERNEL32.RaiseException/RtlUnwind semantic implementation and four call-site tests; keep startup dispatch blocked until real SEH is proven.",
-    "Continue 509 unresolved register-indirect CALLs, 10 indexed-table extents and 3.59% .text gap; G1 remains partial.",
-    "Compare DE MAP-only section ids and same-name variants with HD; verify mission/object semantics before any DE runtime promotion."
+    "Verify current CI run 47627946195 confirms both publish jobs skip because repository is public; keep the new fail-closed guard.",
+    "Find complete owner-licensed DE install sidecar resources.assets.resS and SHA-256-lock it; parse the 19 atlas streams end-to-end.",
+    "Only after pixel decode, bake chosen DE atlases offline to Xenos-compatible tiled/swizzled format and memory budget; no runtime BC7 transcoder.",
+    "Build deterministic manifest for 765 DE WAVs and compare to campaign audio assets; locate actual full BGM and Russian VO separately; no runtime integration until event bindings/ABI tests.",
+    "Continue G1 unresolved indirect calls/table bounds/.text gap and G3 17 unsupported lifts; resolve PE32 RaiseException/RtlUnwind before wiring original entrypoint."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -3137,6 +3136,79 @@
       "changelog_commit": "b523af145a6837e74ce9dcd734046c7decfd29d5",
       "source_head": "817dde501b39ad9b2cfa880ff593905a5236c627",
       "gates_closed_by_this_session": []
+    },
+    "latest_de_unity_container_audit": {
+      "run_id": 47627793481,
+      "commit": "33c986f4e97af2ec7b8a60d1b0ed3a2a442c3594",
+      "conclusion": "success",
+      "artifact_id": 15978253421,
+      "artifact_zip_bytes": 7462040,
+      "artifact_zip_sha256": "326268c38c2a38dd5ddcbc3a87a3cdbd6c9fbf3ec52e76a2b4b01b1607fbe104",
+      "json_report_bytes": 135069480,
+      "json_report_sha256": "2f06573e96539efde905f270c21fe723ba24a0e08283d2606a175c8fc764340f",
+      "file_inventory": {
+        "files": 19,
+        "uncompressed_bytes": 558169577
+      },
+      "unity_streams": {
+        "resources_assets": {
+          "bytes": 118850160,
+          "sha256": "d55e013682c45818c70b111ec1616cc1f1fc7c4acd88aa94321ca892dd5abfe7"
+        },
+        "resources_assets_resS": "MISSING",
+        "resources_pak": {
+          "bytes": 7234202,
+          "sha256": "3a7eec7fe51921a1531f3d934dc6885720b5c7c38b7198db34ade25ea24e6902",
+          "signature": "UNKNOWN_NOT_UNITYFS_ZIP_RAR_GZIP"
+        },
+        "resources_resource": {
+          "bytes": 13723104,
+          "sha256": "008dd93f5b796832baccb07398d5e3462c1aec337d8982805c6c29a1c060d868"
+        },
+        "globalgamemanagers_assets_resS": {
+          "bytes": 3948032,
+          "sha256": "2d655ae2c5d6547faf7796542ea892399fd3d1a60ad905e6d5d80d48318cf6f2"
+        },
+        "sharedassets0_assets_resS": {
+          "bytes": 8294400,
+          "sha256": "4f2f521f80ef2072a89dfa0409ea30f93a7e794360259ec800b97bf287e6e226"
+        }
+      },
+      "sprite_textures": {
+        "texture2d_objects": 153,
+        "sprite_objects": 83203,
+        "sprite_texture_refs_resolved": 83203,
+        "main_atlas_streams": 19,
+        "pixel_decodes": 0,
+        "main_atlas_format_id": 25,
+        "main_atlas_resolution": "4096x8192 or 8192x8192",
+        "missing_resource": "resources.assets.resS",
+        "max_end_offset": 1141091968,
+        "note": "Metadata now proves correct stream path/offset/size but payload file absent; resources.pak structure is not reverse-engineered and no assumption is made that it contains raw atlas bytes."
+      },
+      "audio": {
+        "clips": 765,
+        "source_ranges_valid": 765,
+        "source_file_bytes": 13723104,
+        "gaps": 0,
+        "overlaps": 0,
+        "wav_exports": 765,
+        "wav_errors": 0,
+        "wav_bytes": 76130512,
+        "total_duration_sum_seconds": 1119.345785,
+        "runtime_wired": false
+      },
+      "runtime_promoted": false,
+      "gates_changed": false
+    },
+    "release_publication_guard": {
+      "commit": "c920162219c194f3aedbc05b19355952bab013a0",
+      "file": ".github/workflows/fast-track.yml",
+      "change": "Both publish-pre-release and publish-final-release require github.event.repository.private == true; prevents publication of any XEX package while repo remains public.",
+      "verification_run_id": 47627946195,
+      "verification_status": "pending",
+      "repo_visibility": "public",
+      "existing_releases_removed": false
     }
   },
   "recon_latest": {
@@ -3716,7 +3788,17 @@
       "checked_at": "2026-12-06",
       "admin_permission": true,
       "mutation_available": false,
-      "blocker": "Connected GitHub action surface has no repository visibility update or release-delete operation. Source archives already in public main and public diagnostic pre-release remain exposed."
+      "blocker": "Connected GitHub action surface has no repository visibility update or release-delete operation. Source archives already in public main and public diagnostic pre-release remain exposed.",
+      "workflow_guard": {
+        "commit": "c920162219c194f3aedbc05b19355952bab013a0",
+        "condition": "github.event.repository.private == true",
+        "jobs": [
+          "publish-pre-release",
+          "publish-final-release"
+        ],
+        "current_repository_private": false,
+        "effect": "Future XEX release jobs must skip while repository is public; existing release and repository visibility unchanged."
+      }
     },
     "de_assets_unity_sprite_audit": {
       "latest_run_id": 47627429133,
@@ -3756,6 +3838,30 @@
         "asset_sha256": "432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad"
       },
       "gates_closed": []
+    },
+    "de_assets_container_audit": {
+      "run_id": 47627793481,
+      "artifact_id": 15978253421,
+      "artifact_zip_sha256": "326268c38c2a38dd5ddcbc3a87a3cdbd6c9fbf3ec52e76a2b4b01b1607fbe104",
+      "resources_assets_resS": "MISSING",
+      "resources_assets_resS_expected_end_offset": 1141091968,
+      "resources_pak": {
+        "bytes": 7234202,
+        "sha256": "3a7eec7fe51921a1531f3d934dc6885720b5c7c38b7198db34ade25ea24e6902",
+        "signature": "UNKNOWN_CUSTOM"
+      },
+      "other_resS": {
+        "globalgamemanagers_assets_resS": {
+          "bytes": 3948032,
+          "sha256": "2d655ae2c5d6547faf7796542ea892399fd3d1a60ad905e6d5d80d48318cf6f2"
+        },
+        "sharedassets0_assets_resS": {
+          "bytes": 8294400,
+          "sha256": "4f2f521f80ef2072a89dfa0409ea30f93a7e794360259ec800b97bf287e6e226"
+        }
+      },
+      "disposition": "ATLAS_METADATA_PASS_PIXELS_BLOCKED_MISSING_SIDE_CAR",
+      "runtime_promoted": false
     }
   },
   "last_sprint": {
@@ -4124,7 +4230,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Verify DE Sprite PPtr.deref() audit run 47627609280, resolve the missing resources.assets.resS source and re-run main atlas pixel decode. Keep offline WAV extraction metadata-only until a deterministic audio manifest/event mapping and XAudio2 test path exist. In parallel continue the PE32 SEH (RaiseException/RtlUnwind) closure; no original entrypoint dispatch before ABI/differential proof. Address public repository visibility and public diagnostic pre-release exposure as critical security blockers. Do not promote DE assets or authorize JTAG/GOD.",
+  "next_step": "Obtain the complete licensed Stronghold DE installed-data set including the exact resources.assets.resS referenced by Unity Texture2D stream metadata, or fully reverse-engineer resources.pak only if its index demonstrates it actually carries those bytes. Verify hash, bounds and decode all 19 atlases; offline transcode BC7 to Xenos-compatible formats and compare sprite/tile outputs. Keep all assets out of public release. Continue PE32 RaiseException/RtlUnwind semantics and G1 closure.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
