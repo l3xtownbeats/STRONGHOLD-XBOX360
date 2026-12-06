@@ -304,9 +304,9 @@
         "resolve forwarded exports",
         "prove Bink/Miles ABI or runtime behavior"
       ],
-      "current_fast_track_commit": "91c011499ed1f11338faf29861f5e89045ac6398",
-      "current_fast_track_run_id": 47595131534,
-      "current_fast_track_status": "pending"
+      "current_fast_track_commit": "072dfd850196ed7de9124a0ba418425e70526421",
+      "current_fast_track_run_id": 47595172856,
+      "current_fast_track_status": "pending_after_final_state_and_changelog_sync"
     }
   },
   "endian": {
@@ -401,12 +401,12 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47595131534,
-      "commit": "91c011499ed1f11338faf29861f5e89045ac6398",
+      "run_id": 47595172856,
+      "commit": "072dfd850196ed7de9124a0ba418425e70526421",
       "status": "pending",
       "conclusion": null,
-      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47595131534",
-      "note": "Fast Track triggered for the bounded guest module registry, production CMake integration and synthetic export-binding tests. Awaiting result; no pass is claimed yet."
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47595172856",
+      "note": "Latest Fast Track after guest module registry implementation and synchronized STATE/CHANGELOG. Previous intermediate run 47595131534 was cancelled by subsequent pushes; only this latest run can validate the final tree."
     },
     "latest_successful_fast_track": {
       "run_id": 47592392718,
