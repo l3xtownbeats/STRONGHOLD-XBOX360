@@ -722,7 +722,11 @@ int main(void)
                 { "ADVAPI32.dll", "RegQueryValueExA" },
                 { "ADVAPI32.dll", "RegCloseKey" },
                 { "SHELL32.dll", "ShellExecuteA" },
-                { "ole32.dll", "CoUninitialize" }
+                { "ole32.dll", "CoUninitialize" },
+                { "WSOCK32.dll", "gethostbyname" },
+                { "WSOCK32.dll", "gethostname" },
+                { "WSOCK32.dll", "WSAStartup" },
+                { "WSOCK32.dll", "WSACleanup" }
             };
             for (size_t i = 0u;
                  i < sizeof(optional_names) / sizeof(optional_names[0]); ++i) {

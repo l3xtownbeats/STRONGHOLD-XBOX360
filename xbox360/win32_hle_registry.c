@@ -211,6 +211,13 @@ static const StrongholdWin32HleExport exports[] = {
     { "SHFOLDER.dll", "SHGetFolderPathA", stronghold_shfolder_hle_get_path_a },
     { "KERNEL32.dll", "RaiseException", stronghold_win32_hle_raise_exception },
     { "KERNEL32.dll", "RtlUnwind", stronghold_win32_hle_rtl_unwind },
+
+    /* The exact PE imports these four Winsock APIs by name. The same
+     * handlers also remain available through the verified ordinal aliases. */
+    { "WSOCK32.dll", "gethostbyname", stronghold_win32_hle_gethostbyname },
+    { "WSOCK32.dll", "gethostname", stronghold_win32_hle_gethostname },
+    { "WSOCK32.dll", "WSAStartup", stronghold_win32_hle_wsa_startup },
+    { "WSOCK32.dll", "WSACleanup", stronghold_win32_hle_wsa_cleanup },
 };
 
 typedef struct {
