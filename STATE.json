@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
+    "head_checked": "c8ff3994ee7203b24eefa82e1a7d003dfa005f60",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: Fast Track 47614850623 passed smoke/archive-lock/host-tests/Gate-A XEX2/Xenia Canary/release-lock; Gate-B and G3 skipped, v1.0 skipped. Latest XEX remains diagnostic-only (831,488 bytes; SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1). Independently re-read HD/DE/2001/Streaming Assets RAR5 archives with zero errors. Optional help/audio add-on verified; no runtime help/audio/video playback acceptance.",
-    "last_state_commit": "a3cfb63f88c03f119a539241a7bf7c5432d53fa2",
-    "journal_checkpoint": "2026-12-06: expanded source corpus rechecked; optional HD help + DE help/visual + Stronghold 2001 SCA WAV add-on built and SHA-verified. Runtime still diagnostic-only.",
+    "last_state_commit": "c8ff3994ee7203b24eefa82e1a7d003dfa005f60",
+    "journal_checkpoint": "2026-12-06: Fast Track 47616326667 passed archive lock, host fixture/packager smoke, Gate-A host/XSDK/XEX2, distribution lock and Xenia process smoke. Revalidated distribution ZIP and embedded XEX; gameplay remains diagnostic-only.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
   },
@@ -1145,7 +1145,11 @@
       "sha256": "1935f99f847e10365ad711709038cbea6bb224beda4f5abf700c4e941b41ecee",
       "status": "published_diagnostic_prerelease_not_jtag_game_release",
       "note": "Contains the diagnostic XEX2 and documentation only. The embedded StrongholdHD.xex is not the original game loop; no original game data or playable campaign is accepted."
-    }
+    },
+    "entrypoint_wired": false,
+    "game_loop_executing": false,
+    "jtag": "blocked",
+    "god": "blocked"
   },
   "blockers": {
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
@@ -2409,37 +2413,50 @@
   },
   "last_sprint": {
     "date": "2026-12-06",
-    "status": "no_new_gate_closed_g1_partial_g3_partial_diagnostic_build",
-    "fast_track_run_id": 47614850623,
-    "fast_track_head": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
-    "fast_track_conclusion": "success",
-    "xex_built": true,
-    "xex_bytes": 831488,
-    "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
-    "title_id": "0x53545250",
-    "build_artifact_id": 15972963155,
-    "build_artifact_zip_sha256": "7d53b0a1adb1a1c07d73d927d7d30c3d3776d42440b2595d654e93e64547dff4",
-    "host_tests": "PASS",
-    "host_static_analysis": "PASS",
-    "xsdk_xex2_build": "PASS",
-    "xenia_process_survival_seconds": 15,
-    "xenia_artifact_id": 15972464892,
-    "xenia_visual_status": "NONBLACK_FRAME_UNVERIFIED_DIAGNOSTIC_HUD_ONLY",
-    "xenia_viewport": [
-      1280,
-      694
+    "base_head": "c8ff3994ee7203b24eefa82e1a7d003dfa005f60",
+    "fast_track_run_id": 47616326667,
+    "conclusion": "success",
+    "artifacts": {
+      "build": 15973691450,
+      "distribution": 15973428358,
+      "xenia_smoke": 15973383809,
+      "normalized": 15973921438
+    },
+    "xex": {
+      "name": "StrongholdHD.xex",
+      "bytes": 831488,
+      "title_id": "0x53545250",
+      "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1"
+    },
+    "distribution": {
+      "outer_artifact_zip_sha256": "5a78a2ad4c956516d4cd81bc412e693b3a770b05a8b18f35b21e18d0ff967321",
+      "inner_jtag_zip": "StrongholdHD-XEX2-FreeBoot.zip",
+      "inner_bytes": 357794,
+      "inner_sha256": "4ff8f642ba7ede7d3a628d986ff1382de1f8cf7bcf92eed15f8eb440a7e611a8",
+      "embedded_xex_count": 1,
+      "embedded_xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1"
+    },
+    "xenia": {
+      "process_smoke": "PASS; run completed",
+      "capture_resolution": [
+        1280,
+        720
+      ],
+      "viewport": [
+        1280,
+        694
+      ],
+      "nonblack_ratio": 1,
+      "unique_colors": 2,
+      "interpretation": "diagnostic HUD only; CORE DATA 0/5, MLB/TEX missing, image not found, menu catalog not loaded, mission text unavailable; no original gameplay verified"
+    },
+    "gates_closed": [],
+    "blockers": [
+      "G1 remains partial: 128 BSS CFG roots, four BSS tables and 509 register-indirect CALL sites unresolved; 3.59% .text coverage gap.",
+      "G3 remains partial: 17 unsupported x87/STI/INS* functions; host object is not Xenon production link.",
+      "G4/G5 and all downstream runtime gates remain open."
     ],
-    "xenia_nonblack_pixel_ratio": 1,
-    "xenia_unique_colors": 2,
-    "original_gameplay_verified": false,
-    "distribution_artifact_id": 15972848444,
-    "distribution_zip_sha256": "d27334561996c4ae8fd1f61e313e4d6c87300cfa223da9445f38e1fd8accc254",
-    "jtag_zip_bytes": 357792,
-    "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
-    "embedded_executable_count": 1,
-    "gate_closed": false,
-    "physical_console_test": false,
-    "next": "Continue G1 BSS CFG roots/range proof and indirect-call attribution; parallel G3 raw-80 arithmetic with independent differential tests."
+    "next": "G1: recover and validate the 128 BSS targets and table index domains, then seed those targets into bounded CFG analysis; parallel G3 raw-80 arithmetic with independent differential testing."
   },
   "latest_verified_ci": {
     "fast_track": {
