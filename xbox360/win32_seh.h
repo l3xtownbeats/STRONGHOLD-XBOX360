@@ -100,6 +100,26 @@ typedef struct {
 } StrongholdWin32SehUnwindPlan;
 
 typedef enum {
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_OK = 0,
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_INVALID,
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_STACK_UNAVAILABLE,
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_CALLSITE_UNVERIFIED,
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_COUNT_INVALID,
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_ARRAY_UNMAPPED,
+    STRONGHOLD_WIN32_SEH_RAISE_REQUEST_FRAME_FAILED
+} StrongholdWin32SehRaiseRequestResult;
+
+typedef struct {
+    uint32_t call_guest_va;
+    uint32_t return_guest_va;
+    uint32_t exception_code;
+    uint32_t exception_flags;
+    uint32_t parameter_count;
+    uint32_t exception_information_guest_va;
+    StrongholdWin32SehExceptionFrame frame;
+} StrongholdWin32SehRaiseRequest;
+
+typedef enum {
     STRONGHOLD_WIN32_SEH_FRAME_OK = 0,
     STRONGHOLD_WIN32_SEH_FRAME_INVALID,
     STRONGHOLD_WIN32_SEH_FRAME_STACK_BOUNDS,
@@ -210,5 +230,17 @@ StrongholdWin32SehUnwindPlanResult
 stronghold_win32_seh_build_unwind_plan_from_call_stack(
     StrongholdX86CpuState *cpu,
     StrongholdWin32SehUnwindPlan *plan);
+
+/*
+ * Decode the four stdcall RaiseException arguments from the guest call stack.
+ * Only the two byte-verified KERNEL32!RaiseException callsites in the locked
+ * Stronghold PE are accepted. Parameter DWORDs are copied into a bounded
+ * EXCEPTION_RECORD/CONTEXT scratch frame on the guest stack. This prepares
+ * exception state only; it does not search or invoke handlers.
+ */
+StrongholdWin32SehRaiseRequestResult
+stronghold_win32_seh_build_raise_request_from_call_stack(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehRaiseRequest *request);
 
 #endif
