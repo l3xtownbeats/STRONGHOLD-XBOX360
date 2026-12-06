@@ -819,7 +819,10 @@ class Lifter:
         if m == "fxch":
             index = st_index(ops[-1]) if ops else 1
             return [f"(void)stronghold_x87_fxch(c, {index}u);"]
-        if m == "fld":
+        if m in ("fsqrt", "fsin", "fcos", "fptan", "fpatan", "fprem1"):
+            return [f"(void)stronghold_x87_{m}(c);"]
+
+        if m in ("fld",):
             if memop is not None:
                 widths = {4: "m32", 8: "m64", 10: "m80"}
                 suffix = widths.get(memop.size)
@@ -828,12 +831,14 @@ class Lifter:
                     return [f"(void)stronghold_x87_fld_{suffix}(c, {address});"]
             elif ops and ops[0].type == X86_OP_REG:
                 return [f"(void)stronghold_x87_fld_st(c, {st_index(ops[0])}u);"]
+
         if m == "fild" and memop is not None:
             widths = {2: "m16", 4: "m32", 8: "m64"}
             suffix = widths.get(memop.size)
             if suffix is not None:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fild_{suffix}(c, {address});"]
+
         if m in ("fst", "fstp"):
             pop = "true" if m == "fstp" else "false"
             if memop is not None:
@@ -844,15 +849,18 @@ class Lifter:
                     return [f"(void)stronghold_x87_fst_{suffix}(c, {address}, {pop});"]
             elif ops and ops[0].type == X86_OP_REG:
                 return [f"(void)stronghold_x87_fst_st(c, {st_index(ops[0])}u, {pop});"]
+
         if m == "fistp" and memop is not None:
             widths = {2: "m16", 4: "m32", 8: "m64"}
             suffix = widths.get(memop.size)
             if suffix is not None:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fistp_{suffix}(c, {address});"]
+
         if m in ("fcompp", "fucompp"):
             quiet = "true" if m.startswith("fu") else "false"
             return [f"(void)stronghold_x87_fcompp(c, {quiet});"]
+
         if m in ("fcom", "fcomp", "fucom", "fucomp"):
             pop = 1 if m in ("fcomp", "fucomp") else 0
             quiet = "true" if m.startswith("fu") else "false"
@@ -865,19 +873,53 @@ class Lifter:
             elif ops:
                 index = st_index(ops[-1])
                 return [f"(void)stronghold_x87_fcom_st(c, {index}u, {pop}u, {quiet});"]
-        if m == "fldcw" and memop is not None and memop.size == 2:
-            address = self.addr_expr(insn, memop)
-            return [f"(void)stronghold_x87_fldcw(c, {address});"]
-        if m == "fnstcw" and memop is not None and memop.size == 2:
-            address = self.addr_expr(insn, memop)
-            return [f"(void)stronghold_x87_fnstcw(c, {address});"]
-        if m == "fnstsw" and ops:
-            if ops[0].type == X86_OP_REG and self.md.reg_name(ops[0].reg) in ("ax", "eax"):
-                return ["SET16(c->eax, stronghold_x87_fnstsw_ax(c));"]
-            if memop is not None and memop.size == 2:
-                address = self.addr_expr(insn, memop)
-                return [f"(void)stronghold_x87_fnstsw(c, {address});"]
+
+        if m in ("fldcw", "fnstcw", "fnstsw") and ops:
+            if m == "fldcw" and memop is not None and memop.size == 2:
+                return [f"(void)stronghold_x87_fldcw(c, {self.addr_expr(insn, memop)});"]
+            if m == "fnstcw" and memop is not None and memop.size == 2:
+                return [f"(void)stronghold_x87_fnstcw(c, {self.addr_expr(insn, memop)});"]
+            if m == "fnstsw":
+                if ops[0].type == X86_OP_REG and self.md.reg_name(ops[0].reg) in ("ax", "eax"):
+                    return ["SET16(c->eax, stronghold_x87_fnstsw_ax(c));"]
+                if memop is not None and memop.size == 2:
+                    return [f"(void)stronghold_x87_fnstsw(c, {self.addr_expr(insn, memop)});"]
+
+        arith = {
+            "fadd": ("STRONGHOLD_X87_OP_ADD", False, False),
+            "faddp": ("STRONGHOLD_X87_OP_ADD", True, False),
+            "fmul": ("STRONGHOLD_X87_OP_MUL", False, False),
+            "fmulp": ("STRONGHOLD_X87_OP_MUL", True, False),
+            "fsub": ("STRONGHOLD_X87_OP_SUB", False, False),
+            "fsubr": ("STRONGHOLD_X87_OP_SUBR", False, False),
+            "fsubp": ("STRONGHOLD_X87_OP_SUB", True, False),
+            "fsubrp": ("STRONGHOLD_X87_OP_SUBR", True, False),
+            "fdiv": ("STRONGHOLD_X87_OP_DIV", False, False),
+            "fdivr": ("STRONGHOLD_X87_OP_DIVR", False, False),
+            "fdivp": ("STRONGHOLD_X87_OP_DIV", True, False),
+            "fdivrp": ("STRONGHOLD_X87_OP_DIVR", True, False),
+        }
+        if m in arith:
+            op_name, pop_form, _ = arith[m]
+            if memop is not None:
+                if pop_form:
+                    return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87 pop memory form: {m}");']
+                widths = {4: "m32", 8: "m64"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    helper = f"stronghold_x87_arith_{suffix}"
+                    return [f"(void){helper}(c, {address}, {op_name});"]
+            if len(ops) == 1 and ops[0].type == X86_OP_REG:
+                src = st_index(ops[0])
+                return [f"(void)stronghold_x87_arith_st(c, 0u, {src}u, {op_name}, {'true' if pop_form else 'false'});"]
+            if len(ops) >= 2 and ops[0].type == X86_OP_REG and ops[1].type == X86_OP_REG:
+                dest = st_index(ops[0])
+                src = st_index(ops[1])
+                return [f"(void)stronghold_x87_arith_st(c, {dest}u, {src}u, {op_name}, {'true' if pop_form else 'false'});"]
+
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
+
     # ---- SSE ----
     def _is_xmm(self, op):
         return op.type == X86_OP_REG and self.md.reg_name(op.reg).startswith("xmm")
