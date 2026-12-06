@@ -4,12 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+    "head_checked": "dd3892c64cc46029da20d00abb5d050aa7d4eee9",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: root cause of AttributeError isolated: patcher replaced x87 method through def sse, deleting _is_xmm/_xi/is_sse/_ss/_sd/_xm helpers. Fix commit 7f1310b80af13ea3baa172998bc30c7b3d8cc79a changes anchor to SSE section comment and restores helper methods in generated lifter. CI validation run 47613972889 pending; Fast Track 47613972862 and CFG 47613972839 running.",
-    "last_state_commit": "pending",
+    "last_state_commit": "dd3892c64cc46029da20d00abb5d050aa7d4eee9",
     "journal_checkpoint": "2026-12-06: precise root cause identified and code fix committed (7f1310b8); preserve SSE operand helpers. CI verification pending.",
-    "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data."
+    "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
+    "last_journal_checkpoint": "2026-12-06 indexed dispatch proof, fresh PCRecomp closure, startup slice and black-frame Xenia result"
   },
   "branch": "main",
   "state_bootstrap": {
