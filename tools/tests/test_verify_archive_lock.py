@@ -1,73 +1,32 @@
 #!/usr/bin/env python3
-"""Test metadata-only public archive policy and reject proprietary payload files."""
+"""Exercise the source archive blob lock against synthetic RAR changes."""
 from __future__ import annotations
-import json
-import subprocess
-import sys
-import tempfile
+import json, subprocess, sys, tempfile
 from pathlib import Path
-
-SCRIPT = Path("tools/research/verify_archive_lock.py").resolve()
-WORKFLOW = Path(".github/workflows/archive-lock.yml").read_text(encoding="utf-8")
-assert "if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}" in WORKFLOW
-LOCK = {
-    "schema": 2,
-    "policy": "PUBLIC_SOURCE_METADATA_ONLY",
-    "historical_archive_inventory": {
-        "status": "removed_from_current_public_tree",
-        "prior_volume_count": 63,
-        "prior_total_bytes": 1572701953,
-        "sets": [],
-        "removed_in_commit": "a75a691420cabbac342d36c0d4248874913b1d4a",
-        "note": "metadata only"
-    },
-    "public_tree": {
-        "allowed_paths": ["ARHIVE/README.md"],
-        "forbidden_suffixes": [".rar", ".r00", ".r01", ".7z", ".zip", ".pak", ".gm1", ".tgx", ".map", ".bik", ".aud"]
-    },
-    "private_source": {
-        "status": "awaiting_private_source", "repository": None, "commit": None,
-        "manifest_path": "SHA256SUMS.txt", "manifest_sha256": None
-    }
-}
-
-
-def run(root: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), "--lock", str(root / "ARHIVE_LOCK.json"), "--ref", "HEAD"],
-        cwd=root, capture_output=True, text=True, check=False,
-    )
-
-
-def git(root: Path, *args: str) -> None:
-    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
-    assert result.returncode == 0, result.stderr
-
-
-with tempfile.TemporaryDirectory(prefix="stronghold-public-source-lock-") as temporary:
-    root = Path(temporary)
-    git(root, "init", "-q")
-    git(root, "config", "user.name", "Public Source Lock Test")
-    git(root, "config", "user.email", "source-lock@example.invalid")
-    (root / "ARHIVE").mkdir()
-    (root / "ARHIVE/README.md").write_text("metadata only\n", encoding="utf-8")
-    (root / "ARHIVE_LOCK.json").write_text(json.dumps(LOCK, indent=2) + "\n", encoding="utf-8")
-    git(root, "add", "ARHIVE", "ARHIVE_LOCK.json")
-    git(root, "commit", "-qm", "metadata only baseline")
-    passed = run(root)
-    assert passed.returncode == 0, passed.stdout + passed.stderr
-
-    (root / "ARHIVE/binks.part1.rar").write_bytes(b"not a real archive")
-    git(root, "add", "ARHIVE/binks.part1.rar")
-    git(root, "commit", "-qm", "forbidden archive")
-    rar = run(root)
-    assert rar.returncode == 1 and "forbidden proprietary payloads" in rar.stderr
-
-    (root / "ARHIVE/binks.part1.rar").unlink()
-    (root / "ARHIVE/tile_land8.gm1").write_bytes(b"not a real GM1")
-    git(root, "add", "-A", "ARHIVE")
-    git(root, "commit", "-qm", "forbidden GM1")
-    gm1 = run(root)
-    assert gm1.returncode == 1 and "forbidden proprietary payloads" in gm1.stderr
-
-print("PASS: metadata-only public archive policy; RAR and GM1 payloads rejected")
+SCRIPT=Path("tools/research/verify_archive_lock.py").resolve()
+WORKFLOW=Path(".github/workflows/archive-lock.yml").read_text(encoding="utf-8")
+assert "SOURCE ARCHIVE LOCK" in WORKFLOW
+def git(root:Path,*args:str)->str:
+ r=subprocess.run(["git",*args],cwd=root,capture_output=True,text=True,check=False)
+ assert r.returncode==0,r.stderr
+ return r.stdout.strip()
+def entry(root:Path,path:str,set_name:str|None=None)->dict:
+ f=root/path
+ return {"path":path,"mode":"100644","git_blob_sha1":git(root,"hash-object",str(f)),"size_bytes":f.stat().st_size,**({"set":set_name} if set_name else {})}
+def run(root:Path)->subprocess.CompletedProcess[str]:
+ return subprocess.run([sys.executable,str(SCRIPT),"--lock",str(root/"ARHIVE_LOCK.json"),"--ref","HEAD"],cwd=root,capture_output=True,text=True,check=False)
+with tempfile.TemporaryDirectory(prefix="stronghold-source-archive-lock-") as temp:
+ root=Path(temp);git(root,"init","-q");git(root,"config","user.name","Source Archive Lock Test");git(root,"config","user.email","source-lock@example.invalid")
+ (root/"ARHIVE").mkdir();(root/"ARHIVE/README.md").write_text("owner-authorized inputs; excluded from release\\n",encoding="utf-8")
+ (root/"ARHIVE/Stronghold HD.part01.rar").write_bytes(b"synthetic hd volume")
+ (root/"ARHIVE/Stronghold HD VIDEO.part01.rar").write_bytes(b"synthetic video volume")
+ git(root,"add","ARHIVE")
+ lock={"schema":3,"policy":"OWNER_AUTHORIZED_SOURCE_ARCHIVES_EXCLUDED_FROM_RELEASE","source_root":"ARHIVE/",
+ "archive_sets":[{"id":"HD","filename_pattern":"^ARHIVE/Stronghold HD\\.part[0-9]{2}\\.rar$","volume_count":1},{"id":"HD_VIDEO","filename_pattern":"^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$","volume_count":1}],
+ "tracked_files":[entry(root,"ARHIVE/README.md"),entry(root,"ARHIVE/Stronghold HD.part01.rar","HD"),entry(root,"ARHIVE/Stronghold HD VIDEO.part01.rar","HD_VIDEO")],
+ "release_exclusion":{"include_source_archives":False,"primary_executable":"StrongholdHD.xex","forbidden_source_suffixes":[".rar",".r00",".r01"]}}
+ (root/"ARHIVE_LOCK.json").write_text(json.dumps(lock,indent=2)+"\\n",encoding="utf-8");git(root,"add","ARHIVE_LOCK.json");git(root,"commit","-qm","locked source volumes")
+ passed=run(root);assert passed.returncode==0,passed.stdout+passed.stderr
+ (root/"ARHIVE/Stronghold HD.part01.rar").write_bytes(b"tampered volume");git(root,"add","ARHIVE/Stronghold HD.part01.rar");git(root,"commit","-qm","tamper source volume")
+ tampered=run(root);assert tampered.returncode==1 and "source archive tree mismatch" in tampered.stderr
+print("PASS: source archive lock detects a modified RAR blob")

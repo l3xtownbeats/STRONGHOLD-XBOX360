@@ -1,50 +1,354 @@
 {
-  "schema": 2,
-  "policy": "PUBLIC_SOURCE_METADATA_ONLY",
-  "historical_archive_inventory": {
-    "status": "removed_from_current_public_tree",
-    "prior_volume_count": 63,
-    "prior_total_bytes": 1572701953,
-    "sets": [
-      {
-        "name": "Stronghold original installation",
-        "volumes": 28
-      },
-      {
-        "name": "MAP + GM1 + TGX ED reference",
-        "volumes": 32
-      },
-      {
-        "name": "BINK videos",
-        "volumes": 3
-      }
-    ],
-    "removed_in_commit": "a75a691420cabbac342d36c0d4248874913b1d4a",
-    "note": "Historical inventory metadata only; archive payloads are absent from current public HEAD."
-  },
-  "public_tree": {
-    "allowed_paths": [
-      "ARHIVE/README.md"
-    ],
-    "forbidden_suffixes": [
+  "schema": 3,
+  "policy": "OWNER_AUTHORIZED_SOURCE_ARCHIVES_EXCLUDED_FROM_RELEASE",
+  "source_root": "ARHIVE/",
+  "archive_sets": [
+    {
+      "id": "HD",
+      "filename_pattern": "^ARHIVE/Stronghold HD\\\\.part[0-9]{2}\\\\.rar$",
+      "volume_count": 23
+    },
+    {
+      "id": "HD_VIDEO",
+      "filename_pattern": "^ARHIVE/Stronghold HD VIDEO\\\\.part[0-9]{2}\\\\.rar$",
+      "volume_count": 21
+    }
+  ],
+  "tracked_files": [
+    {
+      "path": "ARHIVE/README.md",
+      "mode": "100644",
+      "git_blob_sha1": "efd1f287efc6f550d5b66fcf9186188d5db9f646",
+      "size_bytes": 979
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part01.rar",
+      "mode": "100644",
+      "git_blob_sha1": "355d8508d76aaede3fc96eb9aec64d78def775ec",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part02.rar",
+      "mode": "100644",
+      "git_blob_sha1": "686244e775805c2fa6c72cf96a0924bf2175376c",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part03.rar",
+      "mode": "100644",
+      "git_blob_sha1": "7477e1d79d1fc2976be80c51cc64a00abdae7031",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part04.rar",
+      "mode": "100644",
+      "git_blob_sha1": "174282fc69babb54ffbad949fb58495bac126bd3",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part05.rar",
+      "mode": "100644",
+      "git_blob_sha1": "77d74ca413078fe349b64535f83e1308b9e23eab",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part06.rar",
+      "mode": "100644",
+      "git_blob_sha1": "489f34b6baa72a31db587a7f05aab6cfab183fbb",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part07.rar",
+      "mode": "100644",
+      "git_blob_sha1": "62430cb1293cc696bda9cf30645005d49012226f",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part08.rar",
+      "mode": "100644",
+      "git_blob_sha1": "ac4501c2d2a236abccc647e0f98f4c66743da061",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part09.rar",
+      "mode": "100644",
+      "git_blob_sha1": "d15cbccd57401c237aaff97fa0d4ca2652cf0b46",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part10.rar",
+      "mode": "100644",
+      "git_blob_sha1": "06021e7216303e89e63c2ad057df9f060e09fca9",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part11.rar",
+      "mode": "100644",
+      "git_blob_sha1": "5fab77d17d42e290b36caf7a470cff5f53fe7ded",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part12.rar",
+      "mode": "100644",
+      "git_blob_sha1": "8d723952ceb41266890b203473f7bd67884a25cb",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part13.rar",
+      "mode": "100644",
+      "git_blob_sha1": "9b1fa7ac0af2eca472f64014dfc2db0de60c2dc4",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part14.rar",
+      "mode": "100644",
+      "git_blob_sha1": "5593aa330d63b10b8b2b3c304bd3aa81bb7fed05",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part15.rar",
+      "mode": "100644",
+      "git_blob_sha1": "587e9148c4afb4e70f57350354fd3299b9ed281d",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part16.rar",
+      "mode": "100644",
+      "git_blob_sha1": "c77a5819e956419fb44964f157a25a6ccc1e00ce",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part17.rar",
+      "mode": "100644",
+      "git_blob_sha1": "100effbcf59f280ae866e3b38e7d615f0c588bd8",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part18.rar",
+      "mode": "100644",
+      "git_blob_sha1": "83a38ad2f1dfb322afa704db8a18befabbfb762f",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part19.rar",
+      "mode": "100644",
+      "git_blob_sha1": "050c604437289e16dabaf5666dc8f51c7ae816ac",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part20.rar",
+      "mode": "100644",
+      "git_blob_sha1": "90407bd1d41400adf25860f37a97d2dd53f43953",
+      "size_bytes": 25165824,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD VIDEO.part21.rar",
+      "mode": "100644",
+      "git_blob_sha1": "387caac7f4d31348a3f6027b498875e83e133e70",
+      "size_bytes": 6219648,
+      "set": "HD_VIDEO"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part01.rar",
+      "mode": "100644",
+      "git_blob_sha1": "d3c7983fbc1cdde6ae143dbc7049e3e184268f7f",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part02.rar",
+      "mode": "100644",
+      "git_blob_sha1": "22fece62095c7b3d66a6525da2889e3326798a88",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part03.rar",
+      "mode": "100644",
+      "git_blob_sha1": "37076b068a3702211482f9fe7344d23eb05d0640",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part04.rar",
+      "mode": "100644",
+      "git_blob_sha1": "b0af09273446771b8a68b37df4f261c41e708047",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part05.rar",
+      "mode": "100644",
+      "git_blob_sha1": "faf7b16c41e626e9338e6d2e28337e8fb30207b3",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part06.rar",
+      "mode": "100644",
+      "git_blob_sha1": "c035a93a6846c0f7a35ab690f7cb2708e05f3517",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part07.rar",
+      "mode": "100644",
+      "git_blob_sha1": "432b9ed97b6bd9a29725bec29b9f66ce0b9b8627",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part08.rar",
+      "mode": "100644",
+      "git_blob_sha1": "f66961331ddb3931bd6b98779b2ec7506afd99be",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part09.rar",
+      "mode": "100644",
+      "git_blob_sha1": "3061fde830e613348e8a312c9d934ab8c9f1497c",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part10.rar",
+      "mode": "100644",
+      "git_blob_sha1": "79d00c4d26a262a181624a485f4f66cf8e5c6a1a",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part11.rar",
+      "mode": "100644",
+      "git_blob_sha1": "c889663d94fabec81cef3e7fa2aaad3b1f22de80",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part12.rar",
+      "mode": "100644",
+      "git_blob_sha1": "fc8752a75d1c742d5763ddc5a1da2ed089455a48",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part13.rar",
+      "mode": "100644",
+      "git_blob_sha1": "abc51110d6fd353e850745774a54b923671e4bf6",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part14.rar",
+      "mode": "100644",
+      "git_blob_sha1": "8292771f2163489e98864a4356fbeecd839d3a5e",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part15.rar",
+      "mode": "100644",
+      "git_blob_sha1": "99900601aa50ef31f88a4b17be757800ba66812c",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part16.rar",
+      "mode": "100644",
+      "git_blob_sha1": "623a1467a6ce56fc1edc32e69d53608534d5e0c5",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part17.rar",
+      "mode": "100644",
+      "git_blob_sha1": "4c10f223b3fb724cf06ba2ce1b972ee59773a9f3",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part18.rar",
+      "mode": "100644",
+      "git_blob_sha1": "0bc6db775c8b716d284b416c95a27dfb01bab6f6",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part19.rar",
+      "mode": "100644",
+      "git_blob_sha1": "26ba51827178032e8d9323fd3e94aa6a60043238",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part20.rar",
+      "mode": "100644",
+      "git_blob_sha1": "49a31d0b9403d937150a09d71a3954896088aa1c",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part21.rar",
+      "mode": "100644",
+      "git_blob_sha1": "063f08d80c1c7c84124304d13fbe3e0d3f4db317",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part22.rar",
+      "mode": "100644",
+      "git_blob_sha1": "55dfc5a5036503cf1f3e6ee53c5efb957f3a61e3",
+      "size_bytes": 25165824,
+      "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Stronghold HD.part23.rar",
+      "mode": "100644",
+      "git_blob_sha1": "ac8d6481deeab5fd93f5e57f433cfda15d2a5492",
+      "size_bytes": 7691218,
+      "set": "HD"
+    }
+  ],
+  "release_exclusion": {
+    "include_source_archives": false,
+    "primary_executable": "StrongholdHD.xex",
+    "forbidden_source_suffixes": [
       ".rar",
       ".r00",
       ".r01",
       ".7z",
-      ".zip",
       ".pak",
       ".gm1",
       ".tgx",
       ".map",
       ".bik",
       ".aud"
+    ],
+    "package_scripts": [
+      "tools/release/package_distribution.sh",
+      "tools/release/package_prerelease.sh",
+      "tools/release/package_aurora.sh"
     ]
-  },
-  "private_source": {
-    "status": "awaiting_private_source",
-    "repository": null,
-    "commit": null,
-    "manifest_path": "SHA256SUMS.txt",
-    "manifest_sha256": null
   }
 }
