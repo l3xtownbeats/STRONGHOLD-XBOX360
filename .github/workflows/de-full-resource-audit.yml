@@ -61,7 +61,7 @@ jobs:
       - name: Upload metadata-only report and logs
         uses: actions/upload-artifact@v4
         with:
-          name: stronghold-de-full-resource-audit
+          name: stronghold-de-full-resource-audit-and-sprite-crops
           path: |
             ${{ runner.temp }}/de-full-resource-audit.json
             ${{ runner.temp }}/de-assets-rar-test.log
@@ -71,5 +71,6 @@ jobs:
             ${{ runner.temp }}/de-resource-extract.log
             ${{ runner.temp }}/de-extra-extract.log
             ${{ runner.temp }}/de-extra-files.txt
+            ${{ runner.temp }}/de-sprite-candidates/
           if-no-files-found: error
           retention-days: 14
