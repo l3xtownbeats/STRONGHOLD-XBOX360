@@ -3294,3 +3294,10 @@
 
 - Inspected Fast Track run `47620551214` on commit `7233aadcb15742d76c618b4e89ed07e5d43079ef`. Source archive lock and smoke/packager jobs passed; Gate-A stopped in `test_asset_probe` with `FAIL: MAP PKWARE-DCL decompression, palette preview, CRC, or bounds validation`. Static analysis, R101, XSDK/XEX2, G3, Gate-B and Xenia were skipped.
 - Host log did not contain a branch-specific MAP fixture diagnostic, so the exact failing assertion is not yet isolated. Do not weaken the test or treat the commit as build-validated. Immediate engineering priority is instrumenting the fixture failure path and resolving the actual MAP preview regression before another XEX2 attempt.
+
+
+## 2026-12-06 — MAP preview fixture diagnostic instrumentation
+
+- Added explicit diagnostics for the previously silent early-failure branches in `test_map_preview_decoder`: fixture bitstream construction, compressed-size guard, stream header/tail, and successful decoder dimensions/CRC. Existing decoder-failure and pixel-output diagnostics remain intact.
+- Test-only commit: `2fea8d2e59af99a98c0098ab7c9d93cfb2e78293`. No production decoder behavior was changed and no assertion was weakened.
+- A workflow run for this exact commit has not yet been returned by the GitHub Actions run lookup. Therefore no claim is made that the instrumented test has executed or that Gate-A is repaired.
