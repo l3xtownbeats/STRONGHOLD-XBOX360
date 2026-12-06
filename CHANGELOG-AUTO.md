@@ -151,3 +151,13 @@
 - Skipped: private real-asset G3 and GATE-B checks; final release lock and v1.0 publication. No playable game is claimed: original PE32 entrypoint/game loop remain unwired, and menu/gameplay/controller acceptance is absent.
 - Artifact IDs: build `15962718429`; normalized XEX `15962579653`; distribution `15962524842`; Xenia evidence `15963128245` (workflow run `47592392718`).
 - State: updated `STATE.json` in commit `359dcc316b22fb95c700ba31ebd3a4fe184fed69`; release remains unauthorized. Next: reconcile the STATE/gate-ledger schema discrepancy, then continue PE32 recon and PCRecomp integration in tested batches.
+
+
+## 2026-12-06 — execution-path audit and gate-ledger reconciliation flag
+
+- Audited `xbox360/main.c`, `xbox360/pe32_bootstrap.c`, `xbox360/recomp_dispatch.c` and `xbox360/CMakeLists.txt` at current main. The production title remains the native asset/renderer probe. The CMake source list links the PE32 bootstrap and HLE, but the build file explicitly documents the bootstrap as dormant; `main.c` does not load the original PE32 executable or dispatch its AddressOfEntryPoint. The bootstrap's `execution_ready` becomes true only when a lifted function is registered at the exact PE entry VA. No such entry registration is currently wired.
+- The current PE32 bootstrap correctly refuses execution when imports remain unresolved and requires an attached guest CPU, but that infrastructure is not equivalent to a functioning lifted game. The existing PCRecomp preparation script explicitly produces a function catalog only and does not compile or execute lifted C.
+- Evidence correction: the `84` import count reported by the successful XEX2 inspection belongs to the XEX's Xbox import metadata. The pinned original PC Stronghold.exe PE32 inventory is a separate input and the recorded source audit reports 185 PE imports (180 named + 5 ordinal); do not conflate these counts.
+- Ledger audit: `gates.status` currently defines G1–G10 and map/GM1/source-lock release conditions, whereas `STATE.json` has a shortened G1–G9/M_GOD summary. No gate closure has been inferred from this discrepancy. Reconciliation is now an explicit blocker in STATE.
+- No code-path change was made during this audit. JTAG remains unauthorized; no playable game, menu interaction, campaign execution or controller UX gate is claimed.
+- State updated in commit `dca735abdc8298c62653eb5a50cc22280f2be3c0`.
