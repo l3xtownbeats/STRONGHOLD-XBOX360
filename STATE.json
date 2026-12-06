@@ -6,9 +6,9 @@
     "branch": "main",
     "head_checked": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Reconciled against live main HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6. MAP host probe run 47620217171 SUCCESS (artifact 15975665129, 12,543 bytes, SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa). Fast Track 47620217166 pending at audit time, no jobs returned; no new XEX evidence. Last completed verified Fast Track remains 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1; diagnostic-only.",
+    "head_checked_note": "2026-12-06 session checkpoint: main HEAD verified as 8d1481867fca814a2f77345b9cb13b5f9b93f9d6. MAP host-probe workflow 47620217171 succeeded on this exact HEAD: strict C17 -Wall -Wextra -Werror -fanalyzer compile; synthetic regression passed; preview invalid input fail-closed. Binary SHA-256 133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180; artifact 15975665129 ZIP SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa. This is a host probe only, not MAP corpus runtime or Xbox rendering. Fast Track 47620217166 pending at checkpoint; prior latest-CI fields predate this HEAD.",
     "last_state_commit": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
-    "journal_checkpoint": "2026-12-06: MAP/GM1 rendering-path audit. map_world decodes 10 typed sections with CRC; draw-list and binding resolve section-1002 IDs to six GM1 resources and multipart collections; scene store stores placements only, not GPU draw calls. 415/415 real MAP crosswalk remains PASS; offline visual oracle and runtime rendering remain open. Changelog commit b623136d4ccbc81546aa1a32888ce851983c1db9.",
+    "journal_checkpoint": "2026-12-06: actual main HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6 verified. MAP host probe workflow 47620217171 PASS with -fanalyzer; synthetic regression PASS; invalid preview input fail-closed; binary SHA-256 133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180. Fast Track 47620217166 pending at checkpoint. Persistent GM1 scene remains data ownership only, no Xenos renderer/game loop.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06: MAP/GM1 rendering-path audit. map_world decodes 10 typed sections with CRC; draw-list and binding resolve section-1002 IDs to six GM1 resources and multipart collections; scene store stores placements only, not GPU draw calls. 415/415 real MAP crosswalk remains PASS; offline visual oracle and runtime rendering remain open. Changelog commit b623136d4ccbc81546aa1a32888ce851983c1db9.",
     "latest_verified_ci": {
@@ -2247,7 +2247,26 @@
       "xenos_compositor": "not yet implemented"
     },
     "no_gate_closed_in_this_checkpoint": true,
-    "physical_console_test": false
+    "physical_console_test": false,
+    "map_host_probe": {
+      "run_id": 47620217171,
+      "run_number": 7,
+      "conclusion": "success",
+      "job_id": 145989383909,
+      "artifact_id": 15975665129,
+      "artifact_zip_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
+      "binary_sha256": "133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180",
+      "strict_compile": "PASS -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer",
+      "synthetic_regression": "PASS",
+      "invalid_preview_input": "FAIL_CLOSED",
+      "real_map_corpus": "NOT_RUN",
+      "runtime_rendering": "NOT_RUN"
+    },
+    "fast_track_run": {
+      "run_id": 47620217166,
+      "status": "pending_at_checkpoint",
+      "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6"
+    }
   },
   "session": {
     "date": "2026-12-06",
@@ -3245,5 +3264,6 @@
       "missing_entry_blocks": 0,
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
-  }
+  },
+  "next_step": "Inspect Fast Track 47620217166; then continue real MAP preview extraction/visual correspondence and connect proven tile layers to retained GM1 scene. Do not claim Xenos draw or playable game until implemented and tested."
 }
