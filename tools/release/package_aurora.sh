@@ -8,10 +8,19 @@ if [[ $# -ne 2 ]]; then
 fi
 input_dir="$(realpath "$1")"
 output_zip="$(realpath -m "$2")"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 test -d "$input_dir"
 primary="$input_dir/StrongholdHD.xex"
 test -f "$primary" && test ! -L "$primary" && test -s "$primary"
 test "$(head -c 4 "$primary")" = "XEX2"
+
+# When verified HD owner media has been staged locally, validate every payload
+# hash before it is included in the Aurora folder ZIP. The manifest is optional:
+# existing XEX-only and owner-provided data workflows remain valid.
+if [[ -f "$input_dir/data/HD_MEDIA_SHA256.json" ]]; then
+  python3 "$repo_root/tools/release/verify_hd_media_manifest.py" \
+    "$input_dir/data" "$input_dir/data/HD_MEDIA_SHA256.json"
+fi
 
 # The Aurora folder is a release boundary: exactly one executable is allowed.
 # Count regular files and symlinks so a disguised executable cannot bypass the gate.
