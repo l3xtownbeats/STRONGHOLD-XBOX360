@@ -392,3 +392,13 @@
 - Critical startup finding: PE entrypoint row `0x005394D4` declares only 10 bytes but contains 28 CFG blocks, 27 outside its declared extent, and 133 instruction records outside the extent. CRT startup `0x005392F4` has 3 out-of-range blocks; WinMain candidate `0x00530960` has 5. The initial workflow only checked that the entrypoint row existed; that was not a sufficient quality gate.
 - Added `tools/audit_pcrecomp_catalog.py`, integrated it into `.github/workflows/pcrecomp-analysis.yml`, and added the Markdown/JSON report under `docs/`. The workflow now emits the quality audit alongside the raw CFG artifact.
 - Engineering decision: catalog remains a candidate map only. Normalize `[address,end)` bounds and independently reconstruct bounded CFG from raw PE bytes before lifting. No generated C was compiled/executed, no production dispatch was changed, and no gameplay/JTAG/GOD gate is closed.
+
+
+## 2026-12-06 — correction: PCRecomp CFG reachability is not extent corruption
+
+- Re-read the pinned `disasm32.py` implementation after the first catalog audit. `disassemble_function()` intentionally follows direct branch and tail-jump targets beyond the linear function body; `clamp_extents()` separately bounds the byte range consumed by the lifter. Shared epilogues and alias entries also intentionally overlap.
+- The first audit incorrectly classified every CFG block outside `[address,end)` as an invalid function boundary. That conclusion is withdrawn. The external blocks are expected CFG reachability and are now reported separately.
+- Correct checks: all 4,168 `start` extents are positive; all have `size == end - address`; no start extents overlap; all 4,168 have an instruction at their declared entry VA.
+- Startup bounded-byte coverage is complete: PE entrypoint `0x005394D4` 10/10 bytes (2 instructions); CRT startup `0x005392F4` 397/397 (127); WinMain candidate `0x00530960` 2,032/2,032 (487); security-cookie helper `0x00548079` 148/148 (52).
+- Replaced the audit script and Markdown/JSON report with the corrected checks. The PCRecomp workflow reruns on the script change and will publish the corrected report. The catalog remains candidate-only; generated C, instruction semantics, alias/indirect dispatch and runtime execution still require fail-closed lifting and differential tests.
+- No production dispatch, XEX, or release gate changed.
