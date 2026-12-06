@@ -206,7 +206,7 @@ jobs:
       - name: Fast regression checks before optional image-tool provisioning
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
             xbox360/tests/test_map_rgb555.c -o /tmp/test_map_rgb555_fast
