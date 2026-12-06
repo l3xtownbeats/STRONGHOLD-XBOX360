@@ -76,7 +76,7 @@
     "pc_decomp_compatibility": "The public pc_decomp_strhld GOG 1.41 executable hashes do not include this HD 1.11 binary; generated code/address maps are not reusable.",
     "source_archive": {
       "filename": "Stronghold HD.rar",
-      "bytes": 133169152,
+      "bytes": 132672590,
       "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
       "extraction": "PASS via libarchive RAR5 reader",
       "extracted_files": 918,
