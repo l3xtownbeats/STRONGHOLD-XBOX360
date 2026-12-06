@@ -711,7 +711,7 @@ stronghold_win32_seh_validate_func_info(
         FuncInfoTryBlockMapOffset = 0x10u,
         FuncInfoIpMapCountOffset = 0x14u,
         FuncInfoIpMapOffset = 0x18u,
-        FuncInfoUnwindHelpOffset = 0x1Cu,
+        FuncInfoESTypeListOffset = 0x1Cu,
 
         UnwindMapToStateOffset = 0x00u,
         UnwindMapActionOffset = 0x04u,
@@ -735,7 +735,7 @@ stronghold_win32_seh_validate_func_info(
     uint32_t try_block_map_va = 0u;
     uint32_t ip_map_count = 0u;
     uint32_t ip_map_va = 0u;
-    uint32_t unwind_help_raw = 0u;
+    uint32_t estype_list_va = 0u;
     uint32_t total_catches = 0u;
     StrongholdWin32SehFuncInfoSummary candidate = { 0 };
 
@@ -933,7 +933,7 @@ stronghold_win32_seh_validate_func_info(
     candidate.try_block_count = try_block_count;
     candidate.ip_to_state_map_guest_va = ip_map_va;
     candidate.ip_to_state_count = ip_map_count;
-    candidate.unwind_help_displacement = (int32_t)unwind_help_raw;
+    candidate.estype_list_guest_va = estype_list_va;
     candidate.total_catch_handlers = total_catches;
     *summary = candidate;
     return STRONGHOLD_WIN32_SEH_FUNC_INFO_OK;
