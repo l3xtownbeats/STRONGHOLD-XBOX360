@@ -68,6 +68,20 @@ bool stronghold_x86_cpu_bind_runtime(
     return true;
 }
 
+bool stronghold_x86_insb(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL)
+        return false;
+    if (cpu->exception_code != 0u)
+        return false;
+    /*
+     * Port-I/O remains explicitly fail-closed until a verified guest device
+     * map is available. No fabricated input byte or implicit EDI mutation.
+     */
+    cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED_IO;
+    return false;
+}
+
 static bool stronghold_x86_fs_address(
     StrongholdX86CpuState *cpu,
     uint32_t offset,
