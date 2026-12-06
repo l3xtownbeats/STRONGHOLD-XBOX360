@@ -10,6 +10,7 @@ enum {
     STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES = 128,
     STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET = 0x04u,
     STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET = 0x08u,
+    STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS = 8u,
 
     /* 32-bit Windows x86 ABI sizes/layout. */
     STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES = 0x50u,
@@ -71,6 +72,29 @@ typedef struct {
     uint32_t stack_limit;
     uint32_t active;
 } StrongholdWin32SehExceptionFrame;
+
+typedef enum {
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK = 0,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_INVALID,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CHAIN_INVALID,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_TARGET_NOT_FOUND,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_TARGET_IP_UNMAPPED,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_CYCLE,
+    STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_TOO_DEEP
+} StrongholdWin32SehUnwindPlanResult;
+
+typedef struct {
+    uint32_t target_frame_guest_va;
+    uint32_t target_ip_guest_va;
+    uint32_t exception_record_guest_va;
+    uint32_t return_value;
+    uint32_t exit_unwind;
+    uint32_t frame_count;
+    /* Frames are ordered from the current FS:[0] head toward TargetFrame. */
+    StrongholdWin32SehRegistrationRecord frames[
+        STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES];
+} StrongholdWin32SehUnwindPlan;
 
 typedef enum {
     STRONGHOLD_WIN32_SEH_FRAME_OK = 0,
@@ -151,5 +175,26 @@ StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
     StrongholdWin32SehRegistrationRecord *records,
     size_t record_capacity,
     size_t *record_count);
+
+/*
+ * Build a read-only RtlUnwind plan from the validated FS:[0] chain.
+ * For TargetFrame != NULL, the target must be present and is excluded from
+ * the frame list; only more recent frames are returned, in unwind order.
+ * TargetFrame == 0 means exit-unwind: every registered frame is returned and
+ * TargetIp is ignored, matching the Win32 contract. This does not call
+ * handlers, mutate FS:[0], change CPU registers, or perform an unwind.
+ *
+ * A non-null ExceptionRecord must be a complete, aligned x86 EXCEPTION_RECORD
+ * with at most 15 parameters and a bounded, acyclic NestedRecord chain.
+ * The output plan is only written on success.
+ */
+StrongholdWin32SehUnwindPlanResult
+stronghold_win32_seh_build_unwind_plan(
+    StrongholdX86CpuState *cpu,
+    uint32_t target_frame_guest_va,
+    uint32_t target_ip_guest_va,
+    uint32_t exception_record_guest_va,
+    uint32_t return_value,
+    StrongholdWin32SehUnwindPlan *plan);
 
 #endif
