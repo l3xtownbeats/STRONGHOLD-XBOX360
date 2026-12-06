@@ -541,7 +541,7 @@ def main() -> int:
             if args.sprite_output_dir is not None:
                 manifest_path = args.sprite_output_dir / "sprite-export-manifest.json"
                 manifest_path.write_text(
-                    json.dumps(sprite_export_manifest, indent=2, ensure_ascii=False) + "\\n",
+                    json.dumps(sprite_export_manifest, indent=2, ensure_ascii=False) + "\n",
                     encoding="utf-8",
                 )
                 unity_summary["sprite_export"] = {
