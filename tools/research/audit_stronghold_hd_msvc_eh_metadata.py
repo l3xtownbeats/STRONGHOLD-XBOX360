@@ -137,7 +137,8 @@ def _is_text_va(image_base: int, sections: list[Section], va: int) -> bool:
 
 
 def _scan_handler_thunks(
-    data: bytes, image_base: int, sections: list[Section]
+    data: bytes, image_base: int, sections: list[Section],
+    expected_count: int = EXPECTED_HANDLER_THUNKS
 ) -> list[tuple[int, int]]:
     text = next(section for section in sections if section.name == ".text")
     raw = _read_va(
@@ -164,9 +165,9 @@ def _scan_handler_thunks(
                     f"{func_info_va:#010x}"
                 )
     found.sort()
-    if len(found) != EXPECTED_HANDLER_THUNKS:
+    if len(found) != expected_count:
         raise AuditError(
-            f"expected {EXPECTED_HANDLER_THUNKS} common-handler thunks, found {len(found)}"
+            f"expected {expected_count} common-handler thunks, found {len(found)}"
         )
     if len({func_info for _, func_info in found}) != len(found):
         raise AuditError("handler thunks do not have unique FuncInfo descriptors")
@@ -177,7 +178,7 @@ def _audit_func_info(
     data: bytes, image_base: int, sections: list[Section], va: int
 ) -> dict[str, int]:
     words = _read_words(data, image_base, sections, va, 8, ".rdata")
-    magic, max_state_raw, unwind_va, try_count, try_va, ip_count, ip_va, unwind_help = words
+    magic, max_state_raw, unwind_va, try_count, try_va, ip_count, ip_va, estype_list_va = words
     if magic != EH3_MAGIC:
         raise AuditError(f"FuncInfo {va:#010x} has unsupported magic {magic:#010x}")
     max_state = struct.unpack("<i", struct.pack("<I", max_state_raw))[0]
@@ -185,6 +186,10 @@ def _audit_func_info(
         raise AuditError(f"FuncInfo {va:#010x} maxState out of range: {max_state}")
     if try_count > MAX_TRY_BLOCKS or ip_count > MAX_IP_TO_STATE:
         raise AuditError(f"FuncInfo {va:#010x} count exceeds parser limits")
+    # The locked VC8 x86 subset has neither the x64 IP-to-state map nor an
+    # ESTypeList. Reject other variants until their metadata is implemented.
+    if ip_count != 0 or ip_va != 0 or estype_list_va != 0:
+        raise AuditError(f"FuncInfo {va:#010x} uses unsupported x86 EH metadata extensions")
 
     # In the verified VC8/EH3 layout, maxState is the number of UnwindMap
     # entries (not a zero-based last index). This was confirmed by every
@@ -273,16 +278,22 @@ def _audit_func_info(
         "try_block_count": try_count,
         "ip_to_state_count": ip_count,
         "catch_handler_count": total_catches,
-        "unwind_help_displacement": struct.unpack("<i", struct.pack("<I", unwind_help))[0],
+        "estype_list_guest_va": estype_list_va,
     }
 
 
-def audit_pe32(data: bytes, expected_sha256: Optional[str] = LOCKED_PE_SHA256) -> dict[str, object]:
+def audit_pe32(
+    data: bytes,
+    expected_sha256: Optional[str] = LOCKED_PE_SHA256,
+    expected_handler_thunks: int = EXPECTED_HANDLER_THUNKS,
+) -> dict[str, object]:
     digest = hashlib.sha256(data).hexdigest()
     if expected_sha256 is not None and digest != expected_sha256:
         raise AuditError(f"Stronghold.exe SHA-256 mismatch: expected {expected_sha256}, got {digest}")
     image_base, sections = _parse_sections(data)
-    thunks = _scan_handler_thunks(data, image_base, sections)
+    thunks = _scan_handler_thunks(
+        data, image_base, sections, expected_count=expected_handler_thunks
+    )
     descriptors = [
         _audit_func_info(data, image_base, sections, func_info)
         for _, func_info in thunks
