@@ -4468,7 +4468,37 @@
         "runtime_promoted": false,
         "release_included": false
       },
-      "gate_effect": "G6 remains open; archive intake is verified, but runtime data loading, RAW decode, audio event mapping, Bink playback and Xenon compatibility have not been proven."
+      "gate_effect": "G6 remains open; archive intake is verified, but runtime data loading, RAW decode, audio event mapping, Bink playback and Xenon compatibility have not been proven.",
+      "music_raw_callsite_audit": {
+        "status": "verified_metadata_only",
+        "ci_run_id": 47632881547,
+        "ci_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47632881547",
+        "artifact_id": 15980521790,
+        "artifact_name": "stronghold-hd-source-media-audit",
+        "artifact_sha256": "3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025",
+        "exact_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+        "pe_music_names": 45,
+        "archived_music_raw": 41,
+        "matched": 41,
+        "coverage": "41/45",
+        "missing": [
+          "demopiece 22k.raw",
+          "german_easter1.raw",
+          "stainedglass3.raw",
+          "strhld2_22k.raw"
+        ],
+        "unreferenced_archived_raw": [],
+        "miles_callsite": {
+          "open_stream": "0x00467BE0",
+          "set_stream_volume": "0x00467C71",
+          "set_stream_loop_count": "0x00467C8B",
+          "start_stream": "0x00467C96",
+          "format_explicitly_set_in_path": false
+        },
+        "raw_encoding_status": "RAW_ENCODING_NOT_YET_PROVEN",
+        "payload_unchanged": true,
+        "rule": "Verified 23-volume HD source archive remains immutable base; new analysis is metadata/sidecar only. Do not replace or rewrite source media."
+      }
     }
   },
   "recon_latest": {
@@ -5479,7 +5509,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Attribute 627 indirect CALL sites to verified targets, validate 10 indexed jump bases and close the 3.59% .text gap. Then run differential replay, a fresh exact 185-import audit and DLL-loader semantic tests. Only after that prove original PE execution in Xenia and wire persistent gameplay.",
+  "next_step": "Continue from the verified 23-volume HD source archive as immutable base. Add only verified metadata/sidecars. Next audio task: reverse-engineer RAW stream encoding from the exact Miles AIL_open_stream path and Mss32 behavior; recover the four missing PE-referenced music files from approved source archives if available. In parallel continue G1 PE32 reconstruction and register-indirect closure. No runtime asset promotion until RAW format and playback path are proven.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
