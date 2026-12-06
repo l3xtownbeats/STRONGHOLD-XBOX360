@@ -89,6 +89,26 @@ The direct-call closure references 124 distinct imported IAT slots. Static name/
 | ole32.dll | CoCreateInstance | 0x0055230C |
 | ole32.dll | CoInitialize | 0x00552314 |
 
+## Earliest unresolved IAT call depths
+
+Depth is the shortest direct-CALL path from the four seed functions (breadth-first traversal); indirect calls are not traversed. The 36 unresolved imported functions account for **51 IAT call references across 21 caller functions**.
+
+| Module | Call sites | Unique imports | Caller functions | Min depth | Max depth |
+|---|---:|---:|---:|---:|---:|
+| mss32.dll | 32 | 24 | 10 | 1 | 4 |
+| binkw32.dll | 14 | 8 | 6 | 1 | 5 |
+| ole32.dll | 2 | 2 | 2 | 1 | 2 |
+| SHFOLDER.dll | 1 | 1 | 1 | 3 | 3 |
+| KERNEL32.dll | 2 | 1 | 2 | 5 | 9 |
+
+Three unresolved module families are reached at depth 1 directly from WinMain candidate 0x00530960:
+
+- Miles initialization from 0x00468F70: AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen and AIL_minimum_sample_buffer_size.
+- Bink frame path from 0x004084B0 / 0x004086B0: BinkWait, BinkDoFrame, BinkNextFrame and BinkCopyToBuffer.
+- COM initialization from 0x0045D6E0: CoInitialize. CoCreateInstance is reached at depth 2 from 0x0046A4F0.
+
+This means audio, video and COM are present in the earliest direct-call neighborhood of WinMain. They cannot be treated as late optional features without additional runtime evidence. SHGetFolderPathA is first reached at depth 3; RaiseException appears at depths 5 and 9.
+
 ## Engineering conclusion
 
 The four startup functions are not sufficient to start the game. The direct-call lower bound is 1,411 functions, with 619 indirect CALL sites. The direct-call closure already reaches 36 unresolved IAT imports, primarily Miles audio (24) and Bink video (8), plus OLE32, SHFolder and RaiseException. These require real guest-module/HLE implementations and ABI validation; fake-success stubs are not acceptable.
