@@ -4626,3 +4626,170 @@ void stronghold_win32_hle_leave_critical_section(
     if (!written)
         raise_guest_access_violation(cpu);
 }
+
+
+/* ------------------------------------------------------------------------- */
+/* Offline-only Winsock / DirectPlay compatibility.                          */
+/*                                                                           */
+/* Stronghold's startup network probe explicitly skips hostname discovery   */
+/* when WSAStartup fails, and its DirectPlay callers tolerate unavailable   */
+/* providers / a null interface. These adapters report that networking is  */
+/* unavailable; they never manufacture a successful socket or COM object.  */
+/* ------------------------------------------------------------------------- */
+
+enum {
+    STRONGHOLD_WSA_SYS_NOT_READY = 10091u,
+    STRONGHOLD_REGDB_E_CLASSNOTREG = 0x80040154u,
+    STRONGHOLD_CLASS_E_NOAGGREGATION = 0x80040110u,
+    STRONGHOLD_E_POINTER = 0x80004003u,
+    STRONGHOLD_E_INVALIDARG = 0x80070057u,
+    STRONGHOLD_DPERR_UNAVAILABLE = 0x887700FAu,
+    STRONGHOLD_SOCKET_ERROR = 0xFFFFFFFFu
+};
+
+static void finish_offline_network_stdcall(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32HleContext *context,
+    uint16_t argument_bytes,
+    uint32_t result)
+{
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+    (void)finish_stdcall(cpu, context, argument_bytes);
+}
+
+void stronghold_win32_hle_co_initialize(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    uint32_t result = 0u; /* S_OK */
+
+    if (!read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[0] != 0u) {
+        result = STRONGHOLD_E_INVALIDARG;
+    } else if (context->com_init_count != 0u) {
+        if (context->com_init_count != UINT32_MAX)
+            ++context->com_init_count;
+        result = 1u; /* S_FALSE: already initialized on this thread. */
+    } else {
+        context->com_init_count = 1u;
+    }
+    finish_offline_network_stdcall(cpu, context, 4u, result);
+}
+
+void stronghold_win32_hle_co_create_instance(StrongholdX86CpuState *cpu)
+{
+    static const uint8_t clsid_directplay[16] = {
+        0x20u, 0x6Du, 0xEBu, 0xD1u, 0x23u, 0x89u, 0xD0u, 0x11u,
+        0x9Du, 0x97u, 0x00u, 0xA0u, 0xC9u, 0x0Au, 0x43u, 0xCBu
+    };
+    static const uint8_t iid_directplay4a[16] = {
+        0x31u, 0xC5u, 0xB1u, 0x0Au, 0x45u, 0x47u, 0xD1u, 0x11u,
+        0xA7u, 0xA1u, 0x00u, 0x00u, 0xF8u, 0x03u, 0xABu, 0xFCu
+    };
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint8_t clsid[16];
+    uint8_t iid[16];
+    uint32_t result = STRONGHOLD_REGDB_E_CLASSNOTREG;
+
+    if (!read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[4] == 0u) {
+        result = STRONGHOLD_E_POINTER;
+    } else if (!stronghold_guest_write32(context->memory, args[4], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    } else if (args[1] != 0u) {
+        result = STRONGHOLD_CLASS_E_NOAGGREGATION;
+    } else if (args[0] == 0u || args[3] == 0u) {
+        result = STRONGHOLD_E_POINTER;
+    } else if (!stronghold_guest_read_bytes(
+                   context->memory, args[0], clsid, sizeof(clsid)) ||
+               !stronghold_guest_read_bytes(
+                   context->memory, args[3], iid, sizeof(iid))) {
+        raise_guest_access_violation(cpu);
+        return;
+    } else if (memcmp(clsid, clsid_directplay, sizeof(clsid)) == 0 &&
+               memcmp(iid, iid_directplay4a, sizeof(iid)) == 0) {
+        /* DirectPlay is intentionally unavailable in this offline build. */
+        result = STRONGHOLD_REGDB_E_CLASSNOTREG;
+    }
+    finish_offline_network_stdcall(cpu, context, 20u, result);
+}
+
+void stronghold_win32_hle_wsa_startup(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (!read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    /* No socket stack is present. Nonzero makes the game's network probe
+     * skip gethostname/gethostbyname rather than fabricating a local address. */
+    finish_offline_network_stdcall(
+        cpu, context, 8u, STRONGHOLD_WSA_SYS_NOT_READY);
+}
+
+void stronghold_win32_hle_gethostname(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (!read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    (void)args;
+    finish_offline_network_stdcall(
+        cpu, context, 8u, STRONGHOLD_SOCKET_ERROR);
+}
+
+void stronghold_win32_hle_gethostbyname(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (!read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    (void)args;
+    finish_offline_network_stdcall(cpu, context, 4u, 0u);
+}
+
+void stronghold_win32_hle_wsa_cleanup(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    if (!read_stdcall_args(cpu, context, 0u, NULL)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    finish_offline_network_stdcall(
+        cpu, context, 0u, STRONGHOLD_SOCKET_ERROR);
+}
+
+void stronghold_win32_hle_direct_play_create(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[3];
+    if (!read_stdcall_args(cpu, context, 3u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[1] == 0u) {
+        finish_offline_network_stdcall(
+            cpu, context, 12u, STRONGHOLD_E_INVALIDARG);
+        return;
+    }
+    if (!stronghold_guest_write32(context->memory, args[1], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    /* The requested provider is not available on this offline target. */
+    finish_offline_network_stdcall(
+        cpu, context, 12u, STRONGHOLD_DPERR_UNAVAILABLE);
+}
