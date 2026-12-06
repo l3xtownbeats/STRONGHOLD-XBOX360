@@ -170,14 +170,12 @@ static bool pump_experimental_full_closure_pe_boot(void)
     if (runtime_full_closure_process_exited)
         return true;
 
-    StrongholdPe32BootstrapStatus status = STRONGHOLD_PE32_BOOTSTRAP_OK;
     uint32_t steps = 0u;
-    for (; steps < STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME; ++steps) {
-        status = stronghold_pe32_bootstrap_step(
-            &runtime_full_closure_bootstrap);
-        if (status != STRONGHOLD_PE32_BOOTSTRAP_OK)
-            break;
-    }
+    const StrongholdPe32BootstrapStatus status =
+        stronghold_pe32_bootstrap_run_steps(
+            &runtime_full_closure_bootstrap,
+            STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME,
+            &steps);
     runtime_full_closure_total_steps += steps;
     ++runtime_full_closure_frames;
 
