@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "source": {
+    "filename": "Stronghold.exe",
+    "bytes": 2787616,
+    "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+  },
+  "cfg_catalog": {
+    "workflow_run_id": 47659303401,
+    "artifact_id": 15991238884,
+    "zip_sha256": "5c3bb53ff1a1eebb33337c0b3e98c1a2f27790ae5c3b12eddc585eee7cd24291",
+    "catalog_quality_status": "BOUNDS_CONSISTENT_START_EXTENTS",
+    "cfg_alias_root_check": {
+      "targets": 128,
+      "missing_rows": 0,
+      "wrong_entry_kind": 0,
+      "missing_entry_blocks": 0,
+      "pass": true
+    }
+  },
+  "evidence": {
+    "bss_dispatch_allocator": "0x0043FFF0",
+    "allocation_callee": "0x0045F270",
+    "table_count": 4,
+    "bytes_per_table": 128,
+    "entries_per_table": 32,
+    "target_count": 128,
+    "unique_target_count": 128,
+    "all_targets_decode_as_text_instruction_boundaries": true,
+    "index_mask_sites": [
+      "0x00440261",
+      "0x00442ADF"
+    ],
+    "index_operation": "AND CL, 0x1F after zero-extension/load; index domain 0..31",
+    "dispatch_sites": [
+      "0x004402D4",
+      "0x004402DB",
+      "0x00442B28",
+      "0x00442B39"
+    ]
+  },
+  "tables": [],
+  "disposition": "STATIC_CFG_ALIAS_ROOT_CANDIDATES_ONLY_NOT_LIFTED_OR_RUNTIME_PROMOTED"
+}
