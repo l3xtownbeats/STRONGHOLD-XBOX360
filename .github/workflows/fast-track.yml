@@ -1551,16 +1551,16 @@ jobs:
             tail -n 120 "$HOST_LOG"
             exit "$STATUS"
           fi
-          # Xenia's VFS exposes the title log under the executable stem
-          # (StrongholdHD.log). Older XSDK host runs used the explicit
-          # StrongholdXbox360.log name, so accept both without relaxing the
-          # non-empty guest-log / TITLE_START verifier below.
-          GUEST_LOG="$(find "$HOME" -type f \( -name StrongholdXbox360.log -o -name StrongholdHD.log \) -size +0c -print -quit)"
+          # The title opens StrongholdXbox360.log on device:/storage first
+          # and cache:/ as the Xenia-compatible fallback. Only accept that
+          # title-owned filename; Xenia's own StrongholdHD.log is not guest
+          # execution evidence.
+          GUEST_LOG="$(find "$HOME" -type f -name StrongholdXbox360.log -size +0c -print -quit)"
           if [[ -z "$GUEST_LOG" && -s "$GAME_GUEST_LOG" ]]; then
             GUEST_LOG="$GAME_GUEST_LOG"
           fi
           if [[ -z "$GUEST_LOG" || ! -s "$GUEST_LOG" ]]; then
-            echo "XENIA_EXACT_XEX_GUEST_LOG_MISSING: StrongholdXbox360.log / StrongholdHD.log not found in Xenia HOME or artifact directory"
+            echo "XENIA_EXACT_XEX_GUEST_LOG_MISSING: StrongholdXbox360.log not found in Xenia HOME or artifact directory"
             find "$HOME" -maxdepth 10 -type f -printf '%p %s bytes\n' | sort
             tail -n 120 "$HOST_LOG"
             exit 1
