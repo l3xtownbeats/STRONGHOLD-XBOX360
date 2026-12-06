@@ -183,7 +183,9 @@ jobs:
           )
           sha256sum build-xbox360/StrongholdHD.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
 
+      # Executables and owner-resource bundles are private-only artifacts.
       - name: Upload XEX2 and symbols
+        if: ${{ github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-XEX2-${{ github.sha }}
