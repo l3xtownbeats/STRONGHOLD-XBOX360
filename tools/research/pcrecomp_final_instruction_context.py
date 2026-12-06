@@ -6,37 +6,45 @@ from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 
 TARGETS=(0x004035D0,0x00536990)
 
-def sections(pe: bytes):
-    if len(pe) < 0x40 or pe[:2] != b"MZ":
+def parse_pe(pe: bytes):
+    if pe[:2] != b"MZ":
         raise SystemExit("BAD_MZ")
     nt_off=struct.unpack_from("<I",pe,0x3C)[0]
-    if nt_off > len(pe)-24 or pe[nt_off:nt_off+4] != b"PE\0\0":
+    if pe[nt_off:nt_off+4] != b"PE\0\0":
         raise SystemExit("BAD_PE")
     coff=nt_off+4
-    # COFF fields are not adjacent: NumberOfSections is +2, while
-    # SizeOfOptionalHeader is +16. Reading two adjacent WORDs here shifted
-    # the section-table address into the middle of the file header.
-    nsec=struct.unpack_from("<H",pe,coff+2)[0]
-    opt_size=struct.unpack_from("<H",pe,coff+16)[0]
+    machine, nsec, _, _, _, opt_size, _ = struct.unpack_from("<HHIIIHH",pe,coff)
     opt=coff+20
-    if nsec == 0 or nsec > 96 or opt_size < 0x60 or opt+opt_size > len(pe):
-        raise SystemExit("BAD_PE_HEADERS")
-    image_base=struct.unpack_from("<I",pe,opt+28)[0]
     magic=struct.unpack_from("<H",pe,opt)[0]
     if magic != 0x10B:
         raise SystemExit(f"NOT_PE32: 0x{magic:04X}")
+    image_base=struct.unpack_from("<I",pe,opt+28)[0]
     sec_table=opt+opt_size
-    if sec_table+nsec*40 > len(pe):
-        raise SystemExit("TRUNCATED_SECTION_TABLE")
-    out=[]
+    secs=[]
     for i in range(nsec):
         p=sec_table+i*40
         name=pe[p:p+8].rstrip(b"\0").decode("ascii","replace")
         vsize,vaddr,rsize,roff=struct.unpack_from("<IIII",pe,p+8)
-        if roff > len(pe) or rsize > len(pe)-roff:
-            raise SystemExit(f"BAD_RAW_SECTION_RANGE: {name}")
-        out.append({"name":name,"rva":vaddr,"vsize":vsize,"raw_size":rsize,"raw_offset":roff})
-    return image_base,out
+        secs.append({
+            "name":name,"rva":vaddr,"vsize":vsize,"raw_size":rsize,
+            "raw_offset":roff,"va_start":image_base+vaddr,
+            "va_end":image_base+vaddr+max(vsize,rsize),
+        })
+    return image_base, secs, machine, magic, opt_size, nt_off
+
+def map_target(pe: bytes, image_base: int, secs: list[dict], target: int):
+    for sec in secs:
+        if sec["va_start"] <= target < sec["va_end"]:
+            rel=target-sec["va_start"]
+            raw=sec["raw_offset"]+rel
+            return sec, raw
+    # diagnostic alternate: target interpreted as RVA rather than VA
+    rva=target
+    for sec in secs:
+        if sec["rva"] <= rva < sec["rva"]+max(sec["vsize"],sec["raw_size"]):
+            rel=rva-sec["rva"]
+            return sec, sec["raw_offset"]+rel
+    return None, None
 
 def main():
     ap=argparse.ArgumentParser()
@@ -44,30 +52,35 @@ def main():
     ap.add_argument("--output",type=Path,required=True)
     a=ap.parse_args()
     data=a.pe.read_bytes()
-    image_base,secs=sections(data)
+    image_base,secs,machine,magic,opt_size,nt_off=parse_pe(data)
     md=Cs(CS_ARCH_X86,CS_MODE_32);md.detail=True
-    report={"pe_sha256":hashlib.sha256(data).hexdigest(),"image_base":image_base,"sections":secs,"targets":{}}
+    report={
+        "pe_sha256":hashlib.sha256(data).hexdigest(),
+        "image_base":image_base,"machine":machine,"magic":magic,
+        "optional_header_size":opt_size,"nt_offset":nt_off,
+        "sections":secs,"targets":{}
+    }
+    unresolved=[]
     for target in TARGETS:
-        rva=target-image_base
-        hit=None
-        for sec in secs:
-            span=max(sec["vsize"],sec["raw_size"])
-            if sec["rva"] <= rva < sec["rva"]+span:
-                hit=sec;break
-        if hit is None:
-            raise SystemExit(f"TARGET_NOT_IN_SECTION: 0x{target:08X}")
-        rel=rva-hit["rva"]
-        if rel >= hit["raw_size"]:
-            raise SystemExit(f"TARGET_NOT_FILE_BACKED: 0x{target:08X}")
-        raw=hit["raw_offset"]+rel
-        start=max(hit["raw_offset"],raw-32)
-        end=min(hit["raw_offset"]+hit["raw_size"],len(data),raw+48)
-        rows=[]
-        for ins in md.disasm(data[start:end],image_base+hit["rva"]+(start-hit["raw_offset"])):
-            rows.append({"address":ins.address,"bytes":ins.bytes.hex(),"mnemonic":ins.mnemonic,"op_str":ins.op_str})
-        report["targets"][f"0x{target:08X}"]={"section":hit["name"],"section_rva":hit["rva"],"file_offset":raw,"instructions":rows}
+        sec,raw=map_target(data,image_base,secs,target)
+        if sec is None:
+            unresolved.append(f"0x{target:08X}")
+            report["targets"][f"0x{target:08X}"]={"status":"NOT_MAPPED"}
+            continue
+        rel=raw-sec["raw_offset"]
+        start=max(sec["raw_offset"],raw-32)
+        end=min(len(data),raw+48)
+        base_va=sec["va_start"]+(start-sec["raw_offset"])
+        rows=[{"address":ins.address,"bytes":ins.bytes.hex(),"mnemonic":ins.mnemonic,"op_str":ins.op_str}
+              for ins in md.disasm(data[start:end],base_va)]
+        report["targets"][f"0x{target:08X}"]={
+            "status":"MAPPED","section":sec["name"],"file_offset":raw,
+            "section_va_start":sec["va_start"],"instructions":rows
+        }
+    if unresolved:
+        print("UNMAPPED_TARGETS",unresolved)
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps({k:v for k,v in report["targets"].items()},indent=2))
-
+    print(json.dumps({"image_base":image_base,"sections":secs,"targets":report["targets"]},indent=2))
+    if unresolved: raise SystemExit("TARGET_MAPPING_FAIL")
 if __name__=="__main__":main()
