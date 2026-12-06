@@ -10,7 +10,7 @@
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: Owner's full-fidelity acceptance criteria recorded. Full original Stronghold HD functional parity, music/SFX, Russian text and voiceover, comfortable 100% Xbox gamepad UX, 720p/60 and PC differential testing are mandatory; current XEX remains diagnostic-only. DE-first assets only after format/semantic/decode/visual validation; HD baseline/fallback; 2001 secondary.",
+    "last_journal_checkpoint": "2026-12-06: Locked user's explicit 100% original Stronghold HD fidelity requirement: complete original gameplay/presentation, music/SFX, full Russian text and Russian voice where original source assets exist, and comfortable controller-only RTS UX. Added traceable acceptance areas and evidence policy. Full implementation and runtime/hardware acceptance remain open; current diagnostic XEX is not a playable release.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47621641246,
@@ -119,7 +119,7 @@
     }
   },
   "active_front": {
-    "immediate": "DE MAP/GM1 drop-in replacement audit: determine which DE resources can directly replace HD assets or need only deterministic offline conversion. Keep HD per-resource fallback; 2001 secondary only. Do not promote resources without format, ID, bounds, CRC and runtime-loader compatibility evidence.",
+    "immediate": "Translate locked 100% Stronghold HD fidelity requirements into a traceable acceptance matrix and continue implementation against the next failing original-game gate. No release claim until gameplay, original audio/music, Russian text/voice (where source exists), full controller-only RTS UX, saves, performance, Xenia and physical-console checks pass.",
     "next": "After DE-first MAP audit, independently validate any DE Unity-bundle assets only where needed; implement/test the MAP 1002→GM1 compositor with a pixel oracle, preferring DE then HD resources and 2001 fallback. Wire only verified assets into runtime.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
@@ -3532,5 +3532,22 @@
       "long Xenia and physical console",
       "JTAG/GOD"
     ]
+  },
+  "release_acceptance": {
+    "user_requirement": "Native Xbox 360 port must match original Stronghold HD 100% in gameplay, presentation and content; boot reliably; reproduce original music and audio; provide complete Russian text and Russian voice-over wherever present/required; and provide comfortable, simple, intuitive, fully gamepad-operated RTS controls.",
+    "acceptance_policy": "No full-release or 100% compatibility claim until every acceptance area is evidenced on Xenia and physical Xbox 360 hardware. Preserve original game logic and content; use DE resources first only when verified compatible, HD per-resource fallback, Stronghold 2001 secondary fallback/reference.",
+    "required_areas": {
+      "original_gameplay_and_campaign": "All original game modes, missions, economy, building, combat, AI, pathfinding, UI flows, win/loss, pause and progression.",
+      "graphics_and_presentation": "Original Stronghold HD visual identity, menus, HUD, maps, buildings, units, effects, animation, scaling and stable frame pacing at target resolution.",
+      "audio_music_and_sfx": "Original music, ambience, UI and gameplay sound effects; correct triggers, looping, mixing, pause/focus behavior and no missing assets.",
+      "russian_localization": "All UI, menus, tooltips, help, mission text, names, subtitles and runtime strings in Russian; correct glyph coverage and no clipping.",
+      "russian_voice": "Russian voice assets/lines where the original/localized edition contains them; trigger coverage, subtitles/audio synchronization and fallback behavior verified. Do not invent voice acting or claim availability where source assets do not exist.",
+      "gamepad_ux": "Complete controller-only operation from boot through menus, campaign, map, building, unit selection, commands, camera, zoom, dialogs and save/load; intuitive RTS mapping, remapping, clear Russian prompts, no keyboard/mouse dependency.",
+      "save_load": "Reliable native Xbox save/load, profile/storage handling, corruption recovery and supported PC save import.",
+      "stability_and_performance": "No crashes/softlocks across long sessions and campaign transitions; memory <=440 MiB, 720p target with >=55 fps gate and stable frame pacing; test on Xenia and physical console.",
+      "packaging_and_install": "Exactly one StrongholdHD.xex, correct Title ID/metadata, valid JTAG package and GOD/STFS install/launch through Aurora."
+    },
+    "validation_rule": "Each item requires a reproducible test case, artifact/log/video or physical-console evidence and regression coverage. Diagnostic HUD, process survival, static asset audits and CI skips do not count as gameplay/audio/localization/controller acceptance.",
+    "status": "REQUIREMENTS_LOCKED_IMPLEMENTATION_AND_FULL_ACCEPTANCE_OPEN"
   }
 }
