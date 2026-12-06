@@ -373,10 +373,12 @@ jobs:
           from pathlib import Path
           p = Path("build/closure/closure-lift-report.json")
           d = json.loads(p.read_text(encoding="utf-8"))
-          reachable = int(d.get("reachable_functions", d.get("reachable_start_rows", -1)))
-          zero_todo = int(d.get("zero_todo_functions", -1))
-          todo = int(d.get("todo_functions", -1))
-          exceptions = int(d.get("exception_functions", -1))
+          closure = d.get("closure", {})
+          lift = d.get("lift", {})
+          reachable = int(closure.get("reachable_start_rows", -1))
+          zero_todo = int(lift.get("zero_todo_functions", -1))
+          todo = int(lift.get("todo_functions", -1))
+          exceptions = int(lift.get("exception_functions", -1))
           print(f"CLOSURE_GATE reachable={reachable} zero_todo={zero_todo} todo={todo} exceptions={exceptions}")
           if reachable != 1559 or zero_todo != 1559 or todo != 0 or exceptions != 0:
               raise SystemExit("DIRECT_CALL_CLOSURE_GATE_FAIL")
