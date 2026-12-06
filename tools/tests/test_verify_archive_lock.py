@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-source-archive-lock-") as te
  (root/"ARHIVE/Stronghold HD VIDEO.part01.rar").write_bytes(b"synthetic video volume")
  git(root,"add","ARHIVE")
  lock={"schema":3,"policy":"OWNER_AUTHORIZED_SOURCE_ARCHIVES_EXCLUDED_FROM_RELEASE","source_root":"ARHIVE/",
- "archive_sets":[{"id":"HD","filename_pattern":"^ARHIVE/Stronghold HD\\.part[0-9]{2}\\.rar$","volume_count":1},{"id":"HD_VIDEO","filename_pattern":"^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$","volume_count":1}],
+ "archive_sets":[{"id":"HD","filename_pattern":"^ARHIVE/Stronghold HD\.part[0-9]{2}\.rar$","volume_count":1},{"id":"HD_VIDEO","filename_pattern":"^ARHIVE/Stronghold HD VIDEO\.part[0-9]{2}\.rar$","volume_count":1}],
  "tracked_files":[entry(root,"ARHIVE/README.md"),entry(root,"ARHIVE/Stronghold HD.part01.rar","HD"),entry(root,"ARHIVE/Stronghold HD VIDEO.part01.rar","HD_VIDEO")],
  "release_exclusion":{"include_source_archives":False,"primary_executable":"StrongholdHD.xex","forbidden_source_suffixes":[".rar",".r00",".r01"]}}
  (root/"ARHIVE_LOCK.json").write_text(json.dumps(lock,indent=2)+"\\n",encoding="utf-8");git(root,"add","ARHIVE_LOCK.json");git(root,"commit","-qm","locked source volumes")
