@@ -131,3 +131,10 @@
 - Root cause: the validator correctly rejects the archive SHA-256 mismatch before opening the corrupted member, so the XEX2-magic branch is unreachable in that fixture.
 - Fix: assert the earliest security boundary (archive checksum mismatch) and rename the test accordingly. The valid-package path separately verifies embedded XEX2 magic.
 - Verification: the next Fast Track run must pass the complete host regression suite.
+
+## 2026-12-06 — STATE bootstrap for vULTIMA-PORT
+
+- Created root `STATE.json` as the machine-readable session handoff. It records the current `main` baseline, diagnostic XEX2 identity, actual gate ledger state, PE32/x86 guest architecture, Xenon PPC target, explicit guest/target endian boundary, recompilation selection, and unresolved release blockers.
+- `gates.status` remains the detailed release-gate authority; `STATE.json` summarizes it and names the active queue.
+- Architecture correction: the source is x86-32 PE32. `XenonRecomp` accepts Xbox 360 PPC guest code and is not the correct lifter for this PC executable. The selected x86-32 CPU-struct path is `PCRecomp` (`lift32_cpu`) with the existing experimental bounded guest-memory adapter; no generated full-game code is yet linked or accepted.
+- The previous CI attempts were cancelled as newer commits superseded them. A fresh Fast Track run on the final state/changelog commit is required; no gate is closed by this bookkeeping change.
