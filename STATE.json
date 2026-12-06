@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "47edb0a0b1238c5701895ce048141f615a1d23bf",
+    "head_checked": "d524e2e448549c9a5bb777921cd11a70fd570df0",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 MAP preview fidelity correction verified by Fast Track run 47620616208: host tests PASS, Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia Canary job 145991032523 and PREP-RELEASE job 145991032543 were still pending/in progress at checkpoint. Gate-B/G3 skipped because private asset CI is not configured.",
-    "last_state_commit": "pending_commit",
+    "last_state_commit": "90737cff888bd41d4031d277ba6fa60d20238c03",
     "journal_checkpoint": "2026-12-06: Fast Track 47620616208 fully completed. Gate-A/XSDK/XEX2 PASS; Xenia exact-XEX process survival 15s PASS, but viewport has exactly 2 colors and is NONBLACK_FRAME_UNVERIFIED, not gameplay. Gate-B/G3 skipped. DE ReadyAssets manifest confirms 78 unique MAP payloads staged as optional variants and 95 SHA-identical aliases to HD; compatibility/crosswalk not yet certified.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 MAP preview fidelity fix and CI result. Source-code HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track run 47620616208: host tests PASS; XSDK XEX2 PASS; XEX 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224; artifact 15975666114 ZIP 357209 bytes. Xenia job 145991032523 pending; PREP-RELEASE 145991032543 in progress; Gate-B/G3 skipped. Current main docs head at audit 5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d.",
+    "last_journal_checkpoint": "2026-12-06 Gate-A/XEX2/Xenia smoke completed; DE ReadyAssets staging evidence reconciled. Changelog commit d524e2e; state checkpoint commit 90737cff. Xenia is process-survival only with two-color viewport; DE MAP decoder/crosswalk and G3 remain open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47620551214,
