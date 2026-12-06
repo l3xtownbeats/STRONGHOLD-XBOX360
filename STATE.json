@@ -164,10 +164,10 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47592206903,
-      "commit": "208dc8ee1ccb451a3e8e998aabc8113d166f7df3",
-      "status": "cancelled",
-      "reason": "newer main commit superseded the run before completion"
+      "run_id": 47593061248,
+      "commit": "ff86a632f32f764f9e73f5ce57b65b536707a5cc",
+      "status": "pending_at_last_check",
+      "conclusion": null
     },
     "latest_successful_fast_track": {
       "run_id": 47592392718,
@@ -217,5 +217,56 @@
       "status": "pending",
       "note": "Awaiting a real source-locked GOD sample and physical NXE/Aurora mount-and-launch evidence."
     }
+  },
+  "library_retrieval": {
+    "status": "retrieved_and_sha256_verified_in_current_session",
+    "workspace_paths": {
+      "hd": "/mnt/data/stronghold-private/Stronghold HD.rar",
+      "stronghold_2001": "/mnt/data/stronghold-library/Stronghold 2001.rar",
+      "definitive_edition": "/mnt/data/stronghold-library/Stronghold DE.rar",
+      "streaming_assets": "/mnt/data/stronghold-library/Streaming Assets.rar",
+      "extracted_hd_executable": "/mnt/data/stronghold-private/Stronghold.exe"
+    },
+    "verified_files": [
+      {
+        "file": "Stronghold HD.rar",
+        "bytes": 132672590,
+        "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82"
+      },
+      {
+        "file": "Stronghold 2001.rar",
+        "bytes": 91185404,
+        "sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95"
+      },
+      {
+        "file": "Stronghold DE.rar",
+        "bytes": 166014178,
+        "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3"
+      },
+      {
+        "file": "Streaming Assets.rar",
+        "bytes": 8254261,
+        "sha256": "35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4"
+      },
+      {
+        "file": "Stronghold.exe",
+        "bytes": 2787616,
+        "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+      }
+    ],
+    "duplicate_input": {
+      "file": "Stronghold HD_2.rar",
+      "bytes": 132672590,
+      "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+      "note": "Byte-identical duplicate of Stronghold HD.rar; excluded from processing."
+    },
+    "examined_package": {
+      "file": "Stronghold360-build-REV93.zip",
+      "bytes": 2318873,
+      "status": "historical_diagnostic_only_rejected_as_release_input",
+      "note": "Contains multiple XEX files including default.xex and legacy/diagnostic targets; must not be copied into a JTAG/GOD release."
+    },
+    "ci_access": "not_mounted",
+    "note": "Raw archive and executable hashes were recalculated in this session. Existing audit records complete extracted-file manifests and source comparisons; no fresh full RAR extraction was performed in this session. ChatGPT Library access does not make assets available to GitHub Actions."
   }
 }
