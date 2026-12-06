@@ -2,38 +2,9 @@
   "schema_version": 1,
   "project": "StrongholdHD",
   "repository": {
-    "0": "l",
-    "1": "3",
-    "2": "x",
-    "3": "t",
-    "4": "o",
-    "5": "w",
-    "6": "n",
-    "7": "b",
-    "8": "e",
-    "9": "a",
-    "10": "t",
-    "11": "s",
-    "12": "/",
-    "13": "S",
-    "14": "T",
-    "15": "R",
-    "16": "O",
-    "17": "N",
-    "18": "G",
-    "19": "H",
-    "20": "O",
-    "21": "L",
-    "22": "D",
-    "23": "-",
-    "24": "X",
-    "25": "B",
-    "26": "O",
-    "27": "X",
-    "28": "3",
-    "29": "6",
-    "30": "0",
+    "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
+    "head_checked": "437031111c79ecafeeae398157edfe396d934c60",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012"
   },
   "branch": "main",
@@ -70,14 +41,14 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Corrected PCRecomp bounds audit confirms all 4,168 start extents are positive, disjoint, size=end-address and entry-aligned; the PE entrypoint/CRT/WinMain/security-cookie ranges have complete bounded-byte coverage. Added a fail-closed generated-C differential gate for the 53-byte integer leaf at 0x0054AAC5 (2,007 cases), queued in Actions; a separate four-function startup lift/syntax smoke is also running. No generated function is registered in production.",
-    "next": "Complete the generated-leaf differential and startup-slice CI runs. If the leaf passes, extend differential coverage to a second independent integer function, then build an explicit alias/indirect-dispatch closure. Only after x87/SSE, SEH, Win32 imports and guest ABI tests pass may the PE entrypoint be connected to the Xbox runtime.",
+    "immediate": "PCRecomp CFG recovery and corrected extent audit are verified. The exact HD 1.11 catalog has 7,434 rows (4,168 start / 3,266 alias), 2,059,552 instruction records and 96.41% code-byte recovery. All start extents are positive, disjoint, size=end-address and entry-aligned; the PE entrypoint, pre-CRT helper, CRT startup and WinMain candidate have complete bounded-byte coverage. The 96.41% metric is static recovery coverage, not proof of semantic correctness or execution.",
+    "next": "Run and inspect the new PCRecomp-generated leaf differential gate (0x0054AAC5) from the pinned HD 1.11 executable: fail on RECOMP_TODO, compile generated C against the bounded Xenon guest-memory ABI, compare full CPU/memory effects against the isolated host oracle over the deterministic corpus, and retain the generated source/result artifact. Then complete the separate entrypoint/CRT/WinMain startup-lift smoke. Do not wire original entrypoint into production until the generated code and startup dependency slice pass differential, imports, SEH and indirect-dispatch gates.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
       "lifter": "PCRecomp x86-32 CPU-struct lifter",
-      "status": "selected_by_current_PE32_preflight; not yet integrated",
-      "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not the x86-32 PE32 lifter for this input. Use PCRecomp output as the guest-code translation stage, then adapt its ABI/memory model for Xenon."
+      "status": "leaf_differential_and_startup_lift_ci_pending_not_integrated",
+      "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     }
   },
   "recon": {
@@ -552,15 +523,16 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "PCRecomp catalog extents and startup byte ranges now pass structural checks. First generated CPU-struct leaf differential (2,007 cases) and startup-slice host compile are queued/in progress; no generated C has yet been accepted. Unsupported x87/SSE, alias/indirect target closure, SEH, imports, Xenon ABI and runtime entrypoint execution remain open.",
+    "recompilation": "Exact HD 1.11 PE32 identity and 7,434-row PCRecomp CFG catalog are verified. Corrected bounds audit passes. PCRecomp-generated leaf differential workflow is queued/pending on run 47607215600 (commit f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f); separate startup-lift smoke run 47607066747 remains in progress at catalog recovery on the earlier commit with a regex fix in the later workflow revision. Fixed startup rerun 47607105824 is pending. No generated game code is accepted into production, and no original entrypoint/game loop is running. Remaining: differential semantics, x87/SSE support or proven call-slice avoidance, indirect dispatch closure, imports/SEH and runtime entrypoint execution.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
     "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof.",
-    "fast_track_ci": "Fast Track run 47606172379 on commit 864d3cf passed GATE-A; Xenia Canary and final release-lock jobs were still running at last poll. GATE-B/G3 remain skipped because the private source repository/CI mount and STRONGHOLD_ASSET_READ_TOKEN are not configured.",
+    "fast_track_ci": "Latest observed Fast Track run 47607264463 for main commit 437031111c79ecafeeae398157edfe396d934c60 was pending without jobs; previous runs were cancelled by subsequent pushes. Do not claim current-HEAD build/Xenia success until a completed run for the exact current HEAD.",
     "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair.",
-    "de_visual_assets": "DE artwork is locally baked and the primary startup loader now prefers the campaign backdrop, but the private SHBE payload is not in public CI/release packaging and has not been rendered in Xenia or on physical Xbox. Siege/victory/portrait/credits assets await matching original UI-state and sprite metadata."
+    "de_visual_assets": "DE artwork is locally baked and the primary startup loader now prefers the campaign backdrop, but the private SHBE payload is not in public CI/release packaging and has not been rendered in Xenia or on physical Xbox. Siege/victory/portrait/credits assets await matching original UI-state and sprite metadata.",
+    "pcrecomp_startup_lift": "Dedicated PCRecomp startup lift smoke: run 47607066747 on 99fee69680c2dcc3b1b21698d7277e75214ee60f was in progress at catalog recovery; the over-escaped fail-closed regex was fixed in ee98c891b9ae16863c643e25c1cfb1aaadfe77fc; fixed workflow rerun 47607105824 was pending without jobs at last check."
   },
   "ci": {
     "latest_known_failure": {
@@ -991,5 +963,49 @@
       "Public CI/release package intentionally excludes proprietary DE artwork; local private staging is required."
     ],
     "next": "Stage data/bake/de-campaign-map-720p.shbe into the private JTAG data tree, then capture Xenia screenshot and verify Xenos texture budget; wire siege/victory backgrounds only after corresponding original UI states are recovered."
+  },
+  "session_checkpoint": {
+    "date": "2026-12-06",
+    "inspected_main_head": "437031111c79ecafeeae398157edfe396d934c60",
+    "cfg": {
+      "run_id": 47606372714,
+      "status": "success",
+      "artifact_id": 15969636206,
+      "artifact_bytes": 26207133,
+      "artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
+      "functions": 7434,
+      "start_functions": 4168,
+      "aliases": 3266,
+      "instructions": 2059552,
+      "coverage_pct": 96.41,
+      "bounds_audit": "PASS"
+    },
+    "leaf_differential": {
+      "workflow_run_id": 47607215600,
+      "workflow_head": "f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f",
+      "status": "pending_when_last_checked",
+      "function_va": "0x0054AAC5",
+      "cases_expected": 2007,
+      "production_linked": false
+    },
+    "startup_lift": {
+      "initial_run_id": 47607066747,
+      "status": "in_progress_at_catalog_recovery_when_last_checked",
+      "fixed_workflow_run_id": 47607105824,
+      "status_fixed_run": "pending_when_last_checked"
+    },
+    "fast_track": {
+      "run_id": 47607264463,
+      "head": "437031111c79ecafeeae398157edfe396d934c60",
+      "status": "pending_without_jobs_when_last_checked"
+    },
+    "release": {
+      "playable": false,
+      "entrypoint_wired": false,
+      "game_loop_executing": false,
+      "jtag": "blocked",
+      "god": "blocked",
+      "physical_console": "not_tested"
+    }
   }
 }
