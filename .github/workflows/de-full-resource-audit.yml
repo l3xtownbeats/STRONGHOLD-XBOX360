@@ -139,10 +139,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/research/compare_de_sprites_to_hd_gm1.py \\
-            --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" \
-            --hd-root "$RUNNER_TEMP/hd-gm1-geometry" \
-            --output "$RUNNER_TEMP/de-sprite-gm1-geometry-probe.json"
+          python3 tools/research/compare_de_sprites_to_hd_gm1.py --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" --hd-root "$RUNNER_TEMP/hd-gm1-geometry" --output "$RUNNER_TEMP/de-sprite-gm1-geometry-probe.json"
       - name: Remove extracted DE Sprite crops before artifact upload
         run: rm -rf "$RUNNER_TEMP/de-sprite-candidates"
       - name: Upload metadata-only Sprite index, pixel hashes and RAR logs
