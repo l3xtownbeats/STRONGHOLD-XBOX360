@@ -1,5 +1,14 @@
 # CHANGELOG-AUTO
 
+## 2026-12-06 — LOGIC gate preflight: original PE32 execution
+
+- Module: Stronghold HD PE32 loader/bootstrap, Win32 HLE import binding, static recompilation path.
+- Finding: the original HD executable is a Windows PE32/i386 image, not a Xenon PPC executable. The production `main.c` does not invoke the PE32 bootstrap; the bootstrap dispatches only explicitly registered lifted functions. The current XEX2 therefore remains a native diagnostic scaffold and does not execute the original Stronghold game logic.
+- Import census: the HD PE imports 185 symbols (180 named plus 5 ordinal). The current Win32 HLE registry and clock layer expose 153 binding entries, covering KERNEL32, USER32, GDI32, DDRAW and WINMM. There are 60 imports from SHFOLDER, COMDLG32, ADVAPI32, SHELL32, OLE32, BINKW32, MSS32, WSOCK32 and DPLAYX for which the current runtime has no module registrations; full PE import binding cannot succeed yet.
+- Tool decision: use the PCRecomp x86-32 CPU-struct lifter for this PE32 input. XenonRecomp/UnleashedRecomp are not the correct input-architecture path. Generated C still needs the project's bounded guest-memory ABI, big-endian Xenon adaptation, and verified x87/SSE/MMX coverage before it can enter the production target.
+- Verification: Fast Track run `47590842741` on commit `47829a826496d855513ca345d352de66117ae059` passed host tests, XSDK XEX2 build/inspection, release packaging and the Xenia 15-second process-survival smoke. The XEX2 is 811,008 bytes, SHA-256 `30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf`. ccache reported 74/74 hits. The top-level distribution and nested FreeBoot ZIP each contain exactly one `StrongholdHD.xex`, with matching hashes.
+- Release status: LOGIC remains open; this is not a playable JTAG/GOD release. The authoritative ledger still has final release authorization false and M-GOD pending; the private-source lock remains awaiting a CI-accessible private source.
+
 ## 2026-12-06 — Release packaging verification
 
 - Module: `tools/release/package_distribution.sh`, `tools/release/package_prerelease.sh`.
