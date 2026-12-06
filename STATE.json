@@ -41,8 +41,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp leaf differential and startup host-object gates PASS. DirectPlay4A now identified: InitializeConnection/Open/Receive/SendEx/CancelMessage/DestroyPlayer vtable use mapped; class activation failure returns 0 and later consumers often guard the null interface, making single-player offline fallback plausible but untested. Main blockers remain Miles audio and Bink video (depth 1 from WinMain), plus 619 indirect calls and 36 unresolved IAT imports. Diagnostic XEX only; no v1.0/GOD.",
-    "next": "Prioritize actual Miles/Bink adapters and validate DirectPlay4A class-not-registered offline fallback through a bounded runtime test; then SHFolder/RaiseException/SEH. Extend differential coverage and close indirect calls; no fake-success stubs.",
+    "immediate": "PCRecomp leaf differential (2,007 cases) and startup host-object gates PASS. Startup closure: 1,411 functions, 619 indirect calls. Corrected IAT audit counts 146 absolute IAT references: 100 HLE-name-covered, 46 unresolved (36 direct CALL imports +10 pointer/thunk references). Five additional network imports map to DirectPlayCreate and Winsock host discovery; failure paths appear optional, but no runtime validation. Main gameplay blockers remain Miles audio and Bink video; diagnostic XEX only, no v1.0/GOD.",
+    "next": "Build a clean-room Miles/XAudio2 compatibility layer and evaluate Bink video/no-video fallback. In parallel validate the truthful no-network DirectPlay/Winsock failure path (WSAStartup failure and DirectPlayCreate class/provider failure) using null guards. Then SHFolder and RaiseException/RtlUnwind; extend differential coverage and resolve indirect calls.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -532,17 +532,45 @@
         "other": 4
       },
       "used_iat_hle_coverage": {
-        "used_slots": 124,
-        "bound": 88,
-        "unresolved": 36,
-        "coverage_percent": 70.97,
+        "used_slots": 146,
+        "bound": 100,
+        "unresolved": 46,
+        "coverage_percent": 68.49,
+        "module_counts": {
+          "KERNEL32.dll": 70,
+          "mss32.dll": 27,
+          "USER32.dll": 25,
+          "binkw32.dll": 10,
+          "WINMM.dll": 4,
+          "WSOCK32.dll": 4,
+          "ole32.dll": 2,
+          "DDRAW.dll": 1,
+          "DPLAYX.dll": 1,
+          "GDI32.dll": 1,
+          "SHFOLDER.dll": 1
+        },
         "unbound_modules": {
           "KERNEL32.dll": 1,
-          "SHFOLDER.dll": 1,
-          "binkw32.dll": 8,
-          "mss32.dll": 24,
-          "ole32.dll": 2
-        }
+          "mss32.dll": 27,
+          "binkw32.dll": 10,
+          "WSOCK32.dll": 4,
+          "ole32.dll": 2,
+          "DPLAYX.dll": 1,
+          "SHFOLDER.dll": 1
+        },
+        "direct_call_subset": {
+          "slots": 124,
+          "bound": 88,
+          "unresolved": 36,
+          "coverage_percent": 70.97
+        },
+        "additional_pointer_or_thunk_subset": {
+          "slots": 22,
+          "bound": 12,
+          "unresolved": 10,
+          "coverage_percent": 54.55
+        },
+        "note": "146 absolute IAT operand references anywhere in the direct-call closure; includes CALL [IAT], JMP [IAT] import thunks and IAT function-pointer loads. Register-indirect call targets are not fully dataflow-resolved, so this remains a lower bound."
       },
       "startup_slice": {
         "artifact_id": 15969624472,
@@ -566,7 +594,7 @@
         "imports_csv_sha256": "fb775f098d4c7e88e40b573d6b84f348b65591c6f65acb93d832e0e57fa65cfc",
         "import_coverage_json_sha256": "3e85cf8c1d5a96aa5a807bb531d984114b0dd6e326e93c855dda169a99e23941"
       },
-      "interpretation": "Direct-call closure is a lower bound only; 619 indirect calls remain to resolve. 36 imports used in this closure are still unresolved by current HLE registry, especially Miles audio (24) and Bink video (8). No production dispatch or game execution.",
+      "interpretation": "Direct-call closure is a lower bound only; 619 indirect calls remain to resolve. Across 146 absolute IAT operand references, 100 match the HLE registry and 46 remain unresolved: 36 direct CALL imports plus 10 additional pointer/thunk references. No production dispatch or game execution.",
       "unresolved_iat_call_depth": {
         "total_call_sites": 51,
         "unique_imports": 36,
@@ -691,7 +719,8 @@
               "average_bytes_per_second": 176400,
               "block_align": 4,
               "bits_per_sample": 16
-            }
+            },
+            "redist_directory": "miles"
           },
           "bink_video": {
             "callers": [
@@ -779,7 +808,13 @@
                 }
               ],
               "fallback": "A negative CoCreateInstance HRESULT branches to an epilogue returning 0; caller checks only negative. Later InitializeConnection/Open failures propagate negative HRESULTs.",
-              "offline_path": "Plausible static fallback: initialization clears [this+0x27C]; CoCreateInstance failure leaves it null and wrapper returns 0; multiple later network consumers check this field and branch around DirectPlay calls; cleanup checks before release. Not runtime-validated."
+              "offline_path": "Plausible static fallback: initialization clears [this+0x27C]; CoCreateInstance failure leaves it null and wrapper returns 0; multiple later network consumers check this field and branch around DirectPlay calls; cleanup checks before release. Not runtime-validated.",
+              "service_provider_guid": "5E4205C9-2491-2DB7-2C65-D111A7A80000",
+              "service_provider_identity": "unresolved; do not assume standard TCP/IP provider",
+              "open_flags": {
+                "1": "DPOPEN_JOIN",
+                "2": "DPOPEN_CREATE"
+              }
             }
           },
           "shfolder": {
@@ -798,10 +833,111 @@
               9
             ],
             "requires": "RaiseException/RtlUnwind semantics"
+          },
+          "winsock_network": {
+            "caller": "0x00475D30",
+            "helper": "0x00472B90",
+            "imports": {
+              "52": "gethostbyname",
+              "57": "gethostname",
+              "115": "WSAStartup",
+              "116": "WSACleanup"
+            },
+            "startup": {
+              "version": "0x0101",
+              "wsadata_pointer": "stack output"
+            },
+            "sequence": [
+              "DirectPlayCreate(provider GUID 0x0055933C)",
+              "WSAStartup(0x0101,&WSADATA)",
+              "gethostname(buffer,0x50)",
+              "gethostbyname(hostname)",
+              "copy up to eight IPv4 addresses",
+              "WSACleanup"
+            ],
+            "failure_paths": "WSAStartup/gethostname/gethostbyname failures skip remaining lookup; DirectPlayCreate failure is ignored by immediate parent.",
+            "interpretation": "network/multiplayer address discovery; offline path plausible but not runtime-validated"
           }
         },
         "status": "static call-site analysis only; no adapters implemented"
-      }
+      },
+      "additional_unresolved_iat_references": [
+        {
+          "module": "DPLAYX.dll",
+          "ordinal": 1,
+          "symbol": "DirectPlayCreate",
+          "iat_va": "0x00552018",
+          "reference_va": "0x0053191E",
+          "kind": "jmp_import_thunk"
+        },
+        {
+          "module": "WSOCK32.dll",
+          "ordinal": 52,
+          "symbol": "gethostbyname",
+          "iat_va": "0x00552230",
+          "reference_va": "0x00531906",
+          "kind": "jmp_import_thunk"
+        },
+        {
+          "module": "WSOCK32.dll",
+          "ordinal": 57,
+          "symbol": "gethostname",
+          "iat_va": "0x00552234",
+          "reference_va": "0x0053190C",
+          "kind": "jmp_import_thunk"
+        },
+        {
+          "module": "WSOCK32.dll",
+          "ordinal": 115,
+          "symbol": "WSAStartup",
+          "iat_va": "0x00552238",
+          "reference_va": "0x00531912",
+          "kind": "jmp_import_thunk"
+        },
+        {
+          "module": "WSOCK32.dll",
+          "ordinal": 116,
+          "symbol": "WSACleanup",
+          "iat_va": "0x0055223C",
+          "reference_va": "0x00531900",
+          "kind": "jmp_import_thunk"
+        },
+        {
+          "module": "binkw32.dll",
+          "symbol": "_BinkOpenMiles@4",
+          "iat_va": "0x00552244",
+          "reference_va": "0x0040830C",
+          "kind": "function_pointer_load"
+        },
+        {
+          "module": "binkw32.dll",
+          "symbol": "_BinkSetVolume@12",
+          "iat_va": "0x00552254",
+          "reference_va": "0x004083F1",
+          "kind": "function_pointer_load"
+        },
+        {
+          "module": "mss32.dll",
+          "symbol": "_AIL_allocate_sample_handle@4",
+          "iat_va": "0x00552290",
+          "reference_va": "0x00469000",
+          "kind": "function_pointer_load"
+        },
+        {
+          "module": "mss32.dll",
+          "symbol": "_AIL_mem_alloc_lock@4",
+          "iat_va": "0x00552298",
+          "reference_va": "0x0046909F",
+          "kind": "function_pointer_load"
+        },
+        {
+          "module": "mss32.dll",
+          "symbol": "_AIL_start_sample@4",
+          "iat_va": "0x005522E0",
+          "reference_va": "0x00466947",
+          "kind": "jmp_import_thunk"
+        }
+      ]
     },
     "fast_track_47607631262": {
       "workflow_run_id": 47607631262,
@@ -839,20 +975,22 @@
       "playable_game": false
     },
     "early_callsite_data": {
-      "workflow_run_id": 47608898650,
-      "workflow_head": "0135da9f8b5176a00c7390ba31dccac866246d9e",
+      "workflow_run_id": 47609470433,
+      "workflow_head": "6307c9c74c22f6e4b8fc0dd84d0c158387152fe6",
       "status": "PASS",
-      "artifact_id": 15969818470,
-      "artifact_sha256": "3e0e78a742c8b31dca5ecec8e7197cf274b10e410a08164e2e5aa2b1ef5e893d",
+      "artifact_id": 15970877093,
+      "artifact_sha256": "175b88a34a4279088edc8fc7775871b18523101899d1bf28247f3db358da2875",
       "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
       "guids": {
         "CLSID_DirectPlay": "D1EB6D20-8923-11D0-9D97-00A0C90A43CB",
-        "IID_IDirectPlay4A": "0AB1C531-4745-11D1-A7A1-0000F803ABFC"
+        "IID_IDirectPlay4A": "0AB1C531-4745-11D1-A7A1-0000F803ABFC",
+        "DirectPlayCreate_ServiceProvider": "5E4205C9-2491-2DB7-2C65-D111A7A80000"
       },
+      "provider_guid_identity": "unresolved; do not assume standard TCP/IP provider",
       "string_data": {
-        "AIL_redist_directory": "\\redist\\"
+        "AIL_redist_directory": "miles"
       },
-      "iat_crosscheck": "PASS: all 12 selected IAT slots map to the expected imported symbols",
+      "iat_crosscheck": "PASS: all 12 selected IAT slots map to expected imported symbols",
       "scope": "Static PE data extraction; no COM object or DLL executed."
     }
   },
