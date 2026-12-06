@@ -153,17 +153,17 @@ jobs:
       - name: Audit catalog row extents and startup entry bounds
         run: |
           set -euo pipefail
-          python tools/audit_pcrecomp_catalog.py build/stronghold-hd-recomp/functions.json \\
-            --json-out build/stronghold-hd-recomp/catalog-quality-audit.json \\
+          python tools/audit_pcrecomp_catalog.py build/stronghold-hd-recomp/functions.json \
+            --json-out build/stronghold-hd-recomp/catalog-quality-audit.json \
             --md-out build/stronghold-hd-recomp/catalog-quality-audit.md
 
       - name: Lift and differentially test the reviewed integer-only leaf
         shell: bash
         run: |
           set -euo pipefail
-          python third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \\
-            "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \\
-            build/stronghold-hd-recomp/funcs.txt \\
+          python third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py \
+            "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            build/stronghold-hd-recomp/funcs.txt \
             build/stronghold-hd-recomp/leaf_0054AAC5.c 0x0054AAC5
           python - <<'PY'
           from pathlib import Path
@@ -175,13 +175,13 @@ jobs:
               raise SystemExit("PCRECOMP_LIFT_FAIL: expected generated entrypoint missing")
           print("PCRECOMP_LEAF_TODO_SCAN=PASS")
           PY
-          cc -std=c11 -O2 -Wall -Wextra -Werror \\
-            -Ixbox360 -Itools/experimental/pcrecomp_abi \\
-            build/stronghold-hd-recomp/leaf_0054AAC5.c \\
-            tools/experimental/pcrecomp_abi/tests/test_pcrecomp_generated_leaf.c \\
-            tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c \\
-            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \\
-            xbox360/recomp_dispatch.c xbox360/x87.c \\
+          cc -std=c11 -O2 -Wall -Wextra -Werror \
+            -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            build/stronghold-hd-recomp/leaf_0054AAC5.c \
+            tools/experimental/pcrecomp_abi/tests/test_pcrecomp_generated_leaf.c \
+            tools/experimental/pcrecomp_abi/stronghold_hd_leaf_0054AAC5.c \
+            xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/recomp_call.c \
+            xbox360/recomp_dispatch.c xbox360/x87.c \
             -o build/stronghold-hd-recomp/test_generated_leaf
           build/stronghold-hd-recomp/test_generated_leaf | tee build/stronghold-hd-recomp/leaf-differential-result.txt
 
