@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "095ad057039a6461063cb040bd06e667b732ff38",
+    "head_checked": "60a17d9f6576dda9258499a36a19a5c4c8c4f074",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: audited Fast Track 47616976898 on code commit 8627e217d045ff8445087062e621721716ca9efc. Workflow SUCCESS. Gate-A/XSDK/XEX2, host tests, -fanalyzer, R101, 44-volume source lock, fixtures/packager and Xenia 15-second process-survival smoke PASS. Xenia frame is 1280x720 but exactly 2 colors and diagnostic HUD only (CORE DATA 0/5; MLB/TEX missing; IMAGE not found; menu/mission unavailable). G3 private GM1 reference and Gate-B private MAP/GM1 spot-check SKIPPED. No original entrypoint/gameplay. Gate ledger: 1/11 closed; release unauthorized. Documentation journal commits: CHANGELOG 095ad057039a6461063cb040bd06e667b732ff38; STATE reconciliation follows. Separate workflow 47617070929 was in progress at checkpoint and is not used as acceptance evidence.",
-    "last_state_commit": "20793c65edaf2908407f3d73fe220cd10ab5eb40",
-    "journal_checkpoint": "2026-12-06: completed evidence audit committed; STATE 20793c65edaf2908407f3d73fe220cd10ab5eb40; CHANGELOG 095ad057039a6461063cb040bd06e667b732ff38; latest main 095ad057039a6461063cb040bd06e667b732ff38.",
+    "last_state_commit": "60a17d9f6576dda9258499a36a19a5c4c8c4f074",
+    "journal_checkpoint": "2026-12-06 evidence audit complete; substantive STATE update 20793c65edaf2908407f3d73fe220cd10ab5eb40, CHANGELOG update 095ad057039a6461063cb040bd06e667b732ff38, final STATE reconciliation based on main 60a17d9f6576dda9258499a36a19a5c4c8c4f074.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 vFINAL-MAX sprint evidence audit; see CHANGELOG-AUTO.md section 'Xenia artifact audit'."
   },
