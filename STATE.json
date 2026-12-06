@@ -30,7 +30,10 @@
     "sha256": "30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf",
     "last_verified_commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159",
     "evidence_run_id": 47592392718,
-    "xenia_smoke": "exact XEX survived 15-second Xenia Canary session at 1280x720; screenshot captured; this is process/presentation survival evidence, not game logic execution or gameplay acceptance"
+    "xenia_smoke": "15-second process survival at 1280x720 with validated startup screenshot; diagnostic overlay only, no menu/gameplay or physical-console acceptance.",
+    "xenia_screenshot_sha256": "bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe",
+    "distribution_zip_sha256": "f96bd45f67c03bab21b715fddb6a1979ecda06e992f7aa0351a844a17c3777f6",
+    "embedded_executable_count": 1
   },
   "active_front": {
     "immediate": "Fast Track CI verified green on current main head; continue original PE32 RECON/MARK and close the execution-logic gap.",
@@ -44,7 +47,7 @@
     }
   },
   "recon": {
-    "source_executable": "Stronghold.exe",
+    "source_executable": "Stronghold HD/Stronghold.exe",
     "format": "PE32/i386",
     "import_count": 185,
     "named_imports": 180,
@@ -63,7 +66,14 @@
     ],
     "function_map": "not complete",
     "entrypoint_wired": false,
-    "game_loop_executing": false
+    "game_loop_executing": false,
+    "bytes": 2787616,
+    "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "version_string": "1.11",
+    "pe_timestamp": "2013-10-31",
+    "entry_point_va": "0x005394D4",
+    "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
+    "pc_decomp_compatibility": "The public pc_decomp_strhld GOG 1.41 executable hashes do not include this HD 1.11 binary; generated code/address maps are not reusable."
   },
   "endian": {
     "source_guest": "x86 PE32 little-endian",
@@ -104,6 +114,12 @@
     },
     "M_GOD": {
       "status": "pending_real_sample_and_mount_evidence"
+    },
+    "G10": {
+      "status": "pending"
+    },
+    "M-GOD": {
+      "status": "pending_real_sample_and_mount_evidence"
     }
   },
   "release": {
@@ -141,13 +157,16 @@
     "latest_known_failure": {
       "run_id": 47592054841,
       "failed_job": "GATE-A BUILD",
-      "root_cause": "milestone runner required duplicate standalone XEX"
+      "root_cause": "milestone runner required duplicate standalone XEX",
+      "status": "resolved",
+      "resolution_run_id": 47592392718,
+      "resolution_commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159"
     },
     "fixes_commits": [
       "9f934bf4445c03e64f456089074706e2e7af3a7b",
       "f1415930cbf76bb9ef6614983bbea33a9ab0a8c9"
     ],
-    "verification": "the archive-only XEX fix has not yet passed a complete Fast Track run; rerun required on final main head",
+    "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
       "run_id": 47592206903,
       "commit": "208dc8ee1ccb451a3e8e998aabc8113d166f7df3",
@@ -184,5 +203,17 @@
     "Wire original PE AddressOfEntryPoint only after every reachable entry path and required HLE imports are resolved.",
     "Keep JTAG package unauthorized until real menu/map/gameplay/controller evidence passes."
   ],
-  "updated_at": "2026-12-06"
+  "updated_at": "2026-12-06",
+  "asset_intake": {
+    "status": "verified_locally_not_ci_mounted",
+    "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+    "HD_manifest_sha256": "7af9eb1b3e535ac808dcd22defadc165e07353a993ad69def30d651d6ebf0ee3",
+    "Stronghold2001_archive_sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95",
+    "Stronghold2001_manifest_sha256": "cbedcb8d132622e705bb39082575a7ac6e5b1b00b44de22dafe3155bdec4af6b",
+    "StrongholdDE_archive_sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+    "StrongholdDE_manifest_sha256": "c70e71cd69dca69206e1783cec7fe8472ab518e542579f6905a1d5c71596b08a",
+    "compatibility_report_sha256": "d2a23a25789713088bfcc3817c054abaa93ced7f1deb31964972700816e716c3",
+    "map_csv_sha256": "7b048c7339f3772d5a60c51edb86a50f8b907a335a9995c0d667e1379ec4a141",
+    "findings": "HD/2001: 54/54 common maps byte-identical; HD/DE: 95/104 common maps identical and 9 differ; HD/2001 GM1: 179/180 identical; HD/2001 TGX: 479/481 identical. DE archive has maps/help assets but no EXE/DLL."
+  }
 }
