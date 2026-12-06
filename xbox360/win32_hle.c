@@ -4228,12 +4228,14 @@ void stronghold_win32_hle_raise_exception(StrongholdX86CpuState *cpu)
 
     /* CONTEXT describes the caller after this stdcall API returns. The call
      * return address was byte-verified by the PE callsite decoder. */
-    if (request.frame.original_esp > UINT32_MAX - 24u ||
+    /* x86 stdcall removes the return address plus four DWORD arguments:
+     * 4 + (4 * 4) = 20 bytes from the entry ESP. */
+    if (request.frame.original_esp > UINT32_MAX - 20u ||
         !stronghold_guest_write32(
             context->memory,
             request.frame.context_guest_va +
                 STRONGHOLD_WIN32_X86_CONTEXT_ESP_OFFSET,
-            request.frame.original_esp + 24u)) {
+            request.frame.original_esp + 20u)) {
         (void)release_seh_frame_preserving_exception(
             cpu, &request.frame);
         raise_guest_access_violation(cpu);
