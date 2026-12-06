@@ -487,16 +487,24 @@
     "journal_checkpoint": "CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1; STATE commit 8c5a0465c7fa705f1b440c284301e74b178d015e. No source code or assets changed.",
     "next_step": "Audit unique DE MAP payloads first using the production decoder and full required-section/mission/object validation; use HD as second-choice baseline/fallback and Stronghold 2001 only as secondary fallback/reference. Then independently validate any required DE Unity-bundle resources and test the DE/HD-priority MAP/GM1 compositor against a pixel oracle. No runtime promotion before evidence.",
     "de_asset_policy": {
-      "status": "priority_order_recorded_compatibility_open",
-      "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
+      "status": "DE_MAP_GM1_DROP_IN_REPLACEMENT_POLICY_RECORDED_COMPATIBILITY_OPEN",
+      "preference": "Prefer DE MAP/GM1 resources as direct replacements for HD wherever drop-in compatibility or low-cost deterministic offline conversion is proven.",
       "priority_order": [
-        "DE first when native format and runtime semantics are verified",
-        "HD second as compatible baseline/fallback",
-        "Stronghold 2001 secondary fallback/reference only when DE/HD lacks a required resource or compatibility is independently proven"
+        "Use DE MAP/GM1 directly in place of corresponding HD resources when verified drop-in compatible or cheaply/offline convertible",
+        "Use HD only as per-resource fallback where DE is absent or fails compatibility/resource-cost checks",
+        "Use Stronghold 2001 only as secondary fallback/reference where neither DE nor HD provides a suitable resource"
       ],
       "evidence": "ReadyAssets manifest source hashes/counts recorded in STATE.json. Existing 173 DE MAP / 78 unique payload / 95 exact HD aliases / 999 section-1002 ID evidence unchanged; standalone DE GM1 count 0.",
       "guardrails": "Stream maps on demand; deduplicate exact aliases; do not import Unity runtime or bulk high-resolution textures; ≤440 MiB system memory; 10 MiB Xenos eDRAM render-target budget; measure CPU/decode/frame/load/storage before promotion.",
-      "acceptance_boundary": "DE-first selection preference does not waive per-resource format, full section CRC, mission/object semantics, GM1 binding, pixel-oracle or runtime validation."
+      "acceptance_boundary": "Do not promote DE assets based on extension/name alone. Require native format/record layout, dimensions, palette/format, atlas geometry, IDs, multipart references, CRC/bounds and loader compatibility evidence. Unity-bundle extraction is research only until actual GM1 payloads are validated.",
+      "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support.",
+      "required_verdicts": [
+        "DIRECT_REPLACE",
+        "OFFLINE_CONVERT",
+        "HD_FALLBACK",
+        "REJECT"
+      ],
+      "next_step": "DE MAP/GM1 drop-in replacement audit: determine which DE resources can directly replace HD assets or need only deterministic offline conversion. Keep HD per-resource fallback; 2001 secondary only. Do not promote resources without format, ID, bounds, CRC and runtime-loader compatibility evidence."
     }
   },
   "real_asset_checks": {
