@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "8627e217d045ff8445087062e621721716ca9efc",
+    "head_checked": "e506952579b7bfe5a89f3fcd6f73ce89fa11a684",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 sprint bootstrap reconciled against main 8627e217d045ff8445087062e621721716ca9efc. Fast Track run 47616976898: 44-volume source lock PASS; host GM1/MAP fixture + Aurora packager smoke PASS; Gate-A host tests and -fanalyzer PASS; XSDK dependency provisioning still in progress at checkpoint. G3 and Gate-B skipped because private source corpus is not mounted in CI. No new XEX/Xenia artifact accepted yet; previous XEX remains diagnostic-only.",
-    "last_state_commit": "pending-current-session-commit",
-    "journal_checkpoint": "2026-12-06 sprint: Fast Track 47616976898 source lock + host fixture/packager smoke + host tests/static analysis passed; XSDK/XEX2 build still running; no new executable or runtime acceptance recorded.",
+    "last_state_commit": "bcd1003ba2920fca3b42949257d37f47c7a95d79",
+    "journal_checkpoint": "2026-12-06: vFINAL-MAX sprint checkpoint committed. Source lock, host fixtures/packager smoke, host tests, -fanalyzer and R101 passed in run 47616976898; XSDK/XEX2/Xenia pending at checkpoint. CHANGELOG commit e506952579b7bfe5a89f3fcd6f73ce89fa11a684.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
   },
