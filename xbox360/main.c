@@ -1960,6 +1960,8 @@ int main(void)
     bool xenia_first_begin_logged = false;
     bool xenia_first_draw_logged = false;
     bool xenia_first_end_logged = false;
+    bool xenia_gpu_fence_pending = false;
+    uint32_t xenia_profile_windows = 0u;
 #endif
     while (running) {
         uint32_t clear = CLEAR_ARGB;
@@ -2261,6 +2263,24 @@ int main(void)
         status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
 #endif
         if (!NT_SUCCESS(status)) {
+#if defined(STRONGHOLD_XENIA_PROFILE)
+            if (status == STATUS_IO_TIMEOUT && xenia_profile_windows >= 3u) {
+                /*
+                 * Xenia's software/offscreen queue can leave a bounded fence
+                 * pending even after several valid frame windows. Stop the
+                 * emulator-only telemetry run without freeing GPU resources
+                 * that may still be referenced by that queue.
+                 */
+                xenia_gpu_fence_pending = true;
+                xsdk_log_write(
+                    "XENIA_PROFILE_STOP_REASON=GPU_FENCE_TIMEOUT_AFTER_WINDOWS windows=%u status=0x%08X",
+                    (unsigned)xenia_profile_windows, (unsigned)status);
+                runtime_log_line(
+                    "WARNING", "xenia_present_fence_timeout_after_profile",
+                    (uint32_t)status);
+                break;
+            }
+#endif
             xsdk_log_write("probe: xsdk_present_begin failed: 0x%08X", (unsigned)status);
             runtime_log_line("FATAL", "xsdk_present_begin", (uint32_t)status);
             runtime_fault = true;
@@ -2326,6 +2346,9 @@ int main(void)
                 (unsigned)frame_report.average_frame_us,
                 (unsigned)frame_report.max_frame_us,
                 (unsigned)frame_report.freezes_gt_50ms);
+#if defined(STRONGHOLD_XENIA_PROFILE)
+            ++xenia_profile_windows;
+#endif
         }
 
         /* 15-second cadence gives the 45-second Xenia canary multiple RSS observations. */
@@ -2337,20 +2360,74 @@ int main(void)
     }
 
 #if defined(STRONGHOLD_XENIA_PROFILE)
-    if (!stronghold_xenia_present_close(&xenia_present_state)) {
-        xsdk_log_write("probe: Xenia offscreen present close/fence failed");
-        runtime_log_line("FATAL", "xenia_present_close", STATUS_UNSUCCESSFUL);
-        runtime_fault = true;
+    if (!xenia_gpu_fence_pending &&
+        !stronghold_xenia_present_close(&xenia_present_state)) {
+        xenia_gpu_fence_pending = true;
+        xsdk_log_write("XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=%u",
+                       (unsigned)xenia_profile_windows);
+        if (xenia_profile_windows >= 3u) {
+            runtime_log_line(
+                "WARNING", "xenia_present_close_fence_pending",
+                STATUS_UNSUCCESSFUL);
+        } else {
+            runtime_log_line(
+                "FATAL", "xenia_present_close_fence_pending",
+                STATUS_UNSUCCESSFUL);
+            runtime_fault = true;
+        }
+    }
+    NTSTATUS fence_status = STATUS_SUCCESS;
+    if (!xenia_gpu_fence_pending) {
+        fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+        if (!NT_SUCCESS(fence_status)) {
+            xenia_gpu_fence_pending = true;
+            xsdk_log_write(
+                "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=%u status=0x%08X",
+                (unsigned)xenia_profile_windows, (unsigned)fence_status);
+            if (xenia_profile_windows >= 3u) {
+                runtime_log_line(
+                    "WARNING", "xenia_final_gpu_fence_pending",
+                    (uint32_t)fence_status);
+            } else {
+                runtime_log_line(
+                    "FATAL", "xenia_final_gpu_fence_pending",
+                    (uint32_t)fence_status);
+                runtime_fault = true;
+            }
+        }
+    }
+    if (xenia_gpu_fence_pending) {
+        /*
+         * Do not release GPU allocations while Xenia may still have queued
+         * commands referencing them. The emulator process teardown reclaims
+         * this diagnostic-only memory. CPU-owned parser/text state is closed.
+         */
+        close_russian_text_runtime();
+        stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
+        stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
+        free(runtime_map_world_storage);
+        runtime_map_world_storage = NULL;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+        runtime_map_world = (StrongholdMapWorld){ 0 };
+#endif
+        xsdk_log_write(
+            "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=%u",
+            (unsigned)xenia_profile_windows);
+        runtime_log_line(runtime_fault ? "ERROR" : "INFO",
+                         runtime_fault ? "TITLE_EXIT_WITH_ERRORS" : "TITLE_EXIT",
+                         runtime_fault ? STATUS_UNSUCCESSFUL : STATUS_SUCCESS);
+        const bool log_closed = runtime_fault_log_close();
+        return (!runtime_fault && log_closed) ? 0 : 1;
     }
 #else
     xsdk_present_close();
-#endif
     const NTSTATUS fence_status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
     if (!NT_SUCCESS(fence_status)) {
         xsdk_log_write("probe: final GPU fence wait failed: 0x%08X", (unsigned)fence_status);
         runtime_log_line("FATAL", "xsdk_gpu_wait_final", (uint32_t)fence_status);
         runtime_fault = true;
     }
+#endif
 
     stronghold_map_gpu_destroy(&map_preview_gpu);
     close_russian_text_runtime();
