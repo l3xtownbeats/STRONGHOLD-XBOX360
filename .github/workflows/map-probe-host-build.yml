@@ -1,0 +1,64 @@
+name: Stronghold MAP host probe binary
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/research/map_corpus_probe.c"
+      - "tools/research/map_section_stats.c"
+      - "tools/research/map_section_stats.h"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/third_party/zlib_blast/blast.c"
+      - ".github/workflows/map-probe-host-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-map-probe-host
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: "Compile the real MAP corpus probe without proprietary inputs"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout parser sources only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/research/map_corpus_probe.c
+            tools/research/map_section_stats.c
+            tools/research/map_section_stats.h
+            xbox360/map_directory.c
+            xbox360/map_directory.h
+            xbox360/third_party/zlib_blast/blast.c
+            xbox360/third_party/zlib_blast/blast.h
+          sparse-checkout-cone-mode: false
+
+      - name: Compile host probe with strict diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          cc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 -Itools/research \
+            tools/research/map_corpus_probe.c \
+            tools/research/map_section_stats.c \
+            xbox360/map_directory.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            -o build/map_corpus_probe
+          file build/map_corpus_probe
+          sha256sum build/map_corpus_probe | tee build/map_corpus_probe.sha256
+
+      - name: Upload generic host probe binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-MAP-probe-host-${{ github.sha }}
+          path: |
+            build/map_corpus_probe
+            build/map_corpus_probe.sha256
+          if-no-files-found: error
+          retention-days: 14

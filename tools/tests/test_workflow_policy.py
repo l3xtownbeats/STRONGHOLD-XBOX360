@@ -99,3 +99,13 @@ assert "ccache --show-stats" in workflow
 assert "python3-pil" in workflow
 assert "ImageGrab.grab()" in workflow
 assert "xenia-primary-start.png" in workflow
+
+legacy_map_audit = Path(".github/workflows/original-map-corpus-audit.yml").read_text(encoding="utf-8")
+assert "if: ${{ false }}" in legacy_map_audit, "legacy public-history MAP audit must stay disabled"
+assert "71d3638" not in legacy_map_audit and "archive-source" not in legacy_map_audit
+assert "Stronghold.part01.rar" not in legacy_map_audit and "ARHIVE/" not in legacy_map_audit
+host_probe_workflow = Path(".github/workflows/map-probe-host-build.yml").read_text(encoding="utf-8")
+assert "tools/research/map_corpus_probe.c" in host_probe_workflow
+assert "xbox360/map_directory.c" in host_probe_workflow
+assert "upload-artifact@v4" in host_probe_workflow
+assert "ARHIVE/" not in host_probe_workflow and "Stronghold.part01.rar" not in host_probe_workflow

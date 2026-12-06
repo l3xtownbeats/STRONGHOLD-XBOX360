@@ -234,3 +234,11 @@
 - Unresolved imports: `SHFOLDER.dll` 1; `WSOCK32.dll` 4 ordinals; `DPLAYX.dll` 1 ordinal; `KERNEL32.dll` `RaiseException` and `RtlUnwind` 2; `comdlg32.dll` 2; `ADVAPI32.dll` 3; `SHELL32.dll` 1; `ole32.dll` 3; `binkw32.dll` 11; `mss32.dll` 34. Bink/Miles audio/video paths must receive real semantic adapters; no fake success stubs are accepted.
 - Recon bundle updated: `StrongholdHD_PE32_RECON_PRELIM.zip`, SHA-256 `a7a64a7cac1cc13b680096c8b8b5c7c4f9ed546a31833d525ed6e189162a813f`; includes PE32 JSON, candidate markers, import coverage, entrypoint path and checksums. No original executable or proprietary game assets are included.
 - State updated in commit `be6e620df7d2849bef7fe5b33e03eebbff10359d`.
+
+## 2026-12-06 — disable legacy public-history MAP extraction
+
+- Module: source privacy and real MAP corpus tooling.
+- Fix: replaced the legacy MAP corpus workflow that checked out archive commit 71d3638 from public Git history with an explicitly disabled manual stub. No active workflow may fetch the old public archive payloads while R93 private-source preservation remains open.
+- Parallel work: added a payload-free host-probe build workflow that compiles the current MAP parser with strict diagnostics and uploads only the generic probe binary; it does not fetch or embed proprietary maps.
+- Regression: workflow policy tests now reject any reintroduction of the historical public archive checkout and verify the host-probe build path.
+- Verification: the new workflow and Fast Track policy tests must pass before using the probe against locally extracted HD/2001/DE MAPs. Full-corpus CI remains blocked on the private repository and immutable commit.
