@@ -493,6 +493,8 @@ void stronghold_win32_hle_switch_to_thread(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_thread(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_handle_count(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_system_time_as_file_time(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_raise_exception(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_unhandled_exception_filter(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_unhandled_exception_filter(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_exit_process(StrongholdX86CpuState *cpu);
