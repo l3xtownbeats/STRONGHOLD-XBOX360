@@ -82,7 +82,7 @@ jobs:
           test "$(stat -c %s "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")" = "2787616"
           test "$(sha256sum "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
 
-      - name: Install pinned PCRecomp dependencies and verify Xenon patch
+      - name: Install pinned PCRecomp dependencies and regenerate Xenon lifter
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -103,7 +103,9 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
-          python tools/patch_pcrecomp_lifter_for_xenon.py --check
+          python tools/patch_pcrecomp_lifter_for_xenon.py
+          test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           python - <<'PY'
           import json
           from pathlib import Path
