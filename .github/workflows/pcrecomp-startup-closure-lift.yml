@@ -22,6 +22,7 @@ on:
       - "xbox360/recomp_cpu.h"
       - "xbox360/recomp_dispatch.h"
       - "xbox360/x87.h"
+      - "xbox360/x87.c"
   workflow_dispatch:
 
 permissions:
