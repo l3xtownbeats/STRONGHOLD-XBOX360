@@ -3742,3 +3742,13 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - XEX artifact upload was skipped by the private-repository guard. Gate-B and G3 were skipped because private source assets are not mounted; Xenia, PREP-RELEASE, Release-Lock and both publication jobs were skipped by the public-repository guard.
 - Run produced no artifacts. It does not provide a fresh XEX hash artifact, runtime/Xenia evidence, or any media payload. The previously audited XEX remains diagnostic-only and not a playable Stronghold build.
 - STATE.json now records this exact run and its skip reasons. No gate was closed; release authorization remains false.
+
+
+## 2026-12-06 — Final-release publication request assessed; release remains blocked
+
+- User requested uploading the boot XEX and all remaining files as a finished release.
+- Re-checked the current repository and the SEH implementation. The existing `win32_seh` code is a bounded, read-only FS:[0] registration-chain walker; it does not implement `RaiseException`, `RtlUnwind`, handler search/disposition, scope-table interpretation, or the unwind phase.
+- The exact-PE audit documents two `RaiseException` callsites and three calls through the `RtlUnwind` thunk. Returning success from stubs would skip required guest control flow and is not acceptable.
+- Current XEX evidence remains diagnostic-only: its Xenia frame was a two-colour asset-probe HUD with core data 0/5, not the original game menu/map/gameplay. The last Release-Lock evidence remains 1/11 gates closed and `final_release_authorized=false`.
+- Repository remains public. No attempt was made to bypass the private-only upload/Xenia/release guard or expose proprietary game code/assets. No XEX, media payload, release tag or “finished” release was published.
+- STATE.json records this decision and the concrete G4 work still required. No gate was closed.
