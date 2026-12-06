@@ -282,6 +282,111 @@ int main(void)
         assert(cpu.gpr[STRONGHOLD_X86_EAX]==122u);
     }
 
+
+    /* Offline-only networking is explicit failure, never fake success. */
+    {
+        const uint32_t sp = 0x00400020u;
+        const uint32_t clsid_va = 0x00400100u;
+        const uint32_t iid_va = 0x00400120u;
+        const uint32_t output_va = 0x00400140u;
+        const uint32_t scratch_va = 0x00400180u;
+        static const uint8_t clsid_directplay[16] = {
+            0x20u, 0x6Du, 0xEBu, 0xD1u, 0x23u, 0x89u, 0xD0u, 0x11u,
+            0x9Du, 0x97u, 0x00u, 0xA0u, 0xC9u, 0x0Au, 0x43u, 0xCBu
+        };
+        static const uint8_t iid_directplay4a[16] = {
+            0x31u, 0xC5u, 0xB1u, 0x0Au, 0x45u, 0x47u, 0xD1u, 0x11u,
+            0xA7u, 0xA1u, 0x00u, 0x00u, 0xF8u, 0x03u, 0xABu, 0xFCu
+        };
+        uint32_t value = UINT32_MAX;
+
+        assert(stronghold_guest_write_bytes(
+            &memory, clsid_va, clsid_directplay, sizeof(clsid_directplay)));
+        assert(stronghold_guest_write_bytes(
+            &memory, iid_va, iid_directplay4a, sizeof(iid_directplay4a)));
+
+        /* CoInitialize(NULL): S_OK first, S_FALSE on repeated initialization. */
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405400u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        stronghold_win32_hle_co_initialize(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405400u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405401u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        stronghold_win32_hle_co_initialize(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(cpu.eip == 0x00405401u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+
+        /* DirectPlay COM activation is reported as class-not-registered and
+         * always clears the caller's output-interface pointer. */
+        assert(stronghold_guest_write32(&memory, output_va, UINT32_MAX));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405410u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, clsid_va));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 12u, 1u));
+        assert(stronghold_guest_write32(&memory, sp + 16u, iid_va));
+        assert(stronghold_guest_write32(&memory, sp + 20u, output_va));
+        stronghold_win32_hle_co_create_instance(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x80040154u);
+        assert(cpu.eip == 0x00405410u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 24u);
+        assert(stronghold_guest_read32(&memory, output_va, &value));
+        assert(value == 0u);
+
+        /* Winsock 1.1 is intentionally unavailable; caller skips host lookup. */
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405420u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0x0101u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, scratch_va));
+        stronghold_win32_hle_wsa_startup(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 10091u);
+        assert(cpu.eip == 0x00405420u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 12u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405430u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, scratch_va));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0x50u));
+        stronghold_win32_hle_gethostname(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+        assert(cpu.eip == 0x00405430u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 12u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405440u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, scratch_va));
+        stronghold_win32_hle_gethostbyname(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405440u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405450u));
+        stronghold_win32_hle_wsa_cleanup(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+        assert(cpu.eip == 0x00405450u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 4u);
+
+        /* DirectPlayCreate reports DPERR_UNAVAILABLE and nulls the interface. */
+        assert(stronghold_guest_write32(&memory, output_va, UINT32_MAX));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405460u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, clsid_va));
+        assert(stronghold_guest_write32(&memory, sp + 8u, output_va));
+        assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+        stronghold_win32_hle_direct_play_create(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x887700FAu);
+        assert(cpu.eip == 0x00405460u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 16u);
+        assert(stronghold_guest_read32(&memory, output_va, &value));
+        assert(value == 0u);
+    }
+
     puts("win32_hle: PASS");
     return 0;
 }
