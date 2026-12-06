@@ -351,6 +351,14 @@ def main() -> int:
         f"modules={audit['module_count']}",
         f"status={audit['status']}",
     )
+    for item in audit["unresolved"]:
+        symbol = item["symbol"]
+        print(
+            "PE32_HLE_IMPORT_UNBOUND",
+            f"{item['module']}!{symbol}",
+            f"IAT={item['iat_va']}",
+            f"kind={item['kind']}",
+        )
     if audit["actual_import_count"] != EXPECTED_IMPORTS or audit["status"] != "PASS":
         return 1
     return 0
