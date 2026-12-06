@@ -12,20 +12,23 @@ assert marker in main
 branch_start = main.index(marker)
 branch = main[branch_start:main.index("#endif", branch_start)]
 
-assert "if (!run_experimental_full_closure_pe_boot())" in branch
+assert "if (!run_experimental_full_closure_pe_boot() ||" in branch
+assert "!start_experimental_full_closure_guest_thread()" in branch
+assert "FULL_CLOSURE_GUEST=THREAD_STARTED" in source
+assert "xsdk_thread_create_on(" in source
+assert "stronghold_win32_hle_request_user32_quit(" in source
 assert "if (run_experimental_full_closure_pe_boot())" not in branch
 
-# The startup slice is initialized before the first frame, but a failed PE
-# bootstrap must never enter the native diagnostic/asset renderer loop.
+# The PE bootstrap and dedicated guest worker must initialise before the host
+# frame/input loop. A failed bootstrap or thread creation must stop immediately.
 failure_branch = branch
 assert "runtime_fault = true" in failure_branch
 assert "running = false" in failure_branch
 assert "FULL_CLOSURE_PE_BOOT=FAIL" in source
 assert "while (running)" in main
 
-# The frame loop is the only path that polls input/draws/presents frames.
-# Since the failed bootstrap clears running before the loop, no diagnostic
-# fallback frame can be rendered under an experimental full-closure build.
+# The host frame loop remains responsible for input/presentation while the
+# translated PE guest runs on a separate Xenon thread.
 loop = main[main.index("while (running)"):]
 assert "pump_experimental_full_closure_pe_boot()" in loop
 assert "if (!pump_experimental_full_closure_pe_boot())" in loop
