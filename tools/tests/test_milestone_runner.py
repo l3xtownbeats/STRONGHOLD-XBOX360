@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import shutil
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
@@ -108,11 +109,21 @@ class MilestoneRunnerTests(unittest.TestCase):
 
     def test_staged_distribution_passes(self):
         out = self._make_distribution()
+        self.assertFalse((out / "StrongholdHD.xex").exists())
         self.assertEqual(milestone_runner.validate_distribution(self.root, out, self.ledger), [])
 
-    def test_staged_distribution_hash_and_cmp_mismatch_block(self):
+    def test_staged_distribution_hash_and_xex_magic_mismatch_block(self):
         out = self._make_distribution()
-        (out / "StrongholdHD.xex").write_bytes(b"corrupted payload")
+        archive_path = out / "StrongholdHD-XEX2-FreeBoot.zip"
+        rewritten = out / "corrupted.zip"
+        with zipfile.ZipFile(archive_path, "r") as source:
+            with zipfile.ZipFile(rewritten, "w") as target:
+                for item in source.infolist():
+                    payload = source.read(item.filename)
+                    if item.filename == "StrongholdHD/StrongholdHD.xex":
+                        payload = b"corrupted payload"
+                    target.writestr(item, payload)
+        rewritten.replace(archive_path)
         errors = milestone_runner.validate_distribution(self.root, out, self.ledger)
         self.assertTrue(any("checksum mismatch" in error for error in errors), errors)
         self.assertTrue(any("does not have XEX2 magic" in error for error in errors), errors)
