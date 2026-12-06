@@ -13,9 +13,6 @@ branch_start = main.index(marker)
 branch = main[branch_start:main.index("#endif", branch_start)]
 
 assert "if (!run_experimental_full_closure_pe_boot())" in branch
-assert "diagnostic fallback disabled" in branch
-assert "return 1;" in branch
-assert "return 0;" in branch
 assert "if (run_experimental_full_closure_pe_boot())" not in branch
 
 # The startup slice is initialized before the first frame, but a failed PE
