@@ -472,7 +472,7 @@
 
 ## 2026-12-06 — DirectPlay4A identified from exact PE GUID data
 
-- Fast call-site-data workflow 47608898650 PASS on the exact pinned PE32. All 12 selected IAT slots mapped to expected imported symbols; the AIL redistributable path string is `\\redist\\`.
+- Fast call-site-data workflow 47608898650 PASS on the exact pinned PE32. All 12 selected IAT slots mapped to expected imported symbols; the AIL redistributable path string is `miles`.
 - COM data at VA 0x00559300 is CLSID_DirectPlay `D1EB6D20-8923-11D0-9D97-00A0C90A43CB`; VA 0x005592F0 is IID_IDirectPlay4A `0AB1C531-4745-11D1-A7A1-0000F803ABFC`. This is legacy DirectPlay networking, not a generic COM component.
 - Vtable call offsets decode to IDirectPlay4A::InitializeConnection (slot 38 / offset 0x98), Open (slot 24 / 0x60), Close (slot 4 / 0x10) and Release (slot 2 / 0x08). InitializeConnection receives a connection descriptor and flags 0; Open receives a session descriptor and flags 1 or 2.
 - The CoCreateInstance failure branch returns 0 from the wrapper, while the parent checks only for a negative result; later InitializeConnection/Open failures propagate negative HRESULTs. A no-network fallback may be feasible, but must be runtime-tested and must not fake a valid DirectPlay object.
@@ -484,3 +484,12 @@
 - Mapped further IDirectPlay4A vtable calls from exact code: Receive (slot 25 / offset 0x64), SendEx (slot 49 / 0xC4), CancelMessage (slot 51 / 0xCC), DestroyPlayer (slot 9 / 0x24), in addition to InitializeConnection/Open/Close/Release.
 - Static object-state review: initialization clears `[this+0x27C]` before DirectPlay activation; CoCreateInstance failure leaves it null and returns 0. Multiple later network/event consumers explicitly test this field and branch around DirectPlay calls; cleanup also checks before releasing it. This supports a plausible single-player no-network path via a truthful class-not-registered response.
 - This is not yet a runtime acceptance result. The connection descriptor, null-pointer behavior across all consumers and single-player game loop still require bounded runtime tests. No DirectPlay adapter or fake-success stub was added.
+
+
+## 2026-12-06 — full IAT operand-reference coverage and network bootstrap
+
+- Corrected the IAT audit to count every absolute IAT operand reference in the 1,411-function direct-call closure, not just `CALL [IAT]`. Result: 146 unique IAT slots referenced; 100 HLE-name-covered and 46 unresolved (68.49%). The direct-call subset remains 124 slots (88 covered / 36 unresolved); 22 additional pointer-load/JMP-thunk slots add 12 covered and 10 unresolved imports. Register-indirect targets are still not fully dataflow-resolved, so this is a lower bound.
+- Ten additional unresolved pointer/thunk imports: DPLAYX ordinal 1 (DirectPlayCreate); WSOCK32 ordinals 52/57/115/116 (gethostbyname/gethostname/WSAStartup/WSACleanup); BinkOpenMiles and BinkSetVolume callbacks/function pointers; MSS32 AIL_allocate_sample_handle, AIL_mem_alloc_lock and AIL_start_sample.
+- Fast call-site-data workflow 47609470433 PASS. The string passed to AIL_set_redist_directory is `miles` (correcting the earlier mistaken `\\redist\\` note). DirectPlayCreate provider GUID at 0x0055933C is `5E4205C9-2491-2DB7-2C65-D111A7A80000`; its provider identity remains unresolved and is not assumed to be TCP/IP.
+- Winsock bootstrap caller 0x00475D30 requests Winsock 1.1 via WSAStartup(0x0101), then gethostname(buffer,0x50), gethostbyname(hostname), copies up to eight IPv4 addresses, and calls WSACleanup. The code skips lookup when startup/hostname resolution fails. DirectPlayCreate is called from helper 0x00472B90; its immediate parent ignores failure.
+- Static evidence supports a plausible single-player no-network path, but no runtime test proves it. No fake-success Winsock/DirectPlay adapters were added.
