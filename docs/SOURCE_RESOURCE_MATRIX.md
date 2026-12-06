@@ -89,7 +89,7 @@ The source snapshot's Fast Track GATE-A completed host tests, static analysis, p
 - No `default.xex` copy, K1–K4 diagnostic XEX or Xenia-profile XEX is part of the release payload.
 - No original guest entry-point execution has yet been confirmed.
 - No complete 185-import Win32 environment, full SEH/x87/SSE coverage, playable RTS loop, complete gamepad-to-original-engine binding, complete Russian UI, save/load, physical Freeboot/RGH boot, or GOD/STFS package is claimed.
-- The public archive-exclusion policy remains unchanged. The owner has declined moving source archives to private storage; the independent source-policy job therefore remains a release blocker while those archives remain public.
+- Owner-authorized source archives remain in GitHub `ARHIVE/` and are pinned by `ARHIVE_LOCK.json`. CI verifies their exact Git blob identities and separately checks that no RAR payload enters a JTAG/GOD release package. No source archive is moved to private storage or deleted.
 
 
 ## 8. Fresh byte-level cross-corpus comparison (2026-12-06)
