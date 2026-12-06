@@ -239,7 +239,7 @@ static bool read_utf16(
 
 static bool parse_mlb(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/stronghold.mlb", "rb");
+    ProbeFile *file = probe_open("game:/GameData/stronghold.mlb", "rb");
     if (file == NULL)
         return false;
 
@@ -283,7 +283,7 @@ static bool parse_mlb(StrongholdAssetProbe *result)
 
 static bool parse_tex(StrongholdAssetProbe *result)
 {
-    ProbeFile *file = probe_open("game:/data/sh.tex", "rb");
+    ProbeFile *file = probe_open("game:/GameData/sh.tex", "rb");
     if (file == NULL)
         return false;
 
@@ -356,15 +356,15 @@ StrongholdAssetProbe stronghold_asset_probe(void)
 
     result.data_dir_found = directory_exists("game:/data");
     if (result.data_dir_found) {
-        result.mlb_found = file_exists("game:/data/stronghold.mlb");
-        result.tex_found = file_exists("game:/data/sh.tex");
+        result.mlb_found = file_exists("game:/GameData/stronghold.mlb");
+        result.tex_found = file_exists("game:/GameData/sh.tex");
 
         for (size_t i = 0; i < sizeof(required_dirs) / sizeof(required_dirs[0]); ++i) {
-            const int written = snprintf(path, sizeof(path), "game:/data/%s", required_dirs[i]);
+            const int written = snprintf(path, sizeof(path), "game:/GameData/%s", required_dirs[i]);
             if (written > 0 && (size_t)written < sizeof(path) && directory_exists(path))
                 ++result.core_dirs_found;
         }
-        result.binks_found = directory_exists("game:/data/binks");
+        result.binks_found = directory_exists("game:/GameData/binks");
     }
 
     if (result.mlb_found)
