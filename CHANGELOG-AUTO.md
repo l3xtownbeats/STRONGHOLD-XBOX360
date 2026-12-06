@@ -161,3 +161,12 @@
 - Ledger audit: `gates.status` currently defines G1–G10 and map/GM1/source-lock release conditions, whereas `STATE.json` has a shortened G1–G9/M_GOD summary. No gate closure has been inferred from this discrepancy. Reconciliation is now an explicit blocker in STATE.
 - No code-path change was made during this audit. JTAG remains unauthorized; no playable game, menu interaction, campaign execution or controller UX gate is claimed.
 - State updated in commit `dca735abdc8298c62653eb5a50cc22280f2be3c0`.
+
+
+## 2026-12-06 — diagnostic pre-release published for download
+
+- Fast Track run `47592392718` published GitHub prerelease `pre-4036-ecd703aecb0623af02c9ba4e94525816b5c9a159`.
+- Download: `StrongholdHD-DIAG-pre-N.zip`, 348,207 bytes, SHA-256 `1c65b800f27a8464b57b54b28a690801627350966f9255ab7a4f08b6a3848714`.
+- Packager verification: `SPLIT_RELEASE_PASS`, `SPLIT_VERIFY_PASS`, all five published asset checksums PASS, `PRERELEASE_PACKAGE_PASS`. The release page explicitly labels this [DIAG] pre-N, not v1.0; it states that the archive has no original game data and is not a complete playable game.
+- This is the best currently valid downloadable diagnostic artifact. It is not renamed or represented as `StrongholdHD_JTAG.zip`; JTAG acceptance is still blocked by dormant PE32 entrypoint/game-loop integration, missing real assets in CI, absent gameplay/controller evidence and no physical-console test.
+- State updated in commit `9829099bd0f7a891988e6554f84f8dafa5ec54a6`.
