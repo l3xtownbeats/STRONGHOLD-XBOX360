@@ -1,3 +1,11 @@
+## 2026-12-06 — Full native-port mandate resumed; original audio-source audit
+
+- User explicitly directed implementation of the complete native port: original PE32 logic and real entrypoint; real HD/DE MAP+GM1 loading; original-game Xenos rendering; music/SFX/voice; Russian UI and voice; controller-only RTS interaction; campaign/build/combat/save/soak validation; JTAG/GOD only after acceptance.
+- Re-read current main runtime. The current XEX still does **not** dispatch the original PE32 entrypoint: `xbox360/CMakeLists.txt` states the PE32 bootstrap is dormant until entry lift, imports, SEH and differential gates close. MAP section 1002 currently builds GM1 draw-list/bindings and stores scene metadata, but the inspected path explicitly logs that this is telemetry; it does not submit the real GM1 world to Xenos. The current visible renderer remains a preview/art diagnostic.
+- Audited owner-provided loose audio inventories: HD = 0 loose WAV/OGG/MP3/MIDI/ADX/WEM/BNK; DE = 0; Stronghold 2001 = 53 WAV files, all under `Super Castle Attack/fx`, total 1,002,838 bytes. RIFF inspection: 52 IMA ADPCM and 1 PCM; these are SCA effects/short cues, not proof of the main HD campaign soundtrack or Russian voice-over. No audio runtime is currently wired into the target. Private inventory report SHA-256: `00dcb4329f99723af1b462aeb9ff53c8290f48e5adcb3451c4bd7bb8a692a142`.
+- Latest exact-XEX Xenia run `47622039760` / commit `6584bbacb60db312e4695027dd0a3d93581c7039`: XEX process survived 15 seconds; screenshot viewport was 1280×694 with exactly 2 colors. This is process-survival only, not a graphics/gameplay pass. Gate-B and G3 private CI jobs were skipped.
+- No production code, asset, or release package changed in this audit. No gate was closed. Next implementation priority remains the verified MAP/GM1-to-Xenos world-render path, with original game semantics established before enabling any speculative draw order/height interpretation; in parallel, continue the PE32 entrypoint lift. Audio remains blocked on locating the actual HD/DE campaign soundtrack/voice source and defining the Xbox 360 playback path.
+
 ## 2026-12-06 — DE MAP/GM1 drop-in replacement allowed
 
 - User confirmed that DE MAP and GM1 assets should be used to replace HD resources whenever they are easy, low-cost drop-in replacements.
