@@ -4966,3 +4966,82 @@ STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_next_frame, 4u, 0u)
 STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_wait, 4u, 1u)
 
 #undef STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE
+
+
+/* ------------------------------------------------------------------------- */
+/* Explicit offline-only Win32 optional-service adapters.                    */
+/*                                                                           */
+/* The original PE uses Common Dialog only for user-selected file paths,     */
+/* checks a GameSpy Arcade registry key, calls ShellExecute for an external  */
+/* helper/error path, and balances COM with CoUninitialize. These adapters   */
+/* report cancellation/unavailable services instead of fabricating UI,      */
+/* registry values, or a launched process.                                   */
+/* ------------------------------------------------------------------------- */
+
+void stronghold_comdlg_hle_get_open_file_name_a(StrongholdX86CpuState *cpu)
+{
+    /* FALSE is the documented user-cancel/no-dialog result. */
+    finish_offline_audio_stdcall(cpu, 4u, 0u);
+}
+
+void stronghold_comdlg_hle_get_save_file_name_a(StrongholdX86CpuState *cpu)
+{
+    finish_offline_audio_stdcall(cpu, 4u, 0u);
+}
+
+void stronghold_advapi_hle_reg_open_key_ex_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    if (!read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    /* The observed lookup is HKCU\\Software\\GameSpy\\GameSpy Arcade.
+     * It is optional; report ERROR_FILE_NOT_FOUND and clear the output key. */
+    if (args[4] != 0u &&
+        !stronghold_guest_write32(context->memory, args[4], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    finish_offline_network_stdcall(cpu, context, 20u, 2u);
+}
+
+void stronghold_advapi_hle_reg_query_value_ex_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[6];
+    if (!read_stdcall_args(cpu, context, 6u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    /* No registry key/value is synthesized. Clear optional metadata outputs. */
+    if (args[3] != 0u &&
+        !stronghold_guest_write32(context->memory, args[3], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[5] != 0u &&
+        !stronghold_guest_write32(context->memory, args[5], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    finish_offline_network_stdcall(cpu, context, 24u, 2u);
+}
+
+void stronghold_advapi_hle_reg_close_key(StrongholdX86CpuState *cpu)
+{
+    finish_offline_audio_stdcall(cpu, 4u, 6u); /* ERROR_INVALID_HANDLE */
+}
+
+void stronghold_shell_hle_execute_a(StrongholdX86CpuState *cpu)
+{
+    /* HINSTANCE <= 32 is ShellExecute failure; SE_ERR_FNF is 2. */
+    finish_offline_audio_stdcall(cpu, 24u, 2u);
+}
+
+void stronghold_ole_hle_co_uninitialize(StrongholdX86CpuState *cpu)
+{
+    /* No COM apartment was created by this offline compatibility layer. */
+    finish_offline_audio_stdcall(cpu, 0u, 0u);
+}
