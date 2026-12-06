@@ -675,7 +675,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth clamav clamav-freshclam curl
+          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth clamav clamav-freshclam curl python3-pil
           sudo systemctl stop clamav-freshclam.service || true
           sudo freshclam --quiet
           command -v clamscan
@@ -712,13 +712,33 @@ jobs:
           export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-primary-config"
           mkdir -p "$HOME" "$XDG_CONFIG_HOME"
           sha256sum "$PRIMARY_XEX" | tee build-xenia/primary-xex.sha256
+          export HOST_LOG
           set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" \
+          xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
+            set -euo pipefail
             timeout --signal=INT --kill-after=10s 15s \
-            emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
-            --log_file=stdout --log_level=3 "$PRIMARY_XEX" > "$HOST_LOG" 2>&1
+              emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
+              --log_file=stdout --log_level=3 "$@" > "$HOST_LOG" 2>&1 &
+            XENIA_PID=$!
+            sleep 7
+            python3 - <<PY
+          from PIL import ImageGrab
+          frame = ImageGrab.grab()
+          if frame.size != (1280, 720):
+              raise SystemExit(f"unexpected Xvfb screenshot size: {frame.size}")
+          frame.save("build-xenia/xenia-primary-start.png")
+          print(f"XENIA_SCREENSHOT_PASS: {frame.size[0]}x{frame.size[1]}")
+          PY
+            set +e
+            wait "$XENIA_PID"
+            STATUS=$?
+            exit "$STATUS"
+          ' bash "$PRIMARY_XEX"
           STATUS=$?
           set -e
+          test -s build-xenia/xenia-primary-start.png
+          file build-xenia/xenia-primary-start.png
+          sha256sum build-xenia/xenia-primary-start.png | tee build-xenia/xenia-primary-start.sha256
           cp "$HOST_LOG" build-xenia/xenia-primary-host.log
           if [[ "$STATUS" -ne 124 ]]; then
             echo "XENIA_PRIMARY_BOOT_FAIL: expected 15-second live session (timeout=124), got $STATUS"
