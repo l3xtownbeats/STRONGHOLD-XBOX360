@@ -70,8 +70,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Archive-lock repair is verified: Fast Track run 47606172379 passed the source-lock job, Smoke First, and GATE-A (host tests, static analysis, XSDK XEX2 build/inspection and package checks). Xenia Canary is still running on that run; GATE-B/G3 remain skipped because private CI asset mounting is not configured. The latest main includes the lock-file sparse-checkout fix. The original PE32 is locally re-extracted from a read-only copy of the Library archive and its exact 2,787,616-byte SHA-256 identity matches the pinned HD 1.11 executable.",
-    "next": "Run the dedicated PCRecomp CFG workflow against the 23 immutable HD RAR volumes. It verifies all 44 archive blob IDs, extracts only to a disposable runner directory, checks Stronghold.exe SHA-256, then runs the pinned recursive-descent disassembler and uploads a full function/basic-block catalog. This produces a function map only; the next gate is a fail-closed first CPU-struct lift and differential validation of the entrypoint dependency slice before any production dispatch wiring.",
+    "immediate": "Exact HD 1.11 PE32 CFG recovery succeeded (7,434 catalog rows; 96.41% byte coverage), but a new structural audit found the raw catalog is NOT_READY_FOR_FUNCTION_LIFTING: 569/4,168 rows labelled start contain CFG blocks outside their declared function extents. The PE entrypoint row is declared 10 bytes yet includes 27 out-of-range blocks/133 out-of-range instructions. The audit is committed and wired into the PCRecomp workflow; no raw catalog row may be dispatched.",
+    "next": "Normalize function candidates against declared [VA,end) bounds, reconstruct each bounded CFG directly from raw PE bytes, resolve start/alias overlaps and indirect edges, then run a fail-closed CPU-struct lift on a small integer-only leaf and compare generated behavior against the existing host reference. Do not lift the startup chain or register any function until the normalized bounds and instruction semantics pass.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -360,7 +360,62 @@
       "generated_game_code": false,
       "xdk_integration": false
     },
-    "import_count_note": "Original PE32: 185 imports (180 named + 5 ordinal) across 14 DLL descriptors. The previously reported 84 refers to imports observed in the diagnostic XEX2, not the original PE32."
+    "import_count_note": "Original PE32: 185 imports (180 named + 5 ordinal) across 14 DLL descriptors. The previously reported 84 refers to imports observed in the diagnostic XEX2, not the original PE32.",
+    "pcrecomp_cfg_quality_audit": {
+      "date": "2026-12-06",
+      "workflow_run_id": 47606372714,
+      "workflow_status": "success_catalog_only",
+      "artifact_id": 15969636206,
+      "artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
+      "recovery": {
+        "functions": 7434,
+        "thunks": 8,
+        "leaves": 1984,
+        "instructions": 2059552,
+        "covered_bytes": 1330779,
+        "code_bytes": 1380352,
+        "coverage_pct": 96.41
+      },
+      "catalog_entry_kinds": {
+        "start": 4168,
+        "alias": 3266
+      },
+      "extent_audit": {
+        "start": {
+          "rows_with_outside_blocks": 569,
+          "outside_blocks": 22812,
+          "rows_with_outside_instruction_addresses": 569,
+          "outside_instruction_addresses": 118963
+        },
+        "alias": {
+          "rows_with_outside_blocks": 2089,
+          "outside_blocks": 239786,
+          "rows_with_outside_instruction_addresses": 2089,
+          "outside_instruction_addresses": 1199741
+        }
+      },
+      "duplicate_block_start_addresses": 21527,
+      "maximum_catalog_rows_owning_one_block_start": 139,
+      "startup_chain": {
+        "pe_entrypoint": "0x005394D4",
+        "pe_entrypoint_declared_size": 10,
+        "pe_entrypoint_catalog_blocks": 28,
+        "pe_entrypoint_outside_blocks": 27,
+        "pe_entrypoint_outside_instructions": 133,
+        "crt_startup": "0x005392F4",
+        "crt_outside_blocks": 3,
+        "winmain": "0x00530960",
+        "winmain_outside_blocks": 5,
+        "security_cookie": "0x00548079",
+        "security_cookie_outside_blocks": 0
+      },
+      "quality_status": "NOT_READY_FOR_FUNCTION_LIFTING",
+      "interpretation": "96.41% is byte-recovery coverage only. Raw CFG rows are not safe as a production function-boundary/dispatch manifest; out-of-range CFG data exists even in rows labelled start.",
+      "report_markdown": "docs/STRONGHOLD_HD_PCRECOMP_CATALOG_QUALITY_AUDIT_2026-12-06.md",
+      "report_json": "docs/stronghold_hd_pcrecomp_catalog_quality_audit_2026-12-06.json",
+      "audit_script": "tools/audit_pcrecomp_catalog.py",
+      "workflow_integration": "The PCRecomp workflow now runs this audit and uploads its JSON/Markdown report with the catalog."
+    }
   },
   "endian": {
     "source_guest": "x86 PE32 little-endian",
@@ -434,7 +489,7 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "Exact HD 1.11 PE32 identity is verified and the pinned PCRecomp source/lifter patch is present. Recursive CFG recovery is now automated in a dedicated Actions workflow; no complete CFG catalog or verified lifted game function has yet been accepted. Do not wire the entrypoint or claim game logic until function bounds, instruction coverage, ABI, memory helpers and differential tests pass.",
+    "recompilation": "PCRecomp recursive descent produced a 7,434-row candidate catalog, but structural audit found 569/4,168 start rows with out-of-range CFG blocks; the PE entrypoint row itself is 10 bytes but carries 27 out-of-range blocks. The catalog is not safe for direct lifting/dispatch. Normalize bounds and reconstruct CFG from raw bytes before the first lift; generated C, ABI, SEH/x87/SSE, imports and entrypoint remain unverified.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
