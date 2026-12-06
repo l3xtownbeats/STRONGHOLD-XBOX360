@@ -7,23 +7,36 @@ from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 TARGETS=(0x004035D0,0x00536990)
 
 def parse_pe(pe: bytes):
-    if pe[:2] != b"MZ":
+    """Parse PE32 headers and return bounded section metadata.
+
+    The section table starts after SizeOfOptionalHeader from the COFF header,
+    not after a hard-coded PE32 header length. All reads are checked before
+    unpacking so truncated owner inputs fail with a stable diagnostic.
+    """
+    if len(pe) < 0x40 or pe[:2] != b"MZ":
         raise SystemExit("BAD_MZ")
     nt_off=struct.unpack_from("<I",pe,0x3C)[0]
-    if pe[nt_off:nt_off+4] != b"PE\0\0":
+    if nt_off > len(pe) or len(pe)-nt_off < 4+20:
+        raise SystemExit("TRUNCATED_NT_HEADERS")
+    if pe[nt_off:nt_off+4] != b"PE\\0\\0":
         raise SystemExit("BAD_PE")
     coff=nt_off+4
     machine, nsec, _, _, _, opt_size, _ = struct.unpack_from("<HHIIIHH",pe,coff)
     opt=coff+20
+    if opt_size < 32 or opt > len(pe) or opt_size > len(pe)-opt:
+        raise SystemExit("TRUNCATED_OPTIONAL_HEADER")
     magic=struct.unpack_from("<H",pe,opt)[0]
     if magic != 0x10B:
         raise SystemExit(f"NOT_PE32: 0x{magic:04X}")
     image_base=struct.unpack_from("<I",pe,opt+28)[0]
     sec_table=opt+opt_size
+    required=nsec*40
+    if required > len(pe)-sec_table:
+        raise SystemExit("TRUNCATED_SECTION_TABLE")
     secs=[]
     for i in range(nsec):
         p=sec_table+i*40
-        name=pe[p:p+8].rstrip(b"\0").decode("ascii","replace")
+        name=pe[p:p+8].rstrip(b"\\0").decode("ascii","replace")
         vsize,vaddr,rsize,roff=struct.unpack_from("<IIII",pe,p+8)
         secs.append({
             "name":name,"rva":vaddr,"vsize":vsize,"raw_size":rsize,
