@@ -125,6 +125,120 @@ stronghold_win32_seh_materialize_exception_state(
     return STRONGHOLD_WIN32_SEH_MATERIALIZE_OK;
 }
 
+static uint32_t align_down_16_u64(uint64_t value)
+{
+    return (uint32_t)(value & ~UINT64_C(0x0F));
+}
+
+StrongholdWin32SehFrameResult
+stronghold_win32_seh_prepare_exception_frame(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehExceptionFrame *frame,
+    uint32_t exception_code,
+    uint32_t exception_flags,
+    uint32_t nested_record_guest_va,
+    uint32_t exception_address,
+    uint32_t parameter_count,
+    const uint32_t *exception_information)
+{
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    uint32_t record_va = 0u;
+    uint32_t context_va = 0u;
+    const uint32_t original_esp = cpu != NULL ? cpu->esp : 0u;
+
+    if (frame == NULL)
+        return STRONGHOLD_WIN32_SEH_FRAME_INVALID;
+    memset(frame, 0, sizeof(*frame));
+    if (cpu == NULL || cpu->memory == NULL || cpu->fs_base == 0u ||
+        parameter_count > STRONGHOLD_WIN32_EXCEPTION_MAXIMUM_PARAMETERS ||
+        (parameter_count != 0u && exception_information == NULL))
+        return STRONGHOLD_WIN32_SEH_FRAME_INVALID;
+
+    if (!stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit) ||
+        stack_base == 0u || stack_limit == 0u || stack_limit >= stack_base ||
+        (stack_base & 3u) != 0u || (stack_limit & 3u) != 0u ||
+        original_esp < stack_limit || original_esp > stack_base)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_BOUNDS;
+
+    if (original_esp < STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
+    const uint64_t record_candidate =
+        (uint64_t)original_esp - STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+    record_va = align_down_16_u64(record_candidate);
+    if ((uint64_t)record_va < STRONGHOLD_WIN32_X86_CONTEXT_BYTES)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
+    const uint64_t context_candidate =
+        (uint64_t)record_va - STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
+    context_va = align_down_16_u64(context_candidate);
+
+    const uint64_t record_end =
+        (uint64_t)record_va + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+    const uint64_t context_end =
+        (uint64_t)context_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
+    if ((uint64_t)context_va < stack_limit ||
+        record_end > stack_base || record_end > original_esp ||
+        context_end > record_va ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, context_va, STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, record_va, STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES))
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
+
+    const StrongholdWin32SehMaterializeResult materialize =
+        stronghold_win32_seh_materialize_exception_state(
+            cpu, record_va, context_va, exception_code, exception_flags,
+            nested_record_guest_va, exception_address,
+            parameter_count, exception_information);
+    if (materialize != STRONGHOLD_WIN32_SEH_MATERIALIZE_OK)
+        return STRONGHOLD_WIN32_SEH_FRAME_MATERIALIZE_FAILED;
+
+    frame->original_esp = original_esp;
+    frame->handler_esp = context_va;
+    frame->exception_record_guest_va = record_va;
+    frame->context_guest_va = context_va;
+    frame->stack_base = stack_base;
+    frame->stack_limit = stack_limit;
+    frame->active = 1u;
+    cpu->esp = context_va;
+    return STRONGHOLD_WIN32_SEH_FRAME_OK;
+}
+
+StrongholdWin32SehFrameResult
+stronghold_win32_seh_release_exception_frame(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehExceptionFrame *frame)
+{
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    if (cpu == NULL || cpu->memory == NULL || frame == NULL ||
+        frame->active != 1u || frame->original_esp == 0u ||
+        frame->handler_esp == 0u)
+        return STRONGHOLD_WIN32_SEH_FRAME_INVALID;
+
+    if (cpu->esp != frame->handler_esp)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_NOT_RESTORED;
+
+    if (!stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit) ||
+        stack_base != frame->stack_base ||
+        stack_limit != frame->stack_limit ||
+        frame->original_esp < stack_limit ||
+        frame->original_esp > stack_base ||
+        frame->context_guest_va < stack_limit ||
+        frame->handler_esp != frame->context_guest_va)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_CHANGED;
+
+    cpu->esp = frame->original_esp;
+    frame->active = 0u;
+    return STRONGHOLD_WIN32_SEH_FRAME_OK;
+}
+
 StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
     StrongholdX86CpuState *cpu,
     StrongholdWin32SehRegistrationRecord *records,
