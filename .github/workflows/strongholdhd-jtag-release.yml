@@ -6,6 +6,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Successful Fast Track workflow run ID"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -54,13 +59,14 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
-      - name: Build current XEX if manually dispatched
+      - name: Download successful Fast Track XEX2 artifact for manual pack
         if: ${{ github.event_name == 'workflow_dispatch' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Manual dispatch requires a successful Fast Track artifact; run this workflow from Actions after Fast Track."
-          exit 1
+        uses: actions/download-artifact@v4
+        with:
+          name: StrongholdHD-build-${{ github.event.inputs.build_run_id }}
+          path: build-artifact
+          run-id: ${{ github.event.inputs.build_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Extract and validate primary XEX
         shell: bash
