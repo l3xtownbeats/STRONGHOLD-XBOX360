@@ -1097,7 +1097,7 @@
     },
     "G6": {
       "status": "pending",
-      "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
+      "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 d7fe263f80531a101c3b5d45dea59d993d3f177e71cb3ac87378643e6077426a. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
     },
     "G7": {
       "status": "pending"
@@ -1468,8 +1468,8 @@
     "integrated_stage": {
       "status": "PRIVATE_INTEGRATED_DATA_STAGE_PASS",
       "package": "StrongholdHD_Xbox360_Integrated_Stage.zip",
-      "package_bytes": 220542441,
-      "package_sha256": "753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3",
+      "package_bytes": 220507727,
+      "package_sha256": "d7fe263f80531a101c3b5d45dea59d993d3f177e71cb3ac87378643e6077426a",
       "xex_bytes": 831488,
       "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
       "payload_files": 1016,
@@ -2223,7 +2223,7 @@
       },
       "G6": {
         "status": "pending",
-        "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
+        "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 d7fe263f80531a101c3b5d45dea59d993d3f177e71cb3ac87378643e6077426a. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
       },
       "G7": {
         "status": "pending",
