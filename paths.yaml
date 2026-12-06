@@ -51,19 +51,13 @@
     {
       "index": 5,
       "paths": [
-        "tools/release/verify_xenia_profile.py"
-      ]
-    },
-    {
-      "index": 6,
-      "paths": [
         "SOURCE_LOCK.json",
         "tools/release/verify_source_lock.py",
         "xbox360"
       ]
     },
     {
-      "index": 7,
+      "index": 6,
       "paths": [
         "gates.status",
         "scripts/release-lock-milestones.sh",
@@ -73,7 +67,7 @@
       ]
     },
     {
-      "index": 8,
+      "index": 7,
       "paths": [
         "tools/release/package_prerelease.sh",
         "tools/release/split_release.py",
@@ -82,7 +76,7 @@
       ]
     },
     {
-      "index": 9,
+      "index": 8,
       "paths": [
         "tools/release/split_release.py",
         "tools/release/verify_split_release.py",
