@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The raw-80 x87 state helpers are production runtime code. Keep their stack,
+# conversion, compare/status and exception-clear regressions in mandatory Gate-A.
+cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Ixbox360 \
+  xbox360/guest_memory.c xbox360/recomp_cpu.c xbox360/x87.c \
+  xbox360/tests/test_x87.c -Wl,--gc-sections -o /tmp/test_x87_offline
+/tmp/test_x87_offline
+
 python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
 
 COMMON=(

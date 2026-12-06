@@ -18,6 +18,10 @@ assert "            game" in workflow, "GATE-A sparse checkout must include the 
 build_job = workflow.split('name: "GATE-A BUILD', 1)[1]
 build_checkout = build_job.split("      - name: Checkout", 1)[1].split("      - name:", 1)[0]
 assert "            tools/recon" in build_checkout, "GATE-A sparse checkout must include the PE32 recon tools used by host tests"
+hle_host_tests = Path("tools/tests/run_hle_host_tests.sh").read_text(encoding="utf-8")
+assert "xbox360/tests/test_x87.c" in hle_host_tests and "/tmp/test_x87_offline" in hle_host_tests, (
+    "Gate-A HLE host tests must execute the raw-80 x87 regression suite"
+)
 assert "game/mlb_reader.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
