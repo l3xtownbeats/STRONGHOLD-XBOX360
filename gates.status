@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.71",
+  "updated_by": "REV.72",
   "gates": {
     "G1": {
       "status": "closed",
@@ -124,11 +124,11 @@
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
     "source_code_head_audited": "4a388ecb52bb3ea327769de8c6d78d7a8b55b058",
-    "note": "Xenia Canary is process-level smoke only; screenshot is diagnostic HUD, not game menu/gameplay. Original game asset runtime not mounted: core data 0/5, MLB/TEX missing, image not found. Closure lift failure due runtime Lifter.is_sse AttributeError is open. No v1.0 release.",
+    "note": "PCRecomp SSE helper deletion root cause fixed in commit 7f1310b8; CI verification pending. Xenia evidence remains diagnostic HUD only, not original game rendering.",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. The 256-DWORD indexed-call scan artifact from run 47613194888 was reviewed: seven candidate bases have contiguous code-pointer prefixes of 33/110/108/10/40/20/70 entries; 16 indexed load-to-call sites map to those bases. Scan prefix lengths are not certified table extents; no index-domain or writer-ownership certification yet. G1 remains open. Latest direct-call closure lift on f3559c6 failed before function analysis: runtime AttributeError `Lifter` has no attribute `is_sse` at translate() line 450. Checked-in generated source contains a textual `def is_sse`, so discrepancy between checked-in module and runtime-imported class/module must be diagnosed. Fresh rerun on c7a9f717 is in progress; G1 remains open.",
+        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. The 256-DWORD indexed-call scan artifact from run 47613194888 was reviewed: seven candidate bases have contiguous code-pointer prefixes of 33/110/108/10/40/20/70 entries; 16 indexed load-to-call sites map to those bases. Scan prefix lengths are not certified table extents; no index-domain or writer-ownership certification yet. G1 remains open. Latest direct-call closure lift on f3559c6 failed before function analysis: runtime AttributeError `Lifter` has no attribute `is_sse` at translate() line 450. Checked-in generated source contains a textual `def is_sse`, so discrepancy between checked-in module and runtime-imported class/module must be diagnosed. Fresh rerun on c7a9f717 is in progress; G1 remains open. Precise PCRecomp failure root cause identified: patcher x87 replacement boundary at `def sse` deleted six SSE operand/classification helper methods. Fix commit 7f1310b80af13ea3baa172998bc30c7b3d8cc79a moves boundary to `# ---- SSE ----` and restores helpers. Fresh direct-call closure run 47613972889 is pending; do not close this subgate until the new run passes.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
