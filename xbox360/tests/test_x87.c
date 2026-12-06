@@ -73,6 +73,32 @@ static void test_ieee_and_extended_round_trip(
     assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0x80000000));
 }
 
+static void test_signed_integer_arithmetic(
+    StrongholdX86CpuState *cpu, StrongholdGuestMemory *memory)
+{
+    stronghold_x87_reset(cpu);
+    write32(memory, FLOAT_IN_VA, UINT32_C(0x3FC00000)); /* 1.5f */
+    assert(stronghold_x87_fld_m32(cpu, FLOAT_IN_VA));
+    write32(memory, INT_IN_VA, UINT32_C(0xFFFFFFFE)); /* -2 */
+    assert(stronghold_x87_fiarith_m32(cpu, INT_IN_VA, STRONGHOLD_X87_OP_MUL));
+    assert(stronghold_x87_fst_m32(cpu, FLOAT_OUT_VA, true));
+    assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0xC0400000)); /* -3.0f */
+
+    stronghold_x87_reset(cpu);
+    write32(memory, FLOAT_IN_VA, UINT32_C(0x40000000)); /* 2.0f */
+    assert(stronghold_x87_fld_m32(cpu, FLOAT_IN_VA));
+    write32(memory, INT_IN_VA, 3u);
+    assert(stronghold_x87_fiarith_m32(cpu, INT_IN_VA, STRONGHOLD_X87_OP_MUL));
+    assert(stronghold_x87_fst_m32(cpu, FLOAT_OUT_VA, true));
+    assert(read32(memory, FLOAT_OUT_VA) == UINT32_C(0x40C00000)); /* 6.0f */
+
+    stronghold_x87_reset(cpu);
+    cpu->exception_code = 0u;
+    assert(!stronghold_x87_fiarith_m32(
+        cpu, GUEST_BASE + GUEST_SIZE - 2u, STRONGHOLD_X87_OP_MUL));
+    assert(cpu->exception_code == UINT32_C(0xC0000005));
+}
+
 static void test_integer_conversions(
     StrongholdX86CpuState *cpu, StrongholdGuestMemory *memory)
 {
@@ -289,6 +315,7 @@ int main(void)
     assert(cpu.x87_valid == 0u);
 
     test_ieee_and_extended_round_trip(&cpu, &memory);
+    test_signed_integer_arithmetic(&cpu, &memory);
     test_integer_conversions(&cpu, &memory);
     test_signed_overflow_rounding(&cpu, &memory);
     test_stack_and_status(&cpu, &memory);
