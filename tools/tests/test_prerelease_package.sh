@@ -20,17 +20,7 @@ test -s "$tmp/out/RELEASE_ASSET_SHA256.txt"
 python3 "$root/tools/release/verify_split_release.py" "$tmp/out" "$archive" --output "$tmp/restored.zip"
 unzip -t "$tmp/restored.zip" >/dev/null
 unzip -Z1 "$tmp/restored.zip" > "$tmp/files.txt"
-xex_entries="$(grep -E '\\.xexfor f in StrongholdHD/StrongholdHD.xex \
-         StrongholdHD/CHANGELOG.md StrongholdHD/README_DIAG.md StrongholdHD/SHA256SUMS.txt; do
-  grep -Fxq "$f" "$tmp/files.txt"
-done
-! grep -Eq '(^|/)data/|stronghold\.mlb|\.tgx$|\.gm1$|\.map$' "$tmp/files.txt"
-grep -q 'not v1.0' "$tmp/out/RELEASE_NOTES.md"
-grep -q 'cat StrongholdHD-DIAG-pre-N.zip.part-\* > StrongholdHD-DIAG-pre-N.zip' "$tmp/out/RELEASE_NOTES.md"
-python3 "$root/tools/release/verify_release_assets.py" "$tmp/out"
-(cd "$tmp/out" && sha256sum -c RELEASE_ASSET_SHA256.txt)
-echo "PREN_SPLIT_TEST_PASS: single StrongholdHD.xex; split package; volume hashes; reconstruction; ZIP CRC; asset limit"
- "$tmp/files.txt" || true)"
+xex_entries="$(grep -E '\.xex$' "$tmp/files.txt" || true)"
 test "$xex_entries" = "StrongholdHD/StrongholdHD.xex"
 for f in StrongholdHD/StrongholdHD.xex \
          StrongholdHD/CHANGELOG.md StrongholdHD/README_DIAG.md StrongholdHD/SHA256SUMS.txt; do
@@ -41,4 +31,4 @@ grep -q 'not v1.0' "$tmp/out/RELEASE_NOTES.md"
 grep -q 'cat StrongholdHD-DIAG-pre-N.zip.part-\* > StrongholdHD-DIAG-pre-N.zip' "$tmp/out/RELEASE_NOTES.md"
 python3 "$root/tools/release/verify_release_assets.py" "$tmp/out"
 (cd "$tmp/out" && sha256sum -c RELEASE_ASSET_SHA256.txt)
-echo "PREN_SPLIT_TEST_PASS: single StrongholdHD.xex; split package; volume hashes; reconstruction; ZIP CRC; asset limit"
+echo "PREN_SPLIT_TEST_PASS: exactly one StrongholdHD.xex; split package; volume hashes; reconstruction; ZIP CRC; asset limit"
