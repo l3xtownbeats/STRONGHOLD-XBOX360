@@ -1068,16 +1068,16 @@
   },
   "gates": {
     "G1": {
-      "status": "closed",
+      "status": "partial",
       "run_id": 47077452215,
-      "note": "Historical inspection baseline only; not playable-game acceptance."
+      "note": "The historical inspection baseline is not full G1 closure. Current exact-source indexed-call byte audit is observational only; index domains/table extents, 509 register-indirect calls and remaining .text coverage are unresolved."
     },
     "G2": {
       "status": "pending"
     },
     "G3": {
-      "status": "pending",
-      "note": "1391/1411 closure functions lift with zero TODO; string-op helper CPU-context AUTO-FIX is present. Validation run 47612136477 was cancelled before job creation (zero jobs); patch --check and full host compilation are unverified. G3 remains PARTIAL.",
+      "status": "partial",
+      "note": "1,394/1,411 direct-call closure functions are zero-TODO and host-object compiled; 17 unsupported functions remain. Not Xenon build, independent differential, production link or runtime proof.",
       "validation": {
         "run_id": 47612136477,
         "run_status": "cancelled_before_jobs",
@@ -1127,30 +1127,30 @@
       "Do not use the generic PCRecomp translator while it emits FAILED placeholder functions; production lifting must fail closed."
     ],
     "diagnostic_prerelease": {
-      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159",
-      "tag": "pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159",
-      "run_id": 47595239850,
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "tag": "pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "run_id": 47614374317,
       "archive": "StrongholdHD-DIAG-pre-N.zip",
-      "bytes": 351865,
-      "sha256": "0b5e3e6c791c38f8af2bdd610ea49b8b945dbe06b5f381d86f0c61915f92b84d",
+      "bytes": 353629,
+      "sha256": "1935f99f847e10365ad711709038cbea6bb224beda4f5abf700c4e941b41ecee",
       "status": "published_diagnostic_prerelease_not_jtag_game_release",
-      "note": "Contains diagnostic XEX2 and documentation only; not a playable game, no original game data. Does not meet JTAG acceptance."
+      "note": "Contains the diagnostic XEX2 and documentation only. The embedded StrongholdHD.xex is not the original game loop; no original game data or playable campaign is accepted."
     }
   },
   "blockers": {
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "One generated integer leaf differential and four startup host-object compilation pass. Direct-call lower bound is 1,411 functions to depth 14; 619 indirect CALL sites remain. Used IAT closure has 36 unresolved imports / 51 call references; Miles, Bink and OLE32 are direct WinMain callees at depth 1. Need real guest modules, SEH, full ABI, alias/indirect dispatch and runtime tests.",
+    "recompilation": "Direct-call closure host lift: 1,411 reachable functions; 1,394 zero-TODO host-compiled; 17 unsupported x87 arithmetic/transcendental and STI/INSB cases remain; 619 indirect CALL sites are outside this closure. Generated C/object are research-only and not Xenon XDK compiled or production-linked.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
     "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof.",
-    "fast_track_ci": "Exact HEAD Fast Track 47607766167: archive lock, host smoke/packager, Gate-A host tests/static analysis/R101, XSDK toolchain and native StrongholdHD.xex XEX2 build passed. PREP-RELEASE still in progress; Xenia Canary queued. G3/Gate-B skipped because private real MAP/GM1 assets are not CI-mounted.",
+    "fast_track_ci": "Latest verified Fast Track run 47614374317 on b928b1d5a1fcb31dbe72dd0717777127e9c6b175: archive lock, host tests, x87_raw80 regression, XSDK build and XEX2 inspection PASS. Xenia process survives 15 seconds but shows only diagnostic HUD (0/5 core data; missing MLB/TEX/image). Gate-B and private GM1 reference skipped; v1.0 release skipped.",
     "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair.",
     "de_visual_assets": "Stronghold DE 720p SHBE pack and hashes are audited, and CampaignMap path is in startup preference. Private SHBE is not staged in public CI/JTAG package; no Xenia or physical-console rendering proof. Siege/victory/portraits/credits await real UI-state and sprite metadata.",
-    "pcrecomp_startup_lift": "Resolved for analysis stage: CFG catalog + integer-leaf differential PASS (47607603461); four-function startup lift, no-TODO/missing-symbol gate and host object compilation PASS (47607573521). Not linked into production and not proof of runtime ABI/semantic closure."
+    "pcrecomp_startup_lift": "Startup slice run 47614374328 passed four-function zero-TODO host lift/object compile. Valid JSON report confirms research-only; no production dispatch, entrypoint or execution."
   },
   "ci": {
     "latest_known_failure": {
@@ -1246,11 +1246,11 @@
     }
   },
   "next_queue": [
-    "Complete Xenia Canary and release-lock on Fast Track 47606172379; preserve diagnostic-only release status.",
-    "Run the new exact-source PCRecomp recursive CFG workflow and inspect the entrypoint chain function bounds.",
-    "Build a fail-closed first lift batch from the exact HD 1.11 image using the Xenon-safe CPU-struct lifter.",
-    "Differential-test lifted startup functions before registering any guest VA in production dispatch.",
-    "Resolve semantic HLE dependencies for CRT startup and the original game loop; retain no-stub fail-closed behavior."
+    "Implement and test raw-80 x87 arithmetic (FADD/FSUB/FMUL/FDIV, pop/reverse and memory forms) without host-double shortcuts.",
+    "Implement or formally gate remaining x87 transcendental operations; keep STI/INSB unsupported until a valid guest I/O contract is proven.",
+    "Resolve 619 indirect CALL sites, including 509 register-indirect sites; prove all-path index domains and table extents for the 16 indexed load-to-call sites.",
+    "Reconcile the remaining 3.59% .text byte coverage gap and the ten unresolved indexed jump-table bases.",
+    "Integrate guest ABI/SEH/HLE dependencies and only then validate the original PE32 entrypoint on Xenon; keep diagnostic XEX separate from playable release."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -1644,50 +1644,141 @@
   },
   "session_checkpoint": {
     "date": "2026-12-06",
-    "inspected_main_head": "9718346e2614ddaee63fc59039778a9cf5e32c98",
-    "added_files": [
-      "tools/recon/audit_indexed_call_tables.py"
-    ],
-    "modified_files": [
-      ".github/workflows/pcrecomp-analysis.yml",
-      "STATE.json",
-      "CHANGELOG-AUTO.md"
-    ],
-    "indexed_call_audit": {
-      "candidate_bases": 7,
-      "indexed_load_call_pairs": 16,
-      "dword_scan_window_per_base": 64,
-      "validation": "exact source Stronghold.exe SHA-256 and PE32 layout checked before reads",
-      "classifications": [
-        "catalog_start",
-        "catalog_alias",
-        "inside_catalog_function_extent",
-        "inside_text_unmapped",
-        "outside_text",
-        "zero"
+    "inspected_main_head": "b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+    "fast_track": {
+      "run_id": 47614374317,
+      "conclusion": "success",
+      "xex": {
+        "name": "StrongholdHD.xex",
+        "bytes": 831488,
+        "title_id": "0x53545250",
+        "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+        "libraries": 2,
+        "sections": 3
+      },
+      "x87_host_tests": "PASS",
+      "xenia": {
+        "run_id": 47614374317,
+        "conclusion": "success",
+        "process_survival_seconds": 15,
+        "artifact_id": 15972972288,
+        "visual_status": "NONBLACK_FRAME_UNVERIFIED",
+        "capture_samples_seconds": [
+          7,
+          9,
+          11
+        ],
+        "viewport_nonblack_ratios": [
+          1,
+          1,
+          1
+        ],
+        "viewport_resolution": [
+          1280,
+          694
+        ],
+        "unique_colors": 2,
+        "observed_content": "project diagnostic HUD/controller overlay only; CORE DATA 0/5, MLB missing 0 entries, TEX missing 0 strings, IMAGE not found, menu catalog not loaded, mission text unavailable",
+        "original_gameplay_verified": false
+      },
+      "diagnostic_prerelease": {
+        "tag": "pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+        "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+        "archive": "StrongholdHD-DIAG-pre-N.zip",
+        "bytes": 353629,
+        "sha256": "1935f99f847e10365ad711709038cbea6bb224beda4f5abf700c4e941b41ecee"
+      }
+    },
+    "cfg": {
+      "run_id": 47613972839,
+      "conclusion": "success",
+      "artifact_id": 15972797172,
+      "catalog_rows": 7434,
+      "start_rows": 4168,
+      "alias_rows": 3266,
+      "instructions": 2059552,
+      "coverage_pct": 96.41,
+      "indexed_call_audit": {
+        "candidate_bases": 7,
+        "sites": 16,
+        "scan_window_entries": 256,
+        "contiguous_code_pointer_prefix_lengths": {
+          "0x00566028": 33,
+          "0x00567080": 110,
+          "0x0061B4C0": 108,
+          "0x0061B6FC": 10,
+          "0x00624F88": 40,
+          "0x00624FD8": 20,
+          "0x0062AAF8": 70
+        },
+        "same_block_index_comparisons": 0,
+        "table_bounds_proven": false,
+        "index_domains_proven": false,
+        "note": "0x0061B4C0 has 118 code-looking catalog/function-extent targets across the 256-entry scan, but only 108 contiguous pointer entries before the first three non-code values."
+      },
+      "leaf_differential": {
+        "result": "PASS",
+        "cases": 2007,
+        "oracle": "manual host C oracle; not an independent x86 emulator",
+        "result_sha256": "4dd18b3ff79ac5cb9d6aa3302f23d96b72fcef774ca9ac809e80ab0addc11f04"
+      }
+    },
+    "direct_call_closure": {
+      "run_id": 47613972889,
+      "head": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
+      "conclusion": "success",
+      "artifact_id": 15972971687,
+      "artifact_sha256": "802709668d7b8be01c718ab2004c63ff4affcbcb3bc83a779a1d31b0592a3780",
+      "reachable_start_rows": 1411,
+      "direct_call_references": 4979,
+      "unique_direct_targets": 1409,
+      "indirect_call_sites": 619,
+      "attempted": 1411,
+      "zero_todo_functions": 1394,
+      "todo_functions": 17,
+      "exception_functions": 0,
+      "generated_c_bytes": 17727913,
+      "generated_c_sha256": "e80ef6861aa96d278f36a7b3ebe3df2d7f483e7c87f90ddbd4d35b1dcdbc1c65",
+      "host_object_bytes": 6739144,
+      "host_object_sha256": "19fceaed8721cc14086b083260e93f6c5e5fc9a5a6fd1f74a3384ba5abd73da9",
+      "host_object_compile": "PASS (Linux ELF64 host object only)",
+      "production_linked": false,
+      "execution_ready": false
+    },
+    "startup_smoke": {
+      "run_id": 47614374328,
+      "head": "b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "conclusion": "success",
+      "artifact_id": 15972383979,
+      "artifact_sha256": "a91a71e762e8325a8db801856dad18b2bcd4fc53ab1f3a87a5c3ca4a837e18de",
+      "functions": [
+        "0x005394D4",
+        "0x00548079",
+        "0x005392F4",
+        "0x00530960"
       ],
-      "table_extent_claim": false,
-      "target_dispatch_generated": false,
-      "ci_status": "pending"
+      "todo_count": 0,
+      "generated_c_bytes": 95077,
+      "generated_c_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
+      "host_object_bytes": 40016,
+      "host_object_sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
+      "production_linked": false,
+      "dispatch_registered": false,
+      "entrypoint_wired": false,
+      "execution_ready": false,
+      "status": "HOST_LIFT_AND_OBJECT_COMPILE_PASS_RESEARCH_ONLY",
+      "json_report_validated": true
     },
-    "latest_verified_fast_track": {
-      "run_id": 47611233912,
-      "head": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
-      "result": "success",
-      "xex_bytes": 823296,
-      "xex_sha256": "656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0",
-      "title_id": "0x53545250",
-      "xenia_process_survival_seconds": 15,
-      "xenia_frame": "1280x720 NONBLACK_FRAME_UNVERIFIED",
-      "xenia_skipped_ppc_instructions": 19,
-      "gameplay_proof": false
+    "release": {
+      "playable": false,
+      "entrypoint_wired": false,
+      "game_loop_executing": false,
+      "jtag": "blocked",
+      "god": "blocked",
+      "physical_console": "not_tested"
     },
-    "xex_for_new_head_rebuilt": false,
-    "xenia_smoke_for_new_head": false,
-    "physical_console_test": false,
-    "gate_closed": false,
-    "blocker": "G1 indirect target/table extent attribution and .text instruction coverage remain incomplete",
-    "next": "Run/inspect exact-source indexed-call byte audit, then continue G1"
+    "no_gate_closed_in_this_checkpoint": true,
+    "next": "Expand raw-80 arithmetic helpers and differentially test them; retain all current fail-closed and research-only boundaries."
   },
   "session": {
     "date": "2026-12-06",
@@ -1776,10 +1867,10 @@
       "required_image_base": "0x00400000"
     },
     "pcrecomp": {
-      "run_id": 47607603461,
-      "source_head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
-      "artifact_id": 15970540485,
-      "artifact_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
+      "run_id": 47613972839,
+      "source_head": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
+      "artifact_id": 15972797172,
+      "artifact_sha256": "0987391d0ff794f5585e319c9c5236686b826238446694cd710c5eedfc8705fd",
       "revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
       "catalog_rows": 7434,
       "start_rows": 4168,
@@ -1868,7 +1959,7 @@
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/import subgate closed. Six embedded .text switch tables are byte-verified with exact index domains and 20 targets matching CFG basic-block starts (four index 1..3, two index -4..-1). Seven indexed indirect-CALL array byte scans completed (391 entries across 371 unique slots, 289 unique targets, 16 call sites), but prefixes are not certified table extents or index domains. Four runtime-initialized BSS tables remain partial: three dispatch paths use index 0; one uses index 64 despite a known 32-DWORD allocation/initializer. All 128 BSS targets decode in .text but are not CFG block roots. CFG byte coverage remains 96.41%; 509 register-indirect CALL targets remain unresolved. G1 stays open.",
+        "note": "Exact-source PE32 CFG and 256-DWORD indexed-call observation audit passed. Seven candidate bases and 16 indexed load-to-call sites were inspected. Initial contiguous pointer prefixes are 33, 110, 108, 10, 40, 20 and 70 entries. No same-block index comparisons were found; scan transitions are not table bounds or index-domain proof. 509 register-indirect CALL targets, 10 unresolved indexed jump-table bases and 3.59% .text byte coverage gap remain.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -1876,65 +1967,33 @@
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
-            "status": "closed",
-            "evidence": {
-              "workflow_run_id": 47613194888,
-              "artifact_id": 15971997862,
-              "artifact_zip_sha256": "e424d3eda003fa0bc95d7ab8a7722e43de975644d5849585a67c03ff3bbe7f3a",
-              "audit_json_sha256": "446c3799b71f182cc982efc8f81b9ecf19e9f53caf401847ac202b8ea0e4a0c9",
-              "call_sites": 16,
-              "arrays": [
-                {
-                  "base": "0x00566028",
-                  "contiguous_cfg_function_start_prefix": 33,
-                  "unique_targets": 23,
-                  "call_sites": 4
-                },
-                {
-                  "base": "0x00567080",
-                  "contiguous_cfg_function_start_prefix": 110,
-                  "unique_targets": 75,
-                  "call_sites": 1
-                },
-                {
-                  "base": "0x0061B4C0",
-                  "contiguous_cfg_function_start_prefix": 108,
-                  "unique_targets": 100,
-                  "call_sites": 6
-                },
-                {
-                  "base": "0x0061B6FC",
-                  "contiguous_cfg_function_start_prefix": 10,
-                  "unique_targets": 6,
-                  "call_sites": 1
-                },
-                {
-                  "base": "0x00624F88",
-                  "contiguous_cfg_function_start_prefix": 40,
-                  "unique_targets": 23,
-                  "call_sites": 2
-                },
-                {
-                  "base": "0x00624FD8",
-                  "contiguous_cfg_function_start_prefix": 20,
-                  "unique_targets": 17,
-                  "call_sites": 1
-                },
-                {
-                  "base": "0x0062AAF8",
-                  "contiguous_cfg_function_start_prefix": 70,
-                  "unique_targets": 67,
-                  "call_sites": 1
-                }
-              ],
-              "total_entries": 391,
-              "unique_memory_slots": 371,
-              "overlapping_slots": 20,
-              "unique_target_addresses": 289,
-              "all_entries_map_to_catalog_function_start_rows": true,
-              "caveat": "Contiguous pointer prefixes are observations, not certified extents or index domains. 0x00624FD8 starts 20 DWORDs into the 40-entry 0x00624F88 prefix; 20 slots overlap."
+            "status": "ci_pass_observations_reviewed",
+            "workflow_run_id": 47613972839,
+            "source_commit": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
+            "artifact_id": 15972797172,
+            "artifact_bytes": 26230436,
+            "artifact_sha256": "0987391d0ff794f5585e319c9c5236686b826238446694cd710c5eedfc8705fd",
+            "report_sha256": "446c3799b71f182cc982efc8f81b9ecf19e9f53caf401847ac202b8ea0e4a0c9",
+            "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+            "observation": {
+              "candidate_bases": 7,
+              "sites": 16,
+              "scan_window_entries": 256,
+              "contiguous_code_pointer_prefix_lengths": {
+                "0x00566028": 33,
+                "0x00567080": 110,
+                "0x0061B4C0": 108,
+                "0x0061B6FC": 10,
+                "0x00624F88": 40,
+                "0x00624FD8": 20,
+                "0x0062AAF8": 70
+              },
+              "same_block_index_comparisons": 0,
+              "table_bounds_proven": false,
+              "index_domains_proven": false,
+              "note": "0x0061B4C0 has 118 code-looking catalog/function-extent targets across the 256-entry scan, but only 108 contiguous pointer entries before the first three non-code values."
             },
-            "note": "The bounded 256-DWORD scan itself passed. This does not certify extents/index domains."
+            "limitation": "Initial contiguous code-pointer prefixes and first-three-noncode transitions are observations, not proven extents or index domains. No indirect target dispatch is registered."
           },
           "G1-EMBEDDED-TEXT-SWITCH-TABLES": {
             "status": "closed",
@@ -2117,53 +2176,50 @@
       },
       "G3": {
         "status": "partial",
-        "note": "Corrected deterministic Xenon lifter passes fresh closure workflow. 1,411 reachable functions; 1,394 zero-TODO functions host-compiled; 17 fail-closed; 0 translation exceptions. A four-function PE entry/CRT/WinMain slice host-compiles with 0 TODO. Leaf differential passed 2,007 cases. Research/host evidence only: no Xenon XSDK build, production dispatch integration or game execution.",
+        "note": "The generated direct-call closure now passes fail-closed lifting and host-object compilation: 1,411 reachable start rows, 1,394 zero-TODO functions, 17 functions still containing unsupported x87/I/O instructions, zero lift exceptions. This is Linux ELF64 host compilation only; not Xenon XDK compilation, independent x86 differential, production linking or runtime execution.",
         "evidence": {
-          "direct_call_closure": {
-            "run_id": 47613972889,
-            "artifact_id": 15972971687,
-            "artifact_zip_sha256": "802709668d7b8be01c718ab2004c63ff4affcbcb3bc83a779a1d31b0592a3780",
-            "reachable_functions": 1411,
-            "zero_todo_functions": 1394,
-            "todo_functions": 17,
-            "exception_functions": 0,
-            "generated_c_bytes": 17727913,
-            "generated_c_sha256": "e80ef6861aa96d278f36a7b3ebe3df2d7f483e7c87f90ddbd4d35b1dcdbc1c65",
-            "host_object_bytes": 6739144,
-            "host_object_sha256": "19fceaed8721cc14086b083260e93f6c5e5fc9a5a6fd1f74a3384ba5abd73da9",
-            "status": "host object only; 17 TODO functions excluded"
-          },
-          "startup_slice": {
-            "run_id": 47613972906,
-            "artifact_id": 15972083882,
-            "artifact_zip_sha256": "a057ffc572c255414de52440179e7faf92defc8589b927029627d01bd6b688a7",
-            "functions": 4,
-            "todo_count": 0,
-            "source_bytes": 95077,
-            "source_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
-            "object_bytes": 40016,
-            "object_sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
-            "production_linked": false,
-            "dispatch_registered": false,
-            "entrypoint_wired": false,
-            "execution_ready": false
-          },
-          "leaf_differential": {
-            "run_id": 47613972839,
-            "artifact_id": 15972797172,
-            "cases": 2007,
-            "result": "PASS",
-            "artifact_zip_sha256": "0987391d0ff794f5585e319c9c5236686b826238446694cd710c5eedfc8705fd"
-          }
+          "last_successful_closure_run": 47613972889,
+          "artifact_id": 15972971687,
+          "artifact_sha256": "802709668d7b8be01c718ab2004c63ff4affcbcb3bc83a779a1d31b0592a3780",
+          "reachable_functions": 1411,
+          "direct_call_references": 4979,
+          "unique_direct_targets": 1409,
+          "indirect_call_sites": 619,
+          "zero_todo_functions": 1394,
+          "unsupported_functions": 17,
+          "exception_functions": 0,
+          "generated_c_sha256": "e80ef6861aa96d278f36a7b3ebe3df2d7f483e7c87f90ddbd4d35b1dcdbc1c65",
+          "host_object_sha256": "19fceaed8721cc14086b083260e93f6c5e5fc9a5a6fd1f74a3384ba5abd73da9",
+          "host_object_compile": "PASS",
+          "new_x87_helpers": [
+            "stronghold_x87_fcom_st",
+            "stronghold_x87_fcom_m32",
+            "stronghold_x87_fcom_m64",
+            "stronghold_x87_fcompp",
+            "stronghold_x87_fldpi",
+            "stronghold_x87_fnclex"
+          ],
+          "x87_host_regressions": "PASS in mandatory Gate-A run 47614374317",
+          "remaining_todo_classes": [
+            "FADD/FSUB/FMUL/FDIV and pop/reverse forms",
+            "FPATAN",
+            "FSQRT",
+            "FPTAN",
+            "FPREM1",
+            "FCOS",
+            "FSIN",
+            "STI/INSB"
+          ],
+          "status": "research-only host object; not Xenon compile or runtime differential"
         }
       },
       "G4": {
         "status": "pending",
-        "note": "Four-function startup slice host-compiles (run 47613972906, 0 TODO), but production entrypoint remains unwired: dispatch_registered=false, entrypoint_wired=false, execution_ready=false. The earlier CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND blocker was not promoted into production."
+        "note": "Four-function startup slice (PE entrypoint, security-cookie helper, CRT startup, WinMain candidate) passed zero-TODO lift and host-object compilation in run 47614374328. The report explicitly records production_linked=false, dispatch_registered=false, entrypoint_wired=false and execution_ready=false. Research-only; no original WinMain/game loop execution."
       },
       "G5": {
         "status": "pending",
-        "note": "No 10-minute original-game loop or PC-reference differential acceptance. Diagnostic XEX survived 15 seconds in Xenia, but its client viewport was entirely black."
+        "note": "Xenia Canary survives the 15-second diagnostic boot and renders only the project diagnostic HUD/controller overlay. It reports CORE DATA 0/5, missing MLB/TEX/image, menu catalog not loaded and mission text unavailable. No original Stronghold menu or gameplay is verified."
       },
       "G6": {
         "status": "pending",
@@ -2194,7 +2250,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1: seed the 128 BSS table targets as explicit CFG block roots; investigate the 0x71CC80 index-64 range mismatch and prove its real backing extent/writer; attribute the remaining 509 register-indirect CALLs and 11 vtable/struct candidates; recover the remaining 3.59% of .text bytes. Keep G2 blocked until G1 closes. In parallel, address the 17 fail-closed x87/STI/INS* functions without guessed semantics.",
+    "next_step": "Implement exact raw-80 x87 arithmetic helpers and tests for FADD/FSUB/FMUL/FDIV variants; then handle FPATAN/FSQRT/FPTAN/FPREM1/FCOS/FSIN without double-based shortcuts. Keep STI/INSB fail-closed. Continue G1 all-path index-domain proof and 509 register-indirect target attribution.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
@@ -2317,20 +2373,171 @@
   },
   "last_sprint": {
     "date": "2026-12-06",
-    "status": "g1_partial_g3_partial_g4_pending_g7_black_frame",
-    "source_code_commit": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
-    "g1_text_switch_tables_closed": 6,
-    "g1_bss_tables_partial": 4,
-    "indexed_call_arrays": 7,
-    "indexed_call_entries": 391,
-    "direct_call_closure_reachable": 1411,
-    "direct_call_closure_zero_todo": 1394,
-    "direct_call_closure_todo": 17,
-    "direct_call_closure_exceptions": 0,
-    "startup_slice_host_compiled": true,
-    "startup_slice_production_wired": false,
+    "status": "g1_partial_g3_partial_g4_research_only_g5_diagnostic",
+    "fast_track_run_id": 47614374317,
+    "fast_track_conclusion": "success",
+    "xex_built": true,
+    "xex_bytes": 831488,
     "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
-    "xenia_visual_status": "BLACK_FRAME",
-    "next": "Continue G1: seed the 128 BSS table targets as explicit CFG block roots; investigate the 0x71CC80 index-64 range mismatch and prove its real backing extent/writer; attribute the remaining 509 register-indirect CALLs and 11 vtable/struct candidates; recover the remaining 3.59% of .text bytes. Keep G2 blocked until G1 closes. In parallel, address the 17 fail-closed x87/STI/INS* functions without guessed semantics."
+    "title_id": "0x53545250",
+    "x87_host_tests": "PASS",
+    "xenia_gameplay_verified": false,
+    "xenia_diagnostic": "diagnostic HUD only; core data 0/5; MLB/TEX/image missing",
+    "closure_lift_run_id": 47613972889,
+    "closure_lift_conclusion": "success",
+    "reachable_functions": 1411,
+    "zero_todo_functions": 1394,
+    "unsupported_functions": 17,
+    "exception_functions": 0,
+    "host_object_compile": "PASS",
+    "startup_smoke_run_id": 47614374328,
+    "startup_smoke_conclusion": "success_research_only",
+    "startup_functions": 4,
+    "startup_todo_count": 0,
+    "entrypoint_wired": false,
+    "game_loop_executing": false,
+    "g1_scan_run_id": 47613972839,
+    "g1_scan_conclusion": "success",
+    "indexed_call_bases": 7,
+    "indexed_call_sites": 16,
+    "indexed_scan_window": 256,
+    "table_bounds_proven": false,
+    "leaf_differential_cases": 2007,
+    "physical_console_test": false,
+    "next": "Implement exact raw-80 x87 arithmetic (FADD/FSUB/FMUL/FDIV and pop/reverse forms), then transcendental x87 functions; keep STI/INSB fail-closed. In parallel resolve 619 indirect CALL sites, prove index domains and table extents, and close remaining .text byte coverage."
+  },
+  "latest_verified_ci": {
+    "fast_track": {
+      "run_id": 47614374317,
+      "head": "b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "conclusion": "success",
+      "gate_a": "success",
+      "source_archive_lock": "success",
+      "xex": {
+        "name": "StrongholdHD.xex",
+        "bytes": 831488,
+        "title_id": "0x53545250",
+        "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+        "libraries": 2,
+        "sections": 3
+      },
+      "x87_host_tests": "PASS (x87_raw80)",
+      "xenia": {
+        "run_id": 47614374317,
+        "conclusion": "success",
+        "process_survival_seconds": 15,
+        "artifact_id": 15972972288,
+        "visual_status": "NONBLACK_FRAME_UNVERIFIED",
+        "capture_samples_seconds": [
+          7,
+          9,
+          11
+        ],
+        "viewport_nonblack_ratios": [
+          1,
+          1,
+          1
+        ],
+        "viewport_resolution": [
+          1280,
+          694
+        ],
+        "unique_colors": 2,
+        "observed_content": "project diagnostic HUD/controller overlay only; CORE DATA 0/5, MLB missing 0 entries, TEX missing 0 strings, IMAGE not found, menu catalog not loaded, mission text unavailable",
+        "original_gameplay_verified": false
+      },
+      "diagnostic_prerelease": {
+        "tag": "pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+        "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+        "archive": "StrongholdHD-DIAG-pre-N.zip",
+        "bytes": 353629,
+        "sha256": "1935f99f847e10365ad711709038cbea6bb224beda4f5abf700c4e941b41ecee"
+      },
+      "gate_b": "skipped_private_assets_unavailable",
+      "g3_reference": "skipped_private_assets_unavailable",
+      "final_v1_release": "skipped"
+    },
+    "closure_lift": {
+      "run_id": 47613972889,
+      "head": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
+      "conclusion": "success",
+      "artifact_id": 15972971687,
+      "artifact_sha256": "802709668d7b8be01c718ab2004c63ff4affcbcb3bc83a779a1d31b0592a3780",
+      "reachable_start_rows": 1411,
+      "direct_call_references": 4979,
+      "unique_direct_targets": 1409,
+      "indirect_call_sites": 619,
+      "attempted": 1411,
+      "zero_todo_functions": 1394,
+      "todo_functions": 17,
+      "exception_functions": 0,
+      "generated_c_bytes": 17727913,
+      "generated_c_sha256": "e80ef6861aa96d278f36a7b3ebe3df2d7f483e7c87f90ddbd4d35b1dcdbc1c65",
+      "host_object_bytes": 6739144,
+      "host_object_sha256": "19fceaed8721cc14086b083260e93f6c5e5fc9a5a6fd1f74a3384ba5abd73da9",
+      "host_object_compile": "PASS (Linux ELF64 host object only)",
+      "production_linked": false,
+      "execution_ready": false
+    },
+    "cfg": {
+      "run_id": 47613972839,
+      "head": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
+      "conclusion": "success",
+      "artifact_id": 15972797172,
+      "artifact_sha256": "0987391d0ff794f5585e319c9c5236686b826238446694cd710c5eedfc8705fd",
+      "catalog_rows": 7434,
+      "start_rows": 4168,
+      "alias_rows": 3266,
+      "instruction_records": 2059552,
+      "code_coverage_pct": 96.41,
+      "indexed_call_audit": {
+        "candidate_bases": 7,
+        "sites": 16,
+        "scan_window_entries": 256,
+        "contiguous_code_pointer_prefix_lengths": {
+          "0x00566028": 33,
+          "0x00567080": 110,
+          "0x0061B4C0": 108,
+          "0x0061B6FC": 10,
+          "0x00624F88": 40,
+          "0x00624FD8": 20,
+          "0x0062AAF8": 70
+        },
+        "same_block_index_comparisons": 0,
+        "table_bounds_proven": false,
+        "index_domains_proven": false,
+        "note": "0x0061B4C0 has 118 code-looking catalog/function-extent targets across the 256-entry scan, but only 108 contiguous pointer entries before the first three non-code values."
+      },
+      "leaf_differential": {
+        "result": "PASS",
+        "cases": 2007,
+        "oracle": "manual host C oracle; not an independent x86 emulator",
+        "result_sha256": "4dd18b3ff79ac5cb9d6aa3302f23d96b72fcef774ca9ac809e80ab0addc11f04"
+      }
+    },
+    "startup_smoke": {
+      "run_id": 47614374328,
+      "head": "b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "conclusion": "success",
+      "artifact_id": 15972383979,
+      "artifact_sha256": "a91a71e762e8325a8db801856dad18b2bcd4fc53ab1f3a87a5c3ca4a837e18de",
+      "functions": [
+        "0x005394D4",
+        "0x00548079",
+        "0x005392F4",
+        "0x00530960"
+      ],
+      "todo_count": 0,
+      "generated_c_bytes": 95077,
+      "generated_c_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
+      "host_object_bytes": 40016,
+      "host_object_sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
+      "production_linked": false,
+      "dispatch_registered": false,
+      "entrypoint_wired": false,
+      "execution_ready": false,
+      "status": "HOST_LIFT_AND_OBJECT_COMPILE_PASS_RESEARCH_ONLY",
+      "json_report_validated": true
+    }
   }
 }
