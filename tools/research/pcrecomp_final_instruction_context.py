@@ -64,6 +64,45 @@ def map_target(pe: bytes, image_base: int, secs: list[dict], target: int):
             return None, None
     return None, None
 
+def disassemble_context(md, pe: bytes, image_base: int, sec: dict,
+                        target: int, before: int = 32, after: int = 48):
+    """Decode forward from the exact VA and recover a bounded preceding stream.
+
+    Linear decoding from an arbitrary byte before a code address can stop at an
+    embedded data byte. Start the forward stream exactly at the verified target;
+    separately scan candidate prelude starts and accept only a stream ending on
+    that target boundary. Raw prelude bytes remain in the report either way.
+    """
+    sec_raw_end=min(len(pe),sec["raw_offset"]+sec["raw_size"])
+    raw=sec["raw_offset"]+(target-sec["va_start"])
+    if raw < sec["raw_offset"] or raw >= sec_raw_end:
+        raise SystemExit(f"TARGET_NOT_FILE_BACKED: 0x{target:08X}")
+    pre_start=max(sec["raw_offset"],raw-before)
+    forward_end=min(sec_raw_end,raw+after)
+    prelude=[]
+    for candidate in range(pre_start,raw):
+        address=sec["va_start"]+(candidate-sec["raw_offset"])
+        stream=list(md.disasm(pe[candidate:raw],address))
+        if stream and stream[-1].address+stream[-1].size==target:
+            if len(stream)>len(prelude):
+                prelude=stream
+    forward=list(md.disasm(pe[raw:forward_end],target))
+    def rows(stream):
+        return [
+            {"address":ins.address,"bytes":ins.bytes.hex(),
+             "mnemonic":ins.mnemonic,"op_str":ins.op_str}
+            for ins in stream
+        ]
+    return {
+        "file_offset":raw,
+        "pre_target_bytes":pe[pre_start:raw].hex(),
+        "instructions_before_target":rows(prelude),
+        "instructions_from_target":rows(forward),
+        "instructions":rows(prelude)+rows(forward),
+        "target_decode_status":"PASS" if forward and forward[0].address==target
+                               else "NO_INSTRUCTION_AT_EXACT_TARGET",
+    }
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--pe",type=Path,required=True)
@@ -85,15 +124,10 @@ def main():
             unresolved.append(f"0x{target:08X}")
             report["targets"][f"0x{target:08X}"]={"status":"NOT_MAPPED"}
             continue
-        rel=raw-sec["raw_offset"]
-        start=max(sec["raw_offset"],raw-32)
-        end=min(len(data),raw+48)
-        base_va=sec["va_start"]+(start-sec["raw_offset"])
-        rows=[{"address":ins.address,"bytes":ins.bytes.hex(),"mnemonic":ins.mnemonic,"op_str":ins.op_str}
-              for ins in md.disasm(data[start:end],base_va)]
+        context=disassemble_context(md,data,image_base,sec,target)
         report["targets"][f"0x{target:08X}"]={
-            "status":"MAPPED","section":sec["name"],"file_offset":raw,
-            "section_va_start":sec["va_start"],"instructions":rows
+            "status":"MAPPED","section":sec["name"],"section_va_start":sec["va_start"],
+            **context
         }
     if unresolved:
         print("UNMAPPED_TARGETS",unresolved)
