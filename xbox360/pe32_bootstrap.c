@@ -136,6 +136,12 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
     if (!stronghold_win32_hle_runtime_attach_cpu(
             &bootstrap->runtime, &bootstrap->cpu))
         return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+    if (!stronghold_win32_hle_runtime_set_stack_bounds(
+            &bootstrap->runtime,
+            STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE +
+                STRONGHOLD_PE32_BOOTSTRAP_STACK_SIZE,
+            STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE))
+        return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
 
     bootstrap->cpu.eip = bootstrap->image.entry_point_va;
     bootstrap->cpu.esp =
