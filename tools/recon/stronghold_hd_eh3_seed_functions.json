@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "input": {
+    "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "executable_bytes": 2787616,
+    "audit_workflow_run": 47649916641,
+    "audit_artifact_id": 15987991292
+  },
+  "counts": {
+    "common_handler": 1,
+    "unwind_actions": 60,
+    "catch_handlers": 5,
+    "tail_jump_targets": 3,
+    "total": 69
+  },
+  "policy": "Candidate function seeds for exact HD PCRecomp closure only. Every address must exist as a recovered function start in functions.json or the workflow fails closed. No source stubs or runtime promotion.",
+  "seeds": [
+    {
+      "va": "0x00537223",
+      "kind": "VC8_EH3_COMMON_FRAME_HANDLER",
+      "evidence": "Generated stubs load one of the validated FuncInfo VAs into EAX and tail-jump here; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E2A0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E2F0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E2F8",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E303",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E30E",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E319",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E340",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E370",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E3A0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E3D0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E400",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E408",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E413",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E41E",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E429",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E434",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E460",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E490",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E4D0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E500",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E508",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E510",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E540",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E548",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E580",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E588",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E5C0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E5C8",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E600",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E630",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E660",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E6A0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E6AB",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E6F0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E720",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E750",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E780",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E7D0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E800",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E830",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E860",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E868",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E890",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E8AC",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E8B7",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E8E0",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E8EB",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E8F9",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E940",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E948",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E978",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E99B",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E9BE",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E9C6",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E9EC",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054E9F4",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054EA19",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054EA3C",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054EA5F",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0054EA82",
+      "kind": "EH3_UNWIND_ACTION_FUNCLET",
+      "evidence": "Referenced by a mapped EH3 UnwindMap entry from one of 40 validated FuncInfo records; audit run 47649916641."
+    },
+    {
+      "va": "0x0046141D",
+      "kind": "EH3_CATCH_HANDLER",
+      "evidence": "Referenced by a mapped TryBlockMap HandlerType entry; audit run 47649916641."
+    },
+    {
+      "va": "0x004614B0",
+      "kind": "EH3_CATCH_HANDLER",
+      "evidence": "Referenced by a mapped TryBlockMap HandlerType entry; audit run 47649916641."
+    },
+    {
+      "va": "0x004659F3",
+      "kind": "EH3_CATCH_HANDLER",
+      "evidence": "Referenced by a mapped TryBlockMap HandlerType entry; audit run 47649916641."
+    },
+    {
+      "va": "0x00465E80",
+      "kind": "EH3_CATCH_HANDLER",
+      "evidence": "Referenced by a mapped TryBlockMap HandlerType entry; audit run 47649916641."
+    },
+    {
+      "va": "0x0053AA08",
+      "kind": "EH3_CATCH_HANDLER",
+      "evidence": "Referenced by a mapped TryBlockMap HandlerType entry; audit run 47649916641."
+    },
+    {
+      "va": "0x00532CD3",
+      "kind": "EH3_FUNCLET_TAIL_JUMP_TARGET",
+      "evidence": "Direct JMP target from EH3 action funclets; audit disassembly run 47649916641."
+    },
+    {
+      "va": "0x005330AE",
+      "kind": "EH3_FUNCLET_TAIL_JUMP_TARGET",
+      "evidence": "Direct JMP target from EH3 action funclets; audit disassembly run 47649916641."
+    },
+    {
+      "va": "0x00462670",
+      "kind": "EH3_FUNCLET_TAIL_JUMP_TARGET",
+      "evidence": "Direct JMP target from EH3 action funclets; audit disassembly run 47649916641."
+    }
+  ]
+}
