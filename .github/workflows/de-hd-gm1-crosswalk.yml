@@ -95,8 +95,8 @@ jobs:
           7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/hd-source" -y -bb1 2>&1 | tee "$RUNNER_TEMP/hd-extract.log"
           for n in tile_land8 tile_chevrons tile_goods; do
             mapfile -t found < <(find "$RUNNER_TEMP/hd-source" -type f -iname "$n.gm1")
-            test "\${#found[@]}" -eq 1 || { echo "$n GM1 count=\${#found[@]}"; exit 1; }
-            cp "\${found[0]}" "$RUNNER_TEMP/hd-probe/$n.gm1"
+            test "${#found[@]}" -eq 1 || { echo "$n GM1 count=${#found[@]}"; exit 1; }
+            cp "${found[0]}" "$RUNNER_TEMP/hd-probe/$n.gm1"
           done
           sha256sum "$RUNNER_TEMP"/hd-probe/*.gm1 | tee "$RUNNER_TEMP/hd-gm1-sha256.txt"
       - name: Compile HD GM1 record exporters
