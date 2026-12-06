@@ -4,19 +4,20 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "6fc9c3997fca2ac1422587becb91f51616d428c9",
+    "head_checked": "1749d4ed31c33360d0796ea091bd3c0df5a29827",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: Fast Track 47617440157 on 0694ab7051786d858684f12df7cf6daf65d548e2 SUCCESS. Gate-A host suite and XSDK/XEX2 build pass; Miles no-audio HLE ABI/registry tests pass. XEX 831,488 bytes SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia 15-second process survival PASS, but frame is exactly 2 colors and explicitly unverified; this is not gameplay. G3 and Gate-B skipped. Gate ledger remains 1/11 closed; release unauthorized.",
+    "head_checked_note": "2026-12-06: journal commit records completed Fast Track #4320 Xenia artifact inspection. Run 47618364615 completed SUCCESS; Xenia Canary job success is process/render-surface smoke only. Artifact 15974213730 ZIP SHA-256 6ad0f9e0df26e6aff926ee20e9f7ebe07d6678eab9a7bcc2e1f863ce9daf9944; viewport 1280x720, 2 unique colors, diagnostic HUD only, NONBLACK_FRAME_UNVERIFIED. Follow-up run 47618572662 (#4331, HEAD 6fc9c3997fca2ac1422587becb91f51616d428c9) was cancelled with no jobs/artifacts. No gameplay acceptance; release remains diagnostic-only.",
     "last_state_commit": "pending",
     "journal_checkpoint": "2026-12-06: local Gate-B recheck 415/415 MAP, 2075/2075 section CRCs; GM1 independent structural bounds 512/512. G3 pixel oracle remains open.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "Local real-source Gate-B recheck + independent GM1 structure/bounds audit. Report SHA 7de482ccacb568498d60d0a950fe8c0cdbfab2d2fc38707ed58015f9b0b2cd96.",
+    "last_journal_checkpoint": "2026-12-06: Fast Track #4320 Xenia Canary artifact downloaded and visually/logically inspected; smoke is nonblack two-color diagnostic HUD, not gameplay. Follow-up #4331 cancelled.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47618364615,
       "run_number": 4320,
       "head_sha": "a95545dde5c8a6a39636126dde142d32dd0f61d9",
-      "status": "completed_with_diagnostic_publication_in_progress_at_last_inspection",
+      "status": "completed",
+      "conclusion": "success",
       "jobs": {
         "host_smoke": "success",
         "source_archive_lock": "success",
@@ -26,12 +27,40 @@
         "gate_a_xsdk_xex2": "success",
         "gate_b_private_real_map_gm1": "skipped",
         "g3_independent_512_record_pixel_oracle": "skipped",
-        "xenia_canary": "queued_at_last_inspection",
-        "diagnostic_prerelease": "in_progress_at_last_inspection",
-        "v1_0": "skipped",
-        "release_lock": "success_diagnostic_only"
+        "xenia_canary": "success_process_and_nonblack_viewport_smoke_only",
+        "diagnostic_prerelease": "success",
+        "release_lock": "success_diagnostic_only",
+        "v1_0": "skipped"
       },
-      "acceptance_boundary": "XEX2 build success is not gameplay acceptance. This run predates the section-1002 raw-export utility commit; no build or execution evidence exists for that new utility."
+      "xenia_artifact": {
+        "artifact_id": 15974213730,
+        "zip_bytes": 28952,
+        "zip_sha256": "6ad0f9e0df26e6aff926ee20e9f7ebe07d6678eab9a7bcc2e1f863ce9daf9944",
+        "screenshot_resolution": "1280x720",
+        "unique_colors": 2,
+        "visual_status": "NONBLACK_FRAME_UNVERIFIED",
+        "sample_times_seconds": [
+          7,
+          9,
+          11
+        ],
+        "nonblack_viewport_ratios": [
+          1,
+          1,
+          1
+        ],
+        "interpretation": "Diagnostic HUD only; CORE DATA 0/5, MLB/TEX missing, image not found, fallback Russian glyphs, catalog/mission unavailable. Not original gameplay."
+      },
+      "acceptance_boundary": "Gate-A XEX2 build success and Xenia process/nonblack viewport smoke do not establish original game rendering or gameplay. G3 and Gate-B skipped in this run; release unauthorized."
+    },
+    "followup_ci": {
+      "run_id": 47618572662,
+      "run_number": 4331,
+      "head_sha": "6fc9c3997fca2ac1422587becb91f51616d428c9",
+      "status": "cancelled",
+      "jobs": "not returned",
+      "artifacts": "none returned",
+      "interpretation": "No build or runtime evidence."
     }
   },
   "branch": "main",
