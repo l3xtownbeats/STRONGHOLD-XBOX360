@@ -139,7 +139,7 @@ def build():
     # Upstream recently changed helper calls back to CPU-less signatures; the
     # Xenon runtime requires every guest-memory access to carry CPU context.
     start = text.find("        # string ops (")
-    end = text.find("\\n        # stack\\n", start)
+    end = text.find("\n        # stack\n", start)
     if start < 0 or end < 0:
         raise SystemExit("pcrecomp source drift: string-op block anchors missing")
     string_ops = """        # string ops (assume DF=0 / forward; rep prefix loops on ECX)
