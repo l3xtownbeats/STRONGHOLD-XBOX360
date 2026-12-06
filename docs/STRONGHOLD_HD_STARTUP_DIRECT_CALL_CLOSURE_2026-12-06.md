@@ -1,0 +1,107 @@
+# Stronghold HD 1.11 startup direct-call closure audit
+
+Date: 2026-12-06  
+Exact PE32 SHA-256: `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`  
+CFG source: PCRecomp workflow run `47606372714`, artifact `15969636206`, ZIP SHA-256 `ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15`  
+Startup C source: workflow run `47607066747`, artifact `15969816193`, ZIP SHA-256 `540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62`  
+Generated startup C SHA-256: `691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1` (67,536 bytes; zero `RECOMP_TODO`).
+
+## Direct-call closure
+
+Seeds: PE entrypoint `0x005394D4`, security-cookie helper `0x00548079`, CRT startup `0x005392F4`, WinMain candidate `0x00530960`.
+
+| Metric | Result |
+|---|---:|
+| Reachable start rows through direct CALL edges | **1,411** |
+| Additional start rows beyond the four seeds | 1,407 |
+| Unique direct code-call targets | 1,409 |
+| Direct code-call references | 4,979 |
+| Direct targets absent from start-entry catalog | **0** |
+| Indirect CALL sites in the closure | **619** |
+
+This is a lower bound. The analysis follows direct CALL edges only, and filters each function's instruction records to its declared `[address,end)` lift extent. It does not traverse indirect calls, jump tables, vtables, callbacks or dynamic module loading.
+
+## Indirect call sites
+
+| Kind | Sites |
+|---|---:|
+| Absolute IAT call sites | 278 |
+| Unique IAT slots referenced | 124 |
+| Other memory-indirect calls | 28 |
+| Register-indirect calls | 309 |
+| Other operand forms | 4 |
+
+The four-function generated startup C contains 113 direct dispatch references (89 unique targets; all 89 are in the recovered catalog) and 29 indirect dispatch references. The four generated bodies are therefore only the entry layer, not a complete startup runtime.
+
+## IAT/HLE coverage in this closure
+
+The direct-call closure references 124 distinct imported IAT slots. Static name/ordinal comparison against the current HLE registry resolves 88 and leaves **36 unresolved** (70.97% / 29.03% of the used subset).
+
+| Module | Used slots | Bound | Unresolved |
+|---|---:|---:|---:|
+| KERNEL32.dll | 66 | 65 | 1 |
+| USER32.dll | 19 | 19 | 0 |
+| WINMM.dll | 4 | 4 | 0 |
+| binkw32.dll | 8 | 0 | 8 |
+| mss32.dll | 24 | 0 | 24 |
+| ole32.dll | 2 | 0 | 2 |
+| SHFOLDER.dll | 1 | 0 | 1 |
+| **Total** | **124** | **88** | **36** |
+
+### Unresolved imports actually referenced by this closure
+
+| Module | Import | IAT VA |
+|---|---|---|
+| KERNEL32.dll | RaiseException | 0x0055211C |
+| SHFOLDER.dll | SHGetFolderPathA | 0x00552190 |
+| binkw32.dll | _BinkSetSoundSystem@8 | 0x00552248 |
+| binkw32.dll | _BinkClose@4 | 0x0055224C |
+| binkw32.dll | _BinkOpen@8 | 0x00552250 |
+| binkw32.dll | _BinkDoFrame@4 | 0x00552258 |
+| binkw32.dll | _BinkDDSurfaceType@4 | 0x00552260 |
+| binkw32.dll | _BinkCopyToBuffer@28 | 0x00552264 |
+| binkw32.dll | _BinkNextFrame@4 | 0x00552268 |
+| binkw32.dll | _BinkWait@4 | 0x0055226C |
+| mss32.dll | _AIL_close_stream@4 | 0x00552280 |
+| mss32.dll | _AIL_set_redist_directory@4 | 0x00552284 |
+| mss32.dll | _AIL_startup@0 | 0x00552288 |
+| mss32.dll | _AIL_waveOutOpen@16 | 0x0055228C |
+| mss32.dll | _AIL_minimum_sample_buffer_size@12 | 0x00552294 |
+| mss32.dll | _AIL_init_sample@4 | 0x0055229C |
+| mss32.dll | _AIL_set_sample_type@12 | 0x005522A0 |
+| mss32.dll | _AIL_stream_status@4 | 0x005522A4 |
+| mss32.dll | _AIL_set_sample_playback_rate@8 | 0x005522A8 |
+| mss32.dll | _AIL_open_stream@12 | 0x005522AC |
+| mss32.dll | _AIL_set_stream_loop_count@8 | 0x005522B0 |
+| mss32.dll | _AIL_start_stream@4 | 0x005522B4 |
+| mss32.dll | _AIL_sample_buffer_ready@4 | 0x005522B8 |
+| mss32.dll | _AIL_load_sample_buffer@16 | 0x005522BC |
+| mss32.dll | _AIL_set_named_sample_file@20 | 0x005522DC |
+| mss32.dll | _AIL_set_sample_pan@8 | 0x005522E4 |
+| mss32.dll | _AIL_set_sample_loop_count@8 | 0x005522E8 |
+| mss32.dll | _AIL_file_read@8 | 0x005522EC |
+| mss32.dll | _AIL_file_size@4 | 0x005522F0 |
+| mss32.dll | _AIL_set_sample_volume@4 | 0x005522F4 |
+| mss32.dll | _AIL_set_stream_volume@4 | 0x005522F8 |
+| mss32.dll | _AIL_sample_status@4 | 0x005522FC |
+| mss32.dll | _AIL_end_sample@4 | 0x00552300 |
+| mss32.dll | _AIL_set_sample_adpcm_block_size@8 | 0x00552304 |
+| ole32.dll | CoCreateInstance | 0x0055230C |
+| ole32.dll | CoInitialize | 0x00552314 |
+
+## Engineering conclusion
+
+The four startup functions are not sufficient to start the game. The direct-call lower bound is 1,411 functions, with 619 indirect CALL sites. The direct-call closure already reaches 36 unresolved IAT imports, primarily Miles audio (24) and Bink video (8), plus OLE32, SHFolder and RaiseException. These require real guest-module/HLE implementations and ABI validation; fake-success stubs are not acceptable.
+
+The next translation stage should use the recovered direct-call closure as a prioritization seed, then resolve indirect targets (especially IAT slots, vtables and callbacks) before attempting full startup. The 1,411 functions are not all lifted yet; the current startup C artifact contains only four function bodies.
+
+## Limitations and release impact
+
+- HLE coverage is a static name/ordinal match, not semantic or runtime proof.
+- Indirect call targets are not resolved by this report.
+- The 61 PE imports not observed in these direct-call IAT sites may still be reached through other functions or dynamic paths.
+- No guest DLL was loaded or executed.
+- No generated function was registered in production dispatch.
+- No original-game runtime, gameplay, Xenia render acceptance or physical-console test is demonstrated.
+
+JTAG/GOD release gates remain open.
