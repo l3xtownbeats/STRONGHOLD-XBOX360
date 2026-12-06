@@ -34,7 +34,7 @@ bool stronghold_hd_register_full_closure(
                 runtime, STRONGHOLD_HD_VA(va), L_##va) != \
             STRONGHOLD_RECOMP_DISPATCH_OK) \
             return false; \
-    } while (0)
+    } while (0);
 
     LIFTED_FUNCS(STRONGHOLD_HD_REGISTER_ONE);
 
