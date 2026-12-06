@@ -582,4 +582,14 @@ void stronghold_bink_hle_copy_to_buffer(StrongholdX86CpuState *cpu);
 void stronghold_bink_hle_next_frame(StrongholdX86CpuState *cpu);
 void stronghold_bink_hle_wait(StrongholdX86CpuState *cpu);
 
+/* Explicit offline-only Win32 compatibility: no common dialogs, registry
+ * install lookup, or shell execution is fabricated. */
+void stronghold_comdlg_hle_get_open_file_name_a(StrongholdX86CpuState *cpu);
+void stronghold_comdlg_hle_get_save_file_name_a(StrongholdX86CpuState *cpu);
+void stronghold_advapi_hle_reg_open_key_ex_a(StrongholdX86CpuState *cpu);
+void stronghold_advapi_hle_reg_query_value_ex_a(StrongholdX86CpuState *cpu);
+void stronghold_advapi_hle_reg_close_key(StrongholdX86CpuState *cpu);
+void stronghold_shell_hle_execute_a(StrongholdX86CpuState *cpu);
+void stronghold_ole_hle_co_uninitialize(StrongholdX86CpuState *cpu);
+
 #endif
