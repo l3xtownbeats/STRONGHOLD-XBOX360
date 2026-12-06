@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "6f3d0dd9e783bf59cbb33f3d2363f4b2ba49a3a6",
+    "head_checked": "d632f83f3689e42d035bedf2b26f2d434470aa31",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Main was advanced concurrently after the audit base by a CMake safety fix keeping the incomplete PCRecomp slice out of the default XEX. Audit documentation/state changes are being rebased on that source head; no game source/XEX changes are made by this audit commit.",
-    "last_state_commit": "6f3d0dd9e783bf59cbb33f3d2363f4b2ba49a3a6"
+    "head_checked_note": "Main head d632f83 is the audit commit rebased on source head 6f3d0dd; the intervening source commit only disabled the incomplete experimental PCRecomp slice in the default XEX.",
+    "last_state_commit": "d632f83f3689e42d035bedf2b26f2d434470aa31"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -1734,7 +1734,7 @@
       "indexed_function_table_candidate_sites": 16,
       "indexed_function_table_candidate_bases": 7,
       "report": "docs/STRONGHOLD_HD_REGISTER_INDIRECT_CALL_PROVENANCE_2026-12-06.md",
-      "report_sha256": "8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf",
+      "report_sha256": "590b81641262ac617e29834f0d692dda3177e21f6dad6bd8af530589ce0442a7",
       "status": "STATIC_PROVENANCE_CLASSIFICATION_PARTIAL_NOT_TARGET_RESOLUTION",
       "limitations": [
         "Eight-instruction same-basic-block scan only; no inter-block reaching-definitions or full SSA.",
@@ -1760,7 +1760,7 @@
           },
           "G1-INDIRECT-CALL-PROVENANCE-CLASSIFICATION": {
             "status": "partial",
-            "evidence": "Exact-source PCRecomp catalog: 509 unique register-indirect CALL sites classified by nearest local definition within an eight-instruction same-basic-block window: 125 base+offset memory candidates, 68 absolute-memory candidates, 16 indexed-memory candidates across seven bases, 48 register copies, 252 unresolved locally. Report SHA-256 8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf.",
+            "evidence": "Exact-source PCRecomp catalog: 509 unique register-indirect CALL sites classified by nearest local definition within an eight-instruction same-basic-block window: 125 base+offset memory candidates, 68 absolute-memory candidates, 16 indexed-memory candidates across seven bases, 48 register copies, 252 unresolved locally. Report SHA-256 590b81641262ac617e29834f0d692dda3177e21f6dad6bd8af530589ce0442a7.",
             "limitation": "Static provenance buckets only; no targets, table extents, vtable slots or cross-block definitions certified."
           }
         },
