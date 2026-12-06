@@ -164,3 +164,42 @@ A fresh SHA-256 comparison was run across every extracted file in the three curr
 2. Do not copy the 2001 MAP corpus separately into the HD game: its 63 unique map contents are already represented in HD. Retain the 2001 archive for its 53 WAV files and for original-edition comparisons.
 3. Treat the 78 DE-only maps as optional additional content, not replacements for HD campaign maps. First validate their MAP section layout, object references, terrain IDs and metadata against the HD runtime parser.
 4. Use DE's 212 PNG and 405 HTML files as supplementary high-resolution visual/help sources; do not assume they are direct GM1/TGX replacements.
+
+
+## 9. DE primary atlas sidecar recovered and decoded — 2026-12-06
+
+This section supersedes the earlier statement that `resources.assets.resS` was absent. The public repository's owner-supplied 20-volume candidate set was tested and extracted by GitHub Actions; the extracted filename and role are now confirmed.
+
+| Evidence | Result |
+|---|---|
+| Source set | `ARHIVE/resources.assets.part01.rar` … `part20.rar` |
+| Stored RAR volume bytes | 482,761,644; all 20 parts present |
+| RAR format / integrity | RAR5; 7-Zip test PASS (`Everything is Ok`) |
+| Extracted file | `resources.assets.resS` |
+| Extracted bytes | 1,141,102,800 |
+| SHA-256 | `b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69` |
+| UnityPy | 1.25.4; metadata scan PASS |
+| Main BC7 atlas streams | 19/19 pixel-decode PASS |
+| Stream bounds | All 19 ranges in bounds; 0 overlaps; 252,112 unreferenced/alignment bytes |
+| Runtime promotion | None |
+
+The successful audit is GitHub Actions run [47630127213](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47630127213), source commit `0c647c1904f5eeb9f830decae3b1ca56569b8f50`. Metadata/log artifact ID `15978999871`, ZIP 7,474,211 bytes, SHA-256 `521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47`; extracted game payloads were not uploaded. The JSON report SHA-256 is `5d4adbbebf193a170b38e38ca73f81ae2e7eb99cb0ff0d40e030c4b63845a16e`.
+
+The combined DE working set contained 20 files / 1,699,272,377 bytes, including 4 Unity `.assets` files, 3 `.resS` sidecars, 153 Texture2D objects, 83,203 Sprite objects and 765 AudioClip objects. All 83,203 Sprite records parsed without errors and all non-null local Sprite→Texture2D references resolved. All 765 AudioClip resource ranges were valid, contiguous, non-overlapping and exported to WAV with zero extraction errors (76,130,512 output bytes; 1,119.345785 seconds).
+
+The 19 main BC7 Texture2D streams are: `treeSprites`, `treeSprites_m`, `AllTileSprites`, `anims1Sprites`, `anims1Sprites_m`, and paired base/`_m` textures for `body1Sprites`, `body2Sprites`, `body4Sprites`, `body5Sprites`, `body7Sprites`, `body8Sprites`, and `body13Sprites`. They are 4K×8K or 8K×8K and decode through UnityPy. Their source ranges total 1,140,850,688 bytes and end at byte 1,141,102,800. There are no overlapping ranges; the remaining 252,112 bytes are prefix/alignment gaps, not failed atlas payloads.
+
+### Updated Sprite→legacy GM1 candidates
+
+The newly available atlas pixels unblock the next validation stage. Metadata still shows exact 1-based suffix/count agreement for:
+- `tile_land8`: 512 Sprites, suffixes 1–512;
+- `tile_chevrons`: 512 Sprites, suffixes 1–512;
+- `tile_goods`: 1,032 Sprites, suffixes 1–1,032.
+
+The other compared groups remain non-isomorphic to the legacy GM1 record counts: `tile_sea8` 1,159 vs 1,060, `tile_cliffs` 65 vs 49, and `tile_land3` 195 vs 315. These are still **index candidates only**, not accepted global-ID mappings. No pixel-by-pixel comparison to HD GM1 records, MAP semantic validation, or Xenos conversion has yet been completed.
+
+The audit workflow has now been extended to export PNG crops and exact Sprite metadata for these six groups. That follow-up artifact is pending; it is intended for deterministic pixel/geometry comparison and offline conversion research. No DE art has been promoted into the runtime.
+
+### Separate `Resources.rar` candidate
+
+The standalone `ARHIVE/Resources.rar` also passed RAR5 testing and extraction. It contains only `Resources/unity default resources` (4,832,808 bytes) and `Resources/unity_builtin_extra` (419,172 bytes). It remains an unpinned candidate outside the 72-volume source lock; its identity/role must be registered separately before being treated as a locked source input.
