@@ -712,6 +712,7 @@ stronghold_win32_seh_validate_func_info(
         FuncInfoIpMapCountOffset = 0x14u,
         FuncInfoIpMapOffset = 0x18u,
         FuncInfoESTypeListOffset = 0x1Cu,
+        FuncInfoEHFlagsOffset = 0x20u,
 
         UnwindMapToStateOffset = 0x00u,
         UnwindMapActionOffset = 0x04u,
@@ -724,9 +725,9 @@ stronghold_win32_seh_validate_func_info(
 
         HandlerTypeDescriptorOffset = 0x04u,
         HandlerTypeHandlerOffset = 0x0Cu,
-
-        IpToStateIpOffset = 0x00u,
-        IpToStateStateOffset = 0x04u
+        EstypeListCountOffset = 0x00u,
+        EstypeListArrayOffset = 0x04u,
+        TypeDescriptorMinimumBytes = 9u
     };
     uint32_t magic = 0u;
     uint32_t max_state_raw = 0u;
@@ -736,6 +737,8 @@ stronghold_win32_seh_validate_func_info(
     uint32_t ip_map_count = 0u;
     uint32_t ip_map_va = 0u;
     uint32_t estype_list_va = 0u;
+    uint32_t eh_flags = 0u;
+    uint32_t estype_count = 0u;
     uint32_t total_catches = 0u;
     StrongholdWin32SehFuncInfoSummary candidate = { 0 };
 
@@ -743,6 +746,9 @@ stronghold_win32_seh_validate_func_info(
         func_info_guest_va == 0u || (func_info_guest_va & 3u) != 0u)
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_INVALID;
 
+    /* VC8 EH3 FuncInfo is nine DWORDs (36 bytes) on this x86 target:
+     * magic, maxState, pUnwindMap, nTryBlocks, pTryBlockMap,
+     * nIPMapEntries, pIPtoStateMap, pESTypeList, EHFlags. */
     if (!stronghold_guest_memory_contains(
             cpu->memory, func_info_guest_va,
             STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES))
@@ -770,27 +776,31 @@ stronghold_win32_seh_validate_func_info(
             &ip_map_va) ||
         !seh_read_func_info_word(
             cpu->memory, func_info_guest_va, FuncInfoESTypeListOffset,
-            &estype_list_va))
+            &estype_list_va) ||
+        !seh_read_func_info_word(
+            cpu->memory, func_info_guest_va, FuncInfoEHFlagsOffset,
+            &eh_flags))
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
 
     /* This locked executable uses the MSVC 8 EH3/VC8 FuncInfo magic only. */
     if (magic != UINT32_C(0x19930522))
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_MAGIC;
 
-    /* The locked x86 EH3 subset has no IP-to-state map or ESTypeList. */
-    if (ip_map_count != 0u || ip_map_va != 0u || estype_list_va != 0u)
+    /* Microsoft EH3 reserves IP-to-state metadata on x86. */
+    if (ip_map_count != 0u || ip_map_va != 0u)
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT;
+
+    /* VC8 defines FI_EHS_FLAG and FI_DYNSTKALIGN_FLAG in EHFlags. */
+    if ((eh_flags & ~STRONGHOLD_WIN32_MSVC_EH_FLAGS_ALLOWED) != 0u)
+        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_FLAGS;
 
     const int32_t max_state = (int32_t)max_state_raw;
     if (max_state < -1 ||
         max_state > (int32_t)STRONGHOLD_WIN32_MSVC_EH_MAX_STATES ||
-        try_block_count > STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS ||
-        ip_map_count > STRONGHOLD_WIN32_MSVC_EH_MAX_IP_TO_STATE_ENTRIES)
+        try_block_count > STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS)
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT;
 
-    /* In this VC8 EH3 layout maxState is the UnwindMap entry count,
-     * not the zero-based final entry index. The locked PE confirms this:
-     * maxState=1 has exactly one {toState, action} pair. */
+    /* maxState is the number of UnwindMap entries, not the last index. */
     const uint32_t unwind_count = max_state < 0
         ? 0u
         : (uint32_t)max_state;
@@ -888,7 +898,8 @@ stronghold_win32_seh_validate_func_info(
                 return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
             if ((type_descriptor_va != 0u &&
                  !stronghold_guest_memory_contains(
-                     cpu->memory, type_descriptor_va, 1u)) ||
+                     cpu->memory, type_descriptor_va,
+                     TypeDescriptorMinimumBytes)) ||
                 handler_code_va == 0u ||
                 !stronghold_guest_memory_contains(
                     cpu->memory, handler_code_va, 1u))
@@ -897,35 +908,50 @@ stronghold_win32_seh_validate_func_info(
         total_catches += catch_count;
     }
 
-    if ((ip_map_count == 0u && ip_map_va != 0u) ||
-        (ip_map_count != 0u &&
-         !seh_guest_array_contains(
-             cpu->memory, ip_map_va, ip_map_count,
-             STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES)))
-        return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
-
-    uint32_t previous_ip = 0u;
-    for (uint32_t i = 0u; i < ip_map_count; ++i) {
-        const uint64_t entry_va64 =
-            (uint64_t)ip_map_va +
-            (uint64_t)i * STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES;
-        if (entry_va64 > UINT32_MAX)
-            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
-        const uint32_t entry_va = (uint32_t)entry_va64;
-        uint32_t ip_va = 0u;
-        uint32_t state_raw = 0u;
-        if (!seh_read_func_info_word(
-                cpu->memory, entry_va, IpToStateIpOffset, &ip_va) ||
+    /* pESTypeList is an optional { signed count, HandlerType* } pair. */
+    if (estype_list_va != 0u) {
+        uint32_t estype_count_raw = 0u;
+        uint32_t estype_array_va = 0u;
+        if (!stronghold_guest_memory_contains(
+                cpu->memory, estype_list_va,
+                STRONGHOLD_WIN32_MSVC_EH_ESTYPE_LIST_BYTES) ||
             !seh_read_func_info_word(
-                cpu->memory, entry_va, IpToStateStateOffset, &state_raw))
-            return STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION;
-        const int32_t state = (int32_t)state_raw;
-        if (ip_va == 0u ||
-            !stronghold_guest_memory_contains(cpu->memory, ip_va, 1u) ||
-            state < -1 || state > max_state ||
-            (i != 0u && ip_va < previous_ip))
-            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE;
-        previous_ip = ip_va;
+                cpu->memory, estype_list_va, EstypeListCountOffset,
+                &estype_count_raw) ||
+            !seh_read_func_info_word(
+                cpu->memory, estype_list_va, EstypeListArrayOffset,
+                &estype_array_va))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+
+        const int32_t signed_count = (int32_t)estype_count_raw;
+        if (signed_count < 0 ||
+            signed_count > (int32_t)STRONGHOLD_WIN32_MSVC_EH_MAX_CATCHES)
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT;
+        estype_count = (uint32_t)signed_count;
+
+        if ((estype_count == 0u && estype_array_va != 0u) ||
+            (estype_count != 0u &&
+             !seh_guest_array_contains(
+                 cpu->memory, estype_array_va, estype_count,
+                 STRONGHOLD_WIN32_MSVC_EH_HANDLER_TYPE_BYTES)))
+            return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+
+        for (uint32_t i = 0u; i < estype_count; ++i) {
+            const uint64_t type_entry_va64 =
+                (uint64_t)estype_array_va +
+                (uint64_t)i * STRONGHOLD_WIN32_MSVC_EH_HANDLER_TYPE_BYTES;
+            if (type_entry_va64 > UINT32_MAX)
+                return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER;
+            uint32_t type_descriptor_va = 0u;
+            if (!seh_read_func_info_word(
+                    cpu->memory, (uint32_t)type_entry_va64,
+                    HandlerTypeDescriptorOffset, &type_descriptor_va) ||
+                type_descriptor_va == 0u ||
+                !stronghold_guest_memory_contains(
+                    cpu->memory, type_descriptor_va,
+                    TypeDescriptorMinimumBytes))
+                return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_HANDLER;
+        }
     }
 
     candidate.guest_va = func_info_guest_va;
@@ -935,9 +961,11 @@ stronghold_win32_seh_validate_func_info(
     candidate.unwind_map_count = unwind_count;
     candidate.try_block_map_guest_va = try_block_map_va;
     candidate.try_block_count = try_block_count;
-    candidate.ip_to_state_map_guest_va = ip_map_va;
-    candidate.ip_to_state_count = ip_map_count;
+    candidate.ip_to_state_map_guest_va = 0u;
+    candidate.ip_to_state_count = 0u;
     candidate.estype_list_guest_va = estype_list_va;
+    candidate.estype_list_count = estype_count;
+    candidate.eh_flags = eh_flags;
     candidate.total_catch_handlers = total_catches;
     *summary = candidate;
     return STRONGHOLD_WIN32_SEH_FUNC_INFO_OK;
