@@ -115,7 +115,7 @@ class MilestoneRunnerTests(unittest.TestCase):
         (out / "StrongholdHD.xex").write_bytes(b"corrupted payload")
         errors = milestone_runner.validate_distribution(self.root, out, self.ledger)
         self.assertTrue(any("checksum mismatch" in error for error in errors), errors)
-        self.assertTrue(any("not byte-identical" in error for error in errors), errors)
+        self.assertTrue(any("does not have XEX2 magic" in error for error in errors), errors)
 
 
 if __name__ == "__main__":
