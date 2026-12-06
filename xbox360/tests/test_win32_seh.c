@@ -728,6 +728,7 @@ int main(void)
     test_unwind_plan();
     test_rtl_unwind_call_stack_decoder();
     test_raise_exception_call_stack_decoder();
+    test_msvc_eh3_func_info_validation();
 
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
