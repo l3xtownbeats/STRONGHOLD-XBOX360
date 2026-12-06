@@ -88,6 +88,16 @@ with tempfile.TemporaryDirectory(prefix="stronghold-archive-lock-synthetic-") as
     clean = verify(root)
     assert clean.returncode == 0, clean.stdout + clean.stderr
 
+    # New owner-uploaded DE resource candidates are surfaced for later pinning.
+    candidate = root / "ARHIVE/resources.assets.part21.rar"
+    candidate.write_bytes(b"synthetic pending DE resource candidate\\n")
+    extra = root / "ARHIVE/Resources.rar"
+    extra.write_bytes(b"synthetic pending separate resource archive\\n")
+    git(root, "add", "ARHIVE/resources.assets.part21.rar", "ARHIVE/Resources.rar")
+    git(root, "commit", "-qm", "synthetic unpinned resource candidate upload")
+    pending = verify(root)
+    assert pending.returncode == 0 and "SOURCE_ARCHIVE_PENDING_CANDIDATES" in pending.stdout, pending.stdout + pending.stderr
+
     # Mutate only a disposable synthetic RAR fixture and prove the lock detects it.
     synthetic = root / "ARHIVE/Stronghold HD.part01.rar"
     synthetic.write_bytes(b"synthetic HD volume changed in test only\n")
