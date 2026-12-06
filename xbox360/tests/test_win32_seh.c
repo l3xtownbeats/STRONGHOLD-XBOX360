@@ -1,4 +1,6 @@
 #include "win32_seh.h"
+#include "recomp_call.h"
+#include "recomp_dispatch.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -769,6 +771,164 @@ static void test_msvc_eh3_func_info_validation(void)
 }
 
 
+
+static uint32_t seh_test_disposition;
+static uint16_t seh_test_stack_cleanup;
+static uint32_t seh_test_expected_record;
+static uint32_t seh_test_expected_frame;
+static uint32_t seh_test_expected_context;
+
+static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
+{
+    uint32_t value = 0u;
+    assert(cpu != NULL && cpu->memory != NULL);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 4u, &value));
+    assert(value == seh_test_expected_record);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 8u, &value));
+    assert(value == seh_test_expected_frame);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 12u, &value));
+    assert(value == seh_test_expected_context);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &value));
+    assert(value == 0u);
+    cpu->eax = seh_test_disposition;
+    assert(stronghold_x86_ret32(cpu, cpu->memory, seh_test_stack_cleanup));
+}
+
+static void test_guest_handler_dispatch_and_search(void)
+{
+    enum {
+        TIB_VA = 0x00401000u,
+        STACK_LIMIT = 0x00402000u,
+        STACK_BASE = 0x00404000u,
+        FRAME_ONE = 0x00403000u,
+        FRAME_TWO = 0x00403010u,
+        HANDLER_ONE = 0x00400800u,
+        HANDLER_TWO = 0x00400804u,
+        RECORD_VA = 0x00402200u,
+        CONTEXT_VA = 0x00402300u,
+        ORIGINAL_ESP = 0x00403FF0u
+    };
+    uint8_t arena[0x4000] = { 0u };
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdRecompEntry dispatch_storage[2];
+    StrongholdRecompDispatch dispatch;
+    StrongholdWin32SehSearchSummary summary;
+    StrongholdX86CpuState before;
+    uint32_t disposition = UINT32_MAX;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 2u));
+    assert(stronghold_recomp_bind(
+        &dispatch, HANDLER_ONE, test_guest_seh_handler) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch, HANDLER_TWO, test_guest_seh_handler) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
+    cpu.fs_base = TIB_VA;
+    cpu.eip = 0x00537037u;
+    cpu.esp = ORIGINAL_ESP;
+    cpu.eax = 0xA1A2A3A4u;
+    cpu.ebx = 0xB1B2B3B4u;
+    cpu.ecx = 0xC1C2C3C4u;
+    assert(stronghold_guest_write32(
+        &memory, TIB_VA + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        STACK_BASE));
+    assert(stronghold_guest_write32(
+        &memory, TIB_VA + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
+        STACK_LIMIT));
+    assert(stronghold_guest_write32(
+        &memory, RECORD_VA, 0xE06D7363u));
+    assert(stronghold_guest_write32(
+        &memory, CONTEXT_VA,
+        STRONGHOLD_WIN32_X86_CONTEXT_GUEST_FLAGS));
+
+    seh_test_expected_record = RECORD_VA;
+    seh_test_expected_context = CONTEXT_VA;
+    seh_test_expected_frame = FRAME_ONE;
+    seh_test_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    seh_test_stack_cleanup = 0u; /* x86 cdecl handler */
+    before = cpu;
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
+        &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
+    assert(memcmp(&cpu, &before, sizeof(cpu)) == 0);
+
+    /* Also accept the stack cleanup used by a stdcall-style translated handler. */
+    seh_test_stack_cleanup = 16u;
+    disposition = UINT32_MAX;
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
+        &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
+    assert(memcmp(&cpu, &before, sizeof(cpu)) == 0);
+
+    /* Search must inspect each registration once, preserving frame order. */
+    assert(stronghold_guest_write32(&memory, FRAME_ONE, FRAME_TWO));
+    assert(stronghold_guest_write32(&memory, FRAME_ONE + 4u, HANDLER_ONE));
+    assert(stronghold_guest_write32(
+        &memory, FRAME_TWO, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
+    assert(stronghold_guest_write32(&memory, FRAME_TWO + 4u, HANDLER_TWO));
+    assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE));
+
+    seh_test_stack_cleanup = 0u;
+    seh_test_expected_frame = FRAME_ONE;
+    seh_test_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    memset(&summary, 0, sizeof(summary));
+    assert(stronghold_win32_seh_dispatch_search(
+        &cpu, RECORD_VA, CONTEXT_VA, &summary) ==
+        STRONGHOLD_WIN32_SEH_SEARCH_OK);
+    assert(summary.frames_examined == 2u);
+    assert(summary.disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
+    assert(summary.handler_guest_va == 0u);
+    assert(summary.registration_guest_va == 0u);
+    assert(cpu.esp == ORIGINAL_ESP);
+
+    seh_test_expected_frame = FRAME_ONE;
+    seh_test_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    /* The second handler is the first one to claim continue-execution. */
+    seh_test_expected_frame = FRAME_TWO;
+    seh_test_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION;
+    /* Use a distinct second handler expectation without altering source code. */
+    assert(stronghold_recomp_unbind(&dispatch, HANDLER_TWO) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch, HANDLER_TWO, test_guest_seh_handler) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_win32_seh_dispatch_search(
+        &cpu, RECORD_VA, CONTEXT_VA, &summary) ==
+        STRONGHOLD_WIN32_SEH_SEARCH_OK);
+    assert(summary.frames_examined == 2u);
+    assert(summary.disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION);
+    assert(summary.handler_guest_va == HANDLER_TWO);
+    assert(summary.registration_guest_va == FRAME_TWO);
+    assert(cpu.esp == ORIGINAL_ESP);
+
+    /* Nested/collided unwind is never treated as ordinary continuation. */
+    seh_test_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_NESTED_EXCEPTION;
+    memset(&summary, 0xA5, sizeof(summary));
+    StrongholdWin32SehSearchSummary prior = summary;
+    assert(stronghold_win32_seh_dispatch_search(
+        &cpu, RECORD_VA, CONTEXT_VA, &summary) ==
+        STRONGHOLD_WIN32_SEH_SEARCH_UNSUPPORTED_DISPOSITION);
+    assert(memcmp(&summary, &prior, sizeof(summary)) == 0);
+    assert(cpu.exception_code == 0u);
+}
+
 int main(void)
 {
     test_exception_state_materialization();
@@ -932,6 +1092,8 @@ int main(void)
         &cpu, records, 2u, &record_count) ==
         STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION);
     assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+
+    test_guest_handler_dispatch_and_search();
 
     puts("win32_seh: PASS");
     return 0;
