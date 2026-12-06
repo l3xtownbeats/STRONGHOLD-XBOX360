@@ -8,7 +8,7 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 latest Fast Track #4427 source inspected; Xenia process survived 15s but screenshot viewport has two colors; Gate-B/G3 skipped. No playable runtime evidence.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
+    "journal_checkpoint": "2026-12-06 DE MAP/GM1 source search: 173 DE MAPs extracted; supplied DE RAR contains no native GM1 or Unity runtime assets; DE is Unity Texture2D/Sprite atlas source, requiring full installed resources.assets/resS for offline extraction. No code/assets changed and no gates closed.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 full native-port mandate resumed; current main runtime inspected; audio inventory: 53 Stronghold 2001 SCA WAVs (52 IMA ADPCM, 1 PCM), no loose HD/DE audio, no playback runtime; Xenia exact-XEX 15s survival but 2-color viewport; no gates closed.",
     "latest_verified_ci": {
@@ -136,7 +136,7 @@
   },
   "active_front": {
     "immediate": "Implement the real MAP/GM1 world-to-Xenos renderer using verified original semantics, while continuing PE32 entrypoint closure. Do not equate section-1002 draw-list/scene metadata with rendered terrain. Audio integration waits on verified campaign source assets and playback backend.",
-    "next": "Trace the retail MAP render path and all required layers (IDs, elevation, overlays, object records) against the original executable/reference, then connect the verified compositor to the existing Xenos terrain mesh/atlas backend and add pixel-oracle fixtures. In parallel, close the PE32 entrypoint's unresolved code/import/SEH/differential coverage.",
+    "next": "Obtain the installed Stronghold 1 Definitive Edition_Data Unity asset files; extract Texture2D atlases and Sprite metadata offline; compare each required atlas against HD GM1 records and the pixel oracle, then make per-resource DIRECT_REPLACE/OFFLINE_CONVERT/HD_FALLBACK/REJECT decisions. Continue full DE MAP semantic validation separately.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -144,10 +144,10 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "HD/DE corpus comparison complete: DE 173 maps / 15,798 sections, HD 179 maps / 15,774 sections; all compressed section CRCs pass, raw sections bounds-pass. Both corpora have 999 nonzero section-1002 GM1 IDs with zero unmapped references. HD's 90 section IDs are all present in DE; DE adds 7 IDs absent from HD (1096,1101,2013,2015,2016,2025,2099). Nine same-name map pairs show content changes in 1001/1002/1006/1036, so no blanket replacement. Fast Track #4427 complete: Gate-A/XEX2 and 15-second Xenia survival PASS, but viewport has exactly 2 colors; gameplay rendering NOT verified. Gate-B/G3 skipped. Full original game remains diagnostic-only.",
+    "latest_checkpoint": "DE source search 2026-12-06: owner DE RAR contains 173 MAP/212 PNG/405 HTML and no native GM1 or Unity assets; no full Unity installation assets exist in Library. DE's installed game uses Unity resources.assets/resources.assets.resS and Texture2D/Sprite atlases (AllTileSprites, anims1Sprites, body*, treeSprites). 173 MAP files separately extracted to Stronghold_DE_MAPs_only.zip (SHA 5d4bd54e...). No runtime promotion; G2/G3/G6 unchanged.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
-      "status": "DE_HD_ALL_MAP_SECTIONS_DECODE_AND_GM1_CROSSWALK_PASS; DE_ONLY_SEMANTICS_AND_RUNTIME_OPEN",
+      "status": "DE_MAP_CORPUS_PRESENT_NATIVE_DE_GM1_ABSENT_UNITY_ATLAS_EXTRACTION_AWAITING_INSTALLED_ASSETS",
       "evidence": {
         "map_inventory": {
           "HD": 179,
@@ -414,6 +414,61 @@
         "Use Stronghold 2001 only as secondary fallback/reference where neither DE nor HD provides a suitable resource"
       ],
       "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support."
+    },
+    "de_map_gm1_source_audit": {
+      "status": "DE_MAPS_FOUND_NATIVE_GM1_NOT_PRESENT_UNITY_TEXTURE_EXTRACTION_BLOCKED_ON_FULL_INSTALL_ASSETS",
+      "library_archive": {
+        "name": "Stronghold DE.rar",
+        "bytes": 166014178,
+        "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+        "payload_inventory": {
+          "map": 173,
+          "png": 212,
+          "html": 405,
+          "css": 2,
+          "ttf": 2
+        },
+        "absent": [
+          ".gm1",
+          "Unity .assets/.resS",
+          "AssetBundle"
+        ]
+      },
+      "other_library_sources": {
+        "streaming_assets_rar": "Help HTML/PNG/CSS/TTF only; no GM1",
+        "unity_install_files_found": 0,
+        "visual_pack": "SHBE baked backgrounds and reference PNGs; not original GM1/gameplay atlases"
+      },
+      "extracted_map_package": {
+        "name": "Stronghold_DE_MAPs_only.zip",
+        "files": 173,
+        "bytes": 92868364,
+        "sha256": "5d4bd54ed5e00b43741ea69586ff1555fd7812f99afbbeb08253680c9574e8c6",
+        "disposition": "OFFLINE_CONVERT_CANDIDATE; full required-section, mission/object semantic and runtime checks still required"
+      },
+      "gm1_verdict": "REJECT_AS_NATIVE_DE_FORMAT_NOT_PRESENT; DE uses Unity Texture2D/Sprite atlases rather than legacy GM1 containers",
+      "unity_atlas_candidates": [
+        "AllTileSprites.png",
+        "anims1Sprites.png",
+        "body1Sprites.png",
+        "body2Sprites.png",
+        "body4Sprites.png",
+        "body5Sprites.png",
+        "body7Sprites.png",
+        "body8Sprites.png",
+        "body13Sprites.png",
+        "treeSprites.png"
+      ],
+      "required_source_files": [
+        "Stronghold 1 Definitive Edition_Data/resources.assets",
+        "Stronghold 1 Definitive Edition_Data/resources.assets.resS",
+        "Stronghold 1 Definitive Edition_Data/globalgamemanagers.assets",
+        "Stronghold 1 Definitive Edition_Data/globalgamemanagers.assets.resS",
+        "Stronghold 1 Definitive Edition_Data/sharedassets*.assets and corresponding .resS where present"
+      ],
+      "extraction_policy": "Use UnityPy/AssetRipper offline to extract Texture2D plus Sprite rect/pivot/packing metadata and source Texture2D references; do not import Unity runtime or code into Xbox 360. Verify atlas hash and known reference frames before conversion.",
+      "release_gates_changed": false,
+      "evidence_boundary": "Public Steam depot inventory and public Unity extraction references identify the installed-data format; the owner's current Library does not contain those installed Unity asset files."
     }
   },
   "recon": {
