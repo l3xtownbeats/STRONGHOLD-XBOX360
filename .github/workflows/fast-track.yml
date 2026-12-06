@@ -757,6 +757,38 @@ jobs:
           file build-xenia/xenia-primary-start.png
           sha256sum build-xenia/xenia-primary-start.png | tee build-xenia/xenia-primary-start.sha256
           cp "$HOST_LOG" build-xenia/xenia-primary-host.log
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image, ImageStat
+
+          path = Path("build-xenia/xenia-primary-start.png")
+          image = Image.open(path).convert("RGB")
+          gray_histogram = image.convert("L").histogram()
+          nonblack_pixels = sum(gray_histogram[9:])
+          total_pixels = image.width * image.height
+          nonblack_ratio = nonblack_pixels / total_pixels
+          extrema = ImageStat.Stat(image).extrema
+          mean = ImageStat.Stat(image).mean
+          unique_colors = image.getcolors(maxcolors=1_000_001)
+          unique_count = len(unique_colors) if unique_colors is not None else 1_000_001
+          status = "BLACK_FRAME" if nonblack_ratio < 0.001 else "NONBLACK_FRAME_UNVERIFIED"
+          report = {
+              "status": status,
+              "resolution": [image.width, image.height],
+              "nonblack_pixel_ratio": round(nonblack_ratio, 8),
+              "mean_rgb": [round(value, 4) for value in mean],
+              "channel_extrema": extrema,
+              "unique_colors_capped_at_1000001": unique_count,
+              "interpretation": "A non-black frame is not proof of correct gameplay rendering."
+          }
+          Path("build-xenia/xenia-visual-diagnostic.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+          )
+          print(f"XENIA_GRAPHICS_FRAME_{status}: nonblack={nonblack_ratio:.4%}; colors={unique_count}")
+          with open(Path(__import__("os").environ["GITHUB_STEP_SUMMARY"]), "a", encoding="utf-8") as summary:
+              summary.write(f"### Xenia visual diagnostic\\n\\n- Status: **{status}**\\n- Non-black pixels: {nonblack_ratio:.4%}\\n- Unique colors: {unique_count}\\n- This check is diagnostic only; it does not claim gameplay correctness.\\n")
+          PY
           if [[ "$STATUS" -ne 124 ]]; then
             echo "XENIA_PRIMARY_BOOT_FAIL: expected 15-second live session (timeout=124), got $STATUS"
             tail -n 120 "$HOST_LOG"
