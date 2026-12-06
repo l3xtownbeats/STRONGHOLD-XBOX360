@@ -639,11 +639,6 @@ jobs:
       XENIA_APPIMAGE_URL: https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage
       XENIA_APPIMAGE_SHA256: 77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12
     steps:
-      - name: Checkout Xenia log verifier
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-          sparse-checkout-cone-mode: false
       - name: Download the exact XEX2 build artifact
         uses: actions/download-artifact@v4
         with:
