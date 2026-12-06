@@ -18,6 +18,8 @@ on:
       - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/map_directory.h"
       - "xbox360/third_party/zlib_blast/**"
+      - "game/**"
+      - "xbox360/CMakeLists.txt"
   workflow_dispatch:
 
 permissions:
@@ -168,6 +170,7 @@ jobs:
             .github
             paths.yaml
             xbox360
+            game
             tools/tests
             tools/gm1-reference
             tools/bake
