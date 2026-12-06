@@ -233,7 +233,6 @@ static void test_rtl_unwind_call_stack_decoder(void)
         0x005371FAu, 0x0054104Bu, 0x00549C60u
     };
     const uint32_t target_frame = 0x02001100u;
-    const uint32_t target_ip = 0x00401234u;
     const uint32_t tib_va = 0x00401000u;
     const uint32_t stack_base = 0x02010000u;
     const uint32_t stack_limit = 0x02000000u;
@@ -281,7 +280,7 @@ static void test_rtl_unwind_call_stack_decoder(void)
         assert(stronghold_guest_write32(
             &memory, stack_pointer + 4u, target_frame));
         assert(stronghold_guest_write32(
-            &memory, stack_pointer + 8u, target_ip));
+            &memory, stack_pointer + 8u, return_va));
         assert(stronghold_guest_write32(
             &memory, stack_pointer + 12u, 0u));
         assert(stronghold_guest_write32(
@@ -290,7 +289,7 @@ static void test_rtl_unwind_call_stack_decoder(void)
         assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
             &cpu, &plan) == STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
         assert(plan.target_frame_guest_va == target_frame);
-        assert(plan.target_ip_guest_va == target_ip);
+        assert(plan.target_ip_guest_va == return_va);
         assert(plan.exception_record_guest_va == 0u);
         assert(plan.return_value == (uint32_t)(0x100u + i));
         assert(plan.frame_count == 1u);
@@ -314,6 +313,23 @@ static void test_rtl_unwind_call_stack_decoder(void)
             &cpu, &plan) ==
             STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
         assert(memcmp(&plan, &before, sizeof(plan)) == 0);
+
+        const uint32_t return_va = return_sites[0];
+        const uint32_t call_va = return_va - 5u;
+        const uint32_t displacement = 0x0054E296u - return_va;
+        const uint8_t call[5] = {
+            0xE8u, (uint8_t)displacement, (uint8_t)(displacement >> 8),
+            (uint8_t)(displacement >> 16), (uint8_t)(displacement >> 24)
+        };
+        assert(stronghold_guest_write_bytes(&memory, call_va, call, sizeof(call)));
+        assert(stronghold_guest_write32(&memory, stack_pointer, return_va));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 4u, target_frame));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 8u, 0x00401234u));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 12u, 0u));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 16u, 0u));
+        assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
+            &cpu, &plan) ==
+            STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
     }
 
     /* The stdcall argument block must remain wholly within the guest stack. */
