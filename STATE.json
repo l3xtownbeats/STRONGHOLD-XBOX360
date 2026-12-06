@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "bf602d387e1d2778c2c243b4cacc64e5d6d13375",
+    "head_checked": "510c832f50f70b1116c865fec97759ffd4c1b954",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 registered 8-volume Assets DE source set; 52-volume source lock CI PASS; DE RAR+UnityPy extraction audit workflow added, content scan pending.",
+    "head_checked_note": "2026-12-06 DE Assets RAR5 validated/extracted in CI: Everything is Ok; 19 files/558169577 bytes, 4 .assets, 2 .resS, 153 Texture2D and 83203 Sprite; all ten expected atlases found. First inventory step's postprocessing failed only due self-copy; rerun pending.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: Assets DE 8/8 volumes metadata-pinned; source archive lock CI passed for all 52 volumes and synthetic mutation test. Added dedicated RAR CRC, extraction and UnityPy metadata audit; payload contents not yet validated.",
+    "journal_checkpoint": "2026-12-06: Assets DE RAR5 source archive passed full 8-volume test and extraction (19 files, 558,169,577 bytes). UnityPy found 4 .assets, 2 .resS, 153 Texture2D and 83,203 Sprite objects plus all ten target atlas names. No GM1/TGX/MAP; DE visuals must be exported from Unity Texture2D/Sprite offline. Audit artifact rerun pending; no runtime promotion.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: Assets DE 8/8 volumes metadata-pinned; source archive lock CI passed for all 52 volumes and synthetic mutation test. Added dedicated RAR CRC, extraction and UnityPy metadata audit; payload contents not yet validated.",
+    "last_journal_checkpoint": "2026-12-06: Assets DE RAR5 source archive passed full 8-volume test and extraction (19 files, 558,169,577 bytes). UnityPy found 4 .assets, 2 .resS, 153 Texture2D and 83,203 Sprite objects plus all ten target atlas names. No GM1/TGX/MAP; DE visuals must be exported from Unity Texture2D/Sprite offline. Audit artifact rerun pending; no runtime promotion.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -201,6 +201,49 @@
         "artifact_policy": "metadata and logs only; no extracted game assets",
         "runtime_promoted": false
       }
+    },
+    "de_assets_archive_audit": {
+      "workflow_run_id": 47626402861,
+      "source": {
+        "total_compressed_bytes": 195645322,
+        "volumes": 8,
+        "format": "RAR5",
+        "encrypted": false,
+        "solid": false,
+        "volume_count_reported": 8
+      },
+      "rar_test": "PASS_EVERYTHING_IS_OK",
+      "extraction": {
+        "status": "PASS",
+        "files": 19,
+        "bytes": 558169577
+      },
+      "inventory": {
+        "assets_files": 4,
+        "ress_files": 2,
+        "texture2d_objects": 153,
+        "sprite_objects": 83203,
+        "known_atlases_found": [
+          "AllTileSprites",
+          "anims1Sprites",
+          "body1Sprites",
+          "body2Sprites",
+          "body4Sprites",
+          "body5Sprites",
+          "body7Sprites",
+          "body8Sprites",
+          "body13Sprites",
+          "treeSprites"
+        ],
+        "gm1_files": 0,
+        "tgx_files": 0,
+        "map_files": 0,
+        "unitypy_version": "1.25.4"
+      },
+      "workflow_status": "RAR_TEST_AND_EXTRACTION_PASS; INVENTORY_STEP_SUMMARY_PASS_BUT_LOG_COPY_POSTPROCESS_FAILED; RERUN_PENDING",
+      "artifact_uploaded": false,
+      "runtime_promoted": false,
+      "gates_changed": false
     }
   },
   "branch": "main",

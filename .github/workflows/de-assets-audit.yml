@@ -55,8 +55,6 @@ jobs:
             --root "$RUNNER_TEMP/de-assets" \
             --output "$RUNNER_TEMP/de-assets-audit.json" \
             --rar-tested
-          cp "$RUNNER_TEMP/de-assets-rar-test.log" "$RUNNER_TEMP/"
-          cp "$RUNNER_TEMP/de-assets-extract.log" "$RUNNER_TEMP/"
       - name: Upload metadata-only audit report (no extracted game assets)
         uses: actions/upload-artifact@v4
         with:
