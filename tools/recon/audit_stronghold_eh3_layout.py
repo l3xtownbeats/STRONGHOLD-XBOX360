@@ -214,8 +214,8 @@ def main() -> int:
         dis["eh3_action_"+name[2:]]=body
 
     a.disassembly.parent.mkdir(parents=True,exist_ok=True)
-    a.disassembly.write_text("\\n\\n".join(
-        f"===== {name} =====\\n{body}" for name,body in dis.items()),encoding="utf-8")
+    a.disassembly.write_text("\n\n".join(
+        f"===== {name} =====\n{body}" for name,body in dis.items()),encoding="utf-8")
     report={
       "schema":1,"source":{"bytes":len(data),"sha256":digest,"machine":f"0x{pe['machine']:04X}",
       "image_base":f"0x{pe['image_base']:08X}","size_image":pe["size_image"]},
