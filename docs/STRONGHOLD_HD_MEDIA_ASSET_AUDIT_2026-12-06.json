@@ -1,0 +1,128 @@
+{
+  "audit": "Stronghold HD source media asset presence audit",
+  "audit_date": "2026-12-06",
+  "source_archive": {
+    "filename": "Stronghold HD.rar",
+    "bytes": 132672590,
+    "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82"
+  },
+  "extracted_tree": {
+    "files": 918,
+    "bytes": 247952164,
+    "manifest_sha256": "1c2815f3889c8afbb31761fc15565f31a9055e675c4d9dbe2e4d9751f0512cc4",
+    "extension_counts": {
+      ".act": 7,
+      ".ani": 4,
+      ".bmp": 1,
+      ".cfg": 1,
+      ".dll": 4,
+      ".exe": 1,
+      ".gm1": 180,
+      ".hlp": 1,
+      ".ico": 1,
+      ".lnk": 1,
+      ".map": 179,
+      ".mlb": 1,
+      ".tex": 1,
+      ".tgx": 534,
+      ".txt": 2
+    },
+    "fx_directory_present": false,
+    "miles_directory_present": false
+  },
+  "pe32": {
+    "filename": "Stronghold.exe",
+    "bytes": 2787616,
+    "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+  },
+  "media_references": {
+    ".wav": {
+      "unique_pe32_references": 1787,
+      "files_present": 0,
+      "missing": 1787,
+      "examples": [
+        "placement_warning16.wav",
+        "other_warning9.wav",
+        "units_warning1.wav",
+        "fx\\speech\\General_message17.wav",
+        "Peasant_Female1.wav",
+        "General_Warning4.wav"
+      ]
+    },
+    ".raw": {
+      "unique_pe32_references": 45,
+      "files_present": 0,
+      "missing": 45,
+      "examples": [
+        "fx\\music\\appytimes.raw",
+        "fx\\music\\castlejam.raw",
+        "fx\\music\\german_easter1.raw",
+        "fx\\music\\strhld2_22k.raw",
+        "fx\\music\\suspense1a.raw",
+        "fx\\music\\demopiece 22k.raw"
+      ]
+    },
+    ".bik": {
+      "unique_pe32_references": 221,
+      "files_present": 0,
+      "missing": 221,
+      "examples": [
+        "intro.bik",
+        "st105_bear_cave.bik",
+        "st104_pond.bik",
+        "chimp01_peasant.bik",
+        "action_fire.bik",
+        "ap_civil1.bik"
+      ]
+    }
+  },
+  "supporting_binaries": {
+    "Mss32.dll": {
+      "bytes": 348160,
+      "sha256": "2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd"
+    },
+    "binkw32.dll": {
+      "bytes": 310835,
+      "sha256": "ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48"
+    },
+    "stronghold.mlb": {
+      "bytes": 86206,
+      "sha256": "a0985fea52cdf45143d6fe0654ce13dc4139772e3aaf0728f94ad82d462b5401"
+    }
+  },
+  "static_audio_callsite_facts": {
+    "redist_directory": {
+      "va": "0x005591CC",
+      "string": "miles"
+    },
+    "wave_out_open": {
+      "call_va": "0x00468FD8",
+      "format": "WAVE_FORMAT_PCM",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bits_per_sample": 16,
+      "average_bytes_per_second": 176400,
+      "block_align": 4,
+      "return_behavior": "zero enables the audio flag; nonzero clears it and takes the no-audio initialization branch"
+    },
+    "minimum_sample_buffer_size": {
+      "call_va": "0x0046907C",
+      "sample_rate_hz": 22050,
+      "format_argument": 3,
+      "minimum_clamp_bytes": 65536
+    },
+    "music_streams": {
+      "api": "AIL_open_stream",
+      "music_path_prefix": "fx\\music\\",
+      "unique_raw_filename_references": 45,
+      "special_case": "german_easter1.raw selects sample type 5 and ADPCM block size 0x200; playback rate set to 22050 Hz"
+    },
+    "wave_samples": {
+      "api": "AIL_set_named_sample_file",
+      "extension_string_va": "0x00559194",
+      "extension": ".wav",
+      "note": "callsite supplies sample handle, extension and file offset/length metadata"
+    }
+  },
+  "conclusion": "The supplied source archive includes the PE32 executable and the Miles/Bink DLLs but no referenced .wav, .raw or .bik media files and no fx/ or miles/ directory. Full audio/video acceptance is blocked until the complete legitimate media asset set is supplied and immutably manifested. Do not synthesize or substitute missing media."
+}
