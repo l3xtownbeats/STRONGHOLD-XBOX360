@@ -140,7 +140,7 @@ static bool runtime_init(TestRuntime *test)
         !stronghold_win32_hle_attach_process_heap(
             &test->context, &test->process_heap, PROCESS_HEAP_HANDLE) ||
         !stronghold_recomp_dispatch_init(
-            &test->dispatch, test->dispatch_storage, 2u) ||
+            &test->dispatch, test->dispatch_storage, 3u) ||
         stronghold_recomp_bind(
             &test->dispatch, HANDLER_ONE, test_frame_handler) !=
             STRONGHOLD_RECOMP_DISPATCH_OK ||
