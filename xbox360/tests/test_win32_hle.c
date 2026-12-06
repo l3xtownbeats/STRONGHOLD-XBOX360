@@ -320,6 +320,22 @@ int main(void)
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
         assert(cpu.eip == 0x00405401u);
         assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+        assert(context.com_init_count == 2u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405402u));
+        stronghold_ole_hle_co_uninitialize(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405402u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 4u);
+        assert(context.com_init_count == 1u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405403u));
+        stronghold_ole_hle_co_uninitialize(&cpu);
+        assert(context.com_init_count == 0u);
+        assert(cpu.eip == 0x00405403u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 4u);
 
         /* DirectPlay COM activation is reported as class-not-registered and
          * always clears the caller's output-interface pointer. */
