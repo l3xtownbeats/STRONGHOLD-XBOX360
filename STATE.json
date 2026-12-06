@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "c920162219c194f3aedbc05b19355952bab013a0",
+    "head_checked": "dafb187645db9e0a4cac1cea7656ccfe49b486ee",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "DE archive audit run 47627793481 on commit 33c9864: all 83,203 Sprite texture links resolved; UnityPy Texture2D stream refs show 19 main BC7 atlas payloads in absent resources.assets.resS, expected end offset >1.1GB. Existing resources.pak is a 7.23MB custom-index-looking binary (unknown format), not UnityFS/UnityRaw/ZIP/RAR/GZIP. No texture atlas bytes decoded. Current main c920162 adds fail-closed repository-private conditions to both publication jobs; visibility itself remains public.",
+    "head_checked_note": "2026-12-06: reconciled Assets DE extraction against public base and Russian depot metadata. Missing resources.assets.resS 1.06 GiB; 41 Music WAV 576.14 MiB, 173 WebM 255.42 MiB; Russian depot 2140028 includes speech folders/1,310 WAV. resources.pak matches Vuplex WebView Chromium asset. Fast Track #4469 pending; no asset promotion.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "DE supplemental archive: RAR CRC PASS; UnityPy parses 153 Texture2D, 83,203 Sprite, 765 AudioClip. Sprite->Texture2D links now resolve 83,203/83,203. Audio export 765/765 WAV PASS. Graphics blocked: 19 main 4K/8K BC7 atlas streams reside in absent resources.assets.resS; resource offsets reach >1.1GB. resources.pak 7,234,202 bytes is custom/unknown, no recognized UnityFS/ZIP signature; not assumed to contain sidecar. No runtime promotion.",
+    "journal_checkpoint": "2026-12-06: DE source RAR5 CRC/extraction PASS; 83,203 Sprite refs resolve, 765 FSB5 AudioClips export. Full DE base depot comparison reveals absent resources.assets.resS (1.06GiB, needed by all 19 main BC7 atlases), 41 music WAV and 173 WebM; resources.pak is Vuplex Chromium. Separate Russian language depot metadata identifies Speech WAV/WEBM candidates; not owner-supplied in this subset. No runtime asset promotion.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: UnityPy Sprite PPtr fix succeeded: 83,203/83,203 Sprite rows decoded; all nonzero local texture pointers resolve to actual Texture2D. Main atlas names matched by Sprite records (AllTileSprites 13,782 references; body1 14,444; body2 12,058; body8 10,799; body13 10,183; body5 10,031; body7 5,729; anims1 3,519; body4 1,970; trees 668). Empty PPtrs are null. Main BC7 atlas pixel stream remains missing at resources.assets.resS; investigating resources.pak/container headers.",
+    "last_journal_checkpoint": "2026-12-06: DE source RAR5 CRC/extraction PASS; 83,203 Sprite refs resolve, 765 FSB5 AudioClips export. Full DE base depot comparison reveals absent resources.assets.resS (1.06GiB, needed by all 19 main BC7 atlases), 41 music WAV and 173 WebM; resources.pak is Vuplex Chromium. Separate Russian language depot metadata identifies Speech WAV/WEBM candidates; not owner-supplied in this subset. No runtime asset promotion.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "ce9b8f217edc92538d7bcd6587c9169cc893ac06",
+    "last_changelog_commit": "pending_commit",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
@@ -129,7 +129,7 @@
     },
     "source_archive_intake": {
       "source": "GitHub l3xtownbeats/STRONGHOLD-XBOX360 main: ARHIVE/Assets DE.part01.rar .. part08.rar",
-      "status": "DISCOVERED_METADATA_PINNED_PAYLOAD_NOT_EXTRACTED",
+      "status": "RAR5_CRC_VALIDATED_EXTRACTED_IN_CI",
       "parts": 8,
       "part_numbers": "1..8 continuous; no missing parts",
       "total_bytes": 195645322,
@@ -176,14 +176,19 @@
         }
       ],
       "integrity_boundary": {
-        "repository_blob_identity": "PINNED",
-        "volume_size_and_continuity": "PASS_METADATA_ONLY",
-        "rar_crc": "NOT_TESTED",
-        "archive_sha256": "NOT_COMPUTED",
-        "extraction": "NOT_RUN",
-        "extracted_file_inventory": "UNKNOWN",
-        "unity_assets_presence": "UNKNOWN",
-        "native_gm1_presence": "UNKNOWN"
+        "repository_blob_identity": "PINNED_GIT_SHA1_PER_VOLUME",
+        "volume_size_and_continuity": "PASS_8_OF_8",
+        "rar_format": "RAR5",
+        "rar_crc": "PASS_EVERYTHING_IS_OK",
+        "archive_sha256": "NOT_COMPUTED_FOR_CONCATENATED_VOLUME_SET",
+        "extraction": "PASS",
+        "extracted_files": 19,
+        "extracted_bytes": 558169577,
+        "extracted_file_inventory": "4 .assets, 2 .resS, 1 .pak, 1 .resource, plus 11 metadata/runtime files",
+        "unity_assets_presence": "4_ASSETS_2_SIDECARS",
+        "native_gm1_presence": "NONE",
+        "native_tgx_presence": "NONE",
+        "native_map_presence": "NONE"
       },
       "runtime_promoted": false,
       "release_included": false,
@@ -191,7 +196,7 @@
       "de_audit_workflow": {
         "path": ".github/workflows/de-assets-audit.yml",
         "script": "tools/research/audit_de_unity_assets.py",
-        "status": "ADDED_AUDIT_PENDING",
+        "status": "PASS_RAR_EXTRACT_UNITYPY_INVENTORY",
         "intended_checks": [
           "full multivolume RAR integrity/entry CRC",
           "extract to ephemeral CI storage",
@@ -199,13 +204,18 @@
           "UnityPy Texture2D/Sprite metadata and atlas-name scan"
         ],
         "artifact_policy": "metadata and logs only; no extracted game assets",
-        "runtime_promoted": false
+        "runtime_promoted": false,
+        "last_successful_run_id": 47627793481
       }
     },
     "de_assets_archive_audit": {
-      "workflow_run_id": 47626547554,
-      "artifact_id": 15977647030,
-      "artifact_sha256": "f92bf6770f4bf5961d2c1b6b36135e24410ebf8c65564b58eb1e269f0ec6c88c",
+      "workflow_run_id": 47627793481,
+      "workflow_run_number": 9,
+      "source_commit": "33c986f4e97af2ec7b8a60d1b0ed3a2a442c3594",
+      "artifact_id": 15978253421,
+      "artifact_bytes": 7462040,
+      "artifact_sha256": "326268c38c2a38dd5ddcbc3a87a3cdbd6c9fbf3ec52e76a2b4b01b1607fbe104",
+      "metadata_json_sha256": "2f06573e96539efde905f270c21fe723ba24a0e08283d2606a175c8fc764340f",
       "extraction": {
         "status": "PASS",
         "format": "RAR5",
@@ -219,7 +229,8 @@
         "ress": 2,
         "texture2d": 153,
         "sprites": 83203,
-        "known_atlas_hits": [
+        "audio_clips": 765,
+        "known_atlases": [
           "AllTileSprites",
           "anims1Sprites",
           "body1Sprites",
@@ -235,7 +246,43 @@
         "tgx": 0,
         "map": 0
       },
-      "interpretation": "DE installed data confirmed. Unity Sprite/Texture2D graphics; no native legacy GM1. Per-sprite texture pointers, atlas rects/UVs, sidecar bounds and BC7 pixel decode are the next audit.",
+      "critical_files": {
+        "resources.assets": {
+          "bytes": 118850160,
+          "sha256": "d55e013682c45818c70b111ec1616cc1f1fc7c4acd88aa94321ca892dd5abfe7"
+        },
+        "globalgamemanagers.assets.resS": {
+          "bytes": 3948032,
+          "sha256": "2d655ae2c5d6547faf7796542ea892399fd3d1a60ad905e6d5d80d48318cf6f2"
+        },
+        "sharedassets0.assets.resS": {
+          "bytes": 8294400,
+          "sha256": "4f2f521f80ef2072a89dfa0409ea30f93a7e794360259ec800b97bf287e6e226"
+        },
+        "resources.resource": {
+          "bytes": 13723104,
+          "sha256": "008dd93f5b796832baccb07398d5e3462c1aec337d8982805c6c29a1c060d868",
+          "signature": "FSB5"
+        },
+        "resources.pak": {
+          "bytes": 7234202,
+          "sha256": "3a7eec7fe51921a1531f3d934dc6885720b5c7c38b7198db34ade25ea24e6902",
+          "classification": "VuplexWebViewChromium/resources.pak (official depot path; 6.90 MiB); not a Unity asset sidecar"
+        }
+      },
+      "atlas_streams": {
+        "texture_format_id": 25,
+        "expected_format": "BC7",
+        "atlas_count": 19,
+        "referenced_payload_bytes": 1140850688,
+        "first_stream_offset": 5472,
+        "highest_stream_end": 1141102800,
+        "gaps_bytes": 252112,
+        "overlaps_bytes": 0,
+        "expected_sidecar": "resources.assets.resS",
+        "sidecar_present": false,
+        "pixel_decode": "BLOCKED_FILE_NOT_FOUND_resources.assets.resS"
+      },
       "runtime_promoted": false,
       "gates_changed": false
     },
@@ -274,19 +321,21 @@
         "errors": 0,
         "aggregate_bytes": 76130512
       },
-      "interpretation": "Confirmed DE audio effects/voice/ambience clip library and offline WAV extraction path. No long-form clip over 17.27 seconds and no music/theme-named clips found; complete campaign soundtrack not established.",
+      "interpretation": "765 short-form DE AudioClip samples extracted from the FSB5 resources.resource bank; useful SFX/voice/ambience source, not the full campaign BGM. Official base depot metadata separately lists 41 StreamingAssets/Music WAV tracks; official Russian language depot metadata separately lists Speech-category WAV and WebM files, none present in this Assets DE subset.",
       "runtime_promoted": false,
       "audio_runtime_wired": false,
-      "gates_changed": false
+      "gates_changed": false,
+      "music_source": "MISSING_SEPARATE_STREAMINGASSETS_MUSIC_DIRECTORY",
+      "russian_voice_source": "METADATA_ONLY_REFERENCE_TO_DEPOT_2140028"
     },
     "journal_sync_note": "The detailed CHANGELOG checkpoint is commit ce9b8f217edc92538d7bcd6587c9169cc893ac06; the STATE evidence checkpoint is 5d351c672060bfe0a64a7f2c5e1f438fb5b35032. This final STATE sync records both. Subsequent current STATE commit is the commit that writes this synchronization note.",
     "de_assets_sprite_audit": {
-      "workflow_run_id": 47627609280,
-      "artifact_id": 15978009328,
-      "artifact_sha256": "ea506b570d26dc8a01723af124cc683f0ec34c4eed190dc7c87f4231592dd3d4",
+      "workflow_run_id": 47627793481,
+      "artifact_id": 15978253421,
+      "artifact_sha256": "326268c38c2a38dd5ddcbc3a87a3cdbd6c9fbf3ec52e76a2b4b01b1607fbe104",
       "sprite_count": 83203,
       "parsed_without_errors": 83203,
-      "texture_pointer_resolution": "ALL_LOCAL_NONZERO_TEXTURE_PPTR_RESOLVED",
+      "texture_pointer_resolution": "ALL_83203_NONZERO_LOCAL_TEXTURE_PPTR_RESOLVED",
       "resolved_atlas_texture_counts": {
         "AllTileSprites": 13782,
         "body1Sprites": 14444,
@@ -302,9 +351,80 @@
       "empty_pointer_classification": "file_id=0 and path_id=0 marked NULL_REFERENCE",
       "atlas_pixel_decode": "BLOCKED_MISSING_resources.assets.resS",
       "tile_suffix_ranges": "Verified per-group distributions; suffix ranges are not yet global MAP-ID or GM1 index crosswalk.",
-      "runtime_promoted": false
+      "runtime_promoted": false,
+      "atlas_stream_ranges": {
+        "payloads": 19,
+        "total_bytes": 1140850688,
+        "max_end": 1141102800,
+        "gaps_bytes": 252112,
+        "overlaps_bytes": 0
+      }
     },
-    "last_state_checkpoint_commit": "5d351c672060bfe0a64a7f2c5e1f438fb5b35032"
+    "last_state_checkpoint_commit": "5d351c672060bfe0a64a7f2c5e1f438fb5b35032",
+    "de_assets_required_source_files": {
+      "current_base_depot_reference": {
+        "provider": "SteamDB public depot file inventory metadata only",
+        "app_id": 2140020,
+        "depot_id": 2140021,
+        "build_id": 23677345,
+        "last_public_update": "2026-08-04",
+        "depot_size": "2.95 GiB",
+        "url": "https://steamdb.info/depot/2140021/"
+      },
+      "missing_from_supplied_assets_de": {
+        "Stronghold 1 Definitive Edition_Data/resources.assets.resS": {
+          "listed_size": "1.06 GiB",
+          "required_for": "19 main BC7 Texture2D atlas streams; final referenced range ends at byte 1,141,102,800",
+          "status": "REQUIRED_SOURCE_NOT_PRESENT"
+        },
+        "Stronghold 1 Definitive Edition_Data/StreamingAssets/Music/": {
+          "listed_files": 41,
+          "listed_total": "576.14 MiB",
+          "examples": [
+            "Glory_01.wav",
+            "Glory_06.wav",
+            "castlejam.wav",
+            "exploration.wav",
+            "underanoldtree.wav"
+          ],
+          "status": "REQUIRED_AUDIO_SOURCE_NOT_PRESENT"
+        },
+        "Stronghold 1 Definitive Edition_Data/Assets/GUI/Video/": {
+          "listed_files": 173,
+          "listed_total": "255.42 MiB",
+          "format": "WebM",
+          "status": "OPTIONAL_FMV_AND_UI_MEDIA_SOURCE_NOT_PRESENT"
+        }
+      },
+      "russian_voice_reference": {
+        "depot_id": 2140028,
+        "language": "Russian",
+        "build_id": 18858814,
+        "last_public_update": "2025-07-15",
+        "manifest_date": "2025-06-13",
+        "depot_size": "779.99 MiB",
+        "listed_audio_files": 1310,
+        "listed_audio_size": "361.45 MiB",
+        "listed_video_files": 199,
+        "listed_video_size": "285.81 MiB",
+        "directory_examples": [
+          "Assets/GUI/Speech/AI",
+          "Assets/GUI/Speech/InMission",
+          "Assets/GUI/Speech/Insults",
+          "Assets/GUI/Speech/Names",
+          "Assets/GUI/Speech/Peasants",
+          "Assets/GUI/Speech/Scribe",
+          "Assets/GUI/Speech/Story",
+          "Assets/GUI/Speech/Troops",
+          "Assets/GUI/Speech/Tutorial"
+        ],
+        "url": "https://steamdb.info/depot/2140028/",
+        "status": "METADATA_REFERENCE_ONLY_NOT_OWNER_SUPPLIED_REQUIRES_BUILD_MATCH_AND_HASH_VALIDATION"
+      },
+      "acquisition_policy": "Obtain assets only from the owner's installed/source DE package. This audit uses metadata references only; no proprietary depot payload downloaded or copied.",
+      "runtime_promoted": false,
+      "gates_changed": false
+    }
   },
   "branch": "main",
   "state_bootstrap": {

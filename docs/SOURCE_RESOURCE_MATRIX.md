@@ -21,7 +21,33 @@ All three Library archive SHA-256 values were checked against the existing sourc
 - **HD** is the primary executable and asset edition for the Xbox 360 port.
 - **Stronghold 2001** is the original-edition comparison corpus and donor for compatible resources such as legacy audio. Do not replace the HD executable with the 2001 executable.
 - **DE** is a supplemental high-resolution visual/help/map reference corpus. Do not substitute DE maps or gameplay data for HD without byte-level and semantic validation.
-- GitHub `ARHIVE/` contains 23 multipart HD source volumes, 21 HD VIDEO volumes, and a newly registered 8-volume `Assets DE` source set (195,645,322 stored bytes). The DE set is pinned by Git blob SHA-1 and exact per-volume sizes, and has now passed a full RAR5 8-volume integrity test and extraction (19 files / 558,169,577 bytes). UnityPy 1.25.4 found 4 `.assets`, 2 `.resS`, 153 Texture2D and 83,203 Sprite objects, including all ten expected tile/unit/body/tree atlas names. The extracted set has no native GM1/TGX/MAP files; DE graphics must be exported from Unity texture/sprite metadata and offline-converted. Pixel equivalence, Sprite rect/pivot mapping and Xenos suitability remain unverified. The HD VIDEO volumes remain a separate extraction/codec-validation task; their presence is not evidence of FMV playback support.
+- GitHub `ARHIVE/` contains 23 multipart HD source volumes, 21 HD VIDEO volumes, and an 8-volume `Assets DE` subset (195,645,322 stored bytes). The DE subset is pinned and fully RAR5-CRC-tested/extracted in CI (19 files / 558,169,577 bytes); UnityPy 1.25.4 found 4 `.assets`, 2 `.resS`, 153 Texture2D, 83,203 Sprite and 765 AudioClip objects. All 83,203 Sprite records and non-null local texture pointers resolve. The set is **not a complete installed DE source**: the primary `resources.assets.resS` (required for BC7 atlas pixels) is absent. The `.pak` file is the Chromium/Vuplex WebView resource pack, and `resources.resource` is an FSB5 audio bank, not a substitute for the texture sidecar. No native GM1/TGX/MAP files are present. Full DE BGM and FMV are separate `StreamingAssets/Music` and `Assets/GUI/Video` source directories.
+
+## 1.1 DE installed-data completeness audit — 2026-12-06
+
+The owner-supplied `ARHIVE/Assets DE.part01.rar` … `part08.rar` set is a **partial installed-data subset**, not the complete DE installation:
+
+| Extracted item | Bytes | Verified identity / purpose |
+|---|---:|---|
+| `resources.assets` | 118,850,160 | Unity serialized file; SHA-256 `d55e013682c45818c70b111ec1616cc1f1fc7c4acd88aa94321ca892dd5abfe7` |
+| `globalgamemanagers.assets.resS` | 3,948,032 | Present; SHA-256 `2d655ae2c5d6547faf7796542ea892399fd3d1a60ad905e6d5d80d48318cf6f2` |
+| `sharedassets0.assets.resS` | 8,294,400 | Present; SHA-256 `4f2f521f80ef2072a89dfa0409ea30f93a7e794360259ec800b97bf287e6e226` |
+| `resources.resource` | 13,723,104 | FSB5 audio sample bank; SHA-256 `008dd93f5b796832baccb07398d5e3462c1aec337d8982805c6c29a1c060d868` |
+| `resources.pak` | 7,234,202 | SHA-256 `3a7eec7fe51921a1531f3d934dc6885720b5c7c38b7198db34ade25ea24e6902`; matches the official depot's `Plugins/x86_64/VuplexWebViewChromium/resources.pak` (6.90 MiB), not a Unity texture sidecar |
+
+UnityPy inventory: 4 `.assets` files, 2 `.resS` sidecars, 153 Texture2D, 83,203 Sprite and 765 AudioClip objects. All 83,203 Sprite records and non-null local Sprite→Texture2D references resolve. The 765 AudioClip ranges cover `resources.resource` completely and export to WAV (76,130,512 bytes total, 1,119.345785 seconds). This FSB5 set is short-form effects/voice/ambience; it does not contain the full long-form campaign score.
+
+### Missing DE atlas payload
+
+Nineteen main 4K/8K atlas textures use Unity texture format ID 25 (BC7) and refer to the absent `resources.assets.resS`. Their combined referenced ranges contain 1,140,850,688 bytes and extend to offset 1,141,102,800; no range overlap was found. UnityPy cannot decode any main atlas pixels without that sidecar. The other two present `.resS` files belong to different serialized files and cannot be substituted.
+
+SteamDB's public base depot record for Stronghold: Definitive Edition (depot 2140021, build 23677345, updated 4 August 2026) lists `Stronghold 1 Definitive Edition_Data/resources.assets.resS` at **1.06 GiB**. The same depot lists 41 `StreamingAssets/Music/*.wav` files (576.14 MiB total) and 173 `Assets/GUI/Video/**/*.webm` files (255.42 MiB). Those paths are not present in the supplied 8-volume subset. The 7.2 MB `resources.pak` is listed by SteamDB beneath VuplexWebViewChromium, confirming it is not the missing texture sidecar. See [base DE depot 2140021](https://steamdb.info/depot/2140021/).
+
+### Russian voice/media source reference
+
+SteamDB separately lists Russian-language depot 2140028 (build 18858814; last public update 15 July 2025; 779.99 MiB), containing 1,310 WAV files (361.45 MiB) and 199 WebM files (285.81 MiB), including `Assets/GUI/Speech/AI`, `InMission`, `Insults`, `Names`, `Peasants`, `Scribe`, `Story`, `Troops` and `Tutorial` folders. This is an inventory reference for the Russian voice/localized media source, not a content-integrity or language-quality verdict. It is not present in the supplied `Assets DE` RAR and its older manifest must be compared to the owner's installed game before any files are promoted. See [Russian language depot 2140028](https://steamdb.info/depot/2140028/).
+
+**Required source intake before DE art/audio promotion:** owner-provided `resources.assets.resS`; `StreamingAssets/Music/`; and, where Russian speech/video is needed, the matching installed Russian `Assets/GUI/Speech/` and `Assets/GUI/Video/` assets. Do not download, synthesize, rename or substitute proprietary payloads from metadata references. Every imported file still needs SHA-256, container/CRC, format, and Xenos-compatible offline-conversion/pixel/audio oracle checks. No DE asset has been runtime-promoted.
 
 ## 2. Executable identity — never mix editions
 
