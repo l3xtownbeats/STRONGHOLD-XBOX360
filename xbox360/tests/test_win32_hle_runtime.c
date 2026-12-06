@@ -382,9 +382,27 @@ static void test_runtime_pe_load_and_import_audit(void)
         &memory, guest_cpu.fs_base + 0x08u, &tib_stack_limit));
     assert(tib_exception_list == STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END);
     assert(tib_self == guest_cpu.fs_base);
-    /* StackBase/StackLimit are deliberately unset until the guest scheduler
-     * owns a verified stack range. */
+    /* Generic CPU attachment leaves stack ownership explicit. Once the caller
+     * supplies a verified committed range, both NT_TIB fields are published. */
     assert(tib_stack_base == 0u && tib_stack_limit == 0u);
+    assert(stronghold_win32_hle_runtime_set_stack_bounds(
+        &runtime, 0x00020000u, 0x00010000u));
+    assert(stronghold_guest_read32(
+        &memory, guest_cpu.fs_base + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET,
+        &tib_stack_base));
+    assert(stronghold_guest_read32(
+        &memory, guest_cpu.fs_base + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET,
+        &tib_stack_limit));
+    assert(tib_stack_base == 0x00020000u && tib_stack_limit == 0x00010000u);
+    assert(runtime.tib_stack_bounds_initialized);
+    assert(runtime.tib_stack_base == tib_stack_base);
+    assert(runtime.tib_stack_limit == tib_stack_limit);
+    assert(stronghold_win32_hle_runtime_set_stack_bounds(
+        &runtime, 0x00020000u, 0x00010000u));
+    assert(!stronghold_win32_hle_runtime_set_stack_bounds(
+        &runtime, 0x00030000u, 0x00020000u));
+    assert(!stronghold_win32_hle_runtime_set_stack_bounds(
+        &runtime, 0x00020000u, 0x00020000u));
     uint32_t fs_chain_value = 0u;
     assert(stronghold_x86_fs_write32(&guest_cpu, 0x00u, 0x00402000u));
     assert(stronghold_x86_fs_read32(&guest_cpu, 0x00u, &fs_chain_value));
