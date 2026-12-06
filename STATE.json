@@ -6,9 +6,9 @@
     "branch": "main",
     "head_checked": "e506952579b7bfe5a89f3fcd6f73ce89fa11a684",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 sprint bootstrap reconciled against main 8627e217d045ff8445087062e621721716ca9efc. Fast Track run 47616976898: 44-volume source lock PASS; host GM1/MAP fixture + Aurora packager smoke PASS; Gate-A host tests and -fanalyzer PASS; XSDK dependency provisioning still in progress at checkpoint. G3 and Gate-B skipped because private source corpus is not mounted in CI. No new XEX/Xenia artifact accepted yet; previous XEX remains diagnostic-only.",
+    "head_checked_note": "2026-12-06 vFINAL Fast Track 47616976898 completed SUCCESS on code head 8627e217d045ff8445087062e621721716ca9efc. 44-volume source lock, host fixtures/packager, Gate-A host tests/-fanalyzer/R101, XSDK build and XEX2 passed. Xenia Canary boot/smoke completed; screenshot is diagnostic HUD only (CORE DATA 0/5, MLB/TEX missing, image not found, Russian fallback ЯЯ, menu catalog/mission unavailable). G3 and Gate-B skipped because private source corpus is not mounted. No mandate game gate closed; no playable JTAG/GOD release.",
     "last_state_commit": "bcd1003ba2920fca3b42949257d37f47c7a95d79",
-    "journal_checkpoint": "2026-12-06: vFINAL-MAX sprint checkpoint committed. Source lock, host fixtures/packager smoke, host tests, -fanalyzer and R101 passed in run 47616976898; XSDK/XEX2/Xenia pending at checkpoint. CHANGELOG commit e506952579b7bfe5a89f3fcd6f73ce89fa11a684.",
+    "journal_checkpoint": "2026-12-06: completed vFINAL Fast Track 47616976898; XEX2 and diagnostic-only Xenia evidence inspected; see CHANGELOG-AUTO.md.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
   },
@@ -39,19 +39,24 @@
     "bytes": 831488,
     "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
     "title_id": "0x53545250",
-    "last_verified_commit": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
-    "evidence_run_id": 47614850623,
-    "build_artifact_id": 15972963155,
-    "build_artifact_zip_sha256": "7d53b0a1adb1a1c07d73d927d7d30c3d3776d42440b2595d654e93e64547dff4",
-    "xenia_artifact_id": 15972464892,
-    "xenia_smoke": "Fast Track 47614850623: Xenia Canary process survived 15 seconds. 1280x694 viewport nonblack ratio 1.0, exactly 2 colors; screenshot shows only diagnostic HUD/controller overlay (CORE DATA 0/5, MLB/TEX missing, image not found, menu catalog not loaded, mission text unavailable). Not original game rendering or gameplay.",
-    "distribution_artifact_id": 15972848444,
-    "distribution_zip_sha256": "d27334561996c4ae8fd1f61e313e4d6c87300cfa223da9445f38e1fd8accc254",
-    "jtag_zip_bytes": 357792,
-    "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
+    "last_verified_commit": "8627e217d045ff8445087062e621721716ca9efc",
+    "evidence_run_id": 47616976898,
+    "build_artifact_id": 15973134106,
+    "build_artifact_zip_sha256": "1cb897a4e0e92be84c999bcb5c5de2f95e6dd8a1be3567782f066ac2dc4e9e1a",
+    "normalized_artifact_id": 15973633824,
+    "normalized_artifact_zip_sha256": "c87231b20b1a96771101173729111fdabb0ad52a9fa0039bd00fe7b64709e159",
+    "xenia_artifact_id": 15973169227,
+    "xenia_artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
+    "xenia_smoke": "Fast Track 47616976898 completed SUCCESS; Xenia Canary boot step succeeded. 1280x720 capture, 1280x694 viewport, nonblack ratio 1.0, exactly 2 colors. Screenshot shows only diagnostic HUD: CORE DATA 0/5, MLB missing, TEX missing, image not found, Russian fallback ЯЯ, menu catalog not loaded, mission text unavailable. Not original game rendering or gameplay.",
+    "distribution_artifact_id": 15973658625,
+    "distribution_zip_sha256": "5f832b99fb884de541ae159f96ddb2e4ad4037e457bedcd75f642ee536a58b15",
+    "jtag_zip_name": "StrongholdHD-XEX2-FreeBoot.zip",
+    "jtag_zip_bytes": 357795,
+    "jtag_zip_sha256": "76067c03aba00ac53565504378bd093616b723fa32105f800261c77818b2706c",
     "embedded_executable_count": 1,
+    "embedded_xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
     "playable": false,
-    "runtime_acceptance": "DIAGNOSTIC_ONLY; Xenia screenshot shows missing 0/5 data folders, missing MLB/TEX/image; no original game menu or gameplay"
+    "runtime_acceptance": "DIAGNOSTIC_ONLY; Xenia screenshot confirms no game data loaded and no original menu/gameplay; XEX2 build is valid but not a playable release"
   },
   "active_front": {
     "immediate": "G1 advanced: six embedded .text switch tables have exact index domains and all 20 targets are CFG basic-block starts. Seven indexed indirect-CALL array byte scans are complete (391 entries, 289 unique targets). Four BSS tables remain unresolved: three use index 0; 0x71CC80 uses index 64 despite a known 32-DWORD allocation/initializer, and 128 BSS targets are not yet CFG block roots.",
@@ -2310,14 +2315,14 @@
   },
   "last_sprint": {
     "date": "2026-12-06",
-    "base_head": "c8ff3994ee7203b24eefa82e1a7d003dfa005f60",
-    "fast_track_run_id": 47616326667,
+    "base_head": "8627e217d045ff8445087062e621721716ca9efc",
+    "fast_track_run_id": 47616976898,
     "conclusion": "success",
     "artifacts": {
-      "build": 15973691450,
-      "distribution": 15973428358,
-      "xenia_smoke": 15973383809,
-      "normalized": 15973921438
+      "build": 15973134106,
+      "normalized": 15973633824,
+      "distribution": 15973658625,
+      "xenia_smoke": 15973169227
     },
     "xex": {
       "name": "StrongholdHD.xex",
@@ -2326,15 +2331,15 @@
       "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1"
     },
     "distribution": {
-      "outer_artifact_zip_sha256": "5a78a2ad4c956516d4cd81bc412e693b3a770b05a8b18f35b21e18d0ff967321",
+      "outer_artifact_zip_sha256": "5f832b99fb884de541ae159f96ddb2e4ad4037e457bedcd75f642ee536a58b15",
       "inner_jtag_zip": "StrongholdHD-XEX2-FreeBoot.zip",
-      "inner_bytes": 357794,
-      "inner_sha256": "4ff8f642ba7ede7d3a628d986ff1382de1f8cf7bcf92eed15f8eb440a7e611a8",
+      "inner_bytes": 357795,
+      "inner_sha256": "76067c03aba00ac53565504378bd093616b723fa32105f800261c77818b2706c",
       "embedded_xex_count": 1,
       "embedded_xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1"
     },
     "xenia": {
-      "process_smoke": "PASS; run completed",
+      "process_smoke": "PASS; Xenia Canary boot job completed",
       "capture_resolution": [
         1280,
         720
@@ -2345,23 +2350,27 @@
       ],
       "nonblack_ratio": 1,
       "unique_colors": 2,
-      "interpretation": "diagnostic HUD only; CORE DATA 0/5, MLB/TEX missing, image not found, menu catalog not loaded, mission text unavailable; no original gameplay verified"
+      "interpretation": "diagnostic HUD only; CORE DATA 0/5, MLB/TEX missing, image not found, Russian fallback ЯЯ, menu catalog not loaded, mission text unavailable; no original gameplay verified"
     },
     "gates_closed": [],
     "blockers": [
       "G1 remains partial: 128 BSS CFG roots, four BSS tables and 509 register-indirect CALL sites unresolved; 3.59% .text coverage gap.",
       "G3 remains partial: 17 unsupported x87/STI/INS* functions; host object is not Xenon production link.",
-      "G4/G5 and all downstream runtime gates remain open."
+      "G4/G5 and all downstream runtime gates remain open.",
+      "Private owner source corpus is not mounted in CI; G3 reference and Gate-B spot-check skipped."
     ],
     "next": "G1: recover and validate the 128 BSS targets and table index domains, then seed those targets into bounded CFG analysis; parallel G3 raw-80 arithmetic with independent differential testing."
   },
   "latest_verified_ci": {
     "fast_track": {
-      "run_id": 47614850623,
-      "head": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
+      "run_id": 47616976898,
+      "head": "8627e217d045ff8445087062e621721716ca9efc",
       "conclusion": "success",
-      "build_artifact_id": 15972963155,
-      "build_artifact_zip_sha256": "7d53b0a1adb1a1c07d73d927d7d30c3d3776d42440b2595d654e93e64547dff4",
+      "build_artifact_id": 15973134106,
+      "distribution_artifact_id": 15973658625,
+      "distribution_zip_sha256": "5f832b99fb884de541ae159f96ddb2e4ad4037e457bedcd75f642ee536a58b15",
+      "normalized_artifact_id": 15973633824,
+      "normalized_zip_sha256": "c87231b20b1a96771101173729111fdabb0ad52a9fa0039bd00fe7b64709e159",
       "xex": {
         "name": "StrongholdHD.xex",
         "bytes": 831488,
@@ -2369,17 +2378,12 @@
         "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1"
       },
       "host_tests": "PASS",
-      "host_static_analysis": "PASS",
+      "host_static_analysis": "PASS (-fanalyzer)",
       "xsdk_xex2_build": "PASS",
-      "distribution_artifact_id": 15972848444,
-      "distribution_zip_sha256": "d27334561996c4ae8fd1f61e313e4d6c87300cfa223da9445f38e1fd8accc254",
-      "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
-      "embedded_executable_count": 1,
       "xenia": {
-        "run_id": 47614850623,
-        "artifact_id": 15972464892,
+        "artifact_id": 15973169227,
+        "artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
         "conclusion": "success",
-        "process_survival_seconds": 15,
         "visual_status": "NONBLACK_FRAME_UNVERIFIED",
         "viewport_resolution": [
           1280,
@@ -2387,7 +2391,7 @@
         ],
         "nonblack_pixel_ratio": 1,
         "unique_colors": 2,
-        "observed_content": "diagnostic HUD/controller overlay only; CORE DATA 0/5, MLB/TEX/image missing, menu catalog not loaded, mission text unavailable",
+        "observed_content": "diagnostic HUD only; no data folders loaded, MLB/TEX/image/menu/mission unavailable",
         "original_gameplay_verified": false
       },
       "gate_b": "skipped_private_assets_unavailable",
