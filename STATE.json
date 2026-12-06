@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "6b634ee921d25c6597fb7fa2385487058d765fb7",
+    "head_checked": "5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Latest code commit 6b634ee921d25c6597fb7fa2385487058d765fb7 adds failure-isolation diagnostics to the existing synthetic MAP preview fixture without changing assertions. Both subsequent Fast Track pushes (47620691660 on the test commit and 47620699068 on the next branch head) were cancelled before jobs; no validation. The last completed run remains 47620551214, Gate-A failed at the MAP preview decoder test. Follow-up local audit: six GM1 resources (3,480 records) match registry header counts/types, valid bounds, byte-identical between HD and 2001; report stronghold_hd_six_gm1_registry_audit.json SHA-256 7eefd290dae5a086e5d3b3e15f398f5df03929b57001d05ecac17f413c9c06f8. MAP preview Gate-A failure in run 47620551214 remains unresolved; no XEX2/Xenia evidence.",
+    "head_checked_note": "2026-12-06 MAP preview fidelity correction verified by Fast Track run 47620616208: host tests PASS, Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia Canary job 145991032523 and PREP-RELEASE job 145991032543 were still pending/in progress at checkpoint. Gate-B/G3 skipped because private asset CI is not configured.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: Local private-source audit of six registered GM1 resources across HD and Stronghold 2001. All 6/6 header counts/types match registry ranges (3,480 records), all entry ranges/dimensions valid, all entry offsets unique, and all six files are byte-identical across editions. Report SHA 7eefd290.... Current Fast Track 47620551214 fails host Gate-A at MAP preview test_asset_probe; root cause unresolved. G3/Gate-B CI skipped; no XEX2/Xenia result.",
+    "journal_checkpoint": "2026-12-06 MAP preview fidelity fix and CI result. Source-code HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track run 47620616208: host tests PASS; XSDK XEX2 PASS; XEX 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224; artifact 15975666114 ZIP 357209 bytes. Xenia job 145991032523 pending; PREP-RELEASE 145991032543 in progress; Gate-B/G3 skipped. Current main docs head at audit 5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 MAP preview palette and geometry fidelity. Changelog commit f082abf25a4b028f0967e85d2325b60b58d40428. Code: palette API 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; CI test hook 1358a43a9c001627c8b9f148521b35720357d8a4; thumbnail geometry correction 2fb80a73d9a1e4c4960e20d6b7534e93f16611b9; MAP golden correction c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track 47620616208 in progress, no PASS attributed.",
+    "last_journal_checkpoint": "2026-12-06 MAP preview fidelity fix and CI result. Source-code HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track run 47620616208: host tests PASS; XSDK XEX2 PASS; XEX 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224; artifact 15975666114 ZIP 357209 bytes. Xenia job 145991032523 pending; PREP-RELEASE 145991032543 in progress; Gate-B/G3 skipped. Current main docs head at audit 5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47620551214,
@@ -37,9 +37,23 @@
       "map_preview_fidelity": {
         "run_id": 47620616208,
         "head_sha": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
-        "status": "in_progress",
+        "status": "gate_a_success_xenia_pending",
         "conclusion": null,
-        "scope": "Host MAP preview fixture + exhaustive RGB555 test + Fast Track; no build/Xenia result yet"
+        "host_tests": "success",
+        "xsdk_xex2": "success",
+        "xex": {
+          "bytes": 815104,
+          "title_id": "0x53545250",
+          "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224"
+        },
+        "artifact": {
+          "id": 15975666114,
+          "bytes": 357209
+        },
+        "xenia_job_id": 145991032523,
+        "prep_release_job_id": 145991032543,
+        "gate_b": "skipped_private_asset_configuration",
+        "g3": "skipped_private_asset_configuration"
       }
     },
     "followup_ci": {
@@ -112,7 +126,7 @@
   },
   "active_front": {
     "immediate": "Obtain a non-cancelled Fast Track run to collect the new MAP_FIXTURE_* diagnostic. Isolate the exact decoder branch, apply one minimal correction, and rerun the complete Gate-A host suite.",
-    "next": "After Gate-A passes, validate XSDK/XEX2 and Xenia. Then continue GM1 compositor and exact PE32 indirect-call/jump-table closure. No diagnostic XEX is a release.",
+    "next": "Poll Xenia Canary job 145991032523 and PREP-RELEASE 145991032543 for run 47620616208. If Xenia confirms process survival, retain diagnostic-only status. Next engineering milestone: implement real MAP/GM1 gameplay world compositor from validated MAP layer semantics and GM1 geometry; then integrate original PE32 entrypoint only after G1/ABI closure.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -120,7 +134,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "MAP preview now follows Sourcehold indexed bitmap semantics and RGB555 bit replication. Thumbnail is rendered square by default; speculative diamond mesh is opt-in. Fast Track 47620616208 running; no gate closure."
+    "latest_checkpoint": "MAP preview palette and thumbnail geometry fixes are in source HEAD c8f23f0. Fast Track 47620616208 Gate-A passed: all host tests and XSDK/XEX2 build; XEX 815104 bytes, SHA-256 aada7e5e...b126e3224. Xenia and prep-release still pending; private Gate-B/G3 skipped."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -2294,12 +2308,15 @@
     "map_preview_fidelity": {
       "format": "200x200 indexed bitmap; 512-byte little-endian RGB555 palette + 40000 indices",
       "palette_expansion": "(channel5 << 3) | (channel5 >> 2)",
-      "all_32768_rgb555_values_tested": true,
-      "existing_fixture_golden": "updated to 255 channel peaks",
-      "preview_mesh": "speculative per-pixel isometric diamond transform now opt-in; square bitmap default",
-      "gameplay_world_compositor": "not implemented",
-      "workflow_run": 47620616208,
-      "workflow_status": "in_progress"
+      "exhaustive_test_values": 32768,
+      "thumbnail_mesh": "experimental diamond transform opt-in; square bitmap default",
+      "fast_track_run": 47620616208,
+      "gate_a": "PASS",
+      "xex_bytes": 815104,
+      "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+      "xenia": "pending",
+      "private_gate_b": "skipped",
+      "g3": "skipped"
     }
   },
   "session": {
@@ -2812,7 +2829,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Complete Fast Track 47620616208. After passing palette fixture + exhaustive test, confirm XEX2 build and Xenia. Then derive gameplay terrain/object projection from verified MAP layers and GM1 crosswalk; current thumbnail is not gameplay. G1 original entrypoint and game loop remain open.",
+    "next_step": "Complete Xenia Canary 145991032523 and PREP-RELEASE 145991032543. Then implement gameplay MAP/GM1 compositor from independently validated projection and atlas semantics. Original PE32 entrypoint/game loop, controller-only gameplay, save/load, physical Xbox 360 test and GOD remain open.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
