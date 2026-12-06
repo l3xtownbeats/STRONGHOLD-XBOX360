@@ -63,7 +63,7 @@ stub += bytes.fromhex("8b542408")                         # mov edx,[esp+8]
 stub += b"\xE8" + rel32(stub_va + len(stub), 0x00534095) # __security_check_cookie
 stub += b"\xB8" + struct.pack("<I", va)                  # mov eax, FuncInfo
 stub += b"\xE9" + rel32(stub_va + len(stub), 0x00537223) # jmp __CxxFrameHandler3
-assert len(stub) == 14
+assert len(stub) == 19
 b[stub_off:stub_off+len(stub)] = stub
 imm_va=stub_va + 10
 stub_ok=m.eh3_handler_stub_from_xref(bytes(b),pe,va,imm_va)
