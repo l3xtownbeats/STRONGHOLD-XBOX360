@@ -44,6 +44,10 @@
 #include "map_gm1_scene.h"
 #include "map_gm1_scene_store.h"
 #include "map_tiles.h"
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+#include "pe32_bootstrap.h"
+#include "stronghold_hd_full_closure_registry.h"
+#endif
 #include "platform_file.h"
 #include "resource_budget.h"
 #include "shbe_decode.h"
@@ -96,6 +100,68 @@ static StrongholdMissionTextRuntime runtime_ru_missions;
 static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
 static char runtime_ru_mission_line[128] = "МИССИЯ: текст недоступен";
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+static bool run_experimental_full_closure_pe_boot(void)
+{
+    size_t pe_bytes = 0u;
+    uint8_t *const pe_data = stronghold_platform_read_file(
+        "game:/data/Stronghold.exe", 4u * 1024u * 1024u, &pe_bytes);
+    if (pe_data == NULL) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=SKIP missing game:/data/Stronghold.exe");
+        return false;
+    }
+
+    StrongholdPe32Bootstrap bootstrap = { 0 };
+    if (!stronghold_pe32_bootstrap_init(&bootstrap)) {
+        free(pe_data);
+        xsdk_log_write("FULL_CLOSURE_PE_BOOT=FAIL bootstrap_init");
+        return false;
+    }
+
+    const StrongholdPe32BootstrapStatus load_status =
+        stronghold_pe32_bootstrap_load(&bootstrap, pe_data, pe_bytes);
+    free(pe_data);
+
+    if (load_status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=FAIL load_status=%u unresolved=%u",
+            (unsigned)load_status,
+            (unsigned)bootstrap.unresolved_count);
+        stronghold_pe32_bootstrap_destroy(&bootstrap);
+        return false;
+    }
+
+    xsdk_log_write(
+        "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u",
+        (unsigned)stronghold_pe32_bootstrap_entry_point(&bootstrap),
+        (unsigned)stronghold_pe32_bootstrap_stack_pointer(&bootstrap),
+        (unsigned)stronghold_hd_full_closure_function_count());
+
+    StrongholdPe32BootstrapStatus status =
+        STRONGHOLD_PE32_BOOTSTRAP_OK;
+    uint32_t steps = 0u;
+    const uint32_t max_steps = 2000000u;
+    for (; steps < max_steps; ++steps) {
+        status = stronghold_pe32_bootstrap_step(&bootstrap);
+        if (status != STRONGHOLD_PE32_BOOTSTRAP_OK)
+            break;
+    }
+
+    xsdk_log_write(
+        "FULL_CLOSURE_PE_BOOT=STOP status=%u steps=%u eip=0x%08X esp=0x%08X exc=0x%08X",
+        (unsigned)status,
+        (unsigned)steps,
+        (unsigned)bootstrap.cpu.eip,
+        (unsigned)bootstrap.cpu.esp,
+        (unsigned)bootstrap.cpu.exception_code);
+
+    const bool completed =
+        status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED;
+    stronghold_pe32_bootstrap_destroy(&bootstrap);
+    return completed;
+}
+#endif
 static bool load_russian_text_runtime(void)
 {
     size_t tex_bytes = 0u;
@@ -1657,6 +1723,9 @@ extern uint32_t stronghold_hd_full_closure_anchor(void);
 int main(void)
 {
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    if (run_experimental_full_closure_pe_boot())
+        return 0;
+
     /* Link-probe only: reference all lifted functions without executing them. */
     const uint32_t linked_guest_functions = stronghold_hd_full_closure_anchor();
     xsdk_log_write("PCRECOMP_FULL_CLOSURE_LINKED functions=%u",
