@@ -13,6 +13,7 @@ from audit_pe32_hle_import_bindings import (  # noqa: E402
     audit_import_records,
     normalize_module,
     parse_hle_registry,
+    pe_import_record,
 )
 
 
@@ -42,6 +43,21 @@ void bind_clock(void)
 
 
 class ImportCoverageTests(unittest.TestCase):
+    def test_pe_ordinal_wins_over_resolved_export_name(self):
+        record = pe_import_record(
+            "WSOCK32.dll", b"gethostbyname", 52, 0x00552230
+        )
+        self.assertEqual(record["kind"], "ordinal")
+        self.assertEqual(record["ordinal"], 52)
+        self.assertNotIn("symbol", record)
+
+    def test_pe_named_import_requires_name_when_not_ordinal(self):
+        record = pe_import_record("KERNEL32.dll", b"RaiseException", None, 0x00552000)
+        self.assertEqual(record["kind"], "name")
+        self.assertEqual(record["symbol"], "RaiseException")
+        with self.assertRaises(AuditError):
+            pe_import_record("KERNEL32.dll", None, None, 0x00552000)
+
     def test_module_normalization(self):
         self.assertEqual(normalize_module(r"C:\Windows\System32\KERNEL32.DLL"), "kernel32.dll")
 
