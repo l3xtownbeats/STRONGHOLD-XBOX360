@@ -573,3 +573,10 @@
 - Static PE32 string inventory finds 1,787 unique WAV references, 45 RAW music references and 221 BIK video/animation references. The Mss32.dll and binkw32.dll binaries are present, but the media they load is absent. Machine evidence is in `docs/STRONGHOLD_HD_MEDIA_ASSET_AUDIT_2026-12-06.json` and `docs/STRONGHOLD_HD_MEDIA_ASSET_GAP_2026-12-06.md`.
 - Audio callsite analysis confirms 44.1 kHz stereo 16-bit PCM waveOut setup, 22.05 kHz stream/sample handling, a 64 KiB minimum buffer clamp, and RAW music under `fx/music/`; `german_easter1.raw` takes the ADPCM sample-type path. These are static facts; no audio runtime was executed.
 - Full audio/video acceptance is blocked pending a complete legitimate asset source and immutable SHA-256 manifest. Do not synthesize or substitute missing media. A no-audio/no-video fallback is plausible but must be proven by executing the lifted original startup path.
+
+
+## 2026-12-06 — string-op LODS byte/word follow-up AUTO-FIX
+
+- Source review of the generated zero-TODO closure batch found that the first CPU-context patch still left the `LODSB` and `LODSW` expression branches emitting `rd8/rd16` without `CPU *c`; the 32-bit LODS branch had been updated.
+- Added a second deterministic replacement anchor to `tools/patch_pcrecomp_lifter_for_xenon.py` and regenerated `lift32_cpu_xenon.py`; all three LODS widths now pass `c` to the guest-memory reader. `MOVS`, `STOS`, `SCAS`, and `CMPS` paths also pass `c` to every read/write helper.
+- Acceptance remains pending the triggered `--check` and full 1,391-function host compile. No game code or assets changed, and no function has been production-linked.

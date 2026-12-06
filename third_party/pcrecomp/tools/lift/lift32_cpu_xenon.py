@@ -656,7 +656,7 @@ class Lifter:
             areg = {1:"R8L(c->eax)",2:"R16(c->eax)",4:"c->eax"}[esz]
             if base.startswith("stos"): body = f"{wfn}(c, c->edi, {areg}); c->edi += {esz};"
             elif base.startswith("movs"): body = f"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};"
-            elif base.startswith("lods"): body = f"{('SET8L(c->eax,'+rfn+'(c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};"
+            elif base.startswith("lods"): body = f"{('SET8L(c->eax,'+rfn+'(c,c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c,c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};"
             elif base.startswith("scas"):
                 cmp = f"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};"
                 if rep in ("repe","repz"):  return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]

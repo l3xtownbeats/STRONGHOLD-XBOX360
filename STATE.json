@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "9cfbbc3706637390703adb73d1480b3dd624281f",
+    "head_checked": "599ad1e7c689f60b0230e6df9fb711475e15b65e",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: AUTO-FIX applied to the pinned PCRecomp CPU lifter. A closure-lift CI run translated 1,391/1,411 startup-reachable functions with zero TODO markers, but host compilation exposed missing CPU-context parameters in string instruction helpers (REP MOVS/STOS/LODS/SCAS/CMPS). The fix updates the deterministic patcher and generated Xenon lifter; rerun must prove patch reproducibility and host compile.",
-    "last_state_commit": "9cfbbc3706637390703adb73d1480b3dd624281f"
+    "head_checked_note": "2026-12-06: follow-up AUTO-FIX closes remaining LODSB/LODSW missing CPU-context arguments in the PCRecomp string-op emitter; all string read/write helper widths are now explicitly CPU-bound. CI --check and host compile rerun pending.",
+    "last_state_commit": "599ad1e7c689f60b0230e6df9fb711475e15b65e"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -43,8 +43,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Fast Track 47611233912 GATE-A PASS: host HLE ABI/registry tests (including fail-closed offline COM/Winsock/DirectPlay), -fanalyzer and XEX2 build pass. HLE coverage 130/185; startup closure IAT coverage 107/146. New source audit proves the supplied archive lacks all referenced media: 1,787 WAV, 45 RAW and 221 BIK names, zero corresponding files. PCRecomp startup slice remains experimental/excluded; main is still the asset probe. XEX remains diagnostic, not playable.",
-    "next": "Resolve the missing-media escalation by obtaining the complete legitimate asset set and pinning an immutable manifest. In parallel validate the original audio-disabled/Bink-null fallback branches through the lifted PE32 startup path; then implement clean-room Miles/XAudio2 playback for the recovered RAW/WAV assets. Do not claim full gameplay until media and console acceptance pass.",
+    "immediate": "PCRecomp closure found 1,391/1,411 zero-TODO functions. Host build's 118 diagnostics were string-helper ABI defects; patch now passes CPU context in MOVS/STOS/LODS/SCAS/CMPS, including all LODS widths. New CI validates it.",
+    "next": "Inspect updated closure workflow result: require patch --check PASS and host compile of all 1,391 lifted functions. Then isolate 20 x87/STI/INS* TODO functions for next G3 work.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1837,7 +1837,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "9cfbbc3706637390703adb73d1480b3dd624281f",
+    "source_code_head_audited": "599ad1e7c689f60b0230e6df9fb711475e15b65e",
     "gates": {
       "G1": {
         "status": "partial",
@@ -1895,7 +1895,7 @@
       },
       "G3": {
         "status": "partial",
-        "note": "1,391/1,411 direct-call-closure functions translated with zero RECOMP_TODO; 20 functions remain unsupported (primarily x87 plus STI/INSB). First host compile found missing CPU-context arguments in string-op memory helpers. AUTO-FIX was applied to the lifter template; compile rerun pending. No Xenon XDK compile or differential proof yet.",
+        "note": "1391/1411 closure functions lift with zero TODO; host compile exposed string-op rd/wr helpers missing CPU context. First AUTO-FIX covered MOVS/STOS/SCAS/CMPS and 32-bit LODS; this follow-up fixes byte/word LODS variants. CI --check and host compilation of the full zero-TODO batch pending.",
         "evidence": {
           "closure_run_id": 47611581095,
           "closure_head": "7443042d3d3883127fd8a2b307be51d2fe282f3d",
@@ -1907,7 +1907,8 @@
           "generated_c_sha256": "87eb9309b16f50132dcef7ac118d7c34c34e9cdeb85f72c809c745e60c7f4e67",
           "host_compile": "FAIL due to rd8/16/32 and wr8/16/32 string-op helpers missing CPU* argument",
           "unsupported_classes": "mostly x87 FPU instructions; also STI and INS* I/O string instructions",
-          "status": "coverage-only; not differential or production-linked"
+          "status": "coverage-only; not differential or production-linked",
+          "string_op_followup": "LODSB/LODSW codegen now passes CPU context to rd8/rd16; fix added as a second exact patch anchor and generated file updated. Pending CI."
         }
       },
       "G4": {
@@ -1971,7 +1972,8 @@
       "xex_for_fix_head_rebuilt": false,
       "xenia_smoke_for_fix_head": false,
       "physical_console_test": false,
-      "next": "re-run closure lift and compile; then differential-test before dispatch integration"
+      "next": "re-run closure lift and compile; then differential-test before dispatch integration",
+      "string_helper_fix_followup": "The initial patch left byte/word LODS branches missing CPU*. A second deterministic source replacement now covers both; generated lifter no longer contains rfn+'(c->esi)' pattern."
     }
   }
 }
