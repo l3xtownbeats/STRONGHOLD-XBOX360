@@ -224,6 +224,7 @@ stronghold_win32_seh_dispatch_search(
     StrongholdX86CpuState *cpu,
     uint32_t exception_record_guest_va,
     uint32_t context_guest_va,
+    uint32_t dispatcher_context_guest_va,
     StrongholdWin32SehSearchSummary *summary)
 {
     StrongholdWin32SehRegistrationRecord chain[
@@ -232,7 +233,13 @@ stronghold_win32_seh_dispatch_search(
     size_t frame_count = 0u;
 
     if (cpu == NULL || cpu->memory == NULL || summary == NULL ||
-        exception_record_guest_va == 0u || context_guest_va == 0u)
+        exception_record_guest_va == 0u || context_guest_va == 0u ||
+        dispatcher_context_guest_va == 0u ||
+        (dispatcher_context_guest_va & 3u) != 0u)
+        return STRONGHOLD_WIN32_SEH_SEARCH_INVALID;
+    if (!stronghold_guest_memory_contains(
+            cpu->memory, dispatcher_context_guest_va,
+            STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES))
         return STRONGHOLD_WIN32_SEH_SEARCH_INVALID;
 
     const StrongholdWin32SehWalkResult walk =
@@ -252,7 +259,8 @@ stronghold_win32_seh_dispatch_search(
             stronghold_win32_seh_invoke_guest_handler(
                 cpu, chain[i].handler_guest_va,
                 exception_record_guest_va, chain[i].guest_va,
-                context_guest_va, 0u, &disposition);
+                context_guest_va, dispatcher_context_guest_va,
+                &disposition);
         if (call_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK)
             return STRONGHOLD_WIN32_SEH_SEARCH_HANDLER_FAILED;
 
