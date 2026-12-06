@@ -403,12 +403,22 @@ static bool test_map_preview_decoder(void)
     ok = ok && blast_fixture_bits(&compressed, 1, 1);
     ok = ok && blast_fixture_bits(&compressed, 0, 7);
     ok = ok && blast_fixture_bits(&compressed, 255, 8);
-    if (!ok)
+    if (!ok) {
+        fprintf(stderr, "MAP_FIXTURE_BUILD_FAIL bits=%zu capacity_bits=%zu\\n",
+                compressed.bit_count, sizeof(compressed.bytes) * 8u);
         return false;
+    }
 
     const size_t compressed_bytes = (compressed.bit_count + 7u) / 8u;
-    if (compressed_bytes > MAP_COMPRESSED_MAX)
+    if (compressed_bytes > MAP_COMPRESSED_MAX) {
+        fprintf(stderr, "MAP_FIXTURE_SIZE_FAIL compressed=%zu max=%u\\n",
+                compressed_bytes, (unsigned)MAP_COMPRESSED_MAX);
         return false;
+    }
+    fprintf(stderr, "MAP_FIXTURE_STREAM bits=%zu bytes=%zu head=%02X%02X%02X%02X tail=%02X%02X\\n",
+            compressed.bit_count, compressed_bytes,
+            compressed.bytes[0], compressed.bytes[1], compressed.bytes[2], compressed.bytes[3],
+            compressed.bytes[compressed_bytes - 2u], compressed.bytes[compressed_bytes - 1u]);
 
     uint8_t map_file[MAP_PREFIX_BYTES + MAP_SECTION_HEADER_BYTES + MAP_COMPRESSED_MAX] = { 0 };
     memset(map_file, 0xFF, 4); // MAP magic
@@ -421,10 +431,13 @@ static bool test_map_preview_decoder(void)
 
     StrongholdMapPreview preview = { 0 };
     if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview)) {
-        fprintf(stderr, "MAP_FIXTURE_DECODE_FAIL compressed=%zu uncompressed=%u\\n",
-                compressed_bytes, (unsigned)UNCOMPRESSED_BYTES);
+        fprintf(stderr, "MAP_FIXTURE_DECODE_FAIL compressed=%zu uncompressed=%u crc=%08X\\n",
+                compressed_bytes, (unsigned)UNCOMPRESSED_BYTES, crc);
         return false;
     }
+    fprintf(stderr, "MAP_FIXTURE_DECODE_OK dimensions=%ux%u bytes=%zu crc=%u/%08X\\n",
+            (unsigned)preview.width, (unsigned)preview.height, preview.rgba_bytes,
+            (unsigned)preview.crc_matches, (unsigned)preview.actual_crc32);
 
     static const uint8_t expected[] = {
         255, 0, 0, 255,
