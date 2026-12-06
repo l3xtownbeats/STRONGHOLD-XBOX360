@@ -243,3 +243,77 @@ bool stronghold_win32_seh_restore_guest_context(
     stronghold_x86_eflags_unpack(cpu, eflags);
     return true;
 }
+
+StrongholdWin32SehHandlerCallResult
+stronghold_win32_seh_invoke_guest_stdcall1(
+    StrongholdX86CpuState *cpu,
+    uint32_t callback_guest_va,
+    uint32_t argument_guest_va,
+    uint32_t *return_value)
+{
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    uint32_t old_sp = 0u;
+    uint32_t call_sp = 0u;
+    uint32_t result = 0u;
+    const uint32_t return_sentinel =
+        STRONGHOLD_WIN32_SEH_HANDLER_RETURN_SENTINEL;
+    StrongholdX86CpuState saved_cpu;
+
+    if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
+        callback_guest_va == 0u || argument_guest_va == 0u ||
+        return_value == NULL || cpu->exception_code != 0u)
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_INVALID;
+    if (!stronghold_guest_memory_contains(cpu->memory, callback_guest_va, 1u) ||
+        !stronghold_guest_memory_contains(cpu->memory, argument_guest_va, 4u))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
+    if (cpu->fs_base == 0u ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
+
+    old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (stack_limit == 0u || stack_base <= stack_limit ||
+        old_sp < stack_limit || old_sp > stack_base ||
+        old_sp - stack_limit < 2u * sizeof(uint32_t))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
+    call_sp = old_sp - 2u * sizeof(uint32_t);
+    if (call_sp < stack_limit ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, call_sp, 2u * sizeof(uint32_t)))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
+
+    if (!stronghold_guest_write32(cpu->memory, call_sp, return_sentinel) ||
+        !stronghold_guest_write32(cpu->memory, call_sp + 4u, argument_guest_va))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
+
+    saved_cpu = *cpu;
+    cpu->gpr[STRONGHOLD_X86_ESP] = call_sp;
+    if (!stronghold_recomp_dispatch_call(cpu, callback_guest_va)) {
+        const uint32_t exception_code = cpu->exception_code;
+        *cpu = saved_cpu;
+        if (exception_code != 0u)
+            cpu->exception_code = exception_code;
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
+    }
+
+    result = cpu->gpr[STRONGHOLD_X86_EAX];
+    const bool returned_to_sentinel = cpu->eip == return_sentinel;
+    /* A WINAPI single-DWORD callback must return with RET 4. */
+    const bool stack_balanced =
+        cpu->gpr[STRONGHOLD_X86_ESP] == old_sp;
+    const uint32_t exception_code = cpu->exception_code;
+    *cpu = saved_cpu;
+    if (exception_code != 0u) {
+        cpu->exception_code = exception_code;
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
+    }
+    if (!returned_to_sentinel || !stack_balanced)
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_BAD_RETURN;
+
+    *return_value = result;
+    return STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK;
+}
+
