@@ -3301,3 +3301,10 @@
 - Added explicit diagnostics for the previously silent early-failure branches in `test_map_preview_decoder`: fixture bitstream construction, compressed-size guard, stream header/tail, and successful decoder dimensions/CRC. Existing decoder-failure and pixel-output diagnostics remain intact.
 - Test-only commit: `2fea8d2e59af99a98c0098ab7c9d93cfb2e78293`. No production decoder behavior was changed and no assertion was weakened.
 - A workflow run for this exact commit has not yet been returned by the GitHub Actions run lookup. Therefore no claim is made that the instrumented test has executed or that Gate-A is repaired.
+
+
+## 2026-12-06 — MAP preview fix and Gate-A/XEX2 recovery
+
+- Follow-up source commit `c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7` corrected MAP preview palette handling and thumbnail geometry. Fast Track run `47620616208` completed Gate-A successfully: host test suite, static checks, XSDK compilation and XEX2 retail inspection passed.
+- Produced `StrongholdHD.xex`: 815,104 bytes; SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`; Title ID `0x53545250`. Build artifact ID `15975666114`, artifact ZIP digest `bbd26e90de4dbc826f1218ec92958e568f5f7aeb2c9c01737a93b8cd77ef7547`.
+- Xenia Canary job was still queued at the last status query. Private-source Gate-B and G3 remained skipped. This is a diagnostic XEX2 build, not a playable release. v1.0 release job correctly skipped.
