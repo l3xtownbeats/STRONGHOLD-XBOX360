@@ -100,6 +100,12 @@ assert "Stronghold360-distribution-${{ github.sha }}" not in workflow
 
 cmake_text = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "add_executable(StrongholdHD ${STRONGHOLD_SOURCES})" in cmake_text
+assert "STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR" in cmake_text
+assert '"${CMAKE_CURRENT_LIST_DIR}"' in cmake_text, (
+    "experimental PCRecomp ABI compilation must also include the Xbox runtime headers"
+)
+assert 'tools/experimental/pcrecomp_abi' in cmake_text
+assert "STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE" in cmake_text
 assert 'set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD"' in cmake_text
 
 assert "CCACHE_DIR: ${{ github.workspace }}/.cache/ccache" in workflow
