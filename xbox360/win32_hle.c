@@ -4265,8 +4265,10 @@ static void seh_request_process_exit(
     uint32_t exit_code)
 {
     if (context != NULL) {
+        lock_metadata(&guest_tls_metadata_lock, context);
         context->process_exit_requested = true;
         context->process_exit_code = exit_code;
+        unlock_metadata(&guest_tls_metadata_lock);
     }
     if (cpu != NULL)
         cpu->exception_code = STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
