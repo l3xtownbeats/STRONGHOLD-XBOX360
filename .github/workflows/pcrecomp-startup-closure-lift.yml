@@ -62,6 +62,7 @@ jobs:
             tools/recon/stronghold_hd_eh3_seed_functions.json
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
+            tools/tests/test_live_hle_import_coverage.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
@@ -90,6 +91,15 @@ jobs:
           cp "${exe_files[0]}" "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
           test "$(stat -c %s "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")" = "2787616"
           test "$(sha256sum "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+
+      - name: Audit every exact Stronghold PE32 named and ordinal import
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_live_hle_import_coverage.py \
+            --pe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --registry xbox360/win32_hle_registry.c \
+            --clock-hle xbox360/clock_hle.c
 
       - name: Install pinned PCRecomp dependencies and regenerate Xenon lifter
         uses: actions/setup-python@v5
