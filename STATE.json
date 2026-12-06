@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "543de5f28a312abba0babf1607cfa9ddafe43219",
+    "head_checked": "a918228253873b53015dd1fa36b9eef77d6c19bd",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: Fixed DE→HD GM1 geometry-audit crash. tile_land8 path expected 'index' from dump_c_tiles c-manifest.csv, whose actual column is 'record'. Added strict record-order/schema normalization and regression tests. Commits b30e8c2, b2e4469, 9571164, 543de5f. CI started from first fix commit: DE full audit 47636612133, Fast Track 47636612152 and focused crosswalk 47636612216; exact-HEAD CI confirmation remains outstanding. No runtime promotion or gate closure.",
-    "last_state_commit": "543de5f28a312abba0babf1607cfa9ddafe43219",
-    "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
+    "head_checked_note": "2026-12-06: Fixed DE→HD GM1 crosswalk test fixture: literal \\\\n sequences caused CSV DictReader to miss record rows. Test-only correction committed as 395c6d2; changelog appended in a918228. Exact-commit CI rerun not yet observed; no pixel audit or gameplay gate closure.",
+    "last_state_commit": "PENDING_STATE_WRITE",
+    "journal_checkpoint": "2026-12-06: Failed run 47636650733 inspected. Root cause isolated to escaped newlines in tools/tests/test_compare_de_sprites_to_hd_gm1.py, not production normalizer. Minimal test-only fix commit 395c6d2004bac436d094db7bc0d6ede7fcc3af5b; changelog commit a918228253873b53015dd1fa36b9eef77d6c19bd. Push workflow lookup for fix commit returned no runs at checkpoint. SEH remains unresolved: RaiseException/RtlUnwind, exception dispatch/unwind and StackBase/StackLimit are not implemented/verified. No runtime gate closed.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: W05 SEH runtime audit confirms guest NT_TIB allocation/init and cpu.fs_base attachment already exist; runtime tests verify TIB ExceptionList/Self and FS access. StackBase/StackLimit remain unset; exception/context construction, handler search, scope-table interpretation and unwind remain open. Latest main observed: 543de5f28a312abba0babf1607cfa9ddafe43219.",
     "latest_verified_ci": {
