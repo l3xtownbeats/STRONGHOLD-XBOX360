@@ -421,3 +421,11 @@
 - The first workflow attempt failed in the gate script, not the lifter: an over-escaped RECOMP_TODO regular expression raised a Python re.error before the host object compilation step. Corrected regex/newline escaping is committed in ee98c891b9ae16863c643e25c1cfb1aaadfe77fc; corrected rerun 47607105824 is pending.
 - The generated startup code uses external dispatch calls for the downstream CRT/WinMain call graph. It is not production-linked, and this result does not prove indirect-target closure, guest-memory fault propagation, HLE import resolution, SEH, or Xenon runtime behavior.
 - The independent 53-byte leaf differential gate remains queued as run 47607215600; no generated C has been accepted yet.
+
+
+## 2026-12-06 — correct PCRecomp workflow shell escaping and refresh fault-guarded lift
+
+- PCRecomp catalog recovery run 47607028968 completed the 7,434-row recovery but failed at the audit invocation because YAML emitted doubled trailing backslashes; bash treated the next-line options as separate commands and the audit received no required output arguments. The audit code itself was not executed in that run.
+- Replaced those shell continuations with valid single backslashes and triggered corrected run 47607603461 on commit b5708e3d09cb3d7ba576719ed75886d83f5990e1. This run also regenerates the first leaf using the latest pinned Xenon patch, which preserves RET state and checks exception_code after each translated instruction, then compiles and differentially tests 2,007 cases.
+- The first startup-slice run generated all four expected functions with zero RECOMP_TODO, but its gate failed due an over-escaped Python regex. The startup workflow now uses literal symbol checks and code.count for TODO detection; corrected run 47607573521 is pending.
+- These are workflow-quality fixes. No new gameplay evidence, production dispatch wiring, XEX change or release-gate closure is claimed.
