@@ -30,7 +30,7 @@ static bool write_mlb(void)
         0x041F, 0x0440, 0x0438, 0x0432, 0x0435, 0x0442,
         0x0020, 0x043C, 0x0438, 0x0440
     };
-    FILE *file = fopen("game:/data/stronghold.mlb", "wb");
+    FILE *file = fopen("game:/GameData/stronghold.mlb", "wb");
     if (file == NULL)
         return false;
 
@@ -50,7 +50,7 @@ static bool write_mlb(void)
 static bool write_tex(void)
 {
     static const char sample[] = "MAIN MENU";
-    FILE *file = fopen("game:/data/sh.tex", "wb");
+    FILE *file = fopen("game:/GameData/sh.tex", "wb");
     if (file == NULL)
         return false;
 
@@ -508,7 +508,7 @@ int main(void)
 
     char path[96];
     for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i) {
-        (void)snprintf(path, sizeof(path), "game:/data/%s", dirs[i]);
+        (void)snprintf(path, sizeof(path), "game:/GameData/%s", dirs[i]);
         if (!make_directory(path)) {
             fprintf(stderr, "FAIL: cannot create %s\n", path);
             return 1;
