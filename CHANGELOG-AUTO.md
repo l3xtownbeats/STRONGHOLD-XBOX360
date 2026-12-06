@@ -3659,15 +3659,17 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Probe provenance: `map_corpus_probe` SHA-256 `133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180`, artifact `15975665129`, source commit `8d1481867fca814a2f77345b9cb13b5f9b93f9d6`; synthetic regression test PASS. Per-map JSON report: 88,191 bytes, SHA-256 `89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec`.
 - This confirms the DE MAP global-ID ranges, not the Unity Sprite suffix-to-GM1 local-record mapping. Sprite groups remain unproven index candidates; geometry-aware pixel/semantic crosswalk is still required. No runtime promotion and no gameplay/release gate closure.
 
-## 12. HD GM1 pixel-crosswalk pipeline — 2026-12-06
+## 12. HD GM1 pixel-crosswalk audit — 2026-12-06 — SUCCESS
 
-- Added `tools/gm1-reference/dump_c_misc1.c`, a C decoder/exporter for type-5 GM1 ARGB1555 records using the validated GM1 decode API.
-- Added `tools/research/compare_de_sprites_hd_gm1.py` and synthetic tests. It verifies the source GM1 hashes, compares `tile_chevrons` DE Sprite crops with type-5 GM1 records (RGBA/alpha plus simple orientation variants), performs a geometry-aware 2× crop/scale probe for `tile_land8`, and records a shuffled-index baseline. `tile_goods` is source/header-count checked only; multipart pixel composition is still open.
-- The pipeline uses the pinned HD archive files:
+- Corrected the first CI attempt's missing NumPy dependency. Run `47632061445` failed before extraction; run `47632258767` then completed SUCCESS with all 13 audit steps passing.
+- The run tested all four source RAR sets, extracted the DE Unity data and the HD archive's 180 `.gm1` files, parsed the DE Unity assets, decoded all 19 primary BC7 atlases, exported all 3,475 selected DE Sprite crops, and ran the HD GM1 comparison. Temporary crops and raw GM1 records were removed before artifact upload.
+- Artifact ID `15979594369`, 7,983,448 bytes, SHA-256 `38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4`. Crosswalk JSON: 379,909 bytes, SHA-256 `b98e01e49340cf0542ab95dc28087b6a59e691f056caf61c8f8dbc3a2a22446b`. Artifact contains metadata, hashes, comparison metrics and RAR logs only; no raw HD GM1 payloads or DE crop payloads.
+- Verified HD GM1 inputs:
   - `tile_land8.gm1`: 366,384 bytes, SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`, type 3, 512 records.
   - `tile_chevrons.gm1`: 509,016 bytes, SHA-256 `3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a`, type 5, 512 records.
   - `tile_goods.gm1`: 1,053,252 bytes, SHA-256 `098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7`, type 3, 1,032 records.
-- First attempt run `47632061445` failed before archive extraction because NumPy was missing. Added NumPy to the CI dependency install; corrected run `47632258767` is in progress.
-- The workflow reuses the owner-supplied DE RAR inputs, extracts only HD `.gm1` files, decodes the selected HD records on the runner, and uploads metadata/metrics only. Raw HD GM1 payloads and temporary crop files are not uploaded.
-- No mapping is accepted by suffix count alone. No DE assets are promoted to the runtime and no G2/G3/G6 or gameplay/release gate is closed.
-
+- `tile_land8`: same-index RGBA MAE 34.25 vs 39.88 mean shuffled baseline (14.1% better); fitted global candidate transform is crop x=3,y=4,width60 followed by 2× downscale to 30px. Alpha IoU mean 0.751. Exact RGBA matches: 0/512.
+- `tile_chevrons`: same-index RGBA MAE 46.60 vs 53.56 mean shuffled baseline (13.0% better). All 32 deterministic random permutations scored worse (empirical p≈0.0303). Alpha IoU mean 0.662. Exact RGBA matches: 0/512. Best simple orientation varies across records.
+- These results support a **statistical index-order signal** for `tile_land8` and `tile_chevrons`, not an accepted runtime global-ID crosswalk. Pixel differences, scaling, pivot/offset semantics and actual MAP scene rendering remain unresolved.
+- `tile_goods`: all 1,032 DE Sprites and GM1 records are present, but the GM1 resource is multipart (258 roots); individual-part/group composition has not yet been pixel-audited.
+- No DE art was promoted into the runtime. HD GM1 remains fallback. G2/G3/G6 and all gameplay/release gates remain open.
