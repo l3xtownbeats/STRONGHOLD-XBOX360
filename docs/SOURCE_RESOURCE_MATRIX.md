@@ -1,0 +1,92 @@
+# StrongholdHD — verified source and runtime resource matrix
+
+**Updated:** 2026-12-06  
+**Working branch:** `main`  
+**Primary executable:** `StrongholdHD.xex` only. No `default.xex` alias or diagnostic XEX is part of the release payload.
+
+This document records the source material actually located in the user's ChatGPT Library and the public GitHub `ARHIVE/` folder. Proprietary archives and game binaries remain source inputs; they are not copied into the public build artifacts.
+
+## 1. Primary source archives
+
+| Source | Archive bytes | SHA-256 | Verified contents |
+|---|---:|---|---|
+| Stronghold HD | 132,672,590 | `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82` | 918 files; 247,952,164 unpacked bytes; 179 MAP, 180 GM1, 534 TGX |
+| Stronghold 2001 | 91,185,404 | `8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95` | 859 files; 171,999,740 unpacked bytes; 63 MAP, 199 GM1, 503 TGX, 53 WAV |
+| Stronghold DE | 166,014,178 | `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3` | 794 files; 223,897,650 unpacked bytes; 173 MAP, 212 PNG, 405 HTML, 2 CSS, 2 TTF |
+
+All three Library archive SHA-256 values were checked against the existing source-lock records. RAR contents were read through libarchive. The entry totals include directory records; the file counts above exclude directories.
+
+### Intended use
+
+- **HD** is the primary executable and asset edition for the Xbox 360 port.
+- **Stronghold 2001** is the original-edition comparison corpus and donor for compatible resources such as legacy audio. Do not replace the HD executable with the 2001 executable.
+- **DE** is a supplemental high-resolution visual/help/map reference corpus. Do not substitute DE maps or gameplay data for HD without byte-level and semantic validation.
+- GitHub `ARHIVE/` also contains the multipart HD source and a 21-volume HD VIDEO archive. The video volumes remain a separate extraction/codec-validation task; their presence is not evidence of FMV playback support.
+
+## 2. Executable identity — never mix editions
+
+| Input | Bytes | SHA-256 | PE identity |
+|---|---:|---|---|
+| HD `Stronghold.exe` | 2,787,616 | `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` | PE32/i386; ImageBase `0x00400000`; entry VA `0x005394D4`; 14 imported DLL descriptors; 185 imports |
+| 2001 `Stronghold.exe` | 2,352,416 | `03ab4f6078420f0e659e3ba30b030fe5cdd000ec1469ff11f104e05711bd79bd` | Different PE32/i386 binary; not interchangeable with HD |
+
+The HD executable hash is pinned in `tools/stronghold_hd_recomp_prepare.py`. The pinned `pc_decomp_strhld` reference configuration expects a different 4,755,456-byte executable and a different hash. Its function addresses/seeds must not be applied to this 2,787,616-byte HD binary. The project-specific HD profile is the valid path.
+
+The HD image has no base-relocation directory and is marked relocations-stripped; the runtime must preserve the preferred fixed image base. The current PE32 mapper/loader, bounded guest memory, x86 CPU state, dispatch and Win32 HLE modules are now linked into the primary target. The bootstrap remains dormant until entry-point lifting, import/SEH coverage and differential execution gates are closed.
+
+## 3. Verified shared resource fixtures
+
+| Resource | Bytes | SHA-256 | Use |
+|---|---:|---|---|
+| HD `data/gm/tile_land8.gm1` | 366,384 | `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7` | Stable GM1 decoder/atlas fixture |
+| HD `data/maps/mission0.map` | 713,666 | `ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4` | Stable MAP parser fixture; identical in the 2001 archive |
+| HD `data/gm/interface_buttons.gm1` | 865,320 | `98fb83fa515868ff8db0edec5eda1eb56196dd67e914f64cda03a25e8619e8de` | HD UI asset |
+| HD `data/gfx/SH1_Back.tgx` | 3,415,200 | `9edc33c0dd0086c904ede608dcf4cfc87dfe000a8526f5750427862b43ce071a` | HD background/visual asset |
+
+The shared MAP/GM1 hashes are fixture identities, not proof of terrain-to-tile semantics. The 179 HD MAP corpus is the primary world corpus. Section 1003 is a verified 80,400-entry stream; sections 1005 and 1045 remain raw candidates and must not be assigned undocumented terrain/height meanings.
+
+## 4. Russian HD runtime text — use the V3 overlays
+
+The original HD archive's `sh.tex` and `stronghold.mlb` are English source resources. The selected Russian V3 package in the Library provides the validated replacements:
+
+| Runtime file | Bytes | SHA-256 | Validation |
+|---|---:|---|---|
+| `data/sh.tex` | 201,022 | `f5aead3ae23b6e167af0ddfa1a22abeaa5d5ba57162ae6487701121084ab02ae` | 249 sections; 2,874 indexed records; 2,861 populated; 2,804 records contain Russian Cyrillic; 7,688-byte tail preserved |
+| `data/stronghold.mlb` | 81,526 | `704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55` | 384 physical records; 209 populated Russian records; 175 empty; 16 zero-padding bytes |
+
+The V3 package reports successful physical-boundary and SHA-256 validation. Its 33 HD-only MLB translations still need editorial proofreading. Runtime readers for MLB, text encoding, SH.TEX, locale, campaign, main-menu and dialog strings are now part of the primary CMake source list; live UI call-site binding and physical font/glyph verification are still outstanding.
+
+**Do not use** the older `locale_ru.shlc` catalog from the 2026-12-05 localization candidate: it targets a 3,178-slot original-edition corpus, not this HD file's 2,874 indexed slots.
+
+## 5. Verified baked Xenos atlas
+
+- Source: `tile_land8.gm1`, 512 TYPE_TILE records.
+- Baked image: 512 × 577 SHBE.
+- File: `tile_land8-atlas.shbe`, 1,181,720 bytes.
+- SHA-256: `ba793bebac36dc25fb0caa24b0fe93963ec62e40cfef85c739c4e903aeea5d24`.
+- The corrected 577-row atlas is the accepted build; the older 576-row atlas is rejected because of clipping.
+
+The SHBE atlas is a rendering fallback/asset bake. It does not by itself establish the original game's full terrain, object or building semantics.
+
+## 6. Runtime and controller code now consolidated on main
+
+A selective source import from the tested `integration/gamepad-native-v6` snapshot was applied to `main`: 286 source, test, tool and engineering-document files. This was a file-level import, **not** a branch merge. It preserved all 45 tracked `ARHIVE/` files; no proprietary archive was moved, deleted, renamed or altered.
+
+The imported primary-target code includes:
+
+- PE32 image mapping/loading, guest address space/memory/heap, x86 CPU state/flags, guest call/return and dispatch;
+- Win32 import binding, Kernel32 HLE, User32/DirectDraw adapters, clock and SEH models;
+- exact-hash Stronghold HD function-lift scaffolding and the pinned pcrecomp Xenon ABI patch;
+- HD text readers and Russian text runtime modules;
+- MAP/GM1/TGX readers, persistent GM1 scene and native MAP-world access;
+- C17 gamepad V6 routing, RTS simulation/build-preview and native gameplay bridge.
+
+The source snapshot's Fast Track GATE-A completed host tests, static analysis, pinned XSDK/SDL-xenon preparation and XEX2 build successfully (run `47585232373`, source branch commit `ecd72e5e0110f6d6ad6cbf38e6c91d17944ca0b9`). Its primary XEX was 811,008 bytes, SHA-256 `c2c629f1dc7c3ccced7c5e898008c00668136e9604f2b965c8c92ecc516907c5`, Title ID `0x53545250`, two libraries and three sections. This is build evidence only, not a playable game or physical-console test. A fresh Fast Track run on the updated `main` is required to validate the imported files in the single-XEX release path.
+
+## 7. Release and validation boundary
+
+- Primary target and release executable: `StrongholdHD.xex` only.
+- No `default.xex` copy, K1–K4 diagnostic XEX or Xenia-profile XEX is part of the release payload.
+- No original guest entry-point execution has yet been confirmed.
+- No complete 185-import Win32 environment, full SEH/x87/SSE coverage, playable RTS loop, complete gamepad-to-original-engine binding, complete Russian UI, save/load, physical Freeboot/RGH boot, or GOD/STFS package is claimed.
+- The public archive-exclusion policy remains unchanged. The owner has declined moving source archives to private storage; the independent source-policy job therefore remains a release blocker while those archives remain public.
