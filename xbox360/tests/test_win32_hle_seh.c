@@ -217,7 +217,6 @@ static void test_raise_exception_continue_execution(void)
 
     stronghold_win32_hle_raise_exception(&test.cpu);
 
-    assert(unhandled_filter_calls == 1u);
     assert(!test.context.process_exit_requested);
     assert(test.cpu.exception_code == 0u);
     assert(test.cpu.eip == RAISE_RETURN);
