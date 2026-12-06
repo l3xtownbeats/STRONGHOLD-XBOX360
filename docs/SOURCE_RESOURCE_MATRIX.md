@@ -305,3 +305,56 @@ A second, more detailed crosswalk probe is now running. It compares 2,056 DE Spr
 
 No asset conversion or runtime promotion is authorized by this probe alone. HD GM1 remains fallback; all gameplay/release gates remain open.
 
+
+
+## 14. Expanded Stronghold HD source media set — 23-volume RAR5 audit v2 (2026-12-06)
+
+The larger owner-authorized source set in `ARHIVE/Stronghold HD.part01.rar` … `part23.rar` is distinct from the smaller `Stronghold HD.rar` in Library. The smaller 132,672,590-byte archive contains no WAV/RAW/BIK; the expanded GitHub set contains the media-bearing portion of the HD source tree.
+
+**Source integrity:** 23 volumes / 561,339,346 stored bytes; RAR5 CRC test and extraction both PASS. Extracted inventory: 2,913 files / 815,099,160 bytes. Per-file SHA-256 hashes and path records are retained in the metadata-only CI audit; the archive volume identities are pinned in `ARHIVE_LOCK.json`.
+
+| Resource class | Available in expanded HD source | Validation | Runtime status |
+|---|---:|---|---|
+| WAV | 1,933 files / 242,008,374 bytes | 1,933/1,933 RIFF/WAVE headers valid | Not runtime-wired |
+| WAV under `fx/speech/` | 1,251 files / 224,572,082 bytes | Included in the 1,933 valid WAV total | Language and event mapping not proven |
+| Other FX WAV | 682 files / 17,436,292 bytes | Remaining WAV partition; 1,251 + 682 = 1,933 | Not runtime-wired |
+| Miles music RAW | 41 files / 301,611,820 bytes | Every archive RAW basename is referenced by the exact HD PE | Encoding not yet identified |
+| BIK video | 95 files / 74,163,216 bytes | ffprobe 95/95 PASS; 485.724958 seconds total | No Bink/Xenos presentation path |
+| Bink Audio | 41 of the 95 BIK clips | Bink Audio RDFT, 22,050 Hz; 36 stereo + 5 mono | Not runtime-wired |
+
+### WAV formats
+
+The 1,933 WAV headers divide into: 1,094 × 22,050 Hz mono PCM16; 713 × 22,050 Hz mono IMA ADPCM; 101 × 22,050 Hz stereo IMA ADPCM; 18 × 22,050 Hz stereo PCM16; 6 × 44,100 Hz stereo IMA ADPCM; and 1 × 44,100 Hz mono PCM16. These are header-format classifications, not proof that the current XEX can decode/play them. Do not infer Russian language from the `fx/speech/` directory name.
+
+### Miles RAW coverage and callsite
+
+The exact source PE32 (SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`) contains 45 unique music RAW names. The expanded archive contains 41, and all 41 are referenced by the PE (no unreferenced archive RAW files). Four PE references are absent from the archive:
+
+- `demopiece 22k.raw`
+- `german_easter1.raw`
+- `stainedglass3.raw`
+- `strhld2_22k.raw`
+
+The exact HD guest function at `0x00467A80` calls `AIL_open_stream` at `0x00467BE0`. It passes `HDIGDRIVER=[EBX+0x04]`, the filename from caller argument `[ESP+0x14]`, and `stream_mem=0`; later calls set stream volume (`0x00467C71`), loop count (`0x00467C8B`) and start the stream (`0x00467C96`). This path does **not** explicitly set the sample format. Therefore the 41 RAW files must not be assumed to be PCM or passed directly to XAudio2 until the Miles stream format and buffer/callback semantics are recovered.
+
+### Bink name coverage
+
+The PE contains 221 unique BIK path references, while the expanded archive contains 95 BIK clips. All 95 supplied clips pass ffprobe, but a complete filename-to-PE reference crosswalk is not accepted yet. The 41 Bink Audio RDFT streams and 54 video-only clips remain source evidence, not a working player. The archive is incomplete relative to the PE's video-name table.
+
+### CI and artifact evidence
+
+- Audit workflow: `47632881547`, run number 7, PASS.
+- Metadata-only artifact: `15980521790`, ZIP 336,764 bytes, SHA-256 `3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025`.
+- Audit JSON: 2,474,602 bytes, SHA-256 `fe93f7014d412ec3fb2a05e6359099b10f576321b39627b30c5aedda8aedb130`.
+- Miles callsite sidecar: 50,710 bytes, SHA-256 `49aabfc99fbd3be21c01431a46a5de5259012db2abbf7c003d9dcbef76c1388a`.
+
+A local-owner staging tool (`tools/release/stage_hd_owner_media.py`) and hash/path-safety regression tests are present. This audit did not stage extracted media into the game runtime, did not upload the proprietary payload, and did not add media to the public release. HD media remains source-only; the current XEX has no completed Miles sample/stream or Bink playback path.
+
+### Resource priority
+
+1. HD original GM1/TGX/MAP and the available HD WAV/RAW/BIK are the HD runtime baseline; source media must be selected by explicit PE filename/event mapping and a SHA-256 manifest.
+2. DE Unity atlases and 765 Vorbis clips are supplementary offline-conversion donors only; they are not direct GM1/PCM substitutes.
+3. The separate HD VIDEO set (174 VP8/WebM clips) is a supplementary transcode/reference set, not the original Bink bank and not directly playable by the current XEX.
+4. Stronghold 2001's 53 WAV files remain secondary fallback/reference only.
+
+**Gate decision:** source intake/integrity and metadata inventory PASS; G6 runtime SHA-256 loading, original event/language mapping, Miles RAW decode, Bink rendering/audio synchronization and Xenon memory/performance remain OPEN. No game or release gate closes on inventory alone.

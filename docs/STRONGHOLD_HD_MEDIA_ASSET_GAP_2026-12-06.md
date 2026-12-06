@@ -63,3 +63,20 @@ The PE references 221 unique `.bik` names, including the intro and many building
 5. The missing media escalation remains: obtain the complete source asset repository or a complete legitimate GOG installation, then pin an immutable commit and SHA-256 manifest. The private asset read token must remain in CI secrets and must never be exposed in chat or logs.
 
 The current `StrongholdHD.xex` remains a diagnostic asset-probe XEX, not a playable port. No G3/Gate-B media acceptance or physical-console gameplay test has passed.
+
+
+## Superseding source discovery — expanded HD media-bearing archive (2026-12-06)
+
+The zero-media finding above applies specifically to the smaller Library file `Stronghold HD.rar` (132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89cc9f8e5a3f??`). A separate expanded owner-authorized set was located in GitHub `ARHIVE/Stronghold HD.part01.rar` … `part23.rar`. It passed RAR5 CRC and extraction in workflow run `47632881547`.
+
+The expanded set contains:
+- 1,933 WAV (1,933/1,933 RIFF/WAVE header validation PASS; 1,251 in `fx/speech/`, 682 other FX);
+- 41 music RAW (41/45 unique RAW names referenced in the exact HD PE; four absent: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw`, `strhld2_22k.raw`);
+- 95 BIK (95/95 ffprobe PASS; the PE names 221 unique BIK paths; full name coverage is not proven);
+- 180 GM1, 527 TGX and 104 MAP in the expanded extraction inventory.
+
+The exact music stream callsite at `0x00467BE0` passes HDIGDRIVER, the caller's filename and `stream_mem=0` to `AIL_open_stream`, but the call path does not explicitly set the sample format. The RAW payload encoding is therefore not yet proven. The BIK files include 41 Bink Audio RDFT tracks and 54 video-only clips.
+
+The complete v2 metadata-only audit artifact is `15980521790` (ZIP SHA-256 `3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025`). No extracted media payload was uploaded, wired into the XEX, or added to a distribution package. The prior zero-media assessment remains valid for the 132 MB Library archive, but must not be generalized to the expanded 23-volume set.
+
+**Acceptance remains blocked:** WAV language/event mapping, Miles RAW decoding, Bink runtime playback, exact BIK filename coverage, A/V synchronization and Xenos budget measurements are not complete. G6 remains open.

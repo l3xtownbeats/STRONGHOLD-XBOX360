@@ -4,9 +4,9 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "60919bd2558ab95a2546a96b76a47baeebf8c5d7",
+    "head_checked": "b7e91d0b4a684ad46476843826c2afd5ca82b342",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: C exporter strict-build and manifest-index fixes committed. The first geometry-probe run reached and passed all asset extraction/export stages, then failed only because a doubled shell line-continuation passed no Python arguments. Both full and focused workflows now invoke the probe on one line; full run 47633795488 in progress, focused run 47633808743 pending.",
+    "head_checked_note": "2026-12-06: verified main b7e91d0b4a684ad46476843826c2afd5ca82b342. HD media audit v2 run 47632881547 SUCCESS: 1,933 valid WAV (speech directory corrected to 1,251), 41 RAW vs 45 PE names, 95/95 BIK ffprobe PASS and exact Miles AIL_open_stream callsite reviewed. No media payload uploaded or runtime-promoted. G6 remains open. Current-head CI runs: Stronghold Xbox 360 Fast Track 47634165467 in_progress.",
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
@@ -2667,7 +2667,7 @@
     },
     "G6": {
       "status": "pending",
-      "note": "HD source-media intake verified: 23 RAR volumes CRC PASS; 2,913 files/815,099,160 bytes; 1,933 WAV with valid RIFF/WAVE headers; 41 fx/music RAW candidates; 1,252 fx/speech WAV; 95 BIK with 95/95 ffprobe metadata PASS. Source presence does not prove game runtime loading/playback. RAW format, sound event/language mapping, Bink playback, Xenos compatibility and in-game SHA-256 loading remain open. No G6 closure."
+      "note": "Expanded HD media source intake is verified: 23 RAR5 volumes; 2,913 extracted files / 815,099,160 bytes; 1,933 WAV (all RIFF/WAVE headers valid, 1,251 speech-folder + 682 other FX); 41 RAW music files (41/45 unique PE music names present; four missing; encoding not identified); 95/95 BIK ffprobe PASS against 221 unique PE BIK name references. DE Unity has 765 valid Vorbis clips; separate HD VIDEO has 174 VP8/WebM clips. This is source inventory only. G6 remains OPEN until native runtime SHA-256 manifest loading, correct format decode, original event/language mapping, Bink/Miles integration, and Xenos memory/performance are proven."
     },
     "G7": {
       "status": "pending"
@@ -2726,7 +2726,8 @@
     "de_visual_assets": "Stronghold DE 720p SHBE pack and hashes are audited, and CampaignMap path is in startup preference. Private SHBE is not staged in public CI/JTAG package; no Xenia or physical-console rendering proof. Siege/victory/portraits/credits await real UI-state and sprite metadata.",
     "pcrecomp_startup_lift": "Startup slice run 47614374328 passed four-function zero-TODO host lift/object compile. Valid JSON report confirms research-only; no production dispatch, entrypoint or execution.",
     "repository_visibility": "CRITICAL: repository remains public (private=false). Workflow guard commit c920162219c194f3aedbc05b19355952bab013a0 blocks future diagnostic and final XEX publication while public, but does not alter visibility or remove already published source archives/releases. No visibility mutation operation exposed.",
-    "public_diagnostic_prerelease": "Existing public diagnostic prerelease pre-4459 remains online; asset StrongholdHD-DIAG-pre-N.zip (344101 bytes; sha256 432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad). Workflow now fail-closed for future publication while repository public; existing release deletion remains unavailable."
+    "public_diagnostic_prerelease": "Existing public diagnostic prerelease pre-4459 remains online; asset StrongholdHD-DIAG-pre-N.zip (344101 bytes; sha256 432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad). Workflow now fail-closed for future publication while repository public; existing release deletion remains unavailable.",
+    "media_runtime": "HD audio/video sources are verified but not runtime-wired. The exact PE references 45 RAW tracks; the 23-volume set contains 41 and misses demopiece 22k.raw, german_easter1.raw, stainedglass3.raw and strhld2_22k.raw. AIL_open_stream at 0x00467BE0 does not explicitly set a sample format, so RAW encoding cannot be guessed. The PE contains 221 unique BIK path references; only 95 BIK files are in the expanded archive (95/95 ffprobe-pass, 41 with Bink Audio RDFT). WAV event/language mapping is not proven; do not label speech Russian from folder names. No Miles/Bink runtime decoder, guest DLL loading, Xenos A/V sync or runtime SHA-manifest loading is accepted."
   },
   "ci": {
     "latest_known_failure": {
@@ -3477,8 +3478,8 @@
       "SECTION1002_GLOBAL_TO_GM1_CROSSWALK",
       "G1_RUNTIME_BSS_SWITCH_TABLES"
     ],
-    "release_decision": "BLOCKED; XEX2 and Xenia 15-second process survival are diagnostic only; screenshot has 2 colors; G3/Gate-B skipped; no original gameplay, full renderer, audio runtime, controller, save/load or physical-console acceptance.",
-    "next": "Decode embedded MAP previews, define pixel semantics and build host-side visual oracle; in parallel continue G1 indirect CALL/table/byte-coverage closure.",
+    "release_decision": "BLOCKED; no original game-loop execution, playable Xenia menu/map, full media playback, controller scenario, save/load or physical-console acceptance.",
+    "next": "Continue G1 PE32 exact CFG/indirect-call closure. Keep HD media source-only; build SHA-256 path-to-event/language manifest and identify RAW encoding from original Miles calls. Re-run DE geometry crosswalk on corrected workflow and promote no resources until oracle/semantic tests pass.",
     "section1002_crosswalk": {
       "status": "LOCAL_PASS",
       "distinct_nonzero_global_ids": 999,
@@ -3499,7 +3500,7 @@
       "index_domain": "0..31",
       "tables": 4
     },
-    "inspected_main_head": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+    "inspected_main_head": "b7e91d0b4a684ad46476843826c2afd5ca82b342",
     "map_gm1_render_audit": {
       "status": "metadata_path_audited",
       "map_host_run": 47620217171,
@@ -3656,7 +3657,65 @@
       "verification_status": "queued",
       "runtime_promoted": false
     },
-    "repository_visibility": "PUBLIC; private required; no visibility mutation available through connected GitHub actions."
+    "repository_visibility": "PUBLIC; private required; no visibility mutation available through connected GitHub actions.",
+    "hd_media_audit_v2": {
+      "workflow_run_id": 47632881547,
+      "workflow_run_number": 7,
+      "conclusion": "SUCCESS",
+      "source_commit": "9782d51b41f7978ec93b28f6cfc34ac0fe620674",
+      "artifact_id": 15980521790,
+      "artifact_zip_sha256": "3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025",
+      "audit_json_sha256": "fe93f7014d412ec3fb2a05e6359099b10f576321b39627b30c5aedda8aedb130",
+      "source_volumes": 23,
+      "source_archive_bytes": 561339346,
+      "extracted_files": 2913,
+      "extracted_bytes": 815099160,
+      "wav": {
+        "total": 1933,
+        "valid_riff_headers": 1933,
+        "speech": 1251,
+        "speech_bytes": 224572082,
+        "other_fx": 682,
+        "other_fx_bytes": 17436292
+      },
+      "raw": {
+        "archive_files": 41,
+        "pe_unique_references": 45,
+        "matched": 41,
+        "missing": [
+          "demopiece 22k.raw",
+          "german_easter1.raw",
+          "stainedglass3.raw",
+          "strhld2_22k.raw"
+        ],
+        "format": "RAW_ENCODING_NOT_YET_PROVEN"
+      },
+      "bik": {
+        "archive_files": 95,
+        "ffprobe_pass": 95,
+        "pe_unique_references": 221,
+        "duration_seconds": 485.724958,
+        "audio_streams": 41,
+        "video_only": 54
+      },
+      "miles_callsite": {
+        "function_va": "0x00467A80",
+        "ail_open_stream_va": "0x00467BE0",
+        "sample_format_explicitly_set": false
+      },
+      "runtime_promoted": false,
+      "release_included": false
+    },
+    "current_head_ci": [
+      {
+        "id": 47634165467,
+        "name": "Stronghold Xbox 360 Fast Track",
+        "run_number": 4610,
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "gates_closed_this_checkpoint": []
   },
   "session": {
     "date": "2026-12-06",
@@ -5183,7 +5242,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Continue G1 PE32 reconstruction as the critical gameplay path. Parallel audio-source work: identify the 41 fx/music RAW stream format from exact Stronghold HD call sites and Mss32 AIL_open_stream/AIL_load_sample_buffer lifetimes; validate a non-destructive host parser before XAudio2 adaptation. Build a deterministic filename/SHA-256 manifest for 1,933 WAV and 1,252 speech-folder files, then map in-game events and spoken language separately. Audit Bink sequencing for 95 source clips before choosing a Xenon-compatible playback/transcode path. No audio/video promotion until decoding, buffer lifetime, timing and Xenon tests pass.",
+  "next_step": "Strict gate order: continue G1 exact PE32 coverage and resolve register-indirect CALL targets, 10 jump-table bases and 3.59% .text gap. In parallel, keep HD media in source-only staging; next media task is a non-destructive RAW parser/callsite differential and exact PE WAV/BIK filename-to-source manifest. Do not promote DE Sprite candidates or HD/DE VIDEO into runtime until pixel/format/semantic and Xenon budget checks pass.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -5367,7 +5426,7 @@
     "release_policy": "JTAG and GOD are not authorized until all blocking runtime gates and physical-console acceptance pass."
   },
   "audio_source_audit": {
-    "scope": "Owner-provided loose audio files in HD/DE/Stronghold 2001 source trees",
+    "scope": "Owner-provided source trees: the smaller Library Stronghold HD.rar remains a 918-file gameplay-data archive with no WAV/RAW/BIK; the expanded GitHub ARHIVE/Stronghold HD.part01.rar…part23.rar is the separate 23-volume media-bearing source set.",
     "hd_loose_audio_files": 0,
     "de_loose_audio_files": 0,
     "stronghold_2001_loose_audio_files": 53,
@@ -5379,7 +5438,7 @@
     },
     "duration_seconds_approx": 69.695714,
     "inventory_report_sha256": "00dcb4329f99723af1b462aeb9ff53c8290f48e5adcb3451c4bd7bb8a692a142",
-    "conclusion": "The 23-volume owner-supplied HD archive is CRC-tested and extracted: 1,933 valid RIFF/WAVE files, 41 raw music candidates under fx/music (301,611,820 bytes), 1,252 speech-folder WAVs (224,573,586 bytes), and 95 BIK videos. All 95 BIK files pass ffprobe; 41 contain Bink Audio RDFT. This establishes source availability, not finished runtime playback: the 41 RAW files still need exact Miles format/stream-callsite analysis; WAV event mapping, language coverage and Bink playback are not wired. DE separately provides a 765-clip Unity Vorbis bank. Audio integration remains open.",
+    "conclusion": "Expanded HD source set: all 23 RAR5 volumes tested/extracted. 1,933 WAV files (1,251 speech-folder + 682 other FX) have valid RIFF/WAVE headers; 41 RAW streams are present but four additional PE music names are absent and the RAW encoding is not identified; 95 BIK clips pass ffprobe, with 41 carrying Bink Audio RDFT. The separate HD VIDEO set is 174 VP8/WebM clips and DE supplies 765 Unity Vorbis clips. This verifies source availability, not media playback or game-loop integration.",
     "DE_Unity_audio": {
       "workflow_run_id": 47627429133,
       "artifact_id": 15978416421,
@@ -5418,7 +5477,8 @@
         "rar5_crc": "PASS",
         "extraction": "PASS",
         "workflow_run_id": 47631197339,
-        "source_commit": "9a01860957fe2b63e3d36a21ee608d51bce60483"
+        "source_commit": "9a01860957fe2b63e3d36a21ee608d51bce60483",
+        "archive_sha256_inventory": "Per-file SHA-256 values are retained in the v2 metadata-only audit JSON; all 23 RAR volumes are pinned by ARHIVE_LOCK.json Git blob identities."
       },
       "extraction": {
         "files": 2913,
@@ -5450,14 +5510,39 @@
         "total_bytes": 242008374,
         "speech_directory": {
           "path": "Stronghold HD/fx/speech/",
-          "wav_count": 1252,
-          "bytes": 224573586
+          "wav_count": 1251,
+          "bytes": 224572082
         },
         "music_raw": {
           "path": "Stronghold HD/fx/music/",
           "count": 41,
           "bytes": 301611820,
-          "format": "not yet decoded; must recover Miles sample/stream encoding"
+          "format": "not yet decoded; must recover Miles sample/stream encoding",
+          "pe_reference_count": 45,
+          "archive_files": 41,
+          "pe_reference_coverage": "41/45",
+          "missing_pe_references": [
+            "demopiece 22k.raw",
+            "german_easter1.raw",
+            "stainedglass3.raw",
+            "strhld2_22k.raw"
+          ],
+          "all_archive_files_referenced_by_pe": true,
+          "format_status": "RAW_ENCODING_NOT_YET_PROVEN",
+          "runtime_wired": false,
+          "callsite": {
+            "function_va": "0x00467A80",
+            "AIL_open_stream_call_va": "0x00467BE0",
+            "HDIGDRIVER_source": "[EBX+0x04]",
+            "filename_source": "[ESP+0x14] caller argument",
+            "stream_mem": 0,
+            "post_open_calls": {
+              "AIL_set_stream_volume": "0x00467C71",
+              "AIL_set_stream_loop_count": "0x00467C8B",
+              "AIL_start_stream": "0x00467C96"
+            },
+            "sample_format_explicitly_set": false
+          }
         },
         "header_formats": {
           "22050Hz_mono_PCM16": 1094,
@@ -5467,8 +5552,13 @@
           "44100Hz_stereo_IMA_ADPCM": 6,
           "44100Hz_mono_PCM16": 1
         },
-        "language_and_event_mapping": "not yet proven",
-        "runtime_wired": false
+        "language_and_event_mapping": "NOT_PROVEN; fx/speech folder is not language evidence",
+        "runtime_wired": false,
+        "fx_non_speech": {
+          "wav_count": 682,
+          "bytes": 17436292
+        },
+        "wav_partition_check": "1251 speech + 682 other FX WAV = 1933 total; 1933/1933 RIFF/WAVE headers valid"
       },
       "video": {
         "bik_count": 95,
@@ -5484,7 +5574,11 @@
           "stereo": 36,
           "mono": 5
         },
-        "runtime_wired": false
+        "runtime_wired": false,
+        "bink_pe_unique_name_references": 221,
+        "archive_files": 95,
+        "archive_ffprobe_pass": 95,
+        "exact_pe_filename_crosswalk": "NOT_YET_COMPUTED"
       },
       "artifact": {
         "id": 15979573940,
@@ -5501,7 +5595,22 @@
         "runtime_promoted": false,
         "release_included": false
       },
-      "gate_effect": "G6 remains open; archive intake is verified, but runtime data loading, RAW decode, audio event mapping, Bink playback and Xenon compatibility have not been proven."
+      "gate_effect": "NONE; source archive intake/inventory PASS, G6 runtime loading and audio/video playback remain OPEN.",
+      "audit_v2": {
+        "workflow_run_id": 47632881547,
+        "workflow_run_number": 7,
+        "source_commit": "9782d51b41f7978ec93b28f6cfc34ac0fe620674",
+        "job_id": 146029227982,
+        "artifact_id": 15980521790,
+        "artifact_zip_bytes": 336764,
+        "artifact_zip_sha256": "3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025",
+        "audit_json_bytes": 2474602,
+        "audit_json_sha256": "fe93f7014d412ec3fb2a05e6359099b10f576321b39627b30c5aedda8aedb130",
+        "miles_callsite_json_bytes": 50710,
+        "miles_callsite_json_sha256": "49aabfc99fbd3be21c01431a46a5de5259012db2abbf7c003d9dcbef76c1388a",
+        "sha256_per_extracted_file": true,
+        "payload_uploaded": false
+      }
     }
   },
   "asset_source_audit": {

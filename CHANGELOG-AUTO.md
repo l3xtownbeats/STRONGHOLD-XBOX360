@@ -3687,3 +3687,17 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
   - Geometry probe command line continuations were doubled; replaced with single-line invocations in full workflow commit `3a9ee27277966e0e029146fc15bbe05be658c395` and focused workflow commit `539ca91aae184bcd3527191025cdb171e61dd028`.
 - Corrected runs: full resource audit `47633795488` is IN_PROGRESS; focused crosswalk `47633808743` is PENDING. The per-record report has not yet been accepted.
 - No DE assets are promoted. HD GM1 remains fallback; G2/G3/G6 and all gameplay/release gates remain open.
+
+
+## 2026-12-06 — Expanded HD source-media audit v2 and PE-to-Miles coverage
+
+- Re-verified the expanded 23-volume `ARHIVE/Stronghold HD.part01.rar` … `part23.rar` source set: 561,339,346 stored bytes; RAR5 test and extraction PASS; 2,913 files / 815,099,160 bytes.
+- Audit v2 corrected the prior speech-directory count: **1,251** `fx/speech/*.wav` files / 224,572,082 bytes, plus 682 other FX WAV files / 17,436,292 bytes, totals 1,933. Every WAV header is valid RIFF/WAVE; language and event mapping are still not proven.
+- 41 RAW files / 301,611,820 bytes are present. The exact PE has 45 unique RAW name references; all 41 supplied files are referenced and four are absent: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw`, `strhld2_22k.raw`.
+- Static source callsite: HD guest function `0x00467A80` invokes `AIL_open_stream` at `0x00467BE0` with HDIGDRIVER from `[EBX+0x04]`, filename from the caller argument at `[ESP+0x14]`, and `stream_mem=0`; it later sets stream volume, loop count and starts the stream. No sample format is set explicitly in this path. RAW encoding is therefore **not proven** and must not be guessed as PCM.
+- 95 BIK files / 74,163,216 bytes pass ffprobe 95/95 (485.724958 sec total); 41 contain Bink Audio RDFT (22,050 Hz; 36 stereo/5 mono), 54 are video-only. The exact PE contains 221 unique BIK name references; complete per-name coverage remains open.
+- Artifact v2: run `47632881547`, artifact `15980521790`, ZIP 336,764 bytes, SHA-256 `3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025`; audit JSON SHA-256 `fe93f7014d412ec3fb2a05e6359099b10f576321b39627b30c5aedda8aedb130`; Miles sidecar SHA-256 `49aabfc99fbd3be21c01431a46a5de5259012db2abbf7c003d9dcbef76c1388a`. Artifact is metadata/logs only; no game payload uploaded.
+- Local staging tool `tools/release/stage_hd_owner_media.py` validates exact source hashes and safe target paths. This checkpoint did not stage audio/video into the runtime or package any media. G6 remains open.
+- AUTO-FIX status: current main contains the intentional media audit dependencies in `paths.yaml` and the Fast Track smoke sparse checkout. The prior completed Fast Track run `47633531237` stopped at checkout-manifest verification before XSDK; no XEX was emitted in that run. Current HEAD CI runs: Stronghold Xbox 360 Fast Track 47634165467 in_progress.
+- DE geometry probe: previous full audit `47633366954` failed before geometry comparison because the workflow passed malformed shell continuation/CLI flags; current `de-full-resource-audit.yml` has a single-line corrected invocation. No DE Sprite family is promoted; HD GM1 remains fallback pending pixel/semantic evidence.
+- No gameplay/release gate closed. G1 remains partial; G2/G4/G5/G7–G12 remain open, G3 partial, and G6 pending.
