@@ -81,7 +81,10 @@ jobs:
           path: g3-reference-output
           key: gm1-reference-${{ hashFiles('tools/gm1-reference/**') }}-${{ hashFiles('format-inputs/tile_land8.gm1') }}
 
+      # Reference renders are derived from game resources; do not expose them
+      # as public Actions artifacts from a public repository.
       - name: Upload reference render corpus
+        if: ${{ github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
           name: Stronghold-GM1-reference-${{ github.sha }}
