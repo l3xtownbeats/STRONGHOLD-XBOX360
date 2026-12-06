@@ -4,9 +4,9 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
+    "head_checked": "be4f553dff64544500edb49d56de1eaa288b91a4",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 final verification: main cce94e95436424a1ee548d9dba222f7a4b1f2f49 is public. Fast Track 47634450690 on f4b7375 completed Gate-A/XEX2 PASS and 15s Xenia process survival, but viewport was only a two-colour diagnostic HUD. Release-Lock valid 1/11, release_authorized=false; both publication jobs skipped. Security guard commit cce94e adds private-only XEX artifact upload, Xenia and release-prep. Follow-up run 47634815356 on cce94 completed Gate-A but skipped XEX upload/Xenia/release jobs because repo is public. No G gate closed in this checkpoint.",
+    "head_checked_note": "2026-12-06: verified current main at be4f553dff64544500edb49d56de1eaa288b91a4. Fast Track run 47635183072 (#4615) succeeded for 73-volume source lock, smoke and Gate-A/XEX2 build; XEX upload, G3/Gate-B, Xenia and release jobs skipped by public repository guard. No artifacts and no gate closure. The XEX remains diagnostic-only; release blocked.",
     "last_state_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
     "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
@@ -648,6 +648,33 @@
         ],
         "artifact_policy": "metadata and logs only; no extracted payloads"
       }
+    },
+    "current_main_head": "be4f553dff64544500edb49d56de1eaa288b91a4",
+    "latest_push_ci": {
+      "workflow": "Stronghold Xbox 360 Fast Track",
+      "workflow_run_id": 47635183072,
+      "workflow_run_number": 4615,
+      "source_commit": "be4f553dff64544500edb49d56de1eaa288b91a4",
+      "conclusion": "SUCCESS",
+      "jobs": {
+        "owner_archive_lock": "PASS_73_ARCHIVE_IDENTITIES",
+        "smoke_first": "PASS",
+        "gate_a_host_tests": "PASS",
+        "gate_a_static_analysis": "PASS",
+        "r101": "PASS",
+        "xsdk_xex2_build": "PASS",
+        "xex_artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+        "gate_b_private_real_map_gm1": "SKIPPED",
+        "g3_private_512_record_pixel_oracle": "SKIPPED",
+        "xenia": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+        "release_prep": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+        "release_lock": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
+        "diagnostic_publication": "SKIPPED",
+        "final_publication": "SKIPPED"
+      },
+      "artifacts": [],
+      "interpretation": "Gate-A source/build verification only. No XEX artifact, no runtime evidence, no media payload. Public-repository security guard behaved as intended.",
+      "gates_closed": []
     }
   },
   "branch": "main",
