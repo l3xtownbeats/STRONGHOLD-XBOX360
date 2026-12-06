@@ -812,3 +812,13 @@
 - Added host tests for all 11 decorated names, BinkOpen NULL return, BinkOpenMiles NULL return, BinkSetSoundSystem failure, null-safe BinkSetVolume, frame-operation failure/not-ready values, and stdcall stack cleanup.
 - Static CFG audit found the original Miles audio-driver failure branch: after `AIL_waveOutOpen` failure, the game clears `[ESI+8]`, configures the Bink sound callback, then branches directly to the audio initializer epilogue at `0x00469136`. It bypasses sample handles, stream setup, and the two locked sample-buffer allocations. This supports a no-audio startup path but does not prove runtime startup.
 - Detailed evidence and limitations: `docs/STRONGHOLD_HD_BINK_NO_VIDEO_FALLBACK_2026-12-06.md`. This remains diagnostic-only; video/animation support is not implemented.
+
+
+## 2026-12-06 — Gate-B and G3 evidence recovered and independently rechecked
+
+- Corrected the previous checkpoint: although Fast Track #4300 skipped its optional private-asset jobs, the requested technical jobs had both **passed** in historical workflow run `47194590881` on commit `5139011556901031c12a66f29cabb51c823f7f2b`.
+- Gate-B job `144569278817`: PASS. Artifact `15770830182`, ZIP SHA-256 `4ffde89da3e93c7db8f4e02888a7f59bf3e2802bd3463f05e6676e400c39d36f`. Actual HD `tile_land8.gm1`: 366,384 bytes, 512 TYPE_TILE records, 0 invalid, 512/512 overlay RLE decodes. Actual `spot-check.map`: 713,666 bytes, 7/7 typed layers, sections 1001/1036/1037 decoded and CRC-verified, 80,400-tile geometry.
+- G3 job `144569278780`: PASS. Artifact `15770196910`, ZIP SHA-256 `57a93f4ccc3d4ae419093a5e1897076283da4f1cd9fcea36c6f20704ced658ba`. Pinned MIT reference `PodeCaradox/Gm1KonverterCrossPlatform` revision `8402c8ddd232739052ef1de059a031a7b59fdc90`; 512/512 records and 258,240 pixels compared, zero mismatches.
+- Downloaded both artifacts and independently rechecked every retained oracle/C output pair: 512 records exact, 258,240 pixels, zero mismatches. Rechecked actual private `mission0.map` and `spot-check.map` with the archived map probe (SHA-256 `3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1`); sections 1001,1002,1003,1036,1037 decode and CRC PASS on both files.
+- Important qualification: run `47194590881` overall concluded FAILURE because a separate Gate-A job failed. The two requested jobs themselves concluded SUCCESS. Fast Track #4300 skipped the optional jobs because current private-source mount variables are not configured. R93/current-head reproducibility remains open; this evidence does not establish runtime asset loading or game playability.
+- Updated `gates.status` and `STATE.json` with these distinct real-asset check results. No proprietary source binaries were added to the public repository.
