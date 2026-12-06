@@ -909,7 +909,7 @@
     "de_sprite_geometry_probe": {
       "workflow_run_id": 47633020906,
       "status": "IN_PROGRESS",
-      "source_commit": "55c7c65b9a71ed84c04e7585acd7690144ba7f69",
+      "source_commit": "d53a34a3ba35c55eda32347ba2d1a1eed5892d85",
       "tile_land8_records": 512,
       "tile_chevrons_records": 512,
       "tile_goods_records": 1032,
