@@ -1,13 +1,50 @@
 {
-  "schema": 4,
-  "policy": "NO_GAME_PAYLOADS_IN_PUBLIC_REPOSITORY",
-  "public_payload_count": 0,
+  "schema": 2,
+  "policy": "PUBLIC_SOURCE_METADATA_ONLY",
+  "historical_archive_inventory": {
+    "status": "removed_from_current_public_tree",
+    "prior_volume_count": 63,
+    "prior_total_bytes": 1572701953,
+    "sets": [
+      {
+        "name": "Stronghold original installation",
+        "volumes": 28
+      },
+      {
+        "name": "MAP + GM1 + TGX ED reference",
+        "volumes": 32
+      },
+      {
+        "name": "BINK videos",
+        "volumes": 3
+      }
+    ],
+    "removed_in_commit": "a75a691420cabbac342d36c0d4248874913b1d4a",
+    "note": "Historical inventory metadata only; archive payloads are absent from current public HEAD."
+  },
+  "public_tree": {
+    "allowed_paths": [
+      "ARHIVE/README.md"
+    ],
+    "forbidden_suffixes": [
+      ".rar",
+      ".r00",
+      ".r01",
+      ".7z",
+      ".zip",
+      ".pak",
+      ".gm1",
+      ".tgx",
+      ".map",
+      ".bik",
+      ".aud"
+    ]
+  },
   "private_source": {
-    "required": true,
+    "status": "awaiting_private_source",
     "repository": null,
-    "immutable_commit": null,
+    "commit": null,
     "manifest_path": "SHA256SUMS.txt",
     "manifest_sha256": null
-  },
-  "notes": "Original game archives and extracted proprietary payloads must be stored only in a private, commit-pinned asset repository. This public repository contains code, build tooling, tests and documentation only."
+  }
 }
