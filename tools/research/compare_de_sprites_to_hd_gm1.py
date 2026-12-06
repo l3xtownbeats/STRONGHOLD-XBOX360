@@ -166,6 +166,7 @@ def build_bank(name,de_root,hd_root,sprite_meta):
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--de-sprite-root",type=Path,required=True)
     ap.add_argument("--hd-root",type=Path,required=True);ap.add_argument("--output",type=Path,required=True)
+    ap.add_argument("--groups",default=",".join(BANKS),help="comma-separated groups to audit")
     a=ap.parse_args();sp=a.de_sprite_root/"sprite-export-manifest.json"
     if not sp.is_file():raise SystemExit("DE_SPRITE_MANIFEST_MISSING")
     sprite_meta={}
