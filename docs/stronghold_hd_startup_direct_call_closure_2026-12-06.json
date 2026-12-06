@@ -76,5 +76,14 @@
     "Direct CALL edges only; indirect targets not traversed.",
     "HLE name matches do not prove ABI or semantics.",
     "No DLL execution, production dispatch, original-game runtime, or physical-console acceptance."
-  ]
+  ],
+  "inputs": {
+    "functions_catalog_artifact_id": 15969636206,
+    "functions_catalog_artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
+    "imports_csv_sha256": "fb775f098d4c7e88e40b573d6b84f348b65591c6f65acb93d832e0e57fa65cfc",
+    "import_coverage_json_sha256": "3e85cf8c1d5a96aa5a807bb531d984114b0dd6e326e93c855dda169a99e23941",
+    "startup_c_artifact_id": 15969816193,
+    "startup_c_artifact_sha256": "540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62",
+    "startup_c_note": "Pre-fault-guard smoke output; later fault-guarded startup lift/compile run 47607573521 is pending."
+  }
 }
