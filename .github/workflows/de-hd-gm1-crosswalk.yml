@@ -91,7 +91,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-probe/tile_land8" "$RUNNER_TEMP/hd-probe/tile_chevrons" "$RUNNER_TEMP/hd-probe/tile_goods"
+          mkdir -p "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-probe/tile_land8" "$RUNNER_TEMP/hd-probe/tile_land8_meta" "$RUNNER_TEMP/hd-probe/tile_chevrons" "$RUNNER_TEMP/hd-probe/tile_goods"
           7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/hd-source" -y -bb1 2>&1 | tee "$RUNNER_TEMP/hd-extract.log"
           for n in tile_land8 tile_chevrons tile_goods; do
             mapfile -t found < <(find "$RUNNER_TEMP/hd-source" -type f -iname "$n.gm1")
@@ -114,6 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/dump_c_tiles" "$RUNNER_TEMP/hd-probe/tile_land8.gm1" "$RUNNER_TEMP/hd-probe/tile_land8"
+          "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_land8.gm1" "$RUNNER_TEMP/hd-probe/tile_land8_meta"
           "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_chevrons.gm1" "$RUNNER_TEMP/hd-probe/tile_chevrons"
           "$RUNNER_TEMP/export_gm1_sprite_probe" "$RUNNER_TEMP/hd-probe/tile_goods.gm1" "$RUNNER_TEMP/hd-probe/tile_goods"
       - name: Compare DE Sprites to corresponding HD GM1 records
