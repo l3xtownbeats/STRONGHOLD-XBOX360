@@ -43,8 +43,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp direct-call closure lift generated 17,652,351 bytes of C for 1,391/1,411 reachable functions without TODO markers; 20 functions remain unsupported. Host compile failed on string-op helper calls missing the CPU* ABI parameter. AUTO-FIX now updates the pinned lifter patcher and generated Xenon lifter; acceptance awaits rerun.",
-    "next": "Rerun the fail-closed closure lift on the fixed lifter. Require patch --check PASS and host compile success for the 1,391 zero-TODO functions; do not production-link or enable PE entry until differential tests and x87/indirect-call gaps are addressed.",
+    "immediate": "Fast Track 47611233912 GATE-A PASS: host HLE ABI/registry tests (including fail-closed offline COM/Winsock/DirectPlay), -fanalyzer and XEX2 build pass. HLE coverage 130/185; startup closure IAT coverage 107/146. New source audit proves the supplied archive lacks all referenced media: 1,787 WAV, 45 RAW and 221 BIK names, zero corresponding files. PCRecomp startup slice remains experimental/excluded; main is still the asset probe. XEX remains diagnostic, not playable.",
+    "next": "Resolve the missing-media escalation by obtaining the complete legitimate asset set and pinning an immutable manifest. In parallel validate the original audio-disabled/Bink-null fallback branches through the lifted PE32 startup path; then implement clean-room Miles/XAudio2 playback for the recovered RAW/WAV assets. Do not claim full gameplay until media and console acceptance pass.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1000,6 +1000,64 @@
       "distribution_status": "CI staging artifact only; not an official public Release; no original game data bundled; incomplete/non-playable port",
       "xenia_canary": "queued at time of state update",
       "physical_console_test": false
+    },
+    "media_asset_audit": {
+      "status": "BLOCKED_MISSING_SOURCE_MEDIA",
+      "source_archive": {
+        "filename": "Stronghold HD.rar",
+        "bytes": 132672590,
+        "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82"
+      },
+      "extracted_tree": {
+        "files": 918,
+        "bytes": 247952164,
+        "manifest_sha256": "1c2815f3889c8afbb31761fc15565f31a9055e675c4d9dbe2e4d9751f0512cc4",
+        "fx_directory_present": false,
+        "miles_directory_present": false
+      },
+      "pe32_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "missing_media": {
+        ".wav": {
+          "unique_pe32_references": 1787,
+          "files_present": 0
+        },
+        ".raw": {
+          "unique_pe32_references": 45,
+          "files_present": 0
+        },
+        ".bik": {
+          "unique_pe32_references": 221,
+          "files_present": 0
+        }
+      },
+      "supporting_binaries": {
+        "Mss32.dll": "2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd",
+        "binkw32.dll": "ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48"
+      },
+      "static_audio_facts": {
+        "redist_directory": "miles",
+        "waveOutOpen": {
+          "sample_rate_hz": 44100,
+          "channels": 2,
+          "bits_per_sample": 16,
+          "pcm": true,
+          "nonzero_return_disables_audio_flag": true
+        },
+        "minimum_sample_buffer_size": {
+          "sample_rate_hz": 22050,
+          "format_argument": 3,
+          "minimum_clamp_bytes": 65536
+        },
+        "music": {
+          "format": ".raw",
+          "prefix": "fx/music/",
+          "unique_refs": 45,
+          "special_track": "german_easter1.raw uses sample type 5 and ADPCM block size 0x200"
+        }
+      },
+      "report": "docs/STRONGHOLD_HD_MEDIA_ASSET_GAP_2026-12-06.md",
+      "machine_report": "docs/STRONGHOLD_HD_MEDIA_ASSET_AUDIT_2026-12-06.json",
+      "implication": "Full audio/video acceptance blocked until complete legitimate media assets are supplied. No synthetic substitutes. Audio-disabled/no-video fallback is plausible from static branches but not runtime-validated."
     }
   },
   "endian": {
