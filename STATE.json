@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
+    "head_checked": "6b634ee921d25c6597fb7fa2385487058d765fb7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 MAP preview fidelity correction: Sourcehold RGB555 bit replication implemented; exhaustive 32768-word test and fixture golden updated. Experimental isometric diamond transformation disabled by default because MAP preview is an indexed 200x200 bitmap, not gameplay geometry. Fast Track 47620616208 on c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7 in progress at checkpoint; no build result yet.",
+    "head_checked_note": "Latest code commit 6b634ee921d25c6597fb7fa2385487058d765fb7 adds failure-isolation diagnostics to the existing synthetic MAP preview fixture without changing assertions. Both subsequent Fast Track pushes (47620691660 on the test commit and 47620699068 on the next branch head) were cancelled before jobs; no validation. The last completed run remains 47620551214, Gate-A failed at the MAP preview decoder test.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06 MAP preview palette and geometry fidelity. Changelog commit f082abf25a4b028f0967e85d2325b60b58d40428. Code: palette API 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; CI test hook 1358a43a9c001627c8b9f148521b35720357d8a4; thumbnail geometry correction 2fb80a73d9a1e4c4960e20d6b7534e93f16611b9; MAP golden correction c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track 47620616208 in progress, no PASS attributed.",
+    "journal_checkpoint": "2026-12-06: MAP preview decoder test now emits branch-specific failure diagnostics (commit 6b634ee921d25c6597fb7fa2385487058d765fb7). Fast Track runs 47620691660 and 47620699068 were cancelled before jobs; no test evidence. Changelog entry committed 5bbefb64c4bb9802ec83439907b697eb7f1c059a.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 MAP preview palette and geometry fidelity. Changelog commit f082abf25a4b028f0967e85d2325b60b58d40428. Code: palette API 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; CI test hook 1358a43a9c001627c8b9f148521b35720357d8a4; thumbnail geometry correction 2fb80a73d9a1e4c4960e20d6b7534e93f16611b9; MAP golden correction c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track 47620616208 in progress, no PASS attributed.",
     "latest_verified_ci": {
@@ -111,8 +111,8 @@
     }
   },
   "active_front": {
-    "immediate": "AUTO-FIX: isolate the synthetic MAP preview decoder fixture failure in test_asset_probe.c (DCL status/output length, preview dimensions, CRC, RGBA and malformed-input branches). Preserve test assertions; no bypass.",
-    "next": "Poll Fast Track 47620616208 on c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. If host suite passes, require XSDK XEX2 build and Xenia smoke; then implement a real MAP/GM1 gameplay compositor from proven MAP layer semantics and GM1 atlas references. Do not re-enable thumbnail diamond transform as gameplay geometry.",
+    "immediate": "Obtain a non-cancelled Fast Track run to collect the new MAP_FIXTURE_* diagnostic. Isolate the exact decoder branch, apply one minimal correction, and rerun the complete Gate-A host suite.",
+    "next": "After Gate-A passes, validate XSDK/XEX2 and Xenia. Then continue GM1 compositor and exact PE32 indirect-call/jump-table closure. No diagnostic XEX is a release.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
