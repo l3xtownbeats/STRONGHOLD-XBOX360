@@ -36,8 +36,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Verified the user-provided Stronghold HD RAR, extracted the exact pinned PE32 executable, and completed a preliminary PE/import/control-flow inventory.",
-    "next": "Run pinned PCRecomp recursive CFG recovery and classify candidate function markers; then batch-lift only after guest ABI/differential gates.",
+    "immediate": "Verified HD/2001/DE source archives and selected HD Russian runtime resources; V5 gamepad core passes Release/ASan/UBSan host tests but requires approved-mapping adaptation and native callback binding.",
+    "next": "Continue exact PE32 recursive CFG/function recovery; in parallel adapt tested V5 controller core to the approved button semantics without wiring unverified game functions.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -214,10 +214,11 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47593061248,
-      "commit": "ff86a632f32f764f9e73f5ce57b65b536707a5cc",
+      "run_id": 47593188090,
+      "commit": "bd153de64914c71b1107b3f2be2ffeb6c2c5ff37",
       "status": "pending_at_last_check",
-      "conclusion": null
+      "conclusion": null,
+      "note": "Fast Track for the current PE32 recon changelog commit; latest jobs endpoint returned no jobs while run remained pending."
     },
     "latest_successful_fast_track": {
       "run_id": 47592392718,
@@ -260,7 +261,47 @@
     "StrongholdDE_manifest_sha256": "c70e71cd69dca69206e1783cec7fe8472ab518e542579f6905a1d5c71596b08a",
     "compatibility_report_sha256": "d2a23a25789713088bfcc3817c054abaa93ced7f1deb31964972700816e716c3",
     "map_csv_sha256": "7b048c7339f3772d5a60c51edb86a50f8b907a335a9995c0d667e1379ec4a141",
-    "findings": "HD/2001: 54/54 common maps byte-identical; HD/DE: 95/104 common maps identical and 9 differ; HD/2001 GM1: 179/180 identical; HD/2001 TGX: 479/481 identical. DE archive has maps/help assets but no EXE/DLL."
+    "findings": "HD/2001: 54/54 common maps byte-identical; HD/DE: 95/104 common maps identical and 9 differ; HD/2001 GM1: 179/180 identical; HD/2001 TGX: 479/481 identical. DE archive has maps/help assets but no EXE/DLL.",
+    "library_runtime_resources": {
+      "status": "selected_and_locally_verified",
+      "package": "Stronghold_HD_RU_Runtime_Text_V3.zip",
+      "package_bytes": 77629,
+      "package_sha256": "9700e6979fff146ea3041497360e430b42c74ebd90da0f05484f57058097d5d6",
+      "manifest_entries": 9,
+      "manifest_check": "PASS",
+      "resources": [
+        {
+          "path": "data/sh.tex",
+          "bytes": 201022,
+          "sha256": "f5aead3ae23b6e167af0ddfa1a22abeaa5d5ba57162ae6487701121084ab02ae",
+          "verification": "PASS",
+          "sections": 249,
+          "physical_records": 2874,
+          "russian_cyrillic_records": 2804,
+          "untranslated_free_text_placeholders": 0
+        },
+        {
+          "path": "data/stronghold.mlb",
+          "bytes": 81526,
+          "sha256": "704b2a6272ee38673a7c2c3cd1a9431fb5d303c70ea8591c1360b40c4ad86b55",
+          "verification": "PASS",
+          "physical_records": 384,
+          "nonempty_russian_records": 209
+        }
+      ],
+      "rejected_older_candidate": {
+        "path": "Library root stronghold.mlb",
+        "bytes": 80842,
+        "sha256": "daa2951e04dc473d04e17e8f50c5493658c8acd083c70ec291e49bb7312222ed",
+        "reason": "Superseded by validated 81,526-byte HD-layout candidate."
+      },
+      "shlc_warning": "Do not use locale_ru.shlc from the 2026-12-05 candidate package with this HD runtime: it targets a different 3,178-slot source corpus, while selected HD sh.tex has 2,874 indexed records.",
+      "runtime_paths": [
+        "game:/data/sh.tex",
+        "game:/data/stronghold.mlb"
+      ],
+      "limitation": "Resource-file verification is not proof every game screen is wired to the runtime text reader or that the current XEX distribution includes these files."
+    }
   },
   "milestones": {
     "M-GOD": {
@@ -317,6 +358,28 @@
       "note": "Contains multiple XEX files including default.xex and legacy/diagnostic targets; must not be copied into a JTAG/GOD release."
     },
     "ci_access": "not_mounted",
-    "note": "Raw archive and executable hashes were recalculated in this session. Existing audit records complete extracted-file manifests and source comparisons; no fresh full RAR extraction was performed in this session. ChatGPT Library access does not make assets available to GitHub Actions."
+    "note": "Raw archive and executable hashes were recalculated in this session. Existing audit records complete extracted-file manifests and source comparisons; no fresh full RAR extraction was performed in this session. ChatGPT Library access does not make assets available to GitHub Actions.",
+    "selected_packages": {
+      "Stronghold_HD_RU_Runtime_Text_V3.zip": "verified; exact sh.tex and HD-layout stronghold.mlb selected",
+      "Stronghold_Gamepad_Control_Core_v5_ActionCommit.zip": "host Release/ASan/UBSan tests all 7/7 PASS; integration pending",
+      "Stronghold_Native_Integration_V1.zip": "source package reviewed; not yet integrated"
+    }
+  },
+  "gamepad_candidate": {
+    "package": "Stronghold_Gamepad_Control_Core_v5_ActionCommit.zip",
+    "bytes": 49153,
+    "sha256": "12a82acd3b27e1d7ca7028bc6a54a425b42a640a1627df782b4f08120617cbae",
+    "status": "host_tested_not_integrated",
+    "verification": {
+      "release_ctest": "7/7 PASS",
+      "asan_ctest": "7/7 PASS",
+      "ubsan_ctest": "7/7 PASS"
+    },
+    "scope": "Platform-neutral C++11 core; deterministic replay, deadzones, input buffering, menus, focus, build/order preview and fail-closed native commit adapters.",
+    "integration_blockers": [
+      "Production XDK polling callback and Stronghold native action callbacks are not bound.",
+      "The V5 control routing differs from the current user-approved mandate mapping (notably Y enters squad, D-pad/RT build routing); do not merge unchanged."
+    ],
+    "next": "Adapt the tested router to the approved Xbox mapping and bind only source-verified Stronghold callbacks."
   }
 }
