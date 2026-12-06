@@ -8,7 +8,7 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "Fast Track 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1 SUCCESS. Gate-A host suite, -fanalyzer, R101 and XEX2 build pass with 34 Miles + 11 Bink + seven optional Win32/OLE + SHGetFolderPathA bindings. XEX 815,104 bytes SHA-256 87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08. Xenia 15 sec at 1280x720, 2 colors: NONBLACK_FRAME_UNVERIFIED diagnostic HUD only. G3 and Gate-B CI jobs skipped; release lock 1/11, release unauthorized. Newer commit d02c7247 is MAP-preview research only and was not part of this Fast Track run.",
     "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: Fast Track 47619383242 Gate-A/XEX2 success with SHGetFolderPathA title-local Game mount policy; 183/185 imports bound. PCRecomp run 47618899041 verified four 32-entry BSS switch tables and 128 CFG aliases; closure lift 1394 zero-TODO/17 TODO; startup slice 4 functions/0 TODO host object only. G3 pixel oracle and physical-console gameplay remain open.",
+    "journal_checkpoint": "2026-12-06: Independent Python GM1 tile_land8 parse 512/512 records and 245,760 pixels; output SHA matches prior. Unique-offset count discrepancy (512 vs earlier 368) flagged for audit. MIT oracle and CI private asset gates still open.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06: Fast Track 47619383242 Gate-A/XEX2 success with SHGetFolderPathA title-local Game mount policy; 183/185 imports bound. PCRecomp run 47618899041 verified four 32-entry BSS switch tables and 128 CFG aliases; closure lift 1394 zero-TODO/17 TODO; startup slice 4 functions/0 TODO host object only. G3 pixel oracle and physical-console gameplay remain open.",
     "latest_verified_ci": {
@@ -122,7 +122,7 @@
   },
   "active_front": {
     "immediate": "Local real-source Gate-B recheck: MAP probe 415/415 pass (HD179, DE173, 2001 63); required sections 1001/1002/1003/1036/1037 2075/2075 decode+CRC pass. Independent Python GM1 structural bounds check 512/512. G3 pixel oracle not run; semantic MAP1002→GM1 mapping still open.",
-    "next": "Close G3 with a genuinely independent pixel-level reference implementation/oracle for all 512 GM1 records, then publish only hash-based evidence/fixtures to CI (private assets remain excluded). Separately resolve section-1002 global IDs against exact GM1 entry metadata. Do not equate local validation with CI job completion.",
+    "next": "Reconcile GM1 offset-table unique-count discrepancy, then execute the pinned MIT reference exporter and exact 512-record pixel comparison (CI private-source job or equivalent local .NET 8 environment). Keep MAP section-1002→GM1 semantic crosswalk separate; do not close G3 from the Python cross-check.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -130,7 +130,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Local private-source Gate-B evidence refreshed: 415/415 maps, 2075/2075 section CRCs, 512/512 GM1 base payload bounds. CI private Gate-B remains skipped; G3 pixel oracle remains open."
+    "latest_checkpoint": "2026-12-06: Independent Python GM1 parser decoded 512/512 tile_land8 diamonds (245,760 pixels), RGBA SHA matches prior reconstruction. Audit discrepancy: 512 unique offsets vs earlier 368 claim. This is not the pinned MIT pixel oracle; G3 and private-source CI job remain open."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -2007,6 +2007,21 @@
       "g3_pixel_oracle": "OPEN_NOT_RUN",
       "semantic_map_1002_crosswalk": "OPEN_NOT_PROVEN",
       "runtime_g6_g7": "OPEN"
+    },
+    "gm1_independent_python_crosscheck_2026_12_06": {
+      "status": "PASS_LIMITED_INDEPENDENT_PARSER_CROSSCHECK",
+      "input": "Stronghold HD/gm/tile_land8.gm1",
+      "input_bytes": 366384,
+      "input_sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "records": 512,
+      "decoded_records": 512,
+      "pixels": 245760,
+      "rgba_bytes": 983040,
+      "rgba_sha256": "2aee8c5cbea3c6efaa18f790089fb24d6b898eaba28fd71e6b30453428707aee",
+      "report": "stronghold_gm1_independent_python_check.json",
+      "report_sha256": "aa2174dbe4aff94076c40932d7cc9027781598d5bab8171f948c14c2570f9b6b",
+      "audit_note": "Independent parse measured 512 unique offsets; earlier checkpoint recorded 368. Reconcile exact offset table/count semantics before relying on unique-offset statistic.",
+      "scope": "Independent table parsing and RGB555 diamond decoding only; not MIT oracle comparison; G3 remains open."
     }
   },
   "milestones": {
