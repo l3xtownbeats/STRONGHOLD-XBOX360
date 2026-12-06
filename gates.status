@@ -905,6 +905,19 @@
       "tile_goods": "MULTIPART_COMPOSITION_PENDING",
       "runtime_promoted": false,
       "gate_effect": "NONE"
+    },
+    "de_sprite_geometry_probe": {
+      "workflow_run_id": 47633020906,
+      "status": "IN_PROGRESS",
+      "source_commit": "55c7c65b9a71ed84c04e7585acd7690144ba7f69",
+      "tile_land8_records": 512,
+      "tile_chevrons_records": 512,
+      "tile_goods_records": 1032,
+      "tile_goods_multipart_roots": 258,
+      "goods_composition": "PENDING",
+      "runtime_promoted": false,
+      "release_promoted": false,
+      "gate_effect": "NONE"
     }
   },
   "asset_source_intake": {
