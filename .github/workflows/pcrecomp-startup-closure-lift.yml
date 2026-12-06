@@ -107,7 +107,9 @@ jobs:
           catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
           rows = catalog["functions"]
           by_va = {int(r["address"]): r for r in rows if r.get("entry_kind") == "start"}
-          seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+          startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+          seh_handler_seeds = (0x00540FA4, 0x00549C68)
+          seeds = startup_seeds + seh_handler_seeds
           missing = [va for va in seeds if va not in by_va]
           if missing:
               raise SystemExit("CLOSURE_FAIL: missing seed rows " + repr([hex(x) for x in missing]))
@@ -210,6 +212,7 @@ jobs:
               "source_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
               "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
               "seed_vas": [f"0x{x:08X}" for x in seeds],
+              "seh_handler_seed_vas": [f"0x{x:08X}" for x in seh_handler_seeds],
               "closure": {
                   "reachable_start_rows": len(reachable),
                   "direct_call_references": direct_refs,
@@ -236,6 +239,16 @@ jobs:
           print("LIFT_ZERO_TODO", len(safe))
           print("LIFT_TODO_FUNCTIONS", len(todo))
           print("LIFT_EXCEPTION_FUNCTIONS", len(errors))
+          safe_set = set(safe)
+          todo_by_va = {int(item["va"], 16): item for item in todo}
+          for handler_va in seh_handler_seeds:
+              label = f"SEH_HANDLER_0x{handler_va:08X}"
+              if handler_va in safe_set:
+                  print(label, "ZERO_TODO")
+              elif handler_va in todo_by_va:
+                  print(label, "TODO", todo_by_va[handler_va]["todo_count"])
+              else:
+                  print(label, "LIFT_EXCEPTION_OR_MISSING")
           if not safe:
               raise SystemExit("LIFT_FAIL: no function translated without TODO markers")
           PY
