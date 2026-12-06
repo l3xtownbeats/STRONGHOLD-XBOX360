@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "project": "StrongholdHD",
+  "repository": "l3xtownbeats/STRONGHOLD-XBOX360",
+  "branch": "main",
+  "state_bootstrap": {
+    "status": "created",
+    "inspected_head_before_bootstrap": "9c1f9f5a2050b3bcbdaf6019c154dea46c0a5586",
+    "authoritative_gate_ledger": "gates.status",
+    "changelog": "CHANGELOG-AUTO.md",
+    "note": "STATE.json is the session handoff summary; gates.status remains the detailed release-gate ledger."
+  },
+  "platform": {
+    "target": "Xbox 360 Xenon PPC / ATI Xenos",
+    "deployment": [
+      "Freeboot",
+      "RGH",
+      "JTAG"
+    ],
+    "launch_filename": "StrongholdHD.xex",
+    "title_id": "0x53545250",
+    "only_one_xex": true,
+    "first_release": "JTAG",
+    "second_release": "GOD/STFS"
+  },
+  "last_known_artifact": {
+    "status": "diagnostic_scaffold_not_playable",
+    "executable": "StrongholdHD.xex",
+    "bytes": 811008,
+    "sha256": "30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf",
+    "last_verified_commit": "47829a826496d855513ca345d352de66117ae059",
+    "evidence_run_id": 47590842741,
+    "xenia_smoke": "15-second process survival only; not gameplay or graphics acceptance"
+  },
+  "active_front": {
+    "immediate": "verify archive-only XEX packaging fix in Fast Track CI",
+    "next": "RECON PE and MARK FUNCTIONS for original StrongholdHD.exe",
+    "primary_recompilation_path": {
+      "guest": "x86-32 PE32",
+      "target": "Xenon PowerPC",
+      "lifter": "PCRecomp x86-32 CPU-struct lifter",
+      "status": "selected_by_current_PE32_preflight; not yet integrated",
+      "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not the x86-32 PE32 lifter for this input. Use PCRecomp output as the guest-code translation stage, then adapt its ABI/memory model for Xenon."
+    }
+  },
+  "recon": {
+    "source_executable": "Stronghold.exe",
+    "format": "PE32/i386",
+    "import_count": 185,
+    "named_imports": 180,
+    "ordinal_imports": 5,
+    "current_hle_binding_entries": 153,
+    "unregistered_import_modules": [
+      "SHFOLDER",
+      "COMDLG32",
+      "ADVAPI32",
+      "SHELL32",
+      "OLE32",
+      "BINKW32",
+      "MSS32",
+      "WSOCK32",
+      "DPLAYX"
+    ],
+    "function_map": "not complete",
+    "entrypoint_wired": false,
+    "game_loop_executing": false
+  },
+  "endian": {
+    "source_guest": "x86 PE32 little-endian",
+    "target_cpu": "Xenon PowerPC big-endian",
+    "rule": "Keep x86 guest-memory loads/stores explicitly little-endian in the guest ABI; use target-native big-endian only for Xenon/XDK structures and APIs. Never mix the two access paths."
+  },
+  "gates": {
+    "G1": {
+      "status": "closed_historical_evidence",
+      "run_id": 47077452215
+    },
+    "G2": {
+      "status": "pending"
+    },
+    "G3": {
+      "status": "pending_private_source_lock"
+    },
+    "G4": {
+      "status": "pending"
+    },
+    "G5": {
+      "status": "pending"
+    },
+    "G5b": {
+      "status": "pending_nonblocking"
+    },
+    "G6": {
+      "status": "pending"
+    },
+    "G7": {
+      "status": "pending"
+    },
+    "G8": {
+      "status": "pending"
+    },
+    "G9": {
+      "status": "pending"
+    },
+    "M_GOD": {
+      "status": "pending_real_sample_and_mount_evidence"
+    }
+  },
+  "release": {
+    "final_release_allowed": false,
+    "playable": false,
+    "jtag_package": "not_authorized",
+    "god_package": "blocked",
+    "hardware_acceptance": "not_tested",
+    "constraints": [
+      "Exactly one executable: StrongholdHD.xex",
+      "No default.xex or helper XEX",
+      "Do not describe diagnostic XEX2 or Xenia process survival as playable",
+      "No GOD/STFS without a source-locked real sample and physical mount evidence"
+    ]
+  },
+  "blockers": {
+    "private_asset_ci": "awaiting private repository, immutable commit, manifest SHA-256 and STRONGHOLD_ASSET_READ_TOKEN",
+    "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
+    "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
+    "recompilation": "PCRecomp translation, guest ABI, x87/SSE/MMX coverage and bootstrap wiring remain incomplete"
+  },
+  "ci": {
+    "latest_known_failure": {
+      "run_id": 47592054841,
+      "failed_job": "GATE-A BUILD",
+      "root_cause": "milestone runner required duplicate standalone XEX"
+    },
+    "fixes_commits": [
+      "9f934bf4445c03e64f456089074706e2e7af3a7b",
+      "f1415930cbf76bb9ef6614983bbea33a9ab0a8c9"
+    ],
+    "verification": "pending Fast Track runs 47592173946 and 47592182167"
+  },
+  "next_queue": [
+    "Verify Fast Track CI for archive-only XEX validator and regression tests",
+    "Inspect PCRecomp availability/source revision and build deterministic x86-32 PE32 recon pipeline",
+    "Generate complete PE section/import/relocation/function map with unresolved-function report",
+    "Mark all functions and data ranges; verify disputed control-flow/SSE nodes",
+    "Lift original guest functions and compile with XSDK only after guest ABI/endian gates pass",
+    "Wire PE32 entrypoint only after lifted code and HLE imports are validated"
+  ],
+  "updated_at": "2026-12-06"
+}
