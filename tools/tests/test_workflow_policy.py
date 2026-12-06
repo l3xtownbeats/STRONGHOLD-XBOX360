@@ -139,5 +139,5 @@ startup_images = main_controller_source.split(
     "static const char *const startup_baked_images[] = {", 1
 )[1].split("};", 1)[0]
 assert startup_images.index("de-campaign-map-720p.shbe") < startup_images.index("sh1-background-720p.shbe")
-assert "game:/data/bake/de-campaign-map-720p.shbe" in startup_images
+assert "game:/GameData/bake/de-campaign-map-720p.shbe" in startup_images
 
