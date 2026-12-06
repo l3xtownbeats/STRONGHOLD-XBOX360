@@ -869,5 +869,20 @@
       "hd_gm1": "HD_FALLBACK"
     },
     "gate_effect": "NONE; G2/G3/G6 and all gameplay/release gates remain unchanged."
+  },
+  "asset_source_intake": {
+    "updated_at": "2026-12-06",
+    "source_lock_run_id": 47630170264,
+    "source_lock_status": "PASS",
+    "full_resource_audit_run_id": 47630127213,
+    "full_resource_audit_job_id": 146020511859,
+    "rar_crc_test": "PASS_ALL_THREE_INPUT_SETS",
+    "extraction": "PASS_ALL_THREE_INPUT_SETS",
+    "unitypy_and_bc7_decode": "IN_PROGRESS",
+    "unpinned_candidate": "ARHIVE/Resources.rar",
+    "unpinned_candidate_sha1": "2cb492fe7be919409d83cc2fbcfbfff7399d15d3",
+    "runtime_promoted": false,
+    "release_promoted": false,
+    "gate_effect": "NONE; no gameplay or release gate closed."
   }
 }
