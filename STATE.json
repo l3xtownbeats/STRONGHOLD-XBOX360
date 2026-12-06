@@ -12,46 +12,50 @@
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.",
     "latest_verified_ci": {
-      "run_id": 47659909561,
-      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47659909561",
-      "code_commit": "89b2d8fbeee9da8a99945a1c04342246fac4aa95",
-      "current_main_head": "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651",
+      "run_id": 47667037219,
+      "run_number": 5044,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47667037219",
+      "code_commit": "9f55ca286fba97fc125e217a40a2b43a33011f9d",
+      "current_main_head": "9f55ca286fba97fc125e217a40a2b43a33011f9d",
       "status": "completed",
       "conclusion": "success",
       "repository_private": false,
-      "intervening_commits_after_build": [
-        "7dbdd64b82fa0dc32b61eabbca589f702c161fd8 README-only",
-        "4d446b5464fa0677a3994080d8d220885a2be871 README-only",
-        "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651 PORTING_STATUS-only"
-      ],
+      "owner_source_archive_lock": "PASS_73_PINNED_ARCHIVES",
+      "smoke_first": "PASS",
       "gate_a": {
-        "source_lock_73_volumes": "PASS",
-        "smoke_first": "PASS",
         "host_tests": "PASS",
-        "static_analysis": "PASS",
+        "host_static_analysis": "PASS_-fanalyzer",
         "r101": "PASS",
-        "xsdk_xex2": "PASS"
-      },
-      "gate_b": "SKIPPED_PUBLIC_GUARD",
-      "g3_reference": "SKIPPED_PUBLIC_GUARD",
-      "xenia": "SKIPPED_PUBLIC_GUARD",
-      "release": "SKIPPED_PUBLIC_GUARD",
-      "host_regressions": {
-        "sorted_dispatch_1559_target_stress": "PASS",
-        "full_closure_boot_fail_closed": "PASS"
-      },
-      "xex": {
-        "name": "StrongholdHD.xex",
-        "bytes": 851968,
+        "xsdk_build": "PASS",
+        "xex2_retail_check": "PASS",
+        "xex_name": "StrongholdHD.xex",
+        "xex_bytes": 851968,
+        "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
         "title_id": "0x53545250",
-        "sha256": "7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c"
+        "import_libraries": 2,
+        "pe_sections": 3,
+        "r101_source_files": 254,
+        "r101_xex_files": 1,
+        "r101_imports": 84,
+        "nand": 0,
+        "flash": 0
       },
       "experimental_startup_slice": {
+        "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
         "bytes": 892928,
-        "sha256": "faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2",
-        "status": "COMPILE_ONLY_RESEARCH_ONLY"
+        "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
       },
-      "artifacts": "NONE_PUBLIC_GUARD"
+      "gate_b": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "g3_reference": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "xenia": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "release_prep": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "release_lock": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "publication": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "artifacts": "NONE",
+      "playable": false,
+      "original_pe_entrypoint_dispatched": false,
+      "physical_console_test": false
     },
     "followup_ci": {
       "run_id": 47660188352,
@@ -5971,9 +5975,9 @@
   },
   "latest_build_evidence": {
     "workflow": "Stronghold Xbox 360 Fast Track",
-    "workflow_run_id": 47663870668,
-    "workflow_run_number": 5042,
-    "source_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
+    "workflow_run_id": 47667037219,
+    "workflow_run_number": 5044,
+    "source_commit": "9f55ca286fba97fc125e217a40a2b43a33011f9d",
     "conclusion": "SUCCESS",
     "source_archive_lock": "PASS_73_PINNED_ARCHIVES",
     "smoke_first": "PASS",
@@ -6001,6 +6005,7 @@
     "release_lock": "SKIPPED_PUBLIC_GUARD",
     "publication": "SKIPPED_PUBLIC_GUARD",
     "artifact_upload": "SKIPPED_PUBLIC_GUARD",
+    "xenia_scan": "29 instructions reported skipped; functions affected are unreliable under Xenia",
     "playable": false,
     "physical_console_test": false
   },
@@ -6025,18 +6030,18 @@
     "request": "Publish the boot XEX and all remaining files as a finished release.",
     "decision": "BLOCKED_NOT_A_RELEASE_CANDIDATE",
     "repository_visibility": "public",
-    "current_main_head": "db504bfdecb906993919d12fbe5225d90b00f4cb",
+    "current_main_head": "7609191d5fca43955a2e546319971c1cb4635144",
     "public_asset_upload": "PROHIBITED_BY_CURRENT_RELEASE_GUARD_AND_COPYRIGHT_BOUNDARY",
     "latest_xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
       "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "status": "BUILDS_IN_CI_NOT_UPLOADED_FOR_EXACT_HEAD"
+      "status": "BUILDS_IN_CI_NOT_UPLOADED_FOR_EXACT_HEAD_9F55CA"
     },
     "mission1_status": "MAP_PREVIEW_AND_NATIVE_INPUT_LOOP_ONLY_RTS_HOST_NOT_ATTACHED",
     "g4_status": "PARTIAL_OPEN",
     "release_lock": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-    "action_taken": "Fast Track #5042 and Mission 1 build #133 passed; no artifact upload or release tag. The build is not a complete playable RTS.",
+    "action_taken": "Fast Track #5044 and Mission 1 build #135 passed; XEX and Aurora ZIP uploads were skipped by public-repository guard. Metadata-only section-1015 audit committed; no runtime promotion or gate closure.",
     "gates_closed": []
   },
   "seh_runtime_attachment_audit": {
@@ -6220,10 +6225,10 @@
     "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
   },
   "latest_mission1_build": {
-    "workflow_run_id": 47663870674,
-    "workflow_run_number": 133,
-    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663870674",
-    "source_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
+    "workflow_run_id": 47667037207,
+    "workflow_run_number": 135,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47667037207",
+    "source_commit": "9f55ca286fba97fc125e217a40a2b43a33011f9d",
     "conclusion": "SUCCESS",
     "xex": {
       "name": "StrongholdHD.xex",
@@ -6233,7 +6238,7 @@
     },
     "aurora_package": {
       "name": "Stronghold360_Aurora_XEX2.zip",
-      "sha256": "8da21b26b2703bf925ab3e12e2c727330d377f685b350fa163dd24c32889f5a7",
+      "sha256": "fb280c3118e018959240acb04b0054af4b1111d07f6d280a641c2ba0337faaa7",
       "assembled_in_ci": true,
       "uploaded": false,
       "contains": [
@@ -6285,5 +6290,96 @@
     ],
     "acceptance": "MISSION1_MAP_AND_NATIVE_INPUT_PREVIEW_BUILD_ONLY_NOT_PLAYABLE_RTS",
     "gate_effect": "G2/G3/G4/G5/G6/G8 remain open or partial; no gate closed"
+  },
+  "map_section_1015_audit": {
+    "date": "2026-12-06",
+    "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "report_path": "/mnt/data/StrongholdHD_Mission1_MAP_Section1015_Audit_2026-12-06.json",
+    "report_bytes": 13631,
+    "report_sha256": "6b7ca14320026a7beb12c813b9605e31ea70c43b48170e2cc1b0006a32e3e7d3",
+    "documentation_path": "docs/MISSION1_MAP_SECTION1015_AUDIT_2026-12-06.md",
+    "documentation_commit": "7609191d5fca43955a2e546319971c1cb4635144",
+    "static_pe_xrefs": {
+      "dispatcher_va": "0x004DCB6C",
+      "descriptor_table_va": "0x00629A28",
+      "descriptor_table_first_12_dwords": [
+        5,
+        9,
+        11,
+        3,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "bounded_loader_call_va": "0x004E4036",
+      "loader_callee": "0x004DC9E0",
+      "explicit_upper_bound": 1000,
+      "related_init_va": "0x004E404F",
+      "runtime_lookup_va": "0x004E474C",
+      "runtime_lookup_callee": "0x004DEC40",
+      "registry_stride_bytes": 520,
+      "registry_match_field_offset": 36,
+      "section_id": 1015,
+      "interpretation": "Original PE selects a section-specific descriptor, supplies a loader with an explicit 1000 bound, and later searches a runtime section-descriptor registry for ID 1015. Field meanings are not yet recovered."
+    },
+    "sample_maps": {
+      "mission0": {
+        "map_sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4",
+        "map_bytes": 713666,
+        "section_uncompressed_bytes": 1566000,
+        "section_stored_bytes": 20288,
+        "crc": "PASS",
+        "candidate_nonempty_1566B_slots": 54
+      },
+      "mission1": {
+        "map_sha256": "a8bcd312d6ad8ae2f500a1bab1e0f23d3dd1ae81ebe6495112ac8e3c436d3738",
+        "map_bytes": 685750,
+        "section_uncompressed_bytes": 1566000,
+        "section_stored_bytes": 13990,
+        "crc": "PASS",
+        "candidate_nonempty_1566B_slots": 21
+      },
+      "mission2": {
+        "map_sha256": "79309e9ec0829d8c47a94302bc63ae13268b03817628ae9652428acb82bd78f9",
+        "map_bytes": 416285,
+        "section_uncompressed_bytes": 1566000,
+        "section_stored_bytes": 17232,
+        "crc": "PASS",
+        "candidate_nonempty_1566B_slots": 41
+      },
+      "mission3": {
+        "map_sha256": "b55c8f3a9bb3e4ceef76b0a82983196764525d744ce8bb816c2cbcb8d468eb12",
+        "map_bytes": 416339,
+        "section_uncompressed_bytes": 1566000,
+        "section_stored_bytes": 15645,
+        "crc": "PASS",
+        "candidate_nonempty_1566B_slots": 30
+      },
+      "mission10": {
+        "map_sha256": "e195954d9d62b3e550b0abacc3da70e60a7c1d94109c582e3098bc83563580b6",
+        "map_bytes": 600819,
+        "section_uncompressed_bytes": 1566000,
+        "section_stored_bytes": 34736,
+        "crc": "PASS",
+        "candidate_nonempty_1566B_slots": 141
+      },
+      "mission17": {
+        "map_sha256": "209e27ddd99d807bcdcb03c5ba5ffdd4f96e72745ce138c6a8d530818e6ea5c3",
+        "map_bytes": 811665,
+        "section_uncompressed_bytes": 1566000,
+        "section_stored_bytes": 36950,
+        "crc": "PASS",
+        "candidate_nonempty_1566B_slots": 151
+      }
+    },
+    "conclusion": "Section 1015 is an actively registered runtime data section. 1,566,000-byte size divided by the original 1000 bound yields a 1,566-byte fixed-stride candidate. This is only a reverse-engineering hypothesis; independent slot boundaries, fields and object semantics remain unproven.",
+    "runtime_promoted": false,
+    "release_promoted": false,
+    "gates_changed": false
   }
 }
