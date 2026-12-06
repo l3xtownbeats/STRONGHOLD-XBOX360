@@ -4792,3 +4792,98 @@ void stronghold_win32_hle_direct_play_create(StrongholdX86CpuState *cpu)
     finish_offline_network_stdcall(
         cpu, context, 12u, STRONGHOLD_DPERR_UNAVAILABLE);
 }
+
+
+/* ------------------------------------------------------------------------- */
+/* Miles Sound System: explicit no-audio compatibility mode.                */
+/*                                                                           */
+/* The PE32 audio initializer treats a nonzero AIL_waveOutOpen result as an  */
+/* unavailable audio device, stores audio_enabled=0, and returns a valid     */
+/* manager object. The sample and stream managers check that flag before    */
+/* invoking their AIL operations. This adapter selects that observed branch */
+/* and returns null/failed handles for any defensive calls that still occur. */
+/* It does not decode media or pretend that sound is playing.                */
+/* ------------------------------------------------------------------------- */
+
+static void finish_offline_audio_stdcall(
+    StrongholdX86CpuState *cpu,
+    uint16_t argument_bytes,
+    uint32_t result)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    const uint32_t argument_count = (uint32_t)argument_bytes / 4u;
+    if (!read_stdcall_args(
+            cpu, context, argument_count,
+            argument_count == 0u ? NULL : args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    finish_offline_network_stdcall(cpu, context, argument_bytes, result);
+}
+
+void stronghold_mss32_hle_wave_out_open(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[4];
+    if (!read_stdcall_args(cpu, context, 4u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    /* AIL_waveOutOpen(HDIGDRIVER *driver, HWAVEOUT *wave, device, WAVEFORMATEX*).
+     * Clear both optional outputs and return MMSYSERR_ERROR so the original
+     * game sets its audio-enabled flag to zero. */
+    if (args[0] != 0u &&
+        !stronghold_guest_write32(context->memory, args[0], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (args[1] != 0u &&
+        !stronghold_guest_write32(context->memory, args[1], 0u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    finish_offline_network_stdcall(cpu, context, 16u, 1u);
+}
+
+#define STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(function_name, argument_bytes, result_value) \
+    void function_name(StrongholdX86CpuState *cpu)                              \
+    {                                                                            \
+        finish_offline_audio_stdcall(cpu, argument_bytes, result_value);        \
+    }
+
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_close_stream, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_redist_directory, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_startup, 0u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_allocate_sample_handle, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_minimum_sample_buffer_size, 12u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_mem_alloc_lock, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_init_sample, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_type, 12u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_stream_status, 4u, UINT32_C(0xFFFFFFFF))
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_playback_rate, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_open_stream, 12u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_stream_loop_count, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_start_stream, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_sample_buffer_ready, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_load_sample_buffer, 16u, UINT32_C(0xFFFFFFFF))
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_release_sample_handle, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_mem_free_lock, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_close_digital_driver, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_shutdown, 0u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_resume_sample, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_pause_stream, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_stop_sample, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_named_sample_file, 20u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_start_sample, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_pan, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_loop_count, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_file_read, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_file_size, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_volume, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_stream_volume, 8u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_sample_status, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_end_sample, 4u, 0u)
+STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_adpcm_block_size, 8u, 0u)
+
+#undef STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE
