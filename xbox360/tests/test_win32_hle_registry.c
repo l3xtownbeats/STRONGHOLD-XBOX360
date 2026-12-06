@@ -594,6 +594,64 @@ int main(void)
                                                &ordinal_stub));
         assert(ordinal_stub == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
             STRONGHOLD_WIN32_HLE_COCREATEINSTANCE_INDEX * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+
+        /* Every imported Miles symbol is bound, but the handlers deliberately
+         * select the original game's audio-disabled path. */
+        {
+            static const char *const mss32_names[] = {
+                "_AIL_close_stream@4",
+                "_AIL_set_redist_directory@4",
+                "_AIL_startup@0",
+                "_AIL_waveOutOpen@16",
+                "_AIL_allocate_sample_handle@4",
+                "_AIL_minimum_sample_buffer_size@12",
+                "_AIL_mem_alloc_lock@4",
+                "_AIL_init_sample@4",
+                "_AIL_set_sample_type@12",
+                "_AIL_stream_status@4",
+                "_AIL_set_sample_playback_rate@8",
+                "_AIL_open_stream@12",
+                "_AIL_set_stream_loop_count@8",
+                "_AIL_start_stream@4",
+                "_AIL_sample_buffer_ready@4",
+                "_AIL_load_sample_buffer@16",
+                "_AIL_release_sample_handle@4",
+                "_AIL_mem_free_lock@4",
+                "_AIL_close_digital_driver@4",
+                "_AIL_shutdown@0",
+                "_AIL_resume_sample@4",
+                "_AIL_pause_stream@8",
+                "_AIL_stop_sample@4",
+                "_AIL_set_named_sample_file@20",
+                "_AIL_start_sample@4",
+                "_AIL_set_sample_pan@8",
+                "_AIL_set_sample_loop_count@8",
+                "_AIL_file_read@8",
+                "_AIL_file_size@4",
+                "_AIL_set_sample_volume@8",
+                "_AIL_set_stream_volume@8",
+                "_AIL_sample_status@4",
+                "_AIL_end_sample@4",
+                "_AIL_set_sample_adpcm_block_size@8"
+            };
+            for (size_t i = 0u;
+                 i < sizeof(mss32_names) / sizeof(mss32_names[0]); ++i) {
+                memset(&import, 0, sizeof(import));
+                (void)strcpy(import.module, "mss32.dll");
+                (void)strcpy(import.name, mss32_names[i]);
+                assert(stronghold_win32_import_resolve(
+                    &imports, &import, &ordinal_stub));
+            }
+            memset(&import, 0, sizeof(import));
+            (void)strcpy(import.module, "mss32.dll");
+            (void)strcpy(import.name, "_AIL_waveOutOpen@16");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_MSS32_WAVEOUTOPEN_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+        }
     }
 
     puts("win32_hle_registry: PASS");
