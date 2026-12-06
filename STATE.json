@@ -10,7 +10,45 @@
     "last_state_commit": "pending",
     "journal_checkpoint": "2026-12-06: STATE and CHANGELOG synchronized through main 8a00b0e4d22a069fb2b20c663e893c3af5eb59aa; local real-source MAP 415/415 and GM1 512/512 evidence recorded.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 real owner-source MAP/GM1 audit; no proprietary assets committed."
+    "last_journal_checkpoint": "2026-12-06 real owner-source MAP/GM1 audit; no proprietary assets committed.",
+    "latest_verified_ci": {
+      "workflow": "Stronghold Xbox 360 Fast Track",
+      "run_id": 47617440157,
+      "run_number": 4300,
+      "head_sha": "0694ab7051786d858684f12df7cf6daf65d548e2",
+      "status": "success",
+      "jobs": {
+        "host_smoke": "success",
+        "source_archive_lock": "success",
+        "gate_a_xsdk_xex2": "success",
+        "xenia_canary": "success_process_survival_only",
+        "gate_b_private_real_map_gm1": "skipped",
+        "g3_independent_512_record_pixel_oracle": "skipped",
+        "release_lock": "success_diagnostic_only",
+        "diagnostic_prerelease": "success",
+        "v1_0": "skipped"
+      },
+      "artifacts": {
+        "normalized": {
+          "id": 15974400578,
+          "name": "StrongholdHD-normalized-0694ab7051786d858684f12df7cf6daf65d548e2"
+        },
+        "build": {
+          "id": 15973982716,
+          "name": "StrongholdHD-build-0694ab7051786d858684f12df7cf6daf65d548e2"
+        },
+        "xenia": {
+          "id": 15973639810,
+          "name": "StrongholdHD-Xenia-smoke-0694ab7051786d858684f12df7cf6daf65d548e2"
+        },
+        "distribution": {
+          "id": 15973639691,
+          "name": "StrongholdHD-distribution-0694ab7051786d858684f12df7cf6daf65d548e2"
+        }
+      },
+      "acceptance_boundary": "Xenia 15-second process survival is not gameplay acceptance; captured frame remains diagnostic-only. No original PE32 entrypoint/game loop, original menu/map, or controller-only scenario has been accepted.",
+      "recorded_at": "2026-12-06"
+    }
   },
   "branch": "main",
   "state_bootstrap": {
@@ -71,14 +109,15 @@
   },
   "active_front": {
     "immediate": "Fast Track 47617440157 SUCCESS: Gate-A host tests, -fanalyzer and XEX2 build pass. Added 34 explicit fail-closed Mss32 adapters selecting the original no-audio branch; HLE and registry ABI tests pass. Static original-PE import coverage rises to 164/185 (88.65%); startup-closure IAT coverage to 134/146 (91.78%). New XEX: 831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia survives 15 sec but diagnostic frame has only 2 colors; no gameplay. Bink and SHFolder remain unbound; media absent.",
-    "next": "Continue G1 CFG coverage and close the remaining early startup imports safely: audit Bink's null-handle path (BinkSetVolume is called before the playback null-check), bind SHGetFolderPathA only with a real guest path implementation, and implement RaiseException/RtlUnwind with SEH semantics. Do not bind Bink to fake-success frame functions. Then integrate the PCRecomp guest-memory ABI and execute the real startup path; production main must stop being the asset probe.",
+    "next": "Advance G1 with the exact-source unresolved register-indirect CALL attribution and 10 indexed jump-table bases; separately prove the 0x0071CC80 index-64 discrepancy against allocation/initializer/writers. Keep guest SEH imports unresolved until the handler ABI and search/unwind semantics are implemented. Do not equate static Bink/Miles export matches with callable ABI.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
       "lifter": "PCRecomp x86-32 CPU-struct lifter",
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
-    }
+    },
+    "latest_checkpoint": "Fast Track #4300 / run 47617440157: all mandatory host and XEX2 jobs passed; Xenia Canary job passed only its 15-second diagnostic process-survival check. Gate-B/G3 skipped. No release authorization."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
