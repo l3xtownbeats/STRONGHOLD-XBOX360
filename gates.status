@@ -816,7 +816,7 @@
   },
   "updated_at": "2026-12-06",
   "asset_source_audit": {
-    "status": "DE_MAPS_IN_LIBRARY_NATIVE_GM1_NOT_PRESENT_UNITY_TEXTURE_EXTRACTION_BLOCKED",
+    "status": "DE_UNITY_ATLAS_SIDECAR_RECOVERED_AND_19_OF_19_BC7_TEXTURES_DECODED",
     "checked_surfaces": [
       "ChatGPT Library (190 visible entries)",
       "owner Stronghold DE.rar",
@@ -856,31 +856,76 @@
       "treeSprites.png"
     ],
     "required_owner_source": [
-      "Stronghold 1 Definitive Edition_Data/resources.assets",
-      "Stronghold 1 Definitive Edition_Data/resources.assets.resS",
-      "Stronghold 1 Definitive Edition_Data/globalgamemanagers.assets",
-      "Stronghold 1 Definitive Edition_Data/globalgamemanagers.assets.resS",
-      "relevant sharedassets*.assets and .resS files"
+      "Stronghold DE resources.assets and resources.assets.resS: supplied and validated; resources.assets.resS SHA-256 b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69",
+      "globalgamemanagers.assets and globalgamemanagers.assets.resS: supplied in the 8-volume Assets DE set",
+      "relevant sharedassets*.assets and .resS: supplied sharedassets0 assets/sidecar; other installed DE shared assets not yet fully inventoried",
+      "StreamingAssets/Music: separate campaign soundtrack source remains absent",
+      "Assets/GUI/Video: separate FMV/UI WebM source remains absent",
+      "Russian Speech WAV/WebM: metadata-only depot reference; no owner-supplied speech payload validated"
     ],
     "dispositions": {
       "de_map": "OFFLINE_CONVERT_CANDIDATE_PENDING_FULL_SEMANTIC_VALIDATION",
       "de_native_gm1": "REJECT_NOT_PRESENT",
-      "de_unity_atlases": "OFFLINE_CONVERT_PENDING_EXTRACTION_AND_PIXEL_ORACLE",
+      "de_unity_atlases": "OFFLINE_CONVERT_CANDIDATE_ATLAS_PIXEL_DECODE_PASS_SPRITE_GM1_CROSSWALK_PENDING",
       "hd_gm1": "HD_FALLBACK"
     },
-    "gate_effect": "NONE; G2/G3/G6 and all gameplay/release gates remain unchanged."
+    "gate_effect": "NONE; G2/G3/G6 and all gameplay/release gates remain unchanged.",
+    "de_atlas_pixel_decode": {
+      "status": "PASS_19_OF_19",
+      "texture_format_id": 25,
+      "expected_format": "BC7",
+      "sidecar_bytes": 1141102800,
+      "sidecar_sha256": "b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69",
+      "atlas_count": 19,
+      "referenced_payload_bytes": 1140850688,
+      "gaps_bytes": 252112,
+      "overlaps_bytes": 0,
+      "stream_bounds": "ALL_PASS",
+      "sprite_records": 83203,
+      "sprite_parse_errors": 0,
+      "local_texture_pointer_resolution": "83203_OF_83203",
+      "candidate_groups": {
+        "tile_land8": 512,
+        "tile_chevrons": 512,
+        "tile_goods": 1032
+      },
+      "partial_groups": {
+        "tile_sea8": 1159,
+        "tile_cliffs": 65,
+        "tile_land3": 195
+      },
+      "crosswalk_status": "CANDIDATE_ONLY_PIXEL_GEOMETRY_COMPARISON_PENDING"
+    }
   },
   "asset_source_intake": {
     "updated_at": "2026-12-06",
-    "source_lock_run_id": 47630170264,
-    "source_lock_status": "PASS",
+    "source_lock_run_id": 47630717353,
+    "source_lock_commit": "a67f6c0fa6b0af591198aae06a04f5bb2b86ca85",
+    "source_lock_status": "PASS_73_ARCHIVE_FILES_PINNED",
     "full_resource_audit_run_id": 47630127213,
     "full_resource_audit_job_id": 146020511859,
+    "full_resource_audit_status": "SUCCESS",
     "rar_crc_test": "PASS_ALL_THREE_INPUT_SETS",
     "extraction": "PASS_ALL_THREE_INPUT_SETS",
-    "unitypy_and_bc7_decode": "IN_PROGRESS",
-    "unpinned_candidate": "ARHIVE/Resources.rar",
-    "unpinned_candidate_sha1": "2cb492fe7be919409d83cc2fbcfbfff7399d15d3",
+    "sidecar": {
+      "filename": "resources.assets.resS",
+      "bytes": 1141102800,
+      "sha256": "b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69"
+    },
+    "unitypy_and_bc7_decode": "PASS_19_OF_19_MAIN_BC7_ATLASES",
+    "unitypy_version": "1.25.4",
+    "texture2d": 153,
+    "sprites": 83203,
+    "sprite_parse_errors": 0,
+    "non_null_local_texture_ptrs_resolved": 83203,
+    "audio_clips": 765,
+    "audio_wav_exports": 765,
+    "audio_extraction_errors": 0,
+    "audit_artifact_id": 15978999871,
+    "audit_artifact_sha256": "521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47",
+    "sprite_crop_export_run_id": 47630649511,
+    "sprite_crop_export_status": "IN_PROGRESS",
+    "builtin_resources_rar": "PINNED_AS_DE_BUILTIN_RESOURCES; RAR5_TEST_AND_EXTRACTION_PASS",
     "runtime_promoted": false,
     "release_promoted": false,
     "gate_effect": "NONE; no gameplay or release gate closed."
