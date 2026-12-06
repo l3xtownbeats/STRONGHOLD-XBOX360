@@ -14,7 +14,7 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
 
-def build_fixture():
+def build_fixture() -> bytes:
     # Two PE32 sections: .text at VA 0x00536000 and .rdata at VA 0x00563000.
     data = bytearray(0x800)
     data[0:2] = b"MZ"
@@ -27,15 +27,12 @@ def build_fixture():
     struct.pack_into("<H", data, optional, 0x010B)
     struct.pack_into("<I", data, optional + 28, 0x00400000)
     sections = optional + 0xE0
-    # .text: RVA 0x136000, raw offset 0x400, raw size 0x200
     data[sections:sections + 8] = b".text\0\0\0"
     struct.pack_into("<IIII", data, sections + 8, 0x200, 0x136000, 0x200, 0x400)
-    # .rdata: RVA 0x163000, raw offset 0x600, raw size 0x200
     r = sections + 40
     data[r:r + 8] = b".rdata\0\0"
     struct.pack_into("<IIII", data, r + 8, 0x200, 0x163000, 0x200, 0x600)
 
-    image_base = 0x00400000
     text_va = 0x00536000
     rdata_va = 0x00563000
     func_info = rdata_va
@@ -43,14 +40,25 @@ def build_fixture():
     try_map = rdata_va + 0x60
     handlers = rdata_va + 0x80
     type_desc = rdata_va + 0xA0
+    estype_list = rdata_va + 0xB0
+    estype_array = rdata_va + 0xC0
     funclet1 = text_va + 0x100
     funclet2 = text_va + 0x110
-    raw_rdata = 0x600
+    raw = 0x600
 
-    struct.pack_into("<8I", data, raw_rdata, 0x19930522, 1, unwind, 1, try_map, 0, 0, 0)
-    struct.pack_into("<4I", data, raw_rdata + 0x40, 0xFFFFFFFF, 0, 0, funclet1)
-    struct.pack_into("<5I", data, raw_rdata + 0x60, 0, 0, 1, 1, handlers)
-    struct.pack_into("<4I", data, raw_rdata + 0x80, 0x40, type_desc, 0, funclet2)
+    # Nine DWORDs: magic, maxState, pUnwindMap, nTryBlocks,
+    # pTryBlockMap, nIPMapEntries, pIPtoStateMap, pESTypeList, EHFlags.
+    struct.pack_into(
+        "<9I", data, raw,
+        0x19930522, 1, unwind, 1, try_map, 0, 0, estype_list, 1
+    )
+    struct.pack_into("<2I", data, raw + 0x40, 0xFFFFFFFF, funclet1)
+    struct.pack_into("<5I", data, raw + 0x60, 0, 0, 1, 1, handlers)
+    struct.pack_into("<4I", data, raw + 0x80, 0x40, type_desc, 0, funclet2)
+    struct.pack_into("<2I", data, raw + 0xB0, 1, estype_array)
+    struct.pack_into("<4I", data, raw + 0xC0, 0, type_desc, 0, 0)
+    # TypeDescriptor is two pointer fields plus a NUL name byte.
+    data[raw + 0xA0:raw + 0xA9] = b"\0" * 9
 
     # mov eax,imm32 ; jmp rel32 to the locked common handler address.
     pattern_offset = 0x410
@@ -64,10 +72,14 @@ def build_fixture():
     return bytes(data)
 
 
-def test_synthetic_eh3_graph():
-    report = module.audit_pe32(
-        build_fixture(), expected_sha256=None, expected_handler_thunks=1
+def audit_fixture(data: bytes):
+    return module.audit_pe32(
+        data, expected_sha256=None, expected_handler_thunks=1
     )
+
+
+def test_synthetic_full_x86_vc8_func_info():
+    report = audit_fixture(build_fixture())
     assert report["handler_thunk_count"] == 1
     assert report["unique_func_info_count"] == 1
     assert report["max_state_observed"] == 1
@@ -75,13 +87,17 @@ def test_synthetic_eh3_graph():
     assert report["try_block_count"] == 1
     assert report["catch_handler_count"] == 1
     assert report["ip_to_state_entry_count"] == 0
+    assert report["estype_list_count"] == 1
+    assert report["eh_flags_or"] == 1
+    assert report["layout"]["func_info_bytes"] == 36
     assert report["acceptance"].endswith("NO_HANDLER_EXECUTION_OR_RUNTIME_BINDING")
 
 
 def test_rejects_wrong_image_hash():
-    fixture = build_fixture()
     try:
-        module.audit_pe32(fixture, expected_sha256="0" * 64, expected_handler_thunks=1)
+        module.audit_pe32(
+            build_fixture(), expected_sha256="0" * 64, expected_handler_thunks=1
+        )
     except module.AuditError as exc:
         assert "SHA-256 mismatch" in str(exc)
     else:
@@ -92,7 +108,7 @@ def test_rejects_bad_funcinfo_magic():
     fixture = bytearray(build_fixture())
     struct.pack_into("<I", fixture, 0x600, 0x19930521)
     try:
-        module.audit_pe32(bytes(fixture), expected_sha256=None, expected_handler_thunks=1)
+        audit_fixture(bytes(fixture))
     except module.AuditError as exc:
         assert "unsupported magic" in str(exc)
     else:
@@ -101,35 +117,75 @@ def test_rejects_bad_funcinfo_magic():
 
 def test_rejects_handler_thunk_with_unmapped_funcinfo():
     fixture = bytearray(build_fixture())
-    # Replace the FuncInfo immediate in the mov eax,imm32 sequence.
     struct.pack_into("<I", fixture, 0x411, 0x00600000)
     try:
-        module.audit_pe32(bytes(fixture), expected_sha256=None)
+        audit_fixture(bytes(fixture))
     except module.AuditError as exc:
         assert "non-.rdata FuncInfo" in str(exc)
     else:
         raise AssertionError("FuncInfo pointer outside .rdata must fail closed")
 
 
-test_synthetic_eh3_graph()
+def test_rejects_x86_ip_to_state_map():
+    for offset, value in ((0x614, 1), (0x618, 0x005630B0)):
+        fixture = bytearray(build_fixture())
+        struct.pack_into("<I", fixture, offset, value)
+        try:
+            audit_fixture(bytes(fixture))
+        except module.AuditError as exc:
+            assert "IP-to-state map" in str(exc)
+        else:
+            raise AssertionError("x86 FuncInfo must reject IP-to-state map fields")
+
+
+def test_rejects_unknown_eh_flags():
+    fixture = bytearray(build_fixture())
+    struct.pack_into("<I", fixture, 0x620, 0x80000000)
+    try:
+        audit_fixture(bytes(fixture))
+    except module.AuditError as exc:
+        assert "EHFlags contain unsupported bits" in str(exc)
+    else:
+        raise AssertionError("unknown EHFlags must fail closed")
+
+
+def test_rejects_bad_estype_list_pointer_and_count():
+    fixture = bytearray(build_fixture())
+    struct.pack_into("<I", fixture, 0x61C, 0x00600000)
+    try:
+        audit_fixture(bytes(fixture))
+    except module.AuditError as exc:
+        assert "unmapped PE virtual range in .rdata" in str(exc)
+    else:
+        raise AssertionError("unmapped ESTypeList must fail closed")
+
+    fixture = bytearray(build_fixture())
+    struct.pack_into("<I", fixture, 0x6B0, 0xFFFFFFFF)
+    try:
+        audit_fixture(bytes(fixture))
+    except module.AuditError as exc:
+        assert "ESTypeList count is invalid" in str(exc)
+    else:
+        raise AssertionError("negative ESTypeList count must fail closed")
+
+
+def test_rejects_bad_estype_type_descriptor():
+    fixture = bytearray(build_fixture())
+    struct.pack_into("<I", fixture, 0x6C4, 0x00600000)
+    try:
+        audit_fixture(bytes(fixture))
+    except module.AuditError as exc:
+        assert "invalid TypeDescriptor" in str(exc)
+    else:
+        raise AssertionError("unmapped TypeDescriptor must fail closed")
+
+
+test_synthetic_full_x86_vc8_func_info()
 test_rejects_wrong_image_hash()
 test_rejects_bad_funcinfo_magic()
 test_rejects_handler_thunk_with_unmapped_funcinfo()
-print("PASS: MSVC EH3 metadata audit parser and fail-closed tests")
-
-
-def test_rejects_non_x86_eh3_extensions():
-    for field_offset, value in ((0x614, 1), (0x618, 0x005630B0), (0x61C, 0x005630A0)):
-        fixture = bytearray(build_fixture())
-        struct.pack_into("<I", fixture, field_offset, value)
-        try:
-            module.audit_pe32(
-                bytes(fixture), expected_sha256=None, expected_handler_thunks=1
-            )
-        except module.AuditError as exc:
-            assert "unsupported x86 EH metadata extensions" in str(exc)
-        else:
-            raise AssertionError("non-supported x86 FuncInfo extension must fail closed")
-
-
-test_rejects_non_x86_eh3_extensions()
+test_rejects_x86_ip_to_state_map()
+test_rejects_unknown_eh_flags()
+test_rejects_bad_estype_list_pointer_and_count()
+test_rejects_bad_estype_type_descriptor()
+print("PASS: full 36-byte MSVC VC8 x86 EH3 metadata audit and fail-closed tests")
