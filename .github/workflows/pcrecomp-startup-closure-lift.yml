@@ -498,6 +498,9 @@ jobs:
             build/closure/closure-lift-report.json
             build/closure/eh-metadata-audit.json
             build/closure/catalog/manifest.json
+            build/closure/closure-xex-link.log
+            build/closure/closure-xex-inspection.json
+            build/closure/closure-xex-inspection.log
           if-no-files-found: warn
           retention-days: 14
 
