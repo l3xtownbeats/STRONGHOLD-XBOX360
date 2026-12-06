@@ -14,14 +14,14 @@ result = subprocess.run(
     check=True, stdout=subprocess.PIPE,
 )
 tracked = []
-for raw in result.stdout.split(b"\\0"):
+for raw in result.stdout.split(b"\0"):
     if raw:
-        _, raw_path = raw.split(b"\\t", 1)
+        _, raw_path = raw.split(b"\t", 1)
         tracked.append(Path(raw_path.decode("utf-8", "strict")))
 payloads = sorted(str(p) for p in tracked if p.suffix.lower() in FORBIDDEN_SUFFIXES)
 if payloads:
     print("FAIL: proprietary game payloads are tracked in public Git:", file=sys.stderr)
-    print("\\n".join(payloads), file=sys.stderr)
+    print("\n".join(payloads), file=sys.stderr)
     sys.exit(1)
 
 for name in (
