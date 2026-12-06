@@ -6,48 +6,34 @@
     "branch": "main",
     "head_checked": "7233aadcb15742d76c618b4e89ed07e5d43079ef",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Live main synchronized to code commit 7233aadcb15742d76c618b4e89ed07e5d43079ef. Added fail-closed validation at the MAP preview consumer: CRC must match and dimensions must be exactly 200x200 before GPU texture allocation/upload. This is a runtime integrity guard, not gameplay. Prior current-head Fast Track runs 47620217166 and 47620473228 were cancelled before jobs; neither provides build/Xenia evidence.",
+    "head_checked_note": "Code HEAD under test 7233aadcb15742d76c618b4e89ed07e5d43079ef. Fail-closed MAP preview CRC/dimension gate is source committed. Current Fast Track 47620551214: source archive lock and smoke/packager PASS; Gate-A failed at synthetic MAP preview decoder test; Gate-B/G3 skipped because private CI asset mount is absent; no XEX2 or Xenia result. Root cause within test_map_preview_decoder is not yet isolated; do not attribute it to main.c gate.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: MAP preview consumer now rejects CRC mismatch and non-200x200 dimensions before texture upload; source commit 7233aadcb15742d76c618b4e89ed07e5d43079ef. Changelog commit e906856c7975ae11830d4bb3b0de192f98ab3cb0. Fast Track verification pending; no release gate closed.",
+    "journal_checkpoint": "2026-12-06: MAP preview consumer fail-closed change committed 7233aadcb15742d76c618b4e89ed07e5d43079ef. Fast Track 47620551214 failed Gate-A host test at test_asset_probe.c::test_map_preview_decoder; no static analysis/XSDK/XEX2/Xenia. Failure artifact 15974984441 SHA-256 cfab7c698395876f8b40e4d1ec026a84b681cd1a744a0933fffb2809f210dba2. Changelog updated bc870ad815f9bbb3e7d9d393090d1e6d36a96dd4.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 MAP preview palette correction. Changelog commit 92b949390d8847aac22408587a1fc5051138e1eb. Code commits: header 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; Fast Track workflow 1358a43a9c001627c8b9f148521b35720357d8a4. Run 47620473228 pending, no PASS attributed.",
     "latest_verified_ci": {
-      "workflow_run_id": 47616976898,
-      "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47616976898",
-      "workflow_status": "completed",
-      "conclusion": "success",
-      "code_commit": "8627e217d045ff8445087062e621721716ca9efc",
-      "completed_at": "2026-12-06T06:17:53Z",
-      "build_artifact_id": 15973134106,
-      "build_artifact_zip_sha256": "1cb897a4e0e92be84c999bcb5c5de2f95e6dd8a1be3567782f066ac2dc4e9e1a",
-      "xenia_artifact_id": 15973169227,
-      "xenia_artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
-      "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
-      "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-      "result": "XEX2 build and 15-second Xenia process survival PASS; visual output diagnostic-only, exactly 2 colors; no game rendering/playability.",
-      "map_probe": {
-        "run_id": 47620217171,
-        "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
-        "conclusion": "success",
-        "artifact_id": 15975665129,
-        "artifact_bytes": 12543,
-        "artifact_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
-        "scope": "MAP host probe/report validation only; not XEX build or gameplay"
+      "workflow": "Stronghold Xbox 360 Fast Track",
+      "run_id": 47620551214,
+      "head_sha": "7233aadcb15742d76c618b4e89ed07e5d43079ef",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": {
+        "source_archive_lock": "success",
+        "host_smoke_packager": "success",
+        "gate_a_host_tests": "failure:test_asset_probe.c::test_map_preview_decoder",
+        "gate_a_static_analysis": "skipped",
+        "gate_a_r101": "skipped",
+        "gate_a_xsdk_xex2": "skipped",
+        "gate_b_private_real_map_gm1": "skipped",
+        "g3_independent_512_record_pixel_oracle": "skipped",
+        "xenia_canary": "not_run"
       },
-      "fast_track_pending": {
-        "run_id": 47620217166,
-        "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
-        "status": "pending",
-        "jobs_returned": 0,
-        "interpretation": "No build/runtime evidence at audit time."
+      "failure_artifact": {
+        "id": 15974984441,
+        "zip_sha256": "cfab7c698395876f8b40e4d1ec026a84b681cd1a744a0933fffb2809f210dba2",
+        "bytes": 245
       },
-      "map_preview_palette_test": {
-        "run_id": 47620473228,
-        "head_sha": "1358a43a9c001627c8b9f148521b35720357d8a4",
-        "status": "pending",
-        "conclusion": null,
-        "scope": "Fast Track includes strict C17 compilation and exhaustive 32768 RGB555 conversion test; pending at checkpoint"
-      }
+      "acceptance_boundary": "No XEX2 build or Xenia runtime evidence from this run; no release gate closed."
     },
     "followup_ci": {
       "run_id": 47618572662,
@@ -118,8 +104,8 @@
     }
   },
   "active_front": {
-    "immediate": "MAP preview consumer now fails closed on CRC mismatch or dimensions other than 200x200 before Xenos texture allocation/upload (source commit 7233aadcb15742d76c618b4e89ed07e5d43079ef); CI verification pending.",
-    "next": "Run current Fast Track and capture compile/XEX/Xenia evidence. Add host regression around preview-consumer rejection (bad CRC and wrong dimensions). Then implement/test actual GM1 tile/object compositor and connect proven geometry/UVs to Xenos. Continue G1 indirect-call and indexed-jump closure; keep original PE32 entrypoint unwired until exact-source/ABI gates pass.",
+    "immediate": "AUTO-FIX: isolate the synthetic MAP preview decoder fixture failure in test_asset_probe.c (DCL status/output length, preview dimensions, CRC, RGBA and malformed-input branches). Preserve test assertions; no bypass.",
+    "next": "Fix the exact MAP decoder regression and rerun Gate-A to XEX2. Then validate the fail-closed consumer change on the same head. Continue GM1 compositor and G1 exact-source closure only after current host suite passes.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
