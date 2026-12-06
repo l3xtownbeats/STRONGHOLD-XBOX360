@@ -209,6 +209,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "SHELL32.dll", "ShellExecuteA", stronghold_shell_hle_execute_a },
     { "ole32.dll", "CoUninitialize", stronghold_ole_hle_co_uninitialize },
     { "SHFOLDER.dll", "SHGetFolderPathA", stronghold_shfolder_hle_get_path_a },
+    { "KERNEL32.dll", "RaiseException", stronghold_win32_hle_raise_exception },
+    { "KERNEL32.dll", "RtlUnwind", stronghold_win32_hle_rtl_unwind },
 };
 
 typedef struct {
