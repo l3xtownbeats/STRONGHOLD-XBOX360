@@ -74,7 +74,7 @@ class AuroraHdMediaPackageTests(unittest.TestCase):
             root = Path(temp)
             install = root / "StrongholdHD"
             install.mkdir(parents=True)
-            data = install / "data"
+            data = install / "GameData"
             (install / "StrongholdHD.xex").write_bytes(b"XEX2" + bytes(32))
             build_full_manifest(data)
             output=root / "StrongholdHD_Aurora.zip"
@@ -87,9 +87,9 @@ class AuroraHdMediaPackageTests(unittest.TestCase):
             self.assertTrue(output.is_file())
             with zipfile.ZipFile(output) as archive:
                 names=set(archive.namelist())
-                self.assertIn("StrongholdHD/data/fx/music/theme.raw",names)
-                self.assertIn("StrongholdHD/data/fx/speech/voice.wav",names)
-                self.assertIn("StrongholdHD/data/binks/intro.bik",names)
+                self.assertIn("StrongholdHD/GameData/fx/music/theme.raw",names)
+                self.assertIn("StrongholdHD/GameData/fx/speech/voice.wav",names)
+                self.assertIn("StrongholdHD/GameData/binks/intro.bik",names)
                 self.assertEqual(sum(name.lower().endswith(".xex") for name in names),1)
 
     def test_aurora_packaging_rejects_staged_media_tampering(self):
@@ -97,7 +97,7 @@ class AuroraHdMediaPackageTests(unittest.TestCase):
             root = Path(temp)
             install = root / "StrongholdHD"
             install.mkdir(parents=True)
-            data = install / "data"
+            data = install / "GameData"
             (install / "StrongholdHD.xex").write_bytes(b"XEX2" + bytes(32))
             build_full_manifest(data)
             (data / "fx/music/theme.raw").write_bytes(b"bad")
