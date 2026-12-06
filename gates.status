@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "ChatGPT autonomous engineering session",
+  "updated_by": "autonomous StrongholdHD engineering session",
   "gates": {
     "G1": {
       "status": "closed",
@@ -18,12 +18,13 @@
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "Independent pixel oracle historically passed 512/512 tile_land8 records and 258,240 pixels with 0 mismatches in run 47194590881 (PodeCaradox/Gm1KonverterCrossPlatform, pinned revision 8402c8d). Local section-1002 crosswalk now resolves all 999 nonzero IDs to actual HD/2001 GM1 entries. Current-HEAD private CI mount and runtime map rendering remain unverified; G3 stays pending."
+      "note": "Independent pixel oracle historically passed 512/512 tile_land8 records and 258,240 pixels with 0 mismatches in run 47194590881 (PodeCaradox/Gm1KonverterCrossPlatform, pinned revision 8402c8d). Local section-1002 crosswalk now resolves all 999 nonzero IDs to actual HD/2001 GM1 entries. Current-HEAD private CI mount and runtime map rendering remain unverified; G3 stays pending.\n2026-12-06: DE/HD per-record component report now passes metadata merge: tile_goods base+overlay mean Alpha IoU 0.947405 over 1,032 records, 258 multipart groups. Association remains candidate-only; this is not the independent private 512-record oracle and no G3 closure."
     },
     "G4": {
       "status": "pending",
       "run_id": null,
-      "run_url": null
+      "run_url": null,
+      "note": "OPEN: source audit of xbox360/main.c confirms the shipped XEX main() opens GPU/text and calls stronghold_asset_probe() / diagnostic renderer. It does not call stronghold_pe32_bootstrap_load() or dispatch the original PE entry/WinMain. Four-function startup slice only compiled in a separate experimental XSDK build and remains default-disabled. RaiseException/RtlUnwind, complete handler search/dispatch, scope-table interpretation, nested unwind and 1,411-function startup closure (619 indirect CALL sites) remain open."
     },
     "G5": {
       "status": "pending",
@@ -1158,5 +1159,6 @@
       ],
       "latest_failure": "Doubled shell backslashes prevented required arguments reaching compare_de_sprites_to_hd_gm1.py; corrected to single-line invocation."
     }
-  }
+  },
+  "journal_checkpoint": "2026-12-06: Gate-A Fast Track run 47639740090 SUCCESS; host tests, static analysis, R101, XEX2 and experimental startup-slice XSDK compile pass. Standard XEX remains diagnostic asset-probe main(), not original PE execution. DE full audit 47639740142 SUCCESS; tile_goods component report merged, artifact 15983697222, hash 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. Runtime TIB StackBase/Limit + bounded SEH chain inspection pass host tests; handler dispatch/unwind and RaiseException/RtlUnwind remain open. No gameplay or release gate closed."
 }
