@@ -423,6 +423,7 @@ jobs:
             build/closure/closure-lift-report.json
             build/closure/eh-metadata-audit.json
             build/closure/closure_safe.o
+            build/closure/closure_safe.xenon.o
             build/closure/catalog/functions.json
             build/closure/catalog/funcs.txt
             build/closure/catalog/manifest.json
