@@ -4,8 +4,12 @@ from __future__ import annotations
 import json, subprocess, sys
 from pathlib import Path
 FORBIDDEN_SUFFIXES={".rar",".r00",".r01",".7z",".pak",".gm1",".tgx",".map",".bik",".aud"}
-result=subprocess.run(["git","ls-files","-z"],check=True,stdout=subprocess.PIPE)
-tracked=[Path(raw.decode("utf-8",errors="strict")) for raw in result.stdout.split(b"\0") if raw]
+result=subprocess.run(["git","ls-tree","-r","-z","--full-tree","HEAD"],check=True,stdout=subprocess.PIPE)
+tracked=[]
+for raw in result.stdout.split(b"\0"):
+ if raw:
+  _,raw_path=raw.split(b"\t",1)
+  tracked.append(Path(raw_path.decode("utf-8",errors="strict")))
 payloads=sorted(str(p) for p in tracked if p.suffix.lower() in FORBIDDEN_SUFFIXES)
 outside=[p for p in payloads if not p.startswith("ARHIVE/")]
 if outside:
