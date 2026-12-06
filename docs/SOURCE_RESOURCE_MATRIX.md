@@ -262,3 +262,34 @@ The 173 DE MAP payloads from `Stronghold_DE_MAPs_only.zip` (92,868,364 bytes; SH
 - Full per-map counts are in the local report `de_map_section1002_crosswalk.json` (88,191 bytes; SHA-256 `89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec`).
 
 **Interpretation:** this confirms the DE MAP section-1002 global-ID domains and the six legacy HD GM1 resource ranges. It does **not** prove that Unity Sprite suffix `n` equals GM1 local record `n-1`. The Sprite numeric groups remain index candidates only; their pivots, offsets, atlas geometry and actual pixels must be crosswalked before DE assets are substituted. HD GM1 remains the active runtime fallback. No gate closed.
+
+## 10. DE Sprite ↔ HD GM1 pixel-order audit — 2026-12-06
+
+The combined DE/HD pixel audit completed successfully in GitHub Actions run `47632258767`. All source RAR tests, DE Unity extraction, 19/19 BC7 atlas decodes, 3,475 Sprite crop exports, HD GM1 extraction, C record exports and comparison steps passed. The HD archive yielded 180 GM1 files; only metadata and comparison results were uploaded.
+
+Artifact ID `15979594369`, 7,983,448 bytes, SHA-256 `38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4`. Crosswalk JSON: 379,909 bytes, SHA-256 `b98e01e49340cf0542ab95dc28087b6a59e691f056caf61c8f8dbc3a2a22446b`.
+
+### Results
+
+| DE Sprite family | HD GM1 source | Same-index result | Shuffled baseline | Verdict |
+|---|---|---:|---:|---|
+| `tile_land8` | type 3, 512 records | RGBA MAE 34.25 | 39.88 | 14.1% better; candidate order signal |
+| `tile_chevrons` | type 5, 512 records | RGBA MAE 46.60 | 53.56 | 13.0% better; 32/32 random permutations worse |
+| `tile_goods` | type 3, 1,032 records | Not pixel-compared | — | Multipart composition unresolved |
+
+For `tile_land8`, the fitted global geometry probe used crop `x=3,y=4,width=60` followed by 2× downscale to the 30px GM1 width. Mean alpha IoU was 0.751. For `tile_chevrons`, mean alpha IoU was 0.662; the best simple orientation varied by record. Both families had zero exact RGBA matches (0/512), so the result is a statistical order signal only—not a pixel-exact crosswalk or accepted runtime mapping.
+
+The three HD GM1 source identities were verified:
+- `tile_land8.gm1`: 366,384 bytes, SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`.
+- `tile_chevrons.gm1`: 509,016 bytes, SHA-256 `3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a`.
+- `tile_goods.gm1`: 1,053,252 bytes, SHA-256 `098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7`.
+
+### Required next validation
+
+1. Derive the correct per-Sprite scale, pivot, offset and UV transform for `tile_land8` and `tile_chevrons`; do not use the fitted crop as a production transform.
+2. Validate the proposed local-index→global-ID mapping against real DE MAP section-1002 placements and an independently rendered scene.
+3. Export `tile_goods` multipart records individually and as composed groups; 1,032 records / 258 multipart roots remain open.
+4. Only after those checks, define a deterministic offline conversion to the Xbox runtime resource format. HD GM1 remains the fallback.
+
+No DE assets were promoted into the runtime. No gameplay/release gate was closed.
+
