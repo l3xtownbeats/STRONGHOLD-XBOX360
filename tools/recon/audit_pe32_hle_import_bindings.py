@@ -30,17 +30,66 @@ def normalize_module(value: str) -> str:
 
 
 def initializer_body(source: str, declaration: str) -> str:
+    """Extract a C initializer using balanced braces, ignoring comments and literals."""
     start = source.find(declaration)
     if start < 0:
         raise AuditError(f"initializer declaration not found: {declaration}")
     open_brace = source.find("{", start + len(declaration))
     if open_brace < 0:
         raise AuditError(f"initializer has no opening brace: {declaration}")
-    tail = source[open_brace + 1:]
-    close = re.search(r"(?m)^[ \\t]*};", tail)
-    if close is None:
-        raise AuditError(f"initializer has no closing brace: {declaration}")
-    return tail[:close.start()]
+
+    depth = 0
+    state = "code"
+    index = open_brace
+    while index < len(source):
+        char = source[index]
+        next_char = source[index + 1] if index + 1 < len(source) else ""
+
+        if state == "code":
+            if char == "/" and next_char == "/":
+                state = "line_comment"
+                index += 2
+                continue
+            if char == "/" and next_char == "*":
+                state = "block_comment"
+                index += 2
+                continue
+            if char == '"':
+                state = "string"
+            elif char == "'":
+                state = "character"
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    return source[open_brace + 1:index]
+                if depth < 0:
+                    break
+        elif state == "string":
+            if char == "\\\\":
+                index += 2
+                continue
+            if char == '"':
+                state = "code"
+        elif state == "character":
+            if char == "\\\\":
+                index += 2
+                continue
+            if char == "'":
+                state = "code"
+        elif state == "line_comment":
+            if char in "\\r\\n":
+                state = "code"
+        elif state == "block_comment":
+            if char == "*" and next_char == "/":
+                state = "code"
+                index += 2
+                continue
+
+        index += 1
+
+    raise AuditError(f"initializer has no balanced closing brace: {declaration}")
 
 
 def parse_declared_count(header: str, symbol: str) -> int:
