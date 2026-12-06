@@ -121,6 +121,79 @@ static void test_exception_state_materialization(void)
         STRONGHOLD_WIN32_SEH_MATERIALIZE_ACCESS_VIOLATION);
 }
 
+static void test_exception_frame_stack_lifecycle(void)
+{
+    uint8_t arena[0x4000] = { 0u };
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32SehExceptionFrame frame = { 0 };
+    const uint32_t original_esp = 0x00403FF0u;
+    const uint32_t record_information[2] = { 0xAAu, 0xBBu };
+    uint32_t saved_esp = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.fs_base = 0x00401000u;
+    cpu.esp = original_esp;
+    assert(stronghold_guest_write32(
+        &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        0x00404000u));
+    assert(stronghold_guest_write32(
+        &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
+        0x00402000u));
+
+    assert(stronghold_win32_seh_prepare_exception_frame(
+        &cpu, &frame, 0xE06D7363u, 1u, 0u, 0x00537031u,
+        2u, record_information) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(frame.active == 1u);
+    assert(frame.original_esp == original_esp);
+    assert(frame.handler_esp == cpu.esp);
+    assert(frame.context_guest_va == cpu.esp);
+    assert(frame.exception_record_guest_va >=
+        frame.context_guest_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES);
+    assert(frame.exception_record_guest_va +
+        STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <= original_esp);
+    assert((frame.context_guest_va & 0x0Fu) == 0u);
+    assert((frame.exception_record_guest_va & 0x0Fu) == 0u);
+    assert(stronghold_guest_read32(
+        &memory,
+        frame.context_guest_va + STRONGHOLD_WIN32_X86_CONTEXT_ESP_OFFSET,
+        &saved_esp));
+    assert(saved_esp == original_esp);
+    assert(stronghold_guest_read32(
+        &memory, frame.exception_record_guest_va, &saved_esp));
+    assert(saved_esp == 0xE06D7363u);
+
+    /* Handler calls may grow below the reserved frame, but release is only
+     * allowed when the handler stack returns to the reservation boundary. */
+    cpu.esp = frame.handler_esp - 16u;
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_STACK_NOT_RESTORED);
+    cpu.esp = frame.handler_esp;
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(cpu.esp == original_esp);
+    assert(frame.active == 0u);
+
+    /* Insufficient free stack is rejected without changing ESP or the output. */
+    memset(&frame, 0, sizeof(frame));
+    cpu.esp = 0x00402100u;
+    assert(stronghold_win32_seh_prepare_exception_frame(
+        &cpu, &frame, 0xC0000005u, 0u, 0u, cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW);
+    assert(cpu.esp == 0x00402100u);
+    assert(frame.active == 0u);
+
+    /* The allocator fails closed when the caller's ESP is outside NT_TIB. */
+    cpu.esp = 0x00401FF0u;
+    assert(stronghold_win32_seh_prepare_exception_frame(
+        &cpu, &frame, 0xC0000005u, 0u, 0u, cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_FRAME_STACK_BOUNDS);
+    assert(cpu.esp == 0x00401FF0u);
+}
+
 static void put_record(
     StrongholdGuestMemory *memory,
     uint32_t frame_va,
@@ -135,6 +208,7 @@ static void put_record(
 int main(void)
 {
     test_exception_state_materialization();
+    test_exception_frame_stack_lifecycle();
 
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
