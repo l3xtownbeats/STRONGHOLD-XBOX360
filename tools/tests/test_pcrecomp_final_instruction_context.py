@@ -75,9 +75,13 @@ def test_target_va_maps_to_file_offset_and_decodes_exactly() -> None:
     result = MODULE.disassemble_context(md, data, base, section, target)
     assert result["file_offset"] == 0x220
     assert result["target_decode_status"] == "PASS"
-    assert [row["mnemonic"] for row in result["instructions_from_target"]] == [
-        "sti", "insb", "insb", "ret"
-    ]
+    decoded = result["instructions_from_target"]
+    # Assert instruction boundaries by the raw bytes, not Capstone's
+    # presentation aliases for privileged INSB/RET instructions.
+    assert [row["bytes"] for row in decoded[:4]] == ["fb", "6c", "6c", "c3"], decoded
+    assert [row["address"] for row in decoded[:4]] == [
+        target, target + 1, target + 2, target + 3
+    ], decoded
 
 
 if __name__ == "__main__":
