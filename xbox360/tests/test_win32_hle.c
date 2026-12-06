@@ -387,6 +387,97 @@ int main(void)
         assert(value == 0u);
     }
 
+
+    /* Miles HLE deliberately selects the original PE32 no-audio branch. */
+    {
+        const uint32_t sp = 0x00400020u;
+        const uint32_t driver_output_va = 0x00400140u;
+        const uint32_t wave_output_va = 0x00400144u;
+        const uint32_t format_va = 0x00400180u;
+        uint32_t value = UINT32_MAX;
+
+        assert(stronghold_guest_write32(&memory, driver_output_va, UINT32_MAX));
+        assert(stronghold_guest_write32(&memory, wave_output_va, UINT32_MAX));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405500u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, driver_output_va));
+        assert(stronghold_guest_write32(&memory, sp + 8u, wave_output_va));
+        assert(stronghold_guest_write32(&memory, sp + 12u, UINT32_MAX));
+        assert(stronghold_guest_write32(&memory, sp + 16u, format_va));
+        stronghold_mss32_hle_wave_out_open(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(cpu.eip == 0x00405500u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 20u);
+        assert(stronghold_guest_read32(&memory, driver_output_va, &value));
+        assert(value == 0u);
+        assert(stronghold_guest_read32(&memory, wave_output_va, &value));
+        assert(value == 0u);
+
+        /* The remaining media-facing calls fail closed: no stream, no file,
+         * no sample handle, and no fabricated buffer readiness. */
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405510u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, format_va));
+        assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+        stronghold_mss32_hle_open_stream(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405510u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 16u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405520u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        stronghold_mss32_hle_stream_status(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+        assert(cpu.eip == 0x00405520u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405530u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        stronghold_mss32_hle_sample_buffer_ready(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405530u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405540u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 16u, 0u));
+        stronghold_mss32_hle_load_sample_buffer(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+        assert(cpu.eip == 0x00405540u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 20u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405550u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0u));
+        stronghold_mss32_hle_file_read(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405550u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 12u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405560u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        stronghold_mss32_hle_file_size(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405560u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405570u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        stronghold_mss32_hle_sample_status(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == 0x00405570u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+    }
+
     puts("win32_hle: PASS");
     return 0;
 }
