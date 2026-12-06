@@ -3675,9 +3675,15 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - No DE art was promoted into the runtime. HD GM1 remains fallback. G2/G3/G6 and all gameplay/release gates remain open.
 
 
-## 2026-12-06 — Integrate per-record DE/HD GM1 geometry probe (CI running)
+## 13. Per-record DE/HD GM1 geometry probe — 2026-12-06 — FIXES COMMITTED, CI RUNNING
 
-- Added `compare_de_sprites_to_hd_gm1.py` and its synthetic geometry test to the DE resource workflow. The workflow now compiles `export_gm1_sprite_probe.c` and exports per-record GM1 metadata/pixels for `tile_land8` (metadata companion), `tile_chevrons` (type-5 RGBA), and `tile_goods` (type-3 per-part overlay RGBA).
-- The existing validated `dump_c_tiles` output remains the `tile_land8` pixel oracle; the new exporter preserves type, dimensions, offsets, part/parts, tile offset, direction, horizontal offset and part width. `tile_goods` is compared as 1,032 individual parts; 258-root composition is still not implemented or accepted.
-- Workflow shell continuation was corrected and verified. Current run: `47633020906`, source commit `d53a34a3ba35c55eda32347ba2d1a1eed5892d85`, status IN_PROGRESS at journal time.
-- Research-only output will report per-record alpha silhouette IoU, scale/translation fit and colour metrics for all three groups. No automatic DIRECT_REPLACE or runtime promotion is permitted; HD GM1 remains fallback and all gameplay/release gates remain open.
+- Added `compare_de_sprites_to_hd_gm1.py`, its synthetic geometry regression test, and `export_gm1_sprite_probe.c`. The probe compares 2,056 DE Sprite crops against 2,056 HD GM1 records across `tile_land8`, `tile_chevrons`, and `tile_goods`.
+- The validated `dump_c_tiles` output remains the `tile_land8` pixel oracle (base diamond plus TGX overlay); a metadata companion preserves type, dimensions, offsets, part/parts, tile offset, direction, horizontal offset and part width. `tile_chevrons` uses type-5 ARGB1555 decode. `tile_goods` is exported as individual type-3 overlay parts; full 258-root multipart composition is not yet implemented.
+- The report fits per-record scale/translation and evaluates alpha silhouette IoU plus colour metrics. This is research evidence only; no automatic `DIRECT_REPLACE` or runtime promotion.
+- CI failures and corrections:
+  - `47633020906` and `47633051336` failed the strict C build because of `-Werror=misleading-indentation` in `export_gm1_sprite_probe.c`. Rewritten with explicit control-flow blocks in commit `60919bd2558ab95a2546a96b76a47baeebf8c5d7`.
+  - `47633051321` failed because Bash array expansions in the focused workflow were escaped literally. Fixed in commit `a1e3fc90caa5923dbcaf0b2ca8a0989effba7131`.
+  - The tile_land8 C manifest uses the `index` column, not `record`; corrected in commit `55c7c65b9a71ed84c04e7585acd7690144ba7f69`.
+  - The focused workflow invokes `dump_c_tiles` to generate the required base+overlay `c-manifest.csv` before comparison.
+- Corrected runs: full resource audit `47633366954` is IN_PROGRESS; focused crosswalk `47633366904` is PENDING at this checkpoint. Both use exporter formatting fix `60919bd...`.
+- No DE assets are promoted. HD GM1 remains fallback; G2/G3/G6 and all gameplay/release gates remain open.
