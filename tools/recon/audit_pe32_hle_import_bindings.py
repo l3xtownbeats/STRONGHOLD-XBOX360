@@ -103,6 +103,7 @@ def parse_hle_registry(
     registry_source: str,
     registry_header: str,
     clock_source: str,
+    expected_clock_count: int = 9,
 ) -> list[dict[str, Any]]:
     named_body = initializer_body(
         registry_source,
@@ -156,8 +157,10 @@ def parse_hle_registry(
         raise AuditError(
             f"ordinal HLE registry count mismatch: parsed={len(ordinal)} header={expected_ordinal}"
         )
-    if len(clock) != 9:
-        raise AuditError(f"clock HLE mapping count mismatch: parsed={len(clock)} expected=9")
+    if len(clock) != expected_clock_count:
+        raise AuditError(
+            f"clock HLE mapping count mismatch: parsed={len(clock)} expected={expected_clock_count}"
+        )
 
     mappings = named + ordinal + clock
     seen: dict[tuple[Any, ...], dict[str, Any]] = {}
