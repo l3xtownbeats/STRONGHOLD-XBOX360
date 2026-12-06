@@ -221,6 +221,7 @@ jobs:
           indirect = 0
           direct_refs = 0
           target_counts = Counter()
+          indirect_sites = []
           while pending:
               va = pending.pop()
               if va in reachable:
@@ -242,6 +243,12 @@ jobs:
                               pending.append(target)
                   else:
                       indirect += 1
+                      indirect_sites.append({
+                          "caller_va": f"0x{va:08X}",
+                          "site_va": f"0x{int(ins['address']):08X}",
+                          "operand": operand,
+                          "mnemonic": ins["mnemonic"],
+                      })
 
           if len(reachable) < len(seeds):
               raise SystemExit("CLOSURE_FAIL: empty direct-call closure")
@@ -338,7 +345,8 @@ jobs:
                   "reachable_start_rows": len(reachable),
                   "direct_call_references": direct_refs,
                   "unique_direct_targets": len(target_counts),
-                  "indirect_call_sites": indirect
+                  "indirect_call_sites": indirect,
+                  "indirect_call_records": indirect_sites
               },
               "lift": {
                   "attempted": len(targets),
