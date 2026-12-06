@@ -822,3 +822,11 @@
 - Downloaded both artifacts and independently rechecked every retained oracle/C output pair: 512 records exact, 258,240 pixels, zero mismatches. Rechecked actual private `mission0.map` and `spot-check.map` with the archived map probe (SHA-256 `3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1`); sections 1001,1002,1003,1036,1037 decode and CRC PASS on both files.
 - Important qualification: run `47194590881` overall concluded FAILURE because a separate Gate-A job failed. The two requested jobs themselves concluded SUCCESS. Fast Track #4300 skipped the optional jobs because current private-source mount variables are not configured. R93/current-head reproducibility remains open; this evidence does not establish runtime asset loading or game playability.
 - Updated `gates.status` and `STATE.json` with these distinct real-asset check results. No proprietary source binaries were added to the public repository.
+
+
+## 2026-12-06 — SHGetFolderPathA save-path contract recovered
+
+- Re-extracted and re-hashed the exact pinned PE32 executable; read the actual `.rdata` strings and CFG caller instructions.
+- The unresolved `SHGetFolderPathA` call is not a generic path query: it requests `CSIDL_PERSONAL | CSIDL_FLAG_CREATE` (`0x8005`) and the caller appends the exact suffix `\\Stronghold\\`, with `Saves\\` and `Maps\\` children.
+- A success adapter must return a real guest ANSI path backed by persistent Xbox 360 title/user storage and create/open the corresponding container. Returning an empty path, fabricated Windows profile path, or guessed `Hdd:\\` directory would be incorrect.
+- `SHGetFolderPathA` remains unresolved until the XDK content-container lifecycle and HDD/USB selection policy are implemented. Evidence: `docs/STRONGHOLD_HD_SHFOLDER_SAVE_PATH_CONTRACT_2026-12-06.md`.
