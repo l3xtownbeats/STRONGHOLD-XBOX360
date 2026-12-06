@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
+    "head_checked": "f3559c6f4660d32452189fcf70d87a50aef62723",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: updated ledger after exact PE32 256-DWORD audit and x87 raw-80 expansion. The current patcher reproducibility failure is a one-byte newline mismatch at the end of X87_FPU_METHOD; patcher now strips that trailing newline so its output matches the already generated lifter. CI validation is pending.",
-    "last_state_commit": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
-    "journal_checkpoint": "2026-12-06 provisional indexed jump-table follow-up recorded"
+    "last_state_commit": "pending",
+    "journal_checkpoint": "2026-12-06: Fast Track XEX2 build f3559c6f; indexed-call 256-DWORD audit reviewed; Xenia Canary and PE32 closure workflows still running."
   },
   "branch": "main",
   "state_bootstrap": {
@@ -34,20 +34,16 @@
   "last_known_artifact": {
     "status": "diagnostic_scaffold_not_playable",
     "executable": "StrongholdHD.xex",
-    "bytes": 827392,
-    "sha256": "55ba19b16b421ef7d293b6151390074d3d4ea3329fa2d1fab8cc5b0aaa6f0e80",
-    "title_id": "0x53545250",
-    "format": "XEX2 Xenon PPC",
-    "build_run_id": 47612769822,
-    "build_commit": "d6d023831b894e26786ff8631b336c3ce35d36ef",
-    "xenia_run_id": 47612769822,
-    "xenia": "15-second Xenia Canary primary boot/process-survival PASS; screenshot is project diagnostic scaffold with CORE DATA 0/5 and missing asset indicators, not original Stronghold menu/gameplay. Not a G4/G5 pass.",
-    "physical_console_test": false,
+    "bytes": 831488,
+    "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+    "last_verified_commit": "f3559c6f4660d32452189fcf70d87a50aef62723",
+    "evidence_run_id": 47613643172,
+    "xenia_smoke": "Fast Track Gate-A, XEX2 build, source-lock smoke, host GM1/MAP fixture tests and release-lock passed. Xenia Canary was still running at checkpoint; previous Xenia run remains diagnostic-only, NONBLACK_FRAME_UNVERIFIED, with 19 skipped PPC instructions. No original-game menu/gameplay or physical-console acceptance.",
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "256-DWORD indexed-call audit succeeded: the seven candidate bases show contiguous initial code-pointer prefixes of 33, 110, 108, 10, 40, 20 and 70 entries. No index-domain bounds are proven. Closure remains 1,391/1,411 host-compiled from earlier successful run; 20 instructions remain unsupported. x87 raw-80 compare/PI/FNCLEX helpers and mandatory tests added; patcher --check needed a final trailing-newline normalization.",
-    "next": "Run PCRecomp --check and closure lift after the X87_FPU_METHOD.rstrip newline fix; require 1,391+ zero-TODO host compilation and inspect unsupported count reduction. In parallel, verify mandatory Gate-A x87 host tests and current XEX2 build; keep bootstrap execution gated.",
+    "immediate": "Fast Track run 47613643172 completed Gate-A XEX2 build and release-lock successfully. Latest diagnostic XEX is 831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. The 256-DWORD indexed-call scan artifact (run 47613194888) has been reviewed: seven candidate bases show contiguous code-pointer prefixes of 33, 110, 108, 10, 40, 20 and 70 entries respectively; these remain observations, not certified table bounds or index domains. Xenia Canary and refreshed CFG/closure workflows are still running.",
+    "next": "Inspect the latest 256-DWORD scan and use exact PE-byte xrefs plus predecessor CFG/dataflow to prove index domains and writer ownership; do not infer bounds from scan prefixes. Then process the current closure-lift results and keep unsupported functions fail-closed. Inspect Xenia Canary screenshot/logs after completion; no game-render claim without original menu/gameplay evidence.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
