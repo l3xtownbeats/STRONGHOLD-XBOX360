@@ -2,13 +2,13 @@ name: StrongholdHD JTAG GameData Release Pack
 
 on:
   workflow_run:
-    workflows: ["Stronghold Xbox 360 Fast Track"]
+    workflows: ["Stronghold HD 1.11 — direct-call closure lift coverage"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
-      build_run_id:
-        description: "Successful Fast Track workflow run ID"
+      closure_run_id:
+        description: "Successful zero-TODO full-closure workflow run ID"
         required: true
         type: string
 
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout exact successful-build commit
+      - name: Checkout exact successful closure-build commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
@@ -55,13 +55,13 @@ jobs:
           7z
           zip -v | head -2
 
-      - name: Probe exact Fast Track artifact before download
+      - name: Probe exact full-closure XEX artifact before download
         if: ${{ github.event_name == 'workflow_run' }}
         id: artifact_probe
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
-          EXPECTED_NAME: StrongholdHD-build-${{ github.event.workflow_run.head_sha }}
+          EXPECTED_NAME: StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.workflow_run.head_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -69,7 +69,7 @@ jobs:
           found="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api" | python3 -c 'import json,sys,os; d=json.load(sys.stdin); n=os.environ["EXPECTED_NAME"]; print("yes" if any(a.get("name")==n and not a.get("expired",False) for a in d.get("artifacts",[])) else "no")')"
           echo "artifact_found=$found"
           echo "found=$found" >> "$GITHUB_OUTPUT"
-      - name: Download exact successful Fast Track XEX2 artifact
+      - name: Download exact successful full-closure XEX2 artifact
         if: ${{ github.event_name == 'workflow_run' && steps.artifact_probe.outputs.found == 'yes' }}
         uses: actions/download-artifact@v4
         with:
@@ -78,20 +78,20 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
-      - name: Download successful Fast Track XEX2 artifact for manual pack
+      - name: Download successful full-closure XEX2 artifact for manual pack
         if: ${{ github.event_name == 'workflow_dispatch' }}
         uses: actions/download-artifact@v4
         with:
-          name: StrongholdHD-build-${{ github.event.inputs.build_run_id }}
+          name: StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.inputs.closure_run_id }}
           path: build-artifact
-          run-id: ${{ github.event.inputs.build_run_id }}
+          run-id: ${{ github.event.inputs.closure_run_id }}
           github-token: ${{ github.token }}
 
       - name: Require XEX artifact for release packaging
         shell: bash
         run: |
           set -euo pipefail
-          test -d build-artifact || { echo "JTAG_PACK_SKIP: triggering Fast Track run had no downloadable XEX artifact"; exit 0; }
+          test -d build-artifact || { echo "JTAG_PACK_SKIP: triggering closure run had no downloadable XEX artifact"; exit 0; }
           test "$(find build-artifact -type f -name StrongholdHD.xex | wc -l)" -eq 1
       - name: Extract and validate primary XEX
         shell: bash
