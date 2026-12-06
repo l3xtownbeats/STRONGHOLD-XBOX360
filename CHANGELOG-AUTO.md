@@ -1,3 +1,10 @@
+## 2026-12-06 — 20-part DE texture-stream candidate locked; full RAR/Unity audit running
+
+- Live `ARHIVE/` inventory has `resources.assets.part01.rar` through `part20.rar`, exactly 20 consecutive volumes. Parts 01–19 are 25,165,824 bytes each; part20 is 4,610,988 bytes. Total: 482,761,644 bytes. Git blob SHA-1 identities and sizes are pinned as `DE_TEXTURE_STREAM` in `ARHIVE_LOCK.json`.
+- A separate `Resources.rar` (409,673 bytes; blob SHA-1 `2cb492fe7be919409d83cc2fbcfbfff7399d15d3`) is present but not in the established lock group. The source-lock validator classifies this path and any later `resources.assets.partNN.rar` uploads as pending candidates; this does not silently trust or include their content.
+- Source archive lock CI run `47630170264` completed SUCCESS, including the synthetic test that appends unpinned candidate files. The earlier run on commit `a595b22` had a test-only failure because the pending-candidate message was not printed; this was corrected in commit `ffb6dc38915315fc226c2d8a893d4cffe77b5e8d`, and the latest run is green.
+- Added `.github/workflows/de-full-resource-audit.yml`; run `47630127213` is still IN_PROGRESS at source checkout. It will test the DE Assets, 20-part candidate and standalone `Resources.rar`, extract into ephemeral CI storage, and run UnityPy with metadata-only artifact upload.
+- Acceptance remains pending: confirm the extracted file is exactly `resources.assets.resS`, size at least 1,141,102,800 bytes, all 19 known atlas stream ranges are in-bounds, and all 19 BC7 pixel decodes succeed. No sidecar identity or pixel pass is claimed yet. No payload was promoted and no gameplay gate changed.
 ## 2026-12-06 — DE Sprite numeric suffixes compared to legacy GM1 ID ranges
 
 - Added a reproducible metadata-only probe comparing all 83,203 parsed DE Sprite records to the six previously validated legacy GM1 global-ID ranges. Report: `docs/DE_SPRITE_GM1_INDEX_CANDIDATES_2026-12-06.json`, SHA-256 `7d74da30cea4b9fe8b0620b5f751d041556a70e97f1702ddbd847b31560c5120`.
