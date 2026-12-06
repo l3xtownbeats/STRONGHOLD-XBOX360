@@ -35,7 +35,7 @@ The four-function generated startup C contains 113 direct dispatch references (8
 
 ## IAT/HLE coverage in this closure
 
-The direct-call closure contains 146 distinct absolute IAT slots referenced by any operand. Static name/ordinal comparison against the current HLE registry resolves 100 and leaves **46 unresolved** (68.49% / 31.51%). Of these, 124 slots are direct `CALL [IAT]` operands (88 covered / 36 unresolved); 22 more are function-pointer loads or import thunks (12 covered / 10 unresolved). This is still a lower bound because register-indirect targets are not fully dataflow-resolved.
+The direct-call closure contains 146 distinct absolute IAT slots referenced by any operand. Static name/ordinal comparison against the current HLE registry resolves 107 and leaves **39 unresolved** (73.29% / 26.71%). Of these, 124 slots are direct `CALL [IAT]` operands (90 covered / 34 unresolved); 22 more are function-pointer loads or import thunks (17 covered / 5 unresolved). This is still a lower bound because register-indirect targets are not fully dataflow-resolved.
 
 | Module | All IAT references | Bound | Unresolved |
 |---|---:|---:|---:|
@@ -44,13 +44,13 @@ The direct-call closure contains 146 distinct absolute IAT slots referenced by a
 | WINMM.dll | 4 | 4 | 0 |
 | binkw32.dll | 10 | 0 | 10 |
 | mss32.dll | 27 | 0 | 27 |
-| ole32.dll | 2 | 0 | 2 |
-| WSOCK32.dll | 4 | 0 | 4 |
-| DPLAYX.dll | 1 | 0 | 1 |
+| ole32.dll | 2 | 2 | 0 |
+| WSOCK32.dll | 4 | 4 | 0 |
+| DPLAYX.dll | 1 | 1 | 0 |
 | DDRAW.dll | 1 | 1 | 0 |
 | GDI32.dll | 1 | 1 | 0 |
 | SHFOLDER.dll | 1 | 0 | 1 |
-| **Total** | **146** | **100** | **46** |
+| **Total** | **146** | **107** | **39** |
 
 ### Unresolved imports actually referenced by this closure
 
@@ -90,19 +90,12 @@ The direct-call closure contains 146 distinct absolute IAT slots referenced by a
 | mss32.dll | _AIL_sample_status@4 | 0x005522FC |
 | mss32.dll | _AIL_end_sample@4 | 0x00552300 |
 | mss32.dll | _AIL_set_sample_adpcm_block_size@8 | 0x00552304 |
-| ole32.dll | CoCreateInstance | 0x0055230C |
-| ole32.dll | CoInitialize | 0x00552314 |
 
 
 ### Additional unresolved IAT pointer/thunk references (not direct CALL [IAT])
 
 | Module | Import | IAT VA | Reference VA / kind |
 |---|---|---|---|
-| DPLAYX.dll | ordinal 1 — DirectPlayCreate | 0x00552018 | 0x0053191E / JMP thunk |
-| WSOCK32.dll | ordinal 52 — gethostbyname | 0x00552230 | 0x00531906 / JMP thunk |
-| WSOCK32.dll | ordinal 57 — gethostname | 0x00552234 | 0x0053190C / JMP thunk |
-| WSOCK32.dll | ordinal 115 — WSAStartup | 0x00552238 | 0x00531912 / JMP thunk |
-| WSOCK32.dll | ordinal 116 — WSACleanup | 0x0055223C | 0x00531900 / JMP thunk |
 | binkw32.dll | _BinkOpenMiles@4 | 0x00552244 | 0x0040830C / function-pointer load |
 | binkw32.dll | _BinkSetVolume@12 | 0x00552254 | 0x004083F1 / function-pointer load |
 | mss32.dll | _AIL_allocate_sample_handle@4 | 0x00552290 | 0x00469000 / function-pointer load |
@@ -111,7 +104,7 @@ The direct-call closure contains 146 distinct absolute IAT slots referenced by a
 
 ## Earliest unresolved IAT call depths
 
-Depth is the shortest direct-CALL path from the four seed functions (breadth-first traversal); indirect calls are not traversed. The 36 unresolved imports used by direct `CALL [IAT]` instructions account for **51 IAT call references across 21 caller functions**. Ten additional unresolved imports are referenced as function-pointer loads or import thunks.
+Depth is the shortest direct-CALL path from the four seed functions (breadth-first traversal); indirect calls are not traversed. The 34 unresolved imports used by direct `CALL [IAT]` instructions account for **49 IAT call references across 19 caller functions**. Five additional unresolved imports are referenced as function-pointer loads or import thunks. The five offline network/COM imports are now bound to explicit failure adapters; they do not enable multiplayer.
 
 | Module | Call sites | Unique imports | Caller functions | Min depth | Max depth |
 |---|---:|---:|---:|---:|---:|
