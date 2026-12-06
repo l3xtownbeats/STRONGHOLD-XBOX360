@@ -939,6 +939,8 @@ static void test_guest_module_registry_resolves_exports_and_fails_closed(void)
     /* Unregistered Win32 modules continue through the existing HLE table. */
     assert(stronghold_guest_write_bytes(
         &memory, TEST_BASE + 0x2030u, "KERNEL32.dll", 13u));
+    assert(stronghold_guest_write_bytes(
+        &memory, TEST_BASE + 0x2072u, "GetTickCount", 13u));
     StrongholdWin32ImportBinding hle_storage[2] = { 0 };
     StrongholdWin32ImportTable hle = { 0 };
     assert(stronghold_win32_import_table_init(&hle, hle_storage, 2u));
