@@ -385,7 +385,7 @@ static void test_raise_exception_call_stack_decoder(void)
     assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 1u));
     assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 3u));
     assert(stronghold_guest_write32(&memory, cpu.esp + 16u, parameter_va));
-    cpu.eip = 0x00537037u;
+    cpu.eip = 0x0055211Cu; /* HLE thunk, not the guest caller's saved EIP. */
     memset(&request, 0xA5, sizeof(request));
     assert(stronghold_win32_seh_build_raise_request_from_call_stack(
         &cpu, &request) == STRONGHOLD_WIN32_SEH_RAISE_REQUEST_OK);
@@ -397,6 +397,11 @@ static void test_raise_exception_call_stack_decoder(void)
     assert(request.exception_information_guest_va == parameter_va);
     assert(request.frame.active == 1u);
     assert(cpu.esp == request.frame.handler_esp);
+    assert(stronghold_guest_read32(
+        &memory,
+        request.frame.context_guest_va + STRONGHOLD_WIN32_X86_CONTEXT_EIP_OFFSET,
+        &value));
+    assert(value == 0x00537037u);
     assert(stronghold_guest_read32(
         &memory, request.frame.exception_record_guest_va, &value));
     assert(value == 0xE06D7363u);
@@ -415,7 +420,7 @@ static void test_raise_exception_call_stack_decoder(void)
 
     /* Second, FPU-originated callsite at 0x0054CB5A uses the same IAT slot. */
     cpu.esp = 0x0043E000u;
-    cpu.eip = 0x0054CB60u;
+    cpu.eip = 0x0055211Cu;
     assert(stronghold_guest_write_bytes(&memory, 0x0054CB5Au,
                                         raise_call, sizeof(raise_call)));
     assert(stronghold_guest_write32(&memory, cpu.esp, 0x0054CB60u));
@@ -429,6 +434,11 @@ static void test_raise_exception_call_stack_decoder(void)
     assert(request.exception_code == 0xC0000090u);
     assert(request.exception_flags == 0u);
     assert(request.parameter_count == 2u);
+    assert(stronghold_guest_read32(
+        &memory,
+        request.frame.context_guest_va + STRONGHOLD_WIN32_X86_CONTEXT_EIP_OFFSET,
+        &value));
+    assert(value == 0x0054CB60u);
     assert(stronghold_guest_read32(
         &memory, request.frame.exception_record_guest_va + 0x14u, &value));
     assert(value == parameter_values[0]);
