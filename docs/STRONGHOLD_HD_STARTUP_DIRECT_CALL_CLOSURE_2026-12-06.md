@@ -45,7 +45,10 @@ The direct-call closure contains 146 distinct absolute IAT slots referenced by a
 | binkw32.dll | 10 | 0 | 10 |
 | mss32.dll | 27 | 0 | 27 |
 | ole32.dll | 2 | 0 | 2 |
-| WSOCK32.dll | 4 | 0 | 4 |\n| DPLAYX.dll | 1 | 0 | 1 |\n| DDRAW.dll | 1 | 1 | 0 |\n| GDI32.dll | 1 | 1 | 0 |\n| SHFOLDER.dll | 1 | 0 | 1 |
+| WSOCK32.dll | 4 | 0 | 4 |
+| DPLAYX.dll | 1 | 0 | 1 |
+| DDRAW.dll | 1 | 1 | 0 |
+| GDI32.dll | 1 | 1 | 0 |\n| SHFOLDER.dll | 1 | 0 | 1 |
 | **Total** | **146** | **100** | **46** |
 
 ### Unresolved imports actually referenced by this closure
