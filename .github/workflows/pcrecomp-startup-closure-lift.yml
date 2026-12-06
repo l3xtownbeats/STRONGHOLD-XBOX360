@@ -119,7 +119,13 @@ jobs:
           catalog_path = Path("build/closure/catalog/functions.json")
           catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
           rows = catalog["functions"]
-          by_va = {int(r["address"]): r for r in rows if r.get("entry_kind") == "start"}
+          by_va = {
+              int(r["address"]): r for r in rows
+              if r.get("entry_kind") in {"start", "alias"}
+          }
+          catalog_aliases = {
+              int(r["address"]): r for r in rows if r.get("entry_kind") == "alias"
+          }
           startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
           seh_handler_seeds = (0x00540FA4, 0x00549C68)
           eh3_seed_manifest = json.loads(Path(
@@ -137,7 +143,17 @@ jobs:
           seeds = startup_seeds + seh_handler_seeds + eh3_funclet_seeds
           missing = [va for va in seeds if va not in by_va]
           if missing:
-              raise SystemExit("CLOSURE_FAIL: missing seed rows " + repr([hex(x) for x in missing]))
+              raise SystemExit("CLOSURE_FAIL: missing start/alias seed rows " + repr([hex(x) for x in missing]))
+          seed_entry_kinds = {
+              f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
+              for va in seeds
+          }
+          eh3_seed_aliases = {
+              f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
+              for va in eh3_funclet_seeds
+          }
+          if any(kind not in {"start", "alias"} for kind in eh3_seed_aliases.values()):
+              raise SystemExit("EH3_SEED_FAIL: unexpected catalog entry_kind")
 
           def bounded_instructions(row):
               lo, hi = int(row["address"]), int(row["end"])
@@ -256,13 +272,15 @@ jobs:
               "source_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
               "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
               "seed_vas": [f"0x{x:08X}" for x in seeds],
+              "seed_entry_kinds": seed_entry_kinds,
               "seh_handler_seed_vas": [f"0x{x:08X}" for x in seh_handler_seeds],
               "eh3_seed_manifest": {
                   "schema": eh3_seed_manifest.get("schema"),
                   "source_audit_workflow_run": eh3_seed_manifest.get("input", {}).get("audit_workflow_run"),
                   "source_audit_artifact_id": eh3_seed_manifest.get("input", {}).get("audit_artifact_id"),
                   "seed_count": len(eh3_funclet_seeds),
-                  "seed_vas": [f"0x{x:08X}" for x in eh3_funclet_seeds]
+                  "seed_vas": [f"0x{x:08X}" for x in eh3_funclet_seeds],
+                  "entry_kinds": eh3_seed_aliases
               },
               "closure": {
                   "reachable_start_rows": len(reachable),
