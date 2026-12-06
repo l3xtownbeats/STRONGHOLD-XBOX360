@@ -1477,36 +1477,56 @@ static void runtime_log_line(const char *level, const char *operation, uint32_t 
 
 static bool runtime_fault_log_open(void)
 {
-    static const char path[] = "device:\\storage\\StrongholdXbox360.log";
+    /*
+     * device:/storage is the persistent, preferred location on a console.
+     * Xenia does not expose that device by default, but does expose cache:.
+     * The fallback is only for this bounded diagnostic/crash log; game data
+     * remains read-only and no gameplay/save state is written to cache:.
+     */
+    static const char *const paths[] = {
+        "device:\\storage\\StrongholdXbox360.log",
+        "cache:\\StrongholdXbox360.log"
+    };
     static const uint64_t allocation_size = 64u * 1024u;
-    const size_t path_bytes = sizeof(path) - 1u;
-    if (path_bytes > UINT16_MAX - 1u)
-        return false;
+    NTSTATUS last_status = STATUS_UNSUCCESSFUL;
 
-    const ANSI_STRING name = {
-        .length = (uint16_t)path_bytes,
-        .maximum_length = (uint16_t)(path_bytes + 1u),
-        .pointer = path
-    };
-    const OBJECT_ATTRIBUTES attributes = {
-        .root_directory = OB_DOS_DEVICES,
-        .name = &name,
-        .attributes = 0u
-    };
-    IO_STATUS_BLOCK io_status = { 0 };
-    const NTSTATUS status = NtCreateFile(
-        &runtime_fault_log_handle,
-        GENERIC_WRITE | SYNCHRONIZE,
-        &attributes, &io_status, &allocation_size,
-        FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OVERWRITE_IF,
-        FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
-    if (!NT_SUCCESS(status)) {
-        runtime_fault_log_handle = 0u;
-        xsdk_log_write("runtime log: NtCreateFile failed: 0x%08X", (unsigned)status);
-        return false;
+    runtime_fault_log_handle = 0u;
+    for (size_t i = 0u; i < sizeof(paths) / sizeof(paths[0]); ++i) {
+        const char *const path = paths[i];
+        const size_t path_bytes = strlen(path);
+        if (path_bytes > UINT16_MAX - 1u)
+            continue;
+
+        const ANSI_STRING name = {
+            .length = (uint16_t)path_bytes,
+            .maximum_length = (uint16_t)(path_bytes + 1u),
+            .pointer = path
+        };
+        const OBJECT_ATTRIBUTES attributes = {
+            .root_directory = OB_DOS_DEVICES,
+            .name = &name,
+            .attributes = 0u
+        };
+        IO_STATUS_BLOCK io_status = { 0 };
+        last_status = NtCreateFile(
+            &runtime_fault_log_handle,
+            GENERIC_WRITE | SYNCHRONIZE,
+            &attributes, &io_status, &allocation_size,
+            FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OVERWRITE_IF,
+            FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
+        if (NT_SUCCESS(last_status)) {
+            xsdk_log_write("runtime log: opened %s", path);
+            runtime_log_line("INFO", "TITLE_START", STATUS_SUCCESS);
+            return true;
+        }
+        xsdk_log_write("runtime log: NtCreateFile(%s) failed: 0x%08X",
+                       path, (unsigned)last_status);
     }
-    runtime_log_line("INFO", "TITLE_START", STATUS_SUCCESS);
-    return true;
+
+    runtime_fault_log_handle = 0u;
+    xsdk_log_write("runtime log: no writable device path; persistent crash log unavailable (last=0x%08X)",
+                   (unsigned)last_status);
+    return false;
 }
 
 static bool runtime_fault_log_close(void)
