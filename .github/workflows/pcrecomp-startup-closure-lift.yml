@@ -23,6 +23,12 @@ on:
       - "xbox360/recomp_dispatch.h"
       - "xbox360/x87.h"
       - "xbox360/x87.c"
+      - "xbox360/CMakeLists.txt"
+      - "xbox360/stronghold_hd_full_closure_registry.c"
+      - "xbox360/stronghold_hd_full_closure_registry.h"
+      - "xbox360/pe32_bootstrap.c"
+      - "xbox360/pe32_bootstrap.h"
+      - "xbox360/main.c"
   workflow_dispatch:
 
 permissions:
