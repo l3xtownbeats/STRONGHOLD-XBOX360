@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "guest_memory.h"
@@ -314,8 +315,6 @@ static void test_rtl_unwind_call_stack_decoder(void)
             STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
         assert(memcmp(&plan, &before, sizeof(plan)) == 0);
 
-        const uint32_t return_va = return_sites[0];
-        const uint32_t call_va = return_va - 5u;
         const uint32_t displacement = 0x0054E296u - return_va;
         const uint8_t call[5] = {
             0xE8u, (uint8_t)displacement, (uint8_t)(displacement >> 8),
