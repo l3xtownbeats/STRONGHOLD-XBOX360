@@ -227,6 +227,104 @@ static void put_exception_record(
     assert(stronghold_guest_write32(memory, record_va + 16u, parameter_count));
 }
 
+static void test_rtl_unwind_call_stack_decoder(void)
+{
+    const uint32_t return_sites[3] = {
+        0x005371FAu, 0x0054104Bu, 0x00549C60u
+    };
+    const uint32_t target_frame = 0x02001100u;
+    const uint32_t target_ip = 0x00401234u;
+    const uint32_t tib_va = 0x00401000u;
+    const uint32_t stack_base = 0x02010000u;
+    const uint32_t stack_limit = 0x02000000u;
+    const uint32_t stack_pointer = 0x0200F000u;
+    const uint32_t thunk_va = 0x0054E296u;
+    uint8_t *const arena = (uint8_t *)calloc(0x02000000u, 1u);
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32SehUnwindPlan plan;
+
+    assert(arena != NULL);
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, 0x02000000u));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.fs_base = tib_va;
+    cpu.esp = stack_pointer;
+    cpu.eip = 0xF0000000u;
+    assert(stronghold_guest_write32(
+        &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        stack_base));
+    assert(stronghold_guest_write32(
+        &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
+        stack_limit));
+    put_record(&memory, 0x02001000u, target_frame, 0x00400500u);
+    put_record(
+        &memory, target_frame, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END,
+        0x00400600u);
+    assert(stronghold_x86_fs_write32(&cpu, 0u, 0x02001000u));
+
+    for (size_t i = 0u; i < 3u; ++i) {
+        const uint32_t return_va = return_sites[i];
+        const uint32_t call_va = return_va - 5u;
+        const uint32_t displacement = thunk_va - return_va;
+        const uint8_t call[5] = {
+            0xE8u,
+            (uint8_t)displacement,
+            (uint8_t)(displacement >> 8),
+            (uint8_t)(displacement >> 16),
+            (uint8_t)(displacement >> 24)
+        };
+        assert(stronghold_guest_write_bytes(
+            &memory, call_va, call, sizeof(call)));
+        assert(stronghold_guest_write32(&memory, stack_pointer, return_va));
+        assert(stronghold_guest_write32(
+            &memory, stack_pointer + 4u, target_frame));
+        assert(stronghold_guest_write32(
+            &memory, stack_pointer + 8u, target_ip));
+        assert(stronghold_guest_write32(
+            &memory, stack_pointer + 12u, 0u));
+        assert(stronghold_guest_write32(
+            &memory, stack_pointer + 16u, (uint32_t)(0x100u + i)));
+
+        assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
+            &cpu, &plan) == STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
+        assert(plan.target_frame_guest_va == target_frame);
+        assert(plan.target_ip_guest_va == target_ip);
+        assert(plan.exception_record_guest_va == 0u);
+        assert(plan.return_value == (uint32_t)(0x100u + i));
+        assert(plan.frame_count == 1u);
+        assert(plan.frames[0].guest_va == 0x02001000u);
+        assert(cpu.esp == stack_pointer);
+        assert(cpu.eip == 0xF0000000u);
+    }
+
+    /* A forged or corrupted thunk target must fail before publishing a plan. */
+    {
+        const uint32_t return_va = return_sites[0];
+        const uint32_t call_va = return_va - 5u;
+        const uint8_t bad_call[5] = { 0xE8u, 0u, 0u, 0u, 0u };
+        StrongholdWin32SehUnwindPlan before;
+        memset(&plan, 0xA5, sizeof(plan));
+        before = plan;
+        assert(stronghold_guest_write_bytes(
+            &memory, call_va, bad_call, sizeof(bad_call)));
+        assert(stronghold_guest_write32(&memory, stack_pointer, return_va));
+        assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
+            &cpu, &plan) ==
+            STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
+        assert(memcmp(&plan, &before, sizeof(plan)) == 0);
+    }
+
+    /* The stdcall argument block must remain wholly within the guest stack. */
+    cpu.esp = stack_base - 16u;
+    assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
+        &cpu, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALL_STACK_UNAVAILABLE);
+
+    free(arena);
+}
+
 static void test_unwind_plan(void)
 {
     uint8_t arena[0x4000] = { 0u };
@@ -330,6 +428,7 @@ int main(void)
     test_exception_state_materialization();
     test_exception_frame_stack_lifecycle();
     test_unwind_plan();
+    test_rtl_unwind_call_stack_decoder();
 
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
