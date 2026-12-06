@@ -17,6 +17,7 @@ on:
       - "third_party/pcrecomp/**"
       - "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json"
       - "tools/audit_startup_direct_call_closure.py"
+      - "tools/research/resolve_static_indirect_calls.py"
       - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
       - "xbox360/guest_memory.h"
       - "xbox360/recomp_cpu.h"
@@ -62,6 +63,7 @@ jobs:
             tools/recon/stronghold_hd_eh3_seed_functions.json
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
+            tools/research/resolve_static_indirect_calls.py
             tools/tests/test_live_hle_import_coverage.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
