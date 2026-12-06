@@ -1,0 +1,245 @@
+#include "win32_seh.h"
+
+#include <string.h>
+
+#include "guest_memory.h"
+#include "recomp_dispatch.h"
+
+static bool read_u32(
+    const StrongholdGuestMemory *memory,
+    uint32_t address,
+    uint32_t *value)
+{
+    return memory != NULL && value != NULL &&
+        stronghold_guest_read32(memory, address, value);
+}
+
+StrongholdWin32SehHandlerCallResult
+stronghold_win32_seh_invoke_guest_handler(
+    StrongholdX86CpuState *cpu,
+    uint32_t handler_guest_va,
+    uint32_t exception_record_guest_va,
+    uint32_t establisher_frame_guest_va,
+    uint32_t context_guest_va,
+    uint32_t dispatcher_context_guest_va,
+    uint32_t *disposition)
+{
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    uint32_t call_sp = 0u;
+    uint32_t old_sp = 0u;
+    uint32_t result = 0u;
+    const uint32_t return_sentinel =
+        STRONGHOLD_WIN32_SEH_HANDLER_RETURN_SENTINEL;
+    StrongholdX86CpuState saved_cpu;
+
+    if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
+        disposition == NULL || handler_guest_va == 0u ||
+        exception_record_guest_va == 0u || establisher_frame_guest_va == 0u ||
+        context_guest_va == 0u || cpu->exception_code != 0u)
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_INVALID;
+
+    if (!stronghold_guest_memory_contains(cpu->memory, handler_guest_va, 1u) ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, exception_record_guest_va,
+            STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES) ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, establisher_frame_guest_va, 2u * sizeof(uint32_t)) ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, context_guest_va, STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
+        (dispatcher_context_guest_va != 0u &&
+         !stronghold_guest_memory_contains(
+            cpu->memory, dispatcher_context_guest_va, sizeof(uint32_t))))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
+
+    if (cpu->fs_base == 0u ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
+
+    old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
+    if (stack_limit == 0u || stack_base <= stack_limit ||
+        old_sp < stack_limit || old_sp > stack_base ||
+        old_sp < stack_limit + 5u * sizeof(uint32_t))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
+
+    call_sp = old_sp - 5u * sizeof(uint32_t);
+    if (call_sp < stack_limit ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, call_sp, 5u * sizeof(uint32_t)))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
+
+    /* The dispatch frame is below the caller's current ESP. It never overlaps
+     * the caller frame or the EXCEPTION_RECORD/CONTEXT scratch objects above it. */
+    if (!stronghold_guest_write32(cpu->memory, call_sp, return_sentinel) ||
+        !stronghold_guest_write32(
+            cpu->memory, call_sp + 4u, exception_record_guest_va) ||
+        !stronghold_guest_write32(
+            cpu->memory, call_sp + 8u, establisher_frame_guest_va) ||
+        !stronghold_guest_write32(
+            cpu->memory, call_sp + 12u, context_guest_va) ||
+        !stronghold_guest_write32(
+            cpu->memory, call_sp + 16u, dispatcher_context_guest_va))
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
+
+    saved_cpu = *cpu;
+    cpu->gpr[STRONGHOLD_X86_ESP] = call_sp;
+    if (!stronghold_recomp_dispatch_call(cpu, handler_guest_va)) {
+        const uint32_t exception_code = cpu->exception_code;
+        *cpu = saved_cpu;
+        if (exception_code != 0u)
+            cpu->exception_code = exception_code;
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
+    }
+
+    result = cpu->gpr[STRONGHOLD_X86_EAX];
+    const bool returned_to_sentinel = cpu->eip == return_sentinel;
+    const bool stack_balanced =
+        cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + sizeof(uint32_t) ||
+        cpu->gpr[STRONGHOLD_X86_ESP] == old_sp;
+    const uint32_t exception_code = cpu->exception_code;
+
+    *cpu = saved_cpu;
+    if (exception_code != 0u) {
+        cpu->exception_code = exception_code;
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
+    }
+    if (!returned_to_sentinel || !stack_balanced)
+        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_BAD_RETURN;
+
+    *disposition = result;
+    return STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK;
+}
+
+StrongholdWin32SehSearchResult
+stronghold_win32_seh_dispatch_search(
+    StrongholdX86CpuState *cpu,
+    uint32_t exception_record_guest_va,
+    uint32_t context_guest_va,
+    StrongholdWin32SehSearchSummary *summary)
+{
+    StrongholdWin32SehRegistrationRecord chain[
+        STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES];
+    StrongholdWin32SehSearchSummary candidate = { 0 };
+    size_t frame_count = 0u;
+
+    if (cpu == NULL || cpu->memory == NULL || summary == NULL ||
+        exception_record_guest_va == 0u || context_guest_va == 0u)
+        return STRONGHOLD_WIN32_SEH_SEARCH_INVALID;
+
+    const StrongholdWin32SehWalkResult walk =
+        stronghold_win32_seh_walk_registration_chain(
+            cpu, chain,
+            STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES,
+            &frame_count);
+    if (walk != STRONGHOLD_WIN32_SEH_WALK_OK)
+        return STRONGHOLD_WIN32_SEH_SEARCH_CHAIN_FAILED;
+
+    candidate.disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+
+    for (size_t i = 0u; i < frame_count; ++i) {
+        uint32_t disposition = UINT32_MAX;
+        const StrongholdWin32SehHandlerCallResult call_result =
+            stronghold_win32_seh_invoke_guest_handler(
+                cpu, chain[i].handler_guest_va,
+                exception_record_guest_va, chain[i].guest_va,
+                context_guest_va, 0u, &disposition);
+        if (call_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK)
+            return STRONGHOLD_WIN32_SEH_SEARCH_HANDLER_FAILED;
+
+        ++candidate.frames_examined;
+        if (disposition ==
+            STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH)
+            continue;
+        if (disposition ==
+            STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION) {
+            candidate.disposition = disposition;
+            candidate.handler_guest_va = chain[i].handler_guest_va;
+            candidate.registration_guest_va = chain[i].guest_va;
+            *summary = candidate;
+            return STRONGHOLD_WIN32_SEH_SEARCH_OK;
+        }
+        if (disposition ==
+                STRONGHOLD_WIN32_SEH_DISPOSITION_NESTED_EXCEPTION ||
+            disposition ==
+                STRONGHOLD_WIN32_SEH_DISPOSITION_COLLIDED_UNWIND)
+            return STRONGHOLD_WIN32_SEH_SEARCH_UNSUPPORTED_DISPOSITION;
+        return STRONGHOLD_WIN32_SEH_SEARCH_BAD_DISPOSITION;
+    }
+
+    *summary = candidate;
+    return STRONGHOLD_WIN32_SEH_SEARCH_OK;
+}
+
+bool stronghold_win32_seh_restore_guest_context(
+    StrongholdX86CpuState *cpu,
+    uint32_t context_guest_va)
+{
+    uint32_t flags = 0u;
+    uint32_t gs = 0u, fs = 0u, es = 0u, ds = 0u;
+    uint32_t edi = 0u, esi = 0u, ebx = 0u, edx = 0u;
+    uint32_t ecx = 0u, eax = 0u, ebp = 0u, eip = 0u;
+    uint32_t cs = 0u, eflags = 0u, esp = 0u, ss = 0u;
+    uint32_t stack_base = 0u, stack_limit = 0u;
+
+    if (cpu == NULL || cpu->memory == NULL ||
+        (context_guest_va & 3u) != 0u ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, context_guest_va,
+            STRONGHOLD_WIN32_X86_CONTEXT_BYTES))
+        return false;
+
+#define READ_CONTEXT_FIELD(member, offset)     do {         if (!read_u32(cpu->memory, context_guest_va + (offset), &(member)))             return false;     } while (0)
+
+    READ_CONTEXT_FIELD(flags, STRONGHOLD_WIN32_X86_CONTEXT_FLAGS_OFFSET);
+    if (flags != STRONGHOLD_WIN32_X86_CONTEXT_GUEST_FLAGS)
+        return false;
+    READ_CONTEXT_FIELD(gs, STRONGHOLD_WIN32_X86_CONTEXT_SEG_GS_OFFSET);
+    READ_CONTEXT_FIELD(fs, STRONGHOLD_WIN32_X86_CONTEXT_SEG_FS_OFFSET);
+    READ_CONTEXT_FIELD(es, STRONGHOLD_WIN32_X86_CONTEXT_SEG_ES_OFFSET);
+    READ_CONTEXT_FIELD(ds, STRONGHOLD_WIN32_X86_CONTEXT_SEG_DS_OFFSET);
+    READ_CONTEXT_FIELD(edi, STRONGHOLD_WIN32_X86_CONTEXT_EDI_OFFSET);
+    READ_CONTEXT_FIELD(esi, STRONGHOLD_WIN32_X86_CONTEXT_ESI_OFFSET);
+    READ_CONTEXT_FIELD(ebx, STRONGHOLD_WIN32_X86_CONTEXT_EBX_OFFSET);
+    READ_CONTEXT_FIELD(edx, STRONGHOLD_WIN32_X86_CONTEXT_EDX_OFFSET);
+    READ_CONTEXT_FIELD(ecx, STRONGHOLD_WIN32_X86_CONTEXT_ECX_OFFSET);
+    READ_CONTEXT_FIELD(eax, STRONGHOLD_WIN32_X86_CONTEXT_EAX_OFFSET);
+    READ_CONTEXT_FIELD(ebp, STRONGHOLD_WIN32_X86_CONTEXT_EBP_OFFSET);
+    READ_CONTEXT_FIELD(eip, STRONGHOLD_WIN32_X86_CONTEXT_EIP_OFFSET);
+    READ_CONTEXT_FIELD(cs, STRONGHOLD_WIN32_X86_CONTEXT_SEG_CS_OFFSET);
+    READ_CONTEXT_FIELD(eflags, STRONGHOLD_WIN32_X86_CONTEXT_EFLAGS_OFFSET);
+    READ_CONTEXT_FIELD(esp, STRONGHOLD_WIN32_X86_CONTEXT_ESP_OFFSET);
+    READ_CONTEXT_FIELD(ss, STRONGHOLD_WIN32_X86_CONTEXT_SEG_SS_OFFSET);
+#undef READ_CONTEXT_FIELD
+
+    if (cpu->fs_base == 0u ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit) ||
+        stack_limit == 0u || stack_base <= stack_limit ||
+        esp < stack_limit || esp > stack_base ||
+        !stronghold_guest_memory_contains(cpu->memory, eip, 1u))
+        return false;
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = eax;
+    cpu->gpr[STRONGHOLD_X86_ECX] = ecx;
+    cpu->gpr[STRONGHOLD_X86_EDX] = edx;
+    cpu->gpr[STRONGHOLD_X86_EBX] = ebx;
+    cpu->gpr[STRONGHOLD_X86_ESP] = esp;
+    cpu->gpr[STRONGHOLD_X86_EBP] = ebp;
+    cpu->gpr[STRONGHOLD_X86_ESI] = esi;
+    cpu->gpr[STRONGHOLD_X86_EDI] = edi;
+    cpu->eip = eip;
+    cpu->segment[0] = (uint16_t)cs;
+    cpu->segment[1] = (uint16_t)ds;
+    cpu->segment[2] = (uint16_t)es;
+    cpu->segment[3] = (uint16_t)fs;
+    cpu->segment[4] = (uint16_t)gs;
+    cpu->segment[5] = (uint16_t)ss;
+    stronghold_x86_eflags_unpack(cpu, eflags);
+    return true;
+}
