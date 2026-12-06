@@ -6,7 +6,15 @@ on:
       - "ARHIVE/Assets DE.part*.rar"
       - "ARHIVE/resources.assets.part*.rar"
       - "ARHIVE/Resources.rar"
+      - "ARHIVE/Stronghold HD.part*.rar"
       - "tools/research/audit_de_unity_assets.py"
+      - "tools/research/compare_de_sprites_hd_gm1.py"
+      - "tools/gm1-reference/dump_c_tiles.c"
+      - "tools/gm1-reference/dump_c_misc1.c"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/tgx_decode.h"
       - ".github/workflows/de-full-resource-audit.yml"
   workflow_dispatch:
 permissions:
@@ -24,7 +32,16 @@ jobs:
             ARHIVE/Assets DE.part*.rar
             ARHIVE/resources.assets.part*.rar
             ARHIVE/Resources.rar
+            ARHIVE/Stronghold HD.part*.rar
             tools/research/audit_de_unity_assets.py
+            tools/research/compare_de_sprites_hd_gm1.py
+            tools/tests/test_compare_de_sprites_hd_gm1.py
+            tools/gm1-reference/dump_c_tiles.c
+            tools/gm1-reference/dump_c_misc1.c
+            xbox360/gm1_decode.c
+            xbox360/gm1_decode.h
+            xbox360/tgx_decode.c
+            xbox360/tgx_decode.h
             tools/research/audit_de_sprite_gm1_candidates.py
             tools/tests/test_de_sprite_gm1_candidates.py
           sparse-checkout-cone-mode: false
@@ -39,6 +56,8 @@ jobs:
           python3 -c "import UnityPy; print('UnityPy', getattr(UnityPy, '__version__', 'unknown'))"
       - name: Test DE Sprite/GM1 candidate classifier
         run: python3 tools/tests/test_de_sprite_gm1_candidates.py
+      - name: Test HD GM1 pixel comparison helpers
+        run: python3 tools/tests/test_compare_de_sprites_hd_gm1.py
       - name: Test all RAR sets before extracting
         shell: bash
         run: |
@@ -46,15 +65,18 @@ jobs:
           7z t "ARHIVE/Assets DE.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-rar-test.log"
           7z t "ARHIVE/resources.assets.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-rar-test.log"
           7z t "ARHIVE/Resources.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-rar-test.log"
+          7z t "ARHIVE/Stronghold HD.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/hd-rar-test.log"
       - name: Extract DE data and candidate texture stream to ephemeral storage
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/de-unity" "$RUNNER_TEMP/de-extra" "$RUNNER_TEMP/de-sprite-candidates"
+          mkdir -p "$RUNNER_TEMP/de-unity" "$RUNNER_TEMP/de-extra" "$RUNNER_TEMP/de-sprite-candidates" "$RUNNER_TEMP/stronghold-hd"
           7z x "ARHIVE/Assets DE.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-extract.log"
           7z x "ARHIVE/resources.assets.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-extract.log"
           7z x "ARHIVE/Resources.rar" "-o$RUNNER_TEMP/de-extra" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-extract.log"
           find "$RUNNER_TEMP/de-extra" -type f -printf '%P\t%s bytes\n' | sort > "$RUNNER_TEMP/de-extra-files.txt"
+          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd" -y -bb1 -r "*.gm1" 2>&1 | tee "$RUNNER_TEMP/hd-gm1-extract.log"
+          test "$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.gm1' | wc -l)" -eq 180
       - name: Parse Unity objects and decode primary BC7 atlases
         shell: bash
         run: |
@@ -67,12 +89,37 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/research/audit_de_sprite_gm1_candidates.py --input "$RUNNER_TEMP/de-full-resource-audit.json" --output "$RUNNER_TEMP/de-sprite-gm1-candidates.json"
+      - name: Export HD GM1 reference records
+        shell: bash
+        run: |
+          set -euo pipefail
+          GM1_ROOT="$RUNNER_TEMP/stronghold-hd/Stronghold HD/gm"
+          test -s "$GM1_ROOT/tile_land8.gm1"
+          test -s "$GM1_ROOT/tile_chevrons.gm1"
+          test -s "$GM1_ROOT/tile_goods.gm1"
+          sha256sum "$GM1_ROOT/tile_land8.gm1" "$GM1_ROOT/tile_chevrons.gm1" "$GM1_ROOT/tile_goods.gm1"
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 tools/gm1-reference/dump_c_tiles.c xbox360/gm1_decode.c xbox360/tgx_decode.c -o "$RUNNER_TEMP/dump_c_tiles"
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 tools/gm1-reference/dump_c_misc1.c xbox360/gm1_decode.c xbox360/tgx_decode.c -o "$RUNNER_TEMP/dump_c_misc1"
+          mkdir -p "$RUNNER_TEMP/hd-gm1/land8" "$RUNNER_TEMP/hd-gm1/chevrons"
+          "$RUNNER_TEMP/dump_c_tiles" "$GM1_ROOT/tile_land8.gm1" "$RUNNER_TEMP/hd-gm1/land8"
+          "$RUNNER_TEMP/dump_c_misc1" "$GM1_ROOT/tile_chevrons.gm1" "$RUNNER_TEMP/hd-gm1/chevrons"
+          head -n 4 "$RUNNER_TEMP/hd-gm1/land8/c-manifest.csv"
+          head -n 4 "$RUNNER_TEMP/hd-gm1/chevrons/manifest.csv"
+      - name: Compare DE Sprite crops with HD GM1 records
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/compare_de_sprites_hd_gm1.py \
+            --sprite-root "$RUNNER_TEMP/de-sprite-candidates" \
+            --gm1-root "$RUNNER_TEMP/stronghold-hd/Stronghold HD/gm" \
+            --decoded-root "$RUNNER_TEMP/hd-gm1" \
+            --output "$RUNNER_TEMP/de-sprite-hd-gm1-crosswalk.json"
       - name: Remove extracted DE Sprite crops before artifact upload
         run: rm -rf "$RUNNER_TEMP/de-sprite-candidates"
       - name: Upload metadata-only Sprite index, pixel hashes and RAR logs
         uses: actions/upload-artifact@v4
         with:
-          name: stronghold-de-sprite-gm1-metadata-audit
+          name: stronghold-de-sprite-gm1-pixel-audit
           path: |
             ${{ runner.temp }}/de-full-resource-audit.json
             ${{ runner.temp }}/de-sprite-gm1-candidates.json
@@ -84,5 +131,10 @@ jobs:
             ${{ runner.temp }}/de-resource-extract.log
             ${{ runner.temp }}/de-extra-extract.log
             ${{ runner.temp }}/de-extra-files.txt
+            ${{ runner.temp }}/de-sprite-hd-gm1-crosswalk.json
+            ${{ runner.temp }}/hd-rar-test.log
+            ${{ runner.temp }}/hd-gm1-extract.log
+            ${{ runner.temp }}/hd-gm1/land8/c-manifest.csv
+            ${{ runner.temp }}/hd-gm1/chevrons/manifest.csv
           if-no-files-found: error
           retention-days: 14
