@@ -35,7 +35,6 @@ assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
 assert "buffers[2]" in present_header and "fence_pending[2]" in present_header
 assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia presenter regression must run in Fast Track"
 
-# A diagnostic prerelease must expose exactly one runnable title, never K1-K4.
 assert "release-out/StrongholdHD.xex" in workflow
 
 print("PASS: Fast Track preserves active runs, wires build gates, and publishes only StrongholdHD.xex")
