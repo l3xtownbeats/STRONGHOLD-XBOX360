@@ -135,7 +135,13 @@
       "9f934bf4445c03e64f456089074706e2e7af3a7b",
       "f1415930cbf76bb9ef6614983bbea33a9ab0a8c9"
     ],
-    "verification": "pending Fast Track runs 47592173946 and 47592182167"
+    "verification": "the archive-only XEX fix has not yet passed a complete Fast Track run; rerun required on final main head",
+    "latest_observed_run": {
+      "run_id": 47592206903,
+      "commit": "208dc8ee1ccb451a3e8e998aabc8113d166f7df3",
+      "status": "cancelled",
+      "reason": "newer main commit superseded the run before completion"
+    }
   },
   "next_queue": [
     "Verify Fast Track CI for archive-only XEX validator and regression tests",
