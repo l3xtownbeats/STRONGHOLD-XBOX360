@@ -50,6 +50,24 @@
       "other_memory_indirect_sites": 28,
       "register_indirect_sites": 309,
       "other_operand_sites": 4
+    },
+    "maximum_shortest_path_depth": 14,
+    "shortest_path_depth_histogram": {
+      "0": 4,
+      "1": 82,
+      "2": 238,
+      "3": 302,
+      "4": 296,
+      "5": 233,
+      "6": 144,
+      "7": 44,
+      "8": 20,
+      "9": 21,
+      "10": 15,
+      "11": 5,
+      "12": 4,
+      "13": 2,
+      "14": 1
     }
   },
   "used_iat_imports": {
@@ -116,5 +134,176 @@
       "guest-memory fault behavior"
     ],
     "production_linked": false
+  },
+  "unresolved_iat_call_depth": {
+    "total_call_sites": 51,
+    "unique_imports": 36,
+    "unique_caller_functions": 21,
+    "depth_semantics": "Shortest direct-CALL path from the four seed functions, computed breadth-first; indirect calls are not traversed.",
+    "by_module": {
+      "mss32.dll": {
+        "call_sites": 32,
+        "unique_imports": 24,
+        "unique_callers": 10,
+        "min_depth": 1,
+        "max_depth": 4,
+        "earliest_sites": [
+          {
+            "name": "_AIL_set_redist_directory@4",
+            "caller": "0x00468F70",
+            "site": "0x00468F7E",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "_AIL_startup@0",
+            "caller": "0x00468F70",
+            "site": "0x00468F89",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "_AIL_waveOutOpen@16",
+            "caller": "0x00468F70",
+            "site": "0x00468FD8",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "_AIL_minimum_sample_buffer_size@12",
+            "caller": "0x00468F70",
+            "site": "0x0046907C",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          }
+        ]
+      },
+      "binkw32.dll": {
+        "call_sites": 14,
+        "unique_imports": 8,
+        "unique_callers": 6,
+        "min_depth": 1,
+        "max_depth": 5,
+        "earliest_sites": [
+          {
+            "name": "_BinkWait@4",
+            "caller": "0x004084B0",
+            "site": "0x00408517",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "_BinkDoFrame@4",
+            "caller": "0x004084B0",
+            "site": "0x00408525",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "_BinkNextFrame@4",
+            "caller": "0x004084B0",
+            "site": "0x00408556",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "_BinkCopyToBuffer@28",
+            "caller": "0x004084B0",
+            "site": "0x004085EC",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          }
+        ]
+      },
+      "ole32.dll": {
+        "call_sites": 2,
+        "unique_imports": 2,
+        "unique_callers": 2,
+        "min_depth": 1,
+        "max_depth": 2,
+        "earliest_sites": [
+          {
+            "name": "CoInitialize",
+            "caller": "0x0045D6E0",
+            "site": "0x0045D704",
+            "depth": 1,
+            "parents": [
+              "0x00530960"
+            ]
+          },
+          {
+            "name": "CoCreateInstance",
+            "caller": "0x0046A4F0",
+            "site": "0x0046A5B4",
+            "depth": 2,
+            "parents": [
+              "0x00479310"
+            ]
+          }
+        ]
+      },
+      "SHFOLDER.dll": {
+        "call_sites": 1,
+        "unique_imports": 1,
+        "unique_callers": 1,
+        "min_depth": 3,
+        "max_depth": 3,
+        "earliest_sites": [
+          {
+            "name": "SHGetFolderPathA",
+            "caller": "0x00464520",
+            "site": "0x0046454F",
+            "depth": 3,
+            "parents": [
+              "0x00464600"
+            ]
+          }
+        ]
+      },
+      "KERNEL32.dll": {
+        "call_sites": 2,
+        "unique_imports": 1,
+        "unique_callers": 2,
+        "min_depth": 5,
+        "max_depth": 9,
+        "earliest_sites": [
+          {
+            "name": "RaiseException",
+            "caller": "0x00536FF1",
+            "site": "0x00537031",
+            "depth": 5,
+            "parents": [
+              "0x005331AB",
+              "0x0053323C"
+            ]
+          },
+          {
+            "name": "RaiseException",
+            "caller": "0x0054C938",
+            "site": "0x0054CB5A",
+            "depth": 9,
+            "parents": [
+              "0x0054CC12"
+            ]
+          }
+        ]
+      }
+    }
   }
 }
