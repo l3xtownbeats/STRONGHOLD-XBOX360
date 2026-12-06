@@ -41,3 +41,5 @@ print("PASS: Fast Track preserves active runs and wires R101, retail-import and 
 workflow_text = Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
 assert "-c tools/research/map_section_stats.c -o /tmp/map_section_stats.o" in workflow_text
 assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o" in workflow_text
+
+assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
