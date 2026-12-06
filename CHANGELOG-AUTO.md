@@ -402,3 +402,13 @@
 - Startup bounded-byte coverage is complete: PE entrypoint `0x005394D4` 10/10 bytes (2 instructions); CRT startup `0x005392F4` 397/397 (127); WinMain candidate `0x00530960` 2,032/2,032 (487); security-cookie helper `0x00548079` 148/148 (52).
 - Replaced the audit script and Markdown/JSON report with the corrected checks. The PCRecomp workflow reruns on the script change and will publish the corrected report. The catalog remains candidate-only; generated C, instruction semantics, alias/indirect dispatch and runtime execution still require fail-closed lifting and differential tests.
 - No production dispatch, XEX, or release gate changed.
+
+
+## 2026-12-06 — first generated PCRecomp leaf differential gate added
+
+- Selected exact HD 1.11 integer-only function 0x0054AAC5 (53 bytes, 26 instructions), already present as a reviewed manual host reference but not linked into production.
+- Added a CI test harness that invokes the PCRecomp Xenon CPU-struct lifter, rejects any generated RECOMP_TODO, compiles the generated C with -Wall -Wextra -Werror, and compares the generated function against the reference across 2,007 deterministic cases.
+- Differential state includes all eight GPRs, EIP, architectural condition flags, packed EFLAGS, the complete 8 KiB guest-memory arena and access-violation behavior. The test compares architectural flags, not the lazily synchronized EFLAGS cache field.
+- Integrated the lift/compile/differential step into the exact-source PCRecomp workflow and added path filters for all test/runtime dependencies. Latest run 47607215600 on commit f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f is queued; no PASS is claimed yet.
+- Separate startup-slice smoke run 47607066747 is in progress for the PE entrypoint, cookie helper, CRT startup and WinMain candidate. Its current gate is TODO scan plus host object compilation, not differential runtime or Xenon execution.
+- Neither workflow changes production dispatch or XEX output. No gameplay or release gate is closed.
