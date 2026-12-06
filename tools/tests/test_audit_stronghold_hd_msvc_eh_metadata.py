@@ -43,17 +43,14 @@ def build_fixture():
     try_map = rdata_va + 0x60
     handlers = rdata_va + 0x80
     type_desc = rdata_va + 0xA0
-    ip_map = rdata_va + 0xB0
     funclet1 = text_va + 0x100
     funclet2 = text_va + 0x110
-    ip = text_va + 0x120
     raw_rdata = 0x600
 
-    struct.pack_into("<8I", data, raw_rdata, 0x19930522, 1, unwind, 1, try_map, 1, ip_map, 0)
+    struct.pack_into("<8I", data, raw_rdata, 0x19930522, 1, unwind, 1, try_map, 0, 0, 0)
     struct.pack_into("<4I", data, raw_rdata + 0x40, 0xFFFFFFFF, 0, 0, funclet1)
     struct.pack_into("<5I", data, raw_rdata + 0x60, 0, 0, 1, 1, handlers)
     struct.pack_into("<4I", data, raw_rdata + 0x80, 0x40, type_desc, 0, funclet2)
-    struct.pack_into("<2I", data, raw_rdata + 0xB0, ip, 0)
 
     # mov eax,imm32 ; jmp rel32 to the locked common handler address.
     pattern_offset = 0x410
@@ -68,21 +65,23 @@ def build_fixture():
 
 
 def test_synthetic_eh3_graph():
-    report = module.audit_pe32(build_fixture(), expected_sha256=None)
+    report = module.audit_pe32(
+        build_fixture(), expected_sha256=None, expected_handler_thunks=1
+    )
     assert report["handler_thunk_count"] == 1
     assert report["unique_func_info_count"] == 1
     assert report["max_state_observed"] == 1
     assert report["unwind_map_entry_count"] == 1
     assert report["try_block_count"] == 1
     assert report["catch_handler_count"] == 1
-    assert report["ip_to_state_entry_count"] == 1
+    assert report["ip_to_state_entry_count"] == 0
     assert report["acceptance"].endswith("NO_HANDLER_EXECUTION_OR_RUNTIME_BINDING")
 
 
 def test_rejects_wrong_image_hash():
     fixture = build_fixture()
     try:
-        module.audit_pe32(fixture, expected_sha256="0" * 64)
+        module.audit_pe32(fixture, expected_sha256="0" * 64, expected_handler_thunks=1)
     except module.AuditError as exc:
         assert "SHA-256 mismatch" in str(exc)
     else:
@@ -93,7 +92,7 @@ def test_rejects_bad_funcinfo_magic():
     fixture = bytearray(build_fixture())
     struct.pack_into("<I", fixture, 0x600, 0x19930521)
     try:
-        module.audit_pe32(bytes(fixture), expected_sha256=None)
+        module.audit_pe32(bytes(fixture), expected_sha256=None, expected_handler_thunks=1)
     except module.AuditError as exc:
         assert "unsupported magic" in str(exc)
     else:
@@ -117,3 +116,20 @@ test_rejects_wrong_image_hash()
 test_rejects_bad_funcinfo_magic()
 test_rejects_handler_thunk_with_unmapped_funcinfo()
 print("PASS: MSVC EH3 metadata audit parser and fail-closed tests")
+
+
+def test_rejects_non_x86_eh3_extensions():
+    for field_offset, value in ((0x614, 1), (0x618, 0x005630B0), (0x61C, 0x005630A0)):
+        fixture = bytearray(build_fixture())
+        struct.pack_into("<I", fixture, field_offset, value)
+        try:
+            module.audit_pe32(
+                bytes(fixture), expected_sha256=None, expected_handler_thunks=1
+            )
+        except module.AuditError as exc:
+            assert "unsupported x86 EH metadata extensions" in str(exc)
+        else:
+            raise AssertionError("non-supported x86 FuncInfo extension must fail closed")
+
+
+test_rejects_non_x86_eh3_extensions()
