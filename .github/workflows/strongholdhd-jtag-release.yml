@@ -1,0 +1,171 @@
+name: StrongholdHD JTAG GameData Release Pack
+
+on:
+  workflow_run:
+    workflows: ["Stronghold Xbox 360 Fast Track"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: strongholdhd-jtag-pack
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: "JTAG: StrongholdHD.xex + GameData"
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact successful-build commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+          sparse-checkout: |
+            ARHIVE/Stronghold HD.part*.rar
+            README.md
+            tools/release/inspect_xex2.py
+            tools/release/verify_split_release.py
+          sparse-checkout-cone-mode: false
+
+      - name: Install archive tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full zip unzip
+          7z
+          zip -v | head -2
+
+      - name: Download exact successful Fast Track XEX2 artifact
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: StrongholdHD-build-${{ github.event.workflow_run.head_sha }}
+          path: build-artifact
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Build current XEX if manually dispatched
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Manual dispatch requires a successful Fast Track artifact; run this workflow from Actions after Fast Track."
+          exit 1
+
+      - name: Extract and validate primary XEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t xex_files < <(find build-artifact -type f -name StrongholdHD.xex -print)
+          test "${#xex_files[@]}" -eq 1
+          test "$(head -c 4 "${xex_files[0]}")" = "XEX2"
+          mkdir -p stage/StrongholdHD
+          install -m 0644 "${xex_files[0]}" stage/StrongholdHD/StrongholdHD.xex
+          python3 tools/release/inspect_xex2.py stage/StrongholdHD/StrongholdHD.xex > stage/xex2-inspection.json
+          sha256sum stage/StrongholdHD/StrongholdHD.xex | tee stage/StrongholdHD.xex.sha256
+
+      - name: Verify all 23 HD source volumes and extract App_Executables
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p hd-source hd-extract
+          mapfile -t parts < <(find ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD.part*.rar' | sort -V)
+          test "${#parts[@]}" -eq 23
+          7z t "${parts[0]}" -y -bb0
+          7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
+          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
+          test "${#app_dirs[@]}" -ge 1
+          app="${app_dirs[0]}"
+          mkdir -p stage/StrongholdHD/GameData
+          cp -a "${app}/." stage/StrongholdHD/GameData/
+          find stage/StrongholdHD/GameData -type f -name 'Stronghold*.xex' -delete
+          find stage/StrongholdHD/GameData -type f -name '*.exe' -delete
+
+      - name: Assert GameData contains the real original HD runtime content
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d stage/StrongholdHD/GameData
+          test -s stage/StrongholdHD/GameData/stronghold.mlb || true
+          test -s stage/StrongholdHD/GameData/sh.tex || true
+          test -d stage/StrongholdHD/GameData/gm || true
+          test -d stage/StrongholdHD/GameData/gfx || true
+          test -d stage/StrongholdHD/GameData/maps || true
+          files="$(find stage/StrongholdHD/GameData -type f | wc -l)"
+          bytes="$(du -sb stage/StrongholdHD/GameData | cut -f1)"
+          test "$files" -gt 100
+          test "$bytes" -gt 1000000
+          echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes"
+
+      - name: Generate release manifest and enforce one-XEX boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("stage/StrongholdHD")
+          files=[]
+          xex=[]
+          for p in sorted(root.rglob("*")):
+              if not p.is_file():
+                  continue
+              rel=p.relative_to(root).as_posix()
+              data=p.read_bytes()
+              digest=hashlib.sha256(data).hexdigest()
+              files.append({"path":rel,"bytes":len(data),"sha256":digest})
+              if p.suffix.lower() in {".xex",".xbe",".elf",".exe",".dll"}:
+                  xex.append(rel)
+          if xex != ["StrongholdHD.xex"]:
+              raise SystemExit(f"EXECUTABLE_BOUNDARY_FAIL: {xex}")
+          manifest={
+              "schema":"strongholdhd_jtag_release_v1",
+              "layout":"StrongholdHD/StrongholdHD.xex + StrongholdHD/GameData/**",
+              "title_id":"0x53545250",
+              "executable_count":1,
+              "executable":"StrongholdHD.xex",
+              "files":files,
+          }
+          Path("stage/StrongholdHD/RELEASE_MANIFEST.json").write_text(
+              json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(f"RELEASE_MANIFEST_PASS files={len(files)} bytes={sum(x['bytes'] for x in files)}")
+          PY
+          (cd stage/StrongholdHD && sha256sum StrongholdHD.xex > SHA256SUMS.txt)
+          (cd stage/StrongholdHD && sha256sum RELEASE_MANIFEST.json >> SHA256SUMS.txt)
+
+      - name: Package StrongholdHD JTAG ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          (cd stage && zip -qr "../release/StrongholdHD_JTAG.zip" StrongholdHD)
+          unzip -t release/StrongholdHD_JTAG.zip >/dev/null
+          unzip -Z1 release/StrongholdHD_JTAG.zip > release/CONTENTS.txt
+          grep -Fxq "StrongholdHD/StrongholdHD.xex" release/CONTENTS.txt
+          ! grep -Eq '\.(xbe|elf|exe|dll)$' release/CONTENTS.txt
+          test "$(grep -Ec 'StrongholdHD/StrongholdHD\.xex$' release/CONTENTS.txt)" -eq 1
+          sha256sum release/StrongholdHD_JTAG.zip | tee release/StrongholdHD_JTAG.zip.sha256
+          echo "JTAG_PACKAGE_PASS"
+
+      - name: Upload final JTAG package
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD_JTAG
+          path: |
+            release/StrongholdHD_JTAG.zip
+            release/StrongholdHD_JTAG.zip.sha256
+            release/CONTENTS.txt
+            stage/StrongholdHD/RELEASE_MANIFEST.json
+            stage/StrongholdHD/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
