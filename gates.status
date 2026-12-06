@@ -484,8 +484,15 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "journal_checkpoint": "STATE commit aa73b43fa9839b5ec7c7e495826887849376864a. CHANGELOG contains MAP preview fidelity and false-isometric disable, plus decoder failure instrumentation. Fast Track run 47620616208 Gate-A success; XEX artifact 15975666114. No JTAG/GOD gameplay gate closed.",
-    "next_step": "Complete Xenia Canary and PREP-RELEASE. Continue implementing real MAP/GM1 gameplay compositor based on verified semantics; original PE32 entrypoint/game loop and full gameplay remain open."
+    "journal_checkpoint": "CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1; STATE commit 8c5a0465c7fa705f1b440c284301e74b178d015e. No source code or assets changed.",
+    "next_step": "Use unique DE MAPs as optional test/content candidates and validate remaining mission/object semantics against existing HD/2001 GM1. Explore DE Unity bundles only if a concrete missing asset justifies extraction and runtime cost.",
+    "de_asset_policy": {
+      "status": "recorded",
+      "preference": "Reuse compatible DE assets when they add value without material resource cost.",
+      "evidence": "173 DE MAPs in the 415-map corpus; 2075 selected-section decode/CRC checks pass; all 999 nonzero section-1002 IDs resolve through six existing HD/2001 GM1 ranges; 78 unique DE MAP payloads plus 95 exact SHA aliases; no standalone DE GM1 files.",
+      "guardrails": "Stream maps on demand, deduplicate aliases, keep HD fallback, avoid Unity runtime and bulk high-resolution texture imports, measure CPU/decode/frame/load and memory costs; ≤440 MiB system memory and 10 MiB Xenos eDRAM render-target budget.",
+      "acceptance_boundary": "MAP format/CRC/crosswalk evidence is not proof of DE-only object/mission/rendering compatibility or runtime acceptance."
+    }
   },
   "real_asset_checks": {
     "updated_at": "2026-12-06",
