@@ -123,7 +123,7 @@ Audio and video remain unresolved early dependencies in WinMain's direct-call ne
 
 ## Engineering conclusion
 
-The four startup functions are not sufficient to start the game. The direct-call lower bound is 1,411 functions, with 619 indirect CALL sites. The direct-call closure references 146 absolute IAT slots by any operand; 46 are unresolved. Of these, 36 are direct CALL imports (24 Miles, 8 Bink, 2 OLE32, SHFolder and RaiseException), and 10 more are pointer/thunk references (DirectPlayCreate, four Winsock ordinals, BinkOpenMiles/BinkSetVolume and three Miles exports). Network failure paths may be optional for single-player but are not runtime-proven. Audio/video and all remaining ABI paths require real implementations and validation; fake-success stubs are not acceptable.
+The four startup functions are not sufficient to start the game. The direct-call lower bound is 1,411 functions, with 619 indirect CALL sites. The direct-call closure references 146 absolute IAT slots by any operand; 107 are HLE-bound and 39 remain unresolved. Of these, 34 are direct CALL imports (24 Miles, 8 Bink, SHFolder and RaiseException), and five more are pointer/thunk references (BinkOpenMiles, BinkSetVolume and three Miles exports). The seven network/COM imports are now bound to host-tested, fail-closed offline adapters; multiplayer is explicitly unsupported. Audio/video and all remaining ABI paths require real implementations and validation; fake-success stubs are not acceptable.
 
 The next translation stage should use the recovered direct-call closure as a prioritization seed, then resolve indirect targets (especially IAT slots, vtables and callbacks) before attempting full startup. The 1,411 functions are not all lifted yet; the current startup C artifact contains only four function bodies.
 
@@ -131,7 +131,7 @@ The next translation stage should use the recovered direct-call closure as a pri
 
 - HLE coverage is a static name/ordinal match, not semantic or runtime proof.
 - Indirect call targets are not resolved by this report.
-- The 61 PE imports not observed in these direct-call IAT sites may still be reached through other functions or dynamic paths.
+- The 39 PE imports not referenced by any absolute IAT operand in this direct-call closure may still be reached through indirect dataflow or dynamic paths.
 - No guest DLL was loaded or executed.
 - No generated function was registered in production dispatch.
 - No original-game runtime, gameplay, Xenia render acceptance or physical-console test is demonstrated.
@@ -145,4 +145,4 @@ JTAG/GOD release gates remain open.
 - Leaf function `0x0054AAC5`: 53-byte body; generated C SHA-256 `aae2cb1da08ed864f41b0742be81f19079577d4f1f102c4ae94379765f456556`; 28 per-instruction exception guards; zero `RECOMP_TODO`.
 - Differential result: `pcrecomp-generated Stronghold leaf differential: PASS (2007 cases)`. Compared GPRs, EIP, architectural flags, packed EFLAGS, full 8 KiB guest memory and guest-memory fault behavior against the manual host reference.
 - Startup-lift workflow run `47607573521` passed: all four expected symbols present, zero TODO markers, and host object compilation succeeded. The object is ELF64 x86-64 and is only a host syntax/object artifact, not a Xenon executable.
-- These are bounded translation tests only. They do not prove the 1,411-function startup closure, 619 indirect calls, 36 unresolved IAT imports, full guest ABI, audio/video module behavior, SEH or gameplay.
+- These are bounded translation tests only. They do not prove the 1,411-function startup closure, 619 indirect calls, 39 unresolved IAT references (34 direct-call plus five pointer/thunk), full guest ABI, audio/video module behavior, SEH or gameplay.
