@@ -36,8 +36,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Verified HD/2001/DE source archives and selected HD Russian runtime resources; V5 gamepad core passes Release/ASan/UBSan host tests but requires approved-mapping adaptation and native callback binding.",
-    "next": "Continue exact PE32 recursive CFG/function recovery; in parallel adapt tested V5 controller core to the approved button semantics without wiring unverified game functions.",
+    "immediate": "Fresh libarchive extraction and SHA-256 inventories passed for HD, Stronghold 2001, DE and Streaming Assets. HD/2001 source comparisons and HD/DE MAP comparison reproduced the existing audit. HD RU V3 resources and gamepad V5 host tests are verified.",
+    "next": "Continue PCRecomp recursive CFG and exact-PE function marking; keep controller V5 as a tested candidate pending approved mapping adaptation and real engine callback binding.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -339,6 +339,90 @@
         "game:/data/stronghold.mlb"
       ],
       "limitation": "Resource-file verification is not proof every game screen is wired to the runtime text reader or that the current XEX distribution includes these files."
+    },
+    "fresh_extraction": {
+      "status": "PASS_libarchive_RAR5_extraction_and_local_SHA256_inventory",
+      "extractor": "libarchive 3.7.4",
+      "editions": [
+        {
+          "edition": "HD",
+          "archive_bytes": 132672590,
+          "archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+          "files": 918,
+          "extracted_bytes": 247952164,
+          "private_manifest_sha256": "2cbb66d7cd9f507813aba931b7f37476b39b7d220eb0e89c8a60f58ce6374845"
+        },
+        {
+          "edition": "2001",
+          "archive_bytes": 91185404,
+          "archive_sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95",
+          "files": 859,
+          "extracted_bytes": 171999740,
+          "private_manifest_sha256": "7fb03d39eb9edf351cf61cd307eabe8e29cf823f8d31a1603945f10c31e82dda"
+        },
+        {
+          "edition": "DE",
+          "archive_bytes": 166014178,
+          "archive_sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+          "files": 794,
+          "extracted_bytes": 223897650,
+          "private_manifest_sha256": "47f4ebf234d032ac35a0e1780fd0887af05b6f1037bbfeeb2c8517a216cd2367"
+        },
+        {
+          "edition": "Streaming Assets",
+          "archive_bytes": 8254261,
+          "archive_sha256": "35cb2f7ff0d1984177303b7383a8b914e2688d92b92c16a6ea451c68952c98e4",
+          "files": 368,
+          "extracted_bytes": 9106084,
+          "private_manifest_sha256": "9f683e22113866258ad8c241737a16b504374a348a7a26d9d8acce46d1f8e3ec"
+        }
+      ],
+      "comparisons": {
+        "original_2001_to_hd": {
+          "maps": {
+            "original": 63,
+            "hd": 179,
+            "same_path_identical": 54,
+            "renamed_identical_by_sha256": 9,
+            "original_payloads_found_in_hd": "63/63"
+          },
+          "gm1": {
+            "original": 180,
+            "hd": 180,
+            "same_path_identical": 179,
+            "changed_same_path": 1
+          },
+          "tgx_gfx": {
+            "original": 482,
+            "hd": 513,
+            "same_path_shared": 481,
+            "identical": 479,
+            "changed": 2
+          },
+          "tgx_gfx8": {
+            "original": 21,
+            "hd": 21,
+            "identical": 21
+          }
+        },
+        "hd_to_de_maps": {
+          "hd": 179,
+          "de": 173,
+          "same_filename": 104,
+          "identical": 95,
+          "different": 9,
+          "hd_only": 75,
+          "de_only": 69
+        }
+      },
+      "hd_executable": {
+        "path": "Stronghold HD/Stronghold.exe",
+        "bytes": 2787616,
+        "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+        "matches_pinned_source": true
+      },
+      "private_manifest_policy": "Per-file manifests are stored only in the private working directory; no proprietary payload or derived imagery was committed to public Git.",
+      "ci_mount": "not_mounted"
     }
   },
   "milestones": {
