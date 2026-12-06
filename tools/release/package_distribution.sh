@@ -24,8 +24,8 @@ done
 test -s "$readme_template" && test -s "$splitter" && test -s "$verifier" && test -s "$asset_verifier"
 
 rm -rf "$output_dir"
-mkdir -p "$output_dir/stage/Stronghold360" "$output_dir/tmp"
-stage="$output_dir/stage/Stronghold360"
+mkdir -p "$output_dir/stage/StrongholdHD" "$output_dir/tmp"
+stage="$output_dir/stage/StrongholdHD"
 install -m 0644 "$xex_dir/StrongholdHD.xex" "$stage/StrongholdHD.xex"
 if [[ "$version" == "v1.0" ]]; then
   cat "$readme_template" > "$stage/README.md"
@@ -46,12 +46,12 @@ cat >> "$stage/README.md" <<'EOF'
 The XEX2 ZIP is published as one file while below 1900 MiB. If larger, the GitHub Release contains numbered .part-aa volumes and the original ZIP SHA-256 in the release notes.
 
 Linux/macOS, in the directory containing all downloaded Release assets:
-    cat Stronghold360-XEX2-FreeBoot.zip.part-* > Stronghold360-XEX2-FreeBoot.zip
+    cat StrongholdHD-XEX2-FreeBoot.zip.part-* > StrongholdHD-XEX2-FreeBoot.zip
     sha256sum -c SHA256SUMS.txt
 
 Windows PowerShell:
-    $parts = Get-ChildItem '.\Stronghold360-XEX2-FreeBoot.zip.part-*' | Sort-Object Name
-    $dest = [System.IO.File]::Create('.\Stronghold360-XEX2-FreeBoot.zip')
+    $parts = Get-ChildItem '.\StrongholdHD-XEX2-FreeBoot.zip.part-*' | Sort-Object Name
+    $dest = [System.IO.File]::Create('.\StrongholdHD-XEX2-FreeBoot.zip')
     try { foreach ($part in $parts) { $src = [System.IO.File]::OpenRead($part.FullName); try { $src.CopyTo($dest) } finally { $src.Dispose() } } } finally { $dest.Dispose() }
 
 After reconstruction, verify using SHA256SUMS.txt. The ZIP does not contain original game data and is not a complete game. CI validates the binary package autonomously; physical-console launch and GOD mounting remain unverified until there is actual console evidence and a source-locked reference container.
@@ -76,9 +76,9 @@ $sha_readme  README.md
 EOF
 (cd "$stage" && sha256sum StrongholdHD.xex README.md CHANGELOG.md > SHA256SUMS.txt)
 
-archive_name="Stronghold360-XEX2-FreeBoot.zip"
+archive_name="StrongholdHD-XEX2-FreeBoot.zip"
 archive_source="$output_dir/tmp/$archive_name"
-(cd "$output_dir/stage" && zip -qr "$archive_source" Stronghold360)
+(cd "$output_dir/stage" && zip -qr "$archive_source" StrongholdHD)
 test -s "$archive_source"
 python3 "$splitter" "$archive_source" "$output_dir"
 split_state_precheck="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$output_dir/RELEASE_ARCHIVE.json")"

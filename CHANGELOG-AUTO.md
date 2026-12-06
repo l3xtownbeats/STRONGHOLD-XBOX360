@@ -27,3 +27,11 @@
 - Root cause: the fixture still created and expected an allow-listed public RAR archive and asserted the retired `.github/workflows/archive-lock.yml` workflow.
 - Fix: replace the old allow-list fixture with a code-only acceptance test and a synthetic RAR rejection test against the new public-source policy.
 - Verification: rerun Fast Track CI on the follow-up commit.
+
+## 2026-12-06 — FIX-CI cycle 2: distribution package identity mismatch
+
+- Module: FreeBoot distribution and diagnostic prerelease packagers.
+- Symptom: host test suite failed at `verify_release_assets.py` with `RELEASE_ARCHIVE.json does not describe the requested archive`.
+- Root cause: the release tests had been renamed to `StrongholdHD`, but both packager scripts still created a `Stronghold360/` directory and generated `Stronghold360-*.zip` archive metadata.
+- Fix: align the staged directory, archive names and restore instructions with the single canonical `StrongholdHD` project identity.
+- Verification: Fast Track CI rerun on this commit; XEX2 step remains gated on host tests.
