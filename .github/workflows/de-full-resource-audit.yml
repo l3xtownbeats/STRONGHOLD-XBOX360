@@ -1,0 +1,70 @@
+name: Stronghold DE full resource archive audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ARHIVE/Assets DE.part*.rar"
+      - "ARHIVE/resources.assets.part*.rar"
+      - "ARHIVE/Resources.rar"
+      - "tools/research/audit_de_unity_assets.py"
+      - ".github/workflows/de-full-resource-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit-de-full-resource:
+    name: "DE RESOURCES — RAR CRC + UnityPy texture decode"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source RARs and audit code only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ARHIVE/Assets DE.part*.rar
+            ARHIVE/resources.assets.part*.rar
+            ARHIVE/Resources.rar
+            tools/research/audit_de_unity_assets.py
+          sparse-checkout-cone-mode: false
+      - name: Install 7-Zip and UnityPy
+        run: |
+          if ! command -v 7z >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y p7zip-full
+          fi
+          python3 -m pip install --user --break-system-packages UnityPy
+          7z
+          python3 -c "import UnityPy; print('UnityPy', getattr(UnityPy, '__version__', 'unknown'))"
+      - name: Test all RAR sets before extracting
+        shell: bash
+        run: |
+          set -euo pipefail
+          7z t "ARHIVE/Assets DE.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-rar-test.log"
+          7z t "ARHIVE/resources.assets.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-rar-test.log"
+          7z t "ARHIVE/Resources.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-rar-test.log"
+      - name: Extract DE data and candidate texture stream to ephemeral storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/de-unity" "$RUNNER_TEMP/de-extra"
+          7z x "ARHIVE/Assets DE.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-extract.log"
+          7z x "ARHIVE/resources.assets.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-extract.log"
+          7z x "ARHIVE/Resources.rar" "-o$RUNNER_TEMP/de-extra" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-extract.log"
+          find "$RUNNER_TEMP/de-extra" -type f -printf '%P\t%s bytes\n' | sort > "$RUNNER_TEMP/de-extra-files.txt"
+      - name: Parse Unity objects and decode primary BC7 atlases
+        run: python3 tools/research/audit_de_unity_assets.py --root "$RUNNER_TEMP/de-unity" --output "$RUNNER_TEMP/de-full-resource-audit.json" --rar-tested
+      - name: Upload metadata-only report and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: stronghold-de-full-resource-audit
+          path: |
+            ${{ runner.temp }}/de-full-resource-audit.json
+            ${{ runner.temp }}/de-assets-rar-test.log
+            ${{ runner.temp }}/de-resource-rar-test.log
+            ${{ runner.temp }}/de-extra-rar-test.log
+            ${{ runner.temp }}/de-assets-extract.log
+            ${{ runner.temp }}/de-resource-extract.log
+            ${{ runner.temp }}/de-extra-extract.log
+            ${{ runner.temp }}/de-extra-files.txt
+          if-no-files-found: error
+          retention-days: 14
