@@ -307,3 +307,10 @@
 - Forwarded exports deliberately fail closed; this patch does not load DLL files, order dependencies, run DllMain, implement dynamic LoadLibrary/FreeLibrary, or establish Bink/Miles ABI compatibility.
 - The portable original-game data/text modules are now included in the Fast Track host regression loop. GATE-A passed on run 47594970761 for commit 113cf1bfec267c833c60c209da7d90621d26ef06.
 - Intermediate module-registry run 47595131534 was cancelled by subsequent pushes. Final synchronized tree Fast Track: run 47595172856 for commit 072dfd850196ed7de9124a0ba418425e70526421; pending at this update. No module-registry test pass is claimed until the final run completes.
+
+
+## 2026-12-06 — final synchronized CI handoff
+
+- Intermediate Fast Track runs for the module-registry commits were cancelled by subsequent rapid source/STATE/CHANGELOG pushes before their GATE-A job could complete.
+- The final source tree includes the registry implementation, production CMake link, synthetic test coverage, and the original `game/*.c` regression loop.
+- A final Fast Track is expected for the synchronized `main` tree. Its run ID and result must be read from Actions after the final metadata push; no module-registry CI pass is claimed in this entry.
