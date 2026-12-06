@@ -2287,7 +2287,8 @@ int main(void)
                 v6_zoom_owns_right_y);
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
             if (runtime_full_closure_bootstrap_ready &&
-                __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) != 0u) {
+                __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u &&
+                __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u) {
                 StrongholdWin32HleContext *const guest =
                     &runtime_full_closure_bootstrap.runtime.context;
                 stronghold_win32_hle_set_user32_key_state(
