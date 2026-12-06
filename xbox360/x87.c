@@ -761,32 +761,37 @@ bool stronghold_x87_fnstsw(StrongholdX86CpuState *cpu, uint32_t guest_va)
 
 
 
-/*
+/* 
  * Arithmetic/transcendental compatibility layer.
  *
  * The guest register file retains the raw 80-bit payload, but Xenon builds do
  * not expose an x87 execution unit. These helpers therefore convert through
- * IEEE-754 binary64, perform the scalar operation deterministically, and write
- * the result back to the raw-80 representation. This is intentionally a
- * bounded compatibility approximation; exact x87 precision/exception flags
- * remain a later fidelity gate.
+ * IEEE-754 binary32, perform a bounded scalar operation, and write the result
+ * back to raw-80. This deliberately favors a portable, contract-safe runtime
+ * representation over host floating-point ABI leakage.
  */
-static double x87_to_double_compat(const X87Ext80 *value)
+typedef float StrongholdX87CompatScalar;
+
+static StrongholdX87CompatScalar x87_to_float_compat(const X87Ext80 *value)
 {
-    union { uint64_t u; double d; } bits;
-    bits.u = x87_to_ieee(value, 53u, 11, 1023, X87_RC_NEAREST);
-    return bits.d;
+    const uint32_t bits = (uint32_t)x87_to_ieee(
+        value, 24u, 8, 127, X87_RC_NEAREST);
+    union { uint32_t u; float f; } cvt;
+    cvt.u = bits;
+    return cvt.f;
 }
 
-static X87Ext80 x87_from_double_compat(double value)
+static X87Ext80 x87_from_float_compat(StrongholdX87CompatScalar value)
 {
-    union { uint64_t u; double d; } bits;
-    bits.d = value;
-    return x87_from_f64(bits.u);
+    union { uint32_t u; float f; } cvt;
+    cvt.f = value;
+    return x87_from_f32(cvt.u);
 }
 
-static double x87_apply_binary(
-    double left, double right, unsigned op)
+static StrongholdX87CompatScalar x87_apply_binary(
+    StrongholdX87CompatScalar left,
+    StrongholdX87CompatScalar right,
+    unsigned op)
 {
     switch (op) {
     case STRONGHOLD_X87_OP_ADD: return left + right;
@@ -799,115 +804,129 @@ static double x87_apply_binary(
     }
 }
 
-static double x87_abs_compat(double x)
+static StrongholdX87CompatScalar x87_abs_compat(
+    StrongholdX87CompatScalar x)
 {
-    return x < 0.0 ? -x : x;
+    return x < 0.0f ? -x : x;
 }
 
-static double x87_sqrt_compat(double x)
+static StrongholdX87CompatScalar x87_sqrt_compat(
+    StrongholdX87CompatScalar x)
 {
-    if (x != x || x == 0.0)
+    if (x != x || x == 0.0f)
         return x;
-    if (x < 0.0)
-        return 0.0 / 0.0;
+    if (x < 0.0f)
+        return 0.0f / 0.0f;
 
-    union { uint64_t u; double d; } seed;
-    seed.d = x;
-    uint64_t exponent = (seed.u >> 52) & UINT64_C(0x7FF);
+    union { uint32_t u; float f; } seed;
+    seed.f = x;
+    uint32_t exponent = (seed.u >> 23) & UINT32_C(0xFF);
     if (exponent == 0u) {
-        while (x < 1.0) x *= 4.0, exponent--;
+        while (x < 1.0f) {
+            x *= 4.0f;
+            --exponent;
+        }
     }
-    int e = (int)exponent - 1023;
+    const int e = (int)exponent - 127;
     int ge = e / 2;
     if (e < 0 && (e & 1))
         --ge;
-    seed.u = (uint64_t)(ge + 1023) << 52;
-    double g = seed.d;
+    seed.u = (uint32_t)(ge + 127) << 23;
+    StrongholdX87CompatScalar g = seed.f;
     if (e & 1)
-        g *= 1.4142135623730950488;
-    for (unsigned i = 0u; i < 10u; ++i)
-        g = 0.5 * (g + x / g);
+        g *= 1.41421356f;
+    for (unsigned i = 0u; i < 8u; ++i)
+        g = 0.5f * (g + x / g);
     return g;
 }
 
-static double x87_reduce_angle(double x)
+static StrongholdX87CompatScalar x87_reduce_angle(
+    StrongholdX87CompatScalar x)
 {
-    static const double two_pi = 6.283185307179586476925286766559;
-    if (x != x || x == 0.0)
+    static const StrongholdX87CompatScalar two_pi = 6.28318530718f;
+    if (x != x || x == 0.0f)
         return x;
     if (x87_abs_compat(x) <= two_pi)
         return x;
-    const double turns = x / two_pi;
-    int64_t k = (int64_t)turns;
-    return x - (double)k * two_pi;
+    const StrongholdX87CompatScalar turns = x / two_pi;
+    const int32_t k = (int32_t)turns;
+    return x - (StrongholdX87CompatScalar)k * two_pi;
 }
 
-static double x87_sin_compat(double x)
+static StrongholdX87CompatScalar x87_sin_compat(
+    StrongholdX87CompatScalar x)
 {
-    static const double pi = 3.1415926535897932384626433832795;
-    static const double two_pi = 6.283185307179586476925286766559;
+    static const StrongholdX87CompatScalar pi = 3.14159265359f;
+    static const StrongholdX87CompatScalar two_pi = 6.28318530718f;
     x = x87_reduce_angle(x);
     if (x > pi) x -= two_pi;
     if (x < -pi) x += two_pi;
-    const double x2 = x * x;
-    return x * (1.0 + x2 * (-1.0 / 6.0 +
-        x2 * (1.0 / 120.0 +
-        x2 * (-1.0 / 5040.0 +
-        x2 * (1.0 / 362880.0)))));
+    const StrongholdX87CompatScalar x2 = x * x;
+    return x * (1.0f + x2 * (-1.0f / 6.0f +
+        x2 * (1.0f / 120.0f +
+        x2 * (-1.0f / 5040.0f +
+        x2 * (1.0f / 362880.0f)))));
 }
 
-static double x87_cos_compat(double x)
+static StrongholdX87CompatScalar x87_cos_compat(
+    StrongholdX87CompatScalar x)
 {
-    static const double half_pi = 1.57079632679489661923132169164;
+    static const StrongholdX87CompatScalar half_pi = 1.57079632679f;
     return x87_sin_compat(x + half_pi);
 }
 
-static double x87_atan_compat(double x)
+static StrongholdX87CompatScalar x87_atan_compat(
+    StrongholdX87CompatScalar x)
 {
-    static const double pi_over_4 = 0.7853981633974483096156608458199;
-    static const double pi_over_2 = 1.57079632679489661923132169164;
-    const double ax = x87_abs_compat(x);
-    if (ax <= 1.0)
-        return x * (pi_over_4 + 0.273 * (1.0 - ax));
-    const double inv = 1.0 / x;
-    const double base = pi_over_2 - x87_atan_compat(inv);
-    return x < 0.0 ? base - pi_over_2 - pi_over_2 : base;
+    static const StrongholdX87CompatScalar pi_over_4 = 0.78539816339f;
+    static const StrongholdX87CompatScalar pi_over_2 = 1.57079632679f;
+    const StrongholdX87CompatScalar ax = x87_abs_compat(x);
+    if (ax <= 1.0f)
+        return x * (pi_over_4 + 0.273f * (1.0f - ax));
+    const StrongholdX87CompatScalar inv = 1.0f / x;
+    const StrongholdX87CompatScalar base = pi_over_2 - x87_atan_compat(inv);
+    return x < 0.0f ? base - pi_over_2 - pi_over_2 : base;
 }
 
-static double x87_atan2_compat(double y, double x)
+static StrongholdX87CompatScalar x87_atan2_compat(
+    StrongholdX87CompatScalar y,
+    StrongholdX87CompatScalar x)
 {
-    static const double pi = 3.1415926535897932384626433832795;
-    static const double half_pi = 1.57079632679489661923132169164;
-    if (x > 0.0) return x87_atan_compat(y / x);
-    if (x < 0.0 && y >= 0.0) return x87_atan_compat(y / x) + pi;
-    if (x < 0.0 && y < 0.0) return x87_atan_compat(y / x) - pi;
-    if (x == 0.0 && y > 0.0) return half_pi;
-    if (x == 0.0 && y < 0.0) return -half_pi;
-    return 0.0;
+    static const StrongholdX87CompatScalar pi = 3.14159265359f;
+    static const StrongholdX87CompatScalar half_pi = 1.57079632679f;
+    if (x > 0.0f) return x87_atan_compat(y / x);
+    if (x < 0.0f && y >= 0.0f) return x87_atan_compat(y / x) + pi;
+    if (x < 0.0f && y < 0.0f) return x87_atan_compat(y / x) - pi;
+    if (x == 0.0f && y > 0.0f) return half_pi;
+    if (x == 0.0f && y < 0.0f) return -half_pi;
+    return 0.0f;
 }
 
-static double x87_remainder_compat(double a, double b)
+static StrongholdX87CompatScalar x87_remainder_compat(
+    StrongholdX87CompatScalar a,
+    StrongholdX87CompatScalar b)
 {
-    if (b == 0.0 || a != a || b != b)
-        return 0.0 / 0.0;
-    const double q = a / b;
-    if (x87_abs_compat(q) >= 9007199254740992.0)
-        return 0.0;
-    int64_t n = (int64_t)q;
-    double frac = q - (double)n;
-    if (frac > 0.5 || (frac == 0.5 && (n & 1) != 0))
+    if (b == 0.0f || a != a || b != b)
+        return 0.0f / 0.0f;
+    const StrongholdX87CompatScalar q = a / b;
+    if (x87_abs_compat(q) >= 16777216.0f)
+        return 0.0f;
+    int32_t n = (int32_t)q;
+    const StrongholdX87CompatScalar frac =
+        q - (StrongholdX87CompatScalar)n;
+    if (frac > 0.5f || (frac == 0.5f && (n & 1) != 0))
         ++n;
-    else if (frac < -0.5 || (frac == -0.5 && (n & 1) != 0))
+    else if (frac < -0.5f || (frac == -0.5f && (n & 1) != 0))
         --n;
-    return a - (double)n * b;
+    return a - (StrongholdX87CompatScalar)n * b;
 }
 
 static bool x87_replace_st0(
-    StrongholdX86CpuState *cpu, double value)
+    StrongholdX86CpuState *cpu, StrongholdX87CompatScalar value)
 {
     if (cpu == NULL)
         return false;
-    X87Ext80 converted = x87_from_double_compat(value);
+    const X87Ext80 converted = x87_from_float_compat(value);
     x87_write_slot(cpu, x87_physical(cpu, 0u), &converted);
     return true;
 }
@@ -921,10 +940,10 @@ bool stronghold_x87_arith_st(
         !x87_get_st(cpu, dest_index, &dest) ||
         !x87_get_st(cpu, src_index, &src))
         return false;
-    const double a = x87_to_double_compat(&dest);
-    const double b = x87_to_double_compat(&src);
-    const double result = x87_apply_binary(a, b, op);
-    const X87Ext80 converted = x87_from_double_compat(result);
+    const StrongholdX87CompatScalar a = x87_to_float_compat(&dest);
+    const StrongholdX87CompatScalar b = x87_to_float_compat(&src);
+    const StrongholdX87CompatScalar result = x87_apply_binary(a, b, op);
+    const X87Ext80 converted = x87_from_float_compat(result);
     x87_write_slot(cpu, x87_physical(cpu, dest_index), &converted);
     if (pop)
         return x87_pop(cpu);
@@ -937,22 +956,23 @@ static bool x87_arith_mem(
     X87Ext80 left;
     if (cpu == NULL || !x87_get_st(cpu, 0u, &left))
         return false;
-    double a = x87_to_double_compat(&left);
-    double b;
+    const StrongholdX87CompatScalar a = x87_to_float_compat(&left);
+    StrongholdX87CompatScalar b;
     if (bits == 32u) {
         uint32_t raw = 0u;
-        if (!stronghold_guest_read32((const StrongholdGuestMemory *)cpu->memory, guest_va, &raw))
+        if (!stronghold_guest_read32(
+                (const StrongholdGuestMemory *)cpu->memory, guest_va, &raw))
             return guest_fault(cpu);
         union { uint32_t u; float f; } cvt;
         cvt.u = raw;
-        b = (double)cvt.f;
+        b = cvt.f;
     } else {
         uint64_t raw = 0u;
-        if (!stronghold_guest_read64((const StrongholdGuestMemory *)cpu->memory, guest_va, &raw))
+        if (!stronghold_guest_read64(
+                (const StrongholdGuestMemory *)cpu->memory, guest_va, &raw))
             return guest_fault(cpu);
-        union { uint64_t u; double d; } cvt;
-        cvt.u = raw;
-        b = cvt.d;
+        const X87Ext80 value = x87_from_f64(raw);
+        b = x87_to_float_compat(&value);
     }
     return x87_replace_st0(cpu, x87_apply_binary(a, b, op));
 }
@@ -974,7 +994,7 @@ bool stronghold_x87_fsqrt(StrongholdX86CpuState *cpu)
     X87Ext80 value;
     if (!x87_get_st(cpu, 0u, &value))
         return false;
-    return x87_replace_st0(cpu, x87_sqrt_compat(x87_to_double_compat(&value)));
+    return x87_replace_st0(cpu, x87_sqrt_compat(x87_to_float_compat(&value)));
 }
 
 bool stronghold_x87_fsin(StrongholdX86CpuState *cpu)
@@ -982,7 +1002,7 @@ bool stronghold_x87_fsin(StrongholdX86CpuState *cpu)
     X87Ext80 value;
     if (!x87_get_st(cpu, 0u, &value))
         return false;
-    return x87_replace_st0(cpu, x87_sin_compat(x87_to_double_compat(&value)));
+    return x87_replace_st0(cpu, x87_sin_compat(x87_to_float_compat(&value)));
 }
 
 bool stronghold_x87_fcos(StrongholdX86CpuState *cpu)
@@ -990,7 +1010,7 @@ bool stronghold_x87_fcos(StrongholdX86CpuState *cpu)
     X87Ext80 value;
     if (!x87_get_st(cpu, 0u, &value))
         return false;
-    return x87_replace_st0(cpu, x87_cos_compat(x87_to_double_compat(&value)));
+    return x87_replace_st0(cpu, x87_cos_compat(x87_to_float_compat(&value)));
 }
 
 bool stronghold_x87_fptan(StrongholdX86CpuState *cpu)
@@ -998,9 +1018,9 @@ bool stronghold_x87_fptan(StrongholdX86CpuState *cpu)
     X87Ext80 value;
     if (!x87_get_st(cpu, 0u, &value))
         return false;
-    const double tan_value =
-        x87_sin_compat(x87_to_double_compat(&value)) /
-        x87_cos_compat(x87_to_double_compat(&value));
+    const StrongholdX87CompatScalar x = x87_to_float_compat(&value);
+    const StrongholdX87CompatScalar tan_value =
+        x87_sin_compat(x) / x87_cos_compat(x);
     if (!x87_replace_st0(cpu, tan_value))
         return false;
     const X87Ext80 one = { UINT64_C(0x8000000000000000), UINT16_C(0x3FFF) };
@@ -1012,8 +1032,8 @@ bool stronghold_x87_fpatan(StrongholdX86CpuState *cpu)
     X87Ext80 st0, st1;
     if (cpu == NULL || !x87_get_st(cpu, 0u, &st0) || !x87_get_st(cpu, 1u, &st1))
         return false;
-    const double y = x87_to_double_compat(&st0);
-    const double x = x87_to_double_compat(&st1);
+    const StrongholdX87CompatScalar y = x87_to_float_compat(&st0);
+    const StrongholdX87CompatScalar x = x87_to_float_compat(&st1);
     if (!x87_replace_st0(cpu, x87_atan2_compat(y, x)))
         return false;
     X87Ext80 result;
@@ -1028,8 +1048,8 @@ bool stronghold_x87_fprem1(StrongholdX86CpuState *cpu)
     X87Ext80 st0, st1;
     if (cpu == NULL || !x87_get_st(cpu, 0u, &st0) || !x87_get_st(cpu, 1u, &st1))
         return false;
-    const double a = x87_to_double_compat(&st0);
-    const double b = x87_to_double_compat(&st1);
+    const StrongholdX87CompatScalar a = x87_to_float_compat(&st0);
+    const StrongholdX87CompatScalar b = x87_to_float_compat(&st1);
     return x87_replace_st0(cpu, x87_remainder_compat(a, b));
 }
 
