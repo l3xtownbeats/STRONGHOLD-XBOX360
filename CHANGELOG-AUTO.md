@@ -1,3 +1,12 @@
+## 2026-12-06 — MAP preview palette fidelity correction
+
+- Continued the MAP preview → Xenos texture path audit. The runtime already decodes the embedded MAP preview to a 200×200 indexed image and uploads RGBA8 to Xenos; the preview bytes are a 512-byte little-endian RGB555 palette followed by 40,000 palette indices. This is the Sourcehold MAP preview format, not a 40,000-tile gameplay mesh.
+- Compared the native palette expansion with the Sourcehold reference implementation (`sourcehold/maps/Preview.py` and `sourcehold/palette/__init__.py`). Found a real colour-fidelity defect: native code used `channel5 << 3`, which caps white at 248; Sourcehold expands 5-bit channels by bit replication `(v << 3) | (v >> 2)`, reaching 255. Replaced the lossy conversion with the exact RGB555→RGBA8 expansion, preserving R/G/B bit fields and opaque alpha.
+- Exposed the conversion as `stronghold_map_rgb555_to_rgba` and added `xbox360/tests/test_map_rgb555.c`, exhaustively checking all 32,768 RGB555 words and alpha, plus black/white/primary-colour vectors and NULL handling.
+- Added the exhaustive test to Fast Track before the remaining host suite. Code commits: header `589a8b853b0d44b8626e5bea20a9892bb266ba5b`; decoder `f105ee08afa1877eee71abcf564c0318f5647932`; test `d383a835daf55a8717a30bd4c100e6ea94d26f30`; CI `1358a43a9c001627c8b9f148521b35720357d8a4`.
+- Fast Track run `47620473228` was queued/pending at journal time; no PASS is claimed until job output arrives. Earlier push-triggered runs for intermediate commits were cancelled and provide no test evidence.
+- This fixes MAP preview colour expansion only. It does not implement the GM1 world compositor, prove the isometric gameplay projection, connect the original PE32 entrypoint, or establish playable gameplay. Existing scene-store records remain metadata; MAP preview remains a diagnostic thumbnail path. No release gate is closed by this change.
+
 ## 2026-12-06 — MAP/GM1 rendering-path audit and main/STATE reconciliation
 
 - Re-read the live `main` branch rather than relying on the older session snapshot. Current HEAD is `8d1481867fca814a2f77345b9cb13b5f9b93f9d6` (parent `ed48c806ed52763d5c0fbd9502a7c7ab186862c2`); the previous STATE checkpoint was stale at `132658c4dd0e78a935dde9400e915494418b5711`. No source code was changed in this audit.
