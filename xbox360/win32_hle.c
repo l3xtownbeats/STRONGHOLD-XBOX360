@@ -1,6 +1,7 @@
 #include "win32_hle.h"
 
 #include "guest_heap.h"
+#include "win32_seh.h"
 #include "recomp_dispatch.h"
 
 #if defined(STRONGHOLD_XSDK_TARGET)
@@ -32,7 +33,14 @@ enum {
     STARTUP_INFO_A_STD_INPUT_OFFSET = 56u,
     STARTUP_INFO_A_STD_OUTPUT_OFFSET = 60u,
     STARTUP_INFO_A_STD_ERROR_OFFSET = 64u,
-    STARTF_USESTDHANDLES = 0x00000100u
+    STARTF_USESTDHANDLES = 0x00000100u,
+    HLE_EXCEPTION_NONCONTINUABLE = 0x00000001u,
+    HLE_EXCEPTION_UNWINDING = 0x00000002u,
+    HLE_EXCEPTION_EXIT_UNWIND = 0x00000004u,
+    HLE_STATUS_UNWIND = 0xC0000027u,
+    HLE_STATUS_NONCONTINUABLE_EXCEPTION = 0xC0000025u,
+    HLE_STATUS_INVALID_DISPOSITION = 0xC0000026u,
+    HLE_STATUS_UNHANDLED_EXCEPTION = 0xC0000144u
 };
 
 static StrongholdWin32HleTlsThread *find_tls_thread(
@@ -4156,6 +4164,248 @@ void stronghold_win32_hle_get_system_time_as_file_time(
 
     set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+static bool release_seh_frame_preserving_exception(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehExceptionFrame *frame)
+{
+    if (cpu == NULL || frame == NULL)
+        return false;
+    const uint32_t saved_exception = cpu->exception_code;
+    cpu->exception_code = 0u;
+    const StrongholdWin32SehFrameResult result =
+        stronghold_win32_seh_release_exception_frame(cpu, frame);
+    cpu->exception_code = saved_exception;
+    return result == STRONGHOLD_WIN32_SEH_FRAME_OK;
+}
+
+static void seh_request_process_exit(
+    StrongholdWin32HleContext *context,
+    StrongholdX86CpuState *cpu,
+    uint32_t status,
+    uint32_t exit_code)
+{
+    if (context != NULL) {
+        context->process_exit_requested = true;
+        context->process_exit_code = exit_code;
+    }
+    if (cpu != NULL)
+        cpu->exception_code = STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
+    (void)status;
+}
+
+/*
+ * RaiseException performs a real guest FS:[0] frame search. The only accepted
+ * continuation is a translated handler returning
+ * ExceptionContinueExecution with a valid, mapped x86 CONTEXT. If the chain
+ * ends, an unhandled top-level filter is retained for a later stage but is
+ * not invoked here yet; the runtime follows the default unhandled-exception
+ * path rather than silently resuming.
+ */
+void stronghold_win32_hle_raise_exception(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    StrongholdWin32SehRaiseRequest request = { 0 };
+    StrongholdWin32SehSearchSummary search = { 0 };
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL ||
+        cpu->memory != context->memory) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    const StrongholdWin32SehRaiseRequestResult request_result =
+        stronghold_win32_seh_build_raise_request_from_call_stack(
+            cpu, &request);
+    if (request_result != STRONGHOLD_WIN32_SEH_RAISE_REQUEST_OK) {
+        if (cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+
+    /* CONTEXT describes the caller after this stdcall API returns. The call
+     * return address was byte-verified by the PE callsite decoder. */
+    if (request.frame.original_esp > UINT32_MAX - 24u ||
+        !stronghold_guest_write32(
+            context->memory,
+            request.frame.context_guest_va +
+                STRONGHOLD_WIN32_X86_CONTEXT_ESP_OFFSET,
+            request.frame.original_esp + 24u)) {
+        (void)release_seh_frame_preserving_exception(
+            cpu, &request.frame);
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    const StrongholdWin32SehSearchResult search_result =
+        stronghold_win32_seh_dispatch_search(
+            cpu, request.frame.exception_record_guest_va,
+            request.frame.context_guest_va, &search);
+    if (search_result != STRONGHOLD_WIN32_SEH_SEARCH_OK) {
+        (void)release_seh_frame_preserving_exception(
+            cpu, &request.frame);
+        seh_request_process_exit(
+            context, cpu, HLE_STATUS_INVALID_DISPOSITION,
+            request.exception_code);
+        return;
+    }
+
+    if (search.disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION) {
+        if ((request.exception_flags & HLE_EXCEPTION_NONCONTINUABLE) != 0u) {
+            (void)release_seh_frame_preserving_exception(
+                cpu, &request.frame);
+            seh_request_process_exit(
+                context, cpu, HLE_STATUS_NONCONTINUABLE_EXCEPTION,
+                HLE_STATUS_NONCONTINUABLE_EXCEPTION);
+            return;
+        }
+
+        if (!release_seh_frame_preserving_exception(
+                cpu, &request.frame) ||
+            !stronghold_win32_seh_restore_guest_context(
+                cpu, request.frame.context_guest_va)) {
+            seh_request_process_exit(
+                context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+                STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+            return;
+        }
+        cpu->exception_code = 0u;
+        return;
+    }
+
+    if (search.disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH) {
+        (void)release_seh_frame_preserving_exception(
+            cpu, &request.frame);
+        /* SetUnhandledExceptionFilter is recorded by Kernel32, but its
+         * EXCEPTION_POINTERS callback is not enabled until it has a separate
+         * verified one-argument guest-call path. Do not claim it ran. */
+        seh_request_process_exit(
+            context, cpu, HLE_STATUS_UNHANDLED_EXCEPTION,
+            request.exception_code);
+        return;
+    }
+
+    (void)release_seh_frame_preserving_exception(cpu, &request.frame);
+    seh_request_process_exit(
+        context, cpu, HLE_STATUS_INVALID_DISPOSITION,
+        request.exception_code);
+}
+
+/*
+ * RtlUnwind runs the verified frame handlers in the bounded plan order.
+ * ExceptionContinueSearch is the only accepted unwind disposition; nested or
+ * collided unwind must not be mistaken for a completed cleanup. The FS chain
+ * and CPU continuation state are committed only after every handler succeeds.
+ */
+void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    StrongholdWin32SehUnwindPlan plan = { 0 };
+    StrongholdWin32SehExceptionFrame scratch_frame = { 0 };
+    uint32_t exception_record_va = 0u;
+    uint32_t exception_flags = HLE_EXCEPTION_UNWINDING;
+    uint32_t previous_exception_flags = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL ||
+        cpu->memory != context->memory) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    const StrongholdWin32SehUnwindPlanResult plan_result =
+        stronghold_win32_seh_build_unwind_plan_from_call_stack(cpu, &plan);
+    if (plan_result != STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK) {
+        if (cpu->exception_code == 0u)
+            cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+        return;
+    }
+
+    if (plan.exit_unwind != 0u)
+        exception_flags |= HLE_EXCEPTION_EXIT_UNWIND;
+
+    const StrongholdWin32SehFrameResult frame_result =
+        stronghold_win32_seh_prepare_exception_frame(
+            cpu, &scratch_frame, HLE_STATUS_UNWIND, exception_flags,
+            0u, plan.target_ip_guest_va, 0u, NULL);
+    if (frame_result != STRONGHOLD_WIN32_SEH_FRAME_OK) {
+        seh_request_process_exit(
+            context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+            STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+        return;
+    }
+
+    exception_record_va = plan.exception_record_guest_va != 0u
+        ? plan.exception_record_guest_va
+        : scratch_frame.exception_record_guest_va;
+    if (plan.exception_record_guest_va != 0u) {
+        if (!stronghold_guest_read32(
+                context->memory, exception_record_va + 4u,
+                &previous_exception_flags) ||
+            !stronghold_guest_write32(
+                context->memory, exception_record_va + 4u,
+                previous_exception_flags | exception_flags)) {
+            (void)release_seh_frame_preserving_exception(cpu, &scratch_frame);
+            seh_request_process_exit(
+                context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+                STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+            return;
+        }
+    }
+
+    for (uint32_t i = 0u; i < plan.frame_count; ++i) {
+        uint32_t disposition = UINT32_MAX;
+        const StrongholdWin32SehHandlerCallResult call_result =
+            stronghold_win32_seh_invoke_guest_handler(
+                cpu, plan.frames[i].handler_guest_va,
+                exception_record_va, plan.frames[i].guest_va,
+                scratch_frame.context_guest_va, 0u, &disposition);
+        if (call_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK ||
+            disposition !=
+                STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH) {
+            (void)release_seh_frame_preserving_exception(
+                cpu, &scratch_frame);
+            seh_request_process_exit(
+                context, cpu, HLE_STATUS_INVALID_DISPOSITION,
+                HLE_STATUS_INVALID_DISPOSITION);
+            return;
+        }
+    }
+
+    if (!release_seh_frame_preserving_exception(cpu, &scratch_frame)) {
+        seh_request_process_exit(
+            context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+            STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+        return;
+    }
+
+    const uint32_t new_exception_head = plan.exit_unwind != 0u
+        ? STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END
+        : plan.target_frame_guest_va;
+    if (!stronghold_x86_fs_write32(cpu, 0u, new_exception_head)) {
+        seh_request_process_exit(
+            context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+            STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+        return;
+    }
+
+    if (plan.exit_unwind != 0u) {
+        seh_request_process_exit(
+            context, cpu, STRONGHOLD_WIN32_STATUS_PROCESS_EXIT,
+            plan.return_value);
+        return;
+    }
+
+    cpu->gpr[STRONGHOLD_X86_ESP] = plan.target_frame_guest_va;
+    cpu->eip = plan.target_ip_guest_va;
+    cpu->gpr[STRONGHOLD_X86_EAX] = plan.return_value;
+    cpu->exception_code = 0u;
 }
 
 void stronghold_win32_hle_set_unhandled_exception_filter(
