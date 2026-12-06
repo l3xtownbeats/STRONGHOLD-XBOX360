@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "382e4471afecd85b181a8c573a2cbdd2833de393",
+    "head_checked": "8a00b0e4d22a069fb2b20c663e893c3af5eb59aa",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: original HD/DE/2001 source archives freshly materialized and hash-verified; full 415 MAP corpus re-probed locally with pinned binary (all 2,075 selected section decodes+CRCs PASS); actual HD tile_land8 GM1 512/512 base diamonds decoded. CHANGELOG commit 50c1328ce0f2531f3674158a3c858e8c86e79900. This does not close G6 runtime loading or G3 independent oracle; Xenia HUD remains diagnostic-only. Follow-up Fast Track 47617882871 is running on this state/journal snapshot; archive-lock and fixture/packager smoke PASS; Gate-B and G3 private checks are still skipped because CI private source mount is not configured. Local private-source MAP/GM1 audit evidence is recorded separately and is not substituted for CI jobs. Final checkpoint main head before this STATE reconciliation: 382e4471afecd85b181a8c573a2cbdd2833de393.",
-    "last_state_commit": "382e4471afecd85b181a8c573a2cbdd2833de393",
-    "journal_checkpoint": "2026-12-06 private source validation journal synchronized through main 382e4471afecd85b181a8c573a2cbdd2833de393; CHANGELOG validation commit 50c1328ce0f2531f3674158a3c858e8c86e79900; local source audit report SHA b43060e70e2a62769b3d478e882092ad8d7c29160e3497834c0edbfefb97f21a.",
+    "head_checked_note": "2026-12-06: original HD/DE/2001 source archives freshly materialized and hash-verified; full 415 MAP corpus re-probed locally with pinned binary (all 2,075 selected section decodes+CRCs PASS); actual HD tile_land8 GM1 512/512 base diamonds decoded. CHANGELOG commit 50c1328ce0f2531f3674158a3c858e8c86e79900. This does not close G6 runtime loading or G3 independent oracle; Xenia HUD remains diagnostic-only. Follow-up Fast Track 47617882871 is running on this state/journal snapshot; archive-lock and fixture/packager smoke PASS; Gate-B and G3 private checks are still skipped because CI private source mount is not configured. Local private-source MAP/GM1 audit evidence is recorded separately and is not substituted for CI jobs. Final checkpoint main head before this STATE reconciliation: 382e4471afecd85b181a8c573a2cbdd2833de393. State synchronization checkpoint updated to main 8a00b0e4d22a069fb2b20c663e893c3af5eb59aa.",
+    "last_state_commit": "8a00b0e4d22a069fb2b20c663e893c3af5eb59aa",
+    "journal_checkpoint": "2026-12-06: STATE and CHANGELOG synchronized through main 8a00b0e4d22a069fb2b20c663e893c3af5eb59aa; local real-source MAP 415/415 and GM1 512/512 evidence recorded.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 real owner-source MAP/GM1 audit; no proprietary assets committed."
   },
@@ -1276,7 +1276,7 @@
     },
     "latest_real_source_validation_push_run": 47617882871,
     "latest_real_source_validation_push_run_status": "in_progress",
-    "latest_real_source_validation_push_run_note": "Source archive lock and host fixture/packager smoke PASS; Gate-B and G3 skipped due CI private source mount unavailable; Gate-A build still running at checkpoint.",
+    "latest_real_source_validation_push_run_note": "Run 47617882871 on CHANGELOG commit 50c1328ce0f2531f3674158a3c858e8c86e79900: source archive lock PASS; host fixture/packager smoke PASS; Gate-A host tests in progress at last poll; Gate-B and G3 private checks skipped because private CI asset repository variables/mount are not configured. Do not treat skipped CI jobs as local audit failure; local corpus evidence is separately attached.",
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
