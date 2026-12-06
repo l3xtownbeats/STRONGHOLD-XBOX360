@@ -2,14 +2,19 @@
 import importlib.util
 import struct
 from pathlib import Path
+
 p=Path(__file__).resolve().parents[1]/"recon"/"audit_stronghold_eh3_layout.py"
 spec=importlib.util.spec_from_file_location("eh3audit",p)
 m=importlib.util.module_from_spec(spec)
 assert spec and spec.loader
 spec.loader.exec_module(m)
-# Synthetic PE32 with one .rdata section and one EH3 FuncInfo candidate.
+
+# Synthetic PE32 with one .text section, FuncInfo, unwind map, try block,
+# HandlerType entry, TypeDescriptor and a direct FuncInfo pointer reference.
 b=bytearray(0x600)
-b[:2]=b"MZ"; struct.pack_into("<I",b,0x3c,0x80); b[0x80:0x84]=b"PE\0\0"
+b[:2]=b"MZ"
+struct.pack_into("<I",b,0x3c,0x80)
+b[0x80:0x84]=b"PE\0\0"
 struct.pack_into("<HHIIIHH",b,0x84,0x14c,1,0,0,0,0xe0,0x102)
 opt=0x98
 struct.pack_into("<H",b,opt,0x10b)
@@ -17,17 +22,37 @@ struct.pack_into("<I",b,opt+28,0x400000)
 struct.pack_into("<I",b,opt+56,0x3000)
 struct.pack_into("<I",b,opt+60,0x200)
 sec=opt+0xe0
-b[sec:sec+8]=b".rdata\0\0"
+b[sec:sec+8]=b".text\0\0\0"
 struct.pack_into("<IIII",b,sec+8,0x400,0x1000,0x400,0x200)
-off=0x220; va=0x401020
-struct.pack_into("<9I",b,off,0x19930522,1,0x401100,0,0,0,0,0,0)
+
+off=0x220
+va=0x401020
+# FuncInfo: maxState=1, one try block, no IP map or ESTypeList.
+struct.pack_into("<9I",b,off,0x19930522,1,0x401100,1,0x401120,0,0,0,1)
+# UnwindMap: { toState=-1, action=0 }.
 struct.pack_into("<2I",b,0x300,0xffffffff,0)
+# TryBlockMapEntry: low=0, high=0, catchHigh=0, one handler.
+struct.pack_into("<5I",b,0x320,0,0,0,1,0x401140)
+# HandlerType: adjectives, typeDescriptor, catchObjOffset, handler.
+struct.pack_into("<4I",b,0x340,0,0x401160,0,0x401180)
+b[0x360:0x369]=b".?AVTest\0"
+b[0x380:0x384]=b"CODE"
+# Direct pointer reference in the synthetic .text bytes.
+struct.pack_into("<I",b,0x3a0,va)
+
 pe=m.parse_pe(bytes(b))
 assert m.file_offset_to_va(pe,off)==va
 x=m.inspect_func_info(bytes(b),pe,va)
 assert x["verdict"]=="FUNC_INFO_CANDIDATE",x
-# Reject malformed pointer tables.
+assert x["unwind_entries"][0]["action_va"]=="0x00000000",x
+assert x["try_blocks"][0]["handler_array_mapped"],x
+handler=x["try_blocks"][0]["handlers"][0]
+assert handler["type_descriptor_va"]=="0x00401160",handler
+assert handler["type_descriptor_mapped"],handler
+assert handler["handler_va"]=="0x00401180",handler
+assert handler["handler_mapped"],handler
+# Reject malformed unwind map pointers and preserve fail-closed semantics.
 struct.pack_into("<I",b,off+8,0x70000000)
 x=m.inspect_func_info(bytes(b),m.parse_pe(bytes(b)),va)
 assert x["verdict"]=="ARRAY_POINTER_REJECT",x
-print("PASS: EH3 PE mapping, FuncInfo field parse and fail-closed pointer validation")
+print("PASS: EH3 PE mapping, unwind/try maps, HandlerType arrays and fail-closed pointers")
