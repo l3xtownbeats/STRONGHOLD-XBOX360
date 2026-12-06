@@ -248,6 +248,7 @@ static void test_raise_exception_unhandled_filter(void)
     write_context_eax = false;
     write_raise_call(&test, 0u);
     stronghold_win32_hle_raise_exception(&test.cpu);
+    assert(unhandled_filter_calls == 1u);
     /* The callback's exact pointer pair is recorded by the guest filter; the
      * restored CPU must resume at the verified RaiseException return site. */
     assert(!test.context.process_exit_requested);
@@ -256,9 +257,6 @@ static void test_raise_exception_unhandled_filter(void)
     assert(test.cpu.esp == ORIGINAL_ESP + 20u);
     assert_process_heap_released(&test);
     runtime_destroy(&test);
-
-    unhandled_filter_calls = 0u;
-
 
     unhandled_filter_calls = 0u;
     assert(runtime_init(&test));
@@ -277,6 +275,7 @@ static void test_raise_exception_unhandled_filter(void)
     assert_process_heap_released(&test);
     runtime_destroy(&test);
 
+    unhandled_filter_calls = 0u;
     assert(runtime_init(&test));
     test.context.unhandled_exception_filter_guest_va = FILTER_HANDLER;
     assert(stronghold_x86_fs_write32(
