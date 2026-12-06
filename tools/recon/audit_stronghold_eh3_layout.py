@@ -179,7 +179,11 @@ def main() -> int:
     dis={}
     fixed_ranges={**HANDLERS,**CALL_SITES,
       "seh_shared_helper_00540f14":(0x00540F14,0x00541000),
-      "vc8_cxx_funclet_cluster_0054e200":(0x0054E200,0x0054E760)}
+      "vc8_cxx_funclet_cluster_0054e200":(0x0054E200,0x0054E760),
+      "msvc_cxx_frame_handler_00537223":(0x00537223,0x00537800),
+      "eh3_cleanup_target_00532cd3":(0x00532CD3,0x00532D80),
+      "eh3_cleanup_target_005330ae":(0x005330AE,0x00533160),
+      "eh3_cleanup_target_00462670":(0x00462670,0x00462780)}
     for name,(start,stop) in fixed_ranges.items():
         dis[name]=run_objdump(a.exe,start,stop)
 
