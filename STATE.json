@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "fb85859e28716759f4471fe0fc447b5b50717b4e",
+    "head_checked": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Session bootstrap 2026-12-06: verified current main after the four-function PCRecomp startup slice and User32/DirectDraw HLE link-test commit. Startup registry and generated slice are present; latest Fast Track run 47611049335 is pending with no jobs yet. No runtime entry execution or game XEX acceptance inferred.",
-    "last_state_commit": "3b3a6aba8297629a6048478052ff936a202150dd"
+    "head_checked_note": "Main was advanced concurrently by an HLE compile-time registry-count assertion commit. This state/report update is rebased on that source head; the audit does not change game code.",
+    "last_state_commit": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -33,13 +33,13 @@
   "last_known_artifact": {
     "status": "diagnostic_scaffold_not_playable",
     "executable": "StrongholdHD.xex",
-    "bytes": 819200,
-    "sha256": "2cc304b6b16f624d0f184b9c9352758b7af7e38d66dd13cda512896c9d327a41",
-    "last_verified_commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
-    "evidence_run_id": 47595239850,
-    "xenia_smoke": "15-second Xenia Canary process-survival smoke at 1280x720; screenshot captured. Diagnostic overlay/asset-probe only; no original-game menu, gameplay, or physical-console acceptance. Xenia reported 19 skipped PPC instructions, so results through affected functions are unreliable.",
-    "xenia_screenshot_sha256": "bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe",
-    "distribution_zip_sha256": "2391feb6feaa6da8253227ae81b813e74b98acc92127bb07a690dc0e78da37fb",
+    "bytes": 823296,
+    "sha256": "656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0",
+    "last_verified_commit": "447b9439a8c641fe33cf805579d6f6cddfefea89",
+    "evidence_run_id": 47610811441,
+    "xenia_smoke": "Fast Track and Xenia Canary jobs completed success at 1280x720. Captured frame diagnostic is NONBLACK_FRAME_UNVERIFIED with nonblack_pixel_ratio 1.0; this is not gameplay/render correctness proof. XEX scan reports 19 skipped PPC instructions, so behavior through affected functions is unreliable. No original-game menu/gameplay or physical-console acceptance.",
+    "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
+    "distribution_zip_sha256": "7d181c70ee90eeb026d60d20ca80393e68934b2169bacf005e84183c5e2acf4f",
     "embedded_executable_count": 1
   },
   "active_front": {
@@ -1598,7 +1598,7 @@
   },
   "session": {
     "date": "2026-12-06",
-    "inspected_main_head": "6f3d0dd9e783bf59cbb33f3d2363f4b2ba49a3a6",
+    "inspected_main_head": "aef3830d3b0665d7ce645ba2d42fd3a3bbefb03a",
     "latest_fast_track": {
       "run_id": 47607766167,
       "status": "in_progress",
@@ -1628,11 +1628,14 @@
       "physical_console": "not_tested"
     },
     "register_indirect_audit": {
-      "status": "completed_static_classification_partial",
-      "report_sha256": "8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf",
+      "status": "static_cfg_reaching_definition_partial",
+      "report_sha256": "b821062a40b371b35bc35e4934fb3587f6e0372fed856668b071bb8858c14f09",
       "unique_sites": 509,
+      "must_def": 360,
+      "partial_path": 138,
+      "multiple_definitions": 4,
       "candidate_table_bases": 7,
-      "next": "Validate candidate table contents against exact PE bytes; continue G1 only."
+      "next": "Validate table contents from exact PE bytes."
     },
     "fast_track_latest_observed": {
       "run_id": 47610407104,
@@ -1640,6 +1643,16 @@
       "status": "cancelled",
       "jobs": 0,
       "note": "No jobs were created; no build or smoke evidence was produced."
+    },
+    "fast_track": {
+      "run_id": 47610811441,
+      "head": "447b9439a8c641fe33cf805579d6f6cddfefea89",
+      "status": "success",
+      "gate_a": "success",
+      "xenia": "success",
+      "prep_release": "success",
+      "release_lock": "success",
+      "v1_release": "skipped"
     }
   },
   "recon_latest": {
@@ -1723,24 +1736,35 @@
       "catalog_artifact_zip_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
       "functions_json_sha256": "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa",
       "unique_register_indirect_call_sites": 509,
-      "nearest_local_definition_within_8_instructions": 257,
-      "provenance_classes": {
-        "base_offset_memory_candidate": 125,
-        "absolute_memory_candidate": 68,
-        "indexed_memory_candidate": 16,
-        "register_copy": 48,
+      "bounded_local_scan": {
+        "nearest_definition": 257,
         "no_local_definition": 252
+      },
+      "cfg_reaching_definitions": {
+        "unique_must_def": 360,
+        "partial_path": 138,
+        "multiple_definitions": 4,
+        "no_reaching_definition": 3,
+        "no_owner_function": 2,
+        "call_absent_from_owner_cfg": 2
+      },
+      "must_def_provenance": {
+        "absolute_memory": 174,
+        "base_offset_memory": 145,
+        "indexed_memory": 16,
+        "register_copy": 2,
+        "prior_call_eax": 23
       },
       "indexed_function_table_candidate_sites": 16,
       "indexed_function_table_candidate_bases": 7,
       "report": "docs/STRONGHOLD_HD_REGISTER_INDIRECT_CALL_PROVENANCE_2026-12-06.md",
-      "report_sha256": "590b81641262ac617e29834f0d692dda3177e21f6dad6bd8af530589ce0442a7",
-      "status": "STATIC_PROVENANCE_CLASSIFICATION_PARTIAL_NOT_TARGET_RESOLUTION",
+      "report_sha256": "b821062a40b371b35bc35e4934fb3587f6e0372fed856668b071bb8858c14f09",
+      "status": "STATIC_CFG_REACHING_DEFINITION_PARTIAL_NOT_TARGET_RESOLUTION",
       "limitations": [
-        "Eight-instruction same-basic-block scan only; no inter-block reaching-definitions or full SSA.",
-        "Seven indexed table bases are candidates; exact PE table extents, bounds and targets were not read/verified in this pass.",
-        "Base+offset sources are object/vtable candidates, not proven vtables.",
-        "No game code or XEX changed; no build or Xenia smoke was run."
+        "Catalog CFG only; no exact PE memory values/table extents/entries read.",
+        "Base+offset sources are candidates, not proven vtables.",
+        "138 sites have incomplete/cyclic predecessor coverage; 4 have multiple definitions.",
+        "Ten indexed jump-table bases and 3.59% .text byte gap remain."
       ]
     }
   },
@@ -1760,8 +1784,8 @@
           },
           "G1-INDIRECT-CALL-PROVENANCE-CLASSIFICATION": {
             "status": "partial",
-            "evidence": "Exact-source PCRecomp catalog: 509 unique register-indirect CALL sites classified by nearest local definition within an eight-instruction same-basic-block window: 125 base+offset memory candidates, 68 absolute-memory candidates, 16 indexed-memory candidates across seven bases, 48 register copies, 252 unresolved locally. Report SHA-256 590b81641262ac617e29834f0d692dda3177e21f6dad6bd8af530589ce0442a7.",
-            "limitation": "Static provenance buckets only; no targets, table extents, vtable slots or cross-block definitions certified."
+            "evidence": "509 unique register-indirect CALL sites analyzed over the exact-source PCRecomp catalog. Conservative owner-function CFG reaching-definition pass: 360 unique must-def, 138 partial-path, 4 multiple-def, 3 no-def, 2 no-owner, 2 absent from owner CFG. Must-def sources: 174 absolute-memory, 145 base+offset, 16 indexed-memory, 2 register-copy, 23 prior CALL EAX. Report SHA-256 b821062a40b371b35bc35e4934fb3587f6e0372fed856668b071bb8858c14f09.",
+            "limitation": "No memory values or exact PE table extents/entries read; actual indirect target addresses remain unresolved."
           }
         },
         "evidence": {
@@ -1782,10 +1806,10 @@
           "sse_sse2_candidates": 361
         },
         "remaining": [
-          "Resolve cross-block reaching definitions for the 252 sites without local definitions and 48 register-copy sites.",
-          "Read and validate the seven candidate function-table bases and all target entries from the exact source PE.",
-          "Validate the 125 base+offset candidates as vtables/callback tables or ordinary object fields, and resolve the 68 absolute-memory candidates.",
-          "Verify the ten remaining indexed jump-table bases and reconcile the remaining 3.59% of .text bytes."
+          "Read exact source PE bytes and validate seven indexed function-table candidate bases, bounds and entries.",
+          "Resolve 138 partial-path, 4 multi-definition and 3 no-definition cases; trace 2 register-copy producers.",
+          "Classify 145 base+offset loads as vtables/callbacks/ordinary object fields; resolve 174 absolute-memory and 23 CALL-result producers.",
+          "Verify ten unresolved indexed jump-table bases and reconcile remaining 3.59% of .text bytes."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -1839,7 +1863,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1 only: use exact source PE bytes to validate seven indexed function-table candidate bases, then extend data-flow to 125 base+offset and 48 register-copy sites; resolve the 252 sites without local definitions. Do not advance to G2 until all G1 criteria close.",
+    "next_step": "Continue G1 only: obtain exact owner-controlled Stronghold.exe bytes, validate seven candidate function-table bases and their target entries, then resolve partial-path and memory-backed indirect calls. Do not advance to G2 until all G1 criteria close.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "head_verified": "fb85859e28716759f4471fe0fc447b5b50717b4e",

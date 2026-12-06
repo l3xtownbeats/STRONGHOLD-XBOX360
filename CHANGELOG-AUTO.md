@@ -527,3 +527,13 @@
 - Confirmed the four-function PCRecomp startup slice, registry, bootstrap hook and host regression source are present in `main`. The bootstrap still intentionally leaves `execution_ready=false`; this is not proof of original-game entry execution.
 - Fast Track run `47611049335` for the current HEAD is pending and currently has zero jobs. No CI pass, XEX rebuild, Xenia smoke, gameplay or physical-console test is claimed.
 - No G1 gate was closed in this checkpoint. Overall G1 remains partial/open; next action is exact-source resolution of indirect-call targets and remaining jump-table/code-byte gaps. No original archive or proprietary asset was modified.
+
+
+## 2026-12-06 — register-indirect CALL CFG reaching definitions (G1 partial)
+
+- Extended the exact-source catalog analysis from an eight-instruction local scan to a conservative backward traversal over each owning function's in-range CFG blocks.
+- 509 unique register-indirect CALL sites: 360 unique must-reaching definitions, 138 partial-path, 4 multiple-definition, 3 no-definition, 2 no-owner, 2 absent from owner CFG. The 360 must-def sites classify as 174 absolute-memory, 145 base+offset, 16 indexed-memory, 2 register-copy and 23 prior CALL/EAX result producers.
+- Sixteen indexed target loads isolate seven candidate table bases. Exact table bounds/contents are not yet available; base+offset loads are candidates, not proven vtables. G1 remains PARTIAL/OPEN.
+- Updated `docs/STRONGHOLD_HD_REGISTER_INDIRECT_CALL_PROVENANCE_2026-12-06.md`; SHA-256 `b821062a40b371b35bc35e4934fb3587f6e0372fed856668b071bb8858c14f09`.
+- Fast Track run 47610811441 on the audited head completed: host tests 7/7 PASS, XSDK/XEX2 build PASS, Title ID 0x53545250 check PASS, Xenia Canary job PASS, package reconstruction/hash checks PASS. Built `StrongholdHD.xex`: 823,296 bytes, SHA-256 `656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0`; distribution ZIP contains exactly one XEX. Xenia captured a 1280x720 non-black frame, but diagnostic status remains NONBLACK_FRAME_UNVERIFIED and XEX scan reports 19 skipped PPC instructions; this is not gameplay proof. GATE-B and G3 private asset comparisons were skipped; v1.0 publication remains skipped.
+- No original-game logic is proven executing; JTAG/GOD, gameplay, gamepad, save/load, performance and physical console gates remain open.
