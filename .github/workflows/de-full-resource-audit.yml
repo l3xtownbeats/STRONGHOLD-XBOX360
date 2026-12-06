@@ -46,13 +46,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/de-unity" "$RUNNER_TEMP/de-extra"
+          mkdir -p "$RUNNER_TEMP/de-unity" "$RUNNER_TEMP/de-extra" "$RUNNER_TEMP/de-sprite-candidates"
           7z x "ARHIVE/Assets DE.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-assets-extract.log"
           7z x "ARHIVE/resources.assets.part01.rar" "-o$RUNNER_TEMP/de-unity" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-resource-extract.log"
           7z x "ARHIVE/Resources.rar" "-o$RUNNER_TEMP/de-extra" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-extract.log"
           find "$RUNNER_TEMP/de-extra" -type f -printf '%P\t%s bytes\n' | sort > "$RUNNER_TEMP/de-extra-files.txt"
       - name: Parse Unity objects and decode primary BC7 atlases
-        run: python3 tools/research/audit_de_unity_assets.py --root "$RUNNER_TEMP/de-unity" --output "$RUNNER_TEMP/de-full-resource-audit.json" --rar-tested
+        run: python3 tools/research/audit_de_unity_assets.py \
+            --root "$RUNNER_TEMP/de-unity" \
+            --output "$RUNNER_TEMP/de-full-resource-audit.json" \
+            --rar-tested \
+            --export-sprite-groups tile_land8,tile_chevrons,tile_goods,tile_sea8,tile_cliffs,tile_land3 \
+            --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
       - name: Upload metadata-only report and logs
         uses: actions/upload-artifact@v4
         with:
