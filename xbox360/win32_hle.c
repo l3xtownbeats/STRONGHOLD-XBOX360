@@ -5048,3 +5048,54 @@ void stronghold_ole_hle_co_uninitialize(StrongholdX86CpuState *cpu)
         --context->com_init_count;
     finish_offline_network_stdcall(cpu, context, 0u, 0u);
 }
+
+
+void stronghold_shfolder_hle_get_path_a(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[5];
+    uint32_t hresult = UINT32_C(0x80004005); /* E_FAIL */
+    static const char personal_path[] = "Game:\\userdata";
+
+    if (!read_stdcall_args(cpu, context, 5u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    /* The only observed caller requests CSIDL_PERSONAL | FLAG_CREATE. Map
+     * that to title-local storage: Game: follows the installed HDD/USB title
+     * mount on Freeboot. Never claim a profile path or content container. */
+    if (args[0] != 0u || args[1] != UINT32_C(0x8005) ||
+        args[2] != 0u || args[3] != 0u || args[4] == 0u) {
+        hresult = UINT32_C(0x80070057); /* E_INVALIDARG */
+    } else {
+        bool directory_ready = false;
+        if (context->path_exists != NULL) {
+            directory_ready = context->path_exists(
+                context->path_exists_user, personal_path, true);
+        }
+        if (!directory_ready && context->create_directory != NULL) {
+            uint32_t last_error = 0u;
+            directory_ready = context->create_directory(
+                context->create_directory_user, personal_path, &last_error);
+            if (!directory_ready && context->path_exists != NULL) {
+                directory_ready = context->path_exists(
+                    context->path_exists_user, personal_path, true);
+            }
+            if (!directory_ready && last_error != 0u)
+                hresult = UINT32_C(0x80070000) | (last_error & 0xFFFFu);
+        }
+        if (directory_ready) {
+            if (!stronghold_guest_write_bytes(
+                    context->memory, args[4],
+                    (const uint8_t *)personal_path,
+                    sizeof(personal_path))) {
+                raise_guest_access_violation(cpu);
+                return;
+            }
+            hresult = 0u; /* S_OK */
+        }
+    }
+
+    finish_offline_network_stdcall(cpu, context, 20u, hresult);
+}
