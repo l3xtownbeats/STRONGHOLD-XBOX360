@@ -128,7 +128,11 @@ jobs:
           cp -a "${app}/." stage/StrongholdHD/GameData/
           install -m 0644 "${guest_pe[0]}" stage/StrongholdHD/GameData/Stronghold.exe.bin
           find stage/StrongholdHD/GameData -type f -name 'Stronghold*.xex' -delete
-          find stage/StrongholdHD/GameData -type f -name '*.exe' -delete
+          find stage/StrongholdHD/GameData -type f -iname '*.exe' -delete
+          # Original Windows DLL payloads are not console modules. The PE32
+          # loader binds the game's imports to the in-title HLE registry
+          # (KERNEL32/USER32/DDRAW/MSS/Bink/etc.); never ship native PC DLLs.
+          find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete
 
       - name: Assert GameData contains the real original HD runtime content
         shell: bash
