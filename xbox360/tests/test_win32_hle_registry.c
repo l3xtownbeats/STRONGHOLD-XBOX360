@@ -750,6 +750,15 @@ int main(void)
                 STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                 STRONGHOLD_WIN32_HLE_OLE_COUNINITIALIZE_INDEX *
                     STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            memset(&import, 0, sizeof(import));
+            (void)strcpy(import.module, "SHFOLDER.dll");
+            (void)strcpy(import.name, "SHGetFolderPathA");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_SHFOLDER_GETPATH_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
         }
     }
 
