@@ -47,3 +47,12 @@
 - Xenia boundary: process remained active for 15 seconds without fatal crash markers. This does not prove correct gameplay, rendering, campaign execution, or hardware compatibility.
 - Remaining blockers: historical Git blobs have not been purged; no private asset repository/commit/manifest is configured; real-asset GATE-B and G3 skipped; gate ledger reports 1/11 closed; M-GOD pending; no physical console evidence.
 - Release impact: this is a validated native XEX2 diagnostic scaffold, not a playable JTAG/GOD release. Do not mark LOGIC, DATA, GAMEPAD, SAVE/LOAD or console acceptance complete.
+
+## 2026-12-06 — release integrity: enforce one canonical XEX
+
+- Module: diagnostic pre-release workflow and archive regression tests.
+- Symptom: the GitHub Release upload list still named four K1–K4 diagnostic XEX files although the canonical packager stages only `StrongholdHD.xex`.
+- Root cause: stale upload entries remained after the project consolidated the release payload to the single primary title.
+- Fix: removed all K1–K4 executable paths from the diagnostic Release upload list; strengthened the workflow policy test to reject their reintroduction; strengthened the split-package test to enumerate every `.xex` member and require exactly `StrongholdHD/StrongholdHD.xex`.
+- Verification: source-level diff and package-test syntax inspected. A new Fast Track run has not yet been returned for these API-created commits; do not mark this change CI-verified until the workflow run completes.
+- Release invariant: the packaged diagnostic ZIP is required to contain exactly one executable, `StrongholdHD.xex`. This does not turn the current diagnostic scaffold into a playable game or a JTAG/GOD release.
