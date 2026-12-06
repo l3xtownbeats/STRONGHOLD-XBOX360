@@ -598,3 +598,11 @@
 - AUTO-FIX target 1: make the PCRecomp string-operation block a single deterministic patch replacement; remove the overlapping standalone LODS replacement so `--check` can reproduce the generated lifter. All MOVS/STOS/LODS/SCAS/CMPS helpers in generated output pass CPU context, including both CMPS reads.
 - AUTO-FIX target 2: add `tools/recon` to the Fast Track Gate-A build sparse-checkout. The test stays mandatory; the previous failure was a missing checked-out file, not a failing media audit.
 - G1 and G3 remain open pending expanded table bounds, closure host compile, and differential/runtime evidence. No XEX rebuild or Xenia gameplay proof is claimed here.
+
+## 2026-12-06 — journal checkpoint: indexed jump-table follow-up (provisional)
+
+- User explicitly reiterated that all work must be recorded in the project journal. This checkpoint is therefore written to CHANGELOG-AUTO.md, STATE.json and gates.status.
+- Follow-up working analysis proposes that six of the ten previously unresolved indexed-jump bases are not conventional zero-based tables: three appear to use positive index bias (first reachable index 1–3), and three appear to use negative displacement before the nominal base (candidate entries begin 16 bytes before the nominal base). These are provisional interpretations only; no table-boundary or full target-set proof is attached in this checkpoint.
+- Four remaining candidates lie in PE zero-fill/.bss storage. A suspected initialization path appears to reserve/clear 0x80 bytes and subsequently write handler pointers. Exact 32-DWORD contents, writer-function ownership, initialization ordering, and all four dispatch index domains remain to be independently verified.
+- No switch-table registration, runtime dispatch, or G1 closure is authorized by these observations. Keep G1 open until exact PE-byte evidence, writer xrefs, complete index-domain proof and every target's membership in the exact-source CFG start set are recorded in an artifact and CI log.
+- Existing conservative indexed-call audit remains authoritative until the follow-up is reproduced: 7 .data bases / 16 indexed load-to-call sites, three scans capped at 64 entries with no boundary observed, and no certified index domains.
