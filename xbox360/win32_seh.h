@@ -297,4 +297,80 @@ stronghold_win32_seh_validate_func_info(
     uint32_t func_info_guest_va,
     StrongholdWin32SehFuncInfoSummary *summary);
 
+
+/* Guest language-handler invocation: x86 EXCEPTION_DISPOSITION values. */
+enum {
+    STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION = 0,
+    STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH = 1,
+    STRONGHOLD_WIN32_SEH_DISPOSITION_NESTED_EXCEPTION = 2,
+    STRONGHOLD_WIN32_SEH_DISPOSITION_COLLIDED_UNWIND = 3,
+    STRONGHOLD_WIN32_SEH_HANDLER_RETURN_SENTINEL = 0xFFFFFEE0u
+};
+
+typedef enum {
+    STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK = 0,
+    STRONGHOLD_WIN32_SEH_HANDLER_CALL_INVALID,
+    STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS,
+    STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY,
+    STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED,
+    STRONGHOLD_WIN32_SEH_HANDLER_CALL_BAD_RETURN
+} StrongholdWin32SehHandlerCallResult;
+
+typedef enum {
+    STRONGHOLD_WIN32_SEH_SEARCH_OK = 0,
+    STRONGHOLD_WIN32_SEH_SEARCH_INVALID,
+    STRONGHOLD_WIN32_SEH_SEARCH_CHAIN_FAILED,
+    STRONGHOLD_WIN32_SEH_SEARCH_HANDLER_FAILED,
+    STRONGHOLD_WIN32_SEH_SEARCH_UNSUPPORTED_DISPOSITION,
+    STRONGHOLD_WIN32_SEH_SEARCH_BAD_DISPOSITION
+} StrongholdWin32SehSearchResult;
+
+typedef struct {
+    uint32_t disposition;
+    uint32_t handler_guest_va;
+    uint32_t registration_guest_va;
+    uint32_t frames_examined;
+} StrongholdWin32SehSearchSummary;
+
+/*
+ * Invoke one translated x86 frame handler using the standard four-argument
+ * ABI: EXCEPTION_RECORD*, EstablisherFrame, CONTEXT*, DispatcherContext*.
+ * The dispatcher context may be zero. CPU registers/segments/flags and the
+ * caller's ESP/EIP are restored after the call; guest memory writes and the
+ * handler's return disposition are retained. Only a normal return to the
+ * private sentinel with a balanced cdecl/stdcall stack is accepted.
+ */
+StrongholdWin32SehHandlerCallResult
+stronghold_win32_seh_invoke_guest_handler(
+    StrongholdX86CpuState *cpu,
+    uint32_t handler_guest_va,
+    uint32_t exception_record_guest_va,
+    uint32_t establisher_frame_guest_va,
+    uint32_t context_guest_va,
+    uint32_t dispatcher_context_guest_va,
+    uint32_t *disposition);
+
+/*
+ * Search the validated FS:[0] registration chain in frame order. Supports
+ * only ExceptionContinueExecution and ExceptionContinueSearch. Nested and
+ * collided dispositions are returned as explicit unsupported failures.
+ * The summary is written only on success.
+ */
+StrongholdWin32SehSearchResult
+stronghold_win32_seh_dispatch_search(
+    StrongholdX86CpuState *cpu,
+    uint32_t exception_record_guest_va,
+    uint32_t context_guest_va,
+    StrongholdWin32SehSearchSummary *summary);
+
+/*
+ * Restore the x86 registers represented by the project's CONTEXT flags from
+ * guest memory. Floating-point/debug state remains untouched and unadvertised.
+ * EIP must be mapped and ESP must remain inside the active NT_TIB stack.
+ */
+bool stronghold_win32_seh_restore_guest_context(
+    StrongholdX86CpuState *cpu,
+    uint32_t context_guest_va);
+
+
 #endif
