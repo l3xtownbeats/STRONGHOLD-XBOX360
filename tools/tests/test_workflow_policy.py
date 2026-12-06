@@ -65,3 +65,7 @@ assert "ccache" in workflow.split("Install XSDK build dependencies", 1)[1].split
 assert "-DCMAKE_C_COMPILER_LAUNCHER=ccache" in workflow
 assert "actions/cache/restore@v4" in workflow and "stronghold-ccache-" in workflow
 assert "ccache --show-stats" in workflow
+
+assert "python3-pil" in workflow
+assert "ImageGrab.grab()" in workflow
+assert "xenia-primary-start.png" in workflow
