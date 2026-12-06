@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+  "cfg_workflow_run_id": 47606372714,
+  "cfg_artifact_id": 15969636206,
+  "cfg_artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
+  "startup_workflow_run_id": 47607066747,
+  "startup_artifact_id": 15969816193,
+  "startup_artifact_sha256": "540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62",
+  "startup_c": {
+    "bytes": 67536,
+    "sha256": "691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1",
+    "symbols": [
+      "L_005394D4",
+      "L_00548079",
+      "L_005392F4",
+      "L_00530960"
+    ],
+    "todo_count": 0,
+    "direct_dispatch_references": 113,
+    "unique_direct_dispatch_targets": 89,
+    "unique_targets_in_catalog": 89,
+    "indirect_dispatch_references": 29
+  },
+  "seed_functions": [
+    "0x005394D4",
+    "0x00548079",
+    "0x005392F4",
+    "0x00530960"
+  ],
+  "direct_call_closure": {
+    "reachable_start_rows": 1411,
+    "seed_rows": 4,
+    "additional_start_rows_beyond_seeds": 1407,
+    "unique_direct_code_call_targets": 1409,
+    "direct_code_call_references": 4979,
+    "direct_targets_not_start_rows": [],
+    "indirect_call_sites": 619,
+    "indirect_call_classification": {
+      "absolute_iat_sites": 278,
+      "unique_iat_slots": 124,
+      "other_memory_indirect_sites": 28,
+      "register_indirect_sites": 309,
+      "other_operand_sites": 4
+    }
+  },
+  "used_iat_imports": {
+    "unique_slots": 124,
+    "bound_by_current_hle_registry": 88,
+    "unresolved_by_current_hle_registry": 36,
+    "coverage_percent": 70.97,
+    "module_counts": {
+      "KERNEL32.dll": 66,
+      "SHFOLDER.dll": 1,
+      "USER32.dll": 19,
+      "WINMM.dll": 4,
+      "binkw32.dll": 8,
+      "mss32.dll": 24,
+      "ole32.dll": 2
+    },
+    "bound_module_counts": {
+      "KERNEL32.dll": 65,
+      "USER32.dll": 19,
+      "WINMM.dll": 4
+    },
+    "unbound_module_counts": {
+      "KERNEL32.dll": 1,
+      "SHFOLDER.dll": 1,
+      "binkw32.dll": 8,
+      "mss32.dll": 24,
+      "ole32.dll": 2
+    }
+  },
+  "limitations": [
+    "Direct CALL edges only; indirect targets not traversed.",
+    "HLE name matches do not prove ABI or semantics.",
+    "No DLL execution, production dispatch, original-game runtime, or physical-console acceptance."
+  ]
+}
