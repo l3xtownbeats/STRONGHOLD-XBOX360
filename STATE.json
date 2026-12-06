@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "e8274c2c0bdf0f57d34dbf8a848812d5a751d64d",
+    "head_checked": "b30846a7201daf0fc0d964538d27d971452d65ed",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: full owner HD 23-volume source-media inventory verified (RAR CRC and extraction PASS); 1,933 valid WAV, 41 music RAW, 1,252 speech-folder WAV, 95 BIK (ffprobe 95/95), and GM1/TGX/MAP counts recorded in STATE.",
+    "head_checked_note": "2026-12-06: DE Unity sidecar and all 19 BC7 atlas payloads verified; 2,056 selected Sprite crops exported and index candidates classified. New HD GM1 comparison workflow now extracts verified tile_land8, tile_chevrons and tile_goods source records and compares them to DE crops; run 47632258767 in progress. No runtime promotion.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE MAP section-1002 crosswalk PASS 173/173, 13,909,200 cells, 1,000 unique values, zero unmapped across six HD GM1 ranges. 2,056 DE Sprite crops exported; suffix→record mapping remains unproven. No runtime promotion/gate closure.",
+    "journal_checkpoint": "2026-12-06: HD GM1 pixel crosswalk pipeline added. Verified HD source identities: tile_land8.gm1 366,384 bytes SHA b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; tile_chevrons.gm1 509,016 bytes SHA 3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a; tile_goods.gm1 1,053,252 bytes SHA 098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7. C record exporters and geometry/pixel comparison script added. Workflow run 47632258767 is in progress after fixing missing NumPy dependency from run 47632061445. No assets promoted and no gates closed.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: DE MAP section-1002 crosswalk PASS 173/173, 13,909,200 cells, 1,000 unique values, zero unmapped across six HD GM1 ranges. 2,056 DE Sprite crops exported; suffix→record mapping remains unproven. No runtime promotion/gate closure.",
+    "last_journal_checkpoint": "2026-12-06: HD GM1 pixel crosswalk pipeline added. Verified HD source identities: tile_land8.gm1 366,384 bytes SHA b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7; tile_chevrons.gm1 509,016 bytes SHA 3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a; tile_goods.gm1 1,053,252 bytes SHA 098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7. C record exporters and geometry/pixel comparison script added. Workflow run 47632258767 is in progress after fixing missing NumPy dependency from run 47632061445. No assets promoted and no gates closed.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Use the confirmed DE MAP section-1002 global-ID domains together with exported Unity Sprite rect/pivot/offset/UV metadata to derive a geometry-aware per-record Sprite↔HD GM1 crosswalk. Validate exact or deterministic offline conversion before promotion; keep HD GM1 active fallback.",
+    "next": "Complete workflow 47632258767; inspect same-index vs shuffled pixel metrics for tile_land8 and tile_chevrons. Accept only supported per-record mappings with geometry/offset evidence; then decode tile_goods multipart records and validate the mappings against DE MAP global-ID domains. Keep runtime and release gates open.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,7 +717,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "DE MAP section 1002 now passes on 173/173 DE maps: 13,909,200 uint16 cells, 1,000 unique values, zero unmapped across six HD GM1 global-ID domains. DE Sprite crops exported 2,056/2,056, but suffix arithmetic is still only a candidate; geometry-aware pixel crosswalk remains open.",
+    "latest_checkpoint": "DE Unity sidecar recovered; 19/19 BC7 atlas streams decode; 83,203 Sprite records parsed; 2,056 selected DE Sprite crops exported. HD GM1 crosswalk pipeline now compares tile_land8 and tile_chevrons pixels against verified HD source files; workflow run 47632258767 in progress.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_MAPS_PRESENT_NATIVE_DE_GM1_ABSENT_UNITY_ATLAS_PIXELS_RECOVERED_SPRITE_CROSSWALK_PENDING",
@@ -1187,6 +1187,57 @@
           "output_bytes": 76130512,
           "duration_seconds": 1119.345785
         },
+        "runtime_promoted": false,
+        "release_promoted": false,
+        "gate_effect": "NONE"
+      },
+      "hd_gm1_pixel_crosswalk": {
+        "workflow_run_id": 47632258767,
+        "source_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
+        "status": "IN_PROGRESS",
+        "first_attempt": {
+          "workflow_run_id": 47632061445,
+          "status": "FAILED",
+          "cause": "NumPy was not installed in the UnityPy environment; comparison helper import failed before any archive extraction."
+        },
+        "fix_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
+        "dependencies": [
+          "UnityPy 1.25.4",
+          "NumPy",
+          "Pillow",
+          "7-Zip",
+          "C compiler"
+        ],
+        "hd_gm1_sources": {
+          "tile_land8": {
+            "path": "Stronghold HD/gm/tile_land8.gm1",
+            "bytes": 366384,
+            "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+            "data_type": 3,
+            "records": 512
+          },
+          "tile_chevrons": {
+            "path": "Stronghold HD/gm/tile_chevrons.gm1",
+            "bytes": 509016,
+            "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a",
+            "data_type": 5,
+            "records": 512
+          },
+          "tile_goods": {
+            "path": "Stronghold HD/gm/tile_goods.gm1",
+            "bytes": 1053252,
+            "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7",
+            "data_type": 3,
+            "records": 1032
+          }
+        },
+        "comparison_scope": {
+          "tile_land8": "C GM1 type-3 tile/overlay export; geometry-aware 2x crop/scale probe; shuffled-index baseline.",
+          "tile_chevrons": "C GM1 type-5 ARGB1555 decode; direct RGBA/alpha and simple orientation comparisons against 512 DE Sprites.",
+          "tile_goods": "Source/header/count validation only; multipart record composition remains unimplemented."
+        },
+        "output": "de-sprite-hd-gm1-crosswalk.json",
+        "raw_gm1_or_sprite_payloads_uploaded": false,
         "runtime_promoted": false,
         "release_promoted": false,
         "gate_effect": "NONE"
@@ -5332,7 +5383,7 @@
     }
   },
   "asset_source_audit": {
-    "status": "DE_ATLAS_PIXEL_DECODE_PASS_SPRITE_CROP_EXPORT_PASS_GEOMETRY_AWARE_GM1_CROSSWALK_PENDING",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_HD_GM1_PIXEL_CROSSWALK_IN_PROGRESS",
     "checked_surfaces": [
       "GitHub ARHIVE/ 20-volume DE_TEXTURE_STREAM set",
       "GitHub Actions RAR5 integrity and extraction audit"
@@ -5494,6 +5545,57 @@
         "runtime_promoted": false,
         "release_promoted": false,
         "next": "Derive geometry-aware mapping using Sprite rect/pivot/offset/UV metadata and HD GM1 record group metadata; then validate against MAP global-ID domains."
+      },
+      "hd_gm1_pixel_crosswalk": {
+        "workflow_run_id": 47632258767,
+        "source_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
+        "status": "IN_PROGRESS",
+        "first_attempt": {
+          "workflow_run_id": 47632061445,
+          "status": "FAILED",
+          "cause": "NumPy was not installed in the UnityPy environment; comparison helper import failed before any archive extraction."
+        },
+        "fix_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
+        "dependencies": [
+          "UnityPy 1.25.4",
+          "NumPy",
+          "Pillow",
+          "7-Zip",
+          "C compiler"
+        ],
+        "hd_gm1_sources": {
+          "tile_land8": {
+            "path": "Stronghold HD/gm/tile_land8.gm1",
+            "bytes": 366384,
+            "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+            "data_type": 3,
+            "records": 512
+          },
+          "tile_chevrons": {
+            "path": "Stronghold HD/gm/tile_chevrons.gm1",
+            "bytes": 509016,
+            "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a",
+            "data_type": 5,
+            "records": 512
+          },
+          "tile_goods": {
+            "path": "Stronghold HD/gm/tile_goods.gm1",
+            "bytes": 1053252,
+            "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7",
+            "data_type": 3,
+            "records": 1032
+          }
+        },
+        "comparison_scope": {
+          "tile_land8": "C GM1 type-3 tile/overlay export; geometry-aware 2x crop/scale probe; shuffled-index baseline.",
+          "tile_chevrons": "C GM1 type-5 ARGB1555 decode; direct RGBA/alpha and simple orientation comparisons against 512 DE Sprites.",
+          "tile_goods": "Source/header/count validation only; multipart record composition remains unimplemented."
+        },
+        "output": "de-sprite-hd-gm1-crosswalk.json",
+        "raw_gm1_or_sprite_payloads_uploaded": false,
+        "runtime_promoted": false,
+        "release_promoted": false,
+        "gate_effect": "NONE"
       }
     },
     "HD_23_volume_media": {
