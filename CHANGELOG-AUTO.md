@@ -3794,3 +3794,15 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fast Track on the previous test-failing commit `395c6d2` had a successful Gate-A build: XEX2 `StrongholdHD.xex`, 815,104 bytes, SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`; host tests, static analysis, R101 and XSDK build passed. That binary is not accepted as playable.
 - Re-audited SEH sources: `xbox360/win32_seh.c` only snapshots/validates the FS:[0] registration chain; it does not dispatch handlers or unwind. `win32_hle_registry.c` does not register `RaiseException` or `RtlUnwind`. `pe32_bootstrap.c` leaves `execution_ready=false` until the entry-point function is registered (the experimental generated startup slice is absent from the production build).
 - G4 remains OPEN; no original game main/menu/map execution is proven. No runtime or release gate was closed.
+
+
+## 2026-12-06 — Experimental Xenon startup-slice build path corrected
+
+- Source inspection found that the four-function PCRecomp startup slice is present in `xbox360/stronghold_hd_startup_slice.c`, but the production Fast Track CMake command leaves `STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE=OFF`; the standard `StrongholdHD.xex` therefore does not compile or register those functions.
+- Found a second build defect: the optional CMake branch searched for `recomp_pcrecomp_abi_guestmem.h` under `xbox360/`, while the actual pinned header is `tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h`. Enabling the option would fail at configure time.
+- Fixed the CMake existence check and added the actual ABI include directory conditionally to every target that shares the experimental startup sources. Default production configuration remains unchanged (option OFF).
+- Added an isolated Fast Track XSDK build of the four-function startup slice using the option ON. It checks XEX2 magic and deletes the experimental output; it does not replace, package, or publish the production XEX.
+- Fixed the new workflow shell continuations before CI execution. Commits: CMake `b50c3ba9e6129a7bc98f0e336a28dd7ce07bb55f`; workflow initial `faf7b43f2c61b18c7700030ab852f1f4e3795224`; shell correction `7bd9c52e8d7c92e72acf67ad58d51e394166b967`.
+- Exact-head Fast Track run for `7bd9c52e`: `47638075105`, pending at checkpoint. The experimental XSDK compile is NOT yet verified.
+- Corrected `docs/STRONGHOLD_HD_STARTUP_SLICE_PRODUCTION_REGISTRATION_2026-12-06.md`: it now explicitly says the four functions are not in the default production XEX and that `execution_ready` remains false.
+- The four-function slice is not the 1,411-function call closure. The remaining 619 indirect CALL sites, unresolved audio/video/HLE imports and full SEH are still blockers. No G4 or release gate closed.
