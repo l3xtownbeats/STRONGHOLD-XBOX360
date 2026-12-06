@@ -1,0 +1,123 @@
+{
+  "schema": "strongholdhd_pe32_object_pool_bss_audit.v1",
+  "date": "2026-12-07",
+  "source": {
+    "file": "Stronghold.exe",
+    "bytes": 2787616,
+    "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "format": "PE32/i386",
+    "machine_hex": "0x14c",
+    "image_base": "0x400000",
+    "entry_point_rva": "0x1394d4",
+    "size_of_image": "0x12ab000",
+    "size_of_headers": "0x1000"
+  },
+  "sections": [
+    {
+      "name": ".text",
+      "virtual_address": 4096,
+      "virtual_size": 1378230,
+      "raw_pointer": 4096,
+      "raw_size": 1380352,
+      "virtual_start_va": "0x00401000",
+      "virtual_end_va": "0x005517B6",
+      "raw_backed_end_va": "0x00552000",
+      "zero_fill_tail_start_va": "0x00552000",
+      "zero_fill_tail_bytes": 0
+    },
+    {
+      "name": ".rdata",
+      "virtual_address": 1384448,
+      "virtual_size": 79072,
+      "raw_pointer": 1384448,
+      "raw_size": 81920,
+      "virtual_start_va": "0x00552000",
+      "virtual_end_va": "0x00565300",
+      "raw_backed_end_va": "0x00566000",
+      "zero_fill_tail_start_va": "0x00566000",
+      "zero_fill_tail_bytes": 0
+    },
+    {
+      "name": ".data",
+      "virtual_address": 1466368,
+      "virtual_size": 17683008,
+      "raw_pointer": 1466368,
+      "raw_size": 892928,
+      "virtual_start_va": "0x00566000",
+      "virtual_end_va": "0x01643240",
+      "raw_backed_end_va": "0x00640000",
+      "zero_fill_tail_start_va": "0x00640000",
+      "zero_fill_tail_bytes": 16790080
+    },
+    {
+      "name": ".rsrc",
+      "virtual_address": 19152896,
+      "virtual_size": 418488,
+      "raw_pointer": 2359296,
+      "raw_size": 421888,
+      "virtual_start_va": "0x01644000",
+      "virtual_end_va": "0x016AA238",
+      "raw_backed_end_va": "0x016AA000",
+      "zero_fill_tail_start_va": "0x016AA000",
+      "zero_fill_tail_bytes": 0
+    }
+  ],
+  "object_pool": {
+    "base_va": "0xae7178",
+    "span_bytes": 1566000,
+    "end_va_exclusive": "0xc656a8",
+    "record_stride_bytes": 1044,
+    "record_stride_hex": "0x414",
+    "record_slots": 1500,
+    "remainder_bytes": 0,
+    "section": ".data",
+    "storage_class": "zero-fill virtual tail of PE .data (BSS-like storage); address is outside file-backed raw .data bytes",
+    "offset_from_data_va": "0x581178",
+    "offset_past_raw_backed_data_end": "0x4a7178",
+    "pool_range_inside_zero_fill_tail": true,
+    "pool_range_inside_data_virtual_range": true
+  },
+  "disassembly_evidence": {
+    "loop_function_va": "0x0044DD30",
+    "loop_fragment_va": "0x0044E007-0x0044E07F",
+    "initial_record_cursor_va": "0xae761a",
+    "loop_upper_cursor_va_exclusive": "0xc65736",
+    "increment_bytes": "0x414",
+    "candidate_slots_walked": 1499,
+    "span_remainder": 0,
+    "start_cursor_relative_to_pool": "slot 1 + offset 0x8E",
+    "semantics": "The routine walks object records and reads selected WORD fields; this is an iteration/aggregation path, not proof of the section-1015 load producer.",
+    "key_instructions": [
+      "0x0044E01A: mov eax,0x00AE761A",
+      "0x0044E020: cmp WORD PTR [eax-2],bx",
+      "0x0044E026: movzx ecx,WORD PTR [eax]",
+      "0x0044E02E: movsx ebx,WORD PTR [eax+8]",
+      "0x0044E052: add eax,0x414",
+      "0x0044E057: cmp eax,0x00C65736"
+    ],
+    "objdump_command": "objdump -d -Mintel --start-address=0x44e007 --stop-address=0x44e07f Stronghold.exe"
+  },
+  "earlier_object_pool_crossrefs": {
+    "checksum_call_site": "0x0046B8B0",
+    "checksum_buffer_va": "0xae7178",
+    "checksum_span_bytes": 1566000,
+    "checksum_span_hex": "0x17e530",
+    "record_addressing_sites": [
+      "0x004700F3-0x00470104",
+      "0x00470162-0x0047016E"
+    ],
+    "interpretation": "Original PE addresses object records as base + index*0x414 and references a 1,566,000-byte span at this base."
+  },
+  "limits": [
+    "This proves the object-pool address resides in the zero-filled virtual tail of .data, rather than in file-backed .data bytes.",
+    "This does not identify the exact generic MAP section read/decompression routine that populates the pool.",
+    "This does not prove a direct copy from MAP section 1015 to the pool; the loader may reconstruct records through allocators/initializers.",
+    "The disassembled 0x0044DD30 loop reads fields but does not by itself assign semantic field names or entity types.",
+    "No runtime parser, game simulation, or release artifact is modified or promoted by this audit."
+  ],
+  "gate_effect": {
+    "G1": "partial; storage class clarified, indirect CALLs and .text gap remain open",
+    "G6": "pending; no production section-1015 loader attached",
+    "gates_closed": []
+  }
+}

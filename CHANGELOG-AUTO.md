@@ -4079,3 +4079,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fast Track #5051 (run `47692839949`, source `e2fa35f6a4893e815ea231b3a7b6be5ebccf4aea`) completed SUCCESS: 73 pinned archives, Smoke First host fixtures, host tests, `-fanalyzer`, R101, XSDK/XEX2 build and retail inspection all PASS. XEX: 851,968 bytes, SHA-256 `02f396bd0758daded54ba6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`, Title ID `0x53545250`.
 - Mission 1 build #142 (run `47692839811`, same source) completed SUCCESS and assembled `Stronghold360_Aurora_XEX2.zip`; logged SHA-256 `12d661f8039fa4f308f90cff4fbebf73b42fc2024abe110013bbc5bf76e5dbbb`. The package was not uploaded and was not externally extracted.
 - G3, Gate-B, Xenia, Release-Lock, publication and artifact upload were skipped by the public-repository guard. No playable-game, Xenia, or physical-console validation is claimed.
+
+
+## 2026-12-07 — Exact PE object-pool BSS audit + compile-guard regression
+
+- Added metadata-only `docs/STRONGHOLD_HD_OBJECT_POOL_BSS_AUDIT_2026-12-07.md` and JSON. Original PE `.data` has VirtualSize `0x010DD240` but raw SizeOfData `0x000DA000`; pool `0x00AE7178..0x00C656A8` is inside the zero-fill virtual tail, not file-backed raw bytes.
+- Pool span is exactly 1,566,000 bytes = 1,500 records x `0x414`; the original loop at `0x0044DD30` iterates 1,499 records from slot 1. This confirms storage class and indexing only; the section-1015 producer/writer is still unknown. No typed parser or runtime change.
+- Added regression assertions to `tools/tests/test_full_closure_boot_policy.py`: no obsolete `runtime_full_closure_thread_running` identifier; the input bridge must require fault-free and non-exited main-thread closure state.
+- Previous validated evidence remains: Fast Track #5073 PASS, full closure #116 PASS (1,586/1,586 zero-TODO, Xenon PPC object and isolated link), Mission 1 #164 PASS. Production XEX 851,968 bytes SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`; Aurora ZIP assembled in CI SHA-256 `d487dcc23cb7cbf0be394fb87c2a6312e29764098dff76e35f3958409163241d`.
+- Xenia standalone, Gate-B/G3 private oracle, release uploads and hardware tests remain blocked/unverified. No G1–G12 gate closed and no playable release is claimed.

@@ -19,6 +19,9 @@ assert "!start_experimental_full_closure_guest_thread()" not in branch
 assert "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" in source
 assert "FULL_CLOSURE_GUEST=THREAD_STARTED" not in source
 assert "xsdk_thread_create_on(" not in source
+assert "__atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u" in source
+assert "__atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u" in source
+assert "runtime_full_closure_thread_running" not in source
 assert "stronghold_win32_hle_request_user32_quit(" in source
 assert "if (run_experimental_full_closure_pe_boot())" not in branch
 
