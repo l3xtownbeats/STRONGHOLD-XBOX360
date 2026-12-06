@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+    "head_checked": "76b9c38466689ed3a4c23306c398e1eaed2f6e74",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 session checkpoint: main HEAD verified as 8d1481867fca814a2f77345b9cb13b5f9b93f9d6. MAP host-probe workflow 47620217171 succeeded on this exact HEAD: strict C17 -Wall -Wextra -Werror -fanalyzer compile; synthetic regression passed; preview invalid input fail-closed. Binary SHA-256 133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180; artifact 15975665129 ZIP SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa. This is a host probe only, not MAP corpus runtime or Xbox rendering. Fast Track 47620217166 pending at checkpoint; prior latest-CI fields predate this HEAD.",
-    "last_state_commit": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
-    "journal_checkpoint": "2026-12-06: actual main HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6 verified. MAP host probe workflow 47620217171 PASS with -fanalyzer; synthetic regression PASS; invalid preview input fail-closed; binary SHA-256 133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180. Fast Track 47620217166 pending at checkpoint. Persistent GM1 scene remains data ownership only, no Xenos renderer/game loop.",
+    "head_checked_note": "2026-12-06: synchronized state/changelog/gates to live main. MAP host-probe run 47620217171 on source HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6 PASS (strict C17 -fanalyzer; synthetic regression PASS; invalid preview input fail-closed), binary SHA-256 133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180; artifact 15975665129 ZIP SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa. Fast Track 47620217166 on that HEAD was cancelled before evidence; it provides no XEX/Xenia validation. Documentation/state synchronization commits followed; no code change or gate closure.",
+    "last_state_commit": "pending_commit",
+    "journal_checkpoint": "2026-12-06: STATE commit 73edf123518df0b7f841240c90f167c94f3d0f52; CHANGELOG commit 049fa74b57e042265f3c5760957379267e8bbba6; gates commit 76b9c38466689ed3a4c23306c398e1eaed2f6e74. Current main before final STATE sync 76b9c38466689ed3a4c23306c398e1eaed2f6e74. MAP probe PASS; Fast Track 47620217166 cancelled; no release gate closed.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06: MAP/GM1 rendering-path audit. map_world decodes 10 typed sections with CRC; draw-list and binding resolve section-1002 IDs to six GM1 resources and multipart collections; scene store stores placements only, not GPU draw calls. 415/415 real MAP crosswalk remains PASS; offline visual oracle and runtime rendering remain open. Changelog commit b623136d4ccbc81546aa1a32888ce851983c1db9.",
     "latest_verified_ci": {
@@ -2264,8 +2264,10 @@
     },
     "fast_track_run": {
       "run_id": 47620217166,
-      "status": "pending_at_checkpoint",
-      "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6"
+      "status": "completed",
+      "conclusion": "cancelled",
+      "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+      "interpretation": "No build, XEX, or Xenia evidence."
     }
   },
   "session": {
@@ -3265,5 +3267,5 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Inspect Fast Track 47620217166; then continue real MAP preview extraction/visual correspondence and connect proven tile layers to retained GM1 scene. Do not claim Xenos draw or playable game until implemented and tested."
+  "next_step": "Repair or identify why Fast Track 47620217166 was cancelled; rerun the Fast Track on the synchronized HEAD. In parallel continue the MAP preview decoder against actual local 415-map corpus and implement only evidence-backed renderer stages; do not wire unverified geometry into Xenos."
 }
