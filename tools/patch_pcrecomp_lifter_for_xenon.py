@@ -216,8 +216,18 @@ def build():
 
     # The first legacy tuple describes the superseded string-op block; the
     # second tuple describes the x87 method now replaced as one complete block.
+    obsolete_x87_double_helpers = (
+        "rdf80(", "rdf32(", "rdf64(", "rdi16(", "rdi32(", "rdi64(",
+        "fst(c", "rdss(", "rdsd(", "rdxm(", "wrsd(", "wrxm(",
+        " rd64(", "wr64(", "float _a = rdf32(",
+    )
     for old, new in REPLACEMENTS[2:]:
         if old not in text:
+            # These anchors belonged exclusively to the removed double-based
+            # x87/SSE implementations. The raw-80 x87 method above and
+            # fail-closed SSE method no longer contain those call sites.
+            if any(token in old for token in obsolete_x87_double_helpers):
+                continue
             raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
         text = text.replace(old, new)
     return text
