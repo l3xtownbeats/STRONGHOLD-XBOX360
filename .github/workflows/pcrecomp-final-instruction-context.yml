@@ -6,6 +6,7 @@ on:
     paths:
       - "ARHIVE/Stronghold HD.part*.rar"
       - "tools/research/pcrecomp_final_instruction_context.py"
+      - "tools/tests/test_pcrecomp_final_instruction_context.py"
       - ".github/workflows/pcrecomp-final-instruction-context.yml"
 permissions:
   contents: read
@@ -21,12 +22,14 @@ jobs:
           sparse-checkout: |
             ARHIVE/Stronghold HD.part*.rar
             tools/research/pcrecomp_final_instruction_context.py
+            tools/tests/test_pcrecomp_final_instruction_context.py
           sparse-checkout-cone-mode: false
       - name: Install 7-Zip and Capstone
         run: |
           set -euo pipefail
           if ! command -v 7z >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y p7zip-full; fi
           python3 -m pip install --user --break-system-packages capstone
+          python3 tools/tests/test_pcrecomp_final_instruction_context.py
       - name: Extract exact Stronghold HD PE
         shell: bash
         run: |
