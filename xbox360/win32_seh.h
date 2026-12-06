@@ -18,7 +18,9 @@ typedef enum {
     STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION,
     STRONGHOLD_WIN32_SEH_WALK_CORRUPT_CHAIN,
     STRONGHOLD_WIN32_SEH_WALK_TOO_DEEP,
-    STRONGHOLD_WIN32_SEH_WALK_CAPACITY
+    STRONGHOLD_WIN32_SEH_WALK_CAPACITY,
+    STRONGHOLD_WIN32_SEH_WALK_STACK_BOUNDS_UNAVAILABLE,
+    STRONGHOLD_WIN32_SEH_WALK_FRAME_OUTSIDE_STACK
 } StrongholdWin32SehWalkResult;
 
 typedef struct {
@@ -32,8 +34,10 @@ typedef struct {
  *
  * This is validation/inspection only. It never calls a handler, mutates the
  * chain, fabricates EXCEPTION_RECORD/CONTEXT structures, or performs unwind.
- * The chain must use aligned records and strictly increasing Next pointers,
- * matching the downward-growing x86 stack registration layout.
+ * The guest NT_TIB must contain a valid StackBase/StackLimit and CPU.ESP
+ * inside that stack. Every 8-byte registration record must be wholly inside
+ * [StackLimit, StackBase). Records must be aligned with strictly increasing
+ * Next pointers, matching the downward-growing x86 stack registration layout.
  *
  * On CAPACITY, *record_count reports the required output size and the caller's
  * buffer is left untouched. On success, records are copied in search order.
