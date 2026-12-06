@@ -22,6 +22,7 @@
 #include "../game/locale_runtime.h"
 #include "../game/main_menu_text.h"
 #include "../game/mission_text_runtime.h"
+#include "../game/campaign_text.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
@@ -98,7 +99,8 @@ static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
 static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
-static char runtime_ru_mission_line[128] = "МИССИЯ: текст недоступен";
+static char runtime_ru_mission_line[256] = "МИССИЯ 1: текст недоступен";
+static char runtime_ru_mission_hint_line[256] = "ПОДСКАЗКА 1: недоступна";
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static bool run_experimental_full_closure_pe_boot(void)
@@ -227,7 +229,38 @@ static bool load_russian_text_runtime(void)
                 preview, sizeof(preview), NULL)) {
             (void)snprintf(runtime_ru_mission_line,
                            sizeof(runtime_ru_mission_line),
-                           "МИССИЯ: %s", preview);
+                           "МИССИЯ 1: %s", preview);
+        }
+    }
+
+    if (runtime_ru_locale.open) {
+        char brief[192];
+        if (stronghold_campaign_text_get_utf8(
+                &runtime_ru_locale,
+                STRONGHOLD_CAMPAIGN_MILITARY,
+                1u,
+                STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
+                0u,
+                brief,
+                sizeof(brief),
+                NULL)) {
+            (void)snprintf(runtime_ru_mission_line,
+                           sizeof(runtime_ru_mission_line),
+                           "МИССИЯ 1: %s", brief);
+        }
+        char hint[192];
+        if (stronghold_campaign_text_get_utf8(
+                &runtime_ru_locale,
+                STRONGHOLD_CAMPAIGN_MILITARY,
+                1u,
+                STRONGHOLD_CAMPAIGN_TEXT_HINTS,
+                0u,
+                hint,
+                sizeof(hint),
+                NULL)) {
+            (void)snprintf(runtime_ru_mission_hint_line,
+                           sizeof(runtime_ru_mission_hint_line),
+                           "ПОДСКАЗКА 1: %s", hint);
         }
     }
 
@@ -352,6 +385,11 @@ static void build_overlay(
     append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
+#if defined(STRONGHOLD_MISSION1_BOOT)
+    append_overlay_text(buffer, buffer_size, "\n");
+    append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
+    append_overlay_text(buffer, buffer_size, "\nМИССИЯ 1 BOOT: MAP WORLD + NATIVE LOOP");
+#endif
 }
 
 static bool upload_rgba_image(
@@ -984,12 +1022,30 @@ static bool load_first_map_preview(
 {
     if (image == NULL)
         return false;
+#if defined(STRONGHOLD_MISSION1_BOOT)
+    StrongholdMapPreviewLoadContext load = {
+        .image = image,
+        .world = world,
+        .world_storage = world_storage
+    };
+    if (load_map_preview(
+            "game:/data/maps/mission1.map",
+            load.image, load.world, load.world_storage)) {
+        xsdk_log_write(
+            "MISSION1_MAP_BOOT=READY path=game:/data/maps/mission1.map");
+        return true;
+    }
+    xsdk_log_write(
+        "MISSION1_MAP_BOOT=FAIL path=game:/data/maps/mission1.map");
+    return false;
+#else
     StrongholdMapPreviewLoadContext load = {
         .image = image,
         .world = world,
         .world_storage = world_storage
     };
     return stronghold_platform_visit_maps(try_map_preview_path, &load);
+#endif
 }
 
 static uint64_t runtime_time_us(void)
@@ -1835,6 +1891,17 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
+#if defined(STRONGHOLD_MISSION1_BOOT)
+    /* Mission 1 is the primary boot target. Startup artwork is retained only
+     * as a fallback if the mission MAP is unavailable. */
+    (void)audit_runtime_gm1_registry();
+    (void)load_first_map_preview_profiled(
+        &map_preview_image, &runtime_map_world,
+        &runtime_map_world_storage);
+    if (!map_preview_image.loaded)
+        load_startup_image(&image);
+    (void)load_baked_tile_atlas(&baked_atlas_image);
+#else
     load_startup_image(&image);
     /* Populate the metadata catalog before MAP section 1002 is inspected. */
     (void)audit_runtime_gm1_registry();
@@ -1842,6 +1909,7 @@ int main(void)
         &map_preview_image, &runtime_map_world,
         &runtime_map_world_storage);
     (void)load_baked_tile_atlas(&baked_atlas_image);
+#endif
 #endif
     uint32_t baked_atlas_page_count = 1u;
     if (baked_atlas_image.loaded) {
@@ -1902,6 +1970,13 @@ int main(void)
     }
 
     (void)load_russian_text_runtime();
+#if defined(STRONGHOLD_MISSION1_BOOT)
+    xsdk_log_write(
+        "MISSION1_BOOT: campaign=MILITARY mission=1 map=mission1.map");
+    xsdk_log_write(
+        "MISSION1_BOOT: map_world=%s",
+        runtime_map_world.loaded ? "READY" : "UNAVAILABLE");
+#endif
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
     if (map_preview_image.loaded) {
@@ -1954,9 +2029,14 @@ int main(void)
     bool show_map_preview = map_preview_image.loaded;
     bool show_baked_atlas = false;
 #else
+#if defined(STRONGHOLD_MISSION1_BOOT)
+    bool show_map_preview = map_preview_image.loaded;
+    bool show_baked_atlas = false;
+#else
     bool show_map_preview = !image.loaded && map_preview_image.loaded;
     bool show_baked_atlas =
         !image.loaded && !map_preview_image.loaded && baked_atlas_image.loaded;
+#endif
 #endif
     StrongholdCamera camera_state = { 0 };
     stronghold_camera_zoom_reset(&camera_state);
