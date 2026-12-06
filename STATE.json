@@ -150,7 +150,7 @@
     }
   },
   "active_front": {
-    "immediate": "DE-first / HD-second asset audit: validate all 78 unique DE MAP payloads with the production decoder, every runtime-required section and mission/object semantics; preserve 95 exact HD aliases without duplicate copies. Prioritize compatible DE resources, use HD as baseline/fallback, and consult Stronghold 2001 only as secondary source. Do not promote unverified DE content into default lookup.",
+    "immediate": "DE MAP/GM1 drop-in replacement audit: determine which DE resources can directly replace HD assets or need only deterministic offline conversion. Keep HD per-resource fallback; 2001 secondary only. Do not promote resources without format, ID, bounds, CRC and runtime-loader compatibility evidence.",
     "next": "After DE-first MAP audit, independently validate any DE Unity-bundle assets only where needed; implement/test the MAP 1002→GM1 compositor with a pixel oracle, preferring DE then HD resources and 2001 fallback. Wire only verified assets into runtime.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
@@ -228,12 +228,13 @@
         "Do not reuse Unity game code/runtime as Xbox game code.",
         "Firefly's documented old-map-to-DE compatibility is not proof of reverse DE-to-HD runtime compatibility."
       ],
-      "next": "Audit the 78 unique DE MAP payloads first using the production decoder and full required-section/mission/object checks. Promote compatible DE maps/resources selectively with on-demand streaming and HD fallback. For any required resource absent or incompatible in DE/HD, consult 2001 as a secondary source. Investigate DE Unity bundles only for a concrete missing GM1/object/texture asset, independently validate the extracted native format, then measure runtime cost.",
+      "next": "Run a DE-vs-HD drop-in replacement audit for MAP and GM1: compare container/record layouts, dimensions, palettes/formats, atlas geometry, resource IDs, multipart references, CRC/bounds and loader assumptions. For each DE asset classify DIRECT_REPLACE, OFFLINE_CONVERT, HD_FALLBACK, or REJECT with evidence and hashes. Inspect Unity bundles only to locate actual DE GM1/atlas assets if the DE archive has none as standalone files.",
       "priority_order": [
-        "DE: first choice when native format and runtime semantics are verified",
-        "HD: second choice, compatible baseline and fallback",
-        "Stronghold 2001: secondary fallback/reference only when DE/HD lacks a required resource or compatibility is independently proven"
-      ]
+        "Use DE MAP/GM1 directly in place of corresponding HD resources when verified drop-in compatible or cheaply/offline convertible",
+        "Use HD only as per-resource fallback where DE is absent or fails compatibility/resource-cost checks",
+        "Use Stronghold 2001 only as secondary fallback/reference where neither DE nor HD provides a suitable resource"
+      ],
+      "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support."
     }
   },
   "recon": {
