@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d",
+    "head_checked": "47edb0a0b1238c5701895ce048141f615a1d23bf",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 MAP preview fidelity correction verified by Fast Track run 47620616208: host tests PASS, Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia Canary job 145991032523 and PREP-RELEASE job 145991032543 were still pending/in progress at checkpoint. Gate-B/G3 skipped because private asset CI is not configured.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: Six-resource GM1 audit PASS: 3,480 registry records across six files; counts/types and bounds valid; HD/2001 byte-identical. MAP preview Gate-A failure run 47620551214 is being isolated. Test instrumentation committed 2fea8d2e; no follow-up workflow run is currently returned. No XEX2 or runtime acceptance.",
+    "journal_checkpoint": "2026-12-06: Fast Track 47620616208 fully completed. Gate-A/XSDK/XEX2 PASS; Xenia exact-XEX process survival 15s PASS, but viewport has exactly 2 colors and is NONBLACK_FRAME_UNVERIFIED, not gameplay. Gate-B/G3 skipped. DE ReadyAssets manifest confirms 78 unique MAP payloads staged as optional variants and 95 SHA-identical aliases to HD; compatibility/crosswalk not yet certified.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 MAP preview fidelity fix and CI result. Source-code HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track run 47620616208: host tests PASS; XSDK XEX2 PASS; XEX 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224; artifact 15975666114 ZIP 357209 bytes. Xenia job 145991032523 pending; PREP-RELEASE 145991032543 in progress; Gate-B/G3 skipped. Current main docs head at audit 5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d.",
     "latest_verified_ci": {
@@ -37,8 +37,8 @@
       "map_preview_fidelity": {
         "run_id": 47620616208,
         "head_sha": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
-        "status": "gate_a_success_xenia_pending",
-        "conclusion": null,
+        "status": "completed_gate_a_xex2_xenia_smoke_success",
+        "conclusion": "success",
         "host_tests": "success",
         "xsdk_xex2": "success",
         "xex": {
@@ -53,7 +53,31 @@
         "xenia_job_id": 145991032523,
         "prep_release_job_id": 145991032543,
         "gate_b": "skipped_private_asset_configuration",
-        "g3": "skipped_private_asset_configuration"
+        "g3": "skipped_private_asset_configuration",
+        "xenia": {
+          "job_id": 145991032523,
+          "conclusion": "success",
+          "runtime_survival_seconds": 15,
+          "process_survival": "PASS",
+          "capture_resolution": "1280x720",
+          "viewport": "1280x694",
+          "nonblack_pixel_ratio": 1,
+          "unique_colors": 2,
+          "visual_status": "NONBLACK_FRAME_UNVERIFIED",
+          "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
+          "log_artifact_id": 15975786271,
+          "artifact_zip_sha256": "296cf3a7f7f870227a35cc46c0507abe4aa04fd1299b837648d450d381a437f6",
+          "interpretation": "Exact XEX remained alive for 15 seconds; two-color viewport does not demonstrate original menu, map or gameplay."
+        },
+        "prep_release": {
+          "job_id": 145991032543,
+          "conclusion": "success"
+        },
+        "release_lock": {
+          "job_id": 145991169738,
+          "conclusion": "success",
+          "v1_release": "skipped"
+        }
       }
     },
     "followup_ci": {
@@ -92,17 +116,17 @@
   "last_known_artifact": {
     "status": "diagnostic_scaffold_not_playable",
     "executable": "StrongholdHD.xex",
-    "bytes": 831488,
-    "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+    "bytes": 815104,
+    "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
     "title_id": "0x53545250",
-    "last_verified_commit": "8627e217d045ff8445087062e621721716ca9efc",
-    "evidence_run_id": 47616976898,
-    "build_artifact_id": 15973134106,
-    "build_artifact_zip_sha256": "1cb897a4e0e92be84c999bcb5c5de2f95e6dd8a1be3567782f066ac2dc4e9e1a",
+    "last_verified_commit": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
+    "evidence_run_id": 47620616208,
+    "build_artifact_id": 15975666114,
+    "build_artifact_zip_sha256": "bbd26e90de4dbc826f1218ec92958e568f5f7aeb2c9c01737a93b8cd77ef7547",
     "normalized_artifact_id": 15973633824,
     "normalized_artifact_zip_sha256": "c87231b20b1a96771101173729111fdabb0ad52a9fa0039bd00fe7b64709e159",
-    "xenia_artifact_id": 15973169227,
-    "xenia_artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
+    "xenia_artifact_id": 15975786271,
+    "xenia_artifact_zip_sha256": "296cf3a7f7f870227a35cc46c0507abe4aa04fd1299b837648d450d381a437f6",
     "xenia_smoke": "Xenia Canary exact-XEX boot survived 15 seconds; no fatal marker. Screenshot has exactly 2 colors and shows diagnostic HUD only: CORE DATA 0/5, MLB/TEX missing, IMAGE not found, fallback ЯЯ, menu catalog/mission unavailable. This is process-survival only, not graphics/gameplay acceptance.",
     "distribution_artifact_id": 15973658625,
     "distribution_zip_sha256": "5f832b99fb884de541ae159f96ddb2e4ad4037e457bedcd75f642ee536a58b15",
@@ -112,7 +136,7 @@
     "embedded_executable_count": 1,
     "embedded_xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
     "playable": false,
-    "runtime_acceptance": "DIAGNOSTIC_ONLY; no original game data mounted, no original PE32 entrypoint/game loop, no original menu/map/gameplay.",
+    "runtime_acceptance": "DIAGNOSTIC_ONLY; Xenia 15-second process survival only; two-color viewport; original PE32 entrypoint/game loop/menu/map/gameplay not demonstrated.",
     "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
     "xenia_log_sha256": "d9e449bdf2264fdbcf105561abf6efebbde3abff13039b723a1d2a0b2de15d1b",
     "xenia_capture": {
@@ -126,8 +150,8 @@
     }
   },
   "active_front": {
-    "immediate": "Audit the 173 Stronghold DE MAP files against the existing production MAP decoder: header/section tables, required section set, dimensions, CRC and section-1002 ID distributions. Determine whether DE uses the same legacy map format; preserve originals and produce a private compatibility report.",
-    "next": "If DE MAPs pass structural and semantic compatibility, integrate them as an optional expanded map corpus with provenance/hash manifest. Search DE Unity assets/bundles for embedded GM1-equivalent terrain/sprite resources only if their extraction is warranted; never relabel another format as GM1.",
+    "immediate": "Continue DE MAP compatibility audit from owner ReadyAssets: 78 unique DE MAP payloads are staged under data/variants/StrongholdDE/maps and 95 DE maps are exact SHA-256 aliases of HD. Run the production MAP decoder over all 173 originals, validate required sections/CRC and prove every section-1002 ID resolves through the verified GM1 registry. Do not promote variants into default lookup until evidence exists.",
+    "next": "After DE MAP audit, prioritize independent G3 MIT pixel oracle and exact MAP 1002→GM1 semantic crosswalk; then wire only verified assets into runtime. Current session runtime did not expose the extracted DE archive bytes, so no fresh per-file DE decoder run is claimed.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -135,12 +159,21 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "User requested preferential reuse of Stronghold DE MAP/GM1 resources where compatible. Initial private-source inventory: DE has 173 MAP files and 0 standalone GM1 files. Sampled MAP headers look legacy-like but compatibility is unproven; structural/CRC and section-1002→GM1 crosswalk audit required before integration.",
+    "latest_checkpoint": "Fast Track 47620616208 completed: Gate-A host tests/static analysis/R101/XSDK/XEX2 PASS; StrongholdHD.xex 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia exact-XEX process survived 15 seconds; 1280x694 viewport has 2 colors only, visual acceptance NOT passed. Gate-B/G3 skipped. ReadyAssets manifest has 78 unique DE MAP variants + 95 SHA aliases; compatibility remains unverified.",
     "de_asset_policy": {
       "preference": "Reuse Stronghold DE MAP/GM1 assets whenever technically compatible and beneficial; verify formats, dimensions, section semantics, tile IDs and resource mappings before use.",
-      "initial_audit": "Extracted DE source contains 173 .map files and zero .gm1 files. DE maps have a legacy-looking binary header (0xffffffff followed by little-endian offsets and 0x9e40 field in sampled files), but this is not sufficient to certify compatibility with the Xbox/HD MAP parser or GM1 crosswalk.",
-      "status": "DE_MAP_FORMAT_COMPATIBILITY_UNVERIFIED; DE_GM1_NOT_PRESENT_AS_STANDALONE_FILES",
-      "rule": "Do not substitute DE maps into the current runtime corpus until all required sections decode and CRC-check, dimensions/layout match, and every section-1002 tile ID resolves against a verified GM1 registry. Do not infer GM1 availability from Unity bundles without a separate asset extraction and format audit."
+      "initial_audit": "Original extracted DE inventory: 173 MAP files, zero standalone GM1. ReadyAssets manifest independently shows 78 unique payloads and 95 exact SHA aliases to HD. This establishes variant staging and duplicate identity only, not MAP section decode/CRC or semantic tile compatibility.",
+      "status": "DE_MAP_VARIANTS_STAGED_BUT_COMPATIBILITY_UNVERIFIED",
+      "rule": "Do not substitute DE maps into the current runtime corpus until all required sections decode and CRC-check, dimensions/layout match, and every section-1002 tile ID resolves against a verified GM1 registry. Do not infer GM1 availability from Unity bundles without a separate asset extraction and format audit.",
+      "ready_assets_manifest": {
+        "evidence": "StrongholdHD_ReadyAssets_README_RU.txt and StrongholdHD_ReadyAssets_MANIFEST.json in owner Library",
+        "unique_de_map_payloads": 78,
+        "exact_sha256_aliases_to_hd": 95,
+        "standalone_gm1_files": 0,
+        "staging_scope": "optional variant only; not active default lookup",
+        "validation_status": "manifest provenance/alias staging confirmed; production decoder + CRC + section-1002/GM1 crosswalk still required",
+        "runtime_access_note": "Extracted source archive bytes were not mounted in the current execution runtime; no new per-file decode is claimed."
+      }
     }
   },
   "recon": {
