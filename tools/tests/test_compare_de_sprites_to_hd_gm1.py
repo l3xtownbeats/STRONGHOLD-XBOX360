@@ -35,3 +35,41 @@ with tempfile.TemporaryDirectory() as td:
     else:
         raise AssertionError("out-of-order C manifest must fail closed")
 print("PASS: tile_land8 C-manifest contiguous record order and output filename mapping")
+
+
+def test_decoded_manifest_canvas_dimensions() -> None:
+    assert module.decoded_dimensions({"width": "28", "height": "14"}) == (28, 14)
+    assert module.decoded_dimensions({
+        "width": "28", "height": "14", "decoded_width": "28", "decoded_height": "16"
+    }) == (28, 16)
+    try:
+        module.decoded_dimensions({
+            "width": "28", "height": "14", "decoded_width": "0", "decoded_height": "16"
+        })
+    except ValueError as exc:
+        assert "out of bounds" in str(exc)
+    else:
+        raise AssertionError("invalid decoded canvas dimensions must fail closed")
+
+
+def test_tile_goods_multipart_record_layout() -> None:
+    manifest = [
+        {"index": str(i), "part": str(i % 4), "parts": "4"}
+        for i in range(1032)
+    ]
+    summary = module.validate_tile_goods_multipart(manifest)
+    assert summary["group_count"] == 258
+    assert summary["records_per_group"] == 4
+    assert summary["de_sprite_group_association"] == "CANDIDATE_ORDER_ONLY_NOT_PROVEN"
+    manifest[1]["part"] = "2"
+    try:
+        module.validate_tile_goods_multipart(manifest)
+    except ValueError as exc:
+        assert "multipart metadata mismatch" in str(exc)
+    else:
+        raise AssertionError("invalid multipart ordering must fail closed")
+
+
+test_decoded_manifest_canvas_dimensions()
+test_tile_goods_multipart_record_layout()
+print("PASS: decoded tile canvas bounds and four-part GM1 group contract")
