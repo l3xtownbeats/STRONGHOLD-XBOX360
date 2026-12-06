@@ -5042,6 +5042,9 @@ void stronghold_shell_hle_execute_a(StrongholdX86CpuState *cpu)
 
 void stronghold_ole_hle_co_uninitialize(StrongholdX86CpuState *cpu)
 {
-    /* No COM apartment was created by this offline compatibility layer. */
-    finish_offline_audio_stdcall(cpu, 0u, 0u);
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    /* Balance the per-thread count maintained by CoInitialize. */
+    if (context->com_init_count != 0u)
+        --context->com_init_count;
+    finish_offline_network_stdcall(cpu, context, 0u, 0u);
 }
