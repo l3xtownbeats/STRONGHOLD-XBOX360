@@ -14,7 +14,7 @@ test -s "$input_dir/StrongholdHD.xex"
 # The Aurora folder is a release boundary: exactly one executable is allowed.
 # Reject alternate XEX names and other executable formats before archiving.
 mapfile -d '' executable_files < <(
-  find "$input_dir" -type f \\( -iname '*.xex' -o -iname '*.xbe' -o -iname '*.elf' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.so' \\) -print0
+  find "$input_dir" -type f \( -iname '*.xex' -o -iname '*.xbe' -o -iname '*.elf' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.so' \) -print0
 )
 if [[ "${#executable_files[@]}" -ne 1 || "${executable_files[0]}" != "$input_dir/StrongholdHD.xex" ]]; then
   printf 'FAIL: Aurora package must contain exactly one executable: %s\n' \
