@@ -52,7 +52,10 @@ jobs:
           7z x "ARHIVE/Resources.rar" "-o$RUNNER_TEMP/de-extra" -y -bb1 2>&1 | tee "$RUNNER_TEMP/de-extra-extract.log"
           find "$RUNNER_TEMP/de-extra" -type f -printf '%P\t%s bytes\n' | sort > "$RUNNER_TEMP/de-extra-files.txt"
       - name: Parse Unity objects and decode primary BC7 atlases
-        run: python3 tools/research/audit_de_unity_assets.py \
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/audit_de_unity_assets.py \
             --root "$RUNNER_TEMP/de-unity" \
             --output "$RUNNER_TEMP/de-full-resource-audit.json" \
             --rar-tested \
