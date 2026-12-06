@@ -12,6 +12,17 @@ enum {
     STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET = 0x08u,
     STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS = 8u,
 
+    /* MSVC x86 EH3/VC8 metadata layout observed in the locked PE32. */
+    STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES = 32u,
+    STRONGHOLD_WIN32_MSVC_EH_UNWIND_MAP_ENTRY_BYTES = 8u,
+    STRONGHOLD_WIN32_MSVC_EH_TRY_BLOCK_ENTRY_BYTES = 20u,
+    STRONGHOLD_WIN32_MSVC_EH_HANDLER_TYPE_BYTES = 16u,
+    STRONGHOLD_WIN32_MSVC_EH_IP_TO_STATE_ENTRY_BYTES = 8u,
+    STRONGHOLD_WIN32_MSVC_EH_MAX_STATES = 128u,
+    STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS = 64u,
+    STRONGHOLD_WIN32_MSVC_EH_MAX_CATCHES = 32u,
+    STRONGHOLD_WIN32_MSVC_EH_MAX_IP_TO_STATE_ENTRIES = 2048u,
+
     /* 32-bit Windows x86 ABI sizes/layout. */
     STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES = 0x50u,
     STRONGHOLD_WIN32_X86_CONTEXT_BYTES = 0x2CCu,
@@ -72,6 +83,31 @@ typedef struct {
     uint32_t stack_limit;
     uint32_t active;
 } StrongholdWin32SehExceptionFrame;
+
+typedef enum {
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_OK = 0,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_INVALID,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_MAGIC,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE,
+    STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_HANDLER
+} StrongholdWin32SehFuncInfoResult;
+
+typedef struct {
+    uint32_t guest_va;
+    uint32_t magic;
+    int32_t max_state;
+    uint32_t unwind_map_guest_va;
+    uint32_t unwind_map_count;
+    uint32_t try_block_map_guest_va;
+    uint32_t try_block_count;
+    uint32_t ip_to_state_map_guest_va;
+    uint32_t ip_to_state_count;
+    int32_t unwind_help_displacement;
+    uint32_t total_catch_handlers;
+} StrongholdWin32SehFuncInfoSummary;
 
 typedef enum {
     STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK = 0,
@@ -242,5 +278,17 @@ StrongholdWin32SehRaiseRequestResult
 stronghold_win32_seh_build_raise_request_from_call_stack(
     StrongholdX86CpuState *cpu,
     StrongholdWin32SehRaiseRequest *request);
+
+/*
+ * Validate an MSVC x86 EH3/VC8 FuncInfo graph using the verified 32-byte
+ * descriptor and its UnwindMap, TryBlockMap, HandlerType, and IP-to-state
+ * arrays. This is metadata validation only: it does not execute catch or
+ * unwind funclets and does not claim other compiler-version layouts.
+ */
+StrongholdWin32SehFuncInfoResult
+stronghold_win32_seh_validate_func_info(
+    const StrongholdX86CpuState *cpu,
+    uint32_t func_info_guest_va,
+    StrongholdWin32SehFuncInfoSummary *summary);
 
 #endif
