@@ -340,6 +340,134 @@ static void test_rtl_unwind_call_stack_decoder(void)
     free(arena);
 }
 
+static void test_raise_exception_call_stack_decoder(void)
+{
+    const size_t arena_size = 0x00200000u;
+    uint8_t *arena = calloc(1u, arena_size);
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32SehRaiseRequest request;
+    const uint32_t tib_va = 0x00401000u;
+    const uint32_t stack_base = 0x00440000u;
+    const uint32_t stack_limit = 0x00402000u;
+    const uint32_t parameter_va = 0x00580000u;
+    const uint32_t parameter_values[3] = {
+        0x19930520u, 0x11111111u, 0x22222222u
+    };
+    const uint8_t raise_call[6] = {
+        0xFFu, 0x15u, 0x1Cu, 0x21u, 0x55u, 0x00u
+    };
+    uint32_t value = 0u;
+
+    assert(arena != NULL);
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, arena_size));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.fs_base = tib_va;
+    cpu.esp = 0x0043F000u;
+    assert(stronghold_guest_write32(
+        &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        stack_base));
+    assert(stronghold_guest_write32(
+        &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
+        stack_limit));
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        assert(stronghold_guest_write32(
+            &memory, parameter_va + i * 4u, parameter_values[i]));
+    }
+
+    /* First verified MSVC C++ RaiseException callsite at 0x00537031. */
+    assert(stronghold_guest_write_bytes(&memory, 0x00537031u,
+                                        raise_call, sizeof(raise_call)));
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00537037u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xE06D7363u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 1u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 3u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 16u, parameter_va));
+    cpu.eip = 0x00537037u;
+    memset(&request, 0xA5, sizeof(request));
+    assert(stronghold_win32_seh_build_raise_request_from_call_stack(
+        &cpu, &request) == STRONGHOLD_WIN32_SEH_RAISE_REQUEST_OK);
+    assert(request.call_guest_va == 0x00537031u);
+    assert(request.return_guest_va == 0x00537037u);
+    assert(request.exception_code == 0xE06D7363u);
+    assert(request.exception_flags == 1u);
+    assert(request.parameter_count == 3u);
+    assert(request.exception_information_guest_va == parameter_va);
+    assert(request.frame.active == 1u);
+    assert(cpu.esp == request.frame.handler_esp);
+    assert(stronghold_guest_read32(
+        &memory, request.frame.exception_record_guest_va, &value));
+    assert(value == 0xE06D7363u);
+    assert(stronghold_guest_read32(
+        &memory, request.frame.exception_record_guest_va + 0x04u, &value));
+    assert(value == 1u);
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        assert(stronghold_guest_read32(
+            &memory, request.frame.exception_record_guest_va + 0x14u + i * 4u,
+            &value));
+        assert(value == parameter_values[i]);
+    }
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &request.frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(cpu.esp == 0x0043F000u);
+
+    /* Second, FPU-originated callsite at 0x0054CB5A uses the same IAT slot. */
+    cpu.esp = 0x0043E000u;
+    cpu.eip = 0x0054CB60u;
+    assert(stronghold_guest_write_bytes(&memory, 0x0054CB5Au,
+                                        raise_call, sizeof(raise_call)));
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x0054CB60u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xC0000090u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 2u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 16u, parameter_va));
+    assert(stronghold_win32_seh_build_raise_request_from_call_stack(
+        &cpu, &request) == STRONGHOLD_WIN32_SEH_RAISE_REQUEST_OK);
+    assert(request.call_guest_va == 0x0054CB5Au);
+    assert(request.exception_code == 0xC0000090u);
+    assert(request.exception_flags == 0u);
+    assert(request.parameter_count == 2u);
+    assert(stronghold_guest_read32(
+        &memory, request.frame.exception_record_guest_va + 0x14u, &value));
+    assert(value == parameter_values[0]);
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &request.frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(cpu.esp == 0x0043E000u);
+
+    /* A return address not tied to either locked-PE CALL site is rejected. */
+    cpu.esp = 0x0043D000u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00537038u));
+    memset(&request, 0x5Au, sizeof(request));
+    StrongholdWin32SehRaiseRequest untouched = request;
+    assert(stronghold_win32_seh_build_raise_request_from_call_stack(
+        &cpu, &request) ==
+        STRONGHOLD_WIN32_SEH_RAISE_REQUEST_CALLSITE_UNVERIFIED);
+    assert(memcmp(&request, &untouched, sizeof(request)) == 0);
+    assert(cpu.esp == 0x0043D000u);
+
+    /* Parameter count and guest parameter range fail closed before allocation. */
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00537037u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 1u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 16u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 16u, parameter_va));
+    assert(stronghold_win32_seh_build_raise_request_from_call_stack(
+        &cpu, &request) ==
+        STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_COUNT_INVALID);
+    assert(cpu.esp == 0x0043D000u);
+
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 2u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 16u, 0x005FFFFCu));
+    assert(stronghold_win32_seh_build_raise_request_from_call_stack(
+        &cpu, &request) ==
+        STRONGHOLD_WIN32_SEH_RAISE_REQUEST_PARAMETER_ARRAY_UNMAPPED);
+    assert(cpu.esp == 0x0043D000u);
+
+    free(arena);
+}
+
 static void test_unwind_plan(void)
 {
     uint8_t arena[0x4000] = { 0u };
@@ -444,6 +572,7 @@ int main(void)
     test_exception_frame_stack_lifecycle();
     test_unwind_plan();
     test_rtl_unwind_call_stack_decoder();
+    test_raise_exception_call_stack_decoder();
 
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
