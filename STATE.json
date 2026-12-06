@@ -43,13 +43,13 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Startup slice integration is present in main: four generated PCRecomp functions are registered in the production dispatch after successful PE32 import resolution. Bootstrap deliberately keeps execution_ready=false; Fast Track run 47611049335 is pending and has not produced test evidence. Overall G1 remains partial/open.",
-    "next": "Continue G1 only: recover exact-source PE bytes and validate seven candidate function-table bases; extend reaching-definition analysis for register-indirect CALL sites; verify ten unresolved jump-table bases and reconcile 3.59% missing .text bytes. Do not enable original-game execution or advance to G2 before G1 closes.",
+    "immediate": "Fast Track 47611233912 GATE-A PASS: host tests (including offline COM/Winsock/DirectPlay ABI + registry), -fanalyzer and XSDK XEX2 build all pass. HLE coverage is 130/185; startup closure IAT coverage is 107/146. Offline-only network adapters are fail-closed and host-tested; multiplayer is unsupported. PCRecomp startup slice remains experimental and excluded from default production CMake; main.c still runs the asset probe. XEX is diagnostic, not a playable game.",
+    "next": "Implement a clean-room Miles/XAudio2 compatibility layer and evaluate Bink video/no-video fallback. Then lift and differentially test the real PE32 startup path, resolve the remaining 39 startup-closure IAT references and 619 indirect calls, and only then replace the asset-probe main. Keep the offline network path explicitly single-player-only.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
       "lifter": "PCRecomp x86-32 CPU-struct lifter",
-      "status": "PCRecomp_startup_four_function_lift_generated_and_registered_in_production_dispatch; bootstrap_execution_gated; host/XSDK/Xenia runtime acceptance_pending",
+      "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     }
   },
@@ -140,28 +140,28 @@
     },
     "import_coverage": {
       "pe_imports": 185,
-      "hle_implemented_exports": 153,
-      "registry_exports": 144,
+      "registry_exports": 151,
+      "named_registry_exports": 146,
+      "ordinal_registry_exports": 5,
       "clock_exports": 9,
-      "currently_resolved_import_names": 123,
-      "unresolved_imports": 62,
-      "coverage_percent": 66.49,
+      "hle_implemented_exports": 160,
+      "currently_resolved_import_names": 130,
+      "unresolved_imports": 55,
+      "coverage_percent": 70.27,
       "unresolved_by_module": {
-        "SHFOLDER.dll": 1,
-        "WSOCK32.dll": 4,
-        "DPLAYX.dll": 1,
         "KERNEL32.dll": 2,
         "comdlg32.dll": 2,
         "ADVAPI32.dll": 3,
         "SHELL32.dll": 1,
-        "ole32.dll": 3,
+        "ole32.dll": 1,
         "binkw32.dll": 11,
-        "mss32.dll": 34
+        "mss32.dll": 34,
+        "SHFOLDER.dll": 1
       },
-      "note": "Static registry-name coverage only; does not prove semantic correctness or dynamic call coverage. Separately, an exact same-archive export audit found 46/62 HLE-unbound names in bundled Bink/Miles/SHFolder DLLs. These are candidates only; current runtime bindings remain at 123/185 until the guest DLL loader/export resolver is implemented and semantically validated.",
+      "note": "Static name/ordinal coverage only. Seven additional exports are explicit offline-only COM/Winsock/DirectPlay failure adapters; they report unavailable services and never fake successful networking. This does not prove full game startup or multiplayer.",
       "bundled_dll_export_name_matches": 46,
-      "unbound_with_no_bundled_export_candidate": 16,
-      "potential_name_coverage_after_guest_module_loader": "169/185 (91.35%)"
+      "unbound_with_no_bundled_export_candidate": 9,
+      "potential_name_coverage_after_guest_module_loader": "176/185 (95.14%); name-resolution potential only, not semantic compatibility"
     },
     "existing_hand_lifts": {
       "stronghold_hd_lifts_c": 20,
@@ -536,9 +536,9 @@
       },
       "used_iat_hle_coverage": {
         "used_slots": 146,
-        "bound": 100,
-        "unresolved": 46,
-        "coverage_percent": 68.49,
+        "bound": 107,
+        "unresolved": 39,
+        "coverage_percent": 73.29,
         "module_counts": {
           "KERNEL32.dll": 70,
           "mss32.dll": 27,
@@ -552,28 +552,35 @@
           "GDI32.dll": 1,
           "SHFOLDER.dll": 1
         },
+        "bound_modules": {
+          "KERNEL32.dll": 69,
+          "USER32.dll": 25,
+          "WINMM.dll": 4,
+          "ole32.dll": 2,
+          "WSOCK32.dll": 4,
+          "DDRAW.dll": 1,
+          "DPLAYX.dll": 1,
+          "GDI32.dll": 1
+        },
         "unbound_modules": {
           "KERNEL32.dll": 1,
           "mss32.dll": 27,
           "binkw32.dll": 10,
-          "WSOCK32.dll": 4,
-          "ole32.dll": 2,
-          "DPLAYX.dll": 1,
           "SHFOLDER.dll": 1
         },
         "direct_call_subset": {
           "slots": 124,
-          "bound": 88,
-          "unresolved": 36,
-          "coverage_percent": 70.97
+          "bound": 90,
+          "unresolved": 34,
+          "coverage_percent": 72.58
         },
         "additional_pointer_or_thunk_subset": {
           "slots": 22,
-          "bound": 12,
-          "unresolved": 10,
-          "coverage_percent": 54.55
+          "bound": 17,
+          "unresolved": 5,
+          "coverage_percent": 77.27
         },
-        "note": "146 absolute IAT operand references anywhere in the direct-call closure; includes CALL [IAT], JMP [IAT] import thunks and IAT function-pointer loads. Register-indirect call targets are not fully dataflow-resolved, so this remains a lower bound."
+        "note": "146 absolute IAT operand references anywhere in the direct-call closure; includes CALL [IAT], JMP [IAT] import thunks and IAT function-pointer loads. Seven newly bound references are fail-closed offline COM/Winsock/DirectPlay adapters. Register-indirect call targets remain incompletely dataflow-resolved, so this is a lower bound."
       },
       "startup_slice": {
         "artifact_id": 15969624472,
@@ -588,7 +595,9 @@
         "unique_targets_in_catalog": 89,
         "indirect_dispatch_refs": 29,
         "per_instruction_fault_guards": true,
-        "host_object_compile": "PASS; ELF64 x86-64 object only"
+        "host_object_compile": "PASS; ELF64 x86-64 object only",
+        "production_included": false,
+        "production_gate": "Experimental PCRecomp guest-memory ABI header/runtime is absent; CMake option STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE defaults OFF. Main remains asset probe; bootstrap execution is gated."
       },
       "report_markdown": "docs/STRONGHOLD_HD_STARTUP_DIRECT_CALL_CLOSURE_2026-12-06.md",
       "report_json": "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json",
@@ -597,11 +606,11 @@
         "imports_csv_sha256": "fb775f098d4c7e88e40b573d6b84f348b65591c6f65acb93d832e0e57fa65cfc",
         "import_coverage_json_sha256": "3e85cf8c1d5a96aa5a807bb531d984114b0dd6e326e93c855dda169a99e23941"
       },
-      "interpretation": "Direct-call closure is a lower bound only; 619 indirect calls remain to resolve. Across 146 absolute IAT operand references, 100 match the HLE registry and 46 remain unresolved: 36 direct CALL imports plus 10 additional pointer/thunk references. No production dispatch or game execution.",
+      "interpretation": "Direct-call closure remains a lower bound; 619 indirect calls remain to resolve. Across 146 absolute IAT operand references, 107 match the HLE registry and 39 remain unresolved: 34 direct CALL imports plus five additional pointer/thunk references. No original-game entrypoint execution.",
       "unresolved_iat_call_depth": {
-        "total_call_sites": 51,
-        "unique_imports": 36,
-        "unique_caller_functions": 21,
+        "total_call_sites": 49,
+        "unique_imports": 34,
+        "unique_caller_functions": 19,
         "depth_semantics": "Minimum direct-CALL path from the four seed functions (BFS); indirect calls are not traversed.",
         "by_module": {
           "mss32.dll": {
@@ -636,29 +645,6 @@
               "0x004086B0"
             ],
             "parent": "0x00530960"
-          },
-          "ole32.dll": {
-            "call_sites": 2,
-            "unique_imports": 2,
-            "unique_callers": 2,
-            "min_depth": 1,
-            "max_depth": 2,
-            "earliest": [
-              {
-                "name": "CoInitialize",
-                "caller": "0x0045D6E0",
-                "site": "0x0045D704",
-                "depth": 1,
-                "parent": "0x00530960"
-              },
-              {
-                "name": "CoCreateInstance",
-                "caller": "0x0046A4F0",
-                "site": "0x0046A5B4",
-                "depth": 2,
-                "parent": "0x00479310"
-              }
-            ]
           },
           "SHFOLDER.dll": {
             "call_sites": 1,
@@ -700,8 +686,7 @@
               }
             ]
           }
-        },
-        "priority": "Miles, Bink and OLE32 imports are reached at depth 1 directly from WinMain; these are early dependencies, not safe late-stage optional adapters."
+        }
       },
       "callsite_abi_report": {
         "path": "docs/STRONGHOLD_HD_EARLY_IAT_CALLSITE_ABI_2026-12-06.md",
@@ -723,7 +708,11 @@
               "block_align": 4,
               "bits_per_sample": 16
             },
-            "redist_directory": "miles"
+            "redist_directory": "miles",
+            "reference_only": {
+              "reference": "OpenMiles GPL-3.0 repository used only as behavior reference; no code copied.",
+              "note": "AIL_waveOutOpen behavior and buffer-size callsite examined; clean-room XAudio2 implementation still required."
+            }
           },
           "bink_video": {
             "callers": [
@@ -817,6 +806,11 @@
               "open_flags": {
                 "1": "DPOPEN_JOIN",
                 "2": "DPOPEN_CREATE"
+              },
+              "offline_adapter": {
+                "behavior": "DirectPlayCreate returns DPERR_UNAVAILABLE (0x887700FA) and nulls output; CoCreateInstance returns REGDB_E_CLASSNOTREG (0x80040154) and nulls ppv.",
+                "scope": "offline-only; no DirectPlay object or multiplayer support",
+                "test": "PASS in host HLE ABI and registry tests"
               }
             }
           },
@@ -859,52 +853,17 @@
               "WSACleanup"
             ],
             "failure_paths": "WSAStartup/gethostname/gethostbyname failures skip remaining lookup; DirectPlayCreate failure is ignored by immediate parent.",
-            "interpretation": "network/multiplayer address discovery; offline path plausible but not runtime-validated"
+            "interpretation": "network/multiplayer address discovery; offline path plausible but not runtime-validated",
+            "offline_adapter": {
+              "behavior": "WSAStartup returns WSASYSNOTREADY (10091); gethostname returns SOCKET_ERROR; gethostbyname returns NULL; WSACleanup returns SOCKET_ERROR.",
+              "scope": "no socket emulation; designed to trigger observed no-network skip paths",
+              "test": "PASS in host HLE ABI and registry tests"
+            }
           }
         },
-        "status": "static call-site analysis only; no adapters implemented"
+        "status": "Static call-site analysis; offline-only COM/Winsock/DirectPlay HLE adapters are implemented and host-tested. No original-game startup or multiplayer runtime test."
       },
       "additional_unresolved_iat_references": [
-        {
-          "module": "DPLAYX.dll",
-          "ordinal": 1,
-          "symbol": "DirectPlayCreate",
-          "iat_va": "0x00552018",
-          "reference_va": "0x0053191E",
-          "kind": "jmp_import_thunk"
-        },
-        {
-          "module": "WSOCK32.dll",
-          "ordinal": 52,
-          "symbol": "gethostbyname",
-          "iat_va": "0x00552230",
-          "reference_va": "0x00531906",
-          "kind": "jmp_import_thunk"
-        },
-        {
-          "module": "WSOCK32.dll",
-          "ordinal": 57,
-          "symbol": "gethostname",
-          "iat_va": "0x00552234",
-          "reference_va": "0x0053190C",
-          "kind": "jmp_import_thunk"
-        },
-        {
-          "module": "WSOCK32.dll",
-          "ordinal": 115,
-          "symbol": "WSAStartup",
-          "iat_va": "0x00552238",
-          "reference_va": "0x00531912",
-          "kind": "jmp_import_thunk"
-        },
-        {
-          "module": "WSOCK32.dll",
-          "ordinal": 116,
-          "symbol": "WSACleanup",
-          "iat_va": "0x0055223C",
-          "reference_va": "0x00531900",
-          "kind": "jmp_import_thunk"
-        },
         {
           "module": "binkw32.dll",
           "symbol": "_BinkOpenMiles@4",
@@ -940,7 +899,8 @@
           "reference_va": "0x00466947",
           "kind": "jmp_import_thunk"
         }
-      ]
+      ],
+      "priority": "Miles and Bink are early dependencies reached directly from WinMain. The five remaining pointer/thunk imports are also Miles/Bink. Offline COM/Winsock failure adapters are implemented and host-tested; multiplayer remains unsupported."
     },
     "fast_track_47607631262": {
       "workflow_run_id": 47607631262,
@@ -995,6 +955,51 @@
       },
       "iat_crosscheck": "PASS: all 12 selected IAT slots map to expected imported symbols",
       "scope": "Static PE data extraction; no COM object or DLL executed."
+    },
+    "offline_network_hle": {
+      "status": "IMPLEMENTED_AND_HOST_TESTED",
+      "registry": {
+        "named_exports": 146,
+        "ordinal_exports": 5,
+        "total_non_clock": 151,
+        "clock_exports": 9,
+        "total_with_clock": 160
+      },
+      "exports": [
+        "ole32!CoInitialize",
+        "ole32!CoCreateInstance",
+        "WSOCK32 ordinal 52 gethostbyname",
+        "WSOCK32 ordinal 57 gethostname",
+        "WSOCK32 ordinal 115 WSAStartup",
+        "WSOCK32 ordinal 116 WSACleanup",
+        "DPLAYX ordinal 1 DirectPlayCreate"
+      ],
+      "behavior": "Explicit offline-only failures; WSAStartup=10091 (WSASYSNOTREADY), gethostname=-1, gethostbyname=NULL, WSACleanup=-1, DirectPlayCreate=DPERR_UNAVAILABLE (0x887700FA) with null output, CoCreateInstance=REGDB_E_CLASSNOTREG (0x80040154) with null ppv, CoInitialize=S_OK/S_FALSE.",
+      "test": {
+        "workflow_run_id": 47611233912,
+        "commit": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
+        "command": "bash tools/tests/run_hle_host_tests.sh",
+        "result": "PASS: offline COM/Winsock/DirectPlay HLE ABI and registry tests"
+      },
+      "limitation": "No multiplayer/socket implementation; static caller skip paths are plausible but full original-game runtime not yet active."
+    },
+    "latest_xex_build": {
+      "workflow_run_id": 47611233912,
+      "commit": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
+      "xex": "StrongholdHD.xex",
+      "bytes": 823296,
+      "sha256": "656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0",
+      "xex2_retail_check": "PASS",
+      "title_id": "0x53545250",
+      "xex_libraries": 2,
+      "sections": 3,
+      "distribution_artifact_id": 15971915270,
+      "freeboot_zip": "StrongholdHD-XEX2-FreeBoot.zip",
+      "freeboot_zip_bytes": 357020,
+      "freeboot_zip_sha256": "6c3ec5f47a5617b27d769de3ee9b0f7695c9a937ab937773c371cd3864189da3",
+      "distribution_status": "CI staging artifact only; not an official public Release; no original game data bundled; incomplete/non-playable port",
+      "xenia_canary": "queued at time of state update",
+      "physical_console_test": false
     }
   },
   "endian": {
