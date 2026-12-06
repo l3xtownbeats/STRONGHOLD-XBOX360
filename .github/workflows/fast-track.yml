@@ -783,11 +783,11 @@ jobs:
               "interpretation": "A non-black frame is not proof of correct gameplay rendering."
           }
           Path("build-xenia/xenia-visual-diagnostic.json").write_text(
-              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
           )
           print(f"XENIA_GRAPHICS_FRAME_{status}: nonblack={nonblack_ratio:.4%}; colors={unique_count}")
           with open(Path(__import__("os").environ["GITHUB_STEP_SUMMARY"]), "a", encoding="utf-8") as summary:
-              summary.write(f"### Xenia visual diagnostic\\n\\n- Status: **{status}**\\n- Non-black pixels: {nonblack_ratio:.4%}\\n- Unique colors: {unique_count}\\n- This check is diagnostic only; it does not claim gameplay correctness.\\n")
+              summary.write(f"### Xenia visual diagnostic\n\n- Status: **{status}**\n- Non-black pixels: {nonblack_ratio:.4%}\n- Unique colors: {unique_count}\n- This check is diagnostic only; it does not claim gameplay correctness.\n")
           PY
           if [[ "$STATUS" -ne 124 ]]; then
             echo "XENIA_PRIMARY_BOOT_FAIL: expected 15-second live session (timeout=124), got $STATUS"
