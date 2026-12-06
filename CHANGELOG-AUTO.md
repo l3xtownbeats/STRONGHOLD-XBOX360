@@ -565,3 +565,11 @@
 - Patched `tools/patch_pcrecomp_lifter_for_xenon.py` with exact source-anchor replacements and regenerated `third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py`. REP MOVS/STOS/LODS/SCAS/CMPS memory-helper calls now pass the CPU context. The next closure CI must prove `--check` reproducibility and compile the same 1,391-function zero-TODO source.
 - The 20 remaining TODO functions are primarily x87 instructions, with STI and INS* I/O string instructions also present. They remain fail-closed; they are not stubbed or linked as working functions.
 - G3 stays PARTIAL: no host compile pass for the corrected batch yet, no XSDK full lifted-batch build, no differential proof for the 1,411-function closure, and no original-game entry execution. No XEX artifact is declared playable.
+
+
+## 2026-12-06 — verified source media asset gap
+
+- Re-extracted the exact pinned `Stronghold HD.rar` source archive (SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`): 918 files / 247,952,164 bytes. The tree has no `fx/` or `miles/` directory and contains zero `.wav`, `.raw` or `.bik` files.
+- Static PE32 string inventory finds 1,787 unique WAV references, 45 RAW music references and 221 BIK video/animation references. The Mss32.dll and binkw32.dll binaries are present, but the media they load is absent. Machine evidence is in `docs/STRONGHOLD_HD_MEDIA_ASSET_AUDIT_2026-12-06.json` and `docs/STRONGHOLD_HD_MEDIA_ASSET_GAP_2026-12-06.md`.
+- Audio callsite analysis confirms 44.1 kHz stereo 16-bit PCM waveOut setup, 22.05 kHz stream/sample handling, a 64 KiB minimum buffer clamp, and RAW music under `fx/music/`; `german_easter1.raw` takes the ADPCM sample-type path. These are static facts; no audio runtime was executed.
+- Full audio/video acceptance is blocked pending a complete legitimate asset source and immutable SHA-256 manifest. Do not synthesize or substitute missing media. A no-audio/no-video fallback is plausible but must be proven by executing the lifted original startup path.
