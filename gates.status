@@ -4,9 +4,9 @@
   "gates": {
     "G1": {
       "status": "partial",
-      "run_id": 47077452215,
-      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215",
-      "note": "CFG coverage 96.41% .text; 509 register-indirect sites, 10 indexed jump bases and 3.59% .text gap remain unresolved."
+      "run_id": 47695345693,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47695345693",
+      "note": "Exact PE32 185/185 imports PASS; cached CFG catalog 7434 functions / 2,059,552 instructions / 96.41% .text coverage validated on exact PE SHA. G1 remains open because 3.59% .text gap and dynamic/indexed control-flow evidence are not fully closed."
     },
     "G2": {
       "status": "pending",
@@ -16,21 +16,21 @@
     },
     "G3": {
       "status": "partial",
-      "run_id": 47659482710,
-      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47659482710",
-      "note": "Direct-call closure 1,559/1,559 zero-TODO, zero exceptions; host and Xenon PPC compile and isolated XEX2 link PASS. Coverage-only, not differential or production-linked; 627 indirect CALL sites remain."
+      "run_id": 47695345693,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47695345693",
+      "note": "Full direct-call closure now reaches 1586 start rows with 1586/1586 zero-TODO and 0 translation exceptions; host compile PASS; Xenon PPC compile PASS; isolated XEX2 link PASS. Static constant resolver proved 22 sites / 12 unique targets; closure still contains 647 indirect CALL sites. Differential acceptance and production linkage remain open."
     },
     "G4": {
-      "status": "pending",
-      "run_id": null,
-      "run_url": null,
-      "note": "Entry/CRT/WinMain candidate slice is research-only; default production XEX does not run original PE. No runtime proof of WinMain."
+      "status": "partial",
+      "run_id": 47695345693,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47695345693",
+      "note": "Original PE boot is now wired into the full-closure build path on the main logic thread and links into isolated XEX2. Execution of original PE entrypoint 0x005394D4 through CRT/WinMain is still not runtime-proven."
     },
     "G5": {
-      "status": "pending",
-      "run_id": null,
-      "run_url": null,
-      "note": "No Xenia original-game soak or differential replay; canary skipped by public guard."
+      "status": "partial",
+      "run_id": 47695345747,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47695345747",
+      "note": "Gate-A current XEX build passes and in-job Xenia smoke survives 15 seconds with XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS. This is the native production XEX path, not the isolated full-closure XEX; no 10-minute original-game soak or differential replay is proven."
     },
     "G5b": {
       "status": "pending",
@@ -65,17 +65,17 @@
     },
     "G11": {
       "status": "pending",
-      "note": "JTAG run 47660049037 skipped by public guard; no downloadable playable JTAG ZIP."
+      "note": "No downloadable playable JTAG ZIP: public-repository guard skips private release artifact publication. JTAG packaging workflow remains fail-closed."
     },
     "G12": {
       "status": "pending",
-      "note": "No GOD/STFS package or physical Aurora install/launch evidence."
+      "note": "No GOD/STFS package or physical Aurora install/launch evidence. GOD creation remains pending."
     }
   },
   "release_lock": {
     "final_release_allowed": false,
     "milestone_runner": "IMPLEMENTED_FAIL_CLOSED",
-    "note": "v1.0 requires all blocking gates G1-G5 and G6-G9 closed with successful run IDs; G5b is explicitly non-blocking. The milestone runner requires commit-bound final-milestone.json, SHA-256-verified per-gate reports, complete gameplay-system PASS records, real console first-boot and 1080p evidence, >=8h zero-error soak, fuzz/ASAN/UBSAN results, verified F-1 XEX2 assets, and M-GOD closed with a source-locked real GOD sample plus NXE/Aurora mount/launch evidence. Pre-N remains F-1-only until M-GOD closes."
+    "note": "Full closure/link gates improved, but v1.0 remains fail-closed: G1, G3 differential acceptance, G4 runtime, G5 soak/differential, G6-G9 gameplay systems, G10 saves, G11 JTAG console, G12 GOD/Aurora are not all closed."
   },
   "milestones": {
     "M-GOD": {
