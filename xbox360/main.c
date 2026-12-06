@@ -918,6 +918,31 @@ static uint64_t runtime_time_us(void)
     return now_us;
 }
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
+/* Xenia's offscreen target has no vblank. Pace its diagnostic loop to the
+ * console's 60 Hz target so the guest does not enqueue GPU work unboundedly. */
+static void xenia_profile_pace_frame(uint64_t frame_start_us)
+{
+    const uint64_t now_us = runtime_time_us();
+    if (now_us < frame_start_us)
+        return;
+
+    const uint64_t elapsed_us = now_us - frame_start_us;
+    const uint64_t frame_period_us = 16667u;
+    if (elapsed_us >= frame_period_us)
+        return;
+
+    const int64_t relative_interval_100ns =
+        -(int64_t)((frame_period_us - elapsed_us) * 10u);
+    const NTSTATUS status = KeDelayExecutionThread(
+        0u, 0u, &relative_interval_100ns);
+    if (!NT_SUCCESS(status))
+        xsdk_log_write(
+            "XENIA_PROFILE_PACING_FAIL status=0x%08X",
+            (unsigned)status);
+}
+#endif
+
 static uint32_t camera_view_extent(
     uint32_t screen_extent, uint32_t image_extent, int32_t zoom_q16)
 {
@@ -1920,6 +1945,7 @@ int main(void)
     bool xenia_first_end_logged = false;
 #endif
     while (running) {
+        const uint64_t frame_start_us = runtime_time_us();
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
 
@@ -2272,6 +2298,9 @@ int main(void)
         xsdk_present_end();
 #endif
 
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        xenia_profile_pace_frame(frame_start_us);
+#endif
         const uint64_t frame_now_us = runtime_time_us();
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
