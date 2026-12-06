@@ -22,15 +22,15 @@ static bool write_u32_le(FILE *file, uint32_t value)
 
 static bool make_directory(const char *path)
 {
+    if (path == NULL)
+        return false;
     if (mkdir(path, 0777) == 0)
         return true;
 
-    /* Host test runs may reuse an already-created fixture tree. Treat EEXIST
-     * as success only when the existing path is actually a directory. */
+    /* Host fixtures can be re-run in a reused workspace. Accept an existing
+     * directory regardless of errno state, but never accept a file/symlink. */
     struct stat info;
-    return errno == EEXIST &&
-           stat(path, &info) == 0 &&
-           S_ISDIR(info.st_mode);
+    return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
 }
 
 static bool write_mlb(void)
