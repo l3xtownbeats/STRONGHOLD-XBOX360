@@ -93,11 +93,16 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-probe/tile_land8" "$RUNNER_TEMP/hd-probe/tile_land8_meta" "$RUNNER_TEMP/hd-probe/tile_chevrons" "$RUNNER_TEMP/hd-probe/tile_goods"
           7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/hd-source" -y -bb1 2>&1 | tee "$RUNNER_TEMP/hd-extract.log"
-          for n in tile_land8 tile_chevrons tile_goods; do
-            mapfile -t found < <(find "$RUNNER_TEMP/hd-source" -type f -iname "$n.gm1")
-            test "${#found[@]}" -eq 1 || { echo "$n GM1 count=${#found[@]}"; exit 1; }
-            cp "${found[0]}" "$RUNNER_TEMP/hd-probe/$n.gm1"
-          done
+          python3 - "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-probe" <<'PY'
+          import pathlib, shutil, sys
+          source, destination = map(pathlib.Path, sys.argv[1:])
+          for name in ("tile_land8", "tile_chevrons", "tile_goods"):
+              matches = [p for p in source.rglob("*") if p.is_file() and p.name.casefold() == (name + ".gm1")]
+              if len(matches) != 1:
+                  raise SystemExit(f"{name} GM1 count={len(matches)}")
+              shutil.copy2(matches[0], destination / (name + ".gm1"))
+              print(f"HD_GM1_FOUND {name} bytes={matches[0].stat().st_size}")
+          PY
           sha256sum "$RUNNER_TEMP"/hd-probe/*.gm1 | tee "$RUNNER_TEMP/hd-gm1-sha256.txt"
       - name: Compile HD GM1 record exporters
         shell: bash
