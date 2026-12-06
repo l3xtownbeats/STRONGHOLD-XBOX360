@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "d5d81ed268c5588ef87db7ae6e4f59738688ab46",
+    "head_checked": "6f3d0dd9e783bf59cbb33f3d2363f4b2ba49a3a6",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Last source-code head audited in this session. Subsequent commits in this session change only project state/changelog; no game source/XEX files were altered.",
-    "last_state_commit": "bbd2ce9d10ad8ef86f1f7c4e8edc21f9afa959dd"
+    "head_checked_note": "Main was advanced concurrently after the audit base by a CMake safety fix keeping the incomplete PCRecomp slice out of the default XEX. Audit documentation/state changes are being rebased on that source head; no game source/XEX changes are made by this audit commit.",
+    "last_state_commit": "6f3d0dd9e783bf59cbb33f3d2363f4b2ba49a3a6"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -1598,7 +1598,7 @@
   },
   "session": {
     "date": "2026-12-06",
-    "inspected_main_head": "3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
+    "inspected_main_head": "6f3d0dd9e783bf59cbb33f3d2363f4b2ba49a3a6",
     "latest_fast_track": {
       "run_id": 47607766167,
       "status": "in_progress",
@@ -1626,6 +1626,20 @@
       "jtag": "blocked",
       "god": "blocked",
       "physical_console": "not_tested"
+    },
+    "register_indirect_audit": {
+      "status": "completed_static_classification_partial",
+      "report_sha256": "8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf",
+      "unique_sites": 509,
+      "candidate_table_bases": 7,
+      "next": "Validate candidate table contents against exact PE bytes; continue G1 only."
+    },
+    "fast_track_latest_observed": {
+      "run_id": 47610407104,
+      "head": "ccec4e49253b40622ff42ec8dc7eb57998fac56f",
+      "status": "cancelled",
+      "jobs": 0,
+      "note": "No jobs were created; no build or smoke evidence was produced."
     }
   },
   "recon_latest": {
@@ -1700,6 +1714,34 @@
       "bytes": 3306062,
       "sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7",
       "not_committed_to_public_repo": true
+    },
+    "indirect_call_provenance_audit": {
+      "date": "2026-12-06",
+      "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "catalog_run_id": 47607603461,
+      "catalog_artifact_id": 15970540485,
+      "catalog_artifact_zip_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
+      "functions_json_sha256": "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa",
+      "unique_register_indirect_call_sites": 509,
+      "nearest_local_definition_within_8_instructions": 257,
+      "provenance_classes": {
+        "base_offset_memory_candidate": 125,
+        "absolute_memory_candidate": 68,
+        "indexed_memory_candidate": 16,
+        "register_copy": 48,
+        "no_local_definition": 252
+      },
+      "indexed_function_table_candidate_sites": 16,
+      "indexed_function_table_candidate_bases": 7,
+      "report": "docs/STRONGHOLD_HD_REGISTER_INDIRECT_CALL_PROVENANCE_2026-12-06.md",
+      "report_sha256": "8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf",
+      "status": "STATIC_PROVENANCE_CLASSIFICATION_PARTIAL_NOT_TARGET_RESOLUTION",
+      "limitations": [
+        "Eight-instruction same-basic-block scan only; no inter-block reaching-definitions or full SSA.",
+        "Seven indexed table bases are candidates; exact PE table extents, bounds and targets were not read/verified in this pass.",
+        "Base+offset sources are object/vtable candidates, not proven vtables.",
+        "No game code or XEX changed; no build or Xenia smoke was run."
+      ]
     }
   },
   "mandate_vfinal_max": {
@@ -1715,6 +1757,11 @@
             "status": "closed",
             "evidence": "Exact source PE SHA verified; 4/4 sections mapped; 14 descriptors; 185/185 import identities resolved (180 by name + 5 ordinals); relocation directory absent and image base constraint recorded.",
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
+          },
+          "G1-INDIRECT-CALL-PROVENANCE-CLASSIFICATION": {
+            "status": "partial",
+            "evidence": "Exact-source PCRecomp catalog: 509 unique register-indirect CALL sites classified by nearest local definition within an eight-instruction same-basic-block window: 125 base+offset memory candidates, 68 absolute-memory candidates, 16 indexed-memory candidates across seven bases, 48 register copies, 252 unresolved locally. Report SHA-256 8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf.",
+            "limitation": "Static provenance buckets only; no targets, table extents, vtable slots or cross-block definitions certified."
           }
         },
         "evidence": {
@@ -1735,9 +1782,10 @@
           "sse_sse2_candidates": 361
         },
         "remaining": [
-          "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
-          "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
-          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash."
+          "Resolve cross-block reaching definitions for the 252 sites without local definitions and 48 register-copy sites.",
+          "Read and validate the seven candidate function-table bases and all target entries from the exact source PE.",
+          "Validate the 125 base+offset candidates as vtables/callback tables or ordinary object fields, and resolve the 68 absolute-memory candidates.",
+          "Verify the ten remaining indexed jump-table bases and reconcile the remaining 3.59% of .text bytes."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -1791,6 +1839,6 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1 only: attribute register-indirect CALL targets/vtables, verify the 10 jump-table bases, reconcile the remaining 3.59% of .text byte coverage; do not progress to G2 until the full RECON gate is green."
+    "next_step": "Continue G1 only: use exact source PE bytes to validate seven indexed function-table candidate bases, then extend data-flow to 125 base+offset and 48 register-copy sites; resolve the 252 sites without local definitions. Do not advance to G2 until all G1 criteria close."
   }
 }

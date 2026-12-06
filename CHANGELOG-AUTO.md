@@ -510,3 +510,12 @@
 - Mandate gate state: PE metadata/import subgate G1-PE-METADATA-IMPORTS PASS; overall G1 remains PARTIAL/OPEN. Unresolved target attribution, 10 table bases and 3.59% CFG byte recovery prohibit a full RECON closure claim.
 - Report bundle: `StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip`, 3,306,062 bytes, SHA-256 `1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7`. Kept as a conversation artifact; no proprietary EXE, assets, disassembly payload or CFG function JSON was added to the public repository.
 - No game/Xenon code was changed, no XEX was rebuilt in this pass, and no new Xenia/physical-console smoke result is claimed. Existing XEX remains diagnostic only.
+
+
+## 2026-12-06 — register-indirect CALL provenance classification (G1 partial)
+
+- Downloaded and revalidated PCRecomp catalog artifact `15970540485` (ZIP SHA-256 `9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd`); exact `functions.json` SHA-256 `f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa`.
+- Deduplicated register-indirect CALL instructions by guest VA: 509 unique sites. A bounded eight-instruction same-basic-block scan classified 257 with a nearest local definition and left 252 without one: 125 base+offset memory candidates, 68 absolute-memory candidates, 16 indexed-memory candidates across seven candidate bases, 48 register copies, 252 no-local-definition.
+- Added `docs/STRONGHOLD_HD_REGISTER_INDIRECT_CALL_PROVENANCE_2026-12-06.md` (SHA-256 `8c6936a83b3a7d5b0d3d13c42136e12bfb717763e96fb7c7d1b811ed36edabaf`). This is static provenance classification, not target resolution: no exact table extents/entries, vtable slots, or cross-block definitions are certified.
+- G1 remains PARTIAL/OPEN. Next: read exact source PE bytes to validate seven candidate function-table bases, resolve cross-block data-flow and the remaining jump-table/code-byte gaps. No game source/XEX changed; no rebuild, Xenia smoke, gameplay or console test is claimed.
+- Latest Fast Track run `47610407104` for the preceding state-only commit was cancelled before job creation (0 jobs); it produced no build or smoke evidence.
