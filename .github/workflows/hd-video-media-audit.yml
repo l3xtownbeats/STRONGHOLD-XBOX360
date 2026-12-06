@@ -27,6 +27,7 @@ jobs:
             ARHIVE/Stronghold HD VIDEO.part*.rar
             ARHIVE_LOCK.json
             tools/research/audit_hd_video_media.py
+            tools/tests/test_hd_video_media_audit.py
           sparse-checkout-cone-mode: false
       - name: Install 7-Zip
         run: |
@@ -35,6 +36,18 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y p7zip-full
           fi
+      - name: Install ffprobe for WebM stream metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffprobe -version | head -n 1
+      - name: Test media-audit unit tests
+        run: python3 -m unittest discover -s tools/tests -p 'test_hd_video_media_audit.py' -v
+
       - name: Test complete multivolume RAR5 archive
         shell: bash
         run: |
