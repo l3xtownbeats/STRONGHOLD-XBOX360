@@ -35,3 +35,15 @@
 - Root cause: the release tests had been renamed to `StrongholdHD`, but both packager scripts still created a `Stronghold360/` directory and generated `Stronghold360-*.zip` archive metadata.
 - Fix: align the staged directory, archive names and restore instructions with the single canonical `StrongholdHD` project identity.
 - Verification: Fast Track CI rerun on this commit; XEX2 step remains gated on host tests.
+
+## 2026-12-06 — NATIVE BUILD milestone verified; source-history cleanup remains open
+
+- Module: public source policy, XSDK build, XEX2 inspection, Xenia Canary smoke.
+- Symptom: the previous public tree exposed proprietary RAR payloads and the native executable had no verified CI build.
+- Root cause: source archives were committed in earlier revisions; the current source-policy test only inspects the checked-out tree, while private assets are not yet pinned/mounted for CI.
+- Fix: current public tree no longer tracks game payloads; the source policy rejects payload extensions in the current tree. The production CMake target emits the canonical `StrongholdHD.xex`; README source/provenance statements were corrected.
+- Verification on commit `e19200e8aaf985d7c6702ebdc3e5529f3781b458`, Fast Track run `47589603532`: source-policy PASS; host tests PASS; GCC static analysis PASS; R101 PASS; pinned XSDK build PASS; XEX2 inspection PASS; Xenia Canary exact-artifact 15-second process-survival smoke PASS.
+- Artifact: `StrongholdHD.xex`, 811,008 bytes, SHA-256 `30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf`; Title ID `0x53545250`; 2 import libraries; 3 sections; 84 imports.
+- Xenia boundary: process remained active for 15 seconds without fatal crash markers. This does not prove correct gameplay, rendering, campaign execution, or hardware compatibility.
+- Remaining blockers: historical Git blobs have not been purged; no private asset repository/commit/manifest is configured; real-asset GATE-B and G3 skipped; gate ledger reports 1/11 closed; M-GOD pending; no physical console evidence.
+- Release impact: this is a validated native XEX2 diagnostic scaffold, not a playable JTAG/GOD release. Do not mark LOGIC, DATA, GAMEPAD, SAVE/LOAD or console acceptance complete.
