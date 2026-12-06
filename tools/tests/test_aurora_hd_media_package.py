@@ -22,33 +22,61 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def build_full_manifest(data: Path) -> dict:
+    payloads = [
+        ("fx/music/theme.raw", b"raw"),
+        ("fx/speech/voice.wav", b"RIFFwave"),
+        ("binks/intro.bik", b"BIKvideo"),
+    ]
+    payloads.extend(
+        (f"fx/speech/voice_{index:04d}.wav", b"wav-fixture")
+        for index in range(1932)
+    )
+    payloads.extend(
+        (f"fx/music/theme_{index:02d}.raw", b"raw-fixture")
+        for index in range(40)
+    )
+    payloads.extend(
+        (f"binks/clip_{index:03d}.bik", b"bik-fixture")
+        for index in range(94)
+    )
+    assets = []
+    for relative, payload in payloads:
+        path = data / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+        assets.append({
+            "target_path": relative,
+            "size_bytes": len(payload),
+            "sha256": sha(payload),
+        })
+    total = sum(item["size_bytes"] for item in assets)
+    manifest = {
+        "schema": "stronghold_hd_owner_media_manifest_v1",
+        "source_executable_sha256": PINNED_EXE_SHA,
+        "source_summary": {"missing_music_references": MISSING},
+        "staged_summary": {"files": len(assets), "bytes": total},
+        "assets": assets,
+    }
+    (data / "HD_MEDIA_SHA256.json").write_text(
+        json.dumps(manifest), encoding="utf-8"
+    )
+    return manifest
+
+
 class AuroraHdMediaPackageTests(unittest.TestCase):
     def test_aurora_zip_validates_and_contains_staged_media(self):
         with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp)
-            install=root / "StrongholdHD"
+            root = Path(temp)
+            install = root / "StrongholdHD"
             install.mkdir(parents=True)
-            data=install / "data"
+            data = install / "data"
             (install / "StrongholdHD.xex").write_bytes(b"XEX2" + bytes(32))
-            payloads=[
-                ("fx/music/theme.raw",b"raw"),
-                ("fx/speech/voice.wav",b"RIFFwave"),
-                ("binks/intro.bik",b"BIKvideo"),
-            ]
-            assets=[]
-            for relative,payload in payloads:
-                path=data / relative
-                path.parent.mkdir(parents=True,exist_ok=True)
-                path.write_bytes(payload)
-                assets.append({"target_path":relative,"size_bytes":len(payload),"sha256":sha(payload)})
-            manifest={
-                "schema":"stronghold_hd_owner_media_manifest_v1",
-                "source_executable_sha256":PINNED_EXE_SHA,
-                "source_summary":{"missing_music_references":MISSING},
-                "staged_summary":{"files":3,"bytes":19},
-                "assets":assets,
-            }
-            (data / "HD_MEDIA_SHA256.json").write_text(json.dumps(manifest),encoding="utf-8")
+            build_full_manifest(data)
             output=root / "StrongholdHD_Aurora.zip"
             result=subprocess.run(
                 ["bash",str(PACKAGE),str(install),str(output)],
@@ -66,23 +94,13 @@ class AuroraHdMediaPackageTests(unittest.TestCase):
 
     def test_aurora_packaging_rejects_staged_media_tampering(self):
         with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp)
-            install=root / "StrongholdHD"
+            root = Path(temp)
+            install = root / "StrongholdHD"
             install.mkdir(parents=True)
-            data=install / "data"
+            data = install / "data"
             (install / "StrongholdHD.xex").write_bytes(b"XEX2" + bytes(32))
-            path=data / "fx/music/theme.raw"
-            path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(b"bad")
-            assets=[{"target_path":"fx/music/theme.raw","size_bytes":3,"sha256":sha(b"good")}]
-            manifest={
-                "schema":"stronghold_hd_owner_media_manifest_v1",
-                "source_executable_sha256":PINNED_EXE_SHA,
-                "source_summary":{"missing_music_references":MISSING},
-                "staged_summary":{"files":1,"bytes":3},
-                "assets":assets,
-            }
-            (data / "HD_MEDIA_SHA256.json").write_text(json.dumps(manifest),encoding="utf-8")
+            build_full_manifest(data)
+            (data / "fx/music/theme.raw").write_bytes(b"bad")
             output=root / "StrongholdHD_Aurora.zip"
             result=subprocess.run(
                 ["bash",str(PACKAGE),str(install),str(output)],
