@@ -901,7 +901,7 @@ static void test_guest_handler_dispatch_and_search(void)
 
     seh_test_expected_record = RECORD_VA;
     seh_test_expected_context = CONTEXT_VA;
-    seh_test_expected_dispatcher = 0u;
+    seh_test_expected_dispatcher = DISPATCHER_VA;
     assert(stronghold_guest_memory_contains(
         &memory, DISPATCHER_VA, STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES));
     seh_test_disposition_one =
@@ -913,7 +913,7 @@ static void test_guest_handler_dispatch_and_search(void)
     seh_test_stack_cleanup = 0u;
     before = cpu;
     assert(stronghold_win32_seh_invoke_guest_handler(
-        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
+        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, DISPATCHER_VA,
         &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
@@ -923,7 +923,7 @@ static void test_guest_handler_dispatch_and_search(void)
     seh_test_stack_cleanup = 16u;
     disposition = UINT32_MAX;
     assert(stronghold_win32_seh_invoke_guest_handler(
-        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
+        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, DISPATCHER_VA,
         &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
@@ -933,7 +933,7 @@ static void test_guest_handler_dispatch_and_search(void)
     seh_test_stack_cleanup = 20u;
     disposition = UINT32_MAX;
     assert(stronghold_win32_seh_invoke_guest_handler(
-        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
+        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, DISPATCHER_VA,
         &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
