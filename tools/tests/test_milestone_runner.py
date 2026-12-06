@@ -50,7 +50,7 @@ class MilestoneRunnerTests(unittest.TestCase):
         ]
         artifacts = [
             self.file_ref("release/StrongholdHD.xex", b"XEX2 single XEX payload"),
-            self.file_ref("release/Stronghold360-XEX2-FreeBoot.zip", b"zip payload"),
+            self.file_ref("release/StrongholdHD-XEX2-FreeBoot.zip", b"zip payload"),
         ]
         return {
             "schema_version": 1, "commit": "a" * 40, "gate_evidence": gates,
