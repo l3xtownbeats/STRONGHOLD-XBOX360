@@ -85,7 +85,7 @@ set(STRONGHOLD_SOURCES
 )
 
 add_executable(StrongholdHD ${STRONGHOLD_SOURCES})
-set_target_properties(StrongholdHD PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD" C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)
 target_compile_options(StrongholdHD PRIVATE -Wall -Wextra -Werror)
 
