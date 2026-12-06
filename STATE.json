@@ -9,7 +9,7 @@
     "head_checked_note": "DE archive audit run 47627793481 on commit 33c9864: all 83,203 Sprite texture links resolved; UnityPy Texture2D stream refs show 19 main BC7 atlas payloads in absent resources.assets.resS, expected end offset >1.1GB. Existing resources.pak is a 7.23MB custom-index-looking binary (unknown format), not UnityFS/UnityRaw/ZIP/RAR/GZIP. No texture atlas bytes decoded. Current main c920162 adds fail-closed repository-private conditions to both publication jobs; visibility itself remains public.",
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "DE supplemental archive: RAR CRC PASS; UnityPy parses 153 Texture2D, 83,203 Sprite, 765 AudioClip. Sprite->Texture2D links now resolve 83,203/83,203. Audio export 765/765 WAV PASS. Graphics blocked: 19 main 4K/8K BC7 atlas streams reside in absent resources.assets.resS; resource offsets reach >1.1GB. resources.pak 7,234,202 bytes is custom/unknown, no recognized UnityFS/ZIP signature; not assumed to contain sidecar. No runtime promotion.",
-    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain.",
+    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: UnityPy Sprite PPtr fix succeeded: 83,203/83,203 Sprite rows decoded; all nonzero local texture pointers resolve to actual Texture2D. Main atlas names matched by Sprite records (AllTileSprites 13,782 references; body1 14,444; body2 12,058; body8 10,799; body13 10,183; body5 10,031; body7 5,729; anims1 3,519; body4 1,970; trees 668). Empty PPtrs are null. Main BC7 atlas pixel stream remains missing at resources.assets.resS; investigating resources.pak/container headers.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "pending_commit",
+    "last_changelog_commit": "ce9b8f217edc92538d7bcd6587c9169cc893ac06",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
@@ -279,7 +279,7 @@
       "audio_runtime_wired": false,
       "gates_changed": false
     },
-    "journal_sync_note": "CHANGELOG-AUTO.md commit b523af145a6837e74ce9dcd734046c7decfd29d5 records STATE checkpoint commit 2fe3f13866c3f77d81ea48682a2183b769fd987c. This final STATE synchronization records both commit IDs; current STATE content is the next commit.",
+    "journal_sync_note": "The detailed CHANGELOG checkpoint is commit ce9b8f217edc92538d7bcd6587c9169cc893ac06; the STATE evidence checkpoint is 5d351c672060bfe0a64a7f2c5e1f438fb5b35032. This final STATE sync records both. Subsequent current STATE commit is the commit that writes this synchronization note.",
     "de_assets_sprite_audit": {
       "workflow_run_id": 47627609280,
       "artifact_id": 15978009328,
@@ -303,7 +303,8 @@
       "atlas_pixel_decode": "BLOCKED_MISSING_resources.assets.resS",
       "tile_suffix_ranges": "Verified per-group distributions; suffix ranges are not yet global MAP-ID or GM1 index crosswalk.",
       "runtime_promoted": false
-    }
+    },
+    "last_state_checkpoint_commit": "5d351c672060bfe0a64a7f2c5e1f438fb5b35032"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -3206,7 +3207,7 @@
       "file": ".github/workflows/fast-track.yml",
       "change": "Both publish-pre-release and publish-final-release require github.event.repository.private == true; prevents publication of any XEX package while repo remains public.",
       "verification_run_id": 47627946195,
-      "verification_status": "pending",
+      "verification_status": "PUSH_RUN_CANCELLED_BEFORE_JOBS_DUE_SUBSEQUENT_COMMITS; exact workflow condition verified from source; runtime skip not CI-confirmed",
       "repo_visibility": "public",
       "existing_releases_removed": false
     }
