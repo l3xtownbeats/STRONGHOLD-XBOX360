@@ -36,7 +36,6 @@ jobs:
             .github/workflows/archive-lock.yml
             ARHIVE/README.md
             ARHIVE_LOCK.json
-            .github/workflows/archive-lock.yml
             tools/research/verify_archive_lock.py
             tools/tests/test_verify_archive_lock.py
           sparse-checkout-cone-mode: false
