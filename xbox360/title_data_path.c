@@ -2,6 +2,10 @@
 
 #include <string.h>
 
+enum {
+    STRONGHOLD_TITLE_PATH_MAX_BYTES = 512
+};
+
 static char ascii_lower(char value)
 {
     if (value >= 'A' && value <= 'Z')
@@ -45,15 +49,15 @@ bool stronghold_platform_normalize_title_path(
         return false;
 
     for (size_t i = 0u; i < source_length; ++i)
-        normalized[i] = source[i] == '/' ? '\\\\' : source[i];
-    normalized[source_length] = '\\0';
+        normalized[i] = source[i] == '/' ? '\\' : source[i];
+    normalized[source_length] = '\0';
 
     const bool legacy_root =
         source_length >= LEGACY_PREFIX_BYTES &&
         prefix_equal_ascii_ci(
             normalized, legacy_prefix, LEGACY_PREFIX_BYTES) &&
         (source_length == LEGACY_PREFIX_BYTES ||
-         normalized[LEGACY_PREFIX_BYTES] == '\\\\');
+         normalized[LEGACY_PREFIX_BYTES] == '\\');
 
     const size_t output_length = legacy_root
         ? MAPPED_PREFIX_BYTES + source_length - LEGACY_PREFIX_BYTES
