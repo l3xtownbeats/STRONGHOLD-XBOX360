@@ -39,7 +39,7 @@
       "0x00442B39"
     ],
     "seed_manifest_path": "tools/recon/stronghold_hd_bss_switch_alias_seeds.json",
-    "seed_manifest_sha256": "PENDING"
+    "seed_manifest_git_blob_sha": "6568620ece9a54c932642dee93190c86cd111658"
   },
   "tables": [
     {
