@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "c720cc6b1f0736cba6bdd398b4d86a63c9c26cf2",
+    "head_checked": "6584bbacb60db312e4695027dd0a3d93581c7039",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 User clarified strict asset priority: DE first, HD second/baseline/fallback, Stronghold 2001 only secondary fallback/reference. Archive hashes and counts verified from ReadyAssets manifest. Compatibility gates and resource budgets remain unchanged.",
+    "head_checked_note": "2026-12-06 latest Fast Track #4427 source inspected; Xenia process survived 15s but screenshot viewport has two colors; Gate-B/G3 skipped. No playable runtime evidence.",
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 DE-first quality-based substitution, HD parity, Russian audio and controller UX acceptance policy recorded. Implementation and runtime acceptance remain open.",
+    "last_journal_checkpoint": "2026-12-06 full native-port mandate resumed; current main runtime inspected; audio inventory: 53 Stronghold 2001 SCA WAVs (52 IMA ADPCM, 1 PCM), no loose HD/DE audio, no playback runtime; Xenia exact-XEX 15s survival but 2-color viewport; no gates closed.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "fe185f0e9f5d3cad88a491c8e4f4f742a264d182"
+    "last_changelog_commit": "663ef92e0383109dbcb8b1d49d3aa5372f3e358b"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -135,8 +135,8 @@
     }
   },
   "active_front": {
-    "immediate": "Translate locked 100% Stronghold HD fidelity requirements into a traceable acceptance matrix and continue implementation against the next failing original-game gate. No release claim until gameplay, original audio/music, Russian text/voice (where source exists), full controller-only RTS UX, saves, performance, Xenia and physical-console checks pass.",
-    "next": "After DE-first MAP audit, independently validate any DE Unity-bundle assets only where needed; implement/test the MAP 1002→GM1 compositor with a pixel oracle, preferring DE then HD resources and 2001 fallback. Wire only verified assets into runtime.",
+    "immediate": "Implement the real MAP/GM1 world-to-Xenos renderer using verified original semantics, while continuing PE32 entrypoint closure. Do not equate section-1002 draw-list/scene metadata with rendered terrain. Audio integration waits on verified campaign source assets and playback backend.",
+    "next": "Trace the retail MAP render path and all required layers (IDs, elevation, overlays, object records) against the original executable/reference, then connect the verified compositor to the existing Xenos terrain mesh/atlas backend and add pixel-oracle fixtures. In parallel, close the PE32 entrypoint's unresolved code/import/SEH/differential coverage.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -3763,5 +3763,35 @@
       "controller_acceptance": "All game flows controller-only, with simple and comfortable RTS interaction; validate first-run usability and all actions, not just input polling.",
       "status": "REQUIREMENTS_LOCKED_IMPLEMENTATION_AND_RUNTIME_ACCEPTANCE_OPEN"
     }
+  },
+  "current_task_mandate": {
+    "updated_at": "2026-12-06",
+    "status": "ACTIVE_IMPLEMENTATION_REQUIRED",
+    "requirements": [
+      "Complete original x86 PE32 logic recompilation and dispatch the genuine game entrypoint.",
+      "Load and validate real HD/DE MAP and GM1 resources; promote DE only when semantically and technically compatible, otherwise HD fallback.",
+      "Render original game world through Xenos, not preview/demo substitute.",
+      "Integrate original music, SFX and voice playback.",
+      "Complete Russian UI and Russian voice-over where source assets exist or are lawfully created.",
+      "Complete intuitive controller-only RTS input.",
+      "Validate campaign, construction, combat, AI, save/load, performance and long-duration stability.",
+      "Ship JTAG/GOD only after evidence-based acceptance."
+    ],
+    "release_policy": "JTAG and GOD are not authorized until all blocking runtime gates and physical-console acceptance pass."
+  },
+  "audio_source_audit": {
+    "scope": "Owner-provided loose audio files in HD/DE/Stronghold 2001 source trees",
+    "hd_loose_audio_files": 0,
+    "de_loose_audio_files": 0,
+    "stronghold_2001_loose_audio_files": 53,
+    "stronghold_2001_location": "Super Castle Attack/fx only",
+    "stronghold_2001_total_bytes": 1002838,
+    "format_counts": {
+      "IMA_ADPCM": 52,
+      "PCM": 1
+    },
+    "duration_seconds_approx": 69.695714,
+    "inventory_report_sha256": "00dcb4329f99723af1b462aeb9ff53c8290f48e5adcb3451c4bd7bb8a692a142",
+    "conclusion": "The 2001 files are SCA effects/cues, not verified main Stronghold HD campaign music or Russian voice-over. No target audio playback runtime is currently wired. Audio integration remains open."
   }
 }
