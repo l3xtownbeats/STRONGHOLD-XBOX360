@@ -6,6 +6,36 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef struct {
+    bool exists;
+    bool fail_create;
+    uint32_t create_calls;
+} TestPathState;
+
+static bool test_path_exists(void *user, const char *path, bool directory)
+{
+    TestPathState *const state = (TestPathState *)user;
+    return state != NULL && directory && state->exists &&
+        strcmp(path, "Game:\\userdata") == 0;
+}
+
+static bool test_create_directory(
+    void *user, const char *path, uint32_t *last_error)
+{
+    TestPathState *const state = (TestPathState *)user;
+    assert(state != NULL);
+    assert(last_error != NULL);
+    assert(strcmp(path, "Game:\\userdata") == 0);
+    ++state->create_calls;
+    if (state->fail_create) {
+        *last_error = 5u; /* ERROR_ACCESS_DENIED */
+        return false;
+    }
+    state->exists = true;
+    *last_error = 0u;
+    return true;
+}
+
 int main(void)
 {
     uint8_t arena[512] = { 0 };
@@ -602,6 +632,70 @@ int main(void)
             stronghold_shell_hle_execute_a, 24u, 2u, 0x00405750u);
         RUN_OPTIONAL_HLE(
             stronghold_ole_hle_co_uninitialize, 0u, 0u, 0x00405760u);
+
+        /* SHGetFolderPathA maps the exact observed CSIDL_PERSONAL|CREATE
+         * request to Game:\\userdata, following the title's HDD/USB mount. */
+        {
+            TestPathState path_state = {0};
+            const uint32_t path_va = 0x00400180u;
+            char returned_path[32] = {0};
+            context.path_exists = test_path_exists;
+            context.path_exists_user = &path_state;
+            context.create_directory = test_create_directory;
+            context.create_directory_user = &path_state;
+
+            cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+            assert(stronghold_guest_write32(&memory, sp, 0x00405770u));
+            assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 8u, 0x8005u));
+            assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 16u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 20u, path_va));
+            stronghold_shfolder_hle_get_path_a(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u); /* S_OK */
+            assert(cpu.eip == 0x00405770u);
+            assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 24u);
+            assert(path_state.create_calls == 1u);
+            assert(stronghold_guest_read_bytes(
+                &memory, path_va, (uint8_t *)returned_path,
+                sizeof(returned_path)));
+            assert(strcmp(returned_path, "Game:\\userdata") == 0);
+
+            /* Existing title-local data is reused; no second create occurs. */
+            cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+            assert(stronghold_guest_write32(&memory, sp, 0x00405771u));
+            assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 8u, 0x8005u));
+            assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 16u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 20u, path_va));
+            stronghold_shfolder_hle_get_path_a(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+            assert(path_state.create_calls == 1u);
+
+            /* A read-only/unavailable Game: mount fails honestly. */
+            path_state.exists = false;
+            path_state.fail_create = true;
+            memset(returned_path, 0x5A, sizeof(returned_path));
+            assert(stronghold_guest_write_bytes(
+                &memory, path_va, (const uint8_t *)returned_path,
+                sizeof(returned_path)));
+            cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+            assert(stronghold_guest_write32(&memory, sp, 0x00405772u));
+            assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 8u, 0x8005u));
+            assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 16u, 0u));
+            assert(stronghold_guest_write32(&memory, sp + 20u, path_va));
+            stronghold_shfolder_hle_get_path_a(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_C(0x80070005));
+            assert(cpu.eip == 0x00405772u);
+            assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 24u);
+            context.path_exists = NULL;
+            context.path_exists_user = NULL;
+            context.create_directory = NULL;
+            context.create_directory_user = NULL;
+        }
 #undef RUN_OPTIONAL_HLE
     }
 
