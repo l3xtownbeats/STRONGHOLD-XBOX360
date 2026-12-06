@@ -218,6 +218,8 @@ static void close_experimental_full_closure_pe_boot(void)
                    (unsigned)__atomic_load_n(
                        &runtime_full_closure_dispatch_count, __ATOMIC_ACQUIRE));
 }
+#endif
+
 static bool load_russian_text_runtime(void)
 {
     size_t tex_bytes = 0u;
