@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "dd3892c64cc46029da20d00abb5d050aa7d4eee9",
+    "head_checked": "23c3bbdf371206751b3fef00179b5904bf884273",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: root cause of AttributeError isolated: patcher replaced x87 method through def sse, deleting _is_xmm/_xi/is_sse/_ss/_sd/_xm helpers. Fix commit 7f1310b80af13ea3baa172998bc30c7b3d8cc79a changes anchor to SSE section comment and restores helper methods in generated lifter. CI validation run 47613972889 pending; Fast Track 47613972862 and CFG 47613972839 running.",
-    "last_state_commit": "dd3892c64cc46029da20d00abb5d050aa7d4eee9",
-    "journal_checkpoint": "2026-12-06: precise root cause identified and code fix committed (7f1310b8); preserve SSE operand helpers. CI verification pending.",
+    "head_checked_note": "2026-12-06: PCRecomp fix CI passed; direct-call closure 1,411 reachable / 1,394 zero-TODO / 17 fail-closed / 0 exceptions; startup slice research-only. Private resource stage rebuilt and integrated locally: 1,016 payload files / 327,324,799 bytes, all manifest SHA-256 verified; six SHBE CRC checks passed; integrated ZIP 220,542,441 bytes SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. No proprietary assets committed; G6 remains pending.",
+    "last_state_commit": "23c3bbdf371206751b3fef00179b5904bf884273",
+    "journal_checkpoint": "2026-12-06: private HD/DE/2001 resource payload integrated into local Aurora stage; manifest/hash verified; runtime consumption still gated.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 indexed dispatch proof, fresh PCRecomp closure, startup slice and black-frame Xenia result"
+    "last_journal_checkpoint": "2026-12-06 private game-resource integration stage; see CHANGELOG-AUTO.md."
   },
   "branch": "main",
   "state_bootstrap": {
@@ -1463,6 +1463,24 @@
       "local_only": true,
       "gate_G2_closed": false,
       "limitation": "The probe binary was built by GitHub Actions but proprietary MAP files were tested locally only. Editor screenshots, held-out evidence and per-map provenance/verdicts remain outstanding."
+    },
+    "integrated_stage": {
+      "status": "PRIVATE_INTEGRATED_DATA_STAGE_PASS",
+      "package": "StrongholdHD_Xbox360_Integrated_Stage.zip",
+      "package_bytes": 220542441,
+      "package_sha256": "753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3",
+      "xex_bytes": 831488,
+      "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+      "payload_files": 1016,
+      "payload_bytes": 327324799,
+      "payload_sha256_manifest": "PASS_all_files",
+      "shbe_files": 6,
+      "shbe_validation": "PASS_native_SHBE_v1_RGBA8_header_dimensions_payload_length_CRC32",
+      "executable_inventory": [
+        "StrongholdHD.xex"
+      ],
+      "public_repository_assets": "NONE",
+      "runtime_acceptance": "NOT_CLAIMED"
     }
   },
   "milestones": {
@@ -2148,7 +2166,7 @@
       },
       "G6": {
         "status": "pending",
-        "note": "Asset readers and staged resources exist; the full engine data-consumption path and manifest lock are not accepted."
+        "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
       },
       "G7": {
         "status": "pending",
