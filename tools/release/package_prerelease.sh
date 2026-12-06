@@ -24,8 +24,8 @@ for name in StrongholdHD.xex; do
 done
 
 rm -rf "$out"
-mkdir -p "$out/stage/StrongholdHD" "$out/tmp"
-stage="$out/stage/StrongholdHD"
+mkdir -p "$out/stage/Stronghold360" "$out/tmp"
+stage="$out/stage/Stronghold360"
 for name in StrongholdHD.xex; do
   install -m 0644 "$input/$name" "$stage/$name"
 done
@@ -42,15 +42,15 @@ No proprietary game assets, extracted archives or third-party components are bun
 
 ## Archive recovery
 
-Only when this Release contains volumes named StrongholdHD-DIAG-pre-N.zip.part-aa, restore the ZIP before extraction.
+Only when this Release contains volumes named Stronghold360-DIAG-pre-N.zip.part-aa, restore the ZIP before extraction.
 
 Linux/macOS:
-    cat StrongholdHD-DIAG-pre-N.zip.part-* > StrongholdHD-DIAG-pre-N.zip
+    cat Stronghold360-DIAG-pre-N.zip.part-* > Stronghold360-DIAG-pre-N.zip
     sha256sum -c SHA256SUMS.txt
 
 Windows PowerShell:
-    $parts = Get-ChildItem '.\StrongholdHD-DIAG-pre-N.zip.part-*' | Sort-Object Name
-    $dest = [System.IO.File]::Create('.\StrongholdHD-DIAG-pre-N.zip')
+    $parts = Get-ChildItem '.\Stronghold360-DIAG-pre-N.zip.part-*' | Sort-Object Name
+    $dest = [System.IO.File]::Create('.\Stronghold360-DIAG-pre-N.zip')
     try { foreach ($part in $parts) { $src = [System.IO.File]::OpenRead($part.FullName); try { $src.CopyTo($dest) } finally { $src.Dispose() } } } finally { $dest.Dispose() }
 
 The SHA-256 manifest verifies the original ZIP after reconstruction, each volume, and separately published binaries/documentation. If the ZIP is published as a single file, verify it directly with the same manifest.
@@ -72,14 +72,21 @@ EOF
   cd "$stage"
   sha256sum StrongholdHD.xex README_DIAG.md CHANGELOG.md > SHA256SUMS.txt
 )
-archive_name="StrongholdHD-DIAG-pre-N.zip"
+archive_name="Stronghold360-DIAG-pre-N.zip"
 archive_source="$out/tmp/$archive_name"
-(cd "$out/stage" && zip -qr "$archive_source" StrongholdHD)
+(cd "$out/stage" && zip -qr "$archive_source" Stronghold360)
 test -s "$archive_source"
 
 python3 "$splitter" "$archive_source" "$out"
-python3 "$verifier" "$out" "$archive_name" --output "$out/$archive_name"
-cmp "$archive_source" "$out/$archive_name"
+split_state_precheck="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$out/RELEASE_ARCHIVE.json")"
+if [[ "$split_state_precheck" == "true" ]]; then
+  python3 "$verifier" "$out" "$archive_name" --output "$out/tmp/reconstructed-$archive_name"
+  cmp "$archive_source" "$out/tmp/reconstructed-$archive_name"
+  rm -f "$out/tmp/reconstructed-$archive_name"
+else
+  python3 "$verifier" "$out" "$archive_name"
+  cmp "$archive_source" "$out/$archive_name"
+fi
 
 for name in StrongholdHD.xex CHANGELOG.md README_DIAG.md; do
   install -m 0644 "$stage/$name" "$out/$name"
@@ -93,7 +100,13 @@ mv "$out/SHA256SUMS.txt.tmp" "$out/SHA256SUMS.txt"
 
 split_state="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$out/RELEASE_ARCHIVE.json")"
 archive_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["whole_sha256"])' "$out/RELEASE_ARCHIVE.json")"
-(cd "$out" && sha256sum -c SHA256SUMS.txt)
+if [[ "$split_state" == "true" ]]; then
+  # The whole-ZIP digest remains canonical metadata; the verifier reconstructs
+  # it from the published volumes, so only existing entries are checked here.
+  (cd "$out" && sha256sum --ignore-missing -c SHA256SUMS.txt)
+else
+  (cd "$out" && sha256sum -c SHA256SUMS.txt)
+fi
 if [[ "$split_state" == "true" ]]; then
   rm -f "$out/$archive_name"
 fi
