@@ -603,7 +603,9 @@ static void test_msvc_eh3_func_info_validation(void)
         TRY_BLOCK_MAP = 0x00401200u,
         HANDLER_ARRAY = 0x00401300u,
         TYPE_DESCRIPTOR = 0x00401400u,
-        IP_TO_STATE_MAP = 0x00401500u,
+        ESTYPE_LIST = 0x00401500u,
+        ESTYPE_ARRAY = 0x00401510u,
+        ESTYPE_TYPE_DESCRIPTOR = 0x00401600u,
         FUNCLET_ONE = 0x00402000u,
         FUNCLET_TWO = 0x00402010u
     };
@@ -618,8 +620,9 @@ static void test_msvc_eh3_func_info_validation(void)
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
 
-    /* Locked PE32 uses VC8 x86 EH3 FuncInfo. Its unsupported tail
-     * metadata fields are zero in this exact binary and remain zero here. */
+    /* Full 36-byte VC8 x86 EH3 FuncInfo:
+     * magic, maxState, pUnwindMap, nTryBlocks, pTryBlockMap,
+     * nIPMapEntries, pIPtoStateMap, pESTypeList, EHFlags. */
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x00u, 0x19930522u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, UNWIND_MAP));
@@ -627,13 +630,12 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x10u, TRY_BLOCK_MAP));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 0u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, 0u));
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, 0u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, ESTYPE_LIST));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x20u, 1u));
 
-    /* UnwindMapEntry is {toState, action}; -1 is the terminal state. */
+    /* maxState=1 means one UnwindMapEntry: {toState=-1, action=funclet}. */
     assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x00u, UINT32_MAX));
-    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x04u, 0u));
-    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x08u, 0u));
-    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x0Cu, FUNCLET_ONE));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x04u, FUNCLET_ONE));
 
     /* TryBlockMapEntry is five DWORDs; each HandlerType is four DWORDs. */
     assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x00u, 0u));
@@ -645,6 +647,15 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x04u, TYPE_DESCRIPTOR));
     assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x08u, 0u));
     assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x0Cu, FUNCLET_TWO));
+
+    /* ESTypeList is {signed nCount, HandlerType*}; exercise one type entry. */
+    assert(stronghold_guest_write32(&memory, ESTYPE_LIST + 0x00u, 1u));
+    assert(stronghold_guest_write32(&memory, ESTYPE_LIST + 0x04u, ESTYPE_ARRAY));
+    assert(stronghold_guest_write32(&memory, ESTYPE_ARRAY + 0x00u, 0u));
+    assert(stronghold_guest_write32(
+        &memory, ESTYPE_ARRAY + 0x04u, ESTYPE_TYPE_DESCRIPTOR));
+    assert(stronghold_guest_write32(&memory, ESTYPE_ARRAY + 0x08u, 0u));
+    assert(stronghold_guest_write32(&memory, ESTYPE_ARRAY + 0x0Cu, 0u));
 
     memset(&summary, 0xA5, sizeof(summary));
     assert(stronghold_win32_seh_validate_func_info(
@@ -658,10 +669,12 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(summary.try_block_count == 1u);
     assert(summary.ip_to_state_map_guest_va == 0u);
     assert(summary.ip_to_state_count == 0u);
-    assert(summary.estype_list_guest_va == 0u);
+    assert(summary.estype_list_guest_va == ESTYPE_LIST);
+    assert(summary.estype_list_count == 1u);
+    assert(summary.eh_flags == 1u);
     assert(summary.total_catch_handlers == 1u);
 
-    /* An unsupported magic or oversized state count fails without publishing. */
+    /* Unsupported magic, excessive maxState and unknown EHFlags fail closed. */
     untouched = summary;
     assert(stronghold_guest_write32(&memory, FUNC_INFO, 0x19930521u));
     assert(stronghold_win32_seh_validate_func_info(
@@ -675,24 +688,51 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x20u, 0x80000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_FLAGS);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x20u, 1u));
     assert(memcmp(&summary, &untouched, sizeof(summary)) == 0);
 
-    /* Unwind table pointers and target states are checked before use. */
-    /* Non-zero x64-only IP maps or an unparsed ESTypeList are rejected. */
+    /* IP-to-state fields are reserved on x86 and must remain zero. */
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 1u));
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, IP_TO_STATE_MAP));
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT);
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 0u));
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, 0u));
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, TYPE_DESCRIPTOR));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, 0x00401580u));
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT);
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, 0u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, 0u));
 
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
+    /* ESTypeList pointer/count/type entries are independently bounded. */
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, 0x10000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, ESTYPE_LIST));
+    assert(stronghold_guest_write32(&memory, ESTYPE_LIST + 0x00u, UINT32_MAX));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT);
+    assert(stronghold_guest_write32(&memory, ESTYPE_LIST + 0x00u, 1u));
+    assert(stronghold_guest_write32(&memory, ESTYPE_LIST + 0x04u, 0x10000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER);
+    assert(stronghold_guest_write32(&memory, ESTYPE_LIST + 0x04u, ESTYPE_ARRAY));
+    assert(stronghold_guest_write32(
+        &memory, ESTYPE_ARRAY + 0x04u, 0x10000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_HANDLER);
+    assert(stronghold_guest_write32(
+        &memory, ESTYPE_ARRAY + 0x04u, ESTYPE_TYPE_DESCRIPTOR));
+
+    /* Unwind pointers, state transitions and action pointers are checked. */
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, 0x10000000u));
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) ==
@@ -703,8 +743,13 @@ static void test_msvc_eh3_func_info_validation(void)
         &cpu, FUNC_INFO, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE);
     assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x00u, UINT32_MAX));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x04u, 0x10000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER);
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x04u, FUNCLET_ONE));
 
-    /* Try ranges and handler funclet targets must be valid. */
+    /* Try-block states and catch-handler targets are validated. */
     assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x00u, 2u));
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) ==
@@ -722,6 +767,7 @@ static void test_msvc_eh3_func_info_validation(void)
         &cpu, 0x10000000u, &summary) ==
         STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION);
 }
+
 
 int main(void)
 {
