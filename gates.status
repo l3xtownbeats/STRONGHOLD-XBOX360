@@ -139,8 +139,8 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "1358a43a9c001627c8b9f148521b35720357d8a4",
-    "note": "MAP preview palette decoder corrected to Sourcehold RGB555 bit replication; exhaustive 32768-value host test added to Fast Track. Run 47620473228 pending at checkpoint. No release gate closed; no gameplay or physical-console evidence.",
+    "source_code_head_audited": "c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7",
+    "note": "MAP preview fidelity fix committed: indexed 200x200 bitmap semantics preserved; RGB555 conversion matches Sourcehold bit replication; 32768-value exhaustive test and updated fixture golden. Experimental diamond transform is opt-in only. Fast Track 47620616208 in progress at checkpoint; no XEX/Xenia acceptance yet.",
     "gates": {
       "G1": {
         "status": "partial",
@@ -484,8 +484,8 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "journal_checkpoint": "CHANGELOG commit 92b949390d8847aac22408587a1fc5051138e1eb; STATE commit 5d4d7c3837fb10db912c900f7cc269763dd07b2e; CI workflow commit 1358a43a9c001627c8b9f148521b35720357d8a4. Palette fix source commits 589a8b853b0d44b8626e5bea20a9892bb266ba5b and f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30.",
-    "next_step": "Verify Fast Track 47620473228; if green, proceed to MAP/GM1 world compositor based on proven tile projection. Keep thumbnail preview path separate from actual gameplay rendering; G1 and original game loop remain open."
+    "journal_checkpoint": "CHANGELOG commit f082abf25a4b028f0967e85d2325b60b58d40428; STATE commit 8434543d3489abeb5aa6dc1c2882db696797427b; code changes on HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track 47620616208 in progress; no gate closed.",
+    "next_step": "Complete Fast Track 47620616208. Then build actual gameplay MAP/GM1 compositor from independently validated projection and resource bindings. Keep the 200x200 thumbnail renderer distinct from gameplay; G1 and original game loop remain open."
   },
   "real_asset_checks": {
     "updated_at": "2026-12-06",
