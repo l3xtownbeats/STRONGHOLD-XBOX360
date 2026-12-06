@@ -3,6 +3,7 @@
 #include "map_decode.h"
 #include "tgx_decode.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -21,7 +22,15 @@ static bool write_u32_le(FILE *file, uint32_t value)
 
 static bool make_directory(const char *path)
 {
-    return mkdir(path, 0777) == 0;
+    if (mkdir(path, 0777) == 0)
+        return true;
+
+    /* Host test runs may reuse an already-created fixture tree. Treat EEXIST
+     * as success only when the existing path is actually a directory. */
+    struct stat info;
+    return errno == EEXIST &&
+           stat(path, &info) == 0 &&
+           S_ISDIR(info.st_mode);
 }
 
 static bool write_mlb(void)
