@@ -694,6 +694,63 @@ int main(void)
                 STRONGHOLD_WIN32_HLE_BINK_SET_VOLUME_INDEX *
                     STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
         }
+
+        /* Optional platform services are unavailable, not fabricated. */
+        {
+            static const struct {
+                const char *module;
+                const char *name;
+            } optional_names[] = {
+                { "comdlg32.dll", "GetOpenFileNameA" },
+                { "comdlg32.dll", "GetSaveFileNameA" },
+                { "ADVAPI32.dll", "RegOpenKeyExA" },
+                { "ADVAPI32.dll", "RegQueryValueExA" },
+                { "ADVAPI32.dll", "RegCloseKey" },
+                { "SHELL32.dll", "ShellExecuteA" },
+                { "ole32.dll", "CoUninitialize" }
+            };
+            for (size_t i = 0u;
+                 i < sizeof(optional_names) / sizeof(optional_names[0]); ++i) {
+                memset(&import, 0, sizeof(import));
+                (void)strcpy(import.module, optional_names[i].module);
+                (void)strcpy(import.name, optional_names[i].name);
+                assert(stronghold_win32_import_resolve(
+                    &imports, &import, &ordinal_stub));
+            }
+            memset(&import, 0, sizeof(import));
+            (void)strcpy(import.module, "comdlg32.dll");
+            (void)strcpy(import.name, "GetOpenFileNameA");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_COMDLG_GETOPEN_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            (void)strcpy(import.module, "ADVAPI32.dll");
+            (void)strcpy(import.name, "RegOpenKeyExA");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_ADVAPI_REGOPEN_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            (void)strcpy(import.module, "SHELL32.dll");
+            (void)strcpy(import.name, "ShellExecuteA");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_SHELL_EXECUTE_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            (void)strcpy(import.module, "ole32.dll");
+            (void)strcpy(import.name, "CoUninitialize");
+            assert(stronghold_win32_import_resolve(
+                &imports, &import, &ordinal_stub));
+            assert(ordinal_stub ==
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                STRONGHOLD_WIN32_HLE_OLE_COUNINITIALIZE_INDEX *
+                    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+        }
     }
 
     puts("win32_hle_registry: PASS");
