@@ -65,6 +65,12 @@ jobs:
       - name: Host-test the exact smoke CLI contract
         shell: bash
         run: python3 tools/tests/test_smoke_contract.py
+
+      - name: Host-test verified HD media staging (metadata fixtures only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest tools/tests/test_hd_source_media_audit.py tools/tests/test_stage_hd_owner_media.py -v
       - name: SMOKE FIRST — exact workflow invocation
         shell: bash
         run: |
