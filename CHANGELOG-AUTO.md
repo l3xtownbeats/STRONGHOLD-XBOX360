@@ -352,3 +352,12 @@
 - Corrected `asset_probe.c`, the runtime overlay count, and `test_asset_probe.c`: `fx` is no longer incorrectly required for core asset readiness; regression fixture intentionally omits it.
 - Added `docs/HD_1_11_REAL_ASSET_LAYOUT.md` documenting source hashes, inventory, and explicit audio/video non-claims.
 - This is a source-backed false-negative fix only; it does not close private CI asset mounting, audio/video integration, original PE32 entrypoint, gameplay, or physical-console gates.
+
+
+## 2026-12-06 — align Fast Track sparse-checkout manifest with archive lock
+
+- Module: CI checkout manifest.
+- Symptom: GATE-A host tests stopped before XEX2 at `CHECKOUT_MANIFEST_FAIL`; block 4 contained `ARHIVE_LOCK.json` in the workflow but not in `paths.yaml`.
+- Root cause: source archive lock was added to the sparse checkout without updating the authoritative checkout manifest.
+- Fix: add `ARHIVE_LOCK.json` to checkout manifest block 4; no source archive payload or bytes changed.
+- Verification: Fast Track rerun triggered by the manifest commit; XEX2 and Xenia gates remain pending until the run completes.
