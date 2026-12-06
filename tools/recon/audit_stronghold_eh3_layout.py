@@ -298,7 +298,7 @@ def main() -> int:
         action_disassembly[f"0x{va:08X}"]=run_objdump(a.exe,va,va+0x50)
     funclet_jump_targets=set()
     for body in action_disassembly.values():
-        for target_text in re.findall(r"\\bjmp\\s+0x([0-9a-fA-F]+)",body):
+        for target_text in re.findall(r"\bjmp\s+0x([0-9a-fA-F]+)",body):
             target=int(target_text,16)
             if target != 0x00537223 and va_to_file_offset(pe,target,1,len(data)) is not None:
                 funclet_jump_targets.add(target)
