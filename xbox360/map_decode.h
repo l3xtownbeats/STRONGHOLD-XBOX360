@@ -28,4 +28,7 @@ bool stronghold_map_decode_preview(
 
 void stronghold_map_preview_free(StrongholdMapPreview *preview);
 
+/* Exact Sourcehold RGB555 palette expansion used by MAP preview decoding. */
+void stronghold_map_rgb555_to_rgba(uint16_t pixel, uint8_t rgba[4]);
+
 #endif
