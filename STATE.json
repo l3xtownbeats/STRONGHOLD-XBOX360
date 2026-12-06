@@ -4,18 +4,17 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "1749d4ed31c33360d0796ea091bd3c0df5a29827",
+    "head_checked": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: journal commit records completed Fast Track #4320 Xenia artifact inspection. Run 47618364615 completed SUCCESS; Xenia Canary job success is process/render-surface smoke only. Artifact 15974213730 ZIP SHA-256 6ad0f9e0df26e6aff926ee20e9f7ebe07d6678eab9a7bcc2e1f863ce9daf9944; viewport 1280x720, 2 unique colors, diagnostic HUD only, NONBLACK_FRAME_UNVERIFIED. Follow-up run 47618572662 (#4331, HEAD 6fc9c3997fca2ac1422587becb91f51616d428c9) was cancelled with no jobs/artifacts. No gameplay acceptance; release remains diagnostic-only.",
+    "head_checked_note": "Fast Track 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1 SUCCESS. Gate-A host suite, -fanalyzer, R101 and XEX2 build pass with 34 Miles + 11 Bink + seven optional Win32/OLE + SHGetFolderPathA bindings. XEX 815,104 bytes SHA-256 87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08. Xenia 15 sec at 1280x720, 2 colors: NONBLACK_FRAME_UNVERIFIED diagnostic HUD only. G3 and Gate-B CI jobs skipped; release lock 1/11, release unauthorized. Newer commit d02c7247 is MAP-preview research only and was not part of this Fast Track run.",
     "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: local Gate-B recheck 415/415 MAP, 2075/2075 section CRCs; GM1 independent structural bounds 512/512. G3 pixel oracle remains open.",
+    "journal_checkpoint": "2026-12-06: Fast Track 47619383242 Gate-A/XEX2 success with SHGetFolderPathA title-local Game mount policy; 183/185 imports bound. PCRecomp run 47618899041 verified four 32-entry BSS switch tables and 128 CFG aliases; closure lift 1394 zero-TODO/17 TODO; startup slice 4 functions/0 TODO host object only. G3 pixel oracle and physical-console gameplay remain open.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: Fast Track #4320 Xenia Canary artifact downloaded and visually/logically inspected; smoke is nonblack two-color diagnostic HUD, not gameplay. Follow-up #4331 cancelled.",
+    "last_journal_checkpoint": "2026-12-06: Fast Track 47619383242 Gate-A/XEX2 success with SHGetFolderPathA title-local Game mount policy; 183/185 imports bound. PCRecomp run 47618899041 verified four 32-entry BSS switch tables and 128 CFG aliases; closure lift 1394 zero-TODO/17 TODO; startup slice 4 functions/0 TODO host object only. G3 pixel oracle and physical-console gameplay remain open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
-      "run_id": 47618364615,
-      "run_number": 4320,
-      "head_sha": "a95545dde5c8a6a39636126dde142d32dd0f61d9",
+      "run_id": 47619383242,
+      "head_sha": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
       "status": "completed",
       "conclusion": "success",
       "jobs": {
@@ -27,31 +26,32 @@
         "gate_a_xsdk_xex2": "success",
         "gate_b_private_real_map_gm1": "skipped",
         "g3_independent_512_record_pixel_oracle": "skipped",
-        "xenia_canary": "success_process_and_nonblack_viewport_smoke_only",
+        "xenia_canary": "success_process_survival_and_unverified_two_color_frame",
         "diagnostic_prerelease": "success",
         "release_lock": "success_diagnostic_only",
         "v1_0": "skipped"
       },
-      "xenia_artifact": {
-        "artifact_id": 15974213730,
-        "zip_bytes": 28952,
-        "zip_sha256": "6ad0f9e0df26e6aff926ee20e9f7ebe07d6678eab9a7bcc2e1f863ce9daf9944",
-        "screenshot_resolution": "1280x720",
-        "unique_colors": 2,
-        "visual_status": "NONBLACK_FRAME_UNVERIFIED",
-        "sample_times_seconds": [
-          7,
-          9,
-          11
-        ],
-        "nonblack_viewport_ratios": [
-          1,
-          1,
-          1
-        ],
-        "interpretation": "Diagnostic HUD only; CORE DATA 0/5, MLB/TEX missing, image not found, fallback Russian glyphs, catalog/mission unavailable. Not original gameplay."
+      "xex": {
+        "bytes": 815104,
+        "sha256": "87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08",
+        "title_id": "0x53545250",
+        "libraries": 2,
+        "sections": 3
       },
-      "acceptance_boundary": "Gate-A XEX2 build success and Xenia process/nonblack viewport smoke do not establish original game rendering or gameplay. G3 and Gate-B skipped in this run; release unauthorized."
+      "xenia_artifact": {
+        "artifact_id": 15974877785,
+        "zip_sha256": "701008078dec0814fdaf8903b7cbf611af0ad718b769ff7a119021fe793a1dd8",
+        "resolution": "1280x720",
+        "unique_colors": 2,
+        "visual_status": "NONBLACK_FRAME_UNVERIFIED"
+      },
+      "release_ledger": {
+        "closed_gates": 1,
+        "total_gates": 11,
+        "g1_g9_complete": false,
+        "release_authorized": false
+      },
+      "acceptance_boundary": "XEX2 build and process survival are not gameplay acceptance; no physical console test."
     },
     "followup_ci": {
       "run_id": 47618572662,
@@ -219,19 +219,18 @@
     },
     "import_coverage": {
       "pe_imports": 185,
-      "registry_exports": 203,
-      "named_registry_exports": 198,
+      "registry_exports": 204,
+      "named_registry_exports": 199,
       "ordinal_registry_exports": 5,
       "clock_exports": 9,
-      "hle_implemented_exports": 212,
-      "currently_resolved_import_names": 182,
-      "unresolved_imports": 3,
-      "coverage_percent": 98.38,
+      "hle_implemented_exports": 213,
+      "currently_resolved_import_names": 183,
+      "unresolved_imports": 2,
+      "coverage_percent": 98.92,
       "unresolved_by_module": {
-        "KERNEL32.dll": 2,
-        "SHFOLDER.dll": 1
+        "KERNEL32.dll": 2
       },
-      "note": "After explicit fail-closed bindings for 34 Miles, 11 Bink and seven optional Win32/OLE imports, static PE32 name/ordinal binding coverage is 182/185 (98.38%). The only three unbound imports are RaiseException, RtlUnwind and SHGetFolderPathA. Static binding does not prove semantic compatibility or startup execution.",
+      "note": "After explicit fail-closed bindings for 34 Miles, 11 Bink, seven optional Win32/OLE APIs and SHGetFolderPathA, static PE32 name/ordinal import binding is 183/185 (98.92%). The only two unbound imports are KERNEL32!RaiseException and KERNEL32!RtlUnwind. Static binding does not prove semantic compatibility or startup execution.",
       "bundled_dll_export_name_matches": 46,
       "unbound_with_no_bundled_export_candidate": 9,
       "potential_name_coverage_after_guest_module_loader": "176/185 (95.14%); name-resolution potential only, not semantic compatibility"
@@ -414,10 +413,10 @@
       "artifact_id": 15969636206,
       "artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
       "recovery": {
-        "functions": 7434,
+        "functions": 7557,
         "thunks": 8,
-        "leaves": 1984,
-        "instructions": 2059552,
+        "leaves": 2107,
+        "instructions": 2066943,
         "covered_bytes": 1330779,
         "code_bytes": 1380352,
         "coverage_pct": 96.41
@@ -483,20 +482,19 @@
       "workflow_integration": "The PCRecomp workflow now runs this audit and uploads its JSON/Markdown report with the catalog.",
       "lifting_status": "CATALOG_ONLY_REQUIRES_FAIL_CLOSED_LIFT_AND_DIFFERENTIAL_TESTS",
       "latest_workflow_run": {
-        "workflow_run_id": 47607603461,
-        "workflow_head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
-        "status": "success",
-        "artifact_id": 15970540485,
-        "artifact_zip_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
-        "functions_json_sha256": "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa",
-        "funcs_txt_sha256": "19a0f22b10f411a65468bdc3277b6e8657c1ea05f2ebc3a15fd123aea3368567",
-        "catalog_rows": 7434,
+        "workflow_run_id": 47618899041,
+        "workflow_head": "946499c473bf10aaf89950b19899dcc256c19fbc",
+        "status": "success_catalog_only",
+        "artifact_id": 15974178332,
+        "artifact_zip_sha256": "cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894",
+        "catalog_rows": 7557,
         "start_rows": 4168,
-        "alias_rows": 3266,
-        "recovered_instructions": 2059552,
+        "alias_rows": 3389,
+        "recovered_instructions": 2066943,
         "code_byte_coverage_percent": 96.41,
-        "start_extent_audit": "PASS: all 4,168 start extents positive, size=end-address, disjoint, and entry-aligned",
-        "startup_bounded_byte_coverage": "PASS: entrypoint 10/10; CRT 397/397; WinMain 2032/2032; cookie helper 148/148"
+        "bss_switch_table_audit": "PASS: 4 runtime-initialized tables; 32 entries each; index domain 0..31; 128 target aliases recovered and all resolve to CFG rows",
+        "indexed_call_table_byte_audit": "PASS: 7 tables, 16 load/call sites, 4,161 starts and 3,396 aliases",
+        "lifting_status": "Catalog only; no full CFG semantic closure or production code link"
       }
     },
     "pcrecomp_generated_leaf_gate": {
@@ -523,13 +521,13 @@
         "generated symbol L_0054AAC5 must exist",
         "host compile uses -Wall -Wextra -Werror"
       ],
-      "workflow_run_id": 47607603461,
-      "workflow_head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
+      "workflow_run_id": 47618899041,
+      "workflow_head": "946499c473bf10aaf89950b19899dcc256c19fbc",
       "status": "PASS",
       "production_linked": false,
       "release_gate_effect": "none_until_workflow_passes_and_Xenon_ABI_is_validated",
-      "artifact_id": 15970540485,
-      "artifact_zip_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
+      "artifact_id": 15974178332,
+      "artifact_zip_sha256": "cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894",
       "generated_c_sha256": "aae2cb1da08ed864f41b0742be81f19079577d4f1f102c4ae94379765f456556",
       "generated_c_bytes": 3905,
       "generated_todo_count": 0,
@@ -538,11 +536,11 @@
       "host_compile": "PASS: -Wall -Wextra -Werror"
     },
     "pcrecomp_startup_lift_smoke": {
-      "workflow_run_id": 47607573521,
-      "workflow_head": "9f753b76c124023c50a7fee4394750230e7d4632",
-      "status": "PASS",
-      "artifact_id": 15969624472,
-      "artifact_zip_sha256": "be22a87c6573e855b41139721257ba502a3bdd3c745f6dba544d58f5278ba29f",
+      "workflow_run_id": 47618899057,
+      "workflow_head": "946499c473bf10aaf89950b19899dcc256c19fbc",
+      "status": "HOST_LIFT_AND_OBJECT_COMPILE_PASS_RESEARCH_ONLY",
+      "artifact_id": 15974762493,
+      "artifact_zip_sha256": "fdde811c6885f29d600c78e1bea77778b0124680b696912d8a072394725a8cc1",
       "generated_c_bytes": 95077,
       "generated_c_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
       "generated_functions": [
@@ -554,13 +552,13 @@
       "generated_todo_count": 0,
       "per_instruction_exception_guards": true,
       "host_object": {
-        "bytes": 40016,
-        "sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
         "format": "ELF64 x86-64 relocatable",
         "compile_status": "PASS"
       },
       "test_scope": "TODO/symbol scan and host object compilation only; not differential runtime or Xenon XEX integration",
-      "production_linked": false
+      "production_linked": false,
+      "runtime_differential": false,
+      "xenon_xex_integration": false
     },
     "startup_direct_call_closure": {
       "date": "2026-12-06",
@@ -609,9 +607,9 @@
       },
       "used_iat_hle_coverage": {
         "used_slots": 146,
-        "bound": 144,
-        "unresolved": 2,
-        "coverage_percent": 98.63,
+        "bound": 145,
+        "unresolved": 1,
+        "coverage_percent": 99.32,
         "module_counts": {
           "KERNEL32.dll": 70,
           "mss32.dll": 27,
@@ -636,14 +634,13 @@
           "GDI32.dll": 1
         },
         "unbound_modules": {
-          "KERNEL32.dll": 1,
-          "SHFOLDER.dll": 1
+          "KERNEL32.dll": 1
         },
         "direct_call_subset": {
           "slots": 124,
-          "bound": 122,
-          "unresolved": 2,
-          "coverage_percent": 98.39
+          "bound": 123,
+          "unresolved": 1,
+          "coverage_percent": 99.19
         },
         "additional_pointer_or_thunk_subset": {
           "slots": 22,
@@ -651,7 +648,7 @@
           "unresolved": 0,
           "coverage_percent": 100
         },
-        "note": "Updated after binding all 11 Bink imports. The startup direct-call closure now has 144/146 absolute IAT operand references statically bound; the two remaining references are one RaiseException and one SHGetFolderPathA. This is static name binding only. 619 indirect calls remain incompletely resolved; no original-game startup is executed."
+        "note": "After binding SHGetFolderPathA to the verified title-local Game:\\\\userdata provider, 145/146 absolute IAT operand references in the startup direct-call closure are statically bound. One RaiseException reference remains. RtlUnwind is an imported thunk outside the counted closure. 619 indirect calls remain incompletely resolved; no original-game startup is executed."
       },
       "startup_slice": {
         "artifact_id": 15969624472,
@@ -1055,19 +1052,21 @@
       "limitation": "No multiplayer/socket implementation; static caller skip paths are plausible but full original-game runtime not yet active."
     },
     "latest_xex_build": {
-      "workflow_run_id": 47617440157,
-      "commit": "0694ab7051786d858684f12df7cf6daf65d548e2",
+      "workflow_run_id": 47619383242,
+      "commit": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
       "xex": "StrongholdHD.xex",
-      "bytes": 831488,
-      "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+      "bytes": 815104,
+      "sha256": "87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08",
       "xex2_retail_check": "PASS",
       "title_id": "0x53545250",
       "xex_libraries": 2,
       "sections": 3,
-      "build_artifact_id": 15973982716,
-      "build_artifact_zip_sha256": "426fe67588007ab65b0afb985d2bc82159a8e93e936414ef2d189afa1bc7cfbc",
-      "xenia_artifact_id": 15973639810,
-      "xenia_artifact_zip_sha256": "97e6e592615f1651cec3164bb377ce365a157b6b39fa8cc04809e059166b8297",
+      "build_artifact_id": 15974308592,
+      "build_artifact_zip_sha256": "a46ec81a0d2cc407aff9d0b2841aa33ce9c641b9b2eb2a864f1c5aca3ecadce3",
+      "distribution_artifact_id": 15974917661,
+      "distribution_artifact_zip_bytes": 350809,
+      "xenia_artifact_id": 15974877785,
+      "xenia_artifact_zip_sha256": "701008078dec0814fdaf8903b7cbf611af0ad718b769ff7a119021fe793a1dd8",
       "xenia": {
         "process_survival_seconds": 15,
         "resolution": "1280x720",
@@ -1083,7 +1082,7 @@
         "release_authorized": false
       },
       "physical_console_test": false,
-      "distribution_status": "CI build artifact only; diagnostic/non-playable; not a public JTAG game release; original game data not bundled"
+      "distribution_status": "CI staging artifact only; diagnostic/non-playable; not a public JTAG game release; original game data not bundled"
     },
     "media_asset_audit": {
       "status": "BLOCKED_MISSING_SOURCE_MEDIA",
@@ -1173,7 +1172,7 @@
       ]
     },
     "offline_video_hle": {
-      "status": "IMPLEMENTED_PENDING_CI_VALIDATION",
+      "status": "IMPLEMENTED_AND_HOST_TESTED_FAIL_CLOSED",
       "exports_bound": 11,
       "behavior": {
         "BinkOpen": "always returns NULL in no-video mode; source package has zero BIK files",
@@ -1204,10 +1203,12 @@
         "audio_driver_failure_branch": "0x00468FF7 -> 0x00469136 skips sample/stream initialization"
       },
       "tests": {
-        "registry_test": "all 11 decorated Bink imports",
-        "abi_test": "all 11 Bink handlers, NULL open, immediate NULL SetVolume, stdcall cleanup",
-        "workflow_run_id": 47618338658,
-        "status": "queued_at_checkpoint"
+        "registry_test": "all 11 decorated Bink imports resolve",
+        "abi_test": "all 11 Bink handlers, NULL open, immediate NULL BinkSetVolume, stdcall cleanup",
+        "workflow_run_id": 47619383242,
+        "commit": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
+        "result": "PASS: Gate-A host test suite and -fanalyzer",
+        "limitation": "No video decoder; BinkDDSurfaceType zero-return and actual no-video startup remain unvalidated"
       },
       "limitations": [
         "No Bink decoder or video rendering",
@@ -1218,7 +1219,7 @@
       ]
     },
     "offline_optional_win32_hle": {
-      "status": "IMPLEMENTED_PENDING_LATEST_CI",
+      "status": "IMPLEMENTED_AND_HOST_TESTED_FAIL_CLOSED",
       "exports_bound": 7,
       "handlers": {
         "GetOpenFileNameA": "FALSE/cancel; no dialog and no fabricated selected path",
@@ -1245,14 +1246,16 @@
         "CoUninitialize": "0x004587E7"
       },
       "tests": {
-        "registry_test": "all seven imports resolve to expected handlers",
-        "abi_test": "dialog false, registry failure and output clearing, ShellExecute failure, CoUninitialize count balancing",
+        "registry_test": "all seven optional imports resolve to expected handlers",
+        "abi_test": "dialog FALSE, registry failure/output clearing, ShellExecute failure, CoUninitialize count balancing",
         "first_run": 47618899040,
-        "first_run_result": "FAILED_HOST_TEST",
-        "failure_classification": "test fixture passed five stack arguments to six-argument RegQueryValueExA; failure was at the size-output assertion, not an adapter compile/runtime crash",
+        "first_run_result": "FAILED_TEST_FIXTURE_ONLY",
+        "failure_classification": "The test fixture supplied five stack arguments to six-argument RegQueryValueExA; adapter was not the cause.",
         "correction_commit": "ac7ed3d584c2a3e51056a8f19e79b5dd6aacd0ed",
-        "revalidation_run": 47619048745,
-        "revalidation_status": "queued"
+        "successful_validation_run": 47619048745,
+        "successful_validation_commit": "ac7ed3d584c2a3e51056a8f19e79b5dd6aacd0ed",
+        "latest_regression_run": 47619383242,
+        "latest_regression_result": "PASS"
       },
       "limitations": [
         "No real common-dialog UI",
@@ -1278,6 +1281,109 @@
         "workflow_run_id": 47619048745,
         "status": "queued"
       }
+    },
+    "offline_shfolder_hle": {
+      "status": "IMPLEMENTED_AND_HOST_TESTED_TITLE_LOCAL_STORAGE",
+      "api": "SHFOLDER!SHGetFolderPathA",
+      "exports_bound": 1,
+      "observed_request": {
+        "hwnd": 0,
+        "nFolder": "CSIDL_PERSONAL|CSIDL_FLAG_CREATE",
+        "value": "0x8005",
+        "hToken": 0,
+        "dwFlags": 0
+      },
+      "returned_path": "Game:\\userdata",
+      "resulting_game_directory": "Game:\\userdata\\Stronghold\\",
+      "storage_policy": "Title-local/per-install. Game: resolves to the current Freeboot title mount; follows HDD or USB where the game is installed. Not an XContent profile container.",
+      "behavior": "Check configured path_exists; create through configured XDK directory callback if absent; write guest ANSI path and return S_OK only after directory exists. Return HRESULT_FROM_WIN32 on failure; no drive redirection.",
+      "tests": {
+        "successful_create": "PASS",
+        "existing_directory_reuse": "PASS",
+        "output_buffer_and_stdcall": "PASS",
+        "access_denied_returns_0x80070005_without_fabricated_success": "PASS",
+        "registry_binding": "PASS",
+        "workflow_run_id": 47619383242,
+        "commit": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
+        "result": "PASS: Gate-A host test suite and -fanalyzer"
+      },
+      "limitations": [
+        "No physical Freeboot HDD write/read test",
+        "No profile isolation or XContent container",
+        "If Game: mount is read-only, save-path initialization fails honestly"
+      ]
+    },
+    "pcrecomp_bss_switch_table_audit": {
+      "workflow_run_id": 47618899041,
+      "commit": "946499c473bf10aaf89950b19899dcc256c19fbc",
+      "status": "PASS",
+      "artifact_id": 15974178332,
+      "artifact_zip_sha256": "cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894",
+      "allocator": {
+        "function_va": "0x0043FFF0",
+        "callee_va": "0x0045F270",
+        "table_count": 4,
+        "bytes_per_table": 128,
+        "zero_fill": true
+      },
+      "dispatch_index_proof": {
+        "mask": "AND CL,0x1F",
+        "domain": [
+          0,
+          31
+        ]
+      },
+      "tables": [
+        {
+          "base": "0x0071CC80",
+          "entries": 32,
+          "unique_targets": 32,
+          "dispatch": "0x004402D4"
+        },
+        {
+          "base": "0x007EC140",
+          "entries": 32,
+          "unique_targets": 32,
+          "dispatch": "0x004402DB"
+        },
+        {
+          "base": "0x0071CC00",
+          "entries": 32,
+          "unique_targets": 32,
+          "dispatch": "0x00442B28"
+        },
+        {
+          "base": "0x00641F80",
+          "entries": 32,
+          "unique_targets": 32,
+          "dispatch": "0x00442B39"
+        }
+      ],
+      "alias_seed_count": 128,
+      "cfg_alias_root_check": {
+        "targets": 128,
+        "missing_rows": 0,
+        "wrong_entry_kind": 0,
+        "missing_entry_blocks": 0,
+        "pass": true
+      },
+      "interpretation": "Bounds and target set are now verified for these four BSS switch tables. This does not resolve all 619 indirect call sites."
+    },
+    "pcrecomp_direct_call_closure_lift": {
+      "workflow_run_id": 47618899056,
+      "commit": "946499c473bf10aaf89950b19899dcc256c19fbc",
+      "status": "HOST_COVERAGE_COMPILE_PASS_RESEARCH_ONLY",
+      "artifact_id": 15975265625,
+      "artifact_zip_sha256": "f007f6b129e9662b1faf35e338a0688833ba0123b7271a06c32f5ca662783b97",
+      "catalog_functions": 7434,
+      "reachable_direct_call_start_rows": 1411,
+      "zero_todo_functions": 1394,
+      "todo_functions": 17,
+      "exception_functions": 0,
+      "host_object_compile": "PASS (x86-64 ELF object)",
+      "differential_status": "NOT_RUN_FOR_THE_FULL_CLOSURE",
+      "production_linked": false,
+      "interpretation": "1394 functions translated without RECOMP_TODO and compiled as a research object; 17 functions remain unsupported. This is not Xenon compilation, differential proof or production dispatch."
     }
   },
   "endian": {
