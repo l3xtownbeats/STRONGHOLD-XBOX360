@@ -7,7 +7,7 @@
     "head_checked": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: Fast Track 47614850623 passed smoke/archive-lock/host-tests/Gate-A XEX2/Xenia Canary/release-lock; Gate-B and G3 skipped, v1.0 skipped. Latest XEX remains diagnostic-only (831,488 bytes; SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1). Independently re-read HD/DE/2001/Streaming Assets RAR5 archives with zero errors. Optional help/audio add-on verified; no runtime help/audio/video playback acceptance.",
-    "last_state_commit": "pending_commit",
+    "last_state_commit": "a3cfb63f88c03f119a539241a7bf7c5432d53fa2",
     "journal_checkpoint": "2026-12-06: expanded source corpus rechecked; optional HD help + DE help/visual + Stronghold 2001 SCA WAV add-on built and SHA-verified. Runtime still diagnostic-only.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
