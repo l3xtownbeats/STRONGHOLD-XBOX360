@@ -19,6 +19,8 @@ cc "${COMMON[@]}" xbox360/tests/test_win32_hle.c \
 /tmp/test_win32_hle_offline
 
 cc "${COMMON[@]}" \
+  xbox360/user32_hle.c \
+  xbox360/ddraw_hle.c \
   xbox360/win32_hle_registry.c \
   xbox360/clock_hle.c \
   xbox360/monotonic_clock.c \
