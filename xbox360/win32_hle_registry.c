@@ -158,6 +158,20 @@ static const StrongholdWin32HleExport exports[] = {
     { "ole32.dll", "CoCreateInstance", stronghold_win32_hle_co_create_instance },
 };
 
+typedef struct {
+    const char *module;
+    uint16_t ordinal;
+    StrongholdRecompFunction function;
+} StrongholdWin32HleOrdinalExport;
+
+static const StrongholdWin32HleOrdinalExport ordinal_exports[] = {
+    { "WSOCK32.dll", 52u, stronghold_win32_hle_gethostbyname },
+    { "WSOCK32.dll", 57u, stronghold_win32_hle_gethostname },
+    { "WSOCK32.dll", 115u, stronghold_win32_hle_wsa_startup },
+    { "WSOCK32.dll", 116u, stronghold_win32_hle_wsa_cleanup },
+    { "DPLAYX.dll", 1u, stronghold_win32_hle_direct_play_create },
+};
+
 size_t stronghold_win32_hle_implemented_export_count(void)
 {
     return (sizeof(exports) / sizeof(exports[0])) +
