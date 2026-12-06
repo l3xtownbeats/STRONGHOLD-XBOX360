@@ -605,8 +605,7 @@ static void test_msvc_eh3_func_info_validation(void)
         TYPE_DESCRIPTOR = 0x00401400u,
         IP_TO_STATE_MAP = 0x00401500u,
         FUNCLET_ONE = 0x00402000u,
-        FUNCLET_TWO = 0x00402010u,
-        IP_ONE = 0x00402020u
+        FUNCLET_TWO = 0x00402010u
     };
     uint8_t arena[ARENA_BYTES] = { 0u };
     StrongholdGuestMemory memory;
@@ -619,15 +618,15 @@ static void test_msvc_eh3_func_info_validation(void)
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
 
-    /* MSVC 8 EH3 FuncInfo: magic, maxState, unwindMap, nTryBlocks,
-     * tryBlockMap, nIPMapEntries=0, pIPtoStateMap=0, pESTypeList=0 (x86). */
+    /* Locked PE32 uses VC8 x86 EH3 FuncInfo. Its unsupported tail
+     * metadata fields are zero in this exact binary and remain zero here. */
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x00u, 0x19930522u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, UNWIND_MAP));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x0Cu, 1u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x10u, TRY_BLOCK_MAP));
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 1u));
-    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, IP_TO_STATE_MAP));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 0u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, 0u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, 0u));
 
     /* UnwindMapEntry is {toState, action}; -1 is the terminal state. */
@@ -647,10 +646,6 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x08u, 0u));
     assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x0Cu, FUNCLET_TWO));
 
-    /* IPToStateMapEntry is {IP, state}, sorted by guest instruction address. */
-    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x00u, IP_ONE));
-    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x04u, 0u));
-
     memset(&summary, 0xA5, sizeof(summary));
     assert(stronghold_win32_seh_validate_func_info(
         &cpu, FUNC_INFO, &summary) == STRONGHOLD_WIN32_SEH_FUNC_INFO_OK);
@@ -661,8 +656,8 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(summary.unwind_map_count == 1u);
     assert(summary.try_block_map_guest_va == TRY_BLOCK_MAP);
     assert(summary.try_block_count == 1u);
-    assert(summary.ip_to_state_map_guest_va == IP_TO_STATE_MAP);
-    assert(summary.ip_to_state_count == 1u);
+    assert(summary.ip_to_state_map_guest_va == 0u);
+    assert(summary.ip_to_state_count == 0u);
     assert(summary.unwind_help_displacement == 0);
     assert(summary.total_catch_handlers == 1u);
 
