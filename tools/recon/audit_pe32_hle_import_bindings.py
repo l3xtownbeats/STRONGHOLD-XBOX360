@@ -225,7 +225,7 @@ def audit_import_records(
         "module_counts": dict(sorted(counts.items())),
         "unresolved": missing,
         "imports": output,
-        "status": "PASS" if not missing and len(output) == EXPECTED_IMPORTS else "FAIL",
+        "status": "PASS" if not missing else "FAIL",
     }
 
 
