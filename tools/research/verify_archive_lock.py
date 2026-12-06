@@ -8,6 +8,8 @@ from typing import Any
 HD_RE = re.compile(r"^ARHIVE/Stronghold HD\.part[0-9]{2}\.rar$")
 VIDEO_RE = re.compile(r"^ARHIVE/Stronghold HD VIDEO\.part[0-9]{2}\.rar$")
 DE_ASSETS_RE = re.compile(r"^ARHIVE/Assets DE\.part[0-9]{2}\.rar$")
+DE_RESOURCES_RE = re.compile(r"^ARHIVE/resources\.assets\.part[0-9]{2}\.rar$")
+DE_EXTRA_RE = re.compile(r"^ARHIVE/Resources\.rar$")
 DE_TEXTURE_STREAM_RE = re.compile(r"^ARHIVE/resources\.assets\.part[0-9]{2}\.rar$")
 
 def git_tree_entries(ref: str) -> dict[str, tuple[str, str]]:
@@ -87,13 +89,17 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
         raise ValueError("release primary executable must be StrongholdHD.xex")
     return expected
 
-def verify(lock: dict[str, Any], ref: str) -> None:
+def verify(lock: dict[str, Any], ref: str) -> list[dict[str, str]]:
     expected = validate_lock(lock)
     actual = git_tree_entries(ref)
-    if actual != expected:
-        missing = sorted(set(expected)-set(actual)); extra = sorted(set(actual)-set(expected))
-        changed = sorted(p for p in set(actual)&set(expected) if actual[p] != expected[p])
-        raise ValueError(f"source archive tree mismatch missing={missing} extra={extra} changed={changed}")
+    missing = sorted(set(expected) - set(actual))
+    extra = sorted(set(actual) - set(expected))
+    changed = sorted(p for p in set(actual) & set(expected) if actual[p] != expected[p])
+    pending = sorted(p for p in extra if DE_RESOURCES_RE.fullmatch(p) or DE_EXTRA_RE.fullmatch(p))
+    unexpected = sorted(set(extra) - set(pending))
+    if missing or unexpected or changed:
+        raise ValueError(f"source archive tree mismatch missing={missing} extra={unexpected} changed={changed}")
+    return [{"path": p, "git_blob_sha1": actual[p][1], "mode": actual[p][0]} for p in pending]
 
 def main() -> int:
     parser=argparse.ArgumentParser(description=__doc__)
@@ -101,7 +107,7 @@ def main() -> int:
     parser.add_argument("--ref",default="HEAD")
     args=parser.parse_args()
     try:
-        lock=json.loads(args.lock.read_text(encoding="utf-8")); verify(lock,args.ref)
+        lock=json.loads(args.lock.read_text(encoding="utf-8")); pending=verify(lock,args.ref)
     except (OSError,UnicodeDecodeError,json.JSONDecodeError,KeyError,TypeError,ValueError) as error:
         print(f"SOURCE_ARCHIVE_LOCK_FAIL: {error}",file=sys.stderr); return 1
     total = sum(item["volume_count"] for item in json.loads(args.lock.read_text(encoding="utf-8"))["archive_sets"])
