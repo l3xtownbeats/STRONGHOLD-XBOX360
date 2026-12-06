@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "date": "2026-12-06",
   "source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
   "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
@@ -21,24 +21,16 @@
       "alias": 3266
     },
     "unique_block_start_addresses": 67940,
-    "block_starts_owned_by_multiple_rows": 21527,
+    "block_starts_shared_by_multiple_catalog_rows": 21527,
     "max_rows_owning_one_block_start": 139
   },
-  "extent_audit_by_entry_kind": {
-    "start": {
-      "functions": 4168,
-      "rows_with_outside_blocks": 569,
-      "outside_blocks": 22812,
-      "rows_with_outside_instructions": 569,
-      "outside_instructions": 118963
-    },
-    "alias": {
-      "functions": 3266,
-      "rows_with_outside_blocks": 2089,
-      "outside_blocks": 239786,
-      "rows_with_outside_instructions": 2089,
-      "outside_instructions": 1199741
-    }
+  "start_extent_audit": {
+    "start_rows": 4168,
+    "invalid_or_empty_ranges": 0,
+    "size_end_mismatches": 0,
+    "overlapping_start_extents": 0,
+    "rows_missing_instruction_at_entry": 0,
+    "all_start_extents_positive_disjoint_and_entry_aligned": true
   },
   "entrypoint_audit": [
     {
@@ -46,43 +38,51 @@
       "label": "PE AddressOfEntryPoint",
       "entry_kind": "start",
       "declared_size": 10,
-      "blocks": 28,
-      "instructions": 135,
-      "blocks_outside_extent": 27,
-      "instructions_outside_extent": 133,
-      "first_block": "0x005392F4"
+      "cfg_blocks": 28,
+      "external_cfg_blocks": 27,
+      "bounded_instruction_starts": 2,
+      "bounded_instruction_bytes": 10,
+      "bounded_byte_count": 10,
+      "bounded_byte_gaps": []
     },
     {
       "va": "0x005392F4",
       "label": "CRT startup candidate",
       "entry_kind": "start",
       "declared_size": 397,
-      "blocks": 27,
-      "instructions": 133,
-      "blocks_outside_extent": 3,
-      "instructions_outside_extent": 6
+      "cfg_blocks": 27,
+      "external_cfg_blocks": 3,
+      "bounded_instruction_starts": 127,
+      "bounded_instruction_bytes": 397,
+      "bounded_byte_count": 397,
+      "bounded_byte_gaps": []
     },
     {
       "va": "0x00530960",
       "label": "WinMain candidate",
       "entry_kind": "start",
       "declared_size": 2032,
-      "blocks": 83,
-      "instructions": 523,
-      "blocks_outside_extent": 5,
-      "instructions_outside_extent": 36
+      "cfg_blocks": 83,
+      "external_cfg_blocks": 5,
+      "bounded_instruction_starts": 487,
+      "bounded_instruction_bytes": 2032,
+      "bounded_byte_count": 2032,
+      "bounded_byte_gaps": []
     },
     {
       "va": "0x00548079",
       "label": "security-cookie startup candidate",
       "entry_kind": "start",
       "declared_size": 148,
-      "blocks": 9,
-      "instructions": 52,
-      "blocks_outside_extent": 0,
-      "instructions_outside_extent": 0
+      "cfg_blocks": 9,
+      "external_cfg_blocks": 0,
+      "bounded_instruction_starts": 52,
+      "bounded_instruction_bytes": 148,
+      "bounded_byte_count": 148,
+      "bounded_byte_gaps": []
     }
   ],
-  "quality_status": "NOT_READY_FOR_FUNCTION_LIFTING",
-  "release_impact": "candidate map only; do not generate/register production dispatch from raw catalog"
+  "quality_status": "BOUNDS_CONSISTENT_START_EXTENTS",
+  "lifting_status": "CATALOG_ONLY_REQUIRES_FAIL_CLOSED_LIFT_AND_DIFFERENTIAL_TESTS",
+  "correction": "Out-of-range CFG blocks are expected cross-function branch reachability, not invalid function extents."
 }
