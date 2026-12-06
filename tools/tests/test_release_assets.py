@@ -24,10 +24,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="release-asset-test-") as temp:
         root = Path(temp)
         asset = root / "probe.zip"
-        asset.write_bytes(b"PK\\x03\\x04-test-folder-package")
+        asset.write_bytes(b"PK\x03\x04-test-folder-package")
         sha = hashlib.sha256(asset.read_bytes()).hexdigest()
         manifest = root / "RELEASE_ASSET_SHA256.txt"
-        manifest.write_text(f"{sha}  probe.xex\n", encoding="utf-8")
+        manifest.write_text(f"{sha}  probe.zip\n", encoding="utf-8")
         assert "RELEASE_ASSET_LIMIT_PASS count=1" in run(verifier, root, 0)
 
         asset.write_bytes(b"tampered")
@@ -35,7 +35,14 @@ def main():
         asset.unlink()
         run(verifier, root, 1)
 
-        manifest.write_text(f"{sha}  ../probe.xex\n", encoding="utf-8")
+        xex = root / "probe.xex"
+        xex.write_bytes(b"XEX2-standalone-must-not-be-a-release-asset")
+        xex_sha = hashlib.sha256(xex.read_bytes()).hexdigest()
+        manifest.write_text(f"{xex_sha}  probe.xex\n", encoding="utf-8")
+        run(verifier, root, 1)
+        xex.unlink()
+
+        manifest.write_text(f"{sha}  ../probe.zip\n", encoding="utf-8")
         run(verifier, root, 1)
 
     print("RELEASE_ASSET_VERIFIER_HOST_TEST_PASS: valid ZIP hash, corruption, missing file, standalone-XEX rejection and path traversal")

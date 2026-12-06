@@ -1127,7 +1127,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in StrongholdHD.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
+          for file in CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
           archive="StrongholdHD-XEX2-FreeBoot.zip"

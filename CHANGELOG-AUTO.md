@@ -103,3 +103,9 @@
 - Root cause: both packagers materialized `StrongholdHD.xex` as a standalone asset after already placing it inside `StrongholdHD/StrongholdHD.xex` in the folder archive.
 - Fix: keep the executable only inside the F-1 folder ZIP; remove top-level executable copies from package output and upload lists; reject standalone executable entries in the release-asset manifest; make the ZIP verifier require exactly one `StrongholdHD/StrongholdHD.xex` member; add regression tests for both packagers and all Release upload lists.
 - Verification: pending the next Fast Track run. The previously inspected artifact is diagnostic only and exposed this duplicate-asset defect; it is not a playable release.
+
+## 2026-12-06 — package regression test repair
+
+- Module: distribution split-package regression test and release-asset verifier test.
+- Fix: rewrote the distribution test as a clean end-to-end split/restore test; added explicit rejection of top-level executable assets; corrected the release-asset verifier fixture to accept a ZIP and reject a standalone XEX; removed the final-release preflight's obsolete standalone-XEX requirement.
+- Verification: the next Fast Track run is authoritative for both packagers, ZIP reconstruction and the single-embedded-XEX invariant.
