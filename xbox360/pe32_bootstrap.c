@@ -1,4 +1,7 @@
 #include "pe32_bootstrap.h"
+#if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
+#include "stronghold_hd_startup_registry.h"
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -141,6 +144,15 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
     bootstrap->cpu.thread_id = 1u;
     bootstrap->cpu_attached = true;
     bootstrap->execution_ready = false;
+#if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
+    if (bootstrap->image.entry_point_va == STRONGHOLD_HD_PE_ENTRY_POINT_VA) {
+        if (!stronghold_hd_register_startup_slice(&bootstrap->runtime.dispatch))
+            return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+        bootstrap->startup_slice_registered = true;
+        /* Four entry functions only: execution remains gated until
+         * the remaining call closure and import semantics are closed. */
+    }
+#endif
     return STRONGHOLD_PE32_BOOTSTRAP_OK;
 }
 

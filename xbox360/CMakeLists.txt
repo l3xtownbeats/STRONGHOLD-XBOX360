@@ -85,9 +85,19 @@ set(STRONGHOLD_SOURCES
   third_party/zlib_blast/blast.c
 )
 
+# Pinned PCRecomp output: do not replace with hand-written stubs.
+set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE FALSE)
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/stronghold_hd_startup_slice.c")
+  list(APPEND STRONGHOLD_SOURCES stronghold_hd_startup_slice.c stronghold_hd_startup_registry.c)
+  set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE TRUE)
+endif()
+
 add_executable(StrongholdHD ${STRONGHOLD_SOURCES})
 set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD" C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)
+if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
+  target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_HAS_GENERATED_STARTUP_SLICE=1)
+endif()
 target_compile_options(StrongholdHD PRIVATE -Wall -Wextra -Werror)
 
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.

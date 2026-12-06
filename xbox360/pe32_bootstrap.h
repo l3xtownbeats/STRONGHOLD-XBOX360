@@ -45,6 +45,7 @@ typedef struct {
     bool image_loaded;
     bool imports_resolved;
     bool cpu_attached;
+    bool startup_slice_registered;
     bool execution_ready;
 } StrongholdPe32Bootstrap;
 

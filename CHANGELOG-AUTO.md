@@ -493,3 +493,9 @@
 - Fast call-site-data workflow 47609470433 PASS. The string passed to AIL_set_redist_directory is `miles` (correcting the earlier mistaken `\\redist\\` note). DirectPlayCreate provider GUID at 0x0055933C is `5E4205C9-2491-2DB7-2C65-D111A7A80000`; its provider identity remains unresolved and is not assumed to be TCP/IP.
 - Winsock bootstrap caller 0x00475D30 requests Winsock 1.1 via WSAStartup(0x0101), then gethostname(buffer,0x50), gethostbyname(hostname), copies up to eight IPv4 addresses, and calls WSACleanup. The code skips lookup when startup/hostname resolution fails. DirectPlayCreate is called from helper 0x00472B90; its immediate parent ignores failure.
 - Static evidence supports a plausible single-player no-network path, but no runtime test proves it. No fake-success Winsock/DirectPlay adapters were added.
+
+## 2026-12-06 — four-function startup slice wired to production dispatch
+- Materialized the exact zero-TODO PCRecomp startup C into xbox360/.
+- Added atomic registration for PE entrypoint, security-cookie helper, CRT startup and WinMain candidate.
+- Bootstrap registers the slice only after all imports resolve; execution remains gated pending the rest of the call closure, indirect calls and IAT adapters.
+- Added host regression for all four addresses, duplicate rejection and rollback.
