@@ -87,6 +87,27 @@ def test_manifest_rejects_missing_duplicate_extra_and_non_exported_rows():
         raise AssertionError("unexported Sprite record must fail")
 
 
+def test_full_six_group_audit_selects_only_three_provenance_groups():
+    rows = make_manifest_rows()
+    extra = {
+        "tile_sea8": 1159,
+        "tile_cliffs": 65,
+        "tile_land3": 195,
+    }
+    for group, count in extra.items():
+        for suffix in range(1, count + 1):
+            rows.append({
+                "group": group,
+                "suffix": suffix,
+                "status": "EXPORTED",
+                "relative_path": f"{group}/{suffix:04d}.png",
+            })
+    result = module.validate_manifest_rows(rows)
+    assert len(result) == 2056
+    assert {row["group"] for row in result} == set(module.GROUPS)
+    assert all(row["group"] not in module.EXTRA_AUDIT_GROUPS for row in result)
+
+
 def test_manifest_rejects_bool_and_out_of_range_suffix():
     source = make_manifest_rows()
     source[0]["suffix"] = True
@@ -183,6 +204,7 @@ def test_load_and_verify_sprite_binds_png_and_rgba_hashes():
 test_shbe_encode_and_crc()
 test_complete_manifest_accepts_and_orders_exact_groups()
 test_manifest_rejects_missing_duplicate_extra_and_non_exported_rows()
+test_full_six_group_audit_selects_only_three_provenance_groups()
 test_manifest_rejects_bool_and_out_of_range_suffix()
 test_deterministic_layout_rollover_and_no_overlap()
 test_load_and_verify_sprite_binds_png_and_rgba_hashes()
