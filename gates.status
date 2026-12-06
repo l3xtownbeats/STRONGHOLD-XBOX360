@@ -39,7 +39,7 @@
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "Private integrated Aurora data stage is available locally: 1,016 payload files / 327,324,799 bytes, all file SHA-256 checks PASS; six SHBE v1 RGBA8 images pass native dimensions/payload/CRC validation. Integrated ZIP SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. Data staging only; runtime consumption and CI-mounted private manifest remain unverified, so G6 stays pending."
+      "note": "Private integrated Aurora data stage is available locally: 1,016 payload files / 327,324,799 bytes, all file SHA-256 checks PASS; six SHBE v1 RGBA8 images pass native dimensions/payload/CRC validation. Integrated ZIP SHA-256 d7fe263f80531a101c3b5d45dea59d993d3f177e71cb3ac87378643e6077426a. Data staging only; runtime consumption and CI-mounted private manifest remain unverified, so G6 stays pending."
     },
     "G7": {
       "status": "pending",
