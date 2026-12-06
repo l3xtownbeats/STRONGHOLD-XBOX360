@@ -110,6 +110,21 @@ def eh3_handler_stub_from_xref(data: bytes, pe: dict[str, Any],
         stub_va = file_offset_to_va(pe, stub_off)
         if stub_va is None:
             continue
+        # A neighbouring earlier handler may lie within the search window.
+        # Reject a candidate that starts before another complete
+        # MOV EAX, imm32; JMP common-handler terminator.
+        prior_handler_stub = False
+        for k in range(stub_off, max(stub_off, mov_off - 9)):
+            if data[k] == 0xB8 and data[k + 5] == 0xE9:
+                prior_func_info = struct.unpack_from("<I", data, k + 1)[0]
+                prior_jump_va = file_offset_to_va(pe, k + 5)
+                if prior_jump_va is not None:
+                    prior_disp = struct.unpack_from("<i", data, k + 6)[0]
+                    if prior_jump_va + 5 + prior_disp == 0x00537223 and prior_func_info != func_info_va:
+                        prior_handler_stub = True
+                        break
+        if prior_handler_stub:
+            continue
         cookie_calls = []
         q = data.find(b"\xE8", stub_off + 4, mov_off)
         while q >= 0:
