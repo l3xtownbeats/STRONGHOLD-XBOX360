@@ -48,6 +48,7 @@ def main():
     pending = deque(ROOTS)
     depth = {root: 0 for root in ROOTS}
     direct_edges = Counter()
+    parents = {}
     direct_references = 0
     non_start_targets = set()
     indirect_sites = []
@@ -70,6 +71,7 @@ def main():
                 if 0x00401000 <= target < 0x00552000:
                     direct_references += 1
                     direct_edges[target] += 1
+                    parents.setdefault(target, set()).add(address)
                     if target not in reachable and target not in depth:
                         depth[target] = depth[address] + 1
                         pending.append(target)
@@ -105,6 +107,7 @@ def main():
                 "caller": site["caller"],
                 "site": site["site"],
                 "depth": site["depth"],
+                "parents": [f"0x{parent:08X}" for parent in sorted(parents.get(site["caller"], set()))],
                 "iat_va": f"0x{slot:08X}",
             })
     unresolved_depth_summary = {}
@@ -121,6 +124,7 @@ def main():
                     "caller": f"0x{item['caller']:08X}",
                     "site": f"0x{item['site']:08X}",
                     "depth": item["depth"],
+                    "parents": item["parents"],
                 }
                 for item in sorted(sites, key=lambda item: (item["depth"], item["site"]))[:8]
             ],
@@ -178,7 +182,12 @@ def main():
                 "other_operand_sites": len(other_sites),
             },
         },
-        "unresolved_iat_call_depth": unresolved_depth_summary,
+        "unresolved_iat_call_depth": {
+            "total_call_sites": sum(len(items) for items in unresolved_call_sites.values()),
+            "unique_imports": len({item["name"] for items in unresolved_call_sites.values() for item in items}),
+            "unique_caller_functions": len({item["caller"] for items in unresolved_call_sites.values() for item in items}),
+            "by_module": unresolved_depth_summary,
+        },
         "used_iat_imports": {
             "unique_slots": len(used_slots),
             "bound_by_current_hle_registry": len(bound),
@@ -219,7 +228,7 @@ def main():
         f"- Additional start rows beyond seeds: {report['direct_call_closure']['additional_start_rows_beyond_seeds']:,}",
         f"- Unique direct code-call targets: {len(direct_edges):,}",
         f"- Direct code-call references: {direct_references:,}",
-        f"- Maximum direct-call depth: {max(depth.values(), default=0)}",
+        f"- Maximum shortest-path direct-call depth: {max(depth.values(), default=0)}",
         f"- Direct targets not represented as start rows: {len(non_start_targets)}",
         "",
         "This is a lower bound: the closure follows only direct CALL edges in each declared linear extent. It does not traverse indirect calls, jump tables, vtables, callbacks or dynamic module loading.",
@@ -243,12 +252,14 @@ def main():
         "",
         "### Earliest unresolved IAT call sites by module",
         "",
+        f"- Unresolved IAT call sites: {sum(len(items) for items in unresolved_call_sites.values())} across {len({item['caller'] for items in unresolved_call_sites.values() for item in items})} caller functions",
+        "",
         "| Module | Call sites | Unique imports | Callers | Min depth | Max depth | Earliest examples |",
         "|---|---:|---:|---:|---:|---:|---|",
     ]
     for module, metrics in sorted(unresolved_depth_summary.items(), key=lambda item: item[1]["min_depth"]):
         examples = ", ".join(
-            f"{item['name']} @ {item['caller']}:{item['site']} (d{item['depth']})"
+            f"{item['name']} @ {item['caller']}:{item['site']} (d{item['depth']}, parents {','.join(item['parents'])})"
             for item in metrics["earliest_sites"][:3]
         )
         lines.append(
@@ -287,7 +298,12 @@ def main():
         "bound_iat_slots": len(bound),
         "unresolved_iat_slots": len(unbound),
         "unbound_modules": dict(unbound_modules),
-        "unresolved_iat_call_depth": unresolved_depth_summary,
+        "unresolved_iat_call_depth": {
+            "total_call_sites": sum(len(items) for items in unresolved_call_sites.values()),
+            "unique_imports": len({item["name"] for items in unresolved_call_sites.values() for item in items}),
+            "unique_caller_functions": len({item["caller"] for items in unresolved_call_sites.values() for item in items}),
+            "by_module": unresolved_depth_summary,
+        },
         "startup_slice": startup,
     }, indent=2))
 
