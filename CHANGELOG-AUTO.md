@@ -306,4 +306,4 @@
 - Synthetic tests cover name and ordinal export binding, module basename/case matching, duplicate registration, missing-export failure, forwarded-export failure, unchanged IAT on failure, and fallback to explicit HLE bindings.
 - Forwarded exports deliberately fail closed; this patch does not load DLL files, order dependencies, run DllMain, implement dynamic LoadLibrary/FreeLibrary, or establish Bink/Miles ABI compatibility.
 - The portable original-game data/text modules are now included in the Fast Track host regression loop. GATE-A passed on run 47594970761 for commit 113cf1bfec267c833c60c209da7d90621d26ef06.
-- Current module-registry Fast Track: run 47595131534 for commit 91c011499ed1f11338faf29861f5e89045ac6398; pending at update time. No test pass is claimed until this run completes.
+- Intermediate module-registry run 47595131534 was cancelled by subsequent pushes. Final synchronized tree Fast Track: run 47595172856 for commit 072dfd850196ed7de9124a0ba418425e70526421; pending at this update. No module-registry test pass is claimed until the final run completes.
