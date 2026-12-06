@@ -10,7 +10,7 @@
     "last_state_commit": "pending_commit",
     "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 DE-first / HD-second resource priority recorded. DE source archive 794 files / 223,897,650 extracted bytes / SHA-256 1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3; HD source archive 918 files / 247,952,164 extracted bytes / SHA-256 6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82; 2001 is secondary only. Existing 173 DE MAP / 78 unique payload / 95 exact HD aliases / 999 section-1002 ID evidence unchanged; full runtime semantics open.",
+    "last_journal_checkpoint": "2026-12-06: Owner's full-fidelity acceptance criteria recorded. Full original Stronghold HD functional parity, music/SFX, Russian text and voiceover, comfortable 100% Xbox gamepad UX, 720p/60 and PC differential testing are mandatory; current XEX remains diagnostic-only. DE-first assets only after format/semantic/decode/visual validation; HD baseline/fallback; 2001 secondary.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47621641246,
@@ -58,7 +58,8 @@
       "interpretation": "No build or runtime evidence."
     },
     "updated_at": "2026-12-06",
-    "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293"
+    "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
+    "last_changelog_commit": "fe185f0e9f5d3cad88a491c8e4f4f742a264d182"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -3443,5 +3444,93 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Repair or identify why Fast Track 47620217166 was cancelled; rerun the Fast Track on the synchronized HEAD. In parallel continue the MAP preview decoder against actual local 415-map corpus and implement only evidence-backed renderer stages; do not wire unverified geometry into Xenos."
+  "next_step": "Repair or identify why Fast Track 47620217166 was cancelled; rerun the Fast Track on the synchronized HEAD. In parallel continue the MAP preview decoder against actual local 415-map corpus and implement only evidence-backed renderer stages; do not wire unverified geometry into Xenos.",
+  "owner_acceptance": {
+    "date": "2026-12-06",
+    "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
+    "requirements": {
+      "original_game_logic": true,
+      "complete_gameplay_systems": [
+        "campaign",
+        "missions",
+        "menus",
+        "map",
+        "building",
+        "economy",
+        "units",
+        "combat",
+        "AI",
+        "events",
+        "settings",
+        "save_load"
+      ],
+      "audio": [
+        "music",
+        "ui_sfx",
+        "gameplay_sfx",
+        "voice_lines",
+        "mixing",
+        "pause_resume"
+      ],
+      "russian_text_all_screens": true,
+      "russian_voiceover": true,
+      "gamepad_only": true,
+      "gamepad_ux": "simple, intuitive, comfortable RTS control scheme; remappable; contextual Russian hints; deadzones; tap/hold semantics; no keyboard/mouse dependency",
+      "performance": {
+        "resolution": "720p",
+        "fps_target": 60,
+        "system_memory_max_mib": 440
+      },
+      "validation": [
+        "PC-HD gameplay differential",
+        "visual regression",
+        "audio regression",
+        "save-load regression",
+        "long-duration Xenia",
+        "physical Freeboot/RGH/JTAG console"
+      ]
+    },
+    "asset_policy": {
+      "priority": [
+        "Stronghold DE when fully validated",
+        "Stronghold HD baseline/fallback",
+        "Stronghold 2001 secondary fallback/reference"
+      ],
+      "de_assets_require_format_semantics_decode_and_visual_validation": true
+    },
+    "russian_voiceover_gate": "OPEN_PENDING_VERIFIED_RUSSIAN_VOICE_ASSETS_OR_CREATED_LICENSED_RUSSIAN_DUB",
+    "current_acceptance": "NOT_PLAYABLE_DIAGNOSTIC_ONLY",
+    "gate_status": {
+      "G1": "PARTIAL",
+      "G2": "OPEN",
+      "G3": "PARTIAL_OR_UNVERIFIED_XENON",
+      "G4": "OPEN",
+      "G5": "OPEN",
+      "G6": "OPEN",
+      "G7": "OPEN",
+      "G8": "OPEN",
+      "G9": "OPEN",
+      "G10": "OPEN",
+      "G11": "OPEN",
+      "G12": "OPEN"
+    },
+    "non_claims": [
+      "15-second Xenia process survival is not gameplay acceptance",
+      "XEX2 build is not original game execution",
+      "MAP CRC pass is not semantic or runtime compatibility",
+      "Russian text resources are not proof of Russian voiceover"
+    ],
+    "next_sequence": [
+      "Gate-A stable build",
+      "G1+G2",
+      "Xenon original hot-path recompilation G3",
+      "original entrypoint and loop G4-G5",
+      "DE-first validated asset integration G6-G7",
+      "Russian text/audio",
+      "gamepad UX G8",
+      "save/load G10",
+      "long Xenia and physical console",
+      "JTAG/GOD"
+    ]
+  }
 }
