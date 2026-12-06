@@ -12,6 +12,8 @@ on:
       - "tools/research/compare_de_sprites_to_hd_gm1.py"
       - "tools/research/merge_gm1_component_probe.py"
       - "tools/tests/test_merge_gm1_component_probe.py"
+      - "tools/bake/de_sprite_gm1_candidate_to_shbe.py"
+      - "tools/tests/test_de_sprite_gm1_candidate_to_shbe.py"
       - "tools/research/export_gm1_sprite_probe.c"
       - "tools/tests/test_compare_de_sprites_to_hd_gm1.py"
       - "tools/gm1-reference/dump_c_tiles.c"
@@ -43,6 +45,8 @@ jobs:
             tools/research/compare_de_sprites_to_hd_gm1.py
             tools/research/merge_gm1_component_probe.py
             tools/tests/test_merge_gm1_component_probe.py
+            tools/bake/de_sprite_gm1_candidate_to_shbe.py
+            tools/tests/test_de_sprite_gm1_candidate_to_shbe.py
             tools/research/export_gm1_sprite_probe.c
             tools/tests/test_compare_de_sprites_hd_gm1.py
             tools/tests/test_compare_de_sprites_to_hd_gm1.py
@@ -72,6 +76,7 @@ jobs:
           python3 tools/tests/test_compare_de_sprites_hd_gm1.py
           python3 tools/tests/test_compare_de_sprites_to_hd_gm1.py
           python3 tools/tests/test_merge_gm1_component_probe.py
+          python3 tools/tests/test_de_sprite_gm1_candidate_to_shbe.py
       - name: Test all RAR sets before extracting
         shell: bash
         run: |
@@ -150,8 +155,63 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/research/merge_gm1_component_probe.py --crosswalk "$RUNNER_TEMP/de-sprite-hd-gm1-crosswalk.json" --geometry "$RUNNER_TEMP/de-sprite-gm1-geometry-probe.json" --output "$RUNNER_TEMP/de-sprite-hd-gm1-crosswalk.json"
+      - name: Bake three exact DE candidate groups to SHBE v1 offline pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/de-sprite-candidates-3" "$RUNNER_TEMP/de-shbe-candidate"
+          python3 tools/research/audit_de_unity_assets.py \
+            --root "$RUNNER_TEMP/de-unity" \
+            --output "$RUNNER_TEMP/de-three-group-audit.json" \
+            --rar-tested \
+            --export-sprite-groups tile_land8,tile_chevrons,tile_goods \
+            --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates-3"
+          ASSETS="$(find "$RUNNER_TEMP/de-unity" -type f -name resources.assets -print -quit)"
+          STREAM="$(find "$RUNNER_TEMP/de-unity" -type f -name resources.assets.resS -print -quit)"
+          SPRITE_MANIFEST="$RUNNER_TEMP/de-sprite-candidates-3/sprite-export-manifest.json"
+          python3 tools/bake/de_sprite_gm1_candidate_to_shbe.py \
+            --sprite-root "$RUNNER_TEMP/de-sprite-candidates-3" \
+            --output-dir "$RUNNER_TEMP/de-shbe-candidate" \
+            --resources-assets-sha256 "$(sha256sum "$ASSETS" | cut -d' ' -f1)" \
+            --resources-sidecar-sha256 "$(sha256sum "$STREAM" | cut -d' ' -f1)" \
+            --sprite-manifest-sha256 "$(sha256sum "$SPRITE_MANIFEST" | cut -d' ' -f1)"
+          cat > "$RUNNER_TEMP/de-shbe-candidate/README_RU.txt" <<'EOF'
+          Stronghold DE → SHBE v1 — КАНДИДАТНЫЙ ОФЛАЙН-АТЛАС
+
+          2 056 DE Sprite crops упакованы в SHBE RGBA8 страницы 1024×1024.
+          Полный Sprite/UV/ID candidate crosswalk находится в
+          DE_GM1_CANDIDATE_ATLAS_MANIFEST.json. SHA-256 и CRC32 каждой страницы
+          записаны в манифест и SHA256SUMS.txt.
+
+          ЭТО НЕ ГОТОВАЯ ЗАМЕНА GM1 И НЕ ИГРОВОЙ РЕЛИЗ.
+          Все Sprite suffix → HD GM1 ID связи остаются INDEX_CANDIDATE_NOT_PROVEN.
+          DE-страницы не подключены к retail XEX. До интеграции необходимы
+          проверка семантики MAP, multipart-композиция, Xenos-профиль,
+          page-cache и физическая проверка на Xbox 360.
+          EOF
+          python3 - "$RUNNER_TEMP/de-shbe-candidate" <<'PY'
+          import hashlib,json,pathlib,struct,sys,zlib
+          root=pathlib.Path(sys.argv[1])
+          report=json.loads((root/"DE_GM1_CANDIDATE_ATLAS_MANIFEST.json").read_text())
+          assert len(report["placements"])==2056
+          assert report["runtime_promoted"] is False and report["release_promoted"] is False
+          counts={}
+          for row in report["placements"]: counts[row["group"]]=counts.get(row["group"],0)+1
+          assert counts=={"tile_land8":512,"tile_chevrons":512,"tile_goods":1032},counts
+          assert 1<=len(report["pages"])<=16
+          for page in report["pages"]:
+              data=(root/page["file"]).read_bytes()
+              magic,version,kind,pixels,crc=struct.unpack(">4sHHII",data[:16])
+              width,height=struct.unpack(">II",data[16:24])
+              assert (magic,version,kind,pixels,width,height)==(b"SHBE",1,2,1024*1024,1024,1024)
+              assert zlib.crc32(data[16:])&0xffffffff==crc
+              assert len(data)==16+8+width*height*4 and len(data)<=8*1024*1024
+              assert hashlib.sha256(data).hexdigest()==page["sha256"]
+          print(json.dumps({"status":"SHBE_PAGES_PASS","pages":len(report["pages"]),"sprites":len(report["placements"]),"rgba_resident_bytes":report["format"]["resident_rgba_bytes_all_pages"]}))
+          PY
+          sha256sum "$RUNNER_TEMP/de-shbe-candidate"/*.shbe "$RUNNER_TEMP/de-shbe-candidate/DE_GM1_CANDIDATE_ATLAS_MANIFEST.json" > "$RUNNER_TEMP/de-shbe-candidate/SHA256SUMS.txt"
       - name: Remove extracted DE Sprite crops before artifact upload
-        run: rm -rf "$RUNNER_TEMP/de-sprite-candidates"
+        run: rm -rf "$RUNNER_TEMP/de-sprite-candidates" "$RUNNER_TEMP/de-sprite-candidates-3"
       - name: Upload metadata-only Sprite index, pixel hashes and RAR logs
         uses: actions/upload-artifact@v4
         with:
@@ -169,6 +229,7 @@ jobs:
             ${{ runner.temp }}/de-extra-files.txt
             ${{ runner.temp }}/de-sprite-hd-gm1-crosswalk.json
             ${{ runner.temp }}/de-sprite-gm1-geometry-probe.json
+            ${{ runner.temp }}/de-shbe-candidate/
             ${{ runner.temp }}/hd-rar-test.log
             ${{ runner.temp }}/hd-gm1-extract.log
             ${{ runner.temp }}/hd-gm1/land8/c-manifest.csv
