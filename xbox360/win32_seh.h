@@ -350,6 +350,16 @@ stronghold_win32_seh_invoke_guest_handler(
     uint32_t dispatcher_context_guest_va,
     uint32_t *disposition);
 
+/* Invoke a one-argument WINAPI/stdcall guest callback through lifted dispatch.
+ * The callback receives argument_guest_va at [ESP+4], must return with RET 4,
+ * and must return to the private SEH sentinel. CPU state is restored. */
+StrongholdWin32SehHandlerCallResult
+stronghold_win32_seh_invoke_guest_stdcall1(
+    StrongholdX86CpuState *cpu,
+    uint32_t callback_guest_va,
+    uint32_t argument_guest_va,
+    uint32_t *return_value);
+
 /*
  * Search the validated FS:[0] registration chain in frame order. Supports
  * only ExceptionContinueExecution and ExceptionContinueSearch. Nested and
