@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Inspect the per-record alpha IoU, fitted scale/translation, colour metrics and failure counts from the corrected CI artifact. Validate any high-confidence local-index mapping against DE MAP section-1002 IDs. Keep tile_goods part-to-root composition and all runtime gates open.",
+    "next": "Inspect geometry-aware per-record crosswalk outputs for tile_land8, tile_chevrons and tile_goods. Use the 173 DE MAP section-1002 ID domains to validate only candidate mappings with real placements. Keep runtime and release gates open.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,7 +717,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Per-record geometry probe for 2,056 DE Sprites vs 2,056 HD GM1 records is now in CI. Corrected manifest index lookup, Bash extraction array expansion and strict C warning build. Full run 47633366954 in progress; focused run 47633366904 pending. No mapping accepted yet.",
+    "latest_checkpoint": "The old missing-Unity-assets blocker is resolved: 4 Unity .assets and 3 .resS files were parsed; 153 Texture2D, 83,203 Sprite objects and 19/19 BC7 atlas streams were recovered. HD GM1 order probes are statistical only; per-record geometry probe is in CI.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_ATLAS_PIXELS_RECOVERED_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_SUPPORTED_GEOMETRY_AND_MAP_SEMANTICS_PENDING",
@@ -1129,7 +1129,7 @@
       "release_gates_changed": false
     },
     "de_map_gm1_source_audit": {
-      "status": "DE_MAPS_FOUND_NATIVE_GM1_NOT_PRESENT_UNITY_TEXTURE_EXTRACTION_BLOCKED_ON_FULL_INSTALL_ASSETS",
+      "status": "DE_MAPS_FOUND_DE_UNITY_TEXTURE_ATLASES_EXTRACTED_HD_GM1_CROSSWALK_IN_PROGRESS",
       "library_archive": {
         "name": "Stronghold DE.rar",
         "bytes": 166014178,
@@ -1181,7 +1181,7 @@
       ],
       "extraction_policy": "Use UnityPy/AssetRipper offline to extract Texture2D plus Sprite rect/pivot/packing metadata and source Texture2D references; do not import Unity runtime or code into Xbox 360. Verify atlas hash and known reference frames before conversion.",
       "release_gates_changed": false,
-      "evidence_boundary": "Public Steam depot inventory and public Unity extraction references identify the installed-data format; the owner's current Library does not contain those installed Unity asset files.",
+      "evidence_boundary": "The Library Stronghold DE.rar contains MAP/help resources only; the owner-supplied ARHIVE repository additionally contains the installed Unity assets and sidecar, which were successfully extracted and decoded in CI. This supersedes the earlier 'full installed Unity assets missing' blocker.",
       "de_unity_atlas_audit": {
         "workflow_run_id": 47630127213,
         "workflow_job_id": 146020511859,
@@ -1356,7 +1356,14 @@
         "runtime_promoted": false,
         "release_promoted": false,
         "gate_effect": "NONE"
-      }
+      },
+      "source_repo_archives": {
+        "de_unity_assets": "ARHIVE/Assets DE.part*.rar + ARHIVE/resources.assets.part*.rar + ARHIVE/Resources.rar",
+        "hd_gm1": "ARHIVE/Stronghold HD.part*.rar",
+        "extraction_validation": "All source RAR sets passed 7-Zip test in workflow run 47632258767."
+      },
+      "required_source_files_status": "AVAILABLE_AND_DECODED_FROM_OWNER_ARCHIVE_REPOSITORY",
+      "next": "Finish per-record geometry probe; validate supported suffix-to-global-ID candidates against DE MAP section-1002 records and actual scene composition. Then decode tile_goods multipart groups and only then design deterministic offline conversion."
     }
   },
   "recon": {
