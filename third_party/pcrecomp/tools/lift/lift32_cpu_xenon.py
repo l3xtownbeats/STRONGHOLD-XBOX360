@@ -878,6 +878,40 @@ class Lifter:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fnstsw(c, {address});"]
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
+    # ---- SSE ----
+    def _is_xmm(self, op):
+        return op.type == X86_OP_REG and self.md.reg_name(op.reg).startswith("xmm")
+
+    def _xi(self, op):
+        """xmm register index. 32-bit code has xmm0..xmm7 and no more."""
+        name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else "<mem>"
+        if not name.startswith("xmm") or not name[3:].isdigit():
+            raise NotImplementedError("not an xmm operand: %s" % name)
+        return int(name[3:])
+
+    def is_sse(self, insn):
+        m = insn.mnemonic
+        if m not in SSE_MNEMONICS and not SSE_CMP_RE.match(m):
+            return False
+        if m in SSE_AMBIGUOUS:
+            return any(self._is_xmm(o) for o in insn.operands)
+        return True
+
+    def _ss(self, insn, op):
+        """operand as a float (scalar single)"""
+        if self._is_xmm(op): return f"c->xmm[{self._xi(op)}].f32[0]"
+        return f"rdss(c, {self.addr_expr(insn, op)})"
+
+    def _sd(self, insn, op):
+        """operand as a double (scalar double)"""
+        if self._is_xmm(op): return f"c->xmm[{self._xi(op)}].f64[0]"
+        return f"rdsd(c, {self.addr_expr(insn, op)})"
+
+    def _xm(self, insn, op):
+        """operand as a whole 128-bit register value"""
+        if self._is_xmm(op): return f"c->xmm[{self._xi(op)}]"
+        return f"rdxm(c, {self.addr_expr(insn, op)})"
+
     def sse(self, insn):
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");']
         m = insn.mnemonic

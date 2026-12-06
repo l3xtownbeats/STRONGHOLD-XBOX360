@@ -209,7 +209,7 @@ def build():
     # below the new raw-80 method, making the generated file differ from the
     # reproducible patch and obscuring which implementation is authoritative.
     fpu_start = text.find("    def fpu(self, insn):")
-    fpu_end = text.find("\n    def sse(self, insn):", fpu_start)
+    fpu_end = text.find("\n    # ---- SSE ----", fpu_start)
     if fpu_start < 0 or fpu_end < 0:
         raise SystemExit("pcrecomp source drift: x87 method anchors missing")
     text = text[:fpu_start] + X87_FPU_METHOD + text[fpu_end + 1:]
