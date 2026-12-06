@@ -261,7 +261,17 @@ def build():
     fpu_end = text.find("\n    # ---- SSE ----", fpu_start)
     if fpu_start < 0 or fpu_end < 0:
         raise SystemExit("pcrecomp source drift: x87 method anchors missing")
-    text = text[:fpu_start] + X87_FPU_METHOD + text[fpu_end + 1:]
+    # Preserve the separator before the following SSE class methods.
+    # Dropping fpu_end's leading newline made generated output sensitive to
+    # whether the replacement literal itself ended with a newline; on one
+    # generator revision it joined the final x87 return with the next method's
+    # first statement and produced an invalid Python module.
+    text = (
+        text[:fpu_start]
+        + X87_FPU_METHOD.rstrip("\\r\\n")
+        + "\\n"
+        + text[fpu_end:]
+    )
 
     # Inject STI/CLI at the unique control-flow dispatch point after all
     # upstream method rewrites. This avoids dependence on the prefetch layout
@@ -309,6 +319,15 @@ def build():
                 continue
             raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
         text = text.replace(old, new)
+    # Parse the generated source before it is written. Pattern checks alone
+    # cannot catch accidental token joining or indentation errors.
+    try:
+        compile(text, str(OUTPUT), "exec")
+    except SyntaxError as exc:
+        raise SystemExit(
+            f"pcrecomp Xenon lifter generation produced invalid Python: "
+            f"{exc.msg} at line {exc.lineno}"
+        ) from exc
     return text
 
 def main():
