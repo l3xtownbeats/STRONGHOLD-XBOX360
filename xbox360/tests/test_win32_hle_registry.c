@@ -586,7 +586,14 @@ int main(void)
         (void)strcpy(import.name, "CoInitialize");
         assert(stronghold_win32_import_resolve(&imports, &import,
                                                &ordinal_stub));
-        assert(stronghold_recomp_bind /* compile-time API presence */ != NULL);
+        assert(ordinal_stub == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+            144u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+
+        (void)strcpy(import.name, "CoCreateInstance");
+        assert(stronghold_win32_import_resolve(&imports, &import,
+                                               &ordinal_stub));
+        assert(ordinal_stub == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+            145u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     }
 
     puts("win32_hle_registry: PASS");
