@@ -88,12 +88,19 @@ static uint32_t integer_sqrt(uint32_t value)
     return low;
 }
 
-static void rgb555_to_rgba(uint16_t pixel, uint8_t rgba[4])
+void stronghold_map_rgb555_to_rgba(uint16_t pixel, uint8_t rgba[4])
 {
-    // Match Sourcehold's ReadPixel: 5:5:5 channels scaled with << 3.
-    rgba[0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
-    rgba[1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
-    rgba[2] = (uint8_t)((pixel & 0x1Fu) << 3);
+    if (rgba == NULL)
+        return;
+
+    /* Match Sourcehold's serial palette expansion (5-bit replication),
+     * not a lossy left shift that caps full intensity at 248. */
+    const uint8_t red5 = (uint8_t)((pixel >> 10) & 0x1Fu);
+    const uint8_t green5 = (uint8_t)((pixel >> 5) & 0x1Fu);
+    const uint8_t blue5 = (uint8_t)(pixel & 0x1Fu);
+    rgba[0] = (uint8_t)((red5 << 3) | (red5 >> 2));
+    rgba[1] = (uint8_t)((green5 << 3) | (green5 >> 2));
+    rgba[2] = (uint8_t)((blue5 << 3) | (blue5 >> 2));
     rgba[3] = 0xFFu;
 }
 
@@ -184,7 +191,7 @@ bool stronghold_map_decode_preview(
 
     const uint8_t *indices = uncompressed + MAP_PALETTE_BYTES;
     for (size_t i = 0; i < pixel_bytes; ++i)
-        rgb555_to_rgba(palette[indices[i]], rgba + i * 4u);
+        stronghold_map_rgb555_to_rgba(palette[indices[i]], rgba + i * 4u);
 
     const uint32_t actual_crc = crc32_ieee(uncompressed, uncompressed_size);
 
