@@ -46,7 +46,8 @@
         "tools/gm1-reference",
         "tools/bake",
         "tools/release",
-        "tools/research"
+        "tools/research",
+        "tools/recon"
       ]
     },
     {
