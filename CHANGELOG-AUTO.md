@@ -170,3 +170,20 @@
 - Packager verification: `SPLIT_RELEASE_PASS`, `SPLIT_VERIFY_PASS`, all five published asset checksums PASS, `PRERELEASE_PACKAGE_PASS`. The release page explicitly labels this [DIAG] pre-N, not v1.0; it states that the archive has no original game data and is not a complete playable game.
 - This is the best currently valid downloadable diagnostic artifact. It is not renamed or represented as `StrongholdHD_JTAG.zip`; JTAG acceptance is still blocked by dormant PE32 entrypoint/game-loop integration, missing real assets in CI, absent gameplay/controller evidence and no physical-console test.
 - State updated in commit `9829099bd0f7a891988e6554f84f8dafa5ec54a6`.
+
+## 2026-12-06 — full source archive intake and edition compatibility
+
+- Module: private source intake, MAP/GM1/TGX corpus comparison, PE32 provenance.
+- Intake: extracted the three user-library RAR5 archives read-only with libarchive; original RARs remain unchanged. HD: 918 files and 247,952,164 extracted bytes; 2001: 859 and 171,999,740; DE: 794 and 223,897,650. Per-edition SHA-256 manifests were generated locally and are not committed with proprietary payloads.
+- MAP evidence: HD/2001 have 54 common names and all 54 are byte-identical. HD/DE have 104 common names, 95 byte-identical and 9 different; the 9 differing maps are not approved for blind replacement. DE has 69 additional map names.
+- Resource evidence: HD and 2001 main GM1 sets share 180 names, 179 byte-identical; only interface_buttons.gm1 differs. Their TGX sets share 481 names, 479 byte-identical; edge_military_1280r.tgx and startup screen.tgx differ.
+- DE classification: 173 MAP files plus HTML/PNG/TTF help/streaming assets; no executable or DLL. It is not a full runtime installation.
+- Executable provenance: exact HD target is PE32/i386, 2,787,616 bytes, version 1.11, SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0, entrypoint VA 0x005394D4. Public pc_decomp_strhld compatibility hashes target 4,755,456-byte GOG 1.41 variants and do not include this binary; do not transplant their generated code.
+- Tool selection: PCRecomp lift32_cpu at MIT revision 904ac3129d0c9d05efbeec19a1dce6abbe7f5d26 is the selected x86-32 lifter. The GPL-3.0 pc_decomp_strhld orchestration remains reference-only pending license review.
+- R93 remains open: local manifests are not a private Git repository/immutable commit and are not mounted in GitHub Actions. GATE-B/G3 remain pending.
+
+## 2026-12-06 — STATE and gate-ledger reconciliation
+
+- Module: session handoff state and release-gate summary.
+- Fix: aligned STATE.json G1-G10/M-GOD statuses with authoritative gates.status; marked the duplicate-standalone-XEX CI failure resolved by successful Fast Track run 47592392718; updated the last verified XEX2, screenshot, ccache and distribution evidence.
+- Verification: the successful run remains diagnostic-only. Private-source lock, gameplay, physical console and GOD gates remain open.

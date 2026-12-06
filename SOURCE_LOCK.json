@@ -12,7 +12,7 @@
       "data/gm/tile_land8.gm1",
       "data/maps/mission0.map"
     ],
-    "note": "A user-provided private Library snapshot is now verified: the HD MAP+GM1 archive, extracted 837-file ZIP and SHA256SUMS.txt match exactly. R93 is still pending because this source is not pinned in a private Git repository/commit and is not mounted into GitHub Actions. Original audio/video/executable payloads and per-map campaign provenance remain open."
+    "note": "Complete Stronghold HD, Stronghold 2001 and Stronghold DE archives are present in the user's Library and were extracted/hash-verified locally; per-edition private JSON manifests and a cross-edition MAP compatibility report were generated. R93 remains pending because these sources are not pinned in a private Git repository/immutable commit and are not mounted into GitHub Actions. DE is maps/help/streaming content, not a complete runtime installation."
   },
   "external_references": [
     {
@@ -58,6 +58,22 @@
       "path": "xverter/formats/god.py; xverter/formats/stfs.py",
       "license": "MIT",
       "purpose": "Independent GoD/SVOD and STFS reader-writer reference. Use for comparative implementation review of DataNNNN part layout, SHA-1 hash-table chain, metadata fields and output verification. This code reference is not a real package sample and does not satisfy M-GOD source-lock, sample-hash or physical-mount evidence."
+    },
+    {
+      "id": "pcrecomp_x86_32_lifter",
+      "repository": "sp00nznet/pcrecomp",
+      "commit": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
+      "license": "MIT",
+      "path": "tools/lift/lift32_cpu.py",
+      "purpose": "Selected x86-32 PE32 CPU-struct lifter for the exact Stronghold HD 1.11 executable; not yet integrated."
+    },
+    {
+      "id": "pc_decomp_strhld_reference",
+      "repository": "phys-winner/pc_decomp_strhld",
+      "commit": "3fac0075033415ba624f0e4ca87207605295a170",
+      "license": "GPL-3.0",
+      "path": "tools/lift_core.py; config/compatibility.json",
+      "purpose": "Reference pipeline only. Its compatibility manifest lists 4,755,456-byte GOG 1.41 executable variants; none match the user's 2,787,616-byte HD 1.11 executable. Do not reuse generated code/address maps; review GPL obligations before copying its custom orchestration."
     }
   ],
   "pending_sources": {
@@ -436,5 +452,48 @@
       "runtime_integrated": false,
       "ci_mounted": false
     }
+  },
+  "full_installation_snapshots": {
+    "2001": {
+      "archive": "Stronghold 2001.rar",
+      "bytes": 91185404,
+      "sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95",
+      "extracted_files": 859,
+      "extracted_bytes": 171999740,
+      "manifest": "PRIVATE_ASSET_MANIFEST_2001.json",
+      "manifest_sha256": "cbedcb8d132622e705bb39082575a7ac6e5b1b00b44de22dafe3155bdec4af6b"
+    },
+    "HD": {
+      "archive": "Stronghold HD.rar",
+      "bytes": 132672590,
+      "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+      "extracted_files": 918,
+      "extracted_bytes": 247952164,
+      "manifest": "PRIVATE_ASSET_MANIFEST_HD.json",
+      "manifest_sha256": "7af9eb1b3e535ac808dcd22defadc165e07353a993ad69def30d651d6ebf0ee3",
+      "executable": {
+        "path": "Stronghold HD/Stronghold.exe",
+        "bytes": 2787616,
+        "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+        "version": "1.11"
+      }
+    },
+    "DE": {
+      "archive": "Stronghold DE.rar",
+      "bytes": 166014178,
+      "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+      "extracted_files": 794,
+      "extracted_bytes": 223897650,
+      "manifest": "PRIVATE_ASSET_MANIFEST_DE.json",
+      "manifest_sha256": "c70e71cd69dca69206e1783cec7fe8472ab518e542579f6905a1d5c71596b08a",
+      "classification": "173 MAP files plus HTML/PNG/TTF help assets; no EXE or DLL."
+    }
+  },
+  "asset_compatibility_report": {
+    "file": "STRONGHOLD_ASSET_COMPATIBILITY_REPORT.md",
+    "sha256": "d2a23a25789713088bfcc3817c054abaa93ced7f1deb31964972700816e716c3",
+    "map_csv": "STRONGHOLD_MAP_COMPATIBILITY.csv",
+    "map_csv_sha256": "7b048c7339f3772d5a60c51edb86a50f8b907a335a9995c0d667e1379ec4a141",
+    "findings": "HD/2001: 54/54 common MAPs byte-identical; HD/DE: 95/104 common MAPs byte-identical and 9 differ; HD/2001 GM1: 179/180 identical; HD/2001 TGX: 479/481 identical."
   }
 }

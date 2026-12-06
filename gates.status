@@ -119,6 +119,6 @@
     "private_asset_status": "awaiting_private_source",
     "manifest_path": "SHA256SUMS.txt",
     "manifest_sha256": null,
-    "note": "No original game assets or installer archives are stored in the public main tree. Real-asset CI lanes remain skipped until R93 private provenance is verified."
+    "note": "No original game assets or installer archives are stored in the public main tree. Complete HD/2001/DE user-library archives and per-edition SHA-256 manifests are verified locally; the private source repository, immutable commit and GitHub Actions mount are still absent. Real-asset CI lanes remain skipped until R93 is satisfied. DE is maps/help/streaming content, not a complete runtime installation."
   }
 }
