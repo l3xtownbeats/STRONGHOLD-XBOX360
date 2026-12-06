@@ -529,4 +529,42 @@ void stronghold_win32_hle_gethostbyname(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_wsa_cleanup(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_direct_play_create(StrongholdX86CpuState *cpu);
 
+/* Miles Sound System compatibility in explicit no-audio mode. The driver
+ * open deliberately fails, which selects the PE32 caller's observed
+ * audio-disabled branch; handles, streams and file reads remain null/failed. */
+void stronghold_mss32_hle_close_stream(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_redist_directory(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_startup(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_wave_out_open(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_allocate_sample_handle(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_minimum_sample_buffer_size(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_mem_alloc_lock(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_init_sample(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_sample_type(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_stream_status(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_sample_playback_rate(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_open_stream(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_stream_loop_count(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_start_stream(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_sample_buffer_ready(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_load_sample_buffer(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_release_sample_handle(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_mem_free_lock(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_close_digital_driver(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_shutdown(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_resume_sample(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_pause_stream(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_stop_sample(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_named_sample_file(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_start_sample(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_sample_pan(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_sample_loop_count(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_file_read(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_file_size(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_sample_volume(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_stream_volume(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_sample_status(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_end_sample(StrongholdX86CpuState *cpu);
+void stronghold_mss32_hle_set_sample_adpcm_block_size(StrongholdX86CpuState *cpu);
+
 #endif
