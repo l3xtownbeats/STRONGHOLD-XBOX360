@@ -303,14 +303,16 @@ def build():
     if missing:
         raise SystemExit("FINAL_LIFTER_GENERATION_FAIL:" + ",".join(missing))
 
-    # REPLACEMENTS[1] is the obsolete string-op block (replaced structurally
-    # above); REPLACEMENTS[2] is the old x87 method (also replaced structurally).
+    # REPLACEMENTS[1] is the obsolete string-op block and REPLACEMENTS[2]
+    # is the old x87 method; both were replaced structurally above and MUST
+    # be excluded from this loop. Reapplying REPLACEMENTS[2] matched the new
+    # method's own definition and duplicated its body, yielding invalid Python.
     obsolete_x87_double_helpers = (
         "rdf80(", "rdf32(", "rdf64(", "rdi16(", "rdi32(", "rdi64(",
         "fst(c", "rdss(", "rdsd(", "rdxm(", "wrsd(", "wrxm(",
         " rd64(", "wr64(", "float _a = rdf32(",
     )
-    for old, new in REPLACEMENTS[2:]:
+    for old, new in REPLACEMENTS[3:]:
         if old not in text:
             # These anchors belonged exclusively to the removed double-based
             # x87/SSE implementations. The raw-80 x87 method above and
@@ -319,6 +321,11 @@ def build():
                 continue
             raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
         text = text.replace(old, new)
+    if text.count("    def fpu(self, insn):") != 1:
+        raise SystemExit("pcrecomp source invariant failed: expected exactly one x87 method")
+    if text.count("    def sse(self, insn):") != 1:
+        raise SystemExit("pcrecomp source invariant failed: expected exactly one SSE method")
+
     # Parse the generated source before it is written. Pattern checks alone
     # cannot catch accidental token joining or indentation errors.
     try:
