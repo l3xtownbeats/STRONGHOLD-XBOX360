@@ -263,16 +263,35 @@ def build():
         raise SystemExit("pcrecomp source drift: x87 method anchors missing")
     text = text[:fpu_start] + X87_FPU_METHOD + text[fpu_end + 1:]
 
-    # STI/CLI are independent flag-state instructions in the main translator.
-    # Unlike the string-op block and x87 method, they are not replaced above.
-    # Apply this tuple explicitly: the old [2:] loop accidentally skipped it,
-    # leaving STI/CLI as unsupported instructions after every regeneration.
-    sti_cli_old, sti_cli_new = REPLACEMENTS[0]
-    if sti_cli_old not in text:
-        raise SystemExit(
-            "pcrecomp source drift: STI/CLI insertion anchor missing"
-        )
-    text = text.replace(sti_cli_old, sti_cli_new)
+    # Inject STI/CLI at the unique control-flow dispatch point after all
+    # upstream method rewrites. This avoids dependence on the prefetch layout
+    # of the pinned upstream source.
+    control_anchor = '        # control flow\n        if m in ("jmp", "call")'
+    if control_anchor not in text:
+        raise SystemExit("pcrecomp source drift: control-flow anchor missing")
+    control_insert = (
+        '        # x86 interrupt-enable flag instructions.\n'
+        '        if m == "sti":\n'
+        '            return ["c->eflags |= STRONGHOLD_X86_IF;"]\n'
+        '        if m == "cli":\n'
+        '            return ["c->eflags &= ~STRONGHOLD_X86_IF;"]\n'
+        '\n'
+        '        # control flow\n'
+        '        if m in ("jmp", "call")'
+    )
+    text = text.replace(control_anchor, control_insert, 1)
+
+    # Final generated-output invariants: these are checked before the file is
+    # written, so a change in upstream source cannot silently drop a fix.
+    required_patterns = {
+        "fimul": "stronghold_x87_fimul_m32",
+        "sti": "c->eflags |= STRONGHOLD_X86_IF",
+        "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
+        "insb": "stronghold_x86_insb",
+    }
+    missing = [name for name, needle in required_patterns.items() if needle not in text]
+    if missing:
+        raise SystemExit("FINAL_LIFTER_GENERATION_FAIL:" + ",".join(missing))
 
     # REPLACEMENTS[1] is the obsolete string-op block (replaced structurally
     # above); REPLACEMENTS[2] is the old x87 method (also replaced structurally).
