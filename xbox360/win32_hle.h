@@ -567,4 +567,19 @@ void stronghold_mss32_hle_sample_status(StrongholdX86CpuState *cpu);
 void stronghold_mss32_hle_end_sample(StrongholdX86CpuState *cpu);
 void stronghold_mss32_hle_set_sample_adpcm_block_size(StrongholdX86CpuState *cpu);
 
+/* Bink no-video compatibility mode. BinkOpen always returns NULL because the
+ * pinned source package contains no BIK files. Frame operations reject any
+ * non-null handle rather than pretending to decode or copy video. */
+void stronghold_bink_hle_open_miles(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_set_sound_system(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_close(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_open(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_set_volume(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_do_frame(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_pause(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_dd_surface_type(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_copy_to_buffer(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_next_frame(StrongholdX86CpuState *cpu);
+void stronghold_bink_hle_wait(StrongholdX86CpuState *cpu);
+
 #endif
