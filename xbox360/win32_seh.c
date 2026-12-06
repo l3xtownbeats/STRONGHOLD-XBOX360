@@ -370,6 +370,13 @@ static StrongholdWin32SehUnwindPlanResult validate_exception_record_chain(
         for (size_t i = 0u; i < visited_count; ++i) {
             if (visited[i] == current)
                 return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_CYCLE;
+            const uint64_t previous_end =
+                (uint64_t)visited[i] + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+            const uint64_t current_end =
+                (uint64_t)current + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+            if ((uint64_t)current < previous_end &&
+                (uint64_t)visited[i] < current_end)
+                return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_OVERLAP;
         }
         if (visited_count >= STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS)
             return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_TOO_DEEP;
