@@ -257,6 +257,10 @@ static void test_raise_exception_unhandled_filter(void)
     assert_process_heap_released(&test);
     runtime_destroy(&test);
 
+    unhandled_filter_calls = 0u;
+
+
+    unhandled_filter_calls = 0u;
     assert(runtime_init(&test));
     test.context.unhandled_exception_filter_guest_va = FILTER_HANDLER;
     assert(stronghold_x86_fs_write32(
