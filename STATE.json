@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "60a17d9f6576dda9258499a36a19a5c4c8c4f074",
+    "head_checked": "50c1328ce0f2531f3674158a3c858e8c86e79900",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: audited Fast Track 47616976898 on code commit 8627e217d045ff8445087062e621721716ca9efc. Workflow SUCCESS. Gate-A/XSDK/XEX2, host tests, -fanalyzer, R101, 44-volume source lock, fixtures/packager and Xenia 15-second process-survival smoke PASS. Xenia frame is 1280x720 but exactly 2 colors and diagnostic HUD only (CORE DATA 0/5; MLB/TEX missing; IMAGE not found; menu/mission unavailable). G3 private GM1 reference and Gate-B private MAP/GM1 spot-check SKIPPED. No original entrypoint/gameplay. Gate ledger: 1/11 closed; release unauthorized. Documentation journal commits: CHANGELOG 095ad057039a6461063cb040bd06e667b732ff38; STATE reconciliation follows. Separate workflow 47617070929 was in progress at checkpoint and is not used as acceptance evidence.",
+    "head_checked_note": "2026-12-06: original HD/DE/2001 source archives freshly materialized and hash-verified; full 415 MAP corpus re-probed locally with pinned binary (all 2,075 selected section decodes+CRCs PASS); actual HD tile_land8 GM1 512/512 base diamonds decoded. CHANGELOG commit 50c1328ce0f2531f3674158a3c858e8c86e79900. This does not close G6 runtime loading or G3 independent oracle; Xenia HUD remains diagnostic-only.",
     "last_state_commit": "60a17d9f6576dda9258499a36a19a5c4c8c4f074",
-    "journal_checkpoint": "2026-12-06 evidence audit complete; substantive STATE update 20793c65edaf2908407f3d73fe220cd10ab5eb40, CHANGELOG update 095ad057039a6461063cb040bd06e667b732ff38, final STATE reconciliation based on main 60a17d9f6576dda9258499a36a19a5c4c8c4f074.",
+    "journal_checkpoint": "2026-12-06: local private source validation recorded; MAP corpus 415/415, GM1 512/512; see CHANGELOG section 'Real owner-source GM1/MAP corpus validation'.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 vFINAL-MAX sprint evidence audit; see CHANGELOG-AUTO.md section 'Xenia artifact audit'."
+    "last_journal_checkpoint": "2026-12-06 real owner-source MAP/GM1 audit; no proprietary assets committed."
   },
   "branch": "main",
   "state_bootstrap": {
@@ -1538,6 +1538,105 @@
       "hd_video_bytes": 509536128,
       "total_volumes": 44,
       "release_excluded": true
+    },
+    "real_source_validation_2026_12_06": {
+      "status": "LOCAL_PRIVATE_SOURCE_VALIDATION_PASS",
+      "archives": [
+        {
+          "file": "Stronghold HD.rar",
+          "bytes": 132672590,
+          "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+          "extracted_files": 918,
+          "extracted_bytes": 247952164,
+          "gm1": 180,
+          "map": 179,
+          "tgx": 534
+        },
+        {
+          "file": "Stronghold DE.rar",
+          "bytes": 166014178,
+          "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+          "extracted_files": 794,
+          "extracted_bytes": 223897650,
+          "map": 173
+        },
+        {
+          "file": "Stronghold 2001.rar",
+          "bytes": 91185404,
+          "sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95",
+          "extracted_files": 859,
+          "extracted_bytes": 171999740,
+          "gm1": 199,
+          "map": 63,
+          "tgx": 503
+        }
+      ],
+      "extraction": "Fresh libarchive RAR5 extraction; zero extraction errors; all original archive hashes match pinned values.",
+      "private_inventory_report": {
+        "file": "stronghold_private_source_audit.json",
+        "sha256": "486c47aad6f063fd5a2894753424412e3b28a7d68d41c1eb8dbfd8f774f90b5b"
+      },
+      "map_corpus_probe": {
+        "source_artifact_id": 15964060903,
+        "binary_sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+        "report_file": "stronghold_real_map_corpus_probe.json",
+        "report_sha256": "b43060e70e2a62769b3d478e882092ad8d7c29160e3497834c0edbfefb97f21a",
+        "total_maps": 415,
+        "passed": 415,
+        "failed": 0,
+        "editions": {
+          "HD": {
+            "maps": 179,
+            "passed": 179
+          },
+          "DE": {
+            "maps": 173,
+            "passed": 173
+          },
+          "Stronghold2001": {
+            "maps": 63,
+            "passed": 63
+          }
+        },
+        "sections": [
+          1001,
+          1002,
+          1003,
+          1036,
+          1037
+        ],
+        "section_decodes": 2075,
+        "crc_pass": 2075,
+        "crc_fail": 0,
+        "status": "PASS_LOCAL_REAL_SOURCE_MAP_CORPUS",
+        "limitation": "Local evidence only; private sources are not mounted in GitHub Actions. MAP runtime integration and graphics not accepted."
+      },
+      "gm1_tile_land8": {
+        "source": "Stronghold HD/gm/tile_land8.gm1",
+        "bytes": 366384,
+        "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+        "type": 3,
+        "records": 512,
+        "valid_records": 512,
+        "invalid_records": 0,
+        "diamond_payload_bytes_each": 512,
+        "diamond_payloads_valid": 512,
+        "output_rgba_bytes": 983040,
+        "output_rgba_sha256": "2aee8c5cbea3c6efaa18f790089fb24d6b898eaba28fd71e6b30453428707aee",
+        "check_report": "stronghold_gm1_tile_land8_check.json",
+        "check_report_sha256": "c9ddfa4c4bc5d932d1e4013c4eb26cf34c1e1fa602c4bfcac3a90ef4e7d8f484",
+        "atlas_png": "stronghold_tile_land8_atlas.png",
+        "atlas_png_sha256": "de93337eb1317651b44e9a5f2122351de56ed32c13ca4d77fdc5632f60402fff",
+        "status": "PASS_SOURCE_RECORD_AND_BASE_DIAMOND_DECODE",
+        "limitation": "Not the independent pinned-MIT pixel oracle comparison; does not close G3."
+      },
+      "representative_map": {
+        "path": "HD/maps/mission0.map",
+        "bytes": 713666,
+        "sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4",
+        "sections": 78,
+        "hd_de_2001_byte_identical": true
+      }
     }
   },
   "milestones": {
@@ -1701,79 +1800,28 @@
   "session_checkpoint": {
     "date": "2026-12-06",
     "mandate": "MANDATE vFINAL-MAX",
-    "inspected_code_head": "8627e217d045ff8445087062e621721716ca9efc",
-    "state_changelog_commit_head_before_update": "158fa525014da688dc3ab640fb0417a17a3bea17",
-    "workflow_run_id": 47616976898,
-    "workflow_status": "completed",
-    "workflow_conclusion": "success",
-    "completed_jobs": [
-      "44-volume owner-authorized source archive lock: success",
-      "Host GM1/MAP fixture + Aurora packager smoke: success",
-      "Gate-A fast regression checks: success",
-      "Host tests: success",
-      "GCC -fanalyzer: success",
-      "R101 NAND/flash source gate: success",
-      "Pinned XSDK dependency/toolchain setup: success",
-      "XEX2 build + retail structure check: success",
-      "Xenia Canary exact-XEX boot 15-second process survival: success",
-      "PREP-RELEASE metadata/changelog: success",
-      "RELEASE-LOCK: success; release unauthorized; 1/11 gates closed",
-      "PUBLISH DIAG pre-N: success (diagnostic-only)"
+    "source_archives_retrieved": true,
+    "source_archive_hashes_verified": true,
+    "real_map_corpus_probe": {
+      "total": 415,
+      "passed": 415,
+      "failed": 0,
+      "section_decodes": 2075,
+      "crc_pass": 2075,
+      "crc_fail": 0
+    },
+    "gm1_tile_land8": {
+      "records": 512,
+      "valid": 512,
+      "decoded_rgba_sha256": "2aee8c5cbea3c6efaa18f790089fb24d6b898eaba28fd71e6b30453428707aee"
+    },
+    "xenia_visual_status": "UNCHANGED_DIAGNOSTIC_HUD_ONLY; no fresh Xenia runtime with game data mounted.",
+    "gates_closed_this_session": [
+      "LOCAL_REAL_SOURCE_MAP_CORPUS_AUDIT",
+      "LOCAL_GM1_TILE_LAND8_BASE_DECODE"
     ],
-    "skipped_jobs": [
-      "GATE-B private real MAP + full GM1 table spot-check: skipped; private source corpus unavailable in CI",
-      "G3 private 512-record GM1 pixel comparison: skipped; private source corpus unavailable in CI",
-      "PUBLISH v1.0: skipped by fail-closed release lock"
-    ],
-    "build": {
-      "executable": "StrongholdHD.xex",
-      "bytes": 831488,
-      "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
-      "title_id": "0x53545250",
-      "build_artifact_id": 15973134106,
-      "build_artifact_zip_sha256": "1cb897a4e0e92be84c999bcb5c5de2f95e6dd8a1be3567782f066ac2dc4e9e1",
-      "ccache": "75/75 hits; 0 misses"
-    },
-    "xenia": {
-      "artifact_id": 15973169227,
-      "artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
-      "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-      "log_sha256": "d9e449bdf2264fdbcf105561abf6efebbde3abff13039b723a1d2a0b2de15d1b",
-      "resolution": "1280x720",
-      "viewport": "1280x694",
-      "nonblack_ratio": 1,
-      "unique_colors": 2,
-      "survival_seconds": 15,
-      "process_survival": "PASS",
-      "visual_result": "NONBLACK_FRAME_UNVERIFIED; diagnostic HUD only; CORE DATA 0/5; MLB/TEX missing; IMAGE not found; Russian fallback ЯЯ; menu/mission unavailable."
-    },
-    "gate_results": {
-      "G1": "partial; 4/4 PE sections and 185/185 import identities resolved in prior subgate; overall G1 open due CFG 96.41%, 128 BSS roots and 509 register-indirect CALL targets unresolved",
-      "G2": "pending",
-      "G3": "partial/research-only; current private 512-record pixel comparison skipped",
-      "G4": "pending; original PE32 entrypoint not executed",
-      "G5": "pending; 15-second process survival is not 10-minute gameplay/diff acceptance",
-      "G6": "pending; asset manifests exist but runtime data consumption not accepted",
-      "G7": "pending; Xenia output is diagnostic HUD, no original menu/map",
-      "G8": "pending",
-      "G9": "pending; Russian fallback text only, not complete localization",
-      "G10": "pending",
-      "G11": "pending; one-XEX diagnostic package validation is not playable JTAG acceptance",
-      "G12": "pending; GOD/STFS blocked"
-    },
-    "release_decision": "BLOCKED; no playable release; JTAG and GOD not authorized",
-    "next": "Continue G1 CFG closure: 128 initialized BSS roots, four BSS dispatch tables and 509 register-indirect CALL targets; separately restore private source mount for Gate-B/G3. Do not equate Xenia process survival with gameplay.",
-    "journal_commits": {
-      "state": "20793c65edaf2908407f3d73fe220cd10ab5eb40",
-      "changelog": "095ad057039a6461063cb040bd06e667b732ff38"
-    },
-    "followup_workflow": {
-      "run_id": 47617070929,
-      "head_sha": "381a6a2eef574bab2e8664cc3737d2408bddeb1a",
-      "status": "in_progress",
-      "conclusion": null,
-      "note": "Separate follow-up CI triggered by previous journal update; not conflated with completed evidence run 47616976898."
-    }
+    "release_decision": "BLOCKED; no playable release; G6/G3/G7 remain open.",
+    "next": "Implement/test section-1002 global-record to GM1 resource/entry crosswalk from actual HD registry and validated mission MAP section 1002, then wire selected map layers into existing persistent GM1 scene and Xenos renderer. Restore private CI source mount for independent G3 oracle."
   },
   "session": {
     "date": "2026-12-06",
@@ -2171,7 +2219,7 @@
       },
       "G3": {
         "status": "partial",
-        "note": "The generated direct-call closure now passes fail-closed lifting and host-object compilation: 1,411 reachable start rows, 1,394 zero-TODO functions, 17 functions still containing unsupported x87/I/O instructions, zero lift exceptions. This is Linux ELF64 host compilation only; not Xenon XDK compilation, independent x86 differential, production linking or runtime execution.",
+        "note": "Private GM1 input is now present locally: actual HD tile_land8.gm1 has 512/512 valid records and the native-equivalent 30x16 RGB555 base-diamond path was exercised into RGBA8. Independent pinned-MIT 512-record pixel oracle comparison remains NOT RUN; private CI mount remains unavailable. G3 partial.",
         "evidence": {
           "last_successful_closure_run": 47613972889,
           "artifact_id": 15972971687,
@@ -2218,7 +2266,15 @@
       },
       "G6": {
         "status": "pending",
-        "note": "Base private HD/DE/2001 data stage remains hash-verified. Expanded optional add-on: 1,042 payload files / 114,146,017 bytes, ZIP 111,886,085 bytes SHA-256 ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd; ZIP CRC and all payload SHA-256 checks PASS. Includes HD help, DE HTML/PNG/CSS/TTF and 53 Super Castle Attack WAV files. These are not auto-loaded; current XEX has no HTML help/audio/video playback subsystem and still does not execute original game loop. G6 stays pending."
+        "note": "Base private HD/DE/2001 data stage remains hash-verified. Expanded optional add-on: 1,042 payload files / 114,146,017 bytes, ZIP 111,886,085 bytes SHA-256 ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd; ZIP CRC and all payload SHA-256 checks PASS. Includes HD help, DE HTML/PNG/CSS/TTF and 53 Super Castle Attack WAV files. These are not auto-loaded; current XEX has no HTML help/audio/video playback subsystem and still does not execute original game loop. G6 stays pending.",
+        "validation": {
+          "status": "LOCAL_SOURCE_PARSING_PASS_RUNTIME_GATE_OPEN",
+          "map_corpus": "415/415 real MAP files; 2,075/2,075 selected section decompressions and CRC checks passed.",
+          "gm1": "HD tile_land8.gm1 512/512 records validated and 512 base diamonds decoded.",
+          "independent_g3_oracle": "NOT_RUN",
+          "runtime_loading": "NOT_ACCEPTED",
+          "note": "Real owner archives are now locally available and audited; this supersedes the earlier missing-local-source condition for MAP corpus spot-checks. It does not close G6 because current XEX has not consumed the data in its runtime."
+        }
       },
       "G7": {
         "status": "pending",
