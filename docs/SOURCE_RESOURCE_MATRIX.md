@@ -90,3 +90,34 @@ The source snapshot's Fast Track GATE-A completed host tests, static analysis, p
 - No original guest entry-point execution has yet been confirmed.
 - No complete 185-import Win32 environment, full SEH/x87/SSE coverage, playable RTS loop, complete gamepad-to-original-engine binding, complete Russian UI, save/load, physical Freeboot/RGH boot, or GOD/STFS package is claimed.
 - The public archive-exclusion policy remains unchanged. The owner has declined moving source archives to private storage; the independent source-policy job therefore remains a release blocker while those archives remain public.
+
+
+## 8. Fresh byte-level cross-corpus comparison (2026-12-06)
+
+A fresh SHA-256 comparison was run across every extracted file in the three current Library archives. This supersedes path-count assumptions from the older HD archive.
+
+### HD ↔ Stronghold 2001
+
+- 748 same-path files; 741 byte-identical; 7 same-path files changed.
+- 170 HD-only paths; 111 2001-only paths.
+- The 7 changed same-path resources are `gfx/edge_military_1280r.tgx`, `gfx/startup screen.tgx`, `gm/interface_buttons.gm1`, `sh.tex`, `stronghold.cfg`, `Stronghold.exe` and `stronghold.mlb`.
+- Of the 63 unique 2001 MAP contents, **all 63 are present in HD**: 54 at the same path and 9 with renamed paths. HD has 41 additional unique MAP contents beyond the 2001 corpus.
+- Nine renamed map-content matches were verified by SHA-256: Monteriggioni, Leeds, Wartburg, Windsor 1070, Guadamur, Gluecksburg, Castell Y bere, Javier and Heidelberg. HD has English/Russian filename aliases for several of these; the bytes are identical.
+
+### HD ↔ Stronghold DE
+
+- The path layouts differ, so same-path overlap is zero; content hashes reveal **95 shared unique MAP contents**.
+- DE contributes **78 unique MAP contents not present in HD**; HD has 9 unique MAP contents not present in DE.
+- The DE corpus contains 173 MAP files and 173 unique map hashes. Some of its files are exact content matches under different paths/names; the DE-only 78 are candidates for an optional supplemental map library after parser and metadata validation.
+- No GM1/TGX/PNG byte-identical matches were found between the current HD and DE archives.
+
+### Stronghold 2001 ↔ Stronghold DE
+
+- 56 unique MAP contents are shared; 7 2001 MAP contents are not in DE; 117 DE MAP contents are not in 2001.
+
+### Integration decision
+
+1. Use HD as the primary game and campaign data corpus.
+2. Do not copy the 2001 MAP corpus separately into the HD game: its 63 unique map contents are already represented in HD. Retain the 2001 archive for its 53 WAV files and for original-edition comparisons.
+3. Treat the 78 DE-only maps as optional additional content, not replacements for HD campaign maps. First validate their MAP section layout, object references, terrain IDs and metadata against the HD runtime parser.
+4. Use DE's 212 PNG and 405 HTML files as supplementary high-resolution visual/help sources; do not assume they are direct GM1/TGX replacements.
