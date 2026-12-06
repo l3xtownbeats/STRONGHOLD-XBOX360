@@ -4990,5 +4990,44 @@
       "runtime_wired": false,
       "payload_committed": false
     }
+  },
+  "asset_source_audit": {
+    "status": "DE_TEXTURE_STREAM_RAR_CRC_PASS_EXTRACTION_PASS_UNITYPY_SCAN_IN_PROGRESS",
+    "checked_surfaces": [
+      "GitHub ARHIVE/ 20-volume DE_TEXTURE_STREAM set",
+      "GitHub Actions RAR5 integrity and extraction audit"
+    ],
+    "de_texture_stream_intake": {
+      "source_set": "ARHIVE/resources.assets.part01.rar … resources.assets.part20.rar",
+      "volume_count": 20,
+      "stored_bytes": 482761644,
+      "all_part_numbers_present": true,
+      "source_lock_commit": "ffb6dc38915315fc226c2d8a893d4cffe77b5e8d",
+      "source_lock_run_id": 47630170264,
+      "source_lock_status": "PASS",
+      "source_lock_pending_candidate": {
+        "path": "ARHIVE/Resources.rar",
+        "git_blob_sha1": "2cb492fe7be919409d83cc2fbcfbfff7399d15d3",
+        "disposition": "UNPINNED_CANDIDATE_ROLE_UNIDENTIFIED"
+      },
+      "full_resource_audit_run_id": 47630127213,
+      "full_resource_audit_job_id": 146020511859,
+      "audit_source_commit": "0c647c1904f5eeb9f830decae3b1ca56569b8f50",
+      "rar_integrity_test": {
+        "assets_de": "PASS",
+        "resources_assets_texture_stream": "PASS",
+        "resources_rar_candidate": "PASS"
+      },
+      "extraction": {
+        "assets_de": "PASS",
+        "resources_assets_texture_stream": "PASS",
+        "resources_rar_candidate": "PASS",
+        "destination": "ephemeral GitHub Actions runner storage"
+      },
+      "unitypy_inventory_and_bc7_decode": "IN_PROGRESS",
+      "runtime_promoted": false,
+      "release_promoted": false,
+      "gate_effect": "NONE"
+    }
   }
 }
