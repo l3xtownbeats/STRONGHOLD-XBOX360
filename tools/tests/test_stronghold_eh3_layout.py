@@ -51,6 +51,21 @@ assert handler["type_descriptor_va"]=="0x00401160",handler
 assert handler["type_descriptor_mapped"],handler
 assert handler["handler_va"]=="0x00401180",handler
 assert handler["handler_mapped"],handler
+# The generated per-function SEH stub must match exact x86 opcodes and embed
+# the FuncInfo VA at stub+18 before it is accepted as an entry seed.
+stub_va=0x401250
+stub_off=0x450
+stub=bytearray(27)
+stub[:12]=bytes.fromhex("8b5424088d42ec8b4ae833c8")
+stub[12]=0xE8
+stub[17]=0xB8
+struct.pack_into("<I",stub,18,va)
+stub[22]=0xE9
+b[stub_off:stub_off+27]=stub
+stub_ok=m.eh3_handler_stub_from_xref(bytes(b),pe,va,stub_va+18)
+assert stub_ok==stub_va,hex(stub_ok or 0)
+b[stub_off+12]=0x90
+assert m.eh3_handler_stub_from_xref(bytes(b),pe,va,stub_va+18) is None
 # Reject malformed unwind map pointers and preserve fail-closed semantics.
 struct.pack_into("<I",b,off+8,0x70000000)
 x=m.inspect_func_info(bytes(b),m.parse_pe(bytes(b)),va)
