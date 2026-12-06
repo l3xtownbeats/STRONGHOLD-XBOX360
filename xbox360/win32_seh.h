@@ -62,6 +62,26 @@ typedef struct {
     uint32_t handler_guest_va;
 } StrongholdWin32SehRegistrationRecord;
 
+typedef struct {
+    uint32_t original_esp;
+    uint32_t handler_esp;
+    uint32_t exception_record_guest_va;
+    uint32_t context_guest_va;
+    uint32_t stack_base;
+    uint32_t stack_limit;
+    uint32_t active;
+} StrongholdWin32SehExceptionFrame;
+
+typedef enum {
+    STRONGHOLD_WIN32_SEH_FRAME_OK = 0,
+    STRONGHOLD_WIN32_SEH_FRAME_INVALID,
+    STRONGHOLD_WIN32_SEH_FRAME_STACK_BOUNDS,
+    STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW,
+    STRONGHOLD_WIN32_SEH_FRAME_MATERIALIZE_FAILED,
+    STRONGHOLD_WIN32_SEH_FRAME_STACK_NOT_RESTORED,
+    STRONGHOLD_WIN32_SEH_FRAME_STACK_CHANGED
+} StrongholdWin32SehFrameResult;
+
 typedef enum {
     STRONGHOLD_WIN32_SEH_MATERIALIZE_OK = 0,
     STRONGHOLD_WIN32_SEH_MATERIALIZE_INVALID,
@@ -89,6 +109,29 @@ stronghold_win32_seh_materialize_exception_state(
     uint32_t exception_address,
     uint32_t parameter_count,
     const uint32_t *exception_information);
+
+/*
+ * Reserve an x86 exception record and CONTEXT in unused guest stack space
+ * below the current ESP. CPU.ESP is moved to the bottom of the two objects so
+ * subsequent handler calls grow below them. The saved CONTEXT contains the
+ * pre-reservation ESP. Release is permitted only after the handler stack has
+ * returned exactly to handler_esp and the TIB bounds remain unchanged.
+ */
+StrongholdWin32SehFrameResult
+stronghold_win32_seh_prepare_exception_frame(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehExceptionFrame *frame,
+    uint32_t exception_code,
+    uint32_t exception_flags,
+    uint32_t nested_record_guest_va,
+    uint32_t exception_address,
+    uint32_t parameter_count,
+    const uint32_t *exception_information);
+
+StrongholdWin32SehFrameResult
+stronghold_win32_seh_release_exception_frame(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehExceptionFrame *frame);
 
 /*
  * Snapshot the 32-bit x86 FS:[0] registration chain.
