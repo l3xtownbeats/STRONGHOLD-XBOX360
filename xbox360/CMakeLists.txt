@@ -85,10 +85,25 @@ set(STRONGHOLD_SOURCES
   third_party/zlib_blast/blast.c
 )
 
-# Pinned PCRecomp output: do not replace with hand-written stubs.
+# Pinned PCRecomp output is a research artifact until its generated guest-memory
+# ABI header/runtime is checked into the production tree. Keep it out of the
+# retail XEX by default; enabling it requires the complete generated ABI.
+option(STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE
+  "Compile the experimental PCRecomp startup slice (not production-ready)" OFF)
 set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE FALSE)
-if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/stronghold_hd_startup_slice.c")
-  list(APPEND STRONGHOLD_SOURCES stronghold_hd_startup_slice.c stronghold_hd_startup_registry.c)
+if(STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE)
+  foreach(required_file
+      stronghold_hd_startup_slice.c
+      stronghold_hd_startup_registry.c
+      recomp_pcrecomp_abi_guestmem.h)
+    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/${required_file}")
+      message(FATAL_ERROR
+        "Experimental startup slice requested but ${required_file} is missing")
+    endif()
+  endforeach()
+  list(APPEND STRONGHOLD_SOURCES
+    stronghold_hd_startup_slice.c
+    stronghold_hd_startup_registry.c)
   set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE TRUE)
 endif()
 
