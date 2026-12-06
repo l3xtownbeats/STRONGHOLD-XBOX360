@@ -48,7 +48,7 @@ typedef struct {
     StrongholdTemplateKind template_kind;
     uint8_t selected_group, zoom_level, squad_type_slot;
     int16_t zoom_axis_q1000;
-    bool camera_boost, consume_left_y_for_zoom, patrol_mode, attack_mode;
+    bool camera_boost, consume_right_y_for_zoom, patrol_mode, attack_mode;
 } StrongholdPadCommandOutput;
 void stronghold_pad_commands_init(StrongholdPadCommands *commands, StrongholdPadContext initial_context);
 /* Call once per fixed simulation frame, before gameplay action dispatch. */
@@ -56,8 +56,8 @@ void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,
     uint32_t selected_unit_count, const StrongholdGamepadSample *sample,
     StrongholdPadCommandOutput *output);
-/* Query before camera update so LT+LS-Y zoom does not also pan the camera. */
-bool stronghold_pad_commands_will_consume_left_y(
+/* Query before camera update so fine zoom on RS-Y does not also move the camera. */
+bool stronghold_pad_commands_will_consume_right_y(
     const StrongholdPadCommands *commands, uint32_t frame_number,
     const StrongholdGamepadSample *sample);
 /* A template leaves TEMPLATE only after the native build transaction commits. */

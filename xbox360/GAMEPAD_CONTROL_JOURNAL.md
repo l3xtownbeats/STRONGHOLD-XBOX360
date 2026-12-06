@@ -126,3 +126,11 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Fix commit: `0e6b2be9daf50c24f291e7c266bf7e76a0637d96`.
 - The same strict regression test is retained; it verifies that BUILD confirmation does not leak to the menu callback while explicit OPEN_PAUSE remains independently routed.
 - Validation run `47463429743` is in progress for this exact commit. No green result is claimed until Gate-A host tests and the K4 diagnostic build finish.
+
+## 2026-12-06 — mandate axis alignment (partial V7)
+
+- Changed the active V6 C17 controller to left-stick focus cursor and right-stick camera.
+- Deadzones/responses now follow the mandate: LS 8% radial/linear; RS 12% radial/cubic.
+- Fine zoom arbitration now consumes RS-Y rather than LS-Y; K4 and host tests updated.
+- Regression tests verify independent stick ownership, deadzones and RS-Y zoom masking.
+- Remaining non-compliant V6 mappings are explicitly open: LT/RT are still gesture actions, Back/Start are not yet pause/quick-command, LB/RB still request camera boost outside SQUAD, and the remap UI/native input callback are not implemented.

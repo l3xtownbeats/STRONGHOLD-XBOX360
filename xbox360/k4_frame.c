@@ -237,8 +237,8 @@ static void k4_update_controller(uint32_t width, uint32_t height)
         !menu_context &&
         controller_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD &&
         (sample.buttons & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
-    const bool consume_left_y =
-        stronghold_pad_commands_will_consume_left_y(
+    const bool consume_right_y =
+        stronghold_pad_commands_will_consume_right_y(
             &controller_commands, simulation_frame, &sample);
     const int32_t camera_speed_fp =
         menu_context ? 0 :
@@ -247,7 +247,7 @@ static void k4_update_controller(uint32_t width, uint32_t height)
     stronghold_gamepad_update_masked(
         &controller_state, &sample, width, height,
         cursor_speed_fp, camera_speed_fp,
-        INT32_MAX, INT32_MAX, consume_left_y);
+        INT32_MAX, INT32_MAX, consume_right_y);
 
     stronghold_pad_commands_update(
         &controller_commands, &controller_state, simulation_frame,

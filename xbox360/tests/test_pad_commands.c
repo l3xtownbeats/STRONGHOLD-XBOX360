@@ -39,9 +39,9 @@ int main(void)
     step(&c, &p, &s, 7u, 5u, &out);
     assert((out.actions & STRONGHOLD_ACTION_SQUAD_TYPE) && out.squad_type_slot == 4u);
     s.left_trigger = 255u; step(&c, &p, &s, 8u, 5u, &out);
-    s.left_y = -12000;
-    assert(stronghold_pad_commands_will_consume_left_y(&c, 17u, &s));
-    s.left_y = 0; s.left_trigger = 0u; step(&c, &p, &s, 10u, 5u, &out);
+    s.right_y = -12000;
+    assert(stronghold_pad_commands_will_consume_right_y(&c, 17u, &s));
+    s.right_y = 0; s.left_trigger = 0u; step(&c, &p, &s, 10u, 5u, &out);
     assert(out.actions & STRONGHOLD_ACTION_PATROL_HOLD);
     assert(out.patrol_mode && !out.attack_mode);
     p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
@@ -80,13 +80,13 @@ int main(void)
     step(&c, &p, &s, 20u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_CANCEL) && !(out.actions & STRONGHOLD_ACTION_RESET));
     p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 25u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_RESET) && out.context == STRONGHOLD_PAD_CONTEXT_IDLE);
-    /* RS movement above its 8% deadzone must invalidate a pending double-B. */
+    /* RS movement above its 12% deadzone must invalidate a pending double-B. */
     stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 26u, 0u, &out);
     p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    s.right_x = 3000;
+    s.right_x = 4500;
     step(&c, &p, &s, 29u, 0u, &out);
     assert((out.actions & STRONGHOLD_ACTION_CANCEL) &&
            !(out.actions & STRONGHOLD_ACTION_RESET));
@@ -131,9 +131,9 @@ int main(void)
     p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 66u, 0u, &out);
     assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD && c.lt_suppressed_until_release);
-    s.left_y = -12000;
-    assert(!stronghold_pad_commands_will_consume_left_y(&c, 74u, &s));
-    s.left_y = 0;
+    s.right_y = -12000;
+    assert(!stronghold_pad_commands_will_consume_right_y(&c, 74u, &s));
+    s.right_y = 0;
     p.pressed = 0u; p.held = 0u; p.released = STRONGHOLD_PAD_B;
     s.left_trigger = 0u;
     step(&c, &p, &s, 75u, 0u, &out);

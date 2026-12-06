@@ -26,21 +26,21 @@ typedef struct {
     uint8_t buffered_age[STRONGHOLD_PAD_BUTTON_COUNT];
     uint64_t frame_number;
 } StrongholdGamepadState;
-/* Left stick = camera (12% radial deadzone/cubic response);
- * right stick = focus cursor (8% radial deadzone/linear response).
+/* Left stick = focus cursor (8% radial deadzone/linear response);
+ * right stick = camera (12% radial deadzone/cubic response).
  * Stick-up decreases screen-space Y. */
 void stronghold_gamepad_update(
     StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
     uint32_t viewport_width, uint32_t viewport_height,
     int32_t cursor_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp);
-/* Same update with LS-Y suppressed when LT fine zoom consumes that axis. */
+/* Same update with RS-Y suppressed when fine zoom consumes that axis. */
 void stronghold_gamepad_update_masked(
     StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
     uint32_t viewport_width, uint32_t viewport_height,
     int32_t cursor_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp,
-    bool consume_left_y_for_zoom);
+    bool consume_right_y_for_zoom);
 /* Button edges remain available for the current and following input frame. */
 uint32_t stronghold_gamepad_take_pressed(
     StrongholdGamepadState *state, uint32_t button_mask);

@@ -1,8 +1,8 @@
 #include "gamepad_state.h"
 #include <limits.h>
 #include <stddef.h>
-#define LEFT_DEADZONE_RAW 3932u
-#define RIGHT_DEADZONE_RAW 2621u
+#define LEFT_DEADZONE_RAW 2621u
+#define RIGHT_DEADZONE_RAW 3932u
 #define AXIS_Q 1000
 static uint32_t isqrt_u64(uint64_t value)
 {
@@ -69,7 +69,7 @@ void stronghold_gamepad_update(StrongholdGamepadState *state,
 void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     const StrongholdGamepadSample *sample, uint32_t viewport_width,
     uint32_t viewport_height, int32_t cursor_speed_fp, int32_t camera_speed_fp,
-    int32_t camera_max_x_fp, int32_t camera_max_y_fp, bool consume_left_y_for_zoom)
+    int32_t camera_max_x_fp, int32_t camera_max_y_fp, bool consume_right_y_for_zoom)
 {
     if (state == NULL || sample == NULL || viewport_width == 0u || viewport_height == 0u)
         return;
@@ -86,24 +86,24 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     state->held = held;
     ++state->frame_number;
     update_buffer(state, rising);
-    const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, true);
-    const int32_t ly = consume_left_y_for_zoom ? 0 :
-        shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, true);
-    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, false);
-    const int32_t ry = shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, false);
+    const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, false);
+    const int32_t ly = shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
+    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
+    const int32_t ry = consume_right_y_for_zoom ? 0 :
+        shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
     const uint32_t max_view_x = viewport_width - 1u, max_view_y = viewport_height - 1u;
     const int32_t cursor_max_x = max_view_x > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_x << 16);
     const int32_t cursor_max_y = max_view_y > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_y << 16);
     state->camera_x_fp = clamp_fp((int64_t)state->camera_x_fp +
-        ((int64_t)lx * camera_speed_fp) / AXIS_Q, camera_max_x_fp);
+        ((int64_t)rx * camera_speed_fp) / AXIS_Q, camera_max_x_fp);
     state->camera_y_fp = clamp_fp((int64_t)state->camera_y_fp -
-        ((int64_t)ly * camera_speed_fp) / AXIS_Q, camera_max_y_fp);
+        ((int64_t)ry * camera_speed_fp) / AXIS_Q, camera_max_y_fp);
     state->cursor_x_fp = clamp_fp((int64_t)state->cursor_x_fp +
-        ((int64_t)rx * cursor_speed_fp) / AXIS_Q, cursor_max_x);
+        ((int64_t)lx * cursor_speed_fp) / AXIS_Q, cursor_max_x);
     state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp +
-        ((int64_t)ry * cursor_speed_fp) / AXIS_Q, cursor_max_y);
+        ((int64_t)ly * cursor_speed_fp) / AXIS_Q, cursor_max_y);
 }
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
 {

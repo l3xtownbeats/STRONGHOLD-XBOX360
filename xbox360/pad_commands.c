@@ -2,25 +2,25 @@
 #include <string.h>
 #define DOUBLE_B_WINDOW_FRAMES 12u
 #define LT_TAP_MAX_FRAMES 8u
-#define LT_FINE_DEADZONE_RAW 3932u
+#define RS_FINE_DEADZONE_RAW 3932u
 #define PAD_EVENT_MASK ((1u << STRONGHOLD_PAD_BUTTON_COUNT) - 1u)
 static int16_t normalize_zoom_axis(int16_t raw)
 {
     int32_t value = raw, sign = value < 0 ? -1 : 1;
     if (value < 0) value = -value;
-    if ((uint32_t)value <= LT_FINE_DEADZONE_RAW) return 0;
-    int32_t scaled = ((value - (int32_t)LT_FINE_DEADZONE_RAW) * 1000) /
-        (32767 - (int32_t)LT_FINE_DEADZONE_RAW);
+    if ((uint32_t)value <= RS_FINE_DEADZONE_RAW) return 0;
+    int32_t scaled = ((value - (int32_t)RS_FINE_DEADZONE_RAW) * 1000) /
+        (32767 - (int32_t)RS_FINE_DEADZONE_RAW);
     if (scaled > 1000) scaled = 1000;
     return (int16_t)(sign * scaled);
 }
 static bool stick_active(const StrongholdGamepadSample *s)
 {
-    /* Match the real movement deadzones: LS=12%, RS=8%. */
-    return s->left_x > 3932 || s->left_x < -3932 ||
-        s->left_y > 3932 || s->left_y < -3932 ||
-        s->right_x > 2621 || s->right_x < -2621 ||
-        s->right_y > 2621 || s->right_y < -2621;
+    /* Match the mandate-aligned movement deadzones: LS=8%, RS=12%. */
+    return s->left_x > 2621 || s->left_x < -2621 ||
+        s->left_y > 2621 || s->left_y < -2621 ||
+        s->right_x > 3932 || s->right_x < -3932 ||
+        s->right_y > 3932 || s->right_y < -3932;
 }
 static bool single_bit(uint32_t value) { return value != 0u && (value & (value - 1u)) == 0u; }
 static void suppress_lt_transition(StrongholdPadCommands *commands,
@@ -247,17 +247,17 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         }
     } else {
         /* LT tap: zoom preset outside SQUAD, Patrol/Hold inside SQUAD.
-           LT hold + LS-Y: fine zoom; host excludes LS-Y from camera pan. */
+           LT hold + RS-Y: fine zoom; host excludes RS-Y from camera movement. */
         if (lt_down && !c->lt_was_down) {
             c->lt_down_frame = frame; c->lt_fine_used = false;
         }
         if (lt_down && (uint32_t)(frame - c->lt_down_frame) > LT_TAP_MAX_FRAMES) {
-            const int16_t axis = normalize_zoom_axis(sample->left_y);
+            const int16_t axis = normalize_zoom_axis(sample->right_y);
             if (axis != 0) {
                 out->actions |= STRONGHOLD_ACTION_ZOOM_FINE;
                 out->actions &= ~STRONGHOLD_ACTION_CONFIRM;
                 out->zoom_axis_q1000 = (int16_t)-axis;
-                out->consume_left_y_for_zoom = true; c->lt_fine_used = true;
+                out->consume_right_y_for_zoom = true; c->lt_fine_used = true;
             }
         }
         if (!lt_down && c->lt_was_down && !c->lt_fine_used &&
@@ -281,7 +281,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         out->camera_boost = (pad->held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
     fill_output(c, out);
 }
-bool stronghold_pad_commands_will_consume_left_y(
+bool stronghold_pad_commands_will_consume_right_y(
     const StrongholdPadCommands *commands, uint32_t frame_number,
     const StrongholdGamepadSample *sample)
 {
@@ -289,9 +289,9 @@ bool stronghold_pad_commands_will_consume_left_y(
         commands->lt_suppressed_until_release || !commands->lt_was_down ||
         (uint32_t)(frame_number - commands->lt_down_frame) <= LT_TAP_MAX_FRAMES)
         return false;
-    const int32_t y = sample->left_y;
-    return y > (int32_t)LT_FINE_DEADZONE_RAW ||
-           y < -(int32_t)LT_FINE_DEADZONE_RAW;
+    const int32_t y = sample->right_y;
+    return y > (int32_t)RS_FINE_DEADZONE_RAW ||
+           y < -(int32_t)RS_FINE_DEADZONE_RAW;
 }
 void stronghold_pad_commands_build_result(StrongholdPadCommands *c, bool committed)
 {
