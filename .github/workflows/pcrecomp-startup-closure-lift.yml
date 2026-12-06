@@ -119,6 +119,14 @@ jobs:
           python3 tools/research/audit_stronghold_hd_msvc_eh_metadata.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" --output build/closure/eh-metadata-audit.json
       - name: Verify EH3 seed manifest and source provenance
         run: python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
+      - name: Restore exact historical CFG catalog cache (same PE hash/revision)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15969636206
+          repository: ${{ github.repository }}
+          run-id: 47659482710
+          path: build/closure/catalog-cache
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
@@ -126,6 +134,32 @@ jobs:
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
           python tools/patch_pcrecomp_lifter_for_xenon.py
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          rm -rf build/closure/catalog
+          mkdir -p build/closure/catalog
+          if test -s build/closure/catalog-cache/functions.json && test -s build/closure/catalog-cache/manifest.json && test -s build/closure/catalog-cache/funcs.txt; then
+            python3 - <<'PY'
+            import hashlib, json
+            from pathlib import Path
+            manifest = json.loads(Path("build/closure/catalog-cache/manifest.json").read_text(encoding="utf-8"))
+            expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+            expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
+            catalog_sha = hashlib.sha256(Path("build/closure/catalog-cache/functions.json").read_bytes()).hexdigest()
+            if manifest.get("input", {}).get("sha256") != expected_sha:
+                raise SystemExit("CFG_CACHE_REJECT: PE SHA-256 mismatch")
+            if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
+                raise SystemExit("CFG_CACHE_REJECT: PCRecomp revision mismatch")
+            if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
+                raise SystemExit("CFG_CACHE_REJECT: catalog SHA-256 mismatch")
+            print("CFG_CATALOG_CACHE_VALIDATED=PASS")
+            print("CFG_CATALOG_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
+            PY
+            cp build/closure/catalog-cache/functions.json build/closure/catalog/functions.json
+            cp build/closure/catalog-cache/funcs.txt build/closure/catalog/funcs.txt
+            cp build/closure/catalog-cache/manifest.json build/closure/catalog/manifest.json
+            echo "CFG_CATALOG_CACHE_HIT=PASS"
+          else
+            echo "CFG_CATALOG_CACHE_HIT=MISS; rebuilding exact PE32 catalog"
+          fi
           python3 - <<'PY'
           from pathlib import Path
           text = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
@@ -155,7 +189,12 @@ jobs:
           Path("${{ runner.temp }}/eh3-function-seeds.json").write_text(json.dumps(starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
           PY
-          python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"             --out-dir build/closure/catalog --full             --seed-functions "${{ runner.temp }}/eh3-function-seeds.json"             --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+          if test ! -s build/closure/catalog/functions.json; then
+            python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+              --out-dir build/closure/catalog --full \
+              --seed-functions "${{ runner.temp }}/eh3-function-seeds.json" \
+              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+          fi
 
       - name: Resolve statically provable indirect CALL targets
         shell: bash
