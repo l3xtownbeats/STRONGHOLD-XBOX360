@@ -37,8 +37,728 @@
       "0x004402DB",
       "0x00442B28",
       "0x00442B39"
-    ]
+    ],
+    "seed_manifest_path": "tools/recon/stronghold_hd_bss_switch_alias_seeds.json",
+    "seed_manifest_sha256": "PENDING"
   },
-  "tables": [],
-  "disposition": "STATIC_CFG_ALIAS_ROOT_CANDIDATES_ONLY_NOT_LIFTED_OR_RUNTIME_PROMOTED"
+  "tables": [
+    {
+      "base_va": "0x0071CC80",
+      "allocation_bytes": 128,
+      "allocation_entries": 32,
+      "initializer_range": [
+        "0x00440E99",
+        "0x00440F9B"
+      ],
+      "dispatch_va": "0x004402D4",
+      "index_mask_va": "0x00440261",
+      "index_domain": [
+        0,
+        31
+      ],
+      "entry_count": 32,
+      "unique_targets": 32,
+      "entries": [
+        {
+          "index": 0,
+          "slot_va": "0x0071CC80",
+          "target_va": "0x00440A79"
+        },
+        {
+          "index": 1,
+          "slot_va": "0x0071CC84",
+          "target_va": "0x00440A84"
+        },
+        {
+          "index": 2,
+          "slot_va": "0x0071CC88",
+          "target_va": "0x00440A8E"
+        },
+        {
+          "index": 3,
+          "slot_va": "0x0071CC8C",
+          "target_va": "0x00440A9C"
+        },
+        {
+          "index": 4,
+          "slot_va": "0x0071CC90",
+          "target_va": "0x00440AA9"
+        },
+        {
+          "index": 5,
+          "slot_va": "0x0071CC94",
+          "target_va": "0x00440ABA"
+        },
+        {
+          "index": 6,
+          "slot_va": "0x0071CC98",
+          "target_va": "0x00440ACA"
+        },
+        {
+          "index": 7,
+          "slot_va": "0x0071CC9C",
+          "target_va": "0x00440ADE"
+        },
+        {
+          "index": 8,
+          "slot_va": "0x0071CCA0",
+          "target_va": "0x00440AF1"
+        },
+        {
+          "index": 9,
+          "slot_va": "0x0071CCA4",
+          "target_va": "0x00440B08"
+        },
+        {
+          "index": 10,
+          "slot_va": "0x0071CCA8",
+          "target_va": "0x00440B1E"
+        },
+        {
+          "index": 11,
+          "slot_va": "0x0071CCAC",
+          "target_va": "0x00440B38"
+        },
+        {
+          "index": 12,
+          "slot_va": "0x0071CCB0",
+          "target_va": "0x00440B51"
+        },
+        {
+          "index": 13,
+          "slot_va": "0x0071CCB4",
+          "target_va": "0x00440B6E"
+        },
+        {
+          "index": 14,
+          "slot_va": "0x0071CCB8",
+          "target_va": "0x00440B8A"
+        },
+        {
+          "index": 15,
+          "slot_va": "0x0071CCBC",
+          "target_va": "0x00440BAA"
+        },
+        {
+          "index": 16,
+          "slot_va": "0x0071CCC0",
+          "target_va": "0x00440BC9"
+        },
+        {
+          "index": 17,
+          "slot_va": "0x0071CCC4",
+          "target_va": "0x00440BEC"
+        },
+        {
+          "index": 18,
+          "slot_va": "0x0071CCC8",
+          "target_va": "0x00440C0E"
+        },
+        {
+          "index": 19,
+          "slot_va": "0x0071CCCC",
+          "target_va": "0x00440C34"
+        },
+        {
+          "index": 20,
+          "slot_va": "0x0071CCD0",
+          "target_va": "0x00440C59"
+        },
+        {
+          "index": 21,
+          "slot_va": "0x0071CCD4",
+          "target_va": "0x00440C82"
+        },
+        {
+          "index": 22,
+          "slot_va": "0x0071CCD8",
+          "target_va": "0x00440CAA"
+        },
+        {
+          "index": 23,
+          "slot_va": "0x0071CCDC",
+          "target_va": "0x00440CD6"
+        },
+        {
+          "index": 24,
+          "slot_va": "0x0071CCE0",
+          "target_va": "0x00440D01"
+        },
+        {
+          "index": 25,
+          "slot_va": "0x0071CCE4",
+          "target_va": "0x00440D30"
+        },
+        {
+          "index": 26,
+          "slot_va": "0x0071CCE8",
+          "target_va": "0x00440D5E"
+        },
+        {
+          "index": 27,
+          "slot_va": "0x0071CCEC",
+          "target_va": "0x00440D90"
+        },
+        {
+          "index": 28,
+          "slot_va": "0x0071CCF0",
+          "target_va": "0x00440DC1"
+        },
+        {
+          "index": 29,
+          "slot_va": "0x0071CCF4",
+          "target_va": "0x00440DF6"
+        },
+        {
+          "index": 30,
+          "slot_va": "0x0071CCF8",
+          "target_va": "0x00440E2A"
+        },
+        {
+          "index": 31,
+          "slot_va": "0x0071CCFC",
+          "target_va": "0x00440E62"
+        }
+      ]
+    },
+    {
+      "base_va": "0x007EC140",
+      "allocation_bytes": 128,
+      "allocation_entries": 32,
+      "initializer_range": [
+        "0x00440F9B",
+        "0x0044109D"
+      ],
+      "dispatch_va": "0x004402DB",
+      "index_mask_va": "0x00440261",
+      "index_domain": [
+        0,
+        31
+      ],
+      "entry_count": 32,
+      "unique_targets": 32,
+      "entries": [
+        {
+          "index": 0,
+          "slot_va": "0x007EC140",
+          "target_va": "0x004402E2"
+        },
+        {
+          "index": 1,
+          "slot_va": "0x007EC144",
+          "target_va": "0x004402F0"
+        },
+        {
+          "index": 2,
+          "slot_va": "0x007EC148",
+          "target_va": "0x004402FC"
+        },
+        {
+          "index": 3,
+          "slot_va": "0x007EC14C",
+          "target_va": "0x00440310"
+        },
+        {
+          "index": 4,
+          "slot_va": "0x007EC150",
+          "target_va": "0x00440325"
+        },
+        {
+          "index": 5,
+          "slot_va": "0x007EC154",
+          "target_va": "0x00440342"
+        },
+        {
+          "index": 6,
+          "slot_va": "0x007EC158",
+          "target_va": "0x0044035D"
+        },
+        {
+          "index": 7,
+          "slot_va": "0x007EC15C",
+          "target_va": "0x00440380"
+        },
+        {
+          "index": 8,
+          "slot_va": "0x007EC160",
+          "target_va": "0x004403A1"
+        },
+        {
+          "index": 9,
+          "slot_va": "0x007EC164",
+          "target_va": "0x004403CA"
+        },
+        {
+          "index": 10,
+          "slot_va": "0x007EC168",
+          "target_va": "0x004403F1"
+        },
+        {
+          "index": 11,
+          "slot_va": "0x007EC16C",
+          "target_va": "0x00440420"
+        },
+        {
+          "index": 12,
+          "slot_va": "0x007EC170",
+          "target_va": "0x0044044D"
+        },
+        {
+          "index": 13,
+          "slot_va": "0x007EC174",
+          "target_va": "0x00440482"
+        },
+        {
+          "index": 14,
+          "slot_va": "0x007EC178",
+          "target_va": "0x004404B5"
+        },
+        {
+          "index": 15,
+          "slot_va": "0x007EC17C",
+          "target_va": "0x004404F0"
+        },
+        {
+          "index": 16,
+          "slot_va": "0x007EC180",
+          "target_va": "0x00440529"
+        },
+        {
+          "index": 17,
+          "slot_va": "0x007EC184",
+          "target_va": "0x0044056A"
+        },
+        {
+          "index": 18,
+          "slot_va": "0x007EC188",
+          "target_va": "0x004405A9"
+        },
+        {
+          "index": 19,
+          "slot_va": "0x007EC18C",
+          "target_va": "0x004405F0"
+        },
+        {
+          "index": 20,
+          "slot_va": "0x007EC190",
+          "target_va": "0x00440635"
+        },
+        {
+          "index": 21,
+          "slot_va": "0x007EC194",
+          "target_va": "0x00440682"
+        },
+        {
+          "index": 22,
+          "slot_va": "0x007EC198",
+          "target_va": "0x004406CD"
+        },
+        {
+          "index": 23,
+          "slot_va": "0x007EC19C",
+          "target_va": "0x00440720"
+        },
+        {
+          "index": 24,
+          "slot_va": "0x007EC1A0",
+          "target_va": "0x00440771"
+        },
+        {
+          "index": 25,
+          "slot_va": "0x007EC1A4",
+          "target_va": "0x004407CA"
+        },
+        {
+          "index": 26,
+          "slot_va": "0x007EC1A8",
+          "target_va": "0x00440821"
+        },
+        {
+          "index": 27,
+          "slot_va": "0x007EC1AC",
+          "target_va": "0x00440880"
+        },
+        {
+          "index": 28,
+          "slot_va": "0x007EC1B0",
+          "target_va": "0x004408DD"
+        },
+        {
+          "index": 29,
+          "slot_va": "0x007EC1B4",
+          "target_va": "0x00440942"
+        },
+        {
+          "index": 30,
+          "slot_va": "0x007EC1B8",
+          "target_va": "0x004409A5"
+        },
+        {
+          "index": 31,
+          "slot_va": "0x007EC1BC",
+          "target_va": "0x00440A10"
+        }
+      ]
+    },
+    {
+      "base_va": "0x0071CC00",
+      "allocation_bytes": 128,
+      "allocation_entries": 32,
+      "initializer_range": [
+        "0x0044472D",
+        "0x0044482F"
+      ],
+      "dispatch_va": "0x00442B28",
+      "index_mask_va": "0x00442ADF",
+      "index_domain": [
+        0,
+        31
+      ],
+      "entry_count": 32,
+      "unique_targets": 32,
+      "entries": [
+        {
+          "index": 0,
+          "slot_va": "0x0071CC00",
+          "target_va": "0x0044430D"
+        },
+        {
+          "index": 1,
+          "slot_va": "0x0071CC04",
+          "target_va": "0x00444318"
+        },
+        {
+          "index": 2,
+          "slot_va": "0x0071CC08",
+          "target_va": "0x00444322"
+        },
+        {
+          "index": 3,
+          "slot_va": "0x0071CC0C",
+          "target_va": "0x00444330"
+        },
+        {
+          "index": 4,
+          "slot_va": "0x0071CC10",
+          "target_va": "0x0044433D"
+        },
+        {
+          "index": 5,
+          "slot_va": "0x0071CC14",
+          "target_va": "0x0044434E"
+        },
+        {
+          "index": 6,
+          "slot_va": "0x0071CC18",
+          "target_va": "0x0044435E"
+        },
+        {
+          "index": 7,
+          "slot_va": "0x0071CC1C",
+          "target_va": "0x00444372"
+        },
+        {
+          "index": 8,
+          "slot_va": "0x0071CC20",
+          "target_va": "0x00444385"
+        },
+        {
+          "index": 9,
+          "slot_va": "0x0071CC24",
+          "target_va": "0x0044439C"
+        },
+        {
+          "index": 10,
+          "slot_va": "0x0071CC28",
+          "target_va": "0x004443B2"
+        },
+        {
+          "index": 11,
+          "slot_va": "0x0071CC2C",
+          "target_va": "0x004443CC"
+        },
+        {
+          "index": 12,
+          "slot_va": "0x0071CC30",
+          "target_va": "0x004443E5"
+        },
+        {
+          "index": 13,
+          "slot_va": "0x0071CC34",
+          "target_va": "0x00444402"
+        },
+        {
+          "index": 14,
+          "slot_va": "0x0071CC38",
+          "target_va": "0x0044441E"
+        },
+        {
+          "index": 15,
+          "slot_va": "0x0071CC3C",
+          "target_va": "0x0044443E"
+        },
+        {
+          "index": 16,
+          "slot_va": "0x0071CC40",
+          "target_va": "0x0044445D"
+        },
+        {
+          "index": 17,
+          "slot_va": "0x0071CC44",
+          "target_va": "0x00444480"
+        },
+        {
+          "index": 18,
+          "slot_va": "0x0071CC48",
+          "target_va": "0x004444A2"
+        },
+        {
+          "index": 19,
+          "slot_va": "0x0071CC4C",
+          "target_va": "0x004444C8"
+        },
+        {
+          "index": 20,
+          "slot_va": "0x0071CC50",
+          "target_va": "0x004444ED"
+        },
+        {
+          "index": 21,
+          "slot_va": "0x0071CC54",
+          "target_va": "0x00444516"
+        },
+        {
+          "index": 22,
+          "slot_va": "0x0071CC58",
+          "target_va": "0x0044453E"
+        },
+        {
+          "index": 23,
+          "slot_va": "0x0071CC5C",
+          "target_va": "0x0044456A"
+        },
+        {
+          "index": 24,
+          "slot_va": "0x0071CC60",
+          "target_va": "0x00444595"
+        },
+        {
+          "index": 25,
+          "slot_va": "0x0071CC64",
+          "target_va": "0x004445C4"
+        },
+        {
+          "index": 26,
+          "slot_va": "0x0071CC68",
+          "target_va": "0x004445F2"
+        },
+        {
+          "index": 27,
+          "slot_va": "0x0071CC6C",
+          "target_va": "0x00444624"
+        },
+        {
+          "index": 28,
+          "slot_va": "0x0071CC70",
+          "target_va": "0x00444655"
+        },
+        {
+          "index": 29,
+          "slot_va": "0x0071CC74",
+          "target_va": "0x0044468A"
+        },
+        {
+          "index": 30,
+          "slot_va": "0x0071CC78",
+          "target_va": "0x004446BE"
+        },
+        {
+          "index": 31,
+          "slot_va": "0x0071CC7C",
+          "target_va": "0x004446F6"
+        }
+      ]
+    },
+    {
+      "base_va": "0x00641F80",
+      "allocation_bytes": 128,
+      "allocation_entries": 32,
+      "initializer_range": [
+        "0x0044482F",
+        "0x00444931"
+      ],
+      "dispatch_va": "0x00442B39",
+      "index_mask_va": "0x00442ADF",
+      "index_domain": [
+        0,
+        31
+      ],
+      "entry_count": 32,
+      "unique_targets": 32,
+      "entries": [
+        {
+          "index": 0,
+          "slot_va": "0x00641F80",
+          "target_va": "0x00442B40"
+        },
+        {
+          "index": 1,
+          "slot_va": "0x00641F84",
+          "target_va": "0x00442B51"
+        },
+        {
+          "index": 2,
+          "slot_va": "0x00641F88",
+          "target_va": "0x00442B70"
+        },
+        {
+          "index": 3,
+          "slot_va": "0x00641F8C",
+          "target_va": "0x00442B9A"
+        },
+        {
+          "index": 4,
+          "slot_va": "0x00641F90",
+          "target_va": "0x00442BCF"
+        },
+        {
+          "index": 5,
+          "slot_va": "0x00641F94",
+          "target_va": "0x00442C0F"
+        },
+        {
+          "index": 6,
+          "slot_va": "0x00641F98",
+          "target_va": "0x00442C5A"
+        },
+        {
+          "index": 7,
+          "slot_va": "0x00641F9C",
+          "target_va": "0x00442CB0"
+        },
+        {
+          "index": 8,
+          "slot_va": "0x00641FA0",
+          "target_va": "0x00442D11"
+        },
+        {
+          "index": 9,
+          "slot_va": "0x00641FA4",
+          "target_va": "0x00442D7D"
+        },
+        {
+          "index": 10,
+          "slot_va": "0x00641FA8",
+          "target_va": "0x00442DF4"
+        },
+        {
+          "index": 11,
+          "slot_va": "0x00641FAC",
+          "target_va": "0x00442E76"
+        },
+        {
+          "index": 12,
+          "slot_va": "0x00641FB0",
+          "target_va": "0x00442F03"
+        },
+        {
+          "index": 13,
+          "slot_va": "0x00641FB4",
+          "target_va": "0x00442F9B"
+        },
+        {
+          "index": 14,
+          "slot_va": "0x00641FB8",
+          "target_va": "0x0044303E"
+        },
+        {
+          "index": 15,
+          "slot_va": "0x00641FBC",
+          "target_va": "0x004430EC"
+        },
+        {
+          "index": 16,
+          "slot_va": "0x00641FC0",
+          "target_va": "0x004431A5"
+        },
+        {
+          "index": 17,
+          "slot_va": "0x00641FC4",
+          "target_va": "0x00443269"
+        },
+        {
+          "index": 18,
+          "slot_va": "0x00641FC8",
+          "target_va": "0x00443338"
+        },
+        {
+          "index": 19,
+          "slot_va": "0x00641FCC",
+          "target_va": "0x00443412"
+        },
+        {
+          "index": 20,
+          "slot_va": "0x00641FD0",
+          "target_va": "0x004434F7"
+        },
+        {
+          "index": 21,
+          "slot_va": "0x00641FD4",
+          "target_va": "0x004435E7"
+        },
+        {
+          "index": 22,
+          "slot_va": "0x00641FD8",
+          "target_va": "0x004436E2"
+        },
+        {
+          "index": 23,
+          "slot_va": "0x00641FDC",
+          "target_va": "0x004437E8"
+        },
+        {
+          "index": 24,
+          "slot_va": "0x00641FE0",
+          "target_va": "0x004438F9"
+        },
+        {
+          "index": 25,
+          "slot_va": "0x00641FE4",
+          "target_va": "0x00443A15"
+        },
+        {
+          "index": 26,
+          "slot_va": "0x00641FE8",
+          "target_va": "0x00443B3C"
+        },
+        {
+          "index": 27,
+          "slot_va": "0x00641FEC",
+          "target_va": "0x00443C6E"
+        },
+        {
+          "index": 28,
+          "slot_va": "0x00641FF0",
+          "target_va": "0x00443DAB"
+        },
+        {
+          "index": 29,
+          "slot_va": "0x00641FF4",
+          "target_va": "0x00443EF3"
+        },
+        {
+          "index": 30,
+          "slot_va": "0x00641FF8",
+          "target_va": "0x00444046"
+        },
+        {
+          "index": 31,
+          "slot_va": "0x00641FFC",
+          "target_va": "0x004441A4"
+        }
+      ]
+    }
+  ],
+  "disposition": "STATIC_CFG_ALIAS_ROOT_CANDIDATES_ONLY_NOT_LIFTED_OR_RUNTIME_PROMOTED",
+  "tables_count": 4
 }
