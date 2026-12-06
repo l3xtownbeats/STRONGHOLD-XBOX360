@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "4a388ecb52bb3ea327769de8c6d78d7a8b55b058",
+    "head_checked": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: CI-proven fixes are being applied: canonical non-overlapping string-op patch in the reproducible PCRecomp lifter patcher, plus tools/recon in Gate-A sparse checkout. Reviewed actual PE indexed-call scan artifact: table candidate evidence now has concrete observed code-pointer prefixes but bounds/index domains remain unproven.",
-    "last_state_commit": "pending",
+    "head_checked_note": "2026-12-06: updated ledger after exact PE32 256-DWORD audit and x87 raw-80 expansion. The current patcher reproducibility failure is a one-byte newline mismatch at the end of X87_FPU_METHOD; patcher now strips that trailing newline so its output matches the already generated lifter. CI validation is pending.",
+    "last_state_commit": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
     "journal_checkpoint": "2026-12-06 provisional indexed jump-table follow-up recorded"
   },
   "branch": "main",
@@ -34,18 +34,20 @@
   "last_known_artifact": {
     "status": "diagnostic_scaffold_not_playable",
     "executable": "StrongholdHD.xex",
-    "bytes": 823296,
-    "sha256": "656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0",
-    "last_verified_commit": "447b9439a8c641fe33cf805579d6f6cddfefea89",
-    "evidence_run_id": 47610811441,
-    "xenia_smoke": "Fast Track and Xenia Canary jobs completed success at 1280x720. Captured frame diagnostic is NONBLACK_FRAME_UNVERIFIED with nonblack_pixel_ratio 1.0; this is not gameplay/render correctness proof. XEX scan reports 19 skipped PPC instructions, so behavior through affected functions is unreliable. No original-game menu/gameplay or physical-console acceptance.",
-    "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-    "distribution_zip_sha256": "7d181c70ee90eeb026d60d20ca80393e68934b2169bacf005e84183c5e2acf4f",
+    "bytes": 827392,
+    "sha256": "55ba19b16b421ef7d293b6151390074d3d4ea3329fa2d1fab8cc5b0aaa6f0e80",
+    "title_id": "0x53545250",
+    "format": "XEX2 Xenon PPC",
+    "build_run_id": 47612769822,
+    "build_commit": "d6d023831b894e26786ff8631b336c3ce35d36ef",
+    "xenia_run_id": 47612769822,
+    "xenia": "15-second Xenia Canary primary boot/process-survival PASS; screenshot is project diagnostic scaffold with CORE DATA 0/5 and missing asset indicators, not original Stronghold menu/gameplay. Not a G4/G5 pass.",
+    "physical_console_test": false,
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "The prior CI checkpoint materially advanced the port: Gate-A native XEX2 build passed; direct-call closure lift compiled 1,391/1,411 functions to a host object; startup production-dispatch insertion failed closed and made no source change. G1's 256-DWORD table scan is now running.",
-    "next": "Inspect run 47613194888's 256-DWORD PE table audit and classify all seven candidates without treating scan windows as bounds. Then recover index domains from all predecessor CFG paths. Keep 20 unsupported lifted functions out of production and investigate the CMake insertion marker mismatch separately.",
+    "immediate": "256-DWORD indexed-call audit succeeded: the seven candidate bases show contiguous initial code-pointer prefixes of 33, 110, 108, 10, 40, 20 and 70 entries. No index-domain bounds are proven. Closure remains 1,391/1,411 host-compiled from earlier successful run; 20 instructions remain unsupported. x87 raw-80 compare/PI/FNCLEX helpers and mandatory tests added; patcher --check needed a final trailing-newline normalization.",
+    "next": "Run PCRecomp --check and closure lift after the X87_FPU_METHOD.rstrip newline fix; require 1,391+ zero-TODO host compilation and inspect unsupported count reduction. In parallel, verify mandatory Gate-A x87 host tests and current XEX2 build; keep bootstrap execution gated.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1845,11 +1847,11 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "4a388ecb52bb3ea327769de8c6d78d7a8b55b058",
+    "source_code_head_audited": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. Seven indexed-call candidates are being rescanned to 256 DWORDs in run 47613194888 (in progress); no index-domain or table-bound certification yet. G1 remains open.",
+        "note": "Exact-source PE32 CFG run 47613194888 completed success and the 256-DWORD indexed-call audit is reviewed. Seven candidate bases show initial contiguous code-pointer prefixes of 33, 110, 108, 10, 40, 20 and 70 entries. The first non-code run is a scan heuristic, not certified table bounds; no index-domain comparisons were found in the same basic blocks at 16 indexed load-to-call sites. G1 remains partial pending all-path index domains, precise extents, 509 register-indirect target attribution and remaining .text coverage.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -1857,10 +1859,29 @@
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
-            "status": "pending_ci",
+            "status": "ci_pass_observations_reviewed",
             "workflow_run_id": 47613194888,
             "source_commit": "5b02db7671d3e3fbbc041b035d5191a87aeee3be",
-            "note": "Observation window extended from 64 to 256 DWORDs for all seven candidate bases. Artifact not yet available; scan window is not a proven table bound."
+            "artifact_id": 15971997862,
+            "artifact_bytes": 26230436,
+            "report_sha256": "446c3799b71f182cc982efc8f81b9ecf19e9f53caf401847ac202b8ea0e4a0c9",
+            "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+            "observation": {
+              "scan_entries_per_base": 256,
+              "candidate_bases": 7,
+              "indexed_load_to_call_sites": 16,
+              "code_pointer_prefix_lengths": {
+                "0x00566028": 33,
+                "0x00567080": 110,
+                "0x0061B4C0": 108,
+                "0x0061B6FC": 10,
+                "0x00624F88": 40,
+                "0x00624FD8": 20,
+                "0x0062AAF8": 70
+              },
+              "same_block_index_comparisons_found": 0
+            },
+            "limitation": "Initial contiguous code-pointer prefixes and first-three-noncode transitions are observations, not proven extents or index domains. 0x0061B4C0 shows additional code-looking entries after an initial zero/small-integer transition. No indirect target dispatch is registered."
           }
         },
         "evidence": {
@@ -1881,11 +1902,10 @@
           "sse_sse2_candidates": 361
         },
         "remaining": [
-          "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
-          "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
-          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash.",
-          "Reproduce six biased-table interpretations against exact PE bytes and predecessor CFG index domains.",
-          "Verify four zero-fill 32-DWORD arrays, exact initializer/writer functions and dispatch domains."
+          "Recover index-domain bounds from every predecessor CFG path for all 16 indexed indirect-CALL loads.",
+          "Resolve 509 register-indirect CALL targets; classify vtables, callbacks and ordinary fields with exact data references.",
+          "Validate the ten unresolved indexed jump-table bases, including biased bases and zero-fill initializers, against actual writers and full table extents.",
+          "Reconcile the remaining reported 3.59% of .text bytes and verify no unmarked instruction/data bytes."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -1900,25 +1920,34 @@
       },
       "G3": {
         "status": "partial",
-        "note": "Direct-call closure lift run 47612769823 succeeded: 1,411 reachable functions, 1,391 with zero RECOMP_TODO compiled into a host ELF64 object; 20 functions remain fail-closed (mostly x87, plus STI and INS*). This is host compilation/coverage evidence only, not Xenon XSDK build, semantic differential or production linkage.",
+        "note": "Prior full startup direct-call closure lift run 47612769823 on d6d succeeded: 1,411 reachable functions; 1,391 with zero RECOMP_TODO host-compiled; 20 remained unsupported. Subsequent commits add raw-80 x87 FCOM/FUCOM/FCOMPP, FLDPI and FNCLEX helpers and mandatory x87 regression tests. Latest PCRecomp reruns failed before lifting because `--check` detected only a trailing-newline mismatch between X87_FPU_METHOD and committed generated lifter; patcher now strips the trailing newline. Await CI --check + zero-TODO host compilation. Still no XSDK full lifted-batch build or differential validation.",
         "evidence": {
-          "run_id": 47612769823,
-          "artifact_id": 15972495889,
+          "last_successful_closure_run": 47612769823,
           "reachable_functions": 1411,
           "zero_todo_functions": 1391,
-          "todo_functions": 20,
+          "unsupported_functions_previous": 20,
           "generated_c_sha256": "2f43dfe5554d0c7778a87573b15851f77233f5a670d8654dccd8724094ed764a",
           "host_object_sha256": "8534acf4253bd004f1c7da5a35d78affcee85b3d14cf1cc615de21d3cf8e2b0c",
+          "new_x87_helpers": [
+            "stronghold_x87_fcom_st",
+            "stronghold_x87_fcom_m32",
+            "stronghold_x87_fcom_m64",
+            "stronghold_x87_fcompp",
+            "stronghold_x87_fldpi",
+            "stronghold_x87_fnclex"
+          ],
+          "x87_test": "xbox360/tests/test_x87.c included in mandatory tools/tests/run_hle_host_tests.sh, CI on latest main pending",
+          "patch_check_failure": "The expected X87_FPU_METHOD ended with one newline while generated lift32_cpu_xenon.py did not include that terminal newline. Patch now uses X87_FPU_METHOD.rstrip(\"\\n\"); CI verification pending.",
           "status": "research-only host object; not Xenon or runtime differential"
         }
       },
       "G4": {
         "status": "pending",
-        "note": "Startup smoke run 47612769829 failed at production dispatch registration with CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND. No production source was changed; experimental CMake option remains OFF and startup slice remains research-only."
+        "note": "Four-function startup slice (PE entrypoint, pre-CRT helper, CRT startup, WinMain candidate) passed zero-TODO lift and host-object compile in earlier run 47612769829, but it is intentionally preserved as research-only evidence. Production registration is disabled; no log proves control reached original WinMain/main."
       },
       "G5": {
         "status": "pending",
-        "note": "No 10-minute original-game loop or PC-reference differential acceptance."
+        "note": "The last verified Xenia boot showed only the project diagnostic scaffold and 15-second process survival; no original Stronghold main or game loop. G5 is not passed."
       },
       "G6": {
         "status": "pending",
@@ -1949,44 +1978,52 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Inspect run 47613194888's 256-DWORD PE table audit and classify all seven candidates without treating scan windows as bounds. Then recover index domains from all predecessor CFG paths. Keep 20 unsupported lifted functions out of production and investigate the CMake insertion marker mismatch separately.",
+    "next_step": "Run PCRecomp --check and closure lift after the X87_FPU_METHOD.rstrip newline fix; require 1,391+ zero-TODO host compilation and inspect unsupported count reduction. In parallel, verify mandatory Gate-A x87 host tests and current XEX2 build; keep bootstrap execution gated.",
     "session_checkpoint": {
       "date": "2026-12-06",
-      "inspected_main_head": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
-      "g1_indexed_byte_audit": {
-        "run_id": 47611761742,
-        "artifact_id": 15971209272,
-        "artifact_bytes": 26218075,
-        "report_sha256": "6ad525a237346908f7f2e1c77b587b01edb72801eea20f2e04208b2e71763acd",
-        "table_candidates": 7,
+      "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
+      "g1_256_audit": {
+        "run_id": 47613194888,
+        "artifact_id": 15971997862,
+        "artifact_bytes": 26230436,
+        "report_sha256": "446c3799b71f182cc982efc8f81b9ecf19e9f53caf401847ac202b8ea0e4a0c9",
+        "candidate_bases": 7,
         "indexed_call_sites": 16,
-        "code_pointer_prefix_lengths": {
+        "window": 256,
+        "observed_prefix_lengths": {
           "0x00566028": 33,
-          "0x00567080": ">=64",
-          "0x0061B4C0": ">=64",
+          "0x00567080": 110,
+          "0x0061B4C0": 108,
           "0x0061B6FC": 10,
           "0x00624F88": 40,
           "0x00624FD8": 20,
-          "0x0062AAF8": ">=64"
+          "0x0062AAF8": 70
         },
-        "same_block_index_checks_found": 0,
-        "bounds_certified": false
+        "same_block_index_bounds": 0,
+        "table_bounds_proven": false
       },
-      "g3_closure_previous": {
-        "run_id": 47611581095,
+      "g3_latest": {
+        "last_successful_closure_run": 47612769823,
         "reachable": 1411,
         "zero_todo": 1391,
         "todo": 20,
-        "host_compile": "failed string helper CPU ABI; retry pending"
+        "host_compile": "PASS (previous run)",
+        "new_x87_helpers_added": true,
+        "mandatory_raw80_tests_added": true,
+        "rerun_current": "PCRecomp --check failed on one trailing newline in X87_FPU_METHOD; AUTO-FIX applied to patcher; CI retry pending"
       },
-      "fast_track_previous": {
-        "run_id": 47612165858,
-        "host_test": "failed due tools/recon omitted from sparse checkout",
-        "xex_built": false
+      "fast_track_latest_before_current_patch": {
+        "run_id": 47612769822,
+        "xex_bytes": 827392,
+        "xex_sha256": "55ba19b16b421ef7d293b6151390074d3d4ea3329fa2d1fab8cc5b0aaa6f0e80",
+        "title_id": "0x53545250",
+        "xenia_process_survival_seconds": 15,
+        "screenshot": "diagnostic scaffold; no original Stronghold screen",
+        "playable": false
       },
-      "no_gate_closed": true,
+      "no_gate_closed_in_this_checkpoint": true,
       "physical_console_test": false,
-      "next": "verify canonical patch and recon checkout in fresh CI; expand 3 open-ended table scans"
+      "next": "verify patch --check and closure recompilation on new commit"
     },
     "journal_checkpoint": {
       "changelog_commit": "0c27a3a9d29b3e86dfb3843f975e92c2460bbfa1",
