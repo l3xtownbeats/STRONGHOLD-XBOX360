@@ -2184,7 +2184,7 @@ int main(void)
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
     if (!run_experimental_full_closure_pe_boot()) {
         xsdk_log_write(
-            "FATAL: full-closure PE state could not be initialized; guest scheduler not started");
+            "FATAL: full-closure PE state could not be initialized; guest scheduler not started; diagnostic fallback disabled");
         runtime_fault = true;
         running = false;
     } else {
