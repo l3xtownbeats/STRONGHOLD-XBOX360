@@ -121,12 +121,23 @@ jobs:
         run: python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
       - name: Restore exact historical CFG catalog cache (same PE hash/revision)
         continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15969636206
-          repository: ${{ github.repository }}
-          run-id: 47659482710
-          path: build/closure/catalog-cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/closure/catalog-cache
+          cache_zip="$RUNNER_TEMP/stronghold-hd-cfg-cache.zip"
+          if curl --fail --location --retry 3 --retry-all-errors \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15969636206/zip" \
+            -o "$cache_zip"; then
+            unzip -q "$cache_zip" -d build/closure/catalog-cache
+            echo "CFG_CATALOG_CACHE_DOWNLOAD=PASS"
+          else
+            echo "CFG_CATALOG_CACHE_DOWNLOAD=MISS"
+          fi
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
