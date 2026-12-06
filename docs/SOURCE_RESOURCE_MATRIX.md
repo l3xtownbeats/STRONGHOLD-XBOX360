@@ -293,3 +293,15 @@ The three HD GM1 source identities were verified:
 
 No DE assets were promoted into the runtime. No gameplay/release gate was closed.
 
+## 11. Per-record DE/HD GM1 geometry probe — CI in progress
+
+A second, more detailed crosswalk probe is now running. It compares 2,056 DE Sprite crops with 2,056 HD GM1 records in `tile_land8`, `tile_chevrons`, and `tile_goods`. Unlike the earlier global-average probe, it uses per-record scale/translation fitting and reports alpha silhouette IoU, colour metrics, source offsets, part/parts and direction metadata.
+
+- `tile_land8`: uses the validated C `dump_c_tiles` output (base diamond + TGX overlay) as the pixel oracle; the generic exporter is used only as a metadata companion.
+- `tile_chevrons`: uses type-5 ARGB1555 per-record decode.
+- `tile_goods`: exports type-3 per-record overlay images. These are individual parts, not the full 258-root composed objects; do not treat this as a completed multipart conversion.
+- Corrective commits: manifest key `record`→`index` (`55c7c65...`), Bash array expansion (`a1e3fc9...`), strict C `-Werror` formatting (`60919bd...`). Earlier CI runs failed on those implementation issues, not on asset compatibility.
+- Full audit run `47633366954` is IN_PROGRESS; focused crosswalk run `47633366904` is PENDING. The outputs will be inspected before any per-family mapping is accepted.
+
+No asset conversion or runtime promotion is authorized by this probe alone. HD GM1 remains fallback; all gameplay/release gates remain open.
+
