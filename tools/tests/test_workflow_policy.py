@@ -17,7 +17,9 @@ assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must ex
 assert '"tools/research/map_corpus_probe.c"' in workflow
 assert "-fanalyzer -Ixbox360" in workflow
 assert "xbox360/third_party/zlib_blast/blast.c -o /tmp/blast_probe.o" in workflow
-assert "map_corpus_probe.o /tmp/map_directory_probe.o /tmp/blast_probe.o" in workflow
+assert "map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o /tmp/blast_probe.o" in workflow
+assert '"tools/research/map_section_stats.c"' in workflow
+assert "test_map_section_stats_fast" in workflow
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
 assert "XENIA Canary — real XEX runtime profile" in workflow
