@@ -190,23 +190,19 @@
     },
     "import_coverage": {
       "pe_imports": 185,
-      "registry_exports": 196,
-      "named_registry_exports": 191,
+      "registry_exports": 203,
+      "named_registry_exports": 198,
       "ordinal_registry_exports": 5,
       "clock_exports": 9,
-      "hle_implemented_exports": 205,
-      "currently_resolved_import_names": 175,
-      "unresolved_imports": 10,
-      "coverage_percent": 94.59,
+      "hle_implemented_exports": 212,
+      "currently_resolved_import_names": 182,
+      "unresolved_imports": 3,
+      "coverage_percent": 98.38,
       "unresolved_by_module": {
         "KERNEL32.dll": 2,
-        "comdlg32.dll": 2,
-        "ADVAPI32.dll": 3,
-        "SHELL32.dll": 1,
-        "ole32.dll": 1,
         "SHFOLDER.dll": 1
       },
-      "note": "After explicit fail-closed no-audio Miles (34) and no-video Bink (11) bindings, static name/ordinal import coverage is 175/185 (94.59%). Remaining ten imports: RaiseException/RtlUnwind, GetSaveFileNameA/GetOpenFileNameA, three ADVAPI32 registry APIs, ShellExecuteA, CoUninitialize and SHGetFolderPathA. Static binding does not prove semantic compatibility.",
+      "note": "After explicit fail-closed bindings for 34 Miles, 11 Bink and seven optional Win32/OLE imports, static PE32 name/ordinal binding coverage is 182/185 (98.38%). The only three unbound imports are RaiseException, RtlUnwind and SHGetFolderPathA. Static binding does not prove semantic compatibility or startup execution.",
       "bundled_dll_export_name_matches": 46,
       "unbound_with_no_bundled_export_candidate": 9,
       "potential_name_coverage_after_guest_module_loader": "176/185 (95.14%); name-resolution potential only, not semantic compatibility"
@@ -1191,6 +1187,68 @@
         "Non-null Bink handles intentionally fault closed",
         "No gameplay or physical-console validation"
       ]
+    },
+    "offline_optional_win32_hle": {
+      "status": "IMPLEMENTED_PENDING_LATEST_CI",
+      "exports_bound": 7,
+      "handlers": {
+        "GetOpenFileNameA": "FALSE/cancel; no dialog and no fabricated selected path",
+        "GetSaveFileNameA": "FALSE/cancel; no dialog and no fabricated path",
+        "RegOpenKeyExA": "ERROR_FILE_NOT_FOUND; clears output HKEY; matches optional GameSpy Arcade lookup failure branch",
+        "RegQueryValueExA": "ERROR_FILE_NOT_FOUND; clears optional type/size outputs",
+        "RegCloseKey": "ERROR_INVALID_HANDLE for any unexpected close after failed open",
+        "ShellExecuteA": "SE_ERR_FNF; no external process launch",
+        "CoUninitialize": "decrements per-thread COM init count maintained by CoInitialize"
+      },
+      "static_callsite_evidence": {
+        "GetOpenFileNameA": [
+          "0x0045F94A",
+          "0x0045F98A",
+          "0x0045FA0A"
+        ],
+        "GetSaveFileNameA": [
+          "0x0045F9CA"
+        ],
+        "RegOpenKeyExA": "0x0046AF3E; HKCU\\\\Software\\\\GameSpy\\\\GameSpy Arcade",
+        "RegQueryValueExA": "0x0046AF6A",
+        "RegCloseKey": "0x0046AF77",
+        "ShellExecuteA": "0x005311C1",
+        "CoUninitialize": "0x004587E7"
+      },
+      "tests": {
+        "registry_test": "all seven imports resolve to expected handlers",
+        "abi_test": "dialog false, registry failure and output clearing, ShellExecute failure, CoUninitialize count balancing",
+        "first_run": 47618899040,
+        "first_run_result": "FAILED_HOST_TEST",
+        "failure_classification": "test fixture passed five stack arguments to six-argument RegQueryValueExA; failure was at the size-output assertion, not an adapter compile/runtime crash",
+        "correction_commit": "ac7ed3d584c2a3e51056a8f19e79b5dd6aacd0ed",
+        "revalidation_run": 47619048745,
+        "revalidation_status": "queued"
+      },
+      "limitations": [
+        "No real common-dialog UI",
+        "No Windows registry or external shell process",
+        "No XDK save path",
+        "No original WinMain execution"
+      ]
+    },
+    "latest_optional_hle_checkpoint": {
+      "date": "2026-12-06",
+      "code_status": "implemented; revalidation pending",
+      "static_import_coverage": "182/185",
+      "first_validation": {
+        "workflow_run_id": 47618899040,
+        "result": "failed",
+        "failure": "RegQueryValueExA test fixture omitted the sixth stdcall argument; line 596 size-output assertion failed"
+      },
+      "fix": {
+        "commit": "ac7ed3d584c2a3e51056a8f19e79b5dd6aacd0ed",
+        "change": "corrected six-argument RegQueryValueExA stack fixture; code handler argument indices remain type=args[3], size=args[5]"
+      },
+      "next_validation": {
+        "workflow_run_id": 47619048745,
+        "status": "queued"
+      }
     }
   },
   "endian": {
