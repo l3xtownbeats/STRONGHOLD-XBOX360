@@ -3228,3 +3228,13 @@
     }
   }
 }
+
+
+## 2026-12-06 — Current-HEAD MAP probe host build checkpoint
+
+- Re-read live `main`; actual HEAD at checkpoint was `8d1481867fca814a2f77345b9cb13b5f9b93f9d6`. Previous STATE checkpoint referenced `132658c4...` and was stale; synchronized.
+- MAP host-probe workflow `47620217171` (#7) on exact HEAD completed SUCCESS. Job `145989383909`: strict C17 compile with `-O2 -Wall -Wextra -Werror -fanalyzer` PASS; synthetic MAP-container/section-decode regression PASS; invalid preview input remains fail-closed.
+- Probe binary SHA-256: `133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180`. Artifact `15975665129`, ZIP SHA-256 `0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa`.
+- Workflow compiled a generic host probe without proprietary inputs. It does **not** prove the 415 real MAP corpus ran in CI, nor that MAP/GM1 data is consumed by XEX or drawn by Xenos.
+- Fast Track `47620217166` on this HEAD was pending at journal time. Previous STATE latest-CI fields predate this HEAD and must not be presented as validation of it.
+- Next: collect current Fast Track result; then prioritize verified MAP preview/GM1 correspondence and an actual Xenos draw path. Persistent GM1 scene storage remains ownership/retention only, not rendering or gameplay.
