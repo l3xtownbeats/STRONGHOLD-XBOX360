@@ -134,7 +134,59 @@ def build():
     if not SOURCE.is_file():
         raise SystemExit(f"missing pinned upstream lifter: {SOURCE}")
     text = SOURCE.read_text(encoding="utf-8")
-    for old, new in REPLACEMENTS:
+
+    # Normalize the upstream string-op block as one exact, deterministic unit.
+    # Upstream recently changed helper calls back to CPU-less signatures; the
+    # Xenon runtime requires every guest-memory access to carry CPU context.
+    start = text.find("        # string ops (")
+    end = text.find("\\n        # stack\\n", start)
+    if start < 0 or end < 0:
+        raise SystemExit("pcrecomp source drift: string-op block anchors missing")
+    string_ops = """        # string ops (assume DF=0 / forward; rep prefix loops on ECX)
+        parts = m.split()
+        # F3/F2 on a non-string instruction is a hint, e.g. repz ret.
+        if parts[0] in REP_PREFIXES and len(parts) > 1 and parts[1] not in STRING_OPS:
+            m = parts[1]
+            parts = [m]
+        if parts[0] in REP_PREFIXES or parts[0] in STRING_OPS:
+            rep = parts[0] if len(parts) > 1 else None
+            base = parts[1] if rep else parts[0]
+            esz = {"b":1,"w":2,"d":4}[base[-1]]
+            wfn = {1:"wr8",2:"wr16",4:"wr32"}[esz]
+            rfn = {1:"rd8",2:"rd16",4:"rd32"}[esz]
+            areg = {1:"R8L(c->eax)",2:"R16(c->eax)",4:"c->eax"}[esz]
+            if base.startswith("stos"):
+                body = f"{wfn}(c, c->edi, {areg}); c->edi += {esz};"
+            elif base.startswith("movs"):
+                body = f"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};"
+            elif base.startswith("lods"):
+                value = f"{rfn}(c, c->esi)"
+                if esz == 1:
+                    body = f"SET8L(c->eax, {value}); c->esi += {esz};"
+                elif esz == 2:
+                    body = f"SET16(c->eax, {value}); c->esi += {esz};"
+                else:
+                    body = f"c->eax = {value}; c->esi += {esz};"
+            elif base.startswith("scas"):
+                cmp = f"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};"
+                if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
+                if rep in ("repne","repnz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
+                return [cmp]
+            elif base.startswith("cmps"):
+                cmp = f"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};"
+                if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
+                if rep in ("repne","repnz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
+                return [cmp]
+            else:
+                return [_todo(ea, f"string {m} {insn.op_str}")]
+            if rep: return [f"while (c->ecx) {{ {body} c->ecx--; }}"]
+            return [body]
+"""
+    text = text[:start] + string_ops + text[end:]
+
+    # The first legacy tuple describes the superseded string-op block; the
+    # canonical replacement above now owns that transformation.
+    for old, new in REPLACEMENTS[1:]:
         if old not in text:
             raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
         text = text.replace(old, new)
