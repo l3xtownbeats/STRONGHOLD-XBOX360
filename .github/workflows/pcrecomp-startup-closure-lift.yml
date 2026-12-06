@@ -112,6 +112,10 @@ jobs:
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
           python tools/patch_pcrecomp_lifter_for_xenon.py
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          grep -q 'stronghold_x87_fimul_m32' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          grep -q 'c->eflags |= STRONGHOLD_X86_IF' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          grep -q 'c->eflags &= ~STRONGHOLD_X86_IF' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          grep -q 'stronghold_x86_insb' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           python - <<'PY'
           import json
