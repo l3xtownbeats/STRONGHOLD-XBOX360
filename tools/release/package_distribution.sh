@@ -98,7 +98,14 @@ mv "$output_dir/SHA256SUMS.txt.tmp" "$output_dir/SHA256SUMS.txt"
 
 split_state="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$output_dir/RELEASE_ARCHIVE.json")"
 archive_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["whole_sha256"])' "$output_dir/RELEASE_ARCHIVE.json")"
-(cd "$output_dir" && sha256sum -c SHA256SUMS.txt)
+if [[ "$split_state" == "true" ]]; then
+  # The whole-ZIP digest remains in SHA256SUMS.txt as the canonical archive
+  # identity; split volumes are the published files. verify_split_release.py
+  # reconstructs and verifies that digest from every volume.
+  (cd "$output_dir" && sha256sum --ignore-missing -c SHA256SUMS.txt)
+else
+  (cd "$output_dir" && sha256sum -c SHA256SUMS.txt)
+fi
 if [[ "$split_state" == "true" ]]; then
   rm -f "$output_dir/$archive_name"
 fi
