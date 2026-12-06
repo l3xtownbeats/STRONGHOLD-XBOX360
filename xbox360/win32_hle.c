@@ -290,6 +290,7 @@ bool stronghold_win32_hle_context_init(
         return false;
     context->memory = memory;
     context->last_error = 0u;
+    context->com_init_count = 0u;
     context->main_module_base = 0u;
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i)
         context->builtin_module_refcounts[i] = 1u;
