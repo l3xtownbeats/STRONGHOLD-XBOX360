@@ -4887,3 +4887,82 @@ STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_end_sample, 4u, 0u)
 STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE(stronghold_mss32_hle_set_sample_adpcm_block_size, 8u, 0u)
 
 #undef STRONGHOLD_DEFINE_MSS32_OFFLINE_HLE
+
+
+/* ------------------------------------------------------------------------- */
+/* Bink: explicit no-video mode for the incomplete source asset package.    */
+/*                                                                           */
+/* Static caller evidence: BinkOpen's returned handle is stored in the game */
+/* object; the frame loop checks it for NULL before BinkWait/DoFrame/Next/   */
+/* CopyToBuffer, and cleanup checks before BinkClose. One BinkSetVolume call */
+/* occurs immediately after BinkOpen and before that playback null-check,   */
+/* so its null-handle case is handled explicitly here.                      */
+/*                                                                           */
+/* This adapter never fabricates a BINK handle or decoded frame. If any     */
+/* frame/close/pause API receives a non-NULL handle, it faults closed rather */
+/* than pretending to support a decoder.                                     */
+/* ------------------------------------------------------------------------- */
+
+static void finish_offline_bink_stdcall(
+    StrongholdX86CpuState *cpu,
+    uint16_t argument_bytes,
+    uint32_t result,
+    bool require_null_handle)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[7];
+    const uint32_t argument_count = (uint32_t)argument_bytes / 4u;
+    if (!read_stdcall_args(
+            cpu, context, argument_count,
+            argument_count == 0u ? NULL : args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (require_null_handle && argument_count != 0u && args[0] != 0u) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    finish_offline_network_stdcall(cpu, context, argument_bytes, result);
+}
+
+#define STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(function_name, argument_bytes, result_value) \
+    void function_name(StrongholdX86CpuState *cpu)                                  \
+    {                                                                                \
+        finish_offline_bink_stdcall(                                                 \
+            cpu, argument_bytes, result_value, true);                               \
+    }
+
+void stronghold_bink_hle_open_miles(StrongholdX86CpuState *cpu)
+{
+    /* BinkOpenMiles callback: no audio driver is available. */
+    finish_offline_bink_stdcall(cpu, 4u, 0u, false);
+}
+
+void stronghold_bink_hle_set_sound_system(StrongholdX86CpuState *cpu)
+{
+    /* S32 BinkSetSoundSystem(callback, parameter): zero means failure. */
+    finish_offline_bink_stdcall(cpu, 8u, 0u, false);
+}
+
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_close, 4u, 0u)
+void stronghold_bink_hle_open(StrongholdX86CpuState *cpu)
+{
+    /* HBINK BinkOpen(file_handle, flags): NULL means the BIK is unavailable. */
+    finish_offline_bink_stdcall(cpu, 8u, 0u, false);
+}
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_set_volume, 12u, 0u)
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(
+    stronghold_bink_hle_do_frame, 4u, UINT32_C(0xFFFFFFFF))
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(
+    stronghold_bink_hle_pause, 8u, UINT32_C(0xFFFFFFFF))
+void stronghold_bink_hle_dd_surface_type(StrongholdX86CpuState *cpu)
+{
+    /* Bink-specific DirectDraw surface negotiation is not used for decoding. */
+    finish_offline_bink_stdcall(cpu, 4u, 0u, false);
+}
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(
+    stronghold_bink_hle_copy_to_buffer, 28u, UINT32_C(0xFFFFFFFF))
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_next_frame, 4u, 0u)
+STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_wait, 4u, 1u)
+
+#undef STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE
