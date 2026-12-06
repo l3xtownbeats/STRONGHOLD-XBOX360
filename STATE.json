@@ -121,7 +121,7 @@
         "json": "StrongholdHD_PE32_RECON.json",
         "json_sha256": "5ae0b794f122e85ecab7400f887661d904a3a2e221527a62ee78410e6232c164",
         "bundle": "StrongholdHD_PE32_RECON_PRELIM.zip",
-        "bundle_sha256": "a7a64a7cac1cc13b680096c8b8b5c7c4f9ed546a31833d525ed6e189162a813f"
+        "bundle_sha256": "f962494441489e8e23b887b57cb9dc217cc15434e7bcd2df310fc57b1d2e85ea"
       },
       "entrypoint_path": {
         "pe_entry_va": "0x005394D4",
@@ -152,6 +152,14 @@
         "mss32.dll": 34
       },
       "note": "Static registry-name coverage only; does not prove semantic correctness or dynamic call coverage."
+    },
+    "existing_hand_lifts": {
+      "stronghold_hd_lifts_c": 20,
+      "stronghold_hd_resource_lifts_c": 5,
+      "linked_in_production_cmake": false,
+      "registered_in_production_dispatch": false,
+      "status": "research_prototypes_only_not_production_game_logic",
+      "note": "These manual translations are not PCRecomp output and are not compiled into the current production XEX; no profile evidence was found to justify expanding this path."
     }
   },
   "endian": {
@@ -227,7 +235,8 @@
     "recompilation": "PCRecomp recursive CFG recovery and lifting remain incomplete. The exact PE32 is now locally available and hash-verified; current execution environment lacks capstone/pefile/unicorn packages and has no network access to install them. GNU objdump preflight is not a substitute for PCRecomp/Ghidra validation.",
     "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
-    "hle_imports": "62/185 original PE imports remain unbound: SHFOLDER(1), WSOCK32(4), DPLAYX ordinal(1), KERNEL32 RaiseException/RtlUnwind(2), COMDLG32(2), ADVAPI32(3), SHELL32(1), OLE32(3), BINKW32(11), MSS32(34). BINK/MSS are required for video/audio paths; no placeholder stubs accepted."
+    "hle_imports": "62/185 original PE imports remain unbound: SHFOLDER(1), WSOCK32(4), DPLAYX ordinal(1), KERNEL32 RaiseException/RtlUnwind(2), COMDLG32(2), ADVAPI32(3), SHELL32(1), OLE32(3), BINKW32(11), MSS32(34). BINK/MSS are required for video/audio paths; no placeholder stubs accepted.",
+    "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed."
   },
   "ci": {
     "latest_known_failure": {
@@ -272,11 +281,11 @@
     }
   },
   "next_queue": [
-    "Resolve the 62 missing original PE imports with semantically correct HLE adapters; prioritize KERNEL32 RaiseException/RtlUnwind and SHFOLDER/ADVAPI32/COMDLG32/OLE32/SHELL32, then BINK/MSS media and network ordinals.",
-    "Build and test each HLE batch against exact x86 stdcall/ordinal contracts; require 185/185 import-name/ordinal coverage before enabling PE entrypoint execution.",
-    "Run pinned PCRecomp recursive CFG recovery on the exact hash-pinned Stronghold.exe, then classify direct-call candidates, indirect dispatch, jump tables and vtables.",
-    "Generate complete function/data marker map and unresolved CFG coverage; lift first bounded batch and run x87/SSE/MMX + memory/endian differential tests.",
-    "Wire original PE AddressOfEntryPoint 0x005394D4 only after import coverage and reachable CFG are green; WinMain candidate is 0x00530960.",
+    "Resolve the 62 missing original PE imports with semantically correct HLE adapters; no fake success stubs.",
+    "Provision Capstone/pefile for PCRecomp on an execution runner with access to the exact private Stronghold.exe; produce recursive CFG/function catalog and classify jump tables/vtables.",
+    "Do not extend the 25 unlinked manual-lift prototypes; migrate hot, profiled logic through PCRecomp-generated C with x87/SSE/MMX and guest-memory differential tests.",
+    "Link the PE32 bootstrap only after 185/185 imports, SEH, entrypoint and reachable CFG coverage are verified.",
+    "Replace the diagnostic asset-probe main with the real PE32 bootstrap and actual game loop only after the above gates; wire the actual game callback host.",
     "Keep JTAG package unauthorized until real menu/map/gameplay/controller evidence passes."
   ],
   "updated_at": "2026-12-06",
