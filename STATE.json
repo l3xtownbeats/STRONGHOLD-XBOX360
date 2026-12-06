@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "a97b759d10c5ebdcb0ff6ea09267e9a9b7543a11",
+    "head_checked": "dd700defcac8a9a42685008a708a8d2ccdadcf7c",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: DE supplemental texture audit decoded 123/134 payloads; one embedded UI-MasterAtlas (8192x4096, 128MiB RGBA) skipped only by generic 64MiB cap. Targeted 160MiB one-texture exception added; all other textures capped at 64MiB. New audit pending.",
+    "head_checked_note": "2026-12-06: Exact owner-supplied Stronghold HD 1.11 PE32 verified 16 indexed MOV/CALL-reg pairs across seven candidate .data function-pointer tables. All 371 entries point into .text and match the function marker start catalogue. Runtime index value domains remain unproven. Recent DE embedded-texture/audio-source work already in main is preserved.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE small texture audit decoded 123/134 supplementary Texture2D pixel payloads (77 inline, 46 from present sidecars). UI-CandleAtlas, UI-ROL, logo, campaign/story/briefing backgrounds, UI cursors/icons, etc. all decode; UI-MasterAtlas 8192x4096/128MiB was skipped by general 64MiB limit only. Added 160MiB one-object exception; all other textures remain 64MiB capped.",
+    "journal_checkpoint": "G1 register-indirect function-table sub-pass: 16/16 indexed load/CALL pairs, 7 tables, 371/371 target pointers matched .text function-start markers; 5 host unit tests PASS. No source executable or proprietary assets committed. G1 remains partial.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: DE small texture audit decoded 123/134 supplementary Texture2D pixel payloads (77 inline, 46 from present sidecars). UI-CandleAtlas, UI-ROL, logo, campaign/story/briefing backgrounds, UI cursors/icons, etc. all decode; UI-MasterAtlas 8192x4096/128MiB was skipped by general 64MiB limit only. Added 160MiB one-object exception; all other textures remain 64MiB capped.",
     "latest_verified_ci": {
@@ -2098,6 +2098,17 @@
       "differential_status": "NOT_RUN_FOR_THE_FULL_CLOSURE",
       "production_linked": false,
       "interpretation": "1394 functions translated without RECOMP_TODO and compiled as a research object; 17 functions remain unsupported. This is not Xenon compilation, differential proof or production dispatch."
+    },
+    "register_indirect_table_audit": {
+      "status": "PARTIAL_SUBPASS_PASS",
+      "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "sites_verified": 16,
+      "tables_verified": 7,
+      "entries_verified": 371,
+      "targets_matching_function_start_markers": 371,
+      "report_sha256": "d79cdcb9378fd6892ce07bf299bbcfa03dee625a162710545ddd797a782f8938",
+      "bundle_sha256": "f760ee8b227e39354c648e88e8028e0388be90eeff5a11b5c83aa40bd2178e38",
+      "runtime_index_domain_semantics_proven": false
     }
   },
   "endian": {
@@ -2109,7 +2120,7 @@
     "G1": {
       "status": "partial",
       "run_id": 47077452215,
-      "note": "The historical inspection baseline is not full G1 closure. Current exact-source indexed-call byte audit is observational only; index domains/table extents, 509 register-indirect calls and remaining .text coverage are unresolved."
+      "note": "Exact-source indexed function-table sub-pass PASS: 16 MOV-indexed/CALL-reg pairs; seven candidate .data tables; 371/371 entries inside .text and matching function-start catalogue VAs. Runtime index domains still unproven; 509 global register-indirect sites, ten unresolved indexed jump-table bases and the 3.59% .text gap remain open."
     },
     "G2": {
       "status": "pending"
@@ -2295,11 +2306,11 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Verify current CI run 47627946195 confirms both publish jobs skip because repository is public; keep the new fail-closed guard.",
-    "Find complete owner-licensed DE install sidecar resources.assets.resS and SHA-256-lock it; parse the 19 atlas streams end-to-end.",
-    "Only after pixel decode, bake chosen DE atlases offline to Xenos-compatible tiled/swizzled format and memory budget; no runtime BC7 transcoder.",
-    "Build deterministic manifest for 765 DE WAVs and compare to campaign audio assets; locate actual full BGM and Russian VO separately; no runtime integration until event bindings/ABI tests.",
-    "Continue G1 unresolved indirect calls/table bounds/.text gap and G3 17 unsupported lifts; resolve PE32 RaiseException/RtlUnwind before wiring original entrypoint."
+    "Prove legal runtime index ranges and producers for the 16 indexed MOV/CALL-reg sites; do not accept table dispatch semantics on pointer validity alone.",
+    "Continue tracing the remaining register-indirect CALLs, ten indexed jump-table bases and 3.59% .text coverage gap.",
+    "Continue guest SEH EXCEPTION_RECORD/CONTEXT/search/unwind semantics; leave RaiseException/RtlUnwind unbound until exact guest handler behavior is validated.",
+    "Complete the targeted UI-MasterAtlas 160 MiB DE texture retry; retain only hashes/metadata until pixel output passes format and Xenos memory-budget checks.",
+    "Locate complete owner-supplied matching-build DE music and Russian speech payloads from the installed data set; existing depot inventory entries are metadata references only and must not be treated as acquired assets."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -3194,14 +3205,24 @@
       "physical_console": "not_tested"
     },
     "register_indirect_audit": {
-      "status": "static_cfg_reaching_definition_partial",
+      "status": "STATIC_TABLE_POINTER_SETS_VERIFIED_RUNTIME_INDEX_DOMAINS_PENDING",
       "report_sha256": "b821062a40b371b35bc35e4934fb3587f6e0372fed856668b071bb8858c14f09",
       "unique_sites": 509,
       "must_def": 360,
       "partial_path": 138,
       "multiple_definitions": 4,
       "candidate_table_bases": 7,
-      "next": "Validate table contents from exact PE bytes."
+      "next": "Validate table contents from exact PE bytes.",
+      "latest_report_sha256": "d79cdcb9378fd6892ce07bf299bbcfa03dee625a162710545ddd797a782f8938",
+      "latest_bundle_sha256": "f760ee8b227e39354c648e88e8028e0388be90eeff5a11b5c83aa40bd2178e38",
+      "verified_call_sites": 16,
+      "verified_tables": 7,
+      "verified_entries": 371,
+      "targets_in_text": 371,
+      "targets_matching_function_starts": 371,
+      "index_domain_semantics_proven": false,
+      "global_register_indirect_sites": 509,
+      "note": "16 indexed MOV/CALL-reg sites have byte-verified table xrefs; 371 table entries resolve to catalog function starts. Runtime index domains and remaining inventory are still open."
     },
     "fast_track_latest_observed": {
       "run_id": 47610407104,
@@ -3356,6 +3377,174 @@
       "verification_status": "PUSH_RUN_CANCELLED_BEFORE_JOBS_DUE_SUBSEQUENT_COMMITS; exact workflow condition verified from source; runtime skip not CI-confirmed",
       "repo_visibility": "public",
       "existing_releases_removed": false
+    },
+    "latest_register_indirect_table_audit": {
+      "date": "2026-12-06",
+      "source": {
+        "archive": "Stronghold HD.rar",
+        "archive_bytes": 132672590,
+        "archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
+        "exe": "Stronghold.exe",
+        "bytes": 2787616,
+        "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+        "format": "PE32/i386",
+        "image_base": "0x00400000"
+      },
+      "function_markers": {
+        "file": "function_markers.csv",
+        "sha256": "f568a7b101ee7a8a2cff84334ddcd4bc895a359aeeb5607299b9fe3348e4fb8d",
+        "entry_kind_start_rows": 4168
+      },
+      "indexed_call_sites": {
+        "verified": 16,
+        "total_in_this_subpass": 16,
+        "pairs": [
+          [
+            "0x00406FBF",
+            "0x00406FC6",
+            "0x00566028"
+          ],
+          [
+            "0x004071A8",
+            "0x004071AF",
+            "0x00566028"
+          ],
+          [
+            "0x004072AD",
+            "0x004072B4",
+            "0x00566028"
+          ],
+          [
+            "0x0040811D",
+            "0x00408124",
+            "0x00566028"
+          ],
+          [
+            "0x0041D5F1",
+            "0x0041D5F8",
+            "0x00567080"
+          ],
+          [
+            "0x0046CB90",
+            "0x0046CB97",
+            "0x0061B4C0"
+          ],
+          [
+            "0x0046CD45",
+            "0x0046CD4C",
+            "0x0061B4C0"
+          ],
+          [
+            "0x0046CE13",
+            "0x0046CE1A",
+            "0x0061B4C0"
+          ],
+          [
+            "0x00474622",
+            "0x00474629",
+            "0x0061B4C0"
+          ],
+          [
+            "0x004746FB",
+            "0x00474702",
+            "0x0061B4C0"
+          ],
+          [
+            "0x004747B1",
+            "0x004747B8",
+            "0x0061B4C0"
+          ],
+          [
+            "0x0048BE08",
+            "0x0048BE0F",
+            "0x0061B6FC"
+          ],
+          [
+            "0x004B7548",
+            "0x004B754F",
+            "0x00624F88"
+          ],
+          [
+            "0x004B7775",
+            "0x004B777C",
+            "0x00624FD8"
+          ],
+          [
+            "0x004B9BE4",
+            "0x004B9BEB",
+            "0x00624F88"
+          ],
+          [
+            "0x00530084",
+            "0x0053008B",
+            "0x0062AAF8"
+          ]
+        ]
+      },
+      "tables": {
+        "count": 7,
+        "entries": 371,
+        "targets_inside_text": 371,
+        "targets_matching_function_starts": 371,
+        "all_targets_valid": true,
+        "spans": [
+          {
+            "base": "0x00566028",
+            "entries": 33,
+            "sha256": "cd8409d4983b0f043d08c78adbea641d6c8574088db503f3c66bbc05d2ab9805"
+          },
+          {
+            "base": "0x00567080",
+            "entries": 110,
+            "sha256": "aa1bd1d31a5ae0d3e0808736c18505fdedd83a29f9b0ff0a7b40a7bc9acd946e"
+          },
+          {
+            "base": "0x0061B4C0",
+            "entries": 108,
+            "sha256": "01a1d5d243c5be8d4f6417474169f2269fd7fbca8926b19d0f01094885c2a69e"
+          },
+          {
+            "base": "0x0061B6FC",
+            "entries": 10,
+            "sha256": "ce81b9836838f9bb87234f9921fc844ed2a39002adbbc82d015f3041b5877b1f"
+          },
+          {
+            "base": "0x00624F88",
+            "entries": 20,
+            "sha256": "d976967b6bdd559cdf72f9606df54e1fee1e9204750a0f30398871fd03eb043f"
+          },
+          {
+            "base": "0x00624FD8",
+            "entries": 20,
+            "sha256": "8895cefa3edb31d7a041cfd0bad33d766e591ac5f464953abccd4d3de2b7903b"
+          },
+          {
+            "base": "0x0062AAF8",
+            "entries": 70,
+            "sha256": "7b015b9f9e8710f67c168d20e6a1dd7cd5b96be3f0ebea093b8b50224329aa77"
+          }
+        ],
+        "adjacent_pair": "0x00624F88 -> 0x00624FD8"
+      },
+      "semantic_limitations": {
+        "runtime_index_domains_proven": false,
+        "shared_target_0x0045C4A0_semantics_proven": false,
+        "global_register_indirect_sites": 509,
+        "global_inventory_remaining_open": 509,
+        "other_open": "10 unresolved indexed-jump-table bases and 3.59% .text coverage gap"
+      },
+      "reproducibility": {
+        "bundle": "StrongholdHD_G1_RegisterIndirect_Audit_2026-12-06.zip",
+        "bytes": 14984,
+        "sha256": "f760ee8b227e39354c648e88e8028e0388be90eeff5a11b5c83aa40bd2178e38",
+        "report_json_sha256": "d79cdcb9378fd6892ce07bf299bbcfa03dee625a162710545ddd797a782f8938",
+        "audit_script_sha256": "15066eca4f78bacf41d05c06acebfa3be624852f81ee2b348319e46d019d394b",
+        "unit_tests_sha256": "035ed1f4f4e461464bbd03f440de410cd5431930c7dade63eb4d9f4b48dbd7da",
+        "tests_passed": 5,
+        "tests_failed": 0
+      },
+      "gate_effect": "G1_PARTIAL_NO_GATE_CLOSED_NO_G2_ADVANCE",
+      "payload_policy": "The downloadable audit bundle contains only analysis script, tests, metadata, hashes and aggregate report; it excludes Stronghold.exe, source archives, raw disassembly and game assets."
     }
   },
   "recon_latest": {
@@ -4377,7 +4566,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Obtain the complete licensed Stronghold DE installed-data set including the exact resources.assets.resS referenced by Unity Texture2D stream metadata, or fully reverse-engineer resources.pak only if its index demonstrates it actually carries those bytes. Verify hash, bounds and decode all 19 atlases; offline transcode BC7 to Xenos-compatible formats and compare sprite/tile outputs. Keep all assets out of public release. Continue PE32 RaiseException/RtlUnwind semantics and G1 closure.",
+  "next_step": "Prove runtime index value domains for the 16 table-backed CALL sites. Then continue the other unresolved indirect call provenance, ten indexed jump tables and remaining .text coverage before closing G1. Keep RaiseException/RtlUnwind fail-closed until real SEH search/unwind handlers are proven. Continue the DE UI-MasterAtlas retry as a parallel data-only task; no asset promotion before Xenos format/budget validation.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
