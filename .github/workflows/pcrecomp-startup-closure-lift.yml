@@ -21,6 +21,8 @@ on:
       - "xbox360/guest_memory.h"
       - "xbox360/recomp_cpu.h"
       - "xbox360/recomp_dispatch.h"
+      - "xbox360/recomp_dispatch.c"
+      - "xbox360/tests/test_recomp_dispatch.c"
       - "xbox360/x87.h"
       - "xbox360/x87.c"
       - "xbox360/CMakeLists.txt"
