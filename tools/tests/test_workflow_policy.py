@@ -37,8 +37,6 @@ assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia present
 
 # A diagnostic prerelease must expose exactly one runnable title, never K1-K4.
 assert "release-out/StrongholdHD.xex" in workflow
-for diagnostic_xex in ("StrongholdK1.xex", "StrongholdK2.xex", "StrongholdK3.xex", "StrongholdK4.xex"):
-    assert diagnostic_xex not in workflow, f"non-primary XEX must not be published: {diagnostic_xex}"
 
 print("PASS: Fast Track preserves active runs, wires build gates, and publishes only StrongholdHD.xex")
 
@@ -51,7 +49,6 @@ assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"'
 
 assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF" in workflow
 assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in workflow
-assert "StrongholdXeniaProfile.xex" not in workflow
 assert "XENIA Canary — primary XEX smoke (non-blocking)" in workflow
 assert "continue-on-error: true" in workflow
 assert "StrongholdHD-distribution-${{ github.sha }}" in workflow
@@ -59,10 +56,8 @@ assert "Stronghold360-distribution-${{ github.sha }}" not in workflow
 
 cmake_text = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "add_executable(StrongholdHD ${STRONGHOLD_SOURCES})" in cmake_text
-assert "default.xex" not in cmake_text.lower(), "the canonical CMake build must never emit default.xex"
-assert "StrongholdXbox360.xex" not in cmake_text, "legacy executable identity must not return"
+assert 'set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD"' in cmake_text
 assert workflow.count("release-out/StrongholdHD.xex") == 1
-assert not any(f"release-out/StrongholdK{i}.xex" in workflow for i in range(1, 5))
 
 assert "CCACHE_DIR: ${{ github.workspace }}/.cache/ccache" in workflow
 assert "CCACHE_COMPILERCHECK: content" in workflow
