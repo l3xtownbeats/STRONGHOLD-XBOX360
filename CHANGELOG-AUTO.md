@@ -1,3 +1,12 @@
+## 2026-12-06 — Live-main baseline reconciliation and PCRecomp lift safety audit
+
+- Re-read `STATE.json`, `gates.status`, `xbox360/CMakeLists.txt`, `main.c`, `pe32_bootstrap.c` and the current Fast Track workflow from `main`.
+- Corrected a stale mandate assumption: the current production CMake target is already named `StrongholdHD`, sets `OUTPUT_NAME "StrongholdHD"`, and passes through `xsdk_add_xex`; its comment explicitly confirms there is no alias/copy target. No duplicate `default.xex` is created by this target.
+- Reconciled two different import counts: 84 was the diagnostic XEX2 import count; the original Stronghold HD 1.11 PE32 has 185 imports (180 named + 5 ordinal) across 14 DLL descriptors. The original PE32 runtime resolution remains only 123/185 by static name binding, not semantic or dynamic-call proof.
+- Audited pinned PCRecomp revision `904ac3129d0c9d05efbeec19a1dce6abbe7f5d26`. The CPU-struct lifter `tools/lift/lift32_cpu.py` is the appropriate x86-32 path. The generic `tools/lift/translator.py` is unsafe for production because lift exceptions are converted into placeholder `FAILED` function bodies that still enter the dispatch table.
+- Recorded the fail-closed adapter requirements in `docs/PCRECOMP_HD111_INTEGRATION_AUDIT.md`. No lifted game code was generated or integrated in this audit; no playable release gate is claimed closed.
+- The production `main.c` still runs the diagnostic asset-probe path and does not invoke the PE32 bootstrap or execute the original entrypoint. JTAG/GOD release remains unauthorized.
+
 # CHANGELOG-AUTO
 
 ## 2026-12-06 — Repair archive-lock regression and Fast Track sparse checkout
