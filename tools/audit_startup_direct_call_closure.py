@@ -46,6 +46,7 @@ def main():
 
     reachable = set()
     pending = list(ROOTS)
+    depth = {root: 0 for root in ROOTS}
     direct_edges = Counter()
     direct_references = 0
     non_start_targets = set()
@@ -69,13 +70,15 @@ def main():
                 if 0x00401000 <= target < 0x00552000:
                     direct_references += 1
                     direct_edges[target] += 1
-                    if target not in reachable:
+                    if target not in reachable and target not in depth:
+                        depth[target] = depth[address] + 1
                         pending.append(target)
             else:
                 indirect_sites.append({
                     "caller": address,
                     "site": int(ins["address"]),
                     "operand": operand,
+                    "depth": depth.get(address, 999),
                 })
 
     iat_sites, other_memory, register_sites, other_sites = [], [], [], []
@@ -92,6 +95,36 @@ def main():
             register_sites.append(site)
         else:
             other_sites.append(site)
+
+    unresolved_call_sites = {}
+    for site, slot in iat_sites:
+        if slot in unresolved_by_iat:
+            imported = unresolved_by_iat[slot]
+            unresolved_call_sites.setdefault(imported["module"], []).append({
+                "name": imported["name"],
+                "caller": site["caller"],
+                "site": site["site"],
+                "depth": site["depth"],
+                "iat_va": f"0x{slot:08X}",
+            })
+    unresolved_depth_summary = {}
+    for module, sites in unresolved_call_sites.items():
+        unresolved_depth_summary[module] = {
+            "call_sites": len(sites),
+            "unique_imports": len({item["name"] for item in sites}),
+            "unique_callers": len({item["caller"] for item in sites}),
+            "min_depth": min(item["depth"] for item in sites),
+            "max_depth": max(item["depth"] for item in sites),
+            "earliest_sites": [
+                {
+                    "name": item["name"],
+                    "caller": f"0x{item['caller']:08X}",
+                    "site": f"0x{item['site']:08X}",
+                    "depth": item["depth"],
+                }
+                for item in sorted(sites, key=lambda item: (item["depth"], item["site"]))[:8]
+            ],
+        }
 
     used_slots = sorted({slot for _, slot in iat_sites})
     bound = [iat_by_va[slot] for slot in used_slots if slot not in unresolved_by_iat]
@@ -133,6 +166,8 @@ def main():
             "additional_start_rows_beyond_seeds": max(0, len(reachable) - len(non_start_targets) - len(ROOTS)),
             "unique_direct_code_call_targets": len(direct_edges),
             "direct_code_call_references": direct_references,
+            "maximum_direct_call_depth": max(depth.values(), default=0),
+            "direct_call_depth_histogram": dict(Counter(depth.values())),
             "non_start_or_missing_targets": [f"0x{value:08X}" for value in sorted(non_start_targets)],
             "indirect_call_sites": len(indirect_sites),
             "indirect_call_classification": {
@@ -143,6 +178,7 @@ def main():
                 "other_operand_sites": len(other_sites),
             },
         },
+        "unresolved_iat_call_depth": unresolved_depth_summary,
         "used_iat_imports": {
             "unique_slots": len(used_slots),
             "bound_by_current_hle_registry": len(bound),
@@ -183,6 +219,7 @@ def main():
         f"- Additional start rows beyond seeds: {report['direct_call_closure']['additional_start_rows_beyond_seeds']:,}",
         f"- Unique direct code-call targets: {len(direct_edges):,}",
         f"- Direct code-call references: {direct_references:,}",
+        f"- Maximum direct-call depth: {max(depth.values(), default=0)}",
         f"- Direct targets not represented as start rows: {len(non_start_targets)}",
         "",
         "This is a lower bound: the closure follows only direct CALL edges in each declared linear extent. It does not traverse indirect calls, jump tables, vtables, callbacks or dynamic module loading.",
@@ -204,9 +241,21 @@ def main():
         f"- Bound modules: {dict(bound_modules)}",
         f"- Unbound modules: {dict(unbound_modules)}",
         "",
-        "| Unbound module | Import | IAT VA |",
-        "|---|---|---|",
+        "### Earliest unresolved IAT call sites by module",
+        "",
+        "| Module | Call sites | Unique imports | Callers | Min depth | Max depth | Earliest examples |",
+        "|---|---:|---:|---:|---:|---:|---|",
     ]
+    for module, metrics in sorted(unresolved_depth_summary.items(), key=lambda item: item[1]["min_depth"]):
+        examples = ", ".join(
+            f"{item['name']} @ {item['caller']}:{item['site']} (d{item['depth']})"
+            for item in metrics["earliest_sites"][:3]
+        )
+        lines.append(
+            f"| {module} | {metrics['call_sites']} | {metrics['unique_imports']} | "
+            f"{metrics['unique_callers']} | {metrics['min_depth']} | {metrics['max_depth']} | {examples} |"
+        )
+    lines.extend(["", "| Unbound module | Import | IAT VA |", "|---|---|---|"])
     for row in unbound:
         lines.append(f"| {row['module']} | {row['name']} | {row['iat_va']} |")
     if startup:
@@ -238,6 +287,7 @@ def main():
         "bound_iat_slots": len(bound),
         "unresolved_iat_slots": len(unbound),
         "unbound_modules": dict(unbound_modules),
+        "unresolved_iat_call_depth": unresolved_depth_summary,
         "startup_slice": startup,
     }, indent=2))
 
