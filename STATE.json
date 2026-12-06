@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "158fa525014da688dc3ab640fb0417a17a3bea17",
+    "head_checked": "095ad057039a6461063cb040bd06e667b732ff38",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: audited Fast Track 47616976898 on code commit 8627e217d045ff8445087062e621721716ca9efc. Workflow SUCCESS. Gate-A/XSDK/XEX2, host tests, -fanalyzer, R101, 44-volume source lock, fixtures/packager and Xenia 15-second process-survival smoke PASS. Xenia frame is 1280x720 but exactly 2 colors and diagnostic HUD only (CORE DATA 0/5; MLB/TEX missing; IMAGE not found; menu/mission unavailable). G3 private GM1 reference and Gate-B private MAP/GM1 spot-check SKIPPED. No original entrypoint/gameplay. Gate ledger: 1/11 closed; release unauthorized.",
-    "last_state_commit": "a16b39993ffcbcdd8aaca5203d8e47d85a43719d",
-    "journal_checkpoint": "2026-12-06 evidence audit of Fast Track 47616976898 committed in STATE; code head 8627e217d045ff8445087062e621721716ca9efc; XEX2 valid; Xenia process-survival PASS but diagnostic-only screenshot; no playable release.",
+    "head_checked_note": "2026-12-06: audited Fast Track 47616976898 on code commit 8627e217d045ff8445087062e621721716ca9efc. Workflow SUCCESS. Gate-A/XSDK/XEX2, host tests, -fanalyzer, R101, 44-volume source lock, fixtures/packager and Xenia 15-second process-survival smoke PASS. Xenia frame is 1280x720 but exactly 2 colors and diagnostic HUD only (CORE DATA 0/5; MLB/TEX missing; IMAGE not found; menu/mission unavailable). G3 private GM1 reference and Gate-B private MAP/GM1 spot-check SKIPPED. No original entrypoint/gameplay. Gate ledger: 1/11 closed; release unauthorized. Documentation journal commits: CHANGELOG 095ad057039a6461063cb040bd06e667b732ff38; STATE reconciliation follows. Separate workflow 47617070929 was in progress at checkpoint and is not used as acceptance evidence.",
+    "last_state_commit": "20793c65edaf2908407f3d73fe220cd10ab5eb40",
+    "journal_checkpoint": "2026-12-06: completed evidence audit committed; STATE 20793c65edaf2908407f3d73fe220cd10ab5eb40; CHANGELOG 095ad057039a6461063cb040bd06e667b732ff38; latest main 095ad057039a6461063cb040bd06e667b732ff38.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 vFINAL-MAX sprint evidence audit; see CHANGELOG-AUTO.md section 'Xenia artifact audit'."
   },
@@ -1762,7 +1762,18 @@
       "G12": "pending; GOD/STFS blocked"
     },
     "release_decision": "BLOCKED; no playable release; JTAG and GOD not authorized",
-    "next": "Continue G1 CFG closure: 128 initialized BSS roots, four BSS dispatch tables and 509 register-indirect CALL targets; separately restore private source mount for Gate-B/G3. Do not equate Xenia process survival with gameplay."
+    "next": "Continue G1 CFG closure: 128 initialized BSS roots, four BSS dispatch tables and 509 register-indirect CALL targets; separately restore private source mount for Gate-B/G3. Do not equate Xenia process survival with gameplay.",
+    "journal_commits": {
+      "state": "20793c65edaf2908407f3d73fe220cd10ab5eb40",
+      "changelog": "095ad057039a6461063cb040bd06e667b732ff38"
+    },
+    "followup_workflow": {
+      "run_id": 47617070929,
+      "head_sha": "381a6a2eef574bab2e8664cc3737d2408bddeb1a",
+      "status": "in_progress",
+      "conclusion": null,
+      "note": "Separate follow-up CI triggered by previous journal update; not conflated with completed evidence run 47616976898."
+    }
   },
   "session": {
     "date": "2026-12-06",
