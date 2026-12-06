@@ -49,3 +49,5 @@ assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in work
 assert "StrongholdXeniaProfile.xex" not in workflow
 assert "XENIA Canary — primary XEX smoke (non-blocking)" in workflow
 assert "continue-on-error: true" in workflow
+assert "StrongholdHD-distribution-${{ github.sha }}" in workflow
+assert "Stronghold360-distribution-${{ github.sha }}" not in workflow
