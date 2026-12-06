@@ -1782,13 +1782,22 @@ extern uint32_t stronghold_hd_full_closure_anchor(void);
 int main(void)
 {
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-    if (run_experimental_full_closure_pe_boot())
-        return 0;
+    /*
+     * A full-closure build is an original-PE execution build, not an asset
+     * preview. Never fall through to the diagnostic renderer if the guest PE
+     * is missing, imports are unresolved, dispatch fails, or the guest does
+     * not reach its modeled process-exit path.
+     */
+    if (!run_experimental_full_closure_pe_boot()) {
+        xsdk_log_write(
+            "FATAL: full-closure PE boot did not complete; diagnostic fallback disabled");
+        return 1;
+    }
 
-    /* Link-probe only: reference all lifted functions without executing them. */
     const uint32_t linked_guest_functions = stronghold_hd_full_closure_anchor();
-    xsdk_log_write("PCRECOMP_FULL_CLOSURE_LINKED functions=%u",
+    xsdk_log_write("PCRECOMP_FULL_CLOSURE_EXECUTED functions=%u",
                    (unsigned)linked_guest_functions);
+    return 0;
 #endif
     /*
      * Install the process-wide exception filter independently of storage.
