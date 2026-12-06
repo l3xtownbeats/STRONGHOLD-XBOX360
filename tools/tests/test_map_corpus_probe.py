@@ -2,6 +2,7 @@
 """Exercise the MAP corpus probe with a deterministic, non-copyrighted container."""
 from __future__ import annotations
 
+import hashlib
 import json
 import struct
 import subprocess
@@ -131,6 +132,35 @@ def main() -> int:
         assert s1037["element_width"] == 1
         assert s1037["histogram"][0] == TILE_COUNT // 8
         assert s1037["distinct_count"] == 8
+
+        # The opt-in section-1002 path emits the exact CRC-checked uint16 payload.
+        dump_path = Path(tmp) / "section-1002.raw"
+        dumped = subprocess.run(
+            [sys.argv[1], str(fixture), "--dump-section-1002", str(dump_path)],
+            check=False, capture_output=True, text=True,
+        )
+        if dumped.returncode != 0:
+            raise AssertionError(f"section-1002 dump failed: {dumped.stderr}")
+        expected = section_payload(1002)
+        actual = dump_path.read_bytes()
+        assert len(actual) == 160800
+        assert actual == expected
+        assert hashlib.sha256(actual).hexdigest() == "044683c2ec3e9fbab5ed05fce8e5786cc548e6c4b6edab9415cb8e035991c542"
+        assert dumped.stdout == ""
+        assert "crc=PASS" in dumped.stderr
+        assert "bytes=160800" in dumped.stderr
+
+        # The synthetic fixture deliberately has a non-DCL preview byte. The
+        # preview exporter must reject it and never publish partial output.
+        preview_path = Path(tmp) / "preview.raw"
+        preview = subprocess.run(
+            [sys.argv[1], str(fixture), "--dump-preview", str(preview_path)],
+            check=False, capture_output=True, text=True,
+        )
+        assert preview.returncode != 0
+        assert preview.stdout == ""
+        assert "preview decode/CRC validation failed" in preview.stderr
+        assert not preview_path.exists()
 
     print("PASS: MAP probe parses container, decodes five audited raw sections and emits valid typed JSON")
     return 0

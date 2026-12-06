@@ -428,3 +428,53 @@ bool stronghold_map_container_parse(
     container->directory_offset = cursor;
     return true;
 }
+
+
+bool stronghold_map_container_decode_preview(
+    const uint8_t *file_data,
+    size_t file_size,
+    const StrongholdMapContainer *container,
+    uint8_t *output,
+    size_t output_capacity,
+    size_t *output_size,
+    bool *crc_matches)
+{
+    if (output_size != NULL)
+        *output_size = 0u;
+    if (crc_matches != NULL)
+        *crc_matches = false;
+    if (file_data == NULL || container == NULL || output == NULL ||
+        output_size == NULL || container->preview_uncompressed_size == 0u ||
+        container->preview_uncompressed_size > output_capacity ||
+        container->preview_compressed_size == 0u ||
+        !range_fits(file_size, 20u, container->preview_compressed_size))
+        return false;
+
+    MapBlastInput input = {
+        .data = file_data + 20u,
+        .size = container->preview_compressed_size,
+        .supplied = false
+    };
+    MapBlastOutput decoded = {
+        .data = output,
+        .capacity = output_capacity,
+        .written = 0u
+    };
+    const int blast_status = blast(
+        map_blast_input, &input,
+        map_blast_output, &decoded,
+        NULL, NULL);
+    if (blast_status != 0 ||
+        decoded.written != container->preview_uncompressed_size)
+        return false;
+
+    const bool crc_ok =
+        crc32_ieee(output, decoded.written) == container->preview_crc32;
+    if (crc_matches != NULL)
+        *crc_matches = crc_ok;
+    if (!crc_ok)
+        return false;
+
+    *output_size = decoded.written;
+    return true;
+}

@@ -85,4 +85,14 @@ bool stronghold_map_container_parse(
     size_t file_size,
     StrongholdMapContainer *container);
 
+/* Decode the embedded preview with the same bounded PKWARE-DCL/CRC path. */
+bool stronghold_map_container_decode_preview(
+    const uint8_t *file_data,
+    size_t file_size,
+    const StrongholdMapContainer *container,
+    uint8_t *output,
+    size_t output_capacity,
+    size_t *output_size,
+    bool *crc_matches);
+
 #endif
