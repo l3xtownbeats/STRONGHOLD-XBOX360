@@ -676,16 +676,51 @@ jobs:
           printf '%s  %s\n' "$XENIA_APPIMAGE_SHA256" emulator/xenia_canary_linux.AppImage | sha256sum --check
           chmod 0755 emulator/xenia_canary_linux.AppImage
           file emulator/xenia_canary_linux.AppImage
-      - name: Scan Xenia and Stronghold XEX before execution
+      - name: Scan Xenia and both Stronghold XEX files before execution
         shell: bash
         run: |
           set -euo pipefail
-          XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
-          test -n "$XEX" && test -s "$XEX"
-          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$XEX"
-          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage and generated XEX scanned before execution"
-          echo "$XEX" > build-xenia/xex-path.txt
-      - name: Run XEX in Xenia under Xvfb and capture guest frame telemetry
+          PRIMARY_XEX="$(find build-artifact -type f -name StrongholdHD.xex -print -quit)"
+          PROFILE_XEX="$(find build-artifact -type f -name StrongholdXeniaProfile.xex -print -quit)"
+          test -n "$PRIMARY_XEX" && test -s "$PRIMARY_XEX"
+          test -n "$PROFILE_XEX" && test -s "$PROFILE_XEX"
+          clamscan --infected --no-summary emulator/xenia_canary_linux.AppImage "$PRIMARY_XEX" "$PROFILE_XEX"
+          echo "MALWARE_SCAN_PASS: pinned Xenia AppImage, primary XEX and diagnostic XEX scanned before execution"
+          echo "$PRIMARY_XEX" > build-xenia/primary-xex-path.txt
+          echo "$PROFILE_XEX" > build-xenia/xex-path.txt
+      - name: Boot the exact StrongholdHD.xex in Xenia Canary
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRIMARY_XEX="$(cat build-xenia/primary-xex-path.txt)"
+          HOST_LOG="$RUNNER_TEMP/xenia-primary-host.log"
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          export HOME="$RUNNER_TEMP/xenia-primary-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-primary-config"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          sha256sum "$PRIMARY_XEX" | tee build-xenia/primary-xex.sha256
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout --signal=INT --kill-after=10s 15s \
+            emulator/xenia_canary_linux.AppImage --appimage-extract-and-run \
+            --log_file=stdout --log_level=3 "$PRIMARY_XEX" > "$HOST_LOG" 2>&1
+          STATUS=$?
+          set -e
+          cp "$HOST_LOG" build-xenia/xenia-primary-host.log
+          if [[ "$STATUS" -ne 124 ]]; then
+            echo "XENIA_PRIMARY_BOOT_FAIL: expected 15-second live session (timeout=124), got $STATUS"
+            tail -n 120 "$HOST_LOG"
+            exit 1
+          fi
+          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
+            echo "XENIA_PRIMARY_CRASH_MARKER: exact StrongholdHD.xex emitted a fatal Xenia log"
+            tail -n 120 "$HOST_LOG"
+            exit 1
+          fi
+          echo "XENIA_PRIMARY_BOOT_SURVIVAL_PASS: exact StrongholdHD.xex remained active for 15 seconds"
+      - name: Run Xenia profile XEX under Xvfb and capture guest frame telemetry
         shell: bash
         run: |
           set -euo pipefail
