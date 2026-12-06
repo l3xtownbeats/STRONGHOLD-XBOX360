@@ -477,3 +477,10 @@
 - Vtable call offsets decode to IDirectPlay4A::InitializeConnection (slot 38 / offset 0x98), Open (slot 24 / 0x60), Close (slot 4 / 0x10) and Release (slot 2 / 0x08). InitializeConnection receives a connection descriptor and flags 0; Open receives a session descriptor and flags 1 or 2.
 - The CoCreateInstance failure branch returns 0 from the wrapper, while the parent checks only for a negative result; later InitializeConnection/Open failures propagate negative HRESULTs. A no-network fallback may be feasible, but must be runtime-tested and must not fake a valid DirectPlay object.
 - No COM/DirectPlay adapter has been implemented. Source reference: Wine dplay.h IDirectPlay4 method order (lines 2116–2176).
+
+
+## 2026-12-06 — DirectPlay4A network method map and offline-path evidence
+
+- Mapped further IDirectPlay4A vtable calls from exact code: Receive (slot 25 / offset 0x64), SendEx (slot 49 / 0xC4), CancelMessage (slot 51 / 0xCC), DestroyPlayer (slot 9 / 0x24), in addition to InitializeConnection/Open/Close/Release.
+- Static object-state review: initialization clears `[this+0x27C]` before DirectPlay activation; CoCreateInstance failure leaves it null and returns 0. Multiple later network/event consumers explicitly test this field and branch around DirectPlay calls; cleanup also checks before releasing it. This supports a plausible single-player no-network path via a truthful class-not-registered response.
+- This is not yet a runtime acceptance result. The connection descriptor, null-pointer behavior across all consumers and single-player game loop still require bounded runtime tests. No DirectPlay adapter or fake-success stub was added.
