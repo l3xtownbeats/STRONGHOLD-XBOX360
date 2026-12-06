@@ -24,6 +24,7 @@ set(STRONGHOLD_SOURCES
   win32_hle_runtime.c
   clock_hle.c
   win32_seh.c
+  win32_seh_dispatch.c
   ../game/mlb_reader.c
   ../game/text_encoding.c
   ../game/mission_text_runtime.c
