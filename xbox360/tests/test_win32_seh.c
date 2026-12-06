@@ -620,7 +620,7 @@ static void test_msvc_eh3_func_info_validation(void)
     cpu.memory = &memory;
 
     /* MSVC 8 EH3 FuncInfo: magic, maxState, unwindMap, nTryBlocks,
-     * tryBlockMap, nIPMapEntries, pIPtoStateMap, dispUnwindHelp. */
+     * tryBlockMap, nIPMapEntries=0, pIPtoStateMap=0, pESTypeList=0 (x86). */
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x00u, 0x19930522u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, UNWIND_MAP));
@@ -683,6 +683,20 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(memcmp(&summary, &untouched, sizeof(summary)) == 0);
 
     /* Unwind table pointers and target states are checked before use. */
+    /* Non-zero x64-only IP maps or an unparsed ESTypeList are rejected. */
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 1u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, IP_TO_STATE_MAP));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 0u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, 0u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, TYPE_DESCRIPTOR));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_UNSUPPORTED_X86_LAYOUT);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, 0u));
+
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
     assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, 0x10000000u));
     assert(stronghold_win32_seh_validate_func_info(
