@@ -6,11 +6,11 @@
     "branch": "main",
     "head_checked": "60919bd2558ab95a2546a96b76a47baeebf8c5d7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: Per-record DE/HD GM1 geometry probe added for tile_land8, tile_chevrons and tile_goods. Earlier runs exposed Bash array expansion and GCC -Werror formatting failures; fixes are committed. Full audit run 47633366954 is in progress; focused crosswalk run 47633366904 is pending. Prior pixel-order result remains statistical only; no runtime mapping accepted.",
+    "head_checked_note": "2026-12-06: C exporter strict-build and manifest-index fixes committed. The first geometry-probe run reached and passed all asset extraction/export stages, then failed only because a doubled shell line-continuation passed no Python arguments. Both full and focused workflows now invoke the probe on one line; full run 47633795488 in progress, focused run 47633808743 pending.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 geometry probe pipeline. Fixed compare manifest index key, Bash array expansion and C exporter -Werror indentation. Current runs: full resource audit 47633366954 IN_PROGRESS; focused crosswalk 47633366904 PENDING. Earlier failures documented; no DE asset promotion and no gate closure.",
+    "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 geometry probe pipeline. Fixed compare manifest index key, Bash array expansion and C exporter -Werror indentation. Current runs: full resource audit 47633366954 IN_PROGRESS; focused crosswalk 47633366904 PENDING. Earlier failures documented; no DE asset promotion and no gate closure.",
+    "last_journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Inspect geometry-aware per-record crosswalk outputs for tile_land8, tile_chevrons and tile_goods. Use the 173 DE MAP section-1002 ID domains to validate only candidate mappings with real placements. Keep runtime and release gates open.",
+    "next": "Inspect the corrected per-record geometry probe output. Evaluate alpha silhouette IoU, scale/translation, colour correlation and failure rates for the 512/512/1,032 record families. Validate only supported candidate mappings against DE MAP section-1002 usage; retain HD fallback and keep all runtime gates open.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,7 +717,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "The old missing-Unity-assets blocker is resolved: 4 Unity .assets and 3 .resS files were parsed; 153 Texture2D, 83,203 Sprite objects and 19/19 BC7 atlas streams were recovered. HD GM1 order probes are statistical only; per-record geometry probe is in CI.",
+    "latest_checkpoint": "GM1 C exporters now pass for tile_land8 (512), tile_chevrons (512) and tile_goods (1,032). The geometry probe itself was blocked by doubled shell backslashes; both workflows corrected to one-line invocations. Full run 47633795488 is in progress; focused run 47633808743 pending.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_ATLAS_PIXELS_RECOVERED_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_SUPPORTED_GEOMETRY_AND_MAP_SEMANTICS_PENDING",
@@ -5734,11 +5734,11 @@
         "gate_effect": "NONE"
       },
       "hd_gm1_geometry_probe": {
-        "status": "IN_PROGRESS_AFTER_FIXES",
+        "status": "IN_PROGRESS_AFTER_SHELL_FIX",
         "source_commit": "60919bd2558ab95a2546a96b76a47baeebf8c5d7",
         "runs": {
-          "full_resource_audit": 47633366954,
-          "focused_crosswalk": 47633366904,
+          "full_resource_audit": 47633795488,
+          "focused_crosswalk": 47633808743,
           "older_full_runs_failed": [
             47633020906,
             47633051336
@@ -5746,18 +5746,35 @@
           "older_focused_runs_failed": [
             47633051321
           ],
-          "older_focused_run_in_progress_at_checkpoint": 47633111546
+          "older_focused_run_in_progress_at_checkpoint": 47633111546,
+          "failed_shell_command": [
+            47633366954
+          ],
+          "failed_strict_c_build": [
+            47633020906,
+            47633051336
+          ],
+          "failed_bash_array": [
+            47633051321
+          ],
+          "pre_fix_focused_in_progress": [
+            47633366904,
+            47633111546
+          ]
         },
         "fixes": {
           "c_exporter_commit": "60919bd2558ab95a2546a96b76a47baeebf8c5d7",
           "compare_manifest_key_commit": "55c7c65b9a71ed84c04e7585acd7690144ba7f69",
           "bash_array_expansion_commit": "a1e3fc90caa5923dbcaf0b2ca8a0989effba7131",
-          "missing_tile_land8_c_dump": "fixed_in_focused_workflow"
+          "missing_tile_land8_c_dump": "fixed_in_focused_workflow",
+          "command_continuation_commit": "3a9ee27277966e0e029146fc15bbe05be658c395",
+          "focused_command_continuation_commit": "539ca91aae184bcd3527191025cdb171e61dd028"
         },
         "failure_reasons": {
           "47633020906": "GCC -Werror=misleading-indentation in export_gm1_sprite_probe.c.",
           "47633051336": "Same strict compiler warning failure in pre-fix exporter.",
-          "47633051321": "Bash array count was escaped literally as ${#found[@]} in HD GM1 extraction step."
+          "47633051321": "Bash array count was escaped literally as ${#found[@]} in HD GM1 extraction step.",
+          "47633366954": "The geometry probe command used doubled shell backslashes, so Python received no required arguments; changed both workflows to single-line invocations."
         },
         "current_scope": {
           "tile_land8": "Validated C base-tile+overlay exporter plus metadata companion.",
