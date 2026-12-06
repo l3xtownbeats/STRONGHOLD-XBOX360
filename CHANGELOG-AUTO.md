@@ -1,5 +1,21 @@
 # CHANGELOG-AUTO
 
+## 2026-12-06 — Full private archive extraction and cross-edition comparison
+
+- Module: private source intake / asset provenance / compatibility corpus.
+- Used system libarchive 3.7.4 to extract the actual RAR5 archives into separate private working trees. All entries were read to completion without archive/read errors; generated private per-file SHA-256 inventories:
+  - HD: 918 files / 247,952,164 extracted bytes; manifest SHA-256 `2cbb66d7cd9f507813aba931b7f37476b39b7d220eb0e89c8a60f58ce6374845`.
+  - Stronghold 2001: 859 files / 171,999,740 bytes; manifest SHA-256 `7fb03d39eb9edf351cf61cd307eabe8e29cf823f8d31a1603945f10c31e82dda`.
+  - Definitive Edition: 794 files / 223,897,650 bytes; manifest SHA-256 `47f4ebf234d032ac35a0e1780fd0887af05b6f1037bbfeeb2c8517a216cd2367`.
+  - Streaming Assets: 368 files / 9,106,084 bytes; manifest SHA-256 `9f683e22113866258ad8c241737a16b504374a348a7a26d9d8acce46d1f8e3ec`.
+- Extracted HD `Stronghold.exe` matches the pinned 2,787,616-byte PE32/i386 source exactly: SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Fresh HD↔2001 comparison reproduced the audited compatibility:
+  - MAP: 54 same-path byte-identical; 9 renamed originals also found byte-identically by SHA-256; 63/63 original MAP payloads exist in HD.
+  - GM1: 179/180 same-path files identical; one changed UI atlas remains separately versioned.
+  - TGX: `gfx` 479/481 shared files identical (two changed); `gfx8` 21/21 identical.
+- Fresh HD↔DE MAP comparison: 104 same-filename maps; 95 byte-identical and 9 different; 75 HD-only and 69 DE-only. DE remains a supplemental corpus, not a drop-in replacement for HD gameplay assets.
+- No proprietary source binaries or derived imagery were added to public Git. GitHub Actions still cannot mount ChatGPT Library files; the private-source CI lock remains open.
+
 ## 2026-12-06 — HD Russian runtime package and gamepad V5 validation
 
 - Module: runtime localization resources / controller-core candidate intake.
