@@ -7,8 +7,8 @@
     "head_checked": "e506952579b7bfe5a89f3fcd6f73ce89fa11a684",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 vFINAL Fast Track 47616976898 completed SUCCESS on code head 8627e217d045ff8445087062e621721716ca9efc. 44-volume source lock, host fixtures/packager, Gate-A host tests/-fanalyzer/R101, XSDK build and XEX2 passed. Xenia Canary boot/smoke completed; screenshot is diagnostic HUD only (CORE DATA 0/5, MLB/TEX missing, image not found, Russian fallback ЯЯ, menu catalog/mission unavailable). G3 and Gate-B skipped because private source corpus is not mounted. No mandate game gate closed; no playable JTAG/GOD release.",
-    "last_state_commit": "bcd1003ba2920fca3b42949257d37f47c7a95d79",
-    "journal_checkpoint": "2026-12-06: completed vFINAL Fast Track 47616976898; XEX2 and diagnostic-only Xenia evidence inspected; see CHANGELOG-AUTO.md.",
+    "last_state_commit": "a16b39993ffcbcdd8aaca5203d8e47d85a43719d",
+    "journal_checkpoint": "2026-12-06 completed vFINAL Fast Track 47616976898; STATE commit a16b39993ffcbcdd8aaca5203d8e47d85a43719d; CHANGELOG commit 28f0286b5a21a269f59fdcde00d6bd34da95cee7. XEX2 and diagnostic-only Xenia evidence inspected.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 resource corpus expansion; see docs/RESOURCE_CORPUS_EXPANSION_2026-12-06.md and CHANGELOG-AUTO.md."
   },
