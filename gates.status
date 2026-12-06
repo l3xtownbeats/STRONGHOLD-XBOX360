@@ -816,7 +816,7 @@
   },
   "updated_at": "2026-12-06",
   "asset_source_audit": {
-    "status": "DE_UNITY_ATLAS_DECODE_PASS_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_ONLY_TILE_GOODS_MULTIPART_OPEN",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_STATISTICAL_ORDER_SIGNAL_GEOMETRY_PROBE_IN_PROGRESS",
     "checked_surfaces": [
       "ChatGPT Library (190 visible entries)",
       "owner Stronghold DE.rar",
@@ -917,6 +917,13 @@
       "goods_composition": "PENDING",
       "runtime_promoted": false,
       "release_promoted": false,
+      "gate_effect": "NONE"
+    },
+    "hd_gm1_geometry_probe": {
+      "status": "IN_PROGRESS_AFTER_FIXES",
+      "full_resource_audit_run_id": 47633366954,
+      "focused_crosswalk_run_id": 47633366904,
+      "runtime_promoted": false,
       "gate_effect": "NONE"
     }
   },
@@ -1112,6 +1119,34 @@
           "verdict": "MULTIPART_COMPOSITION_PENDING"
         }
       }
+    },
+    "hd_gm1_geometry_probe": {
+      "status": "IN_PROGRESS_AFTER_FIXES",
+      "source_commit": "60919bd2558ab95a2546a96b76a47baeebf8c5d7",
+      "full_resource_audit_run_id": 47633366954,
+      "focused_crosswalk_run_id": 47633366904,
+      "earlier_failed_runs": [
+        47633020906,
+        47633051336,
+        47633051321
+      ],
+      "failures_fixed": {
+        "gcc_werror_indentation": "export_gm1_sprite_probe.c reformatted",
+        "bash_array_expansion": "unescaped ${#found[@]} and ${found[0]}",
+        "tile_land8_manifest_key": "compare script uses c-manifest index field",
+        "tile_land8_pixel_export": "focused workflow invokes dump_c_tiles for base+overlay oracle"
+      },
+      "scope": [
+        "tile_land8 C base-tile+overlay pixels plus metadata",
+        "tile_chevrons type-5 per-record ARGB1555",
+        "tile_goods type-3 per-record overlay; multipart group composition pending"
+      ],
+      "outputs": [
+        "de-sprite-gm1-geometry-probe.json",
+        "de-hd-gm1-crosswalk.json"
+      ],
+      "runtime_promoted": false,
+      "release_promoted": false
     }
   }
 }
