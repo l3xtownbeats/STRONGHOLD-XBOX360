@@ -901,7 +901,7 @@ jobs:
       - name: Download staged distribution made by PREP-RELEASE
         uses: actions/download-artifact@v4
         with:
-          name: Stronghold360-distribution-${{ github.sha }}
+          name: StrongholdHD-distribution-${{ github.sha }}
           path: release-assets
       - name: Validate staged ZIP reconstruction and every GitHub Release asset
         shell: bash
@@ -1002,7 +1002,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Stronghold360-final-milestone-runner-${{ github.sha }}
+          name: StrongholdHD-final-milestone-runner-${{ github.sha }}
           path: build/milestone-runner-report.json
           if-no-files-found: ignore
           retention-days: 30
@@ -1081,7 +1081,7 @@ jobs:
       - name: Download staged distribution made by PREP-RELEASE
         uses: actions/download-artifact@v4
         with:
-          name: Stronghold360-distribution-${{ github.sha }}
+          name: StrongholdHD-distribution-${{ github.sha }}
           path: release-assets
       - name: Verify exact staged Release assets and reconstruct ZIP
         shell: bash
