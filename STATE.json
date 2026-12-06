@@ -4,11 +4,11 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "8273ae8ce4389ed5ad883fce8480e32e8edec104",
+    "head_checked": "b2f7f7e56e12066ca38da76fc17b3b923b3781d2",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: GM1 crosswalk test fixture newline correction committed 395c6d2; changelog a918228; STATE checkpoint 8273ae8. Exact-fix CI has started: crosswalk 47637104623 pending, DE full audit 47637104638 in progress, Fast Track 47637104622 in progress. No results yet and no gate closure.",
+    "head_checked_note": "2026-12-06: GM1 CSV fixture now supplies the required complete 512-record contiguous sequence (commit b2f7f7e). Exact-commit CI: crosswalk 47637653023 pending/no jobs; Fast Track 47637653036 in progress; DE full audit 47637653054 in progress. Source-level SEH audit confirms FS:[0] walker only; RaiseException/RtlUnwind unregistered; bootstrap dispatch remains gated. No playable gate closure.",
     "last_state_commit": "8273ae8ce4389ed5ad883fce8480e32e8edec104",
-    "journal_checkpoint": "2026-12-06: Fixed CSV test fixture literal \\\\n bug in tools/tests/test_compare_de_sprites_to_hd_gm1.py (commit 395c6d2004bac436d094db7bc0d6ede7fcc3af5b). Changelog a918228253873b53015dd1fa36b9eef77d6c19bd; STATE checkpoint commit 8273ae8ce4389ed5ad883fce8480e32e8edec104. Exact-fix CI runs: crosswalk 47637104623 PENDING, DE full audit 47637104638 IN_PROGRESS, Fast Track 47637104622 IN_PROGRESS. No pixel audit result yet. SEH remains the primary gameplay blocker: RaiseException/RtlUnwind and complete dispatch/unwind remain unresolved; no real original main execution or runtime gate closure.",
+    "journal_checkpoint": "2026-12-06: Corrected the GM1 test fixture twice based on exact CI logs; final commit b2f7f7e56e12066ca38da76fc17b3b923b3781d2, test blob 09909026979538f01244d7eb08334d6f397abaa8. Exact-fix CI pending/in progress: crosswalk 47637653023, Fast Track 47637653036, DE resource audit 47637653054. Previous Fast Track on 395c6d2 built XEX2 successfully but is diagnostic only. SEH audit: FS:[0] chain snapshot only; no handler dispatch/unwind; RaiseException/RtlUnwind unregistered; execution_ready remains gated until original entry lift. G4 open; no gameplay/release gates closed.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: W05 SEH runtime audit confirms guest NT_TIB allocation/init and cpu.fs_base attachment already exist; runtime tests verify TIB ExceptionList/Self and FS access. StackBase/StackLimit remain unset; exception/context construction, handler search, scope-table interpretation and unwind remain open. Latest main observed: 543de5f28a312abba0babf1607cfa9ddafe43219.",
     "latest_verified_ci": {
@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
+    "last_changelog_commit": "d6588ebfc5c9a6d0ea2f5094a6b85668341bbefc",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
