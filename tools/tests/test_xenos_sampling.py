@@ -15,9 +15,9 @@ for path in (
 assert ".mag_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT" in sampler
 assert ".min_filter = smooth_background ? XSDK_FILTER_LINEAR : XSDK_FILTER_POINT" in sampler
 assert ".mip_filter = XSDK_FILTER_POINT" in sampler
-assert '"game:/data/bake/sh1-background-720p.shbe"' in source
-assert '"game:/data/bake/startup-screen-hd.shbe"' in source
-assert '"game:/data/bake/frontend-background-720p.shbe"' in source
+assert '"game:/GameData/bake/sh1-background-720p.shbe"' in source
+assert '"game:/GameData/bake/startup-screen-hd.shbe"' in source
+assert '"game:/GameData/bake/frontend-background-720p.shbe"' in source
 
 # The pinned public XSDK accepts a 720p frame and scales it to the dashboard's
 # output timing; it does not expose a separate XSDK_DISPLAY_1080P enum.
