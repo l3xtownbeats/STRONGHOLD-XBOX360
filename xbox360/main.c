@@ -106,88 +106,22 @@ static char runtime_ru_mission_line[256] = "МИССИЯ 1: текст недо�
 static char runtime_ru_mission_hint_line[256] = "ПОДСКАЗКА 1: недоступна";
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-enum {
-    STRONGHOLD_FULL_CLOSURE_GUEST_STACK_BYTES = 2u * 1024u * 1024u,
-    STRONGHOLD_FULL_CLOSURE_GUEST_HARDWARE_THREAD = 2u
-};
-
 static StrongholdPe32Bootstrap runtime_full_closure_bootstrap;
-static HANDLE runtime_full_closure_thread;
 static bool runtime_full_closure_bootstrap_initialized;
 static bool runtime_full_closure_bootstrap_ready;
-static volatile uint32_t runtime_full_closure_thread_started;
-static volatile uint32_t runtime_full_closure_thread_running;
 static volatile uint32_t runtime_full_closure_process_exited;
 static volatile uint32_t runtime_full_closure_faulted;
 static volatile uint32_t runtime_full_closure_dispatch_count;
-
-static void full_closure_guest_yield(void *user)
-{
-    (void)user;
-    (void)xsdk_thread_sleep(1u);
-}
-
-static uint32_t full_closure_guest_thread_entry(void *user)
-{
-    (void)user;
-    for (;;) {
-        const StrongholdPe32BootstrapStatus status =
-            stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
-        const uint32_t dispatches = __atomic_add_fetch(
-            &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
-        if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
-            __atomic_store_n(&runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
-            xsdk_log_write(
-                "FULL_CLOSURE_GUEST=PROCESS_EXITED dispatches=%u code=0x%08X",
-                (unsigned)dispatches,
-                (unsigned)runtime_full_closure_bootstrap.runtime.context.process_exit_code);
-            break;
-        }
-        if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
-            __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
-            xsdk_log_write(
-                "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
-                "esp=0x%08X exc=0x%08X",
-                (unsigned)status,
-                (unsigned)dispatches,
-                (unsigned)runtime_full_closure_bootstrap.cpu.eip,
-                (unsigned)runtime_full_closure_bootstrap.cpu.esp,
-                (unsigned)runtime_full_closure_bootstrap.cpu.exception_code);
-            break;
-        }
-    }
-    const uint32_t exit_code =
-        __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) != 0u
-            ? runtime_full_closure_bootstrap.runtime.context.process_exit_code : 1u;
-    __atomic_store_n(&runtime_full_closure_thread_running, 0u, __ATOMIC_RELEASE);
-    return exit_code;
-}
 
 static bool start_experimental_full_closure_guest_thread(void)
 {
     if (!runtime_full_closure_bootstrap_ready)
         return false;
-    stronghold_win32_hle_set_yield(
-        &runtime_full_closure_bootstrap.runtime.context,
-        full_closure_guest_yield, NULL);
-    __atomic_store_n(&runtime_full_closure_thread_running, 1u, __ATOMIC_RELEASE);
-    const NTSTATUS status = xsdk_thread_create_on(
-        &runtime_full_closure_thread,
-        STRONGHOLD_FULL_CLOSURE_GUEST_STACK_BYTES,
-        full_closure_guest_thread_entry,
-        NULL,
-        STRONGHOLD_FULL_CLOSURE_GUEST_HARDWARE_THREAD);
-    if (!NT_SUCCESS(status)) {
-        __atomic_store_n(&runtime_full_closure_thread_running, 0u, __ATOMIC_RELEASE);
-        xsdk_log_write("FULL_CLOSURE_GUEST=THREAD_CREATE_FAILED status=0x%08X",
-                       (unsigned)status);
-        return false;
-    }
-    __atomic_store_n(&runtime_full_closure_thread_started, 1u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_faulted, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_dispatch_count, 0u, __ATOMIC_RELEASE);
     xsdk_log_write(
-        "FULL_CLOSURE_GUEST=THREAD_STARTED hardware_thread=%u stack_bytes=%u",
-        STRONGHOLD_FULL_CLOSURE_GUEST_HARDWARE_THREAD,
-        STRONGHOLD_FULL_CLOSURE_GUEST_STACK_BYTES);
+        "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED logic_thread=main dispatch_quantum=1");
     return true;
 }
 
@@ -228,7 +162,7 @@ static bool run_experimental_full_closure_pe_boot(void)
 
     runtime_full_closure_bootstrap_ready = true;
     xsdk_log_write(
-        "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u",
+        "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u thread=main",
         (unsigned)stronghold_pe32_bootstrap_entry_point(
             &runtime_full_closure_bootstrap),
         (unsigned)stronghold_pe32_bootstrap_stack_pointer(
@@ -240,37 +174,50 @@ static bool run_experimental_full_closure_pe_boot(void)
 static bool pump_experimental_full_closure_pe_boot(void)
 {
     if (!runtime_full_closure_bootstrap_ready ||
-        __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) != 0u)
+        __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) != 0u ||
+        __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) != 0u)
         return false;
-    return __atomic_load_n(&runtime_full_closure_thread_started, __ATOMIC_ACQUIRE) != 0u;
+
+    const StrongholdPe32BootstrapStatus status =
+        stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
+    const uint32_t dispatches = __atomic_add_fetch(
+        &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
+    if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
+        __atomic_store_n(&runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST=PROCESS_EXITED dispatches=%u code=0x%08X",
+            (unsigned)dispatches,
+            (unsigned)runtime_full_closure_bootstrap.runtime.context.process_exit_code);
+        return true;
+    }
+    if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+        __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
+            "esp=0x%08X exc=0x%08X",
+            (unsigned)status,
+            (unsigned)dispatches,
+            (unsigned)runtime_full_closure_bootstrap.cpu.eip,
+            (unsigned)runtime_full_closure_bootstrap.cpu.esp,
+            (unsigned)runtime_full_closure_bootstrap.cpu.exception_code);
+        return false;
+    }
+    return true;
 }
 
 static void close_experimental_full_closure_pe_boot(void)
 {
-    if (runtime_full_closure_bootstrap_initialized &&
-        __atomic_load_n(&runtime_full_closure_thread_started, __ATOMIC_ACQUIRE) != 0u &&
-        __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) != 0u) {
-        stronghold_win32_hle_request_user32_quit(
-            &runtime_full_closure_bootstrap.runtime.context, 0u);
-        for (uint32_t wait_ms = 0u; wait_ms < 5000u &&
-             __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) != 0u;
-             ++wait_ms)
-            (void)xsdk_thread_sleep(1u);
-    }
-
-    if (runtime_full_closure_bootstrap_initialized &&
-        __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) == 0u) {
-        if (runtime_full_closure_thread != 0u)
-            (void)NtClose(runtime_full_closure_thread);
-        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
-        runtime_full_closure_bootstrap_initialized = false;
-    } else if (runtime_full_closure_bootstrap_initialized) {
-        xsdk_log_write(
-            "FULL_CLOSURE_GUEST=STOP_TIMEOUT; retaining guest bootstrap memory to avoid use-after-free");
-    }
+    if (!runtime_full_closure_bootstrap_initialized)
+        return;
+    stronghold_win32_hle_request_user32_quit(
+        &runtime_full_closure_bootstrap.runtime.context, 0u);
+    stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+    runtime_full_closure_bootstrap_initialized = false;
     runtime_full_closure_bootstrap_ready = false;
+    xsdk_log_write("FULL_CLOSURE_GUEST=STOPPED logic_thread=main dispatches=%u",
+                   (unsigned)__atomic_load_n(
+                       &runtime_full_closure_dispatch_count, __ATOMIC_ACQUIRE));
 }
-#endif
 static bool load_russian_text_runtime(void)
 {
     size_t tex_bytes = 0u;
