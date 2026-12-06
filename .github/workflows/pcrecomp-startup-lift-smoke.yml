@@ -171,198 +171,41 @@ jobs:
           file build/stronghold-hd-startup-lift/startup_slice.o
           sha256sum build/stronghold-hd-startup-lift/startup_slice.c build/stronghold-hd-startup-lift/startup_slice.o
 
-      - name: Register generated startup slice in production dispatch
+      - name: Preserve generated startup slice as research-only evidence
         if: success()
         shell: bash
         run: |
           set -euo pipefail
-          # Rebase the integration onto the latest main without touching any
-          # original archive volume; the lift source is already in runner temp.
-          git fetch origin main
-          git reset --hard origin/main
-          install -m 0644 build/stronghold-hd-startup-lift/startup_slice.c \
-            xbox360/stronghold_hd_startup_slice.c
-          python3 - <<'PY'
+          python - <<'PY'
+          import hashlib, json
           from pathlib import Path
-
-          registry_h = """#ifndef STRONGHOLD_HD_STARTUP_REGISTRY_H
-          #define STRONGHOLD_HD_STARTUP_REGISTRY_H
-          #include <stdbool.h>
-          #include <stdint.h>
-          #include "recomp_dispatch.h"
-          enum {
-              STRONGHOLD_HD_PE_ENTRY_POINT_VA = 0x005394D4u,
-              STRONGHOLD_HD_SECURITY_COOKIE_VA = 0x00548079u,
-              STRONGHOLD_HD_CRT_STARTUP_VA = 0x005392F4u,
-              STRONGHOLD_HD_WINMAIN_VA = 0x00530960u,
-              STRONGHOLD_HD_STARTUP_SLICE_FUNCTION_COUNT = 4u
-          };
-          bool stronghold_hd_register_startup_slice(StrongholdRecompDispatch *dispatch);
-          #endif
-          """
-          registry_c = """#include "stronghold_hd_startup_registry.h"
-          void L_005394D4(StrongholdX86CpuState *cpu);
-          void L_00548079(StrongholdX86CpuState *cpu);
-          void L_005392F4(StrongholdX86CpuState *cpu);
-          void L_00530960(StrongholdX86CpuState *cpu);
-          typedef struct { uint32_t guest_va; StrongholdRecompFunction function; } StartupFn;
-          static const StartupFn startup[] = {
-              { STRONGHOLD_HD_PE_ENTRY_POINT_VA, L_005394D4 },
-              { STRONGHOLD_HD_SECURITY_COOKIE_VA, L_00548079 },
-              { STRONGHOLD_HD_CRT_STARTUP_VA, L_005392F4 },
-              { STRONGHOLD_HD_WINMAIN_VA, L_00530960 }
-          };
-          bool stronghold_hd_register_startup_slice(StrongholdRecompDispatch *d) {
-              if (!d || d->count > d->capacity || (d->capacity && !d->entries)) return false;
-              const size_t initial = d->count;
-              for (size_t i = 0; i < sizeof(startup) / sizeof(startup[0]); ++i) {
-                  if (stronghold_recomp_bind(d, startup[i].guest_va, startup[i].function)
-                      != STRONGHOLD_RECOMP_DISPATCH_OK) {
-                      while (d->count > initial) {
-                          const size_t added = d->count - initial - 1u;
-                          (void)stronghold_recomp_unbind(d, startup[added].guest_va);
-                      }
-                      return false;
-                  }
-              }
-              return d->count == initial + STRONGHOLD_HD_STARTUP_SLICE_FUNCTION_COUNT;
+          source = Path("build/stronghold-hd-startup-lift/startup_slice.c").read_bytes()
+          obj = Path("build/stronghold-hd-startup-lift/startup_slice.o").read_bytes()
+          report = {
+              "status": "HOST_LIFT_AND_OBJECT_COMPILE_PASS_RESEARCH_ONLY",
+              "source_sha256": hashlib.sha256(source).hexdigest(),
+              "source_bytes": len(source),
+              "object_sha256": hashlib.sha256(obj).hexdigest(),
+              "object_bytes": len(obj),
+              "functions": ["0x005394D4", "0x00548079", "0x005392F4", "0x00530960"],
+              "todo_count": 0,
+              "production_linked": False,
+              "dispatch_registered": False,
+              "entrypoint_wired": False,
+              "execution_ready": False,
+              "reason": "The generated slice still depends on an experimental guest-memory ABI header/runtime that is not integrated into the production Xbox 360 target. No production source mutation is allowed at this gate.",
+              "remaining": [
+                  "Integrate and validate guest CPU/memory ABI on the pinned Xenon XDK toolchain.",
+                  "Differential-test lifted semantics against an independent x86 reference.",
+                  "Resolve the direct-call closure, indirect calls, SEH and import semantics before enabling PE32 execution."
+              ]
           }
-          """
-          test_c = """#include "stronghold_hd_startup_registry.h"
-          #include <assert.h>
-          #include <stdio.h>
-          static void occupied(StrongholdX86CpuState *cpu) { (void)cpu; }
-          int main(void) {
-              StrongholdRecompDispatch d; StrongholdRecompEntry e[4];
-              assert(stronghold_recomp_dispatch_init(&d, e, 4));
-              assert(stronghold_hd_register_startup_slice(&d));
-              assert(d.count == 4);
-              const uint32_t va[] = { STRONGHOLD_HD_PE_ENTRY_POINT_VA,
-                  STRONGHOLD_HD_SECURITY_COOKIE_VA, STRONGHOLD_HD_CRT_STARTUP_VA,
-                  STRONGHOLD_HD_WINMAIN_VA };
-              for (size_t i=0;i<4;i++) {
-                  bool found=false;
-                  for (size_t j=0;j<d.count;j++)
-                      if (d.entries[j].guest_va==va[i] && d.entries[j].function) found=true;
-                  assert(found);
-              }
-              assert(!stronghold_hd_register_startup_slice(&d) && d.count==4);
-              StrongholdRecompDispatch p; StrongholdRecompEntry pe[4];
-              assert(stronghold_recomp_dispatch_init(&p, pe, 4));
-              assert(stronghold_recomp_bind(&p, STRONGHOLD_HD_CRT_STARTUP_VA, occupied)
-                     == STRONGHOLD_RECOMP_DISPATCH_OK);
-              assert(!stronghold_hd_register_startup_slice(&p) && p.count==1);
-              assert(p.entries[0].guest_va==STRONGHOLD_HD_CRT_STARTUP_VA);
-              assert(p.entries[0].function==occupied);
-              puts("stronghold_hd_startup_registry: PASS"); return 0;
-          }
-          """
-          cmake = Path("xbox360/CMakeLists.txt")
-          c = cmake.read_text()
-          marker = "  third_party/zlib_blast/blast.c\n)\n\nadd_executable(StrongholdHD ${STRONGHOLD_SOURCES})"
-          replacement = """  third_party/zlib_blast/blast.c
-          )
-
-          # Pinned PCRecomp output: do not replace with hand-written stubs.
-          set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE FALSE)
-          if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/stronghold_hd_startup_slice.c")
-            list(APPEND STRONGHOLD_SOURCES stronghold_hd_startup_slice.c stronghold_hd_startup_registry.c)
-            set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE TRUE)
-          endif()
-
-          add_executable(StrongholdHD ${STRONGHOLD_SOURCES})"""
-          if marker not in c:
-              marker = "  third_party/zlib_blast/blast.c\n)\n\nadd_executable(StrongholdHD ${STRONGHOLD_SOURCES})"
-          if marker not in c:
-              raise SystemExit("CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND")
-          c = c.replace(marker, replacement, 1)
-          c = c.replace(
-              "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)",
-              "target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)\nif(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)\n  target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_HAS_GENERATED_STARTUP_SLICE=1)\nendif()",
-              1)
-          cmake.write_text(c)
-
-          h = Path("xbox360/pe32_bootstrap.h")
-          hs = h.read_text()
-          old = "    bool cpu_attached;\n    bool execution_ready;"
-          if old not in hs: raise SystemExit("BOOTSTRAP_HEADER_MARKER_NOT_FOUND")
-          h.write_text(hs.replace(old, "    bool cpu_attached;\n    bool startup_slice_registered;\n    bool execution_ready;", 1))
-
-          p = Path("xbox360/pe32_bootstrap.c")
-          ps = p.read_text()
-          inc = '#include "pe32_bootstrap.h"\n'
-          if inc not in ps: raise SystemExit("BOOTSTRAP_SOURCE_INCLUDE_NOT_FOUND")
-          ps = ps.replace(inc, inc + '#if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)\n#include "stronghold_hd_startup_registry.h"\n#endif\n', 1)
-          old = """    bootstrap->cpu_attached = true;
-              bootstrap->execution_ready = false;
-              return STRONGHOLD_PE32_BOOTSTRAP_OK;"""
-          if old not in ps:
-              old = "    bootstrap->cpu_attached = true;\n    bootstrap->execution_ready = false;\n    return STRONGHOLD_PE32_BOOTSTRAP_OK;"
-          new = """    bootstrap->cpu_attached = true;
-              bootstrap->execution_ready = false;
-          #if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
-              if (bootstrap->image.entry_point_va == STRONGHOLD_HD_PE_ENTRY_POINT_VA) {
-                  if (!stronghold_hd_register_startup_slice(&bootstrap->runtime.dispatch))
-                      return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
-                  bootstrap->startup_slice_registered = true;
-                  /* Four entry functions only: execution remains gated until
-                   * the remaining call closure and import semantics are closed. */
-              }
-          #endif
-              return STRONGHOLD_PE32_BOOTSTRAP_OK;"""
-          if old not in ps: raise SystemExit("BOOTSTRAP_SOURCE_BODY_MARKER_NOT_FOUND")
-          ps = ps.replace(old, new, 1)
-          p.write_text(ps)
-
-          Path("xbox360/tests").mkdir(parents=True, exist_ok=True)
-          Path("docs").mkdir(parents=True, exist_ok=True)
-          Path("xbox360/stronghold_hd_startup_registry.h").write_text(registry_h)
-          Path("xbox360/stronghold_hd_startup_registry.c").write_text(registry_c)
-          Path("xbox360/tests/test_stronghold_hd_startup_registry.c").write_text(test_c)
-
-          source = Path("xbox360/stronghold_hd_startup_slice.c").read_text()
-          if source.count("void L_") != 4 or "RECOMP_TODO(" in source:
-              raise SystemExit("STARTUP_SLICE_SOURCE_VALIDATION_FAILED")
-          Path("docs/STRONGHOLD_HD_STARTUP_SLICE_PRODUCTION_REGISTRATION_2026-12-06.md").write_text(
-              "# Stronghold HD 1.11 — startup slice production registration\n\n"
-              "Four PCRecomp functions are now compiled into the primary XEX and registered "
-              "in the PE32 bootstrap dispatch after all imports resolve: entrypoint "
-              "0x005394D4, security-cookie helper 0x00548079, CRT startup 0x005392F4, "
-              "and WinMain candidate 0x00530960. Generated C SHA-256: "
-              "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005.\n\n"
-              "Registration is atomic and tested for duplicate rejection and rollback. "
-              "This is not a full startup implementation: 1,411 direct-call-reachable "
-              "functions, 619 indirect CALL sites and 36 used IAT imports remain. "
-              "execution_ready deliberately remains false; no gameplay or console test is claimed.\n"
-          )
-          with Path("CHANGELOG-AUTO.md").open("a") as log:
-              log.write("\n## 2026-12-06 — four-function startup slice wired to production dispatch\n"
-                        "- Materialized the exact zero-TODO PCRecomp startup C into xbox360/.\n"
-                        "- Added atomic registration for PE entrypoint, security-cookie helper, CRT startup and WinMain candidate.\n"
-                        "- Bootstrap registers the slice only after all imports resolve; execution remains gated pending the rest of the call closure, indirect calls and IAT adapters.\n"
-                        "- Added host regression for all four addresses, duplicate rejection and rollback.\n")
-
-          import hashlib
-          print("STARTUP_SLICE_SHA256=" + hashlib.sha256(source.encode()).hexdigest())
+          Path("build/stronghold-hd-startup-lift/lift-report.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          print("STARTUP_SLICE_RESEARCH_ONLY=PASS")
+          print("PRODUCTION_LINKED=false")
+          print("ENTRYPOINT_WIRED=false")
           PY
-          gcc -std=c17 -O0 -Werror=implicit-function-declaration -Werror=implicit-int \
-            -Ixbox360 -Itools/experimental/pcrecomp_abi \
-            xbox360/stronghold_hd_startup_slice.c \
-            xbox360/stronghold_hd_startup_registry.c \
-            xbox360/recomp_dispatch.c xbox360/guest_memory.c \
-            xbox360/tests/test_stronghold_hd_startup_registry.c \
-            -o build/stronghold-hd-startup-lift/startup-registry-test
-          build/stronghold-hd-startup-lift/startup-registry-test
-          git add --sparse xbox360/stronghold_hd_startup_slice.c xbox360/stronghold_hd_startup_registry.c \
-            xbox360/stronghold_hd_startup_registry.h xbox360/pe32_bootstrap.c \
-            xbox360/pe32_bootstrap.h xbox360/CMakeLists.txt \
-            xbox360/tests/test_stronghold_hd_startup_registry.c \
-            docs/STRONGHOLD_HD_STARTUP_SLICE_PRODUCTION_REGISTRATION_2026-12-06.md \
-            CHANGELOG-AUTO.md
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "recomp: wire verified HD startup slice into production dispatch"
-          git push origin HEAD:main
 
       - name: Upload lifted C, object and gate report
         if: always()
