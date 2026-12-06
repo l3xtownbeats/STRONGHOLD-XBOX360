@@ -92,9 +92,7 @@ jobs:
           set -euo pipefail
           python3 tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
           mkdir -p build/closure
-          python3 tools/research/audit_stronghold_hd_msvc_eh_metadata.py \\
-            "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \\
-            --output build/closure/eh-metadata-audit.json
+          python3 tools/research/audit_stronghold_hd_msvc_eh_metadata.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" --output build/closure/eh-metadata-audit.json
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
