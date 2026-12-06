@@ -62,6 +62,43 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"maximum_physical_growth_bytes": 0' in report
     assert '"peak_xenos_texture_bytes": 4194304' in report
 
+    # A bounded Xenia software-GPU fence timeout after valid telemetry windows
+    # is diagnostic-only, not a gameplay PASS and not a fatal title crash.
+    fence_pending_log = (
+        (WINDOW * 6) + MEMORY
+        + "XENIA_PROFILE_STOP_REASON=GPU_FENCE_TIMEOUT_AFTER_WINDOWS "
+          "windows=6 status=0xC00000B5\\n"
+        + "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=6\\n"
+        + "STRONGHOLD WARNING operation=xenia_present_fence_timeout_after_profile "
+          "status=0xC00000B5\\n"
+    )
+    fence_pending = run(root, fence_pending_log)
+    assert fence_pending.returncode == 0, fence_pending.stdout + fence_pending.stderr
+    assert "XENIA_DIAGNOSTIC_PASS scope=diagnostic_only_gpu_fence_pending" in fence_pending.stdout
+    fence_report = (root / "profile.json").read_text()
+    assert '"status": "DIAGNOSTIC_PASS"' in fence_report
+    assert '"acceptance_scope": "diagnostic_only_gpu_fence_pending"' in fence_report
+    assert '"gpu_fence_pending_at_exit": true' in fence_report
+    assert '"gpu_fence_pending_after_windows": 6' in fence_report
+
+    # Do not accept a pending fence without enough valid frame windows or
+    # without explicit evidence that queued GPU resources were retained.
+    too_short_fence = run(
+        root,
+        (WINDOW * 2) + MEMORY
+        + "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=2\\n"
+        + "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT windows=2\\n",
+    )
+    assert too_short_fence.returncode == 1
+    assert "GPU fence was left pending after only 2 windows" in too_short_fence.stderr
+    missing_retain = run(
+        root,
+        (WINDOW * 3) + MEMORY
+        + "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=3\\n",
+    )
+    assert missing_retain.returncode == 1
+    assert "did not retain queued GPU resources" in missing_retain.stderr
+
     original_map_header = (
         "XENIA_PROFILE_MODE=OFFSCREEN_XENOS width=1280 height=720 display=none\n"
         "XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY\n"
