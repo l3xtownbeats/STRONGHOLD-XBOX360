@@ -719,7 +719,7 @@
 
 ## 2026-12-06 — Expanded source corpus and optional help/audio add-on
 
-- Re-read the current Library HD, DE, Stronghold 2001 and Streaming Assets RAR5 archives through libarchive. All four source SHA-256 identities matched the project source lock; 3,139 file entries across the four archives were extracted/read with zero decompression errors (918 HD, 794 DE, 859 2001, 368 Streaming Assets).
+- Re-read the current Library HD, DE, Stronghold 2001 and Streaming Assets RAR5 archives through libarchive. All four source SHA-256 identities matched the project source lock; 2,939 file entries across the four archives were extracted/read with zero decompression errors (918 HD, 794 DE, 859 2001, 368 Streaming Assets).
 - Audited the public `ARHIVE/` source lock: 23 HD volumes / 561,339,346 bytes and 21 HD VIDEO volumes / 509,536,128 bytes. All 44 source volumes remain excluded from release packages.
 - Created a private optional add-on `StrongholdHD_Optional_Content_Addon.zip` (111,886,085 bytes; SHA-256 `ca5089c1a4ac9af6eb128396e7b0535a45efe9116a6aff4b118ee3c4792b89dd`). It contains 1,042 payload files / 114,146,017 bytes, with ZIP CRC and every per-file SHA-256 check passing.
 - Add-on preserves 368 HD Streaming Assets help files, 621 DE help/visual files (405 HTML, 212 PNG plus CSS/TTF) and 53 WAV files from the separate Stronghold 2001 Super Castle Attack mini-game. These are optional corpora only; no HTML renderer or main-game audio path is claimed.
