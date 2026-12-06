@@ -242,3 +242,13 @@
 - Parallel work: added a payload-free host-probe build workflow that compiles the current MAP parser with strict diagnostics and uploads only the generic probe binary; it does not fetch or embed proprietary maps.
 - Regression: workflow policy tests now reject any reintroduction of the historical public archive checkout and verify the host-probe build path.
 - Verification: the new workflow and Fast Track policy tests must pass before using the probe against locally extracted HD/2001/DE MAPs. Full-corpus CI remains blocked on the private repository and immutable commit.
+
+
+## 2026-12-06 — production integration audit: manual lifts are not wired
+
+- Audited current `xbox360/CMakeLists.txt`, `main.c`, `native_gameplay_bridge.c`, `stronghold_hd_lifts.c`, and `stronghold_hd_resource_lifts.c`.
+- Found 20 `stronghold_hd_lift_*` bodies and 5 resource-lift bodies. They are hand-verified prototypes, not PCRecomp-generated output, and neither source file is included in the production `STRONGHOLD_SOURCES` list. They are not registered in production dispatch and do not execute in the XEX. No profiler evidence was found; do not extend this manual-lift route.
+- `native_gameplay_bridge.c` only routes abstract pad commands to callbacks supplied by a host. Its own API contract explicitly avoids inventing original game entrypoints, IDs or world-coordinate conversions; no real original-game host is wired in `main.c`.
+- `main.c` runs `stronghold_asset_probe()`; CMake explicitly labels the PE32 bootstrap dormant. The built XEX therefore remains a diagnostic asset-probe title, not a running Stronghold game.
+- Recon bundle updated with these integration facts: `StrongholdHD_PE32_RECON_PRELIM.zip`, SHA-256 `f962494441489e8e23b887b57cb9dc217cc15434e7bcd2df310fc57b1d2e85ea`.
+- State updated in commit `ea275001fa662bf57b2377bde5e6a37f0ec78a5b`.
