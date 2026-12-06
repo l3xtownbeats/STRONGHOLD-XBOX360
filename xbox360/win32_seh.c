@@ -354,3 +354,106 @@ StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
         memcpy(records, snapshot, count * sizeof(snapshot[0]));
     return STRONGHOLD_WIN32_SEH_WALK_OK;
 }
+
+
+static StrongholdWin32SehUnwindPlanResult validate_exception_record_chain(
+    const StrongholdGuestMemory *memory,
+    uint32_t exception_record_guest_va)
+{
+    uint32_t visited[STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS];
+    size_t visited_count = 0u;
+    uint32_t current = exception_record_guest_va;
+
+    while (current != 0u) {
+        if ((current & 3u) != 0u)
+            return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID;
+        for (size_t i = 0u; i < visited_count; ++i) {
+            if (visited[i] == current)
+                return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_CYCLE;
+        }
+        if (visited_count >= STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS)
+            return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_TOO_DEEP;
+        if (!stronghold_guest_memory_contains(
+                memory, current, STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES))
+            return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID;
+
+        uint32_t parameter_count = 0u;
+        uint32_t nested = 0u;
+        if (!stronghold_guest_read32(memory, current + 8u, &nested) ||
+            !stronghold_guest_read32(memory, current + 16u, &parameter_count) ||
+            parameter_count > STRONGHOLD_WIN32_EXCEPTION_MAXIMUM_PARAMETERS)
+            return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID;
+
+        visited[visited_count++] = current;
+        current = nested;
+    }
+    return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK;
+}
+
+StrongholdWin32SehUnwindPlanResult
+stronghold_win32_seh_build_unwind_plan(
+    StrongholdX86CpuState *cpu,
+    uint32_t target_frame_guest_va,
+    uint32_t target_ip_guest_va,
+    uint32_t exception_record_guest_va,
+    uint32_t return_value,
+    StrongholdWin32SehUnwindPlan *plan)
+{
+    StrongholdWin32SehRegistrationRecord chain[
+        STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES];
+    StrongholdWin32SehUnwindPlan candidate = { 0 };
+    size_t chain_count = 0u;
+    size_t unwind_count = 0u;
+
+    if (cpu == NULL || cpu->memory == NULL || plan == NULL ||
+        (target_frame_guest_va != 0u && (target_frame_guest_va & 3u) != 0u))
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_INVALID;
+
+    const StrongholdWin32SehWalkResult walk =
+        stronghold_win32_seh_walk_registration_chain(
+            cpu, chain,
+            STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES,
+            &chain_count);
+    if (walk != STRONGHOLD_WIN32_SEH_WALK_OK)
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CHAIN_INVALID;
+
+    if (target_frame_guest_va == 0u) {
+        /* The Win32 contract ignores TargetIp for an exit unwind. */
+        unwind_count = chain_count;
+        candidate.exit_unwind = 1u;
+        candidate.target_ip_guest_va = 0u;
+    } else {
+        size_t target_index = chain_count;
+        for (size_t i = 0u; i < chain_count; ++i) {
+            if (chain[i].guest_va == target_frame_guest_va) {
+                target_index = i;
+                break;
+            }
+        }
+        if (target_index == chain_count)
+            return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_TARGET_NOT_FOUND;
+        if (target_ip_guest_va != 0u &&
+            !stronghold_guest_memory_contains(cpu->memory, target_ip_guest_va, 1u))
+            return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_TARGET_IP_UNMAPPED;
+        /* The target frame itself is retained; only frames above it unwind. */
+        unwind_count = target_index;
+        candidate.target_ip_guest_va = target_ip_guest_va;
+    }
+
+    if (exception_record_guest_va != 0u) {
+        const StrongholdWin32SehUnwindPlanResult record_result =
+            validate_exception_record_chain(cpu->memory, exception_record_guest_va);
+        if (record_result != STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK)
+            return record_result;
+    }
+
+    candidate.target_frame_guest_va = target_frame_guest_va;
+    candidate.exception_record_guest_va = exception_record_guest_va;
+    candidate.return_value = return_value;
+    candidate.frame_count = (uint32_t)unwind_count;
+    for (size_t i = 0u; i < unwind_count; ++i)
+        candidate.frames[i] = chain[i];
+
+    *plan = candidate;
+    return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK;
+}
