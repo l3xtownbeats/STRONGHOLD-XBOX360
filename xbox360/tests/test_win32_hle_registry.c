@@ -82,6 +82,7 @@ int main(void)
     };
     uint32_t direct_draw_create_va = 0u;
     uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
+    uint32_t raise_exception_va = 0u, rtl_unwind_va = 0u;
     uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
     uint32_t time_get_time_va = 0u, iat_probe = 0u;
     uint32_t create_file_va = 0u, read_file_va = 0u;
@@ -149,6 +150,12 @@ int main(void)
     (void)strcpy(import.name, "SetLastError");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &set_last_error_va));
+    (void)strcpy(import.name, "RaiseException");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &raise_exception_va));
+    (void)strcpy(import.name, "RtlUnwind");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &rtl_unwind_va));
     (void)strcpy(import.name, "GetTickCount");
     assert(stronghold_win32_import_resolve(&imports, &import,
                                            &get_tick_count_va));
@@ -195,6 +202,14 @@ int main(void)
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(raise_exception_va ==
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 2u) *
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(rtl_unwind_va ==
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 1u) *
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_tick_count_va == clock_stubs.get_tick_count);
     assert(qpc_va == clock_stubs.query_performance_counter);
     assert(qpf_va == clock_stubs.query_performance_frequency);
