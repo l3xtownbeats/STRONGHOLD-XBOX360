@@ -6240,5 +6240,36 @@
     "release_lock": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
     "release_publication": "SKIPPED",
     "notes": "XEX2 compilation succeeded in CI but no XEX or private asset artifact was uploaded from the public repository."
+  },
+  "release_request_checkpoint": {
+    "date": "2026-12-06",
+    "request": "Publish the boot XEX and all remaining files as a finished release.",
+    "decision": "BLOCKED_NOT_A_RELEASE_CANDIDATE",
+    "repository_visibility": "public",
+    "public_asset_upload": "PROHIBITED_BY_CURRENT_RELEASE_GUARD_AND_COPYRIGHT_BOUNDARY",
+    "xex_status": "DIAGNOSTIC_ONLY_NOT_GAMEPLAY",
+    "g4": {
+      "status": "OPEN",
+      "unresolved_imports": [
+        "KERNEL32.RaiseException",
+        "KERNEL32.RtlUnwind"
+      ],
+      "existing_work": "Read-only FS:[0] registration-chain walker with corruption checks and host tests",
+      "missing_semantics": [
+        "EXCEPTION_RECORD and x86 CONTEXT construction",
+        "handler search/disposition",
+        "MSVC scope-table interpretation",
+        "unwind phase and nonvolatile register/stack restoration",
+        "nested-frame runtime regression tests",
+        "guest ABI integration and exact-PE execution"
+      ]
+    },
+    "release_lock": {
+      "last_verified_run": 47634450690,
+      "closed_gates": "1/11",
+      "final_release_authorized": false
+    },
+    "action_taken": "No public XEX upload, no release tag, no release claim. Existing public repository guard retained.",
+    "gates_closed": []
   }
 }
