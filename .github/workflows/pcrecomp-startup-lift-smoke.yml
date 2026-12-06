@@ -224,16 +224,26 @@ jobs:
           print("ENTRYPOINT_WIRED=false")
           PY
 
-      - name: Upload lifted C, object and gate report
+      - name: Upload startup-lift metadata only
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdHD-Startup-Lift-Smoke-${{ github.sha }}
+          name: StrongholdHD-Startup-Lift-Metadata-${{ github.sha }}
+          path: |
+            build/stronghold-hd-startup-lift/lift-report.json
+            build/stronghold-hd-startup-lift/catalog/manifest.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Lifted C and its object are a translation of proprietary game code.
+      - name: Upload private lifted startup source and object
+        if: ${{ always() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Startup-Lift-Private-${{ github.sha }}
           path: |
             build/stronghold-hd-startup-lift/startup_slice.c
             build/stronghold-hd-startup-lift/startup_slice.o
-            build/stronghold-hd-startup-lift/lift-report.json
-            build/stronghold-hd-startup-lift/catalog/manifest.json
             build/stronghold-hd-startup-lift/catalog/funcs.txt
           if-no-files-found: warn
           retention-days: 14
