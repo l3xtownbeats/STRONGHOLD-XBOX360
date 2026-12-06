@@ -7,7 +7,8 @@
     "head_checked": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: CI-proven fixes are being applied: canonical non-overlapping string-op patch in the reproducible PCRecomp lifter patcher, plus tools/recon in Gate-A sparse checkout. Reviewed actual PE indexed-call scan artifact: table candidate evidence now has concrete observed code-pointer prefixes but bounds/index domains remain unproven.",
-    "last_state_commit": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7"
+    "last_state_commit": "57e75c1a19cf6110e61c178a66ecf3a6b8e78919",
+    "journal_checkpoint": "2026-12-06 provisional indexed jump-table follow-up recorded"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -1994,6 +1995,11 @@
       "no_gate_closed": true,
       "physical_console_test": false,
       "next": "verify canonical patch and recon checkout in fresh CI; expand 3 open-ended table scans"
+    },
+    "journal_checkpoint": {
+      "changelog_commit": "0c27a3a9d29b3e86dfb3843f975e92c2460bbfa1",
+      "gates_commit": "57e75c1a19cf6110e61c178a66ecf3a6b8e78919",
+      "note": "Six biased-table interpretations and four suspected zero-fill initialization paths are recorded as provisional only. G1 remains partial/open; no table registrations or gate closure."
     }
   },
   "last_sprint": {
