@@ -94,6 +94,7 @@ jobs:
           cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360             tools/gm1-reference/dump_c_tiles.c xbox360/gm1_decode.c xbox360/tgx_decode.c             -o "$RUNNER_TEMP/dump_c_tiles"
           cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360             tools/research/export_gm1_sprite_probe.c xbox360/gm1_decode.c xbox360/tgx_decode.c             -o "$RUNNER_TEMP/export_gm1_sprite_probe"
           mkdir -p "$RUNNER_TEMP/hd-probe/tile_land8" "$RUNNER_TEMP/hd-probe/tile_land8_meta"
+          cp format-inputs/tile_land8.gm1 "$RUNNER_TEMP/hd-probe/tile_land8.gm1"
           "$RUNNER_TEMP/dump_c_tiles" format-inputs/tile_land8.gm1 "$RUNNER_TEMP/hd-probe/tile_land8"
           "$RUNNER_TEMP/export_gm1_sprite_probe" format-inputs/tile_land8.gm1 "$RUNNER_TEMP/hd-probe/tile_land8_meta"
       - name: Compare 512 DE Sprites to 512 HD GM1 records
