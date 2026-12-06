@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "d632f83f3689e42d035bedf2b26f2d434470aa31",
+    "head_checked": "3b3a6aba8297629a6048478052ff936a202150dd",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Main head d632f83 is the audit commit rebased on source head 6f3d0dd; the intervening source commit only disabled the incomplete experimental PCRecomp slice in the default XEX.",
-    "last_state_commit": "d632f83f3689e42d035bedf2b26f2d434470aa31"
+    "head_checked_note": "Main head inspected after audit documentation/state commits. Source-code baseline is commit 6f3d0dd; no game source/XEX modifications were made by the provenance audit.",
+    "last_state_commit": "3b3a6aba8297629a6048478052ff936a202150dd"
   },
   "branch": "main",
   "state_bootstrap": {
