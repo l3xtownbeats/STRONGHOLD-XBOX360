@@ -792,3 +792,14 @@
 - Xenia Canary ran the exact XEX for 15 seconds at 1280×720. The captured non-black frame has exactly **2 colors** and is classified `NONBLACK_FRAME_UNVERIFIED`; this is diagnostic HUD/process-survival evidence, not game rendering or gameplay. Xenia artifact ID `15973639810`.
 - Static original-PE import name/ordinal binding coverage after the Miles additions is 164/185 (88.65%); the startup direct-call-closure IAT subset is 134/146 (91.78%). Remaining imports include 11 Bink names, SHGetFolderPathA, RaiseException/RtlUnwind and other Win32/OLE names. These are binding counts, not semantic/runtime acceptance.
 - The release ledger still reports 1/11 gates closed, G1–G9 incomplete, and `release_authorized=false`. Private G3 and Gate-B jobs were skipped. No JTAG game release was published; the XEX remains a non-playable diagnostic build.
+
+
+## 2026-12-06 — Fast Track #4300 verification
+
+- Workflow run `47617440157` at source HEAD `0694ab7051786d858684f12df7cf6daf65d548e2`: SUCCESS.
+- Host smoke, 44-volume immutable source lock, Gate-A host/XSDK/XEX2 build, release preparation, release lock, and diagnostic prerelease publication completed successfully.
+- Xenia Canary job completed successfully only for the existing 15-second diagnostic process-survival check. This does **not** establish original Stronghold rendering or gameplay; the captured frame remains the two-color diagnostic HUD.
+- Gate-B private MAP/GM1 spot-check and G3 independent 512-record pixel-oracle comparison were skipped. G1 remains partial; G2/G4-G12 remain open or pending as recorded in `STATE.json`.
+- Artifact IDs: build `15973982716`, normalized `15974400578`, Xenia `15973639810`, distribution `15973639691`.
+- Release decision remains diagnostic-only; v1.0 is skipped and unauthorized. No original PE32 entrypoint, game loop, original menu/map, controller-only scenario, or physical Xbox launch is accepted.
+- Next technical focus: resolve exact-source indirect-call targets and indexed jump-table domains for G1; keep SEH/Bink imports fail-closed until semantics and ABI are proven.
