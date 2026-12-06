@@ -18,27 +18,34 @@ The API result is tested as a signed HRESULT. A negative HRESULT returns false f
 
 ## Exact path suffixes in the PE
 
-The string at VA `0x00558C64` is exactly `\\Stronghold\\`. Immediately following it in the same `.rdata` region are the strings:
+The string at VA `0x00558C64` is exactly `\\Stronghold\\`. Immediately following it in the same `.rdata` region are:
 
 - `Saves\\`
 - `Maps\\`
 
-The parent helper `0x00464600` requests CSIDL 5 (Personal / My Documents), then initializes the Stronghold directory object. The resulting path is used to construct the Stronghold data directory and its Saves/Maps children. This is not a generic temp-directory lookup.
+The parent helper `0x00464600` requests CSIDL 5 (Personal / My Documents), then initializes the Stronghold directory object. The returned base is combined with the Stronghold suffix and used for the Saves/Maps children. This is not a generic temp-directory lookup.
 
-## Xbox storage implication
+## Implemented Freeboot storage policy
 
-Returning S_OK with an empty string, a fabricated Windows profile path, or a guessed `Hdd:\\` directory would be incorrect. The adapter needs a real Xbox 360 persistent-storage contract:
+The HLE now supports the exact observed request (`0x8005`, all other flags/handles zero) and maps it to:
 
-1. Select/resolve the user storage device and profile context.
-2. Create or open a title-owned save container with the XDK content APIs (or a documented Freeboot filesystem path policy).
-3. Return the resulting mounted guest-visible path in the PE32 buffer.
-4. Ensure the caller's subsequent directory creation and file APIs operate on the same mount.
-5. Preserve a deterministic fallback to USB only when the requested/default device is unavailable, without silently redirecting an existing save.
+`Game:\\userdata`
 
-The project has not yet implemented this content-container lifecycle. Therefore `SHGetFolderPathA` remains unresolved rather than being bound to a false-success stub.
+The handler:
+1. Requires the exact CSIDL/argument shape; unsupported requests return `E_INVALIDARG`.
+2. Checks the XDK-backed `path_exists` callback.
+3. If absent, calls the configured `create_directory` callback.
+4. Returns S_OK and writes the NUL-terminated guest path only after the directory exists or was created.
+5. Converts directory-creation failures to HRESULT_FROM_WIN32; it never reports success for a read-only/unavailable mount.
+
+`Game:\\` resolves to the currently mounted title root on the Freeboot launch device. Therefore, when the title is installed on HDD, the save directory follows that HDD mount; when installed on USB, it follows that USB mount. The original code then appends `\\Stronghold\\`, yielding `Game:\\userdata\\Stronghold\\`, with Saves/Maps below it. Existing Win32 file and directory adapters already restrict title writes to safe `Game:\\` paths.
+
+## Deliberate limitation
+
+This is title-local, per-install storage, **not** an Xbox profile-bound XContent save container. It does not claim per-profile isolation, cloud/profile migration, or a separately selected storage device. The Freeboot HDD/USB behavior depends on the mounted `Game:\\` alias and remains subject to physical-console verification. If the mount is read-only, the HLE returns an HRESULT failure rather than redirecting to another drive or fabricating a path.
 
 ## Verification
 
-The source executable was re-extracted from the exact pinned RAR5 archive and its SHA-256 rechecked as `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`. The string bytes at VA `0x00558C64` were read from the PE `.rdata` section; the call-site argument sequence and signed HRESULT branch were checked against the pinned PCRecomp CFG catalog.
+The exact PE32 executable was re-extracted from the pinned RAR5 archive and SHA-256 rechecked as `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`. The string bytes at VA `0x00558C64`, the call-site argument sequence and signed HRESULT branch were checked against the pinned PCRecomp CFG catalog.
 
-No storage container was created and no Xbox filesystem path was runtime-tested.
+Host tests exercise successful directory creation, reuse of an existing directory, correct guest path bytes/stdcall cleanup, and an access-denied mount failure that leaves the output buffer untouched. These tests do not replace a Freeboot console write/read test.
