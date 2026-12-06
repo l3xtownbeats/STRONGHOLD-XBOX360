@@ -464,3 +464,81 @@ stronghold_win32_seh_build_unwind_plan(
     *plan = candidate;
     return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK;
 }
+
+
+StrongholdWin32SehUnwindPlanResult
+stronghold_win32_seh_build_unwind_plan_from_call_stack(
+    StrongholdX86CpuState *cpu,
+    StrongholdWin32SehUnwindPlan *plan)
+{
+    static const uint32_t verified_return_sites[] = {
+        UINT32_C(0x005371FA),
+        UINT32_C(0x0054104B),
+        UINT32_C(0x00549C60)
+    };
+    enum {
+        RtlUnwindThunk = 0x0054E296u,
+        RtlUnwindCallBytes = 5u,
+        RtlUnwindArgumentBytes = 20u
+    };
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    uint32_t return_va = 0u;
+    uint32_t target_frame = 0u;
+    uint32_t target_ip = 0u;
+    uint32_t exception_record = 0u;
+    uint32_t return_value = 0u;
+    uint8_t call_bytes[RtlUnwindCallBytes];
+    bool verified_return_site = false;
+
+    if (cpu == NULL || cpu->memory == NULL || plan == NULL ||
+        cpu->fs_base == 0u)
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_INVALID;
+
+    if (!stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET, &stack_base) ||
+        !stronghold_x86_fs_read32(
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET, &stack_limit) ||
+        stack_limit == 0u || stack_base <= stack_limit ||
+        cpu->esp < stack_limit ||
+        (uint64_t)cpu->esp + RtlUnwindArgumentBytes > stack_base ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, cpu->esp, RtlUnwindArgumentBytes))
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALL_STACK_UNAVAILABLE;
+
+    if (!stronghold_guest_read32(cpu->memory, cpu->esp, &return_va) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 4u, &target_frame) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 8u, &target_ip) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 12u, &exception_record) ||
+        !stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &return_value))
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALL_STACK_UNAVAILABLE;
+
+    for (size_t i = 0u;
+         i < sizeof(verified_return_sites) / sizeof(verified_return_sites[0]);
+         ++i) {
+        if (return_va == verified_return_sites[i]) {
+            verified_return_site = true;
+            break;
+        }
+    }
+    if (!verified_return_site || return_va < RtlUnwindCallBytes)
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED;
+
+    const uint32_t call_va = return_va - RtlUnwindCallBytes;
+    if (!stronghold_guest_read_bytes(
+            cpu->memory, call_va, call_bytes, sizeof(call_bytes)) ||
+        call_bytes[0] != 0xE8u)
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED;
+
+    const uint32_t displacement =
+        (uint32_t)call_bytes[1] |
+        ((uint32_t)call_bytes[2] << 8) |
+        ((uint32_t)call_bytes[3] << 16) |
+        ((uint32_t)call_bytes[4] << 24);
+    const uint32_t direct_target = return_va + displacement;
+    if (direct_target != RtlUnwindThunk)
+        return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED;
+
+    return stronghold_win32_seh_build_unwind_plan(
+        cpu, target_frame, target_ip, exception_record, return_value, plan);
+}
