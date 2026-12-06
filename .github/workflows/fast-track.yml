@@ -912,7 +912,6 @@ jobs:
           path: |
             release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
-            release-prep/distribution/StrongholdHD.xex
             release-prep/distribution/CHANGELOG.md
             release-prep/distribution/SHA256SUMS.txt
             release-prep/distribution/RELEASE_ASSET_SHA256.txt
@@ -1100,7 +1099,6 @@ jobs:
             release-out/RELEASE_ARCHIVE.json
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
-            release-out/StrongholdHD.xex
             release-out/CHANGELOG.md
             release-out/SHA256SUMS.txt
 
@@ -1152,7 +1150,6 @@ jobs:
           files: |
             release-assets/StrongholdHD-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
-            release-assets/StrongholdHD.xex
             release-assets/CHANGELOG.md
             release-assets/SHA256SUMS.txt
             release-assets/RELEASE_ASSET_SHA256.txt

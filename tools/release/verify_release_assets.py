@@ -23,6 +23,11 @@ def main():
         expected, name = m.groups()
         if Path(name).name != name or name in (".", "..") or "\\" in name:
             raise SystemExit(f"FAIL: unsafe asset name on line {number}")
+        if name.lower().endswith(".xex"):
+            raise SystemExit(
+                f"FAIL: standalone executable asset is forbidden: {name}; "
+                "publish the single F-1 folder ZIP instead"
+            )
         if name in seen:
             raise SystemExit(f"FAIL: duplicate asset name {name}")
         seen.add(name)

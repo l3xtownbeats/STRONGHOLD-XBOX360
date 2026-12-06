@@ -88,13 +88,13 @@ else
   cmp "$archive_source" "$out/$archive_name"
 fi
 
-for name in StrongholdHD.xex CHANGELOG.md README_DIAG.md; do
+for name in CHANGELOG.md README_DIAG.md; do
   install -m 0644 "$stage/$name" "$out/$name"
 done
 
 {
   cat "$out/SHA256SUMS.txt"
-  (cd "$out" && sha256sum StrongholdHD.xex CHANGELOG.md README_DIAG.md RELEASE_ARCHIVE.json)
+  (cd "$out" && sha256sum CHANGELOG.md README_DIAG.md RELEASE_ARCHIVE.json)
 } > "$out/SHA256SUMS.txt.tmp"
 mv "$out/SHA256SUMS.txt.tmp" "$out/SHA256SUMS.txt"
 
@@ -119,7 +119,7 @@ if [[ "$split_state" == "true" ]]; then
 else
   (cd "$out" && sha256sum "$archive_name" >> RELEASE_ASSET_SHA256.txt)
 fi
-for name in StrongholdHD.xex CHANGELOG.md README_DIAG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
+for name in CHANGELOG.md README_DIAG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
   (cd "$out" && sha256sum "$name" >> RELEASE_ASSET_SHA256.txt)
 done
 

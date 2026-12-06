@@ -92,13 +92,11 @@ else
 fi
 
 # Materialize the separate Release assets before hashing the outer manifest.
-for name in StrongholdHD.xex CHANGELOG.md; do
-  install -m 0644 "$stage/$name" "$output_dir/$name"
-done
+install -m 0644 "$stage/CHANGELOG.md" "$output_dir/CHANGELOG.md"
 
 {
   cat "$output_dir/SHA256SUMS.txt"
-  (cd "$output_dir" && sha256sum StrongholdHD.xex CHANGELOG.md RELEASE_ARCHIVE.json)
+  (cd "$output_dir" && sha256sum CHANGELOG.md RELEASE_ARCHIVE.json)
 } > "$output_dir/SHA256SUMS.txt.tmp"
 mv "$output_dir/SHA256SUMS.txt.tmp" "$output_dir/SHA256SUMS.txt"
 
@@ -124,7 +122,7 @@ if [[ "$split_state" == "true" ]]; then
 else
   (cd "$output_dir" && sha256sum "$archive_name" >> RELEASE_ASSET_SHA256.txt)
 fi
-for name in StrongholdHD.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
+for name in CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json; do
   (cd "$output_dir" && sha256sum "$name" >> RELEASE_ASSET_SHA256.txt)
 done
 python3 "$asset_verifier" "$output_dir"

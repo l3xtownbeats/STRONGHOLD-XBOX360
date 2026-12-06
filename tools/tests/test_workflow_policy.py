@@ -35,9 +35,41 @@ assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
 assert "buffers[2]" in present_header and "fence_pending[2]" in present_header
 assert "test_xenia_headless_present_fast" in workflow, "two-buffer Xenia presenter regression must run in Fast Track"
 
-assert "release-out/StrongholdHD.xex" in workflow
 
-print("PASS: Fast Track preserves active runs, wires build gates, and publishes only StrongholdHD.xex")
+def yaml_paths_after(marker: str, key: str):
+    tail = workflow.split(marker, 1)[1]
+    lines = tail.splitlines()
+    key_index = next(i for i, line in enumerate(lines) if line.strip() == f"{key}: |")
+    base_indent = len(lines[key_index]) - len(lines[key_index].lstrip())
+    paths = []
+    for line in lines[key_index + 1:]:
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent <= base_indent:
+            break
+        paths.append(line.strip())
+    return paths
+
+distribution_paths = yaml_paths_after(
+    "name: StrongholdHD-distribution-${{ github.sha }}", "path"
+)
+diagnostic_release_paths = yaml_paths_after(
+    "body_path: release-out/RELEASE_NOTES.md", "files"
+)
+final_release_paths = yaml_paths_after(
+    "body_path: release-assets/RELEASE_NOTES.md", "files"
+)
+for label, paths in (
+    ("distribution artifact", distribution_paths),
+    ("diagnostic release", diagnostic_release_paths),
+    ("final release", final_release_paths),
+):
+    assert not any(path.lower().endswith(".xex") for path in paths), (
+        f"{label} must publish the folder ZIP, never a second standalone executable: {paths}"
+    )
+
+print("PASS: Fast Track preserves active runs, builds XEX2, and publishes one folder ZIP with one embedded executable")
 
 
 workflow_text = Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
@@ -56,7 +88,6 @@ assert "Stronghold360-distribution-${{ github.sha }}" not in workflow
 cmake_text = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "add_executable(StrongholdHD ${STRONGHOLD_SOURCES})" in cmake_text
 assert 'set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD"' in cmake_text
-assert workflow.count("release-out/StrongholdHD.xex") == 1
 
 assert "CCACHE_DIR: ${{ github.workspace }}/.cache/ccache" in workflow
 assert "CCACHE_COMPILERCHECK: content" in workflow

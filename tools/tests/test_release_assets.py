@@ -23,8 +23,8 @@ def main():
     verifier = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="release-asset-test-") as temp:
         root = Path(temp)
-        asset = root / "probe.xex"
-        asset.write_bytes(b"XEX2-test-release-asset")
+        asset = root / "probe.zip"
+        asset.write_bytes(b"PK\\x03\\x04-test-folder-package")
         sha = hashlib.sha256(asset.read_bytes()).hexdigest()
         manifest = root / "RELEASE_ASSET_SHA256.txt"
         manifest.write_text(f"{sha}  probe.xex\n", encoding="utf-8")
@@ -38,7 +38,7 @@ def main():
         manifest.write_text(f"{sha}  ../probe.xex\n", encoding="utf-8")
         run(verifier, root, 1)
 
-    print("RELEASE_ASSET_VERIFIER_HOST_TEST_PASS: valid hash, corruption, missing file and path traversal")
+    print("RELEASE_ASSET_VERIFIER_HOST_TEST_PASS: valid ZIP hash, corruption, missing file, standalone-XEX rejection and path traversal")
 
 if __name__ == "__main__":
     main()

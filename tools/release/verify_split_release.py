@@ -46,6 +46,15 @@ def test_zip(path: Path):
             corrupt = archive.testzip()
             if corrupt is not None:
                 raise ValueError(f"ZIP CRC failure in member {corrupt}")
+            xex_entries = [
+                item.filename for item in archive.infolist()
+                if item.filename.lower().endswith(".xex")
+            ]
+            if xex_entries != ["StrongholdHD/StrongholdHD.xex"]:
+                raise ValueError(
+                    "F-1 ZIP must contain exactly one executable at "
+                    "StrongholdHD/StrongholdHD.xex; found " + repr(xex_entries)
+                )
     except (OSError, zipfile.BadZipFile) as error:
         raise ValueError(f"invalid reconstructed ZIP: {error}") from error
 

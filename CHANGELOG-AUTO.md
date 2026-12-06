@@ -95,3 +95,11 @@
 - Symptom: the Xenia smoke only recorded 15-second process survival and logs; it did not retain the requested startup screenshot.
 - Fix: install Pillow in the Xenia job, capture the 1280×720 Xvfb display while the exact primary XEX is running, and upload the PNG plus SHA-256 with the smoke logs. Add workflow-policy assertions for the capture dependency and artifact.
 - Verification: the next Fast Track run must prove screenshot capture, PNG validity and Xenia survival before this evidence step is considered closed.
+
+## 2026-12-06 — release integrity: remove duplicate standalone XEX assets
+
+- Module: F-1 distribution, diagnostic pre-release, final Release manifests and workflow upload lists.
+- Symptom: the outer distribution and GitHub Release asset sets included both the folder ZIP and a separate top-level copy of the same executable.
+- Root cause: both packagers materialized `StrongholdHD.xex` as a standalone asset after already placing it inside `StrongholdHD/StrongholdHD.xex` in the folder archive.
+- Fix: keep the executable only inside the F-1 folder ZIP; remove top-level executable copies from package output and upload lists; reject standalone executable entries in the release-asset manifest; make the ZIP verifier require exactly one `StrongholdHD/StrongholdHD.xex` member; add regression tests for both packagers and all Release upload lists.
+- Verification: pending the next Fast Track run. The previously inspected artifact is diagnostic only and exposed this duplicate-asset defect; it is not a playable release.
