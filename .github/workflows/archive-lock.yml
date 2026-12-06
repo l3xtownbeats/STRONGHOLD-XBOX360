@@ -25,7 +25,7 @@ concurrency:
 jobs:
   source-archive-lock:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
-    name: "SOURCE ARCHIVE LOCK — 44 volumes pinned, not packaged"
+    name: "SOURCE ARCHIVE LOCK — 52 volumes pinned, not packaged"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

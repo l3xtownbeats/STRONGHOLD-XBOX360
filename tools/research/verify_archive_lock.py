@@ -35,16 +35,16 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
     if lock.get("source_root") != "ARHIVE/":
         raise ValueError("source_root must be ARHIVE/")
     sets = lock.get("archive_sets")
-    if not isinstance(sets, list) or len(sets) != 2:
-        raise ValueError("archive_sets must define HD and HD_VIDEO")
+    if not isinstance(sets, list) or len(sets) != 3:
+        raise ValueError("archive_sets must define HD, HD_VIDEO and DE_ASSETS")
     set_counts = {item.get("id"): item.get("volume_count") for item in sets if isinstance(item, dict)}
-    if set(set_counts) != {"HD", "HD_VIDEO"} or any(not isinstance(n, int) or n < 1 for n in set_counts.values()):
+    if set(set_counts) != {"HD", "HD_VIDEO", "DE_ASSETS"} or any(not isinstance(n, int) or n < 1 for n in set_counts.values()):
         raise ValueError(f"unexpected archive set counts: {set_counts}")
     files = lock.get("tracked_files")
     if not isinstance(files, list):
         raise ValueError("tracked_files missing")
     expected: dict[str, tuple[str, str]] = {}
-    archive_counts = {"HD": 0, "HD_VIDEO": 0}
+    archive_counts = {"HD": 0, "HD_VIDEO": 0, "DE_ASSETS": 0}
     for item in files:
         if not isinstance(item, dict):
             raise ValueError("tracked_files entry must be an object")
@@ -64,6 +64,9 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
         elif VIDEO_RE.fullmatch(path):
             archive_counts["HD_VIDEO"] += 1
             if item.get("set") != "HD_VIDEO": raise ValueError(f"wrong source set for {path}")
+        elif DE_ASSETS_RE.fullmatch(path):
+            archive_counts["DE_ASSETS"] += 1
+            if item.get("set") != "DE_ASSETS": raise ValueError(f"wrong source set for {path}")
         else:
             raise ValueError(f"unapproved source archive path: {path}")
         if path in expected: raise ValueError(f"duplicate lock path: {path}")
@@ -96,6 +99,6 @@ def main() -> int:
         lock=json.loads(args.lock.read_text(encoding="utf-8")); verify(lock,args.ref)
     except (OSError,UnicodeDecodeError,json.JSONDecodeError,KeyError,TypeError,ValueError) as error:
         print(f"SOURCE_ARCHIVE_LOCK_FAIL: {error}",file=sys.stderr); return 1
-    print("SOURCE_ARCHIVE_LOCK_PASS: 44 owner-authorized RAR volumes + README pinned by Git blob SHA; excluded from release payloads")
+    print("SOURCE_ARCHIVE_LOCK_PASS: 52 owner-authorized RAR volumes + README pinned by Git blob SHA; excluded from release payloads")
     return 0
 if __name__=="__main__": raise SystemExit(main())

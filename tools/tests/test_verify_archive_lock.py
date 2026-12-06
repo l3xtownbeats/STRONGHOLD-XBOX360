@@ -29,6 +29,7 @@ def make_lock(root: Path) -> None:
         "ARHIVE/README.md": (b"synthetic archive lock fixture\n", None),
         "ARHIVE/Stronghold HD.part01.rar": (b"synthetic HD volume only\n", "HD"),
         "ARHIVE/Stronghold HD VIDEO.part01.rar": (b"synthetic VIDEO volume only\n", "HD_VIDEO"),
+        "ARHIVE/Assets DE.part01.rar": (b"synthetic DE assets volume only\n", "DE_ASSETS"),
     }
     tracked = []
     for relative, (content, source_set) in payloads.items():
@@ -50,6 +51,7 @@ def make_lock(root: Path) -> None:
         "archive_sets": [
             {"id": "HD", "filename_pattern": r"^ARHIVE/Stronghold HD\\.part[0-9]{2}\\.rar$", "volume_count": 1},
             {"id": "HD_VIDEO", "filename_pattern": r"^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$", "volume_count": 1},
+            {"id": "DE_ASSETS", "filename_pattern": r"^ARHIVE/Assets DE\\.part[0-9]{2}\\.rar$", "volume_count": 1},
         ],
         "tracked_files": tracked,
         "release_exclusion": {

@@ -21,7 +21,7 @@ All three Library archive SHA-256 values were checked against the existing sourc
 - **HD** is the primary executable and asset edition for the Xbox 360 port.
 - **Stronghold 2001** is the original-edition comparison corpus and donor for compatible resources such as legacy audio. Do not replace the HD executable with the 2001 executable.
 - **DE** is a supplemental high-resolution visual/help/map reference corpus. Do not substitute DE maps or gameplay data for HD without byte-level and semantic validation.
-- GitHub `ARHIVE/` also contains the multipart HD source and a 21-volume HD VIDEO archive. The video volumes remain a separate extraction/codec-validation task; their presence is not evidence of FMV playback support.
+- GitHub `ARHIVE/` contains 23 multipart HD source volumes, 21 HD VIDEO volumes, and a newly registered 8-volume `Assets DE` source set (195,645,322 stored bytes). The DE set is pinned by Git blob SHA-1 and exact per-volume sizes, but its RAR integrity and extracted contents have not yet been verified; do not assume it contains installed Unity `.assets/.resS` files until extraction confirms that. The HD VIDEO volumes remain a separate extraction/codec-validation task; their presence is not evidence of FMV playback support.
 
 ## 2. Executable identity — never mix editions
 

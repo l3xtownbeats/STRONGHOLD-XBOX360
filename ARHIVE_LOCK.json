@@ -12,6 +12,11 @@
       "id": "HD_VIDEO",
       "filename_pattern": "^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$",
       "volume_count": 21
+    },
+    {
+      "id": "DE_ASSETS",
+      "filename_pattern": "^ARHIVE/Assets DE\\.part[0-9]{2}\\.rar$",
+      "volume_count": 8
     }
   ],
   "tracked_files": [
@@ -328,6 +333,62 @@
       "git_blob_sha1": "ac8d6481deeab5fd93f5e57f433cfda15d2a5492",
       "size_bytes": 7691218,
       "set": "HD"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part01.rar",
+      "mode": "100644",
+      "git_blob_sha1": "c8c1662a938d12b8eda32b76e3463166dec6d5c5",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part02.rar",
+      "mode": "100644",
+      "git_blob_sha1": "b2517ab5cc7500929b54a937c1f1625591dfd20e",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part03.rar",
+      "mode": "100644",
+      "git_blob_sha1": "d35741fdb78c547cf5f0c37704f68591bdc93cdc",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part04.rar",
+      "mode": "100644",
+      "git_blob_sha1": "0f589f9c86cbd9f9aa0c57cc124393eccd4ab126",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part05.rar",
+      "mode": "100644",
+      "git_blob_sha1": "28c52ff3bacdd92dd7fd19400a76bdb284373ede",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part06.rar",
+      "mode": "100644",
+      "git_blob_sha1": "1ccfbe6af651047c09f79578bc439643fc28d3c7",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part07.rar",
+      "mode": "100644",
+      "git_blob_sha1": "30a205b52c819c57e6c125d7966c56b008a77eed",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part08.rar",
+      "mode": "100644",
+      "git_blob_sha1": "b0b726e0bcfffa864f4751294f24f33b77683a0e",
+      "size_bytes": 19484554,
+      "set": "DE_ASSETS"
     }
   ],
   "release_exclusion": {
