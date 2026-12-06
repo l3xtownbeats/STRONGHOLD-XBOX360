@@ -556,3 +556,12 @@
 - The 64-entry scan and first-three-non-code stop are explicitly observation heuristics, not certified table extents or bounds. The report makes no function-call registration and does not close G1. Exact-source CI result is pending.
 - Latest independently verified Fast Track remains run `47611233912` on `cbfdc7ddecc6ce1713364c74bb8957d909a542b8`: host tests and XEX2 build passed; `StrongholdHD.xex` 823,296 bytes, SHA-256 `656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0`; Title ID `0x53545250`; Xenia process survived 15 seconds and produced a 1280x720 non-black diagnostic frame. Xenia skips 19 PPC instructions; frame is not gameplay proof. This is not a build of the new source head.
 - No original archive bytes were modified, no proprietary assets were added, no JTAG/GOD release was made, and no physical-console gameplay was tested. G1 remains PARTIAL/OPEN.
+
+
+## 2026-12-06 — AUTO-FIX PCRecomp string-op CPU-context ABI (G3)
+
+- Direct-call closure workflow `47611581095` recovered 1,411 reachable start functions and translated 1,391 with zero `RECOMP_TODO`; 20 functions remain unsupported and 0 translation exceptions occurred. Generated C: 17,652,351 bytes, SHA-256 `87eb9309b16f50132dcef7ac118d7c34c34e9cdeb85f72c809c745e60c7f4e67`.
+- Host compilation then failed because the string-instruction emitter generated `rd8/16/32` and `wr8/16/32` calls without the required `CPU *c` first parameter (e.g. REP MOVSD). This is a deterministic lifter-template defect, not a game-code semantic conclusion.
+- Patched `tools/patch_pcrecomp_lifter_for_xenon.py` with exact source-anchor replacements and regenerated `third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py`. REP MOVS/STOS/LODS/SCAS/CMPS memory-helper calls now pass the CPU context. The next closure CI must prove `--check` reproducibility and compile the same 1,391-function zero-TODO source.
+- The 20 remaining TODO functions are primarily x87 instructions, with STI and INS* I/O string instructions also present. They remain fail-closed; they are not stubbed or linked as working functions.
+- G3 stays PARTIAL: no host compile pass for the corrected batch yet, no XSDK full lifted-batch build, no differential proof for the 1,411-function closure, and no original-game entry execution. No XEX artifact is declared playable.

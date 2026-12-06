@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "9718346e2614ddaee63fc59039778a9cf5e32c98",
+    "head_checked": "9cfbbc3706637390703adb73d1480b3dd624281f",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: integrated an exact-source PE32 indexed indirect-CALL byte audit into the existing PCRecomp CFG workflow. The audit reads 64 DWORDs per each of seven candidate bases and compares values to catalog starts, aliases and extents; its scan-window boundary is explicitly not treated as a proven table bound. CI run on this commit is required before accepting any byte findings.",
-    "last_state_commit": "9718346e2614ddaee63fc59039778a9cf5e32c98"
+    "head_checked_note": "2026-12-06: AUTO-FIX applied to the pinned PCRecomp CPU lifter. A closure-lift CI run translated 1,391/1,411 startup-reachable functions with zero TODO markers, but host compilation exposed missing CPU-context parameters in string instruction helpers (REP MOVS/STOS/LODS/SCAS/CMPS). The fix updates the deterministic patcher and generated Xenon lifter; rerun must prove patch reproducibility and host compile.",
+    "last_state_commit": "9cfbbc3706637390703adb73d1480b3dd624281f"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -43,8 +43,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Exact-source PE32 indexed-CALL byte audit integrated into the pinned PCRecomp CFG workflow. Seven candidate bases / 16 indexed load-call records are now scanned from original PE bytes; results are pending CI. The earlier stale HLE registry-test failure was fixed on main; the subsequent full Fast Track on cbfdc7 completed build and 15-second Xenia process-survival checks, but Xenia still skips 19 PPC instructions and frame is diagnostic only.",
-    "next": "Inspect the new indexed-call table byte audit from the triggered PCRecomp CI run; then expand CFG reaching-definition / table-bound recovery. Keep execution_ready gated until original entry execution is semantically validated.",
+    "immediate": "PCRecomp direct-call closure lift generated 17,652,351 bytes of C for 1,391/1,411 reachable functions without TODO markers; 20 functions remain unsupported. Host compile failed on string-op helper calls missing the CPU* ABI parameter. AUTO-FIX now updates the pinned lifter patcher and generated Xenon lifter; acceptance awaits rerun.",
+    "next": "Rerun the fail-closed closure lift on the fixed lifter. Require patch --check PASS and host compile success for the 1,391 zero-TODO functions; do not production-link or enable PE entry until differential tests and x87/indirect-call gaps are addressed.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1779,11 +1779,11 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "9718346e2614ddaee63fc59039778a9cf5e32c98",
+    "source_code_head_audited": "9cfbbc3706637390703adb73d1480b3dd624281f",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE identity/section/import subgate closed; CFG provenance partial (360 must-def of 509 indirect CALLs); exact PE-byte scan for seven indexed bases is now implemented and pending CI. Overall G1 remains open.",
+        "note": "PE metadata/import inventory closed; CFG and indexed indirect-call byte audit are in progress. Seven indexed table candidate bases have been wired to exact PE-byte scan in PCRecomp CI; report pending.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -1819,10 +1819,10 @@
           "sse_sse2_candidates": 361
         },
         "remaining": [
-          "Run the new exact-source PE byte audit and interpret all seven table windows, index-domain compare hints, and 16 candidate load/call pairs.",
-          "Resolve 138 partial-path, 4 multi-definition and 3 no-definition cases; trace 2 register-copy producers.",
-          "Classify 145 base+offset loads as vtables/callbacks/ordinary object fields; resolve 174 absolute-memory and 23 CALL-result producers.",
-          "Verify ten unresolved indexed jump-table bases and reconcile remaining 3.59% of .text bytes."
+          "Complete exact-source indexed-call byte audit and prove index domains and table extents for seven candidate bases.",
+          "Resolve 138 partial-path, 4 multi-definition and 3 no-definition register-indirect CALL cases; trace 2 register-copy producers.",
+          "Classify 145 base+offset and 174 absolute-memory producers, plus 23 CALL/EAX result producers.",
+          "Verify ten jump-table bases and reconcile 3.59% remaining .text byte coverage."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -1836,8 +1836,21 @@
         "note": "Blocked by strict order until G1 RECON is closed; hot-path game-loop/render/input marking not accepted yet."
       },
       "G3": {
-        "status": "pending",
-        "note": "No complete lifted-code batch; current PCRecomp catalog/leaf differential is not production Xenon build proof."
+        "status": "partial",
+        "note": "1,391/1,411 direct-call-closure functions translated with zero RECOMP_TODO; 20 functions remain unsupported (primarily x87 plus STI/INSB). First host compile found missing CPU-context arguments in string-op memory helpers. AUTO-FIX was applied to the lifter template; compile rerun pending. No Xenon XDK compile or differential proof yet.",
+        "evidence": {
+          "closure_run_id": 47611581095,
+          "closure_head": "7443042d3d3883127fd8a2b307be51d2fe282f3d",
+          "reachable_functions": 1411,
+          "zero_todo_functions": 1391,
+          "todo_functions": 20,
+          "exception_functions": 0,
+          "generated_c_bytes": 17652351,
+          "generated_c_sha256": "87eb9309b16f50132dcef7ac118d7c34c34e9cdeb85f72c809c745e60c7f4e67",
+          "host_compile": "FAIL due to rd8/16/32 and wr8/16/32 string-op helpers missing CPU* argument",
+          "unsupported_classes": "mostly x87 FPU instructions; also STI and INS* I/O string instructions",
+          "status": "coverage-only; not differential or production-linked"
+        }
       },
       "G4": {
         "status": "pending",
@@ -1876,36 +1889,31 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Wait for exact-source PCRecomp workflow to emit the indexed-call PE byte audit. Use its bounded observations to recover index-domain proof and table bounds; do not promote scan heuristics to proven vtables or register targets. Continue G1 only.",
+    "next_step": "Rerun the fail-closed closure lift on the fixed lifter. Require patch --check PASS and host compile success for the 1,391 zero-TODO functions; do not production-link or enable PE entry until differential tests and x87/indirect-call gaps are addressed.",
     "session_checkpoint": {
       "date": "2026-12-06",
-      "head_verified": "fb85859e28716759f4471fe0fc447b5b50717b4e",
-      "startup_slice": {
-        "files": [
-          "xbox360/stronghold_hd_startup_slice.c",
-          "xbox360/stronghold_hd_startup_registry.c",
-          "xbox360/stronghold_hd_startup_registry.h",
-          "xbox360/tests/test_stronghold_hd_startup_registry.c"
+      "inspected_main_head": "9cfbbc3706637390703adb73d1480b3dd624281f",
+      "pcrecomp_closure_lift": {
+        "run_id": 47611581095,
+        "reachable_functions": 1411,
+        "zero_todo": 1391,
+        "unsupported_todo": 20,
+        "exceptions": 0,
+        "generated_source_bytes": 17652351,
+        "generated_source_sha256": "87eb9309b16f50132dcef7ac118d7c34c34e9cdeb85f72c809c745e60c7f4e67",
+        "compile_result": "FAIL",
+        "root_cause": "string-op emitter generated rd*/wr* helper calls without the required CPU* argument",
+        "fix_files": [
+          "tools/patch_pcrecomp_lifter_for_xenon.py",
+          "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
         ],
-        "generated_functions": 4,
-        "generated_source_bytes": 95077,
-        "generated_source_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
-        "production_dispatch_registration": true,
-        "bootstrap_execution_enabled": false,
-        "acceptance": "integration confirmed by source inspection only; latest Fast Track run pending/no jobs; no host test result attached to this checkpoint"
+        "fix_scope": "REP MOVS/STOS/LODS/SCAS/CMPS helper invocations now pass c"
       },
-      "latest_fast_track": {
-        "run_id": 47611049335,
-        "head_sha": "fb85859e28716759f4471fe0fc447b5b50717b4e",
-        "status": "pending",
-        "jobs": 0
-      },
-      "xex_rebuilt": false,
-      "xenia_smoke": false,
+      "gates_closed_this_checkpoint": [],
+      "xex_for_fix_head_rebuilt": false,
+      "xenia_smoke_for_fix_head": false,
       "physical_console_test": false,
-      "gate_closed_this_checkpoint": false,
-      "blocker": "G1 remains partial; exact-source target attribution, 10 jump-table bases and remaining code-byte recovery unresolved",
-      "next": "Continue exact-source G1 indirect target and jump-table analysis"
+      "next": "re-run closure lift and compile; then differential-test before dispatch integration"
     }
   }
 }
