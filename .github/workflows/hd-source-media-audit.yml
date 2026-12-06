@@ -30,7 +30,7 @@ jobs:
             tools/tests/test_hd_source_media_audit.py
           sparse-checkout-cone-mode: false
       - name: Test HD source and Miles RAW audit helpers
-        run: python3 -m unittest tools/tests/test_hd_source_media_audit.py -v
+        run: python3 -m unittest discover -s tools/tests -p 'test_hd_source_media_audit.py' -v
       - name: Install 7-Zip and ffprobe
         shell: bash
         run: |
