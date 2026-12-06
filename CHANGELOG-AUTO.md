@@ -3308,3 +3308,11 @@
 - Follow-up source commit `c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7` corrected MAP preview palette handling and thumbnail geometry. Fast Track run `47620616208` completed Gate-A successfully: host test suite, static checks, XSDK compilation and XEX2 retail inspection passed.
 - Produced `StrongholdHD.xex`: 815,104 bytes; SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`; Title ID `0x53545250`. Build artifact ID `15975666114`, artifact ZIP digest `bbd26e90de4dbc826f1218ec92958e568f5f7aeb2c9c01737a93b8cd77ef7547`.
 - Xenia Canary job was still queued at the last status query. Private-source Gate-B and G3 remained skipped. This is a diagnostic XEX2 build, not a playable release. v1.0 release job correctly skipped.
+
+
+## 2026-12-06 — Stronghold DE asset reuse policy
+
+- User preference: reuse Stronghold Definitive Edition (DE) MAP/GM1 resources where they are technically compatible and improve the port.
+- Initial private-source inventory: DE contains 173 standalone `.map` files and zero standalone `.gm1` files. Sampled DE MAP headers begin with `0xffffffff` and contain offset-like little-endian fields; this resemblance is only a lead, not proof of Xbox/HD format compatibility.
+- Added a strict compatibility rule: validate each candidate map with the production decoder, required section set, dimensions/layout, CRC, and complete section-1002 tile-ID resolution against verified GM1 registries before integrating. Search DE Unity bundles for embedded GM1-equivalent resources separately; do not assume standalone GM1 assets exist.
+- No DE asset has been substituted into the runtime or declared compatible yet.
