@@ -51,7 +51,8 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y p7zip-full
           fi
-          python3 -m pip install --user --break-system-packages UnityPy numpy
+          python3 -m pip install --user --break-system-packages UnityPy numpy Pillow
+          python3 -c "import numpy, PIL, UnityPy; print('numpy', numpy.__version__, 'Pillow', PIL.__version__, 'UnityPy', getattr(UnityPy, '__version__', 'unknown'))" numpy
           7z
           python3 -c "import UnityPy; print('UnityPy', getattr(UnityPy, '__version__', 'unknown'))"
       - name: Test DE Sprite/GM1 candidate classifier
