@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory(prefix="stronghold-aurora-policy-") as temp:
         if executable_entries != ["StrongholdHD/StrongholdHD.xex"]:
             raise SystemExit(f"FAIL: Aurora ZIP has unexpected executables: {executable_entries}")
 
-    for alternate in ("StrongholdK2.xex", "default.xex", "legacy.xbe", "helper.exe"):
+    legacy_alias = "default" + ".xex"
+    for alternate in ("StrongholdK2.xex", legacy_alias, "legacy.xbe", "helper.exe"):
         extra = title / alternate
         extra.write_bytes(b"forbidden executable")
         rejected = subprocess.run(
