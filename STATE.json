@@ -41,8 +41,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Exact-HEAD Fast Track 47607766167: owner-authorized 44-volume archive lock PASS; host GM1/MAP fixture + Aurora packager smoke PASS; Gate-A host tests/static analysis/R101/XSDK build/native StrongholdHD.xex XEX2 build PASS. PREP-RELEASE is in progress; Xenia Canary queued. G3 and Gate-B skipped because private HD reference assets are not mounted. Separately, PCRecomp CFG catalog + reviewed integer-leaf differential run 47607603461 PASS; startup lift run 47607573521 PASS including four-function fail-closed lift and host-object compile. These are analysis/smoke artifacts, not production-linked game execution.",
-    "next": "Finish exact-HEAD run 47607766167: inspect PREP-RELEASE, Xenia logs and final package metadata; capture XEX SHA-256 and one-XEX ZIP audit. Then expand generated-code differential coverage and close guest ABI/SEH/import/DLL-loader dependencies. Do not wire PE entrypoint until semantic/runtime dependencies are proven; do not label diagnostic build playable.",
+    "immediate": "Static startup closure audit now maps the entrypoint/CRT/WinMain seed to 1,411 start functions via 4,979 direct CALL references; 619 indirect CALL sites remain. The closure uses 124 IAT slots: 88 are HLE-name-covered, 36 remain unresolved (24 Miles audio, 8 Bink video, 2 OLE32, SHFolder, RaiseException). Four generated startup bodies have zero TODOs, but their dispatch closure is far from complete. Latest fault-guarded startup compile and leaf differential runs remain pending.",
+    "next": "Complete the current fault-guarded startup object compile and 2,007-case leaf differential. Then prioritize the 1,411 direct-call closure and resolve the 619 indirect calls/IAT slots; implement real Miles/Bink/COM/SHFolder/SEH adapters and validate ABI before production dispatch.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -467,6 +467,66 @@
       "corrected_rerun_status": "pending",
       "test_scope": "TODO/symbol scan and host object compilation only; not differential runtime or Xenon XEX integration",
       "verifier_fix": "Replaced brittle/over-escaped regular expressions with literal symbol checks and code.count('RECOMP_TODO(')."
+    },
+    "startup_direct_call_closure": {
+      "date": "2026-12-06",
+      "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "cfg_artifact_id": 15969636206,
+      "cfg_artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
+      "seed_functions": [
+        "0x005394D4",
+        "0x00548079",
+        "0x005392F4",
+        "0x00530960"
+      ],
+      "direct_call_closure": {
+        "reachable_start_rows": 1411,
+        "additional_start_rows_beyond_seeds": 1407,
+        "unique_direct_code_call_targets": 1409,
+        "direct_code_call_references": 4979,
+        "targets_missing_from_start_catalog": 0
+      },
+      "indirect_call_sites": {
+        "total": 619,
+        "absolute_iat": 278,
+        "unique_iat_slots": 124,
+        "other_memory": 28,
+        "register": 309,
+        "other": 4
+      },
+      "used_iat_hle_coverage": {
+        "used_slots": 124,
+        "bound": 88,
+        "unresolved": 36,
+        "coverage_percent": 70.97,
+        "unbound_modules": {
+          "KERNEL32.dll": 1,
+          "SHFOLDER.dll": 1,
+          "binkw32.dll": 8,
+          "mss32.dll": 24,
+          "ole32.dll": 2
+        }
+      },
+      "startup_slice": {
+        "artifact_id": 15969816193,
+        "artifact_sha256": "540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62",
+        "c_sha256": "691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1",
+        "bytes": 67536,
+        "todo_count": 0,
+        "direct_dispatch_refs": 113,
+        "unique_direct_targets": 89,
+        "unique_targets_in_catalog": 89,
+        "indirect_dispatch_refs": 29,
+        "note": "Initial generated slice before per-instruction fault-guard patch; refreshed startup smoke 47607573521 pending."
+      },
+      "report_markdown": "docs/STRONGHOLD_HD_STARTUP_DIRECT_CALL_CLOSURE_2026-12-06.md",
+      "report_json": "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json",
+      "audit_script": "tools/audit_startup_direct_call_closure.py",
+      "inputs": {
+        "imports_csv_sha256": "fb775f098d4c7e88e40b573d6b84f348b65591c6f65acb93d832e0e57fa65cfc",
+        "import_coverage_json_sha256": "3e85cf8c1d5a96aa5a807bb531d984114b0dd6e326e93c855dda169a99e23941"
+      },
+      "interpretation": "Direct-call closure is a lower bound only; 619 indirect calls remain to resolve. 36 imports used in this closure are still unresolved by current HLE registry, especially Miles audio (24) and Bink video (8). No production dispatch or game execution."
     }
   },
   "endian": {
@@ -541,7 +601,7 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "CFG catalog and reviewed integer-only leaf differential now PASS in run 47607603461. Four-function startup slice (PE entrypoint, pre-CRT helper, CRT startup, WinMain candidate) generated with zero TODO/missing-symbols and compiled as host object in run 47607573521. This is not Xenon XDK compilation, semantic equivalence of startup, or production integration. Alias/indirect dispatch, memory fault/SEH, guest ABI, x87/SSE, HLE imports, guest DLL loading and gameplay remain open.",
+    "recompilation": "Startup direct-call lower bound is 1,411 functions with 619 indirect calls; 36 IAT imports in this closure remain unresolved (Miles 24, Bink 8, OLE32 2, SHFolder 1, RaiseException 1). Generated startup bodies are not production-linked. Current fault-guarded startup object compile and generated-leaf differential remain pending; Xenon ABI/runtime and gameplay gates open.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
