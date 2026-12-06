@@ -353,6 +353,8 @@ static void test_rtl_unwind_call_stack_decoder(void)
 
     /* Win32 exit-unwind ignores TargetIp when TargetFrame is NULL. */
     {
+        assert(stronghold_guest_write_bytes(
+            &memory, thunk_va, rtl_unwind_thunk, sizeof(rtl_unwind_thunk)));
         const uint32_t return_va = return_sites[0];
         const uint32_t call_va = return_va - 5u;
         const uint32_t displacement = thunk_va - return_va;
