@@ -10,7 +10,7 @@ from pathlib import Path
 WATCH_EXTENSIONS = {
     ".assets", ".ress", ".bundle", ".assetbundle", ".gm1", ".tgx",
     ".map", ".png", ".wav", ".ogg", ".mp3", ".bank", ".wem", ".bik",
-    ".mp4", ".ttf", ".otf"
+    ".mp4", ".ttf", ".otf", ".resource", ".pak"
 }
 
 def sha256(path: Path) -> str:
@@ -44,15 +44,26 @@ def main() -> int:
     assets = [p for p in files if p.suffix.lower() == ".assets"]
     ress = [p for p in files if p.suffix.lower() == ".ress"]
     gm1 = [p for p in files if p.suffix.lower() == ".gm1"]
+    resource_containers = [
+        p for p in files
+        if p.suffix.lower() in {".assets", ".ress", ".resource", ".pak"}
+        or p.name.casefold() in {"level0", "level1", "globalgamemanagers"}
+    ]
+    file_index = {p.name.casefold(): p for p in files}
     unity_summary = {
         "assets_files": len(assets),
         "ress_files": len(ress),
+        "resource_files": sum(p.suffix.lower() == ".resource" for p in files),
+        "pak_files": sum(p.suffix.lower() == ".pak" for p in files),
         "bundle_files": sum(ext_counts[e] for e in (".bundle", ".assetbundle")),
         "gm1_files": len(gm1),
         "unitypy": {"status": "NOT_RUN"},
         "object_types": {},
         "texture2d": [],
         "sprite": [],
+        "audio_clips": [],
+        "audio_summary": {},
+        "texture_stream_validation": {},
         "known_atlas_name_hits": [],
     }
     try:
@@ -61,30 +72,63 @@ def main() -> int:
         if assets or ress or ext_counts[".bundle"] or ext_counts[".assetbundle"]:
             env = UnityPy.load(str(root))
             type_counts = collections.Counter()
+            stream_status = collections.Counter()
+            audio_compression = collections.Counter()
+            audio_channels = collections.Counter()
+            audio_frequency = collections.Counter()
+            audio_embedded_bytes = 0
+            audio_streamed_bytes = 0
             for obj in env.objects:
                 kind = getattr(getattr(obj, "type", None), "name", "UNKNOWN")
                 type_counts[kind] += 1
-                if kind not in {"Texture2D", "Sprite"}:
+                if kind not in {"Texture2D", "Sprite", "AudioClip"}:
                     continue
                 try:
                     data = obj.read()
                     name = str(getattr(data, "m_Name", ""))
                     row = {"name": name, "path_id": int(getattr(obj, "path_id", 0))}
                     if kind == "Texture2D":
+                        width = int(getattr(data, "m_Width", 0))
+                        height = int(getattr(data, "m_Height", 0))
+                        try:
+                            texture_format = int(getattr(data, "m_TextureFormat", -1))
+                        except (TypeError, ValueError):
+                            texture_format = -1
                         row.update({
-                            "width": int(getattr(data, "m_Width", 0)),
-                            "height": int(getattr(data, "m_Height", 0)),
-                            "texture_format": str(getattr(data, "m_TextureFormat", "")),
+                            "width": width,
+                            "height": height,
+                            "texture_format": str(texture_format),
+                            "texture_format_name": {
+                                4: "RGBA32", 10: "DXT1", 25: "BC7"
+                            }.get(texture_format, "UNKNOWN"),
                         })
                         stream = getattr(data, "m_StreamData", None)
                         if stream is not None:
-                            row["stream"] = {
-                                "path": str(getattr(stream, "path", "")),
-                                "offset": int(getattr(stream, "offset", 0)),
-                                "size": int(getattr(stream, "size", 0)),
+                            stream_path = str(getattr(stream, "path", "") or "")
+                            stream_offset = int(getattr(stream, "offset", 0) or 0)
+                            stream_size = int(getattr(stream, "size", 0) or 0)
+                            stream_row = {
+                                "path": stream_path,
+                                "offset": stream_offset,
+                                "size": stream_size,
                             }
+                            if not stream_path:
+                                status = "INLINE_OR_EMPTY_PATH"
+                            else:
+                                candidate = file_index.get(Path(stream_path.replace("\\", "/")).name.casefold())
+                                if candidate is None:
+                                    status = "MISSING_FILE"
+                                elif stream_offset < 0 or stream_size < 0:
+                                    status = "INVALID_RANGE"
+                                elif stream_offset > candidate.stat().st_size or stream_size > candidate.stat().st_size - stream_offset:
+                                    status = "OUT_OF_BOUNDS"
+                                else:
+                                    status = "RANGE_VALID"
+                            stream_row["validation"] = status
+                            stream_status[status] += 1
+                            row["stream"] = stream_row
                         unity_summary["texture2d"].append(row)
-                    else:
+                    elif kind == "Sprite":
                         rect = getattr(data, "m_Rect", None)
                         pivot = getattr(data, "m_Pivot", None)
                         row["rect"] = {
@@ -97,10 +141,71 @@ def main() -> int:
                             "x": float(getattr(pivot, "x", 0)),
                             "y": float(getattr(pivot, "y", 0)),
                         } if pivot is not None else None
+                        render_data = getattr(data, "m_RD", None)
+                        texture_ptr = getattr(render_data, "texture", None) if render_data is not None else None
+                        alpha_ptr = getattr(render_data, "alphaTexture", None) if render_data is not None else None
+                        row["texture_path_id"] = int(getattr(texture_ptr, "path_id", 0)) if texture_ptr is not None else 0
+                        row["alpha_texture_path_id"] = int(getattr(alpha_ptr, "path_id", 0)) if alpha_ptr is not None else 0
                         unity_summary["sprite"].append(row)
+                    else:
+                        resource = getattr(data, "m_Resource", None)
+                        source = str(getattr(resource, "m_Source", "") or "") if resource is not None else ""
+                        offset = int(getattr(resource, "m_Offset", 0) or 0) if resource is not None else 0
+                        size = int(getattr(resource, "m_Size", 0) or 0) if resource is not None else 0
+                        audio_data = getattr(data, "m_AudioData", None)
+                        try:
+                            embedded_size = len(audio_data) if audio_data is not None else 0
+                            magic = bytes(audio_data[:12]).hex() if embedded_size else ""
+                        except Exception:
+                            embedded_size, magic = 0, ""
+                        compression = getattr(data, "m_CompressionFormat", None)
+                        channels = getattr(data, "m_Channels", None)
+                        frequency = getattr(data, "m_Frequency", None)
+                        try:
+                            compression_key = str(int(compression))
+                        except (TypeError, ValueError):
+                            compression_key = str(compression)
+                        audio_compression[compression_key] += 1
+                        if channels is not None:
+                            audio_channels[str(channels)] += 1
+                        if frequency is not None:
+                            audio_frequency[str(frequency)] += 1
+                        audio_embedded_bytes += embedded_size
+                        audio_streamed_bytes += size
+                        row.update({
+                            "length_seconds": float(getattr(data, "m_Length", 0.0) or 0.0),
+                            "channels": int(channels) if channels is not None else None,
+                            "frequency_hz": int(frequency) if frequency is not None else None,
+                            "bits_per_sample": int(getattr(data, "m_BitsPerSample", 0) or 0),
+                            "load_type": str(getattr(data, "m_LoadType", "")),
+                            "compression_format": compression_key,
+                            "embedded_audio_bytes": embedded_size,
+                            "embedded_magic_hex": magic,
+                            "resource": {
+                                "source": source,
+                                "offset": offset,
+                                "size": size,
+                            },
+                        })
+                        unity_summary["audio_clips"].append(row)
                 except Exception as exc:
-                    row = {"name": str(getattr(obj, "path_id", "unknown")), "error": type(exc).__name__}
-                    (unity_summary["texture2d"] if kind == "Texture2D" else unity_summary["sprite"]).append(row)
+                    row = {"name": str(getattr(obj, "path_id", "unknown")), "error": f"{type(exc).__name__}: {exc}"}
+                    target = {
+                        "Texture2D": unity_summary["texture2d"],
+                        "Sprite": unity_summary["sprite"],
+                        "AudioClip": unity_summary["audio_clips"],
+                    }[kind]
+                    target.append(row)
+            unity_summary["texture_stream_validation"] = dict(sorted(stream_status.items()))
+            unity_summary["audio_summary"] = {
+                "clip_count": len(unity_summary["audio_clips"]),
+                "embedded_bytes": audio_embedded_bytes,
+                "streamed_bytes": audio_streamed_bytes,
+                "compression_formats": dict(sorted(audio_compression.items())),
+                "channel_counts": dict(sorted(audio_channels.items())),
+                "frequency_hz_counts": dict(sorted(audio_frequency.items())),
+                "read_errors": sum("error" in row for row in unity_summary["audio_clips"]),
+            }
             unity_summary["object_types"] = dict(sorted(type_counts.items()))
             unity_summary["unitypy"]["status"] = "PASS_METADATA_SCAN"
             known = ("alltilesprites", "anims1sprites", "body1sprites", "body2sprites",
@@ -126,6 +231,14 @@ def main() -> int:
         "unity": unity_summary,
         "gm1_tgx_map_counts": {"gm1": len(gm1), "tgx": ext_counts[".tgx"], "map": ext_counts[".map"]},
         "watched_files": sorted(watched, key=lambda x: x["path"].casefold())[:500],
+        "resource_container_files": [
+            {
+                "path": p.relative_to(root).as_posix(),
+                "bytes": p.stat().st_size,
+                "sha256": sha256(p),
+            }
+            for p in sorted(resource_containers, key=lambda x: x.as_posix().casefold())
+        ],
         "limitations": [
             "RAR test proves container/entry integrity only",
             "Unity object metadata does not prove visual compatibility or Xbox 360 runtime fitness",
