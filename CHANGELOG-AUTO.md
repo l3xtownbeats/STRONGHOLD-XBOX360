@@ -3921,3 +3921,32 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Exact Miles stream path is pinned: `AIL_open_stream@12` at VA `0x00467BE0`, then `AIL_set_stream_volume@8` at `0x00467C71`, `AIL_set_stream_loop_count@8` at `0x00467C8B`, and `AIL_start_stream@4` at `0x00467C96`.
 - This path does **not** explicitly set PCM format. RAW codec/sample rate/channel/bit depth/endianness remain **NOT PROVEN**. File-size alignment is not treated as proof of PCM.
 - Policy: continue adding only verified metadata/sidecars to this immutable base; do not replace source RAW/WAV/BIK payloads until the format and playback path are proven.
+
+
+## 2026-12-06 — Fast Track #5041 PASS; exact PE imports 185/185
+
+### Latest native build (exact tested HEAD)
+
+- Fast Track run [47663462509](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663462509) completed **SUCCESS** on `2dc0fb5700748bc1725ab8e627f21e5092fca4ca`.
+- Owner archive lock (73 pinned source archives): PASS; Smoke First: PASS.
+- Gate-A: complete host test suite PASS, static analysis `-fanalyzer` PASS, R101 PASS, pinned XSDK/XEX2 build PASS.
+- Standard `StrongholdHD.xex`: 851,968 bytes, Title ID `0x53545250`, SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`. R101 reported 254 source files, one XEX, 84 XEX imports, NAND=0 and Flash=0.
+- Experimental four-function startup slice separately compiled: 892,928 bytes, SHA-256 `443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145`. It is research-only/compile-only and is not the production XEX.
+- The new mouse-movement coalescing change in the guest Win32 queue is included in the passing HEAD. This does not prove the original game's menu/input loop.
+
+### Exact source PE32 import and CFG recovery
+
+- PCRecomp CFG workflow [47663240178](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663240178), run #72, completed **SUCCESS** on source commit `e913315f6b757173a3d216acdd1bc2eabc003233`.
+- Exact source `Stronghold.exe`: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Exact import audit passed **185/185**, 14 modules, zero unresolved names or ordinals. Audit covers the 205-entry named HLE registry, five explicit ordinal entries and nine separate clock mappings.
+- Root cause fixed: the PE imports four WSOCK32 functions by **name**, not solely by ordinal. Added explicit named aliases for `gethostbyname`, `gethostname`, `WSAStartup` and `WSACleanup`, retaining the four ordinal aliases and `DPLAYX#1`. The adapters deliberately choose offline failure paths and are not a network implementation.
+- Corrected the named-export count to 205 and restored the expected tail ordering of `RaiseException`/`RtlUnwind`; host tests caught and verified both index/count regressions.
+- CFG workflow also passed four BSS switch arrays/128 dispatch targets, recursive function/basic-block recovery, alias-root checks, catalog extent/startup bounds, seven indexed-call table candidates and the reviewed integer leaf differential test.
+- Exact static symbol resolution is **not** proof of semantic ABI equivalence, DLL loading, forwarding, `DllMain` or gameplay execution.
+
+### Release boundary
+
+- Gate-B real MAP spot-check and G3 512-record private pixel oracle: skipped by public/private-asset guard.
+- Xenia, Release-Lock, release preparation and publication: skipped by public guard. XEX and private assets were not uploaded; no downloadable artifact was created by this run.
+- Mission 1 build run `47663462517` was still pending at the journal checkpoint; no result is claimed.
+- No original PE entry/CRT/WinMain/game loop in Xenia, original gameplay, physical Freeboot/RGH launch, JTAG launch or GOD mount is claimed. No gates were closed.

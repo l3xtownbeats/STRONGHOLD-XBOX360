@@ -2782,29 +2782,23 @@
   "gates": {
     "G1": {
       "status": "partial",
-      "run_id": 47077452215,
-      "note": "CFG coverage 96.41% .text; 509 register-indirect sites, 10 indexed jump bases and 3.59% .text gap remain unresolved."
+      "run_id": 47663240178,
+      "note": "Exact PE32 CFG/catalog workflow passed its recovery steps, including 128 BSS switch targets and seven indexed-call table candidates; remaining 627 indirect CALLs, unresolved indexed dispatch bases and the 3.59% .text gap keep G1 open."
     },
     "G2": {
       "status": "pending"
     },
     "G3": {
       "status": "partial",
-      "note": "Direct-call closure 1,559/1,559 zero-TODO, zero exceptions; host and Xenon PPC compile and isolated XEX2 link PASS. Coverage-only, not differential or production-linked; 627 indirect CALL sites remain.",
-      "validation": {
-        "run_id": 47612136477,
-        "run_status": "cancelled_before_jobs",
-        "patch_check": "NOT_RUN",
-        "host_compile": "NOT_RUN"
-      }
+      "note": "1,559/1,559 direct-call closure functions lift with zero TODO and zero exceptions; host/Xenon compile and isolated link are coverage evidence only. Indirect call targets remain unresolved and the closure is not production-linked/differentially accepted."
     },
     "G4": {
-      "status": "pending",
-      "note": "Entry/CRT/WinMain candidate slice is research-only; default production XEX does not run original PE. No runtime proof of WinMain."
+      "status": "partial",
+      "note": "EH3 FuncInfo validation, bounded SEH search/unwind dispatch and named RaiseException/RtlUnwind bindings are present; exact original PE startup/CRT/WinMain execution and guest DLL lifecycle remain unproven. Standard XEX still uses the native diagnostic/asset renderer."
     },
     "G5": {
       "status": "pending",
-      "note": "No Xenia original-game soak or differential replay; canary skipped by public guard."
+      "note": "No original Stronghold menu/map/gameplay Xenia soak or differential replay; Xenia remains skipped by public repository guard."
     },
     "G5b": {
       "status": "pending",
@@ -2812,7 +2806,7 @@
     },
     "G6": {
       "status": "pending",
-      "note": "Expanded HD media source intake is verified: 23 RAR5 volumes; 2,913 extracted files / 815,099,160 bytes; 1,933 WAV (all RIFF/WAVE headers valid, 1,251 speech-folder + 682 other FX); 41 RAW music files (41/45 unique PE music names present; four missing; encoding not identified); 95/95 BIK ffprobe PASS against 221 unique PE BIK name references. DE Unity has 765 valid Vorbis clips; separate HD VIDEO has 174 VP8/WebM clips. This is source inventory only. G6 remains OPEN until native runtime SHA-256 manifest loading, correct format decode, original event/language mapping, Bink/Miles integration, and Xenos memory/performance are proven."
+      "note": "HD audio/video source inventory and native MAP/GM1 decoder paths exist, but the full campaign/media runtime is not proven. Miles stream RAW codec/format and Bink video decoding remain open; DE Vorbis is supplemental only."
     },
     "G7": {
       "status": "pending"
@@ -2982,12 +2976,12 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Attribute 627 indirect CALLs to vtables, callbacks, jump tables, import stubs or fail-closed unresolved targets.",
-    "Resolve 10 indexed jump bases and remaining 3.59% .text gap.",
-    "Rerun the exact PE 185-import audit; implement guest DLL loading/export forwarding/DllMain without generic success stubs.",
-    "Perform independent x86-vs-Xenon differential replay.",
-    "Only after verified guest dispatch, enable persistent PE entry/WinMain execution, then Xenia soak and gameplay acceptance.",
-    "Keep JTAG/GOD private-only; no playable release package exists."
+    "Attribute the remaining 627 indirect CALL sites to vtables, callbacks, switch tables, import stubs or explicit unresolved targets; resolve the indexed dispatch bases and 3.59% .text coverage gap.",
+    "Implement the guest DLL dependency loader: module mapping, export lookup, forwarded exports, import fixups and DllMain ordering; preserve fail-closed behavior.",
+    "Run exact PE entry/CRT/WinMain on the experimental worker-thread path with exception, TLS, thread and message-loop regressions; do not promote it to the default build until it is stable.",
+    "Integrate the original campaign MAP/GM1 placement and verified asset manifest into the runtime world and renderer; validate a real first mission scene in Xenia with private GameData.",
+    "Finish Miles audio format proof and runtime playback, and implement/validate Bink video decoding before claiming full media integration.",
+    "Pass G1-G9 Release-Lock, then Xenia soak and physical Freeboot/RGH/JTAG acceptance; keep JTAG/GOD payloads private until release authorized."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -3603,367 +3597,34 @@
   },
   "session_checkpoint": {
     "date": "2026-12-06",
-    "mandate": "MANDATE vFINAL-MAX",
-    "source_archives_retrieved": true,
-    "source_archive_hashes_verified": true,
-    "real_map_corpus_probe": {
-      "total": 415,
-      "passed": 415,
-      "failed": 0,
-      "section_decodes": 2075,
-      "crc_pass": 2075,
-      "crc_fail": 0,
-      "section1002_raw_dumps": 415,
-      "section1002_crc_pass": 415,
-      "section1002_bytes_per_map": 160800,
-      "section1002_total_bytes": 66732000,
-      "probe_binary_sha256": "cd681f958dfe26be555942c0fc00e62e4daf38d10f775c0e964d9bd6f9e841be"
+    "latest_fast_track_run": 47663462509,
+    "latest_fast_track_commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
+    "latest_fast_track_conclusion": "SUCCESS",
+    "latest_cfg_run": 47663240178,
+    "latest_cfg_commit": "e913315f6b757173a3d216acdd1bc2eabc003233",
+    "latest_cfg_conclusion": "SUCCESS",
+    "exact_pe_import_binding": "185/185 static names and ordinals; no unresolved PE imports",
+    "latest_production_xex": {
+      "name": "StrongholdHD.xex",
+      "bytes": 851968,
+      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+      "title_id": "0x53545250"
     },
-    "gm1_tile_land8": {
-      "records": 512,
-      "valid": 512,
-      "decoded_rgba_sha256": "2aee8c5cbea3c6efaa18f790089fb24d6b898eaba28fd71e6b30453428707aee"
+    "experimental_startup_slice": {
+      "status": "COMPILE_ONLY_NOT_PRODUCTION",
+      "bytes": 892928,
+      "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
     },
-    "xenia_visual_status": "UNCHANGED_DIAGNOSTIC_HUD_ONLY; no fresh Xenia runtime with game data mounted.",
-    "gates_closed_this_session": [
-      "LOCAL_REAL_SOURCE_MAP_CORPUS_AUDIT",
-      "LOCAL_GM1_TILE_LAND8_BASE_DECODE",
-      "SECTION1002_GLOBAL_TO_GM1_CROSSWALK",
-      "G1_RUNTIME_BSS_SWITCH_TABLES"
-    ],
-    "release_decision": "BLOCKED. XEX2 builds, but current binary is diagnostic asset-probe HUD. Original PE entry/WinMain/game loop not wired or evidenced. Xenia 15-second process survival is only diagnostic; no Stronghold game rendering. No full data/audio/video integration, controller scenario, save/load, JTAG/GOD or physical console evidence.",
-    "next": "Continue strict G1: recover 509 unresolved register-indirect call sites, 10 indexed jump-table bases and remaining 3.59% of .text. Keep data/media in source/staging only. Build real Win32 SEH (RaiseException/RtlUnwind), wire original PE entry only after 185/185 import runtime coverage and lifted call closure. Keep G6 open until hash manifest loader, native format decoders and in-game consumer proof. Move repository private before any XEX/private asset artifact upload or release.",
-    "section1002_crosswalk": {
-      "status": "LOCAL_PASS",
-      "distinct_nonzero_global_ids": 999,
-      "mapped": 999,
-      "unmapped": 0,
-      "zero_id_valid": true,
-      "actual_gm1_editions": [
-        "HD",
-        "2001"
-      ],
-      "report_sha256": "d50290a3298547d96a71082ee4fb7c45649c85f4f92c103a87e146029e854825"
-    },
-    "bss_switch_tables": {
-      "status": "CI_PASS",
-      "workflow_run_id": 47618899041,
-      "artifact_id": 15974178332,
-      "alias_roots": 128,
-      "index_domain": "0..31",
-      "tables": 4
-    },
-    "inspected_main_head": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
-    "map_gm1_render_audit": {
-      "status": "metadata_path_audited",
-      "map_host_run": 47620217171,
-      "map_probe_artifact": 15975665129,
-      "map_probe_artifact_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
-      "real_map_crosswalk": "415/415; 999 IDs; 0 unmapped",
-      "scene_store": "validated placement metadata only; no GPU draw submission",
-      "offline_preview_oracle": "not yet run",
-      "xenos_compositor": "not yet implemented"
-    },
-    "no_gate_closed_in_this_checkpoint": true,
-    "physical_console_test": false,
-    "map_host_probe": {
-      "run_id": 47620217171,
-      "run_number": 7,
-      "conclusion": "success",
-      "job_id": 145989383909,
-      "artifact_id": 15975665129,
-      "artifact_zip_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
-      "binary_sha256": "133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180",
-      "strict_compile": "PASS -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer",
-      "synthetic_regression": "PASS",
-      "invalid_preview_input": "FAIL_CLOSED",
-      "real_map_corpus": "NOT_RUN",
-      "runtime_rendering": "NOT_RUN"
-    },
-    "fast_track_run": {
-      "run_id": 47620217166,
-      "status": "completed",
-      "conclusion": "cancelled",
-      "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
-      "interpretation": "No build, XEX, or Xenia evidence."
-    },
-    "map_preview_palette": {
-      "status": "code_fixed_ci_pending",
-      "format": "512-byte little-endian RGB555 palette + 40,000 indexed pixels",
-      "conversion": "5-bit replication (v<<3)|(v>>2), alpha=255",
-      "exhaustive_values_tested_by_added_test": 32768,
-      "code_commits": [
-        "589a8b853b0d44b8626e5bea20a9892bb266ba5b",
-        "f105ee08afa1877eee71abcf564c0318f5647932"
-      ],
-      "test_commit": "d383a835daf55a8717a30bd4c100e6ea94d26f30",
-      "workflow_commit": "1358a43a9c001627c8b9f148521b35720357d8a4",
-      "workflow_run": 47620473228,
-      "workflow_status": "pending",
-      "gameplay_world_compositor": "not implemented",
-      "original_entrypoint": "not connected",
-      "physical_console_test": false
-    },
-    "map_preview_fidelity": {
-      "format": "200x200 indexed bitmap; 512-byte little-endian RGB555 palette + 40000 indices",
-      "palette_expansion": "(channel5 << 3) | (channel5 >> 2)",
-      "exhaustive_test_values": 32768,
-      "thumbnail_mesh": "experimental diamond transform opt-in; square bitmap default",
-      "fast_track_run": 47620616208,
-      "gate_a": "PASS",
-      "xex_bytes": 815104,
-      "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
-      "xenia": "pending",
-      "private_gate_b": "skipped",
-      "g3": "skipped"
-    },
-    "latest_fast_track": {
-      "run_id": 47627143955,
-      "commit": "c7321b67212dcbd89383256ad1906f7899687675",
-      "conclusion": "success",
-      "host_smoke": "PASS",
-      "owner_archive_lock": "PASS; 52 volume identities pinned; excluded from release payload",
-      "gate_a": "PASS; host tests, -fanalyzer, R101, XSDK XEX2 build",
-      "xex": {
-        "name": "StrongholdHD.xex",
-        "bytes": 815104,
-        "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
-        "title_id": "0x53545250"
-      },
-      "build_artifact": {
-        "id": 15977488716,
-        "zip_bytes": 357280,
-        "zip_sha256": "f325524a6af8dde13b3e4bbb85b159d47716f26b15ae0eb0a5ea402851d42cb7"
-      },
-      "normalized_artifact": {
-        "id": 15978093386,
-        "zip_bytes": 347186,
-        "zip_sha256": "7097e8c4ff8ddea9e9af2ae0435d239fe588d3f7ccb75ffaca8d9820bac63ee5"
-      },
-      "distribution_artifact": {
-        "id": 15977789502,
-        "zip_bytes": 350805,
-        "zip_sha256": "96cccc6610152f3270da7b1c24355ed285ad0b5482a3b0586304856ec9669407"
-      },
-      "xenia": {
-        "status": "PROCESS_SURVIVAL_PASS_DIAGNOSTIC_FRAME_ONLY",
-        "run_artifact_id": 15977569808,
-        "zip_sha256": "f80d96306da43cfc73053122cecb39fd0c2095ba040a4b0eccb31c07bf737f87",
-        "survival_seconds": 15,
-        "resolution": "1280x720",
-        "viewport_nonblack_percent": 100,
-        "unique_colors": 2,
-        "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33"
-      },
-      "skipped": [
-        "G3 private 512-record GM1 pixel comparison",
-        "GATE-B private real MAP + full GM1 spot-check"
-      ],
-      "release_lock": "PASS; only 1/11 gates closed; final v1.0 skipped; diagnostic pre-N published",
-      "playable": false,
-      "gates_closed": []
-    },
-    "latest_de_unity_audit": {
-      "run_id": 47627429133,
-      "commit": "72dfe6e1a1f2a429c62d0f19fc437b0b3297fbdd",
-      "conclusion": "success",
-      "artifact_id": 15978416421,
-      "artifact_zip_bytes": 7278248,
-      "artifact_zip_sha256": "12321249b1dd8afde4d3d2c169960eb4d208868a8583de6974617d8128f14845",
-      "report_json_bytes": 125366356,
-      "report_json_sha256": "a7081f409b87d8315f9c48894edd11326e0624e7fe3ff2f8afaf8d2c1adab245",
-      "rar": "PASS; 8 RAR5 volumes; 19 files; 558169577 extracted bytes",
-      "unitypy": "1.25.4; 4 .assets; 2 .resS; 153 Texture2D; 83203 Sprite; 765 AudioClip; 0 GM1/TGX/MAP",
-      "sprite_parse": {
-        "records": 83203,
-        "read_errors": 0,
-        "pointer_resolution": "RESOLVE_ERROR: PPtr.get_obj() does not exist in UnityPy 1.25.x; fixed to PPtr.deref() in 817dde501b39ad9b2cfa880ff593905a5236c627"
-      },
-      "main_atlas_decode": {
-        "passed": 0,
-        "failed": 19,
-        "reason": "resources.assets.resS missing from supplied 8-volume subset"
-      },
-      "audio": {
-        "clips": 765,
-        "range_valid": 765,
-        "source_file": "resources.resource",
-        "source_bytes": 13723104,
-        "gap_bytes": 0,
-        "overlap_bytes": 0,
-        "total_duration_seconds": 1119.345785,
-        "wav_exports": 765,
-        "wav_errors": 0,
-        "wav_total_bytes": 76130512,
-        "output": "WAV",
-        "runtime_wired": false
-      },
-      "payload_policy": "Metadata-only artifact. Extracted WAV bytes were generated in ephemeral CI memory and not uploaded/committed; only hashes and metadata retained.",
-      "runtime_promoted": false,
-      "gates_changed": false
-    },
-    "latest_de_pointer_fix": {
-      "commit": "817dde501b39ad9b2cfa880ff593905a5236c627",
-      "file": "tools/research/audit_de_unity_assets.py",
-      "change": "Use PPtr.deref() instead of nonexistent PPtr.get_obj() in UnityPy 1.25.x.",
-      "verification_run_id": 47627609280,
-      "verification_status": "queued",
-      "runtime_promoted": false
-    },
-    "repository_visibility": {
-      "visibility": "public",
-      "security_commit": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
-      "guard_runtime_verified_by_run": 47634815356,
-      "existing_diagnostic_prerelease_remains_published": true,
-      "existing_diagnostic_prerelease_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
-      "change_visibility_or_delete_release_tool_available": false
-    },
-    "hd_media_audit_v2": {
-      "workflow_run_id": 47632881547,
-      "workflow_run_number": 7,
-      "conclusion": "SUCCESS",
-      "source_commit": "9782d51b41f7978ec93b28f6cfc34ac0fe620674",
-      "artifact_id": 15980521790,
-      "artifact_zip_sha256": "3b5e89260c0d973aed8d067887f95c8ef81b37d477c7f7aad9b43a396ccda025",
-      "audit_json_sha256": "fe93f7014d412ec3fb2a05e6359099b10f576321b39627b30c5aedda8aedb130",
-      "source_volumes": 23,
-      "source_archive_bytes": 561339346,
-      "extracted_files": 2913,
-      "extracted_bytes": 815099160,
-      "wav": {
-        "total": 1933,
-        "valid_riff_headers": 1933,
-        "speech": 1251,
-        "speech_bytes": 224572082,
-        "other_fx": 682,
-        "other_fx_bytes": 17436292
-      },
-      "raw": {
-        "archive_files": 41,
-        "pe_unique_references": 45,
-        "matched": 41,
-        "missing": [
-          "demopiece 22k.raw",
-          "german_easter1.raw",
-          "stainedglass3.raw",
-          "strhld2_22k.raw"
-        ],
-        "format": "RAW_ENCODING_NOT_YET_PROVEN"
-      },
-      "bik": {
-        "archive_files": 95,
-        "ffprobe_pass": 95,
-        "pe_unique_references": 221,
-        "duration_seconds": 485.724958,
-        "audio_streams": 41,
-        "video_only": 54
-      },
-      "miles_callsite": {
-        "function_va": "0x00467A80",
-        "ail_open_stream_va": "0x00467BE0",
-        "sample_format_explicitly_set": false
-      },
-      "runtime_promoted": false,
-      "release_included": false
-    },
-    "current_head_ci": [
-      {
-        "id": 47634165467,
-        "name": "Stronghold Xbox 360 Fast Track",
-        "run_number": 4610,
-        "status": "in_progress",
-        "conclusion": null
-      }
-    ],
-    "gates_closed_this_checkpoint": [],
-    "final_state_sync": {
-      "verified_parent": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
-      "prior_state_and_resource_commit": "f2bcdddbc3652b317c9d64942a906a02712b62c2",
-      "latest_changelog_and_source_checksum_commit": "ce2b4525d9447fc434ab72e6ba4dc882b370be89",
-      "gates_closed_this_checkpoint": [],
-      "no_gate_closed_in_this_checkpoint": true,
-      "note": "This commit finalizes STATE synchronization; its own hash is recorded in the Git branch history."
-    },
-    "latest_build_evidence": {
-      "workflow_run_id": 47634450690,
-      "workflow_run_number": 4613,
-      "source_commit": "f4b7375a30aed30ec4d14bf41d0c7cff745b5c96",
-      "conclusion": "SUCCESS",
-      "gate_a": {
-        "host_tests": "PASS",
-        "host_static_analysis": "PASS",
-        "r101": "PASS",
-        "xsdk_build": "PASS",
-        "xex2_retail_check": "PASS",
-        "xex_bytes": 815104,
-        "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
-        "title_id": "0x53545250",
-        "pe_sections": 3,
-        "import_libraries": 2,
-        "r101_imports": 84,
-        "nand": 0,
-        "flash": 0
-      },
-      "artifacts": {
-        "build_id": 15980912547,
-        "build_zip_bytes": 357141,
-        "build_zip_sha256": "a373e630e67fddf166c7b0d91400373fef18348be5e7b0b7bd3a677bdfc43c67",
-        "normalized_id": 15981107620,
-        "normalized_zip_bytes": 347186,
-        "normalized_zip_sha256": "4e432e32a770edc88b754eb34e2910c57d199ce0d1b2e9868f3b3b99f9bf8932",
-        "distribution_id": 15981665596,
-        "distribution_zip_bytes": 351547,
-        "distribution_zip_sha256": "17416e6c3b655d523bdb98f032b8df057ca705f06cc883a0f6d2582d5c86b640",
-        "embedded_freeboot_zip_sha256": "e33f816878a7efde3ca2666a673eb713c06e6a54a8d72120dccf10c301a718de",
-        "embedded_xex_count": 1,
-        "embedded_xex_bytes": 815104
-      },
-      "xenia": {
-        "workflow_run_id": 47634450690,
-        "artifact_id": 15981332884,
-        "artifact_bytes": 28153,
-        "artifact_zip_sha256": "3494c8b50bfd6013bf45a1a4c3f74f79f30555955368caf7292886105a1ed0a3",
-        "xex_survival_seconds": 15,
-        "capture_resolution": "1280x720",
-        "viewport_resolution": "1280x694",
-        "viewport_nonblack_ratio": 1,
-        "unique_colors": 2,
-        "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-        "visual_status": "NONBLACK_FRAME_UNVERIFIED",
-        "visual_interpretation": "Diagnostic HUD only: CORE DATA 0/5; MLB missing; TEX missing; IMAGE not found. Not original Stronghold rendering."
-      },
-      "skipped": [
-        "GATE-B private real MAP/GM1 spot-check",
-        "G3 independent 512-record GM1 pixel oracle"
-      ],
-      "release_lock": {
-        "job_id": 146035554245,
-        "job_conclusion": "SUCCESS",
-        "ledger_closed_count": "1/11",
-        "g1_to_g9_complete": false,
-        "final_release_authorized": false,
-        "publish_v1": "SKIPPED",
-        "publish_diagnostic_pre_n": "SKIPPED"
-      },
-      "playable": false,
-      "physical_console_test": false
-    },
-    "latest_security_guard_verification": {
-      "workflow_run_id": 47634815356,
-      "workflow_run_number": 4614,
-      "source_commit": "cce94e95436424a1ee548d9dba222f7a4b1f2f49",
-      "conclusion": "SUCCESS",
-      "owner_archive_lock": "PASS",
-      "smoke_first": "PASS",
-      "gate_a": "PASS",
-      "xex_sha256_from_build_log": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
-      "xex_upload": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
-      "xenia": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
-      "release_prep": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
-      "release_lock": "SKIPPED_PUBLIC_REPOSITORY_SECURITY_GUARD",
-      "release_publication": "SKIPPED",
-      "notes": "XEX2 compilation succeeded in CI but no XEX or private asset artifact was uploaded from the public repository."
-    }
+    "repository_visibility": "PUBLIC",
+    "xex_upload": "SKIPPED_PUBLIC_GUARD",
+    "xenia": "SKIPPED_PUBLIC_GUARD",
+    "release_lock": "SKIPPED_PUBLIC_GUARD",
+    "mission1_build_run": 47663462517,
+    "mission1_build_status": "PENDING_AT_CHECKPOINT",
+    "gates_closed": [],
+    "playable": false,
+    "original_pe_gameplay_verified": false,
+    "physical_console_test": false
   },
   "session": {
     "date": "2026-12-06",
@@ -5181,46 +4842,50 @@
     "next": "Run the new bounded MAP preview decoder against the 415 owner MAPs; establish pixel format and preview/GM1 rendering correspondence; trace retail section-1002 consumer."
   },
   "latest_verified_ci": {
-    "run_id": 47659909561,
-    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47659909561",
-    "code_commit": "89b2d8fbeee9da8a99945a1c04342246fac4aa95",
-    "current_main_head": "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651",
+    "run_id": 47663462509,
+    "run_number": 5041,
+    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663462509",
+    "code_commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
+    "current_main_head": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
     "status": "completed",
     "conclusion": "success",
     "repository_private": false,
-    "intervening_commits_after_build": [
-      "7dbdd64b82fa0dc32b61eabbca589f702c161fd8 README-only",
-      "4d446b5464fa0677a3994080d8d220885a2be871 README-only",
-      "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651 PORTING_STATUS-only"
-    ],
+    "owner_source_archive_lock": "PASS_73_PINNED_ARCHIVES",
+    "smoke_first": "PASS",
     "gate_a": {
-      "source_lock_73_volumes": "PASS",
-      "smoke_first": "PASS",
       "host_tests": "PASS",
-      "static_analysis": "PASS",
+      "host_static_analysis": "PASS_-fanalyzer",
       "r101": "PASS",
-      "xsdk_xex2": "PASS"
-    },
-    "gate_b": "SKIPPED_PUBLIC_GUARD",
-    "g3_reference": "SKIPPED_PUBLIC_GUARD",
-    "xenia": "SKIPPED_PUBLIC_GUARD",
-    "release": "SKIPPED_PUBLIC_GUARD",
-    "host_regressions": {
-      "sorted_dispatch_1559_target_stress": "PASS",
-      "full_closure_boot_fail_closed": "PASS"
-    },
-    "xex": {
-      "name": "StrongholdHD.xex",
-      "bytes": 851968,
+      "xsdk_build": "PASS",
+      "xex2_retail_check": "PASS",
+      "xex_name": "StrongholdHD.xex",
+      "xex_bytes": 851968,
+      "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
       "title_id": "0x53545250",
-      "sha256": "7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c"
+      "import_libraries": 2,
+      "pe_sections": 3,
+      "r101_source_files": 254,
+      "r101_xex_files": 1,
+      "r101_imports": 84,
+      "nand": 0,
+      "flash": 0
     },
     "experimental_startup_slice": {
+      "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
       "bytes": 892928,
-      "sha256": "faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2",
-      "status": "COMPILE_ONLY_RESEARCH_ONLY"
+      "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
     },
-    "artifacts": "NONE_PUBLIC_GUARD"
+    "gate_b": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "g3_reference": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "xenia": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "release_prep": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "release_lock": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "publication": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "artifacts": "NONE",
+    "playable": false,
+    "original_pe_entrypoint_dispatched": false,
+    "physical_console_test": false
   },
   "real_asset_checks": {
     "updated_at": "2026-12-06",
@@ -5509,7 +5174,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Continue from the verified 23-volume HD source archive as immutable base. Add only verified metadata/sidecars. Next audio task: reverse-engineer RAW stream encoding from the exact Miles AIL_open_stream path and Mss32 behavior; recover the four missing PE-referenced music files from approved source archives if available. In parallel continue G1 PE32 reconstruction and register-indirect closure. No runtime asset promotion until RAW format and playback path are proven.",
+  "next_step": "Continue exact original-PE runtime bring-up after the successful import audit: resolve the remaining 627 indirect CALLs, indexed dispatch bases and text gap; implement guest DLL loading/export forwarding/DllMain; then prove the experimental worker-thread PE startup reaches CRT/WinMain in a private Xenia environment before any runtime promotion.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6306,36 +5971,37 @@
     }
   },
   "latest_build_evidence": {
-    "workflow_run_id": 47659909561,
-    "source_commit": "89b2d8fbeee9da8a99945a1c04342246fac4aa95",
+    "workflow": "Stronghold Xbox 360 Fast Track",
+    "workflow_run_id": 47663462509,
+    "workflow_run_number": 5041,
+    "source_commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
     "conclusion": "SUCCESS",
+    "source_archive_lock": "PASS_73_PINNED_ARCHIVES",
+    "smoke_first": "PASS",
     "gate_a": {
-      "source_lock_73_volumes": "PASS",
-      "smoke_first": "PASS",
       "host_tests": "PASS",
-      "static_analysis": "PASS",
+      "host_static_analysis": "PASS_-fanalyzer",
       "r101": "PASS",
-      "xsdk_xex2": "PASS"
-    },
-    "xex": {
-      "name": "StrongholdHD.xex",
-      "bytes": 851968,
+      "xsdk_xex2": "PASS",
+      "xex2_retail_check": "PASS",
+      "xex_bytes": 851968,
+      "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
       "title_id": "0x53545250",
-      "sha256": "7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c"
+      "r101_imports": 84,
+      "nand": 0,
+      "flash": 0
     },
     "experimental_startup_slice": {
+      "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
       "bytes": 892928,
-      "sha256": "faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2",
-      "status": "COMPILE_ONLY_RESEARCH_ONLY"
-    },
-    "host_regressions": {
-      "sorted_dispatch_1559_target_stress": "PASS",
-      "full_closure_boot_fail_closed": "PASS"
+      "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
     },
     "gate_b": "SKIPPED_PUBLIC_GUARD",
-    "g3_reference": "SKIPPED_PUBLIC_GUARD",
+    "g3": "SKIPPED_PUBLIC_GUARD",
     "xenia": "SKIPPED_PUBLIC_GUARD",
-    "release": "SKIPPED_PUBLIC_GUARD",
+    "release_lock": "SKIPPED_PUBLIC_GUARD",
+    "publication": "SKIPPED_PUBLIC_GUARD",
+    "artifact_upload": "SKIPPED_PUBLIC_GUARD",
     "playable": false,
     "physical_console_test": false
   },
@@ -6481,5 +6147,77 @@
     "audit_status": "PASS",
     "runtime_promotion": false,
     "release_promotion": false
+  },
+  "latest_exact_pe_import_audit": {
+    "workflow_run_id": 47663240178,
+    "workflow_run_number": 72,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663240178",
+    "source_commit": "e913315f6b757173a3d216acdd1bc2eabc003233",
+    "conclusion": "SUCCESS",
+    "source_executable": {
+      "name": "Stronghold.exe",
+      "bytes": 2787616,
+      "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+    },
+    "result": {
+      "imports": 185,
+      "resolved": 185,
+      "unresolved": 0,
+      "modules": 14,
+      "status": "PASS_STATIC_NAME_AND_ORDINAL_BINDING"
+    },
+    "registry": {
+      "named_win32_hle_exports": 205,
+      "ordinal_win32_hle_exports": 5,
+      "clock_hle_exports": 9,
+      "named_wsock32_added": [
+        "gethostbyname",
+        "gethostname",
+        "WSAStartup",
+        "WSACleanup"
+      ],
+      "ordinal_wsock32": [
+        52,
+        57,
+        115,
+        116
+      ],
+      "ordinal_dplayx": [
+        1
+      ]
+    },
+    "limitations": [
+      "Static name/ordinal binding does not prove ABI-equivalent side effects or runtime DLL loading.",
+      "Guest DLL loading, forwarded exports and DllMain remain incomplete.",
+      "WSOCK32 mappings select explicit offline failure paths; no network stack or DirectPlay implementation is claimed."
+    ]
+  },
+  "latest_cfg_recovery": {
+    "workflow_run_id": 47663240178,
+    "workflow_run_number": 72,
+    "source_commit": "e913315f6b757173a3d216acdd1bc2eabc003233",
+    "conclusion": "SUCCESS",
+    "steps": {
+      "source_archive_blob_lock_44": "PASS",
+      "exact_hd_pe32_identity": "PASS",
+      "exact_pe_import_audit_185_of_185": "PASS",
+      "xenon_safe_pcrecomp_lifter_regeneration": "PASS",
+      "bss_switch_tables_128_targets": "PASS",
+      "recursive_cfg_recovery": "PASS",
+      "alias_root_validation_128": "PASS",
+      "catalog_extent_and_startup_bounds": "PASS",
+      "indexed_call_table_candidates_7": "PASS",
+      "reviewed_integer_leaf_differential": "PASS",
+      "metadata_artifact_upload": "PASS"
+    },
+    "runtime_promotion": false,
+    "gates_closed": []
+  },
+  "latest_guest_input_queue_change": {
+    "commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
+    "title": "Coalesce host mouse movement in the guest Win32 queue",
+    "compiled_and_tested_by_fast_track_run": 47663462509,
+    "gate_a": "PASS",
+    "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
   }
 }
