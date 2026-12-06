@@ -580,3 +580,12 @@
 - Source review of the generated zero-TODO closure batch found that the first CPU-context patch still left the `LODSB` and `LODSW` expression branches emitting `rd8/rd16` without `CPU *c`; the 32-bit LODS branch had been updated.
 - Added a second deterministic replacement anchor to `tools/patch_pcrecomp_lifter_for_xenon.py` and regenerated `lift32_cpu_xenon.py`; all three LODS widths now pass `c` to the guest-memory reader. `MOVS`, `STOS`, `SCAS`, and `CMPS` paths also pass `c` to every read/write helper.
 - Acceptance remains pending the triggered `--check` and full 1,391-function host compile. No game code or assets changed, and no function has been production-linked.
+
+
+## 2026-12-06 — sprint bootstrap: LODS CPU-context CI cancellation
+
+- Re-read `STATE.json` and `CHANGELOG-AUTO.md` from `main`; reconciled against audited source head `599ad1e7c689f60b0230e6df9fb711475e15b65e`.
+- The latest PCRecomp string-op follow-up AUTO-FIX is present in `tools/patch_pcrecomp_lifter_for_xenon.py` and generated `lift32_cpu_xenon.py`: MOVS/STOS/SCAS/CMPS and LODSB/LODSW/LODSD memory helpers are intended to receive the CPU context.
+- Fast Track workflow run `47612136477` for this head is `cancelled` and has zero jobs. Therefore neither the patch reproducibility check nor the 1,391-function host compilation ran. No gate closed, no new XEX was built, and no new Xenia smoke is claimed.
+- Sprint blocker: CI execution evidence is absent. Next action is to trigger a fresh CI run on the unchanged source and require `patch_pcrecomp_lifter_for_xenon.py --check` plus compilation of the full 1,391-function zero-TODO batch. The 20 x87/STI/INS* TODO functions remain fail-closed; G3 remains PARTIAL.
+- Existing `StrongholdHD.xex` remains diagnostic-only (823,296 bytes; SHA-256 `656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0`); its prior Xenia frame is not gameplay proof. No source assets or game code were changed.
