@@ -120,5 +120,95 @@
     "manifest_path": "SHA256SUMS.txt",
     "manifest_sha256": null,
     "note": "No original game assets or installer archives are stored in the public main tree. Complete HD/2001/DE user-library archives and per-edition SHA-256 manifests are verified locally; the private source repository, immutable commit and GitHub Actions mount are still absent. Real-asset CI lanes remain skipped until R93 is satisfied. DE is maps/help/streaming content, not a complete runtime installation."
+  },
+  "mandate_vfinal_max": {
+    "updated_at": "2026-12-06",
+    "source_code_head_audited": "d5d81ed268c5588ef87db7ae6e4f59738688ab46",
+    "note": "New G1-G12 ledger for MANDATE vFINAL-MAX. Existing top-level gates G1-G10 are retained as historical/project-specific gates and are not remapped to this mandate.",
+    "gates": {
+      "G1": {
+        "status": "partial",
+        "note": "PE identity/section/import subgate closed; overall RECON remains open pending vtable/register-indirect target attribution, 10 jump-table bases and full instruction-byte recovery.",
+        "subgates": {
+          "G1-PE-METADATA-IMPORTS": {
+            "status": "closed",
+            "evidence": "Exact source PE SHA verified; 4/4 sections mapped; 14 descriptors; 185/185 import identities resolved (180 by name + 5 ordinals); relocation directory absent and image base constraint recorded.",
+            "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
+          }
+        },
+        "evidence": {
+          "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+          "section_map": "4/4",
+          "imports": "185/185; 84 belongs to previous diagnostic XEX2, not original PE32",
+          "pcrecomp_catalog_run": 47607603461,
+          "marker_rows": 7434,
+          "cfg_byte_coverage_pct": 96.41,
+          "indexed_switch_dispatch_sites": 499,
+          "unique_switch_table_bases": 481,
+          "tables_with_code_pointer_scan": 471,
+          "unresolved_table_bases": 10,
+          "indirect_call_sites": 1095,
+          "register_indirect_calls_unresolved": 509,
+          "vtable_struct_call_candidates": 11,
+          "x87_sites": 809,
+          "sse_sse2_candidates": 361
+        },
+        "remaining": [
+          "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
+          "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
+          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash."
+        ],
+        "artifact": {
+          "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
+          "bytes": 3306062,
+          "sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7",
+          "storage": "conversation artifact; not added to public repository"
+        }
+      },
+      "G2": {
+        "status": "pending",
+        "note": "Blocked by strict order until G1 RECON is closed; hot-path game-loop/render/input marking not accepted yet."
+      },
+      "G3": {
+        "status": "pending",
+        "note": "No complete lifted-code batch; current PCRecomp catalog/leaf differential is not production Xenon build proof."
+      },
+      "G4": {
+        "status": "pending",
+        "note": "Original PE entrypoint is not connected to a fully lifted and import-complete startup chain."
+      },
+      "G5": {
+        "status": "pending",
+        "note": "No 10-minute original-game loop or PC-reference differential acceptance."
+      },
+      "G6": {
+        "status": "pending",
+        "note": "Asset readers and staged resources exist; the full engine data-consumption path and manifest lock are not accepted."
+      },
+      "G7": {
+        "status": "pending",
+        "note": "No integrated original-game menu/map rendering acceptance on Xenos at 720p/55fps."
+      },
+      "G8": {
+        "status": "pending",
+        "note": "No complete original-game controller-only scenario acceptance."
+      },
+      "G9": {
+        "status": "pending",
+        "note": "Russian text resource validation exists; complete in-game screen coverage is unverified."
+      },
+      "G10": {
+        "status": "pending",
+        "note": "No integrated HDD/USB save/load or PC-save import acceptance."
+      },
+      "G11": {
+        "status": "pending",
+        "note": "No JTAG release package acceptance for the mandated one-XEX target."
+      },
+      "G12": {
+        "status": "pending",
+        "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
+      }
+    }
   }
 }
