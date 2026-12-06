@@ -370,3 +370,14 @@
 - Root cause: source archive lock was added to the sparse checkout without updating the authoritative checkout manifest.
 - Fix: add `ARHIVE_LOCK.json` to checkout manifest block 4; no source archive payload or bytes changed.
 - Verification: Fast Track rerun triggered by the manifest commit; XEX2 and Xenia gates remain pending until the run completes.
+
+
+## 2026-12-06 — PCRecomp CFG catalog structural quality gate
+
+- Exact HD 1.11 PCRecomp workflow run `47606372714` completed successfully against the pinned PE32 SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0` and pinned PCRecomp revision `904ac3129d0c9d05efbeec19a1dce6abbe7f5d26`.
+- Recovery output: 7,434 catalog rows (4,168 `start`, 3,266 `alias`), 2,059,552 recorded instructions and 96.41% reported code-byte coverage. The 96.41% figure is not a function-boundary or semantic CFG proof.
+- Downloaded and independently audited the exact 26,207,133-byte workflow artifact; ZIP SHA-256 `ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15`.
+- Structural result: 569/4,168 rows labelled `start` have blocks outside their declared extents (22,812 blocks / 118,963 instruction records). Alias rows also overlap by design and show 2,089/3,266 rows with out-of-range blocks. 21,527 block-start addresses are shared across catalog rows.
+- Critical startup finding: PE entrypoint row `0x005394D4` declares only 10 bytes but contains 28 CFG blocks, 27 outside its declared extent, and 133 instruction records outside the extent. CRT startup `0x005392F4` has 3 out-of-range blocks; WinMain candidate `0x00530960` has 5. The initial workflow only checked that the entrypoint row existed; that was not a sufficient quality gate.
+- Added `tools/audit_pcrecomp_catalog.py`, integrated it into `.github/workflows/pcrecomp-analysis.yml`, and added the Markdown/JSON report under `docs/`. The workflow now emits the quality audit alongside the raw CFG artifact.
+- Engineering decision: catalog remains a candidate map only. Normalize `[address,end)` bounds and independently reconstruct bounded CFG from raw PE bytes before lifting. No generated C was compiled/executed, no production dispatch was changed, and no gameplay/JTAG/GOD gate is closed.
