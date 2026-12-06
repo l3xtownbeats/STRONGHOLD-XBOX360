@@ -6,6 +6,105 @@
 
 #include "guest_memory.h"
 
+static void test_exception_state_materialization(void)
+{
+    uint8_t arena[0x4000] = { 0u };
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    const uint32_t information[3] = {
+        0x19930520u, 0x11111111u, 0x22222222u
+    };
+    const uint32_t record_va = 0x00401000u;
+    const uint32_t context_va = 0x00401100u;
+    uint32_t value = 0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.eax = 0xA0A0A0A0u;
+    cpu.ecx = 0xC1C1C1C1u;
+    cpu.edx = 0xD2D2D2D2u;
+    cpu.ebx = 0xB3B3B3B3u;
+    cpu.esp = 0x00403F00u;
+    cpu.ebp = 0xB4B4B4B4u;
+    cpu.esi = 0x51515151u;
+    cpu.edi = 0xD1D1D1D1u;
+    cpu.eip = 0x00537037u;
+    cpu.segment[0] = 0x001Bu;
+    cpu.segment[1] = 0x0023u;
+    cpu.segment[2] = 0x002Bu;
+    cpu.segment[3] = 0x0033u;
+    cpu.segment[4] = 0x0043u;
+    cpu.segment[5] = 0x0023u;
+    stronghold_x86_eflags_unpack(&cpu, 0x00000297u);
+
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, context_va, 0xE06D7363u, 1u, 0u,
+        0x00537031u, 3u, information) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_OK);
+
+    /* EXCEPTION_RECORD is 0x50 bytes; unused information slots are zero. */
+    assert(stronghold_guest_read32(&memory, record_va + 0x00u, &value));
+    assert(value == 0xE06D7363u);
+    assert(stronghold_guest_read32(&memory, record_va + 0x04u, &value));
+    assert(value == 1u);
+    assert(stronghold_guest_read32(&memory, record_va + 0x08u, &value));
+    assert(value == 0u);
+    assert(stronghold_guest_read32(&memory, record_va + 0x0Cu, &value));
+    assert(value == 0x00537031u);
+    assert(stronghold_guest_read32(&memory, record_va + 0x10u, &value));
+    assert(value == 3u);
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        assert(stronghold_guest_read32(
+            &memory, record_va + 0x14u + i * 4u, &value));
+        assert(value == information[i]);
+    }
+    assert(stronghold_guest_read32(&memory, record_va + 0x14u + 3u * 4u, &value));
+    assert(value == 0u);
+
+    /* x86 CONTEXT: advertise only fields fully represented by this CPU. */
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_FLAGS_OFFSET, &value));
+    assert(value == STRONGHOLD_WIN32_X86_CONTEXT_GUEST_FLAGS);
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_EAX_OFFSET, &value));
+    assert(value == cpu.eax);
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_ECX_OFFSET, &value));
+    assert(value == cpu.ecx);
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_EIP_OFFSET, &value));
+    assert(value == cpu.eip);
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_ESP_OFFSET, &value));
+    assert(value == cpu.esp);
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_SEG_FS_OFFSET, &value));
+    assert(value == 0x33u);
+    assert(stronghold_guest_read32(
+        &memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_EFLAGS_OFFSET, &value));
+    assert(value == stronghold_x86_eflags_pack(&cpu));
+    assert(stronghold_guest_read32(&memory, context_va + 0x04u, &value));
+    assert(value == 0u); /* Debug registers are not advertised. */
+    assert(stronghold_guest_read32(&memory, context_va + 0x1Cu, &value));
+    assert(value == 0u); /* FLOATING_SAVE_AREA not advertised. */
+
+    /* Fail closed on invalid parameter count, misalignment, overlap and bounds. */
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, context_va, 1u, 0u, 0u, cpu.eip, 16u, information) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_INVALID);
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va + 1u, context_va, 1u, 0u, 0u, cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_INVALID);
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, record_va, record_va + 4u, 1u, 0u, 0u, cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_OVERLAP);
+    assert(stronghold_win32_seh_materialize_exception_state(
+        &cpu, 0x00403FC0u, 0x00401100u, 1u, 0u, 0u, cpu.eip, 0u, NULL) ==
+        STRONGHOLD_WIN32_SEH_MATERIALIZE_ACCESS_VIOLATION);
+}
+
 static void put_record(
     StrongholdGuestMemory *memory,
     uint32_t frame_va,
@@ -19,6 +118,8 @@ static void put_record(
 
 int main(void)
 {
+    test_exception_state_materialization();
+
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
