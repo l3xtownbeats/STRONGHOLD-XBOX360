@@ -107,6 +107,45 @@ def load_and_verify_sprite(root: Path, row: dict[str, Any]) -> tuple[np.ndarray,
     }
 
 
+def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
+    """Fail closed unless the manifest is exactly the three complete candidate groups."""
+    if not isinstance(manifest, list):
+        raise ValueError("Sprite export manifest must be a JSON array")
+    expected_total = sum(spec["count"] for spec in GROUPS.values())
+    if len(manifest) != expected_total:
+        raise ValueError(f"Sprite export manifest record count {len(manifest)} != {expected_total}")
+    grouped: dict[str, dict[int, dict[str, Any]]] = {name: {} for name in GROUPS}
+    for index, row in enumerate(manifest):
+        if not isinstance(row, dict):
+            raise ValueError(f"Sprite export manifest row {index} is not an object")
+        group = row.get("group")
+        if group not in GROUPS:
+            raise ValueError(f"unapproved Sprite group in manifest row {index}: {group!r}")
+        if row.get("status") != "EXPORTED":
+            raise ValueError(f"{group} manifest row {index} is not EXPORTED")
+        suffix = row.get("suffix")
+        if not isinstance(suffix, int) or isinstance(suffix, bool):
+            raise ValueError(f"{group} manifest row {index} has a non-integer suffix")
+        if not 1 <= suffix <= GROUPS[group]["count"]:
+            raise ValueError(f"{group} Sprite suffix out of range: {suffix}")
+        if suffix in grouped[group]:
+            raise ValueError(f"duplicate Sprite manifest key: {group}#{suffix}")
+        grouped[group][suffix] = row
+
+    ordered: list[dict[str, Any]] = []
+    for group, spec in GROUPS.items():
+        expected = list(range(1, spec["count"] + 1))
+        actual = sorted(grouped[group])
+        if actual != expected:
+            missing = sorted(set(expected) - set(actual))[:12]
+            extra = sorted(set(actual) - set(expected))[:12]
+            raise ValueError(
+                f"{group}: expected exact suffixes 1..{spec['count']}; "
+                f"missing={missing} extra={extra}"
+            )
+        ordered.extend(grouped[group][suffix] for suffix in expected)
+    return ordered
+
 def extrude_gutter(image: np.ndarray) -> np.ndarray:
     return np.pad(image, ((GUTTER, GUTTER), (GUTTER, GUTTER), (0, 0)), mode="edge")
 
@@ -181,10 +220,11 @@ def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[by
         if y + padded_height > PAGE_SIZE:
             flush_page()
         slot_x, slot_y = x, y
+        padded_bytes = padded.tobytes()
         for line in range(padded_height):
             src_start = line * padded_width * 4
             dst_start = ((slot_y + line) * PAGE_SIZE + slot_x) * 4
-            page_pixels[dst_start:dst_start + padded_width * 4] = padded.tobytes()[
+            page_pixels[dst_start:dst_start + padded_width * 4] = padded_bytes[
                 src_start:src_start + padded_width * 4
             ]
         placements.append({
@@ -233,20 +273,10 @@ def main() -> int:
     if args.sprite_manifest_sha256 and manifest_sha != args.sprite_manifest_sha256:
         raise SystemExit("Sprite export manifest SHA-256 mismatch")
     manifest = json.loads(manifest_bytes.decode("utf-8"))
-    rows = [row for row in manifest if row.get("status") == "EXPORTED"]
-    seen: set[tuple[str, int]] = set()
-    for group, spec in GROUPS.items():
-        selected = [row for row in rows if row.get("group") == group]
-        suffixes = sorted(row.get("suffix") for row in selected)
-        if len(selected) != spec["count"] or suffixes != list(range(1, spec["count"] + 1)):
-            raise SystemExit(f"{group}: expected exact suffixes 1..{spec['count']}, found {len(selected)}")
-        for row in selected:
-            key = (group, int(row["suffix"]))
-            if key in seen:
-                raise SystemExit(f"duplicate Sprite manifest key: {key}")
-            seen.add(key)
-    if len(rows) != sum(x["count"] for x in GROUPS.values()):
-        raise SystemExit("Sprite export contains unapproved groups or unexpected record count")
+    try:
+        rows = validate_manifest_rows(manifest)
+    except ValueError as exc:
+        raise SystemExit(f"DE_SPRITE_MANIFEST_REJECTED: {exc}") from exc
 
     loaded: list[tuple[np.ndarray, dict[str, Any]]] = []
     for row in rows:
