@@ -308,7 +308,7 @@ void stronghold_user32_hle_create_window_ex_a(StrongholdX86CpuState *cpu)
     slot->visible = false;
     slot->active = true;
     (void)snprintf(slot->title, sizeof(slot->title), "%s", title);
-    context->user32_active_hwnd = slot->hwnd;
+    __atomic_store_n(&context->user32_active_hwnd, slot->hwnd, __ATOMIC_RELEASE);
     __atomic_store_n(&context->user32_focus_hwnd, slot->hwnd, __ATOMIC_RELEASE);
     cpu->gpr[STRONGHOLD_X86_EAX] = slot->hwnd;
 }
@@ -332,7 +332,8 @@ void stronghold_user32_hle_destroy_window(StrongholdX86CpuState *cpu)
     w->visible = false;
     if (__atomic_load_n(&context->user32_focus_hwnd, __ATOMIC_ACQUIRE) == args[0])
         __atomic_store_n(&context->user32_focus_hwnd, 0u, __ATOMIC_RELEASE);
-    if (context->user32_active_hwnd == args[0]) context->user32_active_hwnd = 0u;
+    if (__atomic_load_n(&context->user32_active_hwnd, __ATOMIC_ACQUIRE) == args[0])
+        __atomic_store_n(&context->user32_active_hwnd, 0u, __ATOMIC_RELEASE);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
@@ -1090,7 +1091,7 @@ void stronghold_user32_hle_set_foreground_window(StrongholdX86CpuState *cpu)
         return;
     }
     if (!user32_finish(cpu, context, 4u)) return;
-    context->user32_active_hwnd = args[0];
+    __atomic_store_n(&context->user32_active_hwnd, args[0], __ATOMIC_RELEASE);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
