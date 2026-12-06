@@ -4811,7 +4811,7 @@ static void finish_offline_audio_stdcall(
     uint32_t result)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
-    uint32_t args[5];
+    uint32_t args[7];
     const uint32_t argument_count = (uint32_t)argument_bytes / 4u;
     if (!read_stdcall_args(
             cpu, context, argument_count,
