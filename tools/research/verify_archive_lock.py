@@ -15,11 +15,11 @@ def git_tree_entries(ref: str) -> dict[str, tuple[str, str]]:
     if result.returncode:
         raise ValueError(result.stderr.decode("utf-8", "replace").strip() or "git ls-tree failed")
     entries: dict[str, tuple[str, str]] = {}
-    for raw in result.stdout.split(b"\\0"):
+    for raw in result.stdout.split(b"\0"):
         if not raw:
             continue
         try:
-            meta, raw_path = raw.split(b"\\t", 1)
+            meta, raw_path = raw.split(b"\t", 1)
             mode, kind, sha = meta.split()
             path = raw_path.decode("utf-8")
         except (ValueError, UnicodeDecodeError) as error:
