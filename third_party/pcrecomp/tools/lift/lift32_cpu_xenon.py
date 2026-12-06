@@ -747,7 +747,7 @@ class Lifter:
                     f" push32(c, 0x{nxt:08X}u); dispatch(c, _ct); }}"]
         if m == "ret":
             n = (ops[0].imm if ops and ops[0].type == X86_OP_IMM else 0)
-            return [f"c->esp += {4 + n}; return;"]
+            return [f"{{ c->eip = 0x{ea:08X}u; uint32_t _return_va = pop32(c); if (c->exception_code != 0u) return; c->esp += {n}; c->eip = _return_va; return; }}"]
         if m.startswith("j"):
             cond = self._cond(m)
             if cond is None: return [_todo(ea, m)]
@@ -1698,6 +1698,7 @@ class Lifter:
                 out.append(f"L_{ins.address:08X}:")
             for line in self.translate(ins, labels):
                 out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")
+            out.append("    if (c->exception_code != 0u) return;")
 
         # A body whose last instruction is not a transfer falls THROUGH into
         # whatever follows it, and on x86 that is a real control transfer - so
