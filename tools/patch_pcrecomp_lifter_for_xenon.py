@@ -204,9 +204,19 @@ def build():
 """
     text = text[:start] + string_ops + text[end:]
 
+    # Replace the entire upstream x87 method, not just its def line. Replacing
+    # only the line leaves the old double-based implementation unreachable
+    # below the new raw-80 method, making the generated file differ from the
+    # reproducible patch and obscuring which implementation is authoritative.
+    fpu_start = text.find("    def fpu(self, insn):")
+    fpu_end = text.find("\\n    def sse(self, insn):", fpu_start)
+    if fpu_start < 0 or fpu_end < 0:
+        raise SystemExit("pcrecomp source drift: x87 method anchors missing")
+    text = text[:fpu_start] + X87_FPU_METHOD + text[fpu_end + 1:]
+
     # The first legacy tuple describes the superseded string-op block; the
-    # canonical replacement above now owns that transformation.
-    for old, new in REPLACEMENTS[1:]:
+    # second tuple describes the x87 method now replaced as one complete block.
+    for old, new in REPLACEMENTS[2:]:
         if old not in text:
             raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
         text = text.replace(old, new)
