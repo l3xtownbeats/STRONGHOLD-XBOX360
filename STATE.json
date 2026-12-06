@@ -2976,12 +2976,12 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Attribute the remaining 627 indirect CALL sites to vtables, callbacks, switch tables, import stubs or explicit unresolved targets; resolve the indexed dispatch bases and 3.59% .text coverage gap.",
-    "Implement the guest DLL dependency loader: module mapping, export lookup, forwarded exports, import fixups and DllMain ordering; preserve fail-closed behavior.",
-    "Run exact PE entry/CRT/WinMain on the experimental worker-thread path with exception, TLS, thread and message-loop regressions; do not promote it to the default build until it is stable.",
-    "Integrate the original campaign MAP/GM1 placement and verified asset manifest into the runtime world and renderer; validate a real first mission scene in Xenia with private GameData.",
-    "Finish Miles audio format proof and runtime playback, and implement/validate Bink video decoding before claiming full media integration.",
-    "Pass G1-G9 Release-Lock, then Xenia soak and physical Freeboot/RGH/JTAG acceptance; keep JTAG/GOD payloads private until release authorized."
+    "Integrate and test Mission 1 native gameplay host only after the exact MAP terrain/object semantics, initial inventory and unit/building roster are recovered from the locked original source.",
+    "Resolve the remaining 627 indirect CALL sites, 10 indexed dispatch bases and 3.59% .text coverage gap; keep G1 partial until exact PE targets are proven.",
+    "Execute the experimental original PE entry/CRT/WinMain closure in a private Xenia environment with verified DLL loading, forwarding, DllMain, TLS, threads and guest message loop; do not promote by compilation alone.",
+    "Stage the verified real MAP/GM1/HD source manifests privately and pass G2/G3 pixel/scene oracle plus original-menu/map Xenia validation.",
+    "Integrate audio/video with verified Miles RAW format, complete BIK path and event mapping; do not claim Russian speech without source evidence.",
+    "Pass release-lock, Xenia soak, physical Freeboot/RGH/JTAG acceptance and package/GOD requirements before any finished release."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -4842,11 +4842,10 @@
     "next": "Run the new bounded MAP preview decoder against the 415 owner MAPs; establish pixel format and preview/GM1 rendering correspondence; trace retail section-1002 consumer."
   },
   "latest_verified_ci": {
-    "run_id": 47663462509,
-    "run_number": 5041,
-    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663462509",
-    "code_commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
-    "current_main_head": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
+    "run_id": 47663870668,
+    "run_number": 5042,
+    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663870668",
+    "code_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
     "status": "completed",
     "conclusion": "success",
     "repository_private": false,
@@ -4856,7 +4855,7 @@
       "host_tests": "PASS",
       "host_static_analysis": "PASS_-fanalyzer",
       "r101": "PASS",
-      "xsdk_build": "PASS",
+      "xsdk_xex2": "PASS",
       "xex2_retail_check": "PASS",
       "xex_name": "StrongholdHD.xex",
       "xex_bytes": 851968,
@@ -5174,7 +5173,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Continue exact original-PE runtime bring-up after the successful import audit: resolve the remaining 627 indirect CALLs, indexed dispatch bases and text gap; implement guest DLL loading/export forwarding/DllMain; then prove the experimental worker-thread PE startup reaches CRT/WinMain in a private Xenia environment before any runtime promotion.",
+  "next_step": "Mission 1 currently has a successful XEX2 build but no attached RTS host. Recover verified mission-start state and MAP layer semantics before wiring the existing simulation and inventory code; do not seed synthetic costs, terrain classifications or unit rosters.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -5972,9 +5971,9 @@
   },
   "latest_build_evidence": {
     "workflow": "Stronghold Xbox 360 Fast Track",
-    "workflow_run_id": 47663462509,
-    "workflow_run_number": 5041,
-    "source_commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
+    "workflow_run_id": 47663870668,
+    "workflow_run_number": 5042,
+    "source_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
     "conclusion": "SUCCESS",
     "source_archive_lock": "PASS_73_PINNED_ARCHIVES",
     "smoke_first": "PASS",
@@ -6026,18 +6025,18 @@
     "request": "Publish the boot XEX and all remaining files as a finished release.",
     "decision": "BLOCKED_NOT_A_RELEASE_CANDIDATE",
     "repository_visibility": "public",
-    "current_main_head": "669a88dc6c58cc5342ea51db69527ed2417847bb",
+    "current_main_head": "db504bfdecb906993919d12fbe5225d90b00f4cb",
     "public_asset_upload": "PROHIBITED_BY_CURRENT_RELEASE_GUARD_AND_COPYRIGHT_BOUNDARY",
     "latest_xex": {
       "name": "StrongholdHD.xex",
-      "bytes": 835584,
-      "sha256": "28d065710a9d29ccbe5c44f78cc32d1e6c4a3f325642496c6053d57e3dc761e2",
+      "bytes": 851968,
+      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
       "status": "BUILDS_IN_CI_NOT_UPLOADED_FOR_EXACT_HEAD"
     },
-    "gameplay_status": "NOT_VERIFIED",
+    "mission1_status": "MAP_PREVIEW_AND_NATIVE_INPUT_LOOP_ONLY_RTS_HOST_NOT_ATTACHED",
     "g4_status": "PARTIAL_OPEN",
-    "release_lock": "PUBLIC_GUARD_SKIPPED",
-    "action_taken": "No public XEX upload or release tag. A previously verified diagnostic XEX remains available as a local download package; it is not the current main build.",
+    "release_lock": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "action_taken": "Fast Track #5042 and Mission 1 build #133 passed; no artifact upload or release tag. The build is not a complete playable RTS.",
     "gates_closed": []
   },
   "seh_runtime_attachment_audit": {
@@ -6219,5 +6218,72 @@
     "compiled_and_tested_by_fast_track_run": 47663462509,
     "gate_a": "PASS",
     "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
+  },
+  "latest_mission1_build": {
+    "workflow_run_id": 47663870674,
+    "workflow_run_number": 133,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663870674",
+    "source_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
+    "conclusion": "SUCCESS",
+    "xex": {
+      "name": "StrongholdHD.xex",
+      "bytes": 851968,
+      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+      "title_id": "0x53545250"
+    },
+    "aurora_package": {
+      "name": "Stronghold360_Aurora_XEX2.zip",
+      "sha256": "8da21b26b2703bf925ab3e12e2c727330d377f685b350fa163dd24c32889f5a7",
+      "assembled_in_ci": true,
+      "uploaded": false,
+      "contains": [
+        "StrongholdHD.xex",
+        "INSTALL_RU.txt",
+        "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
+      ],
+      "original_game_assets_included": false
+    },
+    "steps": {
+      "runtime_contract": "PASS",
+      "xbox_toolchain": "PASS",
+      "native_xex2_build": "PASS",
+      "aurora_folder_assembly": "PASS",
+      "xex_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
+    },
+    "runtime_validation": "NOT_RUN_NO_XENIA_OR_PHYSICAL_CONSOLE_EVIDENCE"
+  },
+  "mission1_boot_runtime_audit": {
+    "date": "2026-12-06",
+    "source_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
+    "files": [
+      "xbox360/main.c",
+      "xbox360/map_world.c",
+      "xbox360/map_world.h",
+      "xbox360/native_gameplay_bridge.c",
+      "xbox360/rts_simulation.c"
+    ],
+    "verified": {
+      "mission_map_path": "game:/GameData/maps/mission1.map",
+      "map_world_loader": "Decodes CRC-checked raw MAP layers 1001,1002,1003,1004,1005,1006,1008,1036,1037,1045 into typed raw values.",
+      "russian_brief_hint": "loads from sh.tex through runtime text loader when own data is present",
+      "input_loop": "native XAM controller loop updates camera/cursor and pad-command state",
+      "build_target": "STRONGHOLD_MISSION1_BOOT is defined for standard XEX target",
+      "map_preview": "original mission MAP preview uploaded to Xenos when source data is present"
+    },
+    "not_integrated": {
+      "native_gameplay_host": "StrongholdNativeGameplayHost callbacks are not attached from main.c",
+      "bridge": "stronghold_native_gameplay_dispatch is not called by Mission 1 main loop",
+      "build_economy_units": "rts_simulation, inventory, build queue and unit roster are not instantiated in mission runtime",
+      "original_pe_startup": "default production XEX does not dispatch original Stronghold.exe entry/CRT/WinMain; full closure/startup slice remain experimental and disabled by default"
+    },
+    "explicit_runtime_marker": "main.c logs RTS_HOST=NOT_ATTACHED when pad actions are emitted",
+    "semantic_dependencies_before_attachment": [
+      "verified meaning/units/ranges for MAP world sections used as terrain/buildability facts",
+      "exact Mission 1 initial resources and capacities",
+      "verified unit/building/object roster and stable identities",
+      "GM1 global-ID to compatible local tile/object mapping"
+    ],
+    "acceptance": "MISSION1_MAP_AND_NATIVE_INPUT_PREVIEW_BUILD_ONLY_NOT_PLAYABLE_RTS",
+    "gate_effect": "G2/G3/G4/G5/G6/G8 remain open or partial; no gate closed"
   }
 }
