@@ -15,6 +15,8 @@ assert "cancel-in-progress: true" not in workflow, "new push must not cancel an 
 assert "python3 tools/tests/test_workflow_policy.py" in workflow
 assert '"game/**"' in workflow
 assert "            game" in workflow, "GATE-A sparse checkout must include the game runtime sources"
+build_checkout = workflow.split('name: "GATE-A BUILD', 1)[1].split("      - name:", 1)[0]
+assert "            tools/recon" in build_checkout, "GATE-A sparse checkout must include the PE32 recon tools used by host tests"
 assert "game/mlb_reader.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
 assert "pull_request:\n    branches: [main]" in workflow, "MAP probe PRs must execute the full Fast Track"
 assert '"tools/research/map_corpus_probe.c"' in workflow
