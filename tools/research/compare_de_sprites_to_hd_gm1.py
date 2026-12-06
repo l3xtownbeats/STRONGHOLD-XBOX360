@@ -175,9 +175,12 @@ def main():
             sprite_meta[(str(x["group"]),int(x["suffix"]))]={k:x.get(k) for k in
               ("sprite_name","path_id","rect","pivot","offset","texture_rect","texture_rect_offset",
                "atlas_rect_offset","uv_transform","texture_name","rgba_sha256","png_sha256")}
+    selected=[name.strip() for name in a.groups.split(",") if name.strip()]
+    if not selected or any(name not in BANKS for name in selected):
+        raise SystemExit(f"UNKNOWN_GROUP: {selected}; allowed={list(BANKS)}")
     report={"schema":1,"method":"Bounded nearest-neighbour alpha silhouette IoU and colour metrics after independent per-record scale/translation fit. TYPE_TILE export includes the 512-byte RGB555 base diamond prefix plus its RLE overlay; multipart part rows are still compared individually. Heuristic evidence only.",
-      "runtime_promotion":False,"groups":{}}
-    for name in BANKS:report["groups"][name]=build_bank(name,a.de_sprite_root,a.hd_root,sprite_meta)
+      "runtime_promotion":False,"groups":{},"selected_groups":selected}
+    for name in selected:report["groups"][name]=build_bank(name,a.de_sprite_root,a.hd_root,sprite_meta)
     report["decision"]={"status":"VISUAL_CROSSWALK_RESEARCH_ONLY",
       "rule":"No DIRECT_REPLACE from silhouette/colour scores alone; require record semantics, offsets, multipart composition and held-out MAP references.",
       "runtime_promoted":False}
