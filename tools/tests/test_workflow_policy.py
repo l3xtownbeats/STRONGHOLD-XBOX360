@@ -27,6 +27,9 @@ assert "xbox360/map_tiles.c xbox360/map_projection.c xbox360/camera.c" in workfl
 assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
 assert "XENIA Canary — real XEX runtime profile" in workflow
+assert "Boot the exact StrongholdHD.xex in Xenia Canary" in workflow
+assert "XENIA_PRIMARY_BOOT_SURVIVAL_PASS" in workflow
+assert 'find build-artifact -type f -name StrongholdHD.xex' in workflow
 present_source = Path("xbox360/xenia_headless_present.c").read_text(encoding="utf-8")
 present_header = Path("xbox360/xenia_headless_present.h").read_text(encoding="utf-8")
 assert "STRONGHOLD_XENIA_PRESENT_BUFFERS = 2u" in present_source
