@@ -12,7 +12,7 @@ Caller: `0x00468F70`, 462 bytes; direct parent: WinMain candidate `0x00530960`.
 
 | IAT import | Call VA | Observed setup immediately before call | Caller use of result |
 |---|---:|---|---|
-| `_AIL_set_redist_directory@4` | `0x00468F7E` | Pushes pointer `0x005591CC` as its sole argument | Return not immediately tested; internal call follows |
+| `_AIL_set_redist_directory@4` | `0x00468F7E` | Pushes pointer `0x005591CC` as its sole argument; exact PE string at that VA is `miles` | Return not immediately tested; internal call follows |
 | `_AIL_startup@0` | `0x00468F89` | No arguments | Subsequent audio setup continues |
 | `_AIL_waveOutOpen@16` | `0x00468FD8` | Four stack args; output handle pointer is `ESI+4`; device argument `-1`; callback argument `0`; format pointer `0x008586F4` | EAX is tested; zero path writes 1 to `[ESI+8]` |
 | `_AIL_minimum_sample_buffer_size@12` | `0x0046907C` | Three stack args pushed: current sample-format value, `0x5622`, and `3` | EAX is compared with `0x10000`; caller clamps stored size to at least 64 KiB |
@@ -32,10 +32,20 @@ Callers: `0x004084B0` (508 bytes) and `0x004086B0`; both are direct children of 
 
 | IAT import | Call VA | Observed setup | Caller behavior |
 |---|---:|---|---|
-| `_BinkWait@4` | `0x00408517` | Pushes Bink handle from `[ESI+0x10]` | EAX tested; nonzero branches to the frame-ready path |
+| `_BinkWait@4` | `0x00408517` | Pushes Bink handle from `[ESI+0x10]` | EAX tested; nonzero skips the immediate DoFrame path; exact Bink-version return semantics still need validation |
 | `_BinkDoFrame@4` | `0x00408525` | Pushes same Bink handle | Return is not immediately tested in this block |
 | `_BinkNextFrame@4` | `0x00408556` | Pushes same Bink handle | Return is not immediately tested in this block |
 | `_BinkCopyToBuffer@28` | `0x004085EC` | Seven stack arguments; one flag word is ORed with `0x80000000`; arguments include pointers loaded from global video state at `0x0092D788`, `0x0092D79C`, `0x0092D708` and related fields | Copy is followed by reads of global video state |
+
+
+Additional Bink callsites in the same direct-call closure:
+
+- `BinkSetSoundSystem@8` at `0x00408314` loads the `BinkOpenMiles@4` function pointer from IAT VA `0x00552244` and passes it to BinkSetSoundSystem as a callback. This is an IAT function-pointer reference, not a direct `CALL [IAT]`.
+- `BinkSetVolume@12` is loaded from IAT VA `0x00552254` into EBX at `0x004083F1` and invoked through `call ebx` at `0x0040843A`.
+- `BinkOpen@8` is called at `0x00408411` / `0x0040842D`; its returned handle is stored in the game object. The playback function checks the handle for null before the frame loop, and the close path checks before BinkClose. However, BinkSetVolume may still receive the returned handle before the playback null-check, so a no-video fallback must verify null-handle behavior.
+- `BinkDDSurfaceType@4` is called from renderer setup function `0x0045D230` at `0x0045D4DA` and `0x0045D595`; this path is separate from the BinkOpen playback loop and may affect surface-format selection.
+
+The observed null checks make a no-video path plausible, but they do not prove that returning a null Bink handle is safe through all setup and volume calls.
 
 These call sites prove the Bink path is not a single optional open/close wrapper: the WinMain direct-call neighborhood reaches wait/decode/next-frame/copy operations. A real adapter needs handle state, frame readiness, decode progression and destination-buffer layout. A no-op returning success would be semantically unsafe.
 
