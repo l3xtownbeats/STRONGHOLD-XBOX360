@@ -6,7 +6,7 @@
     "branch": "main",
     "head_checked": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: Current source head verified before journal sync. DE full-resource audit 47639740142 PASS with metadata merge (artifact 15983697222, SHA 95be2862...); Gate-A Fast Track 47639740090 PASS (standard XEX2 819200 bytes, SHA f60edde2..., isolated experimental startup slice 860160 bytes, SHA 5bd404bf...). TIB StackBase/Limit and bounded SEH-chain checks implemented and host-tested. Actual main() still runs asset probe/diagnostic renderer; original PE bootstrap/WinMain not dispatched. G4 and release gates remain open.",
+    "head_checked_note": "Journal-only commits follow code head df53b84. Latest Fast Track run 47639740090 and DE full audit 47639740142 have been verified; see latest_verified_ci and latest_de_gm1_component_audit.",
     "last_state_commit": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
     "journal_checkpoint": "2026-12-06: Full TYPE_TILE base+overlay exporter and report merger confirmed in audit run 47639740142; artifact 15983697222 SHA 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. tile_goods 1032 records mean IoU 0.947405; group association remains candidate-only; no runtime promotion. Fast Track 47639740090 PASS Gate-A; standard XEX2 819200 bytes SHA f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0; experimental startup slice 860160 bytes SHA 5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e validated then removed. TIB stack bounds and bounded FS:[0] chain checks host-tested. Current main() is still diagnostic asset-probe renderer and does not dispatch original PE bootstrap/WinMain. RaiseException/RtlUnwind and handler dispatch remain unimplemented; G4 and gameplay/release gates open.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
@@ -58,7 +58,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "14f88f2de1a10b37c100fb2c62e86d5f6aa6f326",
+    "last_changelog_commit": "04d067f309f954b335624836af9378d069e36be2",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
