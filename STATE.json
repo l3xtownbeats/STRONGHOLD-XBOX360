@@ -117,7 +117,17 @@
       "No default.xex or helper XEX",
       "Do not describe diagnostic XEX2 or Xenia process survival as playable",
       "No GOD/STFS without a source-locked real sample and physical mount evidence"
-    ]
+    ],
+    "diagnostic_prerelease": {
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4036-ecd703aecb0623af02c9ba4e94525816b5c9a159",
+      "tag": "pre-4036-ecd703aecb0623af02c9ba4e94525816b5c9a159",
+      "run_id": 47592392718,
+      "archive": "StrongholdHD-DIAG-pre-N.zip",
+      "bytes": 348207,
+      "sha256": "1c65b800f27a8464b57b54b28a690801627350966f9255ab7a4f08b6a3848714",
+      "status": "published_diagnostic_prerelease_not_jtag_game_release",
+      "note": "Contains the diagnostic XEX2 and documentation only; no original game data. Does not meet playable JTAG acceptance."
+    }
   },
   "blockers": {
     "private_asset_ci": "awaiting private repository, immutable commit, manifest SHA-256 and STRONGHOLD_ASSET_READ_TOKEN",
