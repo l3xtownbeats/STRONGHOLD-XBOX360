@@ -109,3 +109,7 @@ assert "tools/research/map_corpus_probe.c" in host_probe_workflow
 assert "xbox360/map_directory.c" in host_probe_workflow
 assert "upload-artifact@v4" in host_probe_workflow
 assert "ARHIVE/" not in host_probe_workflow and "Stronghold.part01.rar" not in host_probe_workflow
+
+main_controller_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "stronghold_pad_commands_will_consume_left_y" not in main_controller_source
+assert "stronghold_pad_commands_will_consume_right_y" in main_controller_source

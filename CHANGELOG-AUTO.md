@@ -287,3 +287,11 @@
 - `unicows.dll` is present but is not a direct import of the main EXE; its 863 imports across 14 modules keep it outside the initial module set pending dynamic-load evidence.
 - Residual unmatched source imports: WSOCK32 ordinals 52/57/115/116; DPLAYX ordinal 1; KERNEL32 RaiseException/RtlUnwind; COMDLG32 GetSaveFileNameA/GetOpenFileNameA; ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA; SHELL32 ShellExecuteA; OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty stubs added and no release gate closed.
 - State, candidate accounting and this audit were updated atomically; runtime/module-load validation remains open.
+
+## 2026-12-06 — fix stale main-loop zoom-axis API call
+
+- Module: native main-loop gamepad integration.
+- Symptom: XSDK build stopped in `xbox360/main.c` because the axis-alignment commit renamed the zoom arbitration API to `stronghold_pad_commands_will_consume_right_y`, but the main loop still called the old left-Y symbol.
+- Root cause: K4 diagnostic call site was updated, main executable call site was missed.
+- Fix: renamed the main-loop query and ownership variable to right-Y; added a workflow-policy regression asserting the old symbol is absent from `main.c`.
+- Verification: rerun Fast Track; expected path is host tests → XEX2 compile/inspection → Xenia smoke. No playable-game claim is made by this compile fix.
