@@ -151,4 +151,9 @@ workflow = Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
 assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=ON" in workflow
 assert "build-xbox360/StrongholdXeniaProfile.xex" in workflow
 assert "find build-artifact -type f -name StrongholdXeniaProfile.xex" in workflow
-print("PASS: Xenia profile validates FPS, freezes, memory budgets and is built as a CI-only XEX")
+runtime_source = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "xenia_profile_pace_frame" in runtime_source
+assert "KeDelayExecutionThread" in runtime_source
+assert "frame_period_us = 16667u" in runtime_source
+assert "xenia_profile_pace_frame(frame_start_us)" in runtime_source
+print("PASS: Xenia profile validates FPS, freezes, memory budgets and paces offscreen GPU work at 60 Hz")
