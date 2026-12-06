@@ -2,6 +2,14 @@
 
 Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
 
+## Current build state — mission 1 preview test
+
+- The current `StrongholdHD.xex` normal boot path selects the exact original `game:/data/maps/mission1.map` file; it no longer enumerates the maps directory or silently chooses an arbitrary map.
+- Selection is grounded in the original PE32 map-index table at VA `0x0061BC70`: entry 1 resolves to `mission1.map`. The original resolver/caller sequence defaults a non-positive map index to 1.
+- When the original user-owned HD data is installed, the XEX decodes the MAP container and presents its embedded 200×200 map preview as an isometric diamond mesh. The overlay also attempts to show Military Campaign mission 1 briefing text from `sh.tex`.
+- **This is a map-and-briefing preview test, not a playable mission.** The original PC `Stronghold.exe` entrypoint/game loop, terrain-to-GM1 semantic renderer, campaign triggers, units, economy, AI, combat and save/load are not connected to the production XEX.
+- The package is binary-only; original game data are not bundled. Copy data from a legally owned installation as described below. No physical Xbox 360 boot is claimed.
+
 ## Current build state
 
 - XEX2 probe build: CI PASS on pinned XSDK; this remains a diagnostic/native port scaffold, not a complete playable game.
