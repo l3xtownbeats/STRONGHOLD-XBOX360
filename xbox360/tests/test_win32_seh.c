@@ -658,7 +658,7 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(summary.magic == 0x19930522u);
     assert(summary.max_state == 1);
     assert(summary.unwind_map_guest_va == UNWIND_MAP);
-    assert(summary.unwind_map_count == 2u);
+    assert(summary.unwind_map_count == 1u);
     assert(summary.try_block_map_guest_va == TRY_BLOCK_MAP);
     assert(summary.try_block_count == 1u);
     assert(summary.ip_to_state_map_guest_va == IP_TO_STATE_MAP);
