@@ -318,6 +318,16 @@ jobs:
             xbox360/win32_imports.c xbox360/tests/test_pe32_image.c \
             -o build/test_pe32_image
           ./build/test_pe32_image
+          # Reuse the platform-neutral original-game data/runtime modules directly.
+          # Compile every existing game test against the same production sources;
+          # do not fork/reimplement these readers for the Xbox target.
+          mkdir -p build/game-tests
+          for test_source in game/tests/test_*.c; do
+            test_name="$(basename "$test_source" .c)"
+            gcc -std=c17 -Wall -Wextra -Werror -Igame game/*.c "$test_source" \
+              -o "build/game-tests/$test_name"
+            "build/game-tests/$test_name"
+          done
           # Keep the declared sparse checkout identical to paths.yaml, including host reference tools.
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
