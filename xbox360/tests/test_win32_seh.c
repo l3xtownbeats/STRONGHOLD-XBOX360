@@ -822,6 +822,7 @@ static uint32_t seh_test_disposition_two;
 static uint16_t seh_test_stack_cleanup;
 static uint32_t seh_test_expected_record;
 static uint32_t seh_test_expected_context;
+static uint32_t seh_test_expected_dispatcher;
 
 static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
 {
@@ -835,7 +836,7 @@ static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 12u, &value));
     assert(value == seh_test_expected_context);
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &value));
-    assert(value == 0u);
+    assert(value == seh_test_expected_dispatcher);
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 20u, &value));
     assert(value == (cpu->eip == 0x00400800u
         ? 0x00403000u : 0x00403010u));
@@ -856,6 +857,7 @@ static void test_guest_handler_dispatch_and_search(void)
         HANDLER_TWO = 0x00400804u,
         RECORD_VA = 0x00402200u,
         CONTEXT_VA = 0x00402300u,
+        DISPATCHER_VA = 0x00402400u,
         ORIGINAL_ESP = 0x00403FF0u
     };
     uint8_t arena[0x4000] = { 0u };
@@ -899,6 +901,9 @@ static void test_guest_handler_dispatch_and_search(void)
 
     seh_test_expected_record = RECORD_VA;
     seh_test_expected_context = CONTEXT_VA;
+    seh_test_expected_dispatcher = 0u;
+    assert(stronghold_guest_memory_contains(
+        &memory, DISPATCHER_VA, STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES));
     seh_test_disposition_one =
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
     seh_test_disposition_two =
@@ -944,8 +949,9 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE));
 
     memset(&summary, 0, sizeof(summary));
+    seh_test_expected_dispatcher = DISPATCHER_VA;
     assert(stronghold_win32_seh_dispatch_search(
-        &cpu, RECORD_VA, CONTEXT_VA, &summary) ==
+        &cpu, RECORD_VA, CONTEXT_VA, DISPATCHER_VA, &summary) ==
         STRONGHOLD_WIN32_SEH_SEARCH_OK);
     assert(summary.frames_examined == 2u);
     assert(summary.disposition ==
@@ -977,7 +983,7 @@ static void test_guest_handler_dispatch_and_search(void)
     memset(&summary, 0xA5, sizeof(summary));
     StrongholdWin32SehSearchSummary prior = summary;
     assert(stronghold_win32_seh_dispatch_search(
-        &cpu, RECORD_VA, CONTEXT_VA, &summary) ==
+        &cpu, RECORD_VA, CONTEXT_VA, DISPATCHER_VA, &summary) ==
         STRONGHOLD_WIN32_SEH_SEARCH_UNSUPPORTED_DISPOSITION);
     assert(memcmp(&summary, &prior, sizeof(summary)) == 0);
     assert(cpu.exception_code == 0u);
