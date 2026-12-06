@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.69",
+  "updated_by": "REV.70",
   "gates": {
     "G1": {
       "status": "closed",
@@ -128,7 +128,7 @@
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. Seven indexed-call candidates are being rescanned to 256 DWORDs in run 47613194888 (in progress); no index-domain or table-bound certification yet. G1 remains open.",
+        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. The 256-DWORD indexed-call scan artifact from run 47613194888 was reviewed: seven candidate bases have contiguous code-pointer prefixes of 33/110/108/10/40/20/70 entries; 16 indexed load-to-call sites map to those bases. Scan prefix lengths are not certified table extents; no index-domain or writer-ownership certification yet. G1 remains open.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -136,10 +136,10 @@
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
-            "status": "pending_ci",
+            "status": "pending",
             "workflow_run_id": 47613194888,
             "source_commit": "5b02db7671d3e3fbbc041b035d5191a87aeee3be",
-            "note": "Observation window extended from 64 to 256 DWORDs for all seven candidate bases. Artifact not yet available; scan window is not a proven table bound."
+            "note": "CI scan completed successfully in run 47613194888. 256 DWORDs observed at all seven candidate bases; 16 indexed load-to-call sites. Contiguous catalog-start prefixes: 0x00566028=33, 0x00567080=110, 0x0061B4C0=108, 0x0061B6FC=10, 0x00624F88=40, 0x00624FD8=20, 0x0062AAF8=70. These are byte-scan observations only: not proven allocation extents, complete target sets, or index domains. Need all predecessor paths, signedness/range, xrefs/writers, and every possible target membership."
           }
         },
         "evidence": {
