@@ -1650,8 +1650,18 @@ static bool runtime_memory_profile_sample(const char *phase)
     return true;
 }
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+extern uint32_t stronghold_hd_full_closure_anchor(void);
+#endif
+
 int main(void)
 {
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    /* Link-probe only: reference all lifted functions without executing them. */
+    const uint32_t linked_guest_functions = stronghold_hd_full_closure_anchor();
+    xsdk_log_write("PCRECOMP_FULL_CLOSURE_LINKED functions=%u",
+                   (unsigned)linked_guest_functions);
+#endif
     /*
      * Install the process-wide exception filter independently of storage.
      * device:/storage is only a best-effort crash-log sink, never a condition
