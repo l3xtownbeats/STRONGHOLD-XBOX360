@@ -522,6 +522,72 @@ int main(void)
 #undef RUN_BINK_NULL_HANDLE
     }
 
+
+    /* Optional platform services fail closed without fake dialogs, registry
+     * values, external process launch, or COM apartment teardown. */
+    {
+        const uint32_t sp = 0x00400020u;
+        uint32_t value = UINT32_MAX;
+#define RUN_OPTIONAL_HLE(handler, argument_bytes, expected_eax, return_va) \
+        do { \
+            cpu.gpr[STRONGHOLD_X86_ESP] = sp; \
+            assert(stronghold_guest_write32(&memory, sp, (return_va))); \
+            for (uint32_t off = 4u; off <= (uint32_t)(argument_bytes); off += 4u) \
+                assert(stronghold_guest_write32(&memory, sp + off, 0u)); \
+            handler(&cpu); \
+            assert(cpu.gpr[STRONGHOLD_X86_EAX] == (expected_eax)); \
+            assert(cpu.eip == (return_va)); \
+            assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 4u + (uint32_t)(argument_bytes)); \
+            assert(cpu.exception_code == 0u); \
+        } while (0)
+
+        RUN_OPTIONAL_HLE(
+            stronghold_comdlg_hle_get_open_file_name_a, 4u, 0u, 0x00405700u);
+        RUN_OPTIONAL_HLE(
+            stronghold_comdlg_hle_get_save_file_name_a, 4u, 0u, 0x00405710u);
+
+        assert(stronghold_guest_write32(&memory, 0x00400160u, UINT32_MAX));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405720u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0x80000001u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0x00400180u));
+        assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 16u, 0x20019u));
+        assert(stronghold_guest_write32(&memory, sp + 20u, 0x00400160u));
+        stronghold_advapi_hle_reg_open_key_ex_a(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u); /* ERROR_FILE_NOT_FOUND */
+        assert(cpu.eip == 0x00405720u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 24u);
+        assert(stronghold_guest_read32(&memory, 0x00400160u, &value));
+        assert(value == 0u);
+
+        assert(stronghold_guest_write32(&memory, 0x00400160u, UINT32_MAX));
+        assert(stronghold_guest_write32(&memory, 0x00400164u, UINT32_MAX));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, 0x00405730u));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0x00400180u));
+        assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 16u, 0x00400160u));
+        assert(stronghold_guest_write32(&memory, sp + 20u, 0x00400164u));
+        stronghold_advapi_hle_reg_query_value_ex_a(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u);
+        assert(cpu.eip == 0x00405730u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 28u);
+        assert(stronghold_guest_read32(&memory, 0x00400160u, &value));
+        assert(value == 0u);
+        assert(stronghold_guest_read32(&memory, 0x00400164u, &value));
+        assert(value == 0u);
+
+        RUN_OPTIONAL_HLE(
+            stronghold_advapi_hle_reg_close_key, 4u, 6u, 0x00405740u);
+        RUN_OPTIONAL_HLE(
+            stronghold_shell_hle_execute_a, 24u, 2u, 0x00405750u);
+        RUN_OPTIONAL_HLE(
+            stronghold_ole_hle_co_uninitialize, 0u, 0u, 0x00405760u);
+#undef RUN_OPTIONAL_HLE
+    }
+
     puts("win32_hle: PASS");
     return 0;
 }
