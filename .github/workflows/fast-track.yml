@@ -1140,7 +1140,7 @@ jobs:
     name: "PUBLISH [DIAG] pre-N — every green CI commit"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock, source-policy]
-    if: ${{ always() && needs.build.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.source-policy.result == 'success' }}
+    if: ${{ always() && github.event.repository.private == true && needs.build.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.source-policy.result == 'success' }}
     permissions:
       contents: write
     steps:
@@ -1190,7 +1190,7 @@ jobs:
     name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
     runs-on: ubuntu-latest
     needs: [build, spot-check, release-prep, release-lock, source-policy]
-    if: ${{ needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.source-policy.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
+    if: ${{ github.event.repository.private == true && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.source-policy.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
     permissions:
       contents: write
     steps:
