@@ -112,10 +112,21 @@ jobs:
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
           python tools/patch_pcrecomp_lifter_for_xenon.py
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
-          grep -q 'stronghold_x87_fimul_m32' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
-          grep -q 'c->eflags |= STRONGHOLD_X86_IF' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
-          grep -q 'c->eflags &= ~STRONGHOLD_X86_IF' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
-          grep -q 'stronghold_x86_insb' third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
+          required = {
+              "fimul": "stronghold_x87_fimul_m32",
+              "sti": "c->eflags |= STRONGHOLD_X86_IF",
+              "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
+              "insb": "stronghold_x86_insb",
+          }
+          for name, needle in required.items():
+              ok = needle in text
+              print(f"FINAL_LIFTER_PATTERN_{name.upper()}={'PASS' if ok else 'FAIL'}")
+              if not ok:
+                  raise SystemExit(f"FINAL_LIFTER_PATTERN_FAIL:{name}:{needle}")
+          PY
           sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           python - <<'PY'
           import json
