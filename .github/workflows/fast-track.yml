@@ -102,7 +102,7 @@ jobs:
         run: python3 tools/tests/test_public_asset_exclusion.py
 
   g3-reference:
-    if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
+    if: ${{ github.event.repository.private == true && vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
     name: "G3 Reference — private 512-record GM1 pixel comparison"
     needs: [smoke]
     runs-on: ubuntu-latest
@@ -674,7 +674,7 @@ jobs:
           key: ${{ runner.os }}-stronghold-ccache-${{ env.XSDK_REV }}-${{ github.sha }}
 
       - name: Upload XEX2 and concise logs
-        if: always()
+        if: ${{ github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-build-${{ github.sha }}
@@ -689,7 +689,7 @@ jobs:
     name: "XENIA Canary — primary XEX smoke (non-blocking)"
     continue-on-error: true
     needs: [build]
-    if: ${{ needs.build.result == 'success' }}
+    if: ${{ github.event.repository.private == true && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -954,6 +954,7 @@ jobs:
           retention-days: 7
 
   release-prep:
+    if: ${{ github.event.repository.private == true }}
     needs: [smoke, build]
     name: "PREP-RELEASE — metadata and honest changelog"
     runs-on: ubuntu-latest
