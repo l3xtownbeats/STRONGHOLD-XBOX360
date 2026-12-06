@@ -89,7 +89,10 @@ def eh3_handler_stub_from_xref(data: bytes, pe: dict[str, Any],
     if off is None:
         return None
     raw = data[off:off+27]
-    if (raw[:12] != bytes.fromhex("8b5424088d42ec8b4ae833c8") or
+    if (raw[:4] != bytes.fromhex("8b542408") or
+        raw[4:6] != bytes.fromhex("8d42") or
+        raw[7:9] != bytes.fromhex("8b4a") or
+        raw[10:12] != bytes.fromhex("33c8") or
         raw[12] != 0xE8 or raw[17] != 0xB8 or
         struct.unpack_from("<I", raw, 18)[0] != func_info_va or
         raw[22] != 0xE9):
