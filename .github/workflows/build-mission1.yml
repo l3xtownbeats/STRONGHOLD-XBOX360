@@ -69,7 +69,9 @@ jobs:
           python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
           grep -qx 'xam.xex 0x7D4 SetUnhandledExceptionFilter' "$HOME/xsdk/imports/imports.txt"
           grep -q 'STRONGHOLD_XENIA_CACHE_LUT_FALLBACK_V1' "$HOME/xsdk/src/display.c"
-          grep -q 'STRONGHOLD_NT_LOGGER' "$HOME/xsdk/src/log.c"
+          grep -q 'STRONGHOLD_NT_ONLY_LOGGER_V1' "$HOME/xsdk/src/log.c"
+          grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
           echo "PASS: pinned XSDK NT logger, cache display fallback and XAM ordinal 0x7D4"
 
       - name: Build Xenon cross-toolchain (cache miss only)
