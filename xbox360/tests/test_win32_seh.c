@@ -214,10 +214,116 @@ static void put_record(
         memory, frame_va + 4u, handler_va));
 }
 
+static void put_exception_record(
+    StrongholdGuestMemory *memory,
+    uint32_t record_va,
+    uint32_t nested_va,
+    uint32_t parameter_count)
+{
+    assert(stronghold_guest_write32(memory, record_va + 0u, 0xE06D7363u));
+    assert(stronghold_guest_write32(memory, record_va + 4u, 0u));
+    assert(stronghold_guest_write32(memory, record_va + 8u, nested_va));
+    assert(stronghold_guest_write32(memory, record_va + 12u, 0x00400500u));
+    assert(stronghold_guest_write32(memory, record_va + 16u, parameter_count));
+}
+
+static void test_unwind_plan(void)
+{
+    uint8_t arena[0x4000] = { 0u };
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32SehUnwindPlan plan;
+    StrongholdWin32SehUnwindPlan untouched;
+    const uint32_t tib_va = 0x00401000u;
+    const uint32_t frame_one = 0x00402000u;
+    const uint32_t frame_two = 0x00402100u;
+    const uint32_t exception_one = 0x00403000u;
+    const uint32_t exception_two = 0x00403100u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.fs_base = tib_va;
+    cpu.esp = 0x00403FF0u;
+    assert(stronghold_guest_write32(
+        &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
+        0x00404000u));
+    assert(stronghold_guest_write32(
+        &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
+        0x00402000u));
+    put_record(&memory, frame_one, frame_two, 0x00400500u);
+    put_record(
+        &memory, frame_two, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END,
+        0x00400600u);
+    assert(stronghold_x86_fs_write32(&cpu, 0u, frame_one));
+    put_exception_record(&memory, exception_one, exception_two, 2u);
+    put_exception_record(&memory, exception_two, 0u, 0u);
+
+    /* Target is retained; only the newer head frame is unwound first. */
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_two, 0x00400800u, exception_one, 0xDEADBEEFu, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
+    assert(plan.exit_unwind == 0u);
+    assert(plan.target_frame_guest_va == frame_two);
+    assert(plan.target_ip_guest_va == 0x00400800u);
+    assert(plan.exception_record_guest_va == exception_one);
+    assert(plan.return_value == 0xDEADBEEFu);
+    assert(plan.frame_count == 1u);
+    assert(plan.frames[0].guest_va == frame_one);
+    assert(plan.frames[0].next_guest_va == frame_two);
+
+    /* Targeting the current head performs no frame unwinds. */
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_one, 0u, 0u, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
+    assert(plan.frame_count == 0u && plan.exit_unwind == 0u);
+
+    /* A null TargetFrame is an exit-unwind and TargetIp is ignored. */
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, 0u, 0xFFFFFFFFu, 0u, 0x12345678u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
+    assert(plan.exit_unwind == 1u);
+    assert(plan.target_ip_guest_va == 0u);
+    assert(plan.frame_count == 2u);
+    assert(plan.frames[0].guest_va == frame_one);
+    assert(plan.frames[1].guest_va == frame_two);
+
+    /* A target frame must be an exact member of the current registration chain. */
+    memset(&plan, 0xA5, sizeof(plan));
+    untouched = plan;
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, 0x00402080u, 0x00400800u, 0u, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_TARGET_NOT_FOUND);
+    assert(memcmp(&plan, &untouched, sizeof(plan)) == 0);
+
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_two, 0x00800000u, 0u, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_TARGET_IP_UNMAPPED);
+
+    /* A malformed parameter count is rejected before publishing a plan. */
+    put_exception_record(&memory, exception_two, 0u, 16u);
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_two, 0x00400800u, exception_two, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID);
+
+    /* Nested EXCEPTION_RECORD cycles are rejected. */
+    put_exception_record(&memory, exception_two, exception_one, 0u);
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_two, 0x00400800u, exception_one, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_CYCLE);
+
+    /* An incomplete outer record is rejected without reading past the arena. */
+    assert(stronghold_win32_seh_build_unwind_plan(
+        &cpu, frame_two, 0x00400800u, 0x00403FC0u, 0u, &plan) ==
+        STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID);
+}
+
 int main(void)
 {
     test_exception_state_materialization();
     test_exception_frame_stack_lifecycle();
+    test_unwind_plan();
 
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
