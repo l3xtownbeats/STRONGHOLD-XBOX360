@@ -25,6 +25,12 @@ PROFILE_FIXTURE = re.compile(
 PROFILE_RENDERER = re.compile(r"XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY")
 MAP_PREVIEW_CRC = re.compile(r"map: preview .* CRC valid")
 MAP_MESH_DRAW = re.compile(r"XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE")
+GPU_FENCE_STOP = re.compile(
+    r"XENIA_PROFILE_STOP_REASON=GPU_FENCE_TIMEOUT_AFTER_WINDOWS\\s+windows=(\\d+)\\s+status=0x[0-9A-Fa-f]{8}"
+)
+GPU_FENCE_PENDING_EXIT = re.compile(
+    r"XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT\\s+windows=(\\d+)"
+)
 
 MEMORY = re.compile(
     r"PERF_MEMORY_SAMPLE\s+phase=(start|periodic)\s+"
@@ -221,13 +227,33 @@ def main() -> int:
                     f"window {index} contains {window['freezes_gt_50ms']} "
                     "frame(s) above the 50ms freeze threshold"
                 )
-        if re.search(r"STRONGHOLD\s+FATAL\b|STRONGHOLD\s+CRASH\b", log_text, re.IGNORECASE):
+        if re.search(r"STRONGHOLD\\s+FATAL\\b|STRONGHOLD\\s+CRASH\\b", log_text, re.IGNORECASE):
             raise ValueError("Stronghold runtime reported a fatal fault/crash in Xenia log")
 
+        fence_stop = GPU_FENCE_STOP.search(clean_log)
+        fence_exit = GPU_FENCE_PENDING_EXIT.search(clean_log)
+        gpu_fence_pending = fence_stop is not None or fence_exit is not None
+        gpu_fence_windows = (
+            int(fence_stop.group(1)) if fence_stop is not None
+            else (int(fence_exit.group(1)) if fence_exit is not None else 0)
+        )
+        if gpu_fence_pending:
+            if gpu_fence_windows < args.min_windows:
+                raise ValueError(
+                    f"GPU fence was left pending after only {gpu_fence_windows} "
+                    f"windows; at least {args.min_windows} are required"
+                )
+            if "XENIA_PROFILE_GPU_RESOURCES_RETAINED_UNTIL_TITLE_EXIT" not in clean_log:
+                raise ValueError(
+                    "Xenia GPU fence is pending but the runtime did not retain queued GPU resources"
+                )
         fps_values = [item["fps_milli"] for item in windows]
         acceptance_scope = (
-            "original_map_preview" if fixture_kind == "ORIGINAL_MAP_PREVIEW"
-            else "diagnostic_only"
+            "diagnostic_only_gpu_fence_pending" if gpu_fence_pending
+            else (
+                "original_map_preview" if fixture_kind == "ORIGINAL_MAP_PREVIEW"
+                else "diagnostic_only"
+            )
         )
         report = {
             "schema": 1,
@@ -243,6 +269,8 @@ def main() -> int:
                 "original_map_preview" if fixture_kind == "ORIGINAL_MAP_PREVIEW"
                 else "generated_diagnostic_only_checkerboard"
             ),
+            "gpu_fence_pending_at_exit": gpu_fence_pending,
+            "gpu_fence_pending_after_windows": gpu_fence_windows,
             "renderer": "shared_tgx_textured_quad",
             "xex": str(args.xex),
             "xex_bytes": args.xex.stat().st_size,
@@ -284,6 +312,7 @@ def main() -> int:
         f"heap_peak_bytes={memory_metrics['peak_title_heap_bytes']} "
         f"physical_growth_bytes={memory_metrics['maximum_physical_growth_bytes']} "
         f"xenos_texture_peak_bytes={memory_metrics['peak_xenos_texture_bytes']} "
+        f"gpu_fence_pending={report['gpu_fence_pending_at_exit']} "
         f"xex_sha256={report['xex_sha256']}"
     )
     return 0
