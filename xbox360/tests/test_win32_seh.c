@@ -594,6 +594,133 @@ static void test_unwind_plan(void)
         STRONGHOLD_WIN32_SEH_UNWIND_PLAN_EXCEPTION_RECORD_INVALID);
 }
 
+static void test_msvc_eh3_func_info_validation(void)
+{
+    enum {
+        ARENA_BYTES = 0x4000u,
+        FUNC_INFO = 0x00401000u,
+        UNWIND_MAP = 0x00401100u,
+        TRY_BLOCK_MAP = 0x00401200u,
+        HANDLER_ARRAY = 0x00401300u,
+        TYPE_DESCRIPTOR = 0x00401400u,
+        IP_TO_STATE_MAP = 0x00401500u,
+        FUNCLET_ONE = 0x00402000u,
+        FUNCLET_TWO = 0x00402010u,
+        IP_ONE = 0x00402020u
+    };
+    uint8_t arena[ARENA_BYTES] = { 0u };
+    StrongholdGuestMemory memory;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32SehFuncInfoSummary summary;
+    StrongholdWin32SehFuncInfoSummary untouched;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+
+    /* MSVC 8 EH3 FuncInfo: magic, maxState, unwindMap, nTryBlocks,
+     * tryBlockMap, nIPMapEntries, pIPtoStateMap, dispUnwindHelp. */
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x00u, 0x19930522u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, UNWIND_MAP));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x0Cu, 1u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x10u, TRY_BLOCK_MAP));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x14u, 1u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x18u, IP_TO_STATE_MAP));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x1Cu, 0u));
+
+    /* UnwindMapEntry is {toState, action}; -1 is the terminal state. */
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x00u, UINT32_MAX));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x04u, 0u));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x08u, 0u));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x0Cu, FUNCLET_ONE));
+
+    /* TryBlockMapEntry is five DWORDs; each HandlerType is four DWORDs. */
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x00u, 0u));
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x04u, 0u));
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x08u, 1u));
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x0Cu, 1u));
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x10u, HANDLER_ARRAY));
+    assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x00u, 0x40u));
+    assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x04u, TYPE_DESCRIPTOR));
+    assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x08u, 0u));
+    assert(stronghold_guest_write32(&memory, HANDLER_ARRAY + 0x0Cu, FUNCLET_TWO));
+
+    /* IPToStateMapEntry is {IP, state}, sorted by guest instruction address. */
+    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x00u, IP_ONE));
+    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x04u, 0u));
+
+    memset(&summary, 0xA5, sizeof(summary));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) == STRONGHOLD_WIN32_SEH_FUNC_INFO_OK);
+    assert(summary.guest_va == FUNC_INFO);
+    assert(summary.magic == 0x19930522u);
+    assert(summary.max_state == 1);
+    assert(summary.unwind_map_guest_va == UNWIND_MAP);
+    assert(summary.unwind_map_count == 2u);
+    assert(summary.try_block_map_guest_va == TRY_BLOCK_MAP);
+    assert(summary.try_block_count == 1u);
+    assert(summary.ip_to_state_map_guest_va == IP_TO_STATE_MAP);
+    assert(summary.ip_to_state_count == 1u);
+    assert(summary.unwind_help_displacement == 0);
+    assert(summary.total_catch_handlers == 1u);
+
+    /* An unsupported magic or oversized state count fails without publishing. */
+    untouched = summary;
+    assert(stronghold_guest_write32(&memory, FUNC_INFO, 0x19930521u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_MAGIC);
+    assert(memcmp(&summary, &untouched, sizeof(summary)) == 0);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO, 0x19930522u));
+    assert(stronghold_guest_write32(
+        &memory, FUNC_INFO + 0x04u,
+        STRONGHOLD_WIN32_MSVC_EH_MAX_STATES + 1u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT);
+    assert(memcmp(&summary, &untouched, sizeof(summary)) == 0);
+
+    /* Unwind table pointers and target states are checked before use. */
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x04u, 1u));
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, 0x10000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_POINTER);
+    assert(stronghold_guest_write32(&memory, FUNC_INFO + 0x08u, UNWIND_MAP));
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x08u, 2u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE);
+    assert(stronghold_guest_write32(&memory, UNWIND_MAP + 0x08u, 0u));
+
+    /* Try ranges and handler funclet targets must be valid. */
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x00u, 2u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE);
+    assert(stronghold_guest_write32(&memory, TRY_BLOCK_MAP + 0x00u, 0u));
+    assert(stronghold_guest_write32(
+        &memory, HANDLER_ARRAY + 0x0Cu, 0x10000000u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_HANDLER);
+    assert(stronghold_guest_write32(
+        &memory, HANDLER_ARRAY + 0x0Cu, FUNCLET_TWO));
+
+    /* IP states are bounded by FuncInfo.maxState. */
+    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x04u, 2u));
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, FUNC_INFO, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_STATE);
+    assert(stronghold_guest_write32(&memory, IP_TO_STATE_MAP + 0x04u, 0u));
+
+    assert(stronghold_win32_seh_validate_func_info(
+        &cpu, 0x10000000u, &summary) ==
+        STRONGHOLD_WIN32_SEH_FUNC_INFO_ACCESS_VIOLATION);
+}
+
 int main(void)
 {
     test_exception_state_materialization();
