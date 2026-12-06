@@ -1,3 +1,17 @@
+# Current status — Mission 1 boot-path test (2026-12-06)
+
+## Verified code scope
+
+- Normal native XEX boot selects exactly `game:/data/maps/mission1.map`; it does not select the first file returned by directory enumeration.
+- Source evidence in the original PE32 executable: map path pointer table at VA `0x0061BC70`, entry 1 → `0x0055A0F0` → `mission1.map`; resolver `0x0049F770`; caller `0x004A94DA` initializes map-index global `0x0129CFC8` to 1 when the value is non-positive before resolving the path.
+- The runtime obtains Military Campaign mission 1 briefing text using `game/campaign_text.c` (`sh.tex`, mission 1, BRIEF record) and reports `RU_CAMPAIGN_M1_BRIEF` in the guest log.
+- The XEX decodes the selected MAP preview and attempts the 200×200 diamond preview mesh.
+
+## Hard acceptance boundary
+
+This is **not** a playable first mission. The current XEX does not dispatch the original PC PE32 entrypoint or simulation. Actual terrain/GM1 rendering, map-object runtime, campaign state/triggers/objectives, unit AI, economy, construction, combat, victory/defeat, save/load, and physical Freeboot/RGH acceptance are still open. CI host tests, static analysis, R101 and XEX2 build do not close these gameplay or hardware gates. No original game data are included in the public CI package.
+
+---
 
 
 ## REV.11 cross-check — CI and corrected SSOT boundaries (2026-12-03)
