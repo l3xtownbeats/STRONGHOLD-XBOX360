@@ -1,3 +1,12 @@
+## 2026-12-06 — DE AudioClip resource stream fully audited and exported to WAV
+
+- Successful UnityPy audit #6 artifact: `15977657846`, ZIP SHA-256 `d999d6d2ba509224f2411498f7100f2cab51029ce69912cba2f34c011e3b5ee8`. RAR integrity/extraction remained PASS.
+- DE Unity installation contains **765 AudioClip objects**. Every clip's external source points into `resources.resource` (13,723,104 bytes); all 765 ranges are within bounds and collectively cover the source resource exactly: 0 gap bytes and 0 overlap bytes.
+- UnityPy's `extract_audioclip_samples` successfully converted **765/765** clips into WAV samples with zero failures. Combined generated WAV size 76,130,512 bytes; metadata duration total 1,119.345785 seconds. Audio format metadata: all 16-bit, compression-format id 1 at source, 567 mono and 198 stereo clips; 687 at 22,050 Hz and 78 at 44,100 Hz.
+- Naming/duration inventory is consistent with sound effects, voice and ambience loops (for example animal, weapon, building, crowd, birds and fire assets). Maximum single clip duration is 17.27 s; no music/theme-named or long-form soundtrack clips were identified. Do not claim this set is a complete campaign music library.
+- The WAVs were reconstructed in the ephemeral audit runner and their hashes/metadata recorded; no proprietary WAV payload is uploaded or committed. Runtime audio backend/in-game event binding is not yet implemented.
+- Sprite metadata still reports AttributeError for all 83,203 records. Updated the probe to identify the exact property/stage with safe per-field reads and class-declared-field introspection. No art/audio resource is runtime-promoted.
+
 ## 2026-12-06 — DE Unity report rechecked; Sprite-to-atlas and pixel decode probe expanded
 
 - Re-downloaded and inspected successful audit artifact `15977647030` (ZIP SHA-256 `f92bf6770f4bf5961d2c1b6b36135e24410ebf8c65564b58eb1e269f0ec6c88c`). Its JSON independently confirms RAR PASS, 19 files/558,169,577 bytes, 153 Texture2D objects and 83,203 Sprite objects with no Sprite parse errors.

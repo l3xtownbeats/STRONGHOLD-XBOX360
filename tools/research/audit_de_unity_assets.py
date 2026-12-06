@@ -38,14 +38,33 @@ def rect_value(value):
     if value is None:
         return None
     return {
-        key: float(getattr(value, key, 0))
+        key: float(safe_get(value, key, 0))
         for key in ("x", "y", "width", "height")
     }
+
+def safe_get(value, key, default=None):
+    if value is None:
+        return default
+    try:
+        return getattr(value, key)
+    except Exception:
+        return default
+
+def declared_fields(value):
+    fields = set()
+    if value is None:
+        return []
+    for cls in type(value).__mro__:
+        for key, item in vars(cls).items():
+            if key.startswith("_") or callable(item):
+                continue
+            fields.add(key)
+    return sorted(fields)
 
 def vector_value(value, keys):
     if value is None:
         return None
-    return [float(getattr(value, key, 0)) for key in keys]
+    return [float(safe_get(value, key, 0)) for key in keys]
 
 def pptr_info(ptr, cache):
     if ptr is None:
@@ -304,53 +323,82 @@ def main() -> int:
 
                 if kind != "Sprite":
                     continue
+                stage = "Sprite obj.read"
                 try:
                     data = obj.read()
-                    name = str(getattr(data, "m_Name", ""))
-                    rd = getattr(data, "m_RD", None)
-                    main_texture = pptr_info(getattr(rd, "texture", None), texture_cache) if rd is not None else None
-                    alpha_texture = pptr_info(getattr(rd, "alphaTexture", None), texture_cache) if rd is not None else None
-                    atlas_ptr = pptr_info(getattr(data, "m_SpriteAtlas", None), texture_cache)
-                    atlas_tags = [str(x) for x in (getattr(data, "m_AtlasTags", []) or [])]
+                    stage = "Sprite m_Name"
+                    name = str(safe_get(data, "m_Name", ""))
+                    stage = "Sprite m_RD"
+                    rd = safe_get(data, "m_RD")
+                    stage = "Sprite texture pointer"
+                    texture_ptr = safe_get(rd, "texture") if rd is not None else None
+                    main_texture = pptr_info(texture_ptr, texture_cache)
+                    stage = "Sprite alpha texture pointer"
+                    alpha_ptr = safe_get(rd, "alphaTexture") if rd is not None else None
+                    alpha_texture = pptr_info(alpha_ptr, texture_cache)
+                    stage = "Sprite atlas pointer"
+                    atlas_ptr = pptr_info(safe_get(data, "m_SpriteAtlas"), texture_cache)
+                    stage = "Sprite atlas tags"
+                    atlas_tags = [str(x) for x in (safe_get(data, "m_AtlasTags", []) or [])]
                     for tag in atlas_tags:
                         atlas_tag_counts[tag] += 1
                     texture_name = (main_texture or {}).get("name", "<unresolved>")
                     texture_ref_counts[texture_name] += 1
                     if len(texture_ref_samples[texture_name]) < 8:
                         texture_ref_samples[texture_name].append(name)
+                    stage = "Sprite tile-name grouping"
                     gm = re.fullmatch(r"(tile_[A-Za-z0-9_]+)\s+(\d+)", name)
                     if gm:
                         tile_group_ids[gm.group(1)].append(int(gm.group(2)))
+                    stage = "Sprite render-data key"
+                    render_key = safe_get(data, "m_RenderDataKey")
+                    render_key_value = None
+                    if render_key:
+                        try:
+                            render_key_value = [render_key[0].hex(), int(render_key[1])]
+                        except Exception:
+                            render_key_value = ["UNPARSED"]
+                    stage = "Sprite settings"
+                    settings_object = safe_get(rd, "settingsRaw") if rd is not None else None
+                    settings_value = safe_get(settings_object, "settingsRaw", settings_object)
+                    try:
+                        settings_value = int(settings_value) if settings_value is not None else None
+                    except (TypeError, ValueError):
+                        settings_value = None
+                    stage = "Sprite metadata row"
                     row = {
                         "name": name,
-                        "path_id": int(getattr(obj, "path_id", 0)),
-                        "rect": rect_value(getattr(data, "m_Rect", None)),
-                        "pivot": vector_value(getattr(data, "m_Pivot", None), ("x", "y")),
-                        "offset": vector_value(getattr(data, "m_Offset", None), ("x", "y")),
+                        "path_id": int(safe_get(obj, "path_id", 0)),
+                        "data_class": type(data).__name__,
+                        "serialized_version": list(safe_get(data, "version", ())) if isinstance(safe_get(data, "version", ()), tuple) else str(safe_get(data, "version", "")),
+                        "rect": rect_value(safe_get(data, "m_Rect")),
+                        "pivot": vector_value(safe_get(data, "m_Pivot"), ("x", "y")),
+                        "offset": vector_value(safe_get(data, "m_Offset"), ("x", "y")),
                         "atlas_tags": atlas_tags,
-                        "render_data_key": (
-                            [data.m_RenderDataKey[0].hex(), int(data.m_RenderDataKey[1])]
-                            if getattr(data, "m_RenderDataKey", None) else None
-                        ),
+                        "render_data_key": render_key_value,
                         "sprite_atlas": atlas_ptr,
                         "texture": main_texture,
                         "alpha_texture": alpha_texture,
-                        "texture_rect": rect_value(getattr(rd, "textureRect", None)) if rd is not None else None,
-                        "texture_rect_offset": vector_value(getattr(rd, "textureRectOffset", None), ("x", "y")) if rd is not None else None,
-                        "atlas_rect_offset": vector_value(getattr(rd, "atlasRectOffset", None), ("x", "y")) if rd is not None else None,
-                        "uv_transform": vector_value(getattr(rd, "uvTransform", None), ("x", "y", "z", "w")) if rd is not None else None,
-                        "settings_raw": (int(getattr(getattr(rd, "settingsRaw", None), "settingsRaw", getattr(rd, "settingsRaw", 0))) if rd is not None else None),
+                        "texture_rect": rect_value(safe_get(rd, "textureRect")) if rd is not None else None,
+                        "texture_rect_offset": vector_value(safe_get(rd, "textureRectOffset"), ("x", "y")) if rd is not None else None,
+                        "atlas_rect_offset": vector_value(safe_get(rd, "atlasRectOffset"), ("x", "y")) if rd is not None else None,
+                        "uv_transform": vector_value(safe_get(rd, "uvTransform"), ("x", "y", "z", "w")) if rd is not None else None,
+                        "settings_raw": settings_value,
                     }
                     if sprite_decode_schema is None:
                         sprite_decode_schema = {
-                            "sprite_fields": sorted(x for x in dir(data) if not x.startswith("_") and not callable(getattr(data, x, None))),
-                            "render_data_fields": sorted(x for x in dir(rd) if not x.startswith("_") and not callable(getattr(rd, x, None))) if rd is not None else [],
+                            "sprite_class": type(data).__name__,
+                            "render_data_class": type(rd).__name__ if rd is not None else None,
+                            "sprite_fields": declared_fields(data),
+                            "render_data_fields": declared_fields(rd),
                         }
                     unity_summary["sprite"].append(row)
                 except Exception as exc:
                     unity_summary["sprite"].append({
-                        "name": str(getattr(obj, "path_id", "unknown")),
-                        "error": type(exc).__name__
+                        "name": str(safe_get(obj, "path_id", "unknown")),
+                        "error_type": type(exc).__name__,
+                        "error_stage": stage,
+                        "error": str(exc)[:300],
                     })
 
             audio_ranges.sort()
