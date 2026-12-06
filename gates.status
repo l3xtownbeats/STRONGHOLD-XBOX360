@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_by": "REV.73",
+  "updated_by": "ChatGPT autonomous engineering session",
   "gates": {
     "G1": {
       "status": "closed",
@@ -139,8 +139,8 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
-    "note": "PCRecomp SSE helper deletion root cause fixed in commit 7f1310b8; CI verification pending. Xenia evidence remains diagnostic HUD only, not original game rendering.",
+    "source_code_head_audited": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+    "note": "MAP/GM1 path audit completed; no acceptance gate closed. Real MAP crosswalk remains 415/415 with 999 IDs and zero unmapped. Host MAP probe 47620217171 PASS (artifact 15975665129; SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa). Scene store currently persists validated placements only; offline pixel oracle and Xenos GM1 compositor remain open. Fast Track 47620217166 pending at audit time, no jobs returned.",
     "gates": {
       "G1": {
         "status": "partial",
@@ -484,8 +484,8 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "journal_checkpoint": "2026-12-06 indexed jump-table follow-up is provisional; see CHANGELOG-AUTO.md.",
-    "next_step": "Continue G1 only: seed the 128 runtime-initialized BSS targets as explicit CFG block roots, resolve the 0x71CC80 index-64/32-DWORD mismatch, prove remaining indirect CALL/vtable target domains, and recover the remaining 3.59% .text bytes. In parallel, reduce the 17 fail-closed x87/STI/INS* functions without guessed semantics; keep entrypoint wiring and XEX integration disabled."
+    "journal_checkpoint": "2026-12-06: changelog b623136d4ccbc81546aa1a32888ce851983c1db9; STATE commit becef81036bad0e97e865dab19818238398f207c; current main before state/gate sync 8d1481867fca814a2f77345b9cb13b5f9b93f9d6. No new release gate closed.",
+    "next_step": "Continue G1 exact-source closure. Parallel asset lane: decode MAP preview, prove pixel semantics, build offline GM1 compositor with visual comparison, then wire tested geometry to Xenos. Keep entrypoint/runtime integration fail-closed."
   },
   "real_asset_checks": {
     "updated_at": "2026-12-06",
