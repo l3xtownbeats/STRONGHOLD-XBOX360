@@ -8,17 +8,19 @@ Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, N
 - Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
 - The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
 - Current deployment target: `Hdd1:\\Games\\StrongholdHD\\`.
-- The XEX has not been confirmed on a physical Freeboot console. R93 is partially advanced: a user-provided private HD MAP+GM1 bundle is SHA-256 verified (837/837 files), but is not mounted into CI; MAP provenance is mixed and original audio/video/executable assets remain unavailable.
+- HD, Stronghold 2001 and DE source archives have been extracted and audited; the exact HD executable is pinned to the project-specific pcrecomp profile, and Russian V3 text plus the corrected SHBE atlas are verified. Original guest-code execution and physical-console boot remain unconfirmed.
 
-## Private asset intake snapshot
+## Verified source corpus
 
-The user-provided `Stronghold - MAP + GM1 HD.rar` source and its private extracted ZIP were verified locally on 2026-12-04: archive SHA-256 `c9841a39bbaf3f214d8a0cb1aa157b9a6f48247c29b3d47a6904c2e869d9a047`; private ZIP SHA-256 `06caab59997e5a06a8ca05428a2377413908b307bbc4beb1d906ce38b7a015b7`; private manifest SHA-256 `a24db92eb0057e0a544305c484087b3ff07c68022c6da40f0a2754bd0f1bcb80` (837/837 PASS). The archive contains 115 MAP, 180 GM1 and 532 TGX files. `tile_land8.gm1` matches the historical original InstallShield SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`. Keep all source assets private; the archive includes mixed-provenance maps and is not a full original installation. The older 512x576 atlas was rejected because it clipped 180 pixels; a corrected private 512x577 SHBE (SHA-256 `ba793bebac36dc25fb0caa24b0fe93963ec62e40cfef85c739c4e903aeea5d24`) has 512/512 groups and zero pixel mismatches, named exactly `tile_land8-atlas.shbe` for runtime path `game:/data/bake/tile_land8-atlas.shbe`. A host verifier is being added to CI; gameplay tile-to-atlas semantics/render integration remain open. GitHub Actions still has no private source mount, so R93/GATE-B remain open.
+The user's Library contains the single-file Stronghold HD, Stronghold 2001 and Stronghold DE archives. The public GitHub `ARHIVE/` folder retains the 23-volume HD archive and 21-volume HD VIDEO archive as owner-authorized source inputs. Their identities, inventories, cross-edition comparisons, Russian V3 text overlays and SHBE atlas are recorded in [the source resource matrix](docs/SOURCE_RESOURCE_MATRIX.md).
 
-## Immutable archive protection
+HD is the primary game/data edition. The full 63-map Stronghold 2001 corpus is already represented in HD by byte-identical map content; 2001 remains useful for its 53 WAV files and original-edition comparisons. DE supplies 78 unique additional map contents plus high-resolution PNG/help resources; these remain optional until runtime metadata and references are validated.
 
-All 63 RAR source volumes and the archive index under `ARHIVE/` are pinned in `ARHIVE_LOCK.json` by Git blob SHA-1, file mode and byte size. The `ARHIVE immutable source lock` workflow checks the complete Git tree without downloading the 1.57 GiB archive blobs. It fails on any deletion, rename, replacement, added file or modified byte. Changes to `ARHIVE/`, the lock or the guard require repository-owner review through `.github/CODEOWNERS`.
+## Source archive integrity and release exclusion
 
-**Hard merge blocking** requires a GitHub ruleset on `main` with required status check `ARHIVE immutable source lock` and required Code Owner review. No repository ruleset is currently configured, and the connected GitHub integration cannot administer branch-protection settings; until that rule is enabled in repository settings, the CI guard detects and fails unsafe changes but cannot prevent a repository administrator from bypassing it.
+The 44 owner-authorized RAR volumes in `ARHIVE/` (23 HD + 21 HD VIDEO) are pinned in `ARHIVE_LOCK.json` by Git blob SHA-1, file mode and byte size. CI verifies the exact tree metadata without downloading or unpacking the large RAR payloads. Release packagers stage only `StrongholdHD.xex` and explicitly selected runtime data/documentation; source RAR volumes are never copied into JTAG/GOD packages. The archives remain in `ARHIVE/` per the owner's instruction; none are moved to private storage or deleted.
+
+The separate `SOURCE ARCHIVE LOCK` job verifies the exact source-volume inventory and release exclusion. A GitHub ruleset with required status checks and Code Owner review is still needed for hard branch protection.
 
 ## Build
 
@@ -56,11 +58,11 @@ Hdd1:\\Games\\StrongholdHD\\
 
 Display profile: the pinned XSDK presents a 1280x720 Xenos frame and scales it through the hardware display scaler to the dashboard's configured output, including progressive 1920x1080 when the console is configured for 1080p. The XEX logs both render and output dimensions; interlaced 1080i is labelled separately. This is a 720p internal render with 1080p output scaling, not a claimed native 1920x1080 framebuffer or a completed hardware acceptance test. Full-screen source artwork is Lanczos-downscaled offline for the 720p frame and receives hardware bilinear filtering; gameplay tiles, atlases, glyphs and controls remain point-sampled.
 
-Copy MAP files from a legally owned Stronghold installation into `data/maps`. The deployment can combine original Stronghold 1 gameplay/UI assets with higher-resolution Definitive Edition splash, victory and credits artwork. Original frontend controls, fonts, icons and GM1 terrain stay from Stronghold 1; ED campaign/siege maps remain separate optional screens. Use `tools/bake/hybrid_visual_sources.py` with a locally held SHA-256 manifest to select and bake this set. GM1/TGX/BIN-derived images are decoded offline only and shipped to the console as SHBE v1 RGBA8 blocks under `data/bake`; the production XEX does not link GM1/TGX decoders. Original source archives are held privately in the user's ChatGPT Library folder `/Stronghold HD/`: `Stronghold HD.rar`, `Stronghold DE.rar`, and `Stronghold 2001.rar`. The public GitHub `ARHIVE/` directory is metadata-only; it must not contain proprietary archive payloads. These private Library files are available for this ChatGPT work session but are not automatically accessible to GitHub Actions. Therefore CI's external private-source mount remains pending until a private asset repository, immutable commit and SHA-256 manifest digest are configured. Extracted proprietary assets must not be committed to this public repository or redistributed. Every production bake input must be present in that private source's `SHA256SUMS.txt`, and both the manifest digest and individual asset digest are checked before output. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
+Use HD as the primary game and campaign data corpus. Use the 2001 archive for its 53 WAV files and original-edition comparisons; its 63 unique MAP contents are already represented in HD. Use DE's 78 unique map contents only as optional additional maps after section, object-reference, terrain-ID and metadata validation; DE's 212 PNG and 405 HTML files are supplementary visual/help resources. Use the validated Russian V3 overlays at `data/sh.tex` and `data/stronghold.mlb`, not the English text files in the original HD RAR. The native target now includes MAP/GM1/TGX readers; the corrected 512x577 SHBE atlas remains the validated Xenos tile-atlas path while terrain/object semantics continue to be integrated. Source RAR volumes are excluded from release packages, and extracted proprietary assets are not copied into public source control. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console. F-1 XEX2 is the current delivery format. GOD (F-2) remains unavailable until a real sample is verified and mounted on-console.
 
 ## Package a verified GM1 atlas for the console
 
-After baking the private atlas to SHBE v1, package it without copying proprietary
+After baking the verified atlas to SHBE v1, package it without copying proprietary
 source assets into the repository:
 
 ```sh
@@ -74,7 +76,7 @@ length, pixel count, CRC32 and the 8 MiB runtime read cap. It emits
 `deployment/gm1-runtime.zip` with the exact deployment path
 `data/bake/tile_land8-atlas.shbe`, a JSON manifest, SHA256SUMS and Russian
 installation instructions. Extract the ZIP into
-`Hdd1:\\Games\\Stronghold360\\`; press **Y** in the port to open the
+`Hdd1:\\Games\\StrongholdHD\\`; press **Y** in the port to open the
 GM1 atlas. This packages the atlas only: it does not assert MAP tile-ID
 semantics, campaign rendering, or gameplay integration.
 
@@ -83,7 +85,7 @@ semantics, campaign rendering, or gameplay integration.
 The host exporter is pinned to the MIT reference
 `PodeCaradox/Gm1KonverterCrossPlatform` commit
 `8402c8ddd232739052ef1de059a031a7b59fdc90`. It only processes an original,
-legally acquired asset already present in the private source and its SHA-256 manifest.
+legally acquired asset already present in the local source root and its SHA-256 manifest.
 
 GM1:
 
@@ -105,7 +107,7 @@ python3 tools/bake/gm1_tgx_reference_to_shbe.py \
 TGX uses the same exporter with `-- --tgx INPUT.tgx OUTPUT_DIR` and the converter
 with `--kind tgx --source-asset data/gfx/logo1.tgx --reference-output OUTPUT_DIR
 --output-dir deployment/data/bake --output-name logo1.shbe`. The converter verifies
-the private manifest, original asset hash, reference revision, rendered group hashes
+the source manifest, original asset hash, reference revision, rendered group hashes
 and each SHBE output. No installer extraction is performed by the bake tool.
 
 ## NAND / flash safety
