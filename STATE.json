@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "cdee035188cfe92cb1f89d944bc96e196f465409",
+    "head_checked": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: PCRecomp fix CI passed; direct-call closure 1,411 reachable / 1,394 zero-TODO / 17 fail-closed / 0 exceptions; startup slice research-only. Private resource stage rebuilt and integrated locally: 1,016 payload files / 327,324,799 bytes, all manifest SHA-256 verified; six SHBE CRC checks passed; integrated ZIP 220,542,441 bytes SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. No proprietary assets committed; G6 remains pending.",
-    "last_state_commit": "cdee035188cfe92cb1f89d944bc96e196f465409",
-    "journal_checkpoint": "2026-12-06: private HD/DE/2001 resource payload integrated into local Aurora stage; manifest/hash verified; runtime consumption still gated.",
+    "head_checked_note": "2026-12-06 sprint checkpoint: Fast Track 47614850623 succeeded on this HEAD; Gate-A host tests/static analysis/XSDK XEX2 build and packaging passed. Xenia process smoke 15s captured nonblack diagnostic HUD only (2 colors), no original Stronghold menu/gameplay. No G1-G12 gate newly closed; G1 remains partial, G3 partial, G4/G5/G7/G11 not accepted.",
+    "last_state_commit": "pending_commit",
+    "journal_checkpoint": "2026-12-06: verified current Fast Track build/package and Xenia capture; diagnostic-only, no gameplay gate closure.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 private game-resource integration stage; see CHANGELOG-AUTO.md."
+    "last_journal_checkpoint": "2026-12-06 Fast Track 47614850623; see CHANGELOG-AUTO.md."
   },
   "branch": "main",
   "state_bootstrap": {
@@ -38,10 +38,19 @@
     "executable": "StrongholdHD.xex",
     "bytes": 831488,
     "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
-    "last_verified_commit": "f3559c6f4660d32452189fcf70d87a50aef62723",
-    "evidence_run_id": 47613643172,
-    "xenia_smoke": "Run 47613643172 Xenia Canary completed success as a process-level smoke, but screenshot status remains NONBLACK_FRAME_UNVERIFIED. Frame is only the native diagnostic HUD: core data 0/5, MLB missing, TEX missing, image not found, menu catalog not loaded. Host log also reports unresolved extern call to SetUnhandledExceptionFilter; 3 XAM imports unimplemented (NetDll_getpeername? see import table; GetTimeZoneInformation; SetUnhandledExceptionFilter); missing device paths for log output. Not a game menu or gameplay proof.",
-    "embedded_executable_count": 1
+    "title_id": "0x53545250",
+    "last_verified_commit": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
+    "evidence_run_id": 47614850623,
+    "build_artifact_id": 15972963155,
+    "build_artifact_zip_sha256": "7d53b0a1adb1a1c07d73d927d7d30c3d3776d42440b2595d654e93e64547dff4",
+    "xenia_artifact_id": 15972464892,
+    "xenia_smoke": "Fast Track 47614850623: Xenia Canary process survived 15 seconds. 1280x694 viewport nonblack ratio 1.0, exactly 2 colors; screenshot shows only diagnostic HUD/controller overlay (CORE DATA 0/5, MLB/TEX missing, image not found, menu catalog not loaded, mission text unavailable). Not original game rendering or gameplay.",
+    "distribution_artifact_id": 15972848444,
+    "distribution_zip_sha256": "d27334561996c4ae8fd1f61e313e4d6c87300cfa223da9445f38e1fd8accc254",
+    "jtag_zip_bytes": 357792,
+    "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
+    "embedded_executable_count": 1,
+    "playable": false
   },
   "active_front": {
     "immediate": "G1 advanced: six embedded .text switch tables have exact index domains and all 20 targets are CFG basic-block starts. Seven indexed indirect-CALL array byte scans are complete (391 entries, 289 unique targets). Four BSS tables remain unresolved: three use index 0; 0x71CC80 uses index 64 despite a known 32-DWORD allocation/initializer, and 128 BSS targets are not yet CFG block roots.",
@@ -2219,7 +2228,7 @@
       },
       "G5": {
         "status": "pending",
-        "note": "Xenia Canary survives the 15-second diagnostic boot and renders only the project diagnostic HUD/controller overlay. It reports CORE DATA 0/5, missing MLB/TEX/image, menu catalog not loaded and mission text unavailable. No original Stronghold menu or gameplay is verified."
+        "note": "Latest Fast Track run 47614850623: Xenia Canary process survived 15 seconds; viewport 1280x694 is nonblack (ratio 1.0) but contains only the diagnostic HUD/controller overlay (two colors; CORE DATA 0/5; MLB/TEX/image/menu/mission unavailable). No 10-minute original game loop or PC differential acceptance."
       },
       "G6": {
         "status": "pending",
@@ -2227,7 +2236,7 @@
       },
       "G7": {
         "status": "pending",
-        "note": "Latest Xenia smoke (run 47613972862) captured a 1280x694 client viewport with nonblack_pixel_ratio=0.0 (BLACK_FRAME). No original game menu/map or 55fps acceptance."
+        "note": "Latest Xenia capture run 47614850623 is a nonblack 1280x694 viewport with exactly two colors, but screenshot is only diagnostic HUD. No original Stronghold menu/map render or ≥55 fps evidence."
       },
       "G8": {
         "status": "pending",
@@ -2243,14 +2252,14 @@
       },
       "G11": {
         "status": "pending",
-        "note": "Fast Track built one diagnostic StrongholdHD.xex (831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1; R101_PASS imports=84,nand=0,flash=0) and Xenia process survived 15 seconds, but viewport was BLACK_FRAME. Package has no original game data and is not the mandated playable JTAG release."
+        "note": "Fast Track 47614850623 produced a distribution artifact whose nested StrongholdHD-XEX2-FreeBoot.zip is 357,792 bytes, SHA-256 69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5, and contains exactly one StrongholdHD.xex (831,488 bytes; SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1). Xenia process survives 15 seconds but screenshot is diagnostic HUD only; no original PE32 entrypoint, menu/gameplay, or controller acceptance. This is not the mandated playable JTAG release."
       },
       "G12": {
         "status": "pending",
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Implement exact raw-80 x87 arithmetic helpers and tests for FADD/FSUB/FMUL/FDIV variants; then handle FPATAN/FSQRT/FPTAN/FPREM1/FCOS/FSIN without double-based shortcuts. Keep STI/INSB fail-closed. Continue G1 all-path index-domain proof and 509 register-indirect target attribution.",
+    "next_step": "G1 remains the strict-order blocker: seed the 128 initialized BSS table targets as CFG roots, resolve the 0x0071CC80 index-64/backing-range mismatch, attribute 509 register-indirect CALL targets, and recover the 3.59% .text gap. Parallel G3: implement raw-80 FADD/FSUB/FMUL/FDIV families with exact rounding/status semantics and independent differential tests; do not wire entrypoint before ABI/HLE/SEH closure.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
@@ -2373,89 +2382,76 @@
   },
   "last_sprint": {
     "date": "2026-12-06",
-    "status": "g1_partial_g3_partial_g4_research_only_g5_diagnostic",
-    "fast_track_run_id": 47614374317,
+    "status": "no_new_gate_closed_g1_partial_g3_partial_diagnostic_build",
+    "fast_track_run_id": 47614850623,
+    "fast_track_head": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
     "fast_track_conclusion": "success",
     "xex_built": true,
     "xex_bytes": 831488,
     "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
     "title_id": "0x53545250",
-    "x87_host_tests": "PASS",
-    "xenia_gameplay_verified": false,
-    "xenia_diagnostic": "diagnostic HUD only; core data 0/5; MLB/TEX/image missing",
-    "closure_lift_run_id": 47613972889,
-    "closure_lift_conclusion": "success",
-    "reachable_functions": 1411,
-    "zero_todo_functions": 1394,
-    "unsupported_functions": 17,
-    "exception_functions": 0,
-    "host_object_compile": "PASS",
-    "startup_smoke_run_id": 47614374328,
-    "startup_smoke_conclusion": "success_research_only",
-    "startup_functions": 4,
-    "startup_todo_count": 0,
-    "entrypoint_wired": false,
-    "game_loop_executing": false,
-    "g1_scan_run_id": 47613972839,
-    "g1_scan_conclusion": "success",
-    "indexed_call_bases": 7,
-    "indexed_call_sites": 16,
-    "indexed_scan_window": 256,
-    "table_bounds_proven": false,
-    "leaf_differential_cases": 2007,
+    "build_artifact_id": 15972963155,
+    "build_artifact_zip_sha256": "7d53b0a1adb1a1c07d73d927d7d30c3d3776d42440b2595d654e93e64547dff4",
+    "host_tests": "PASS",
+    "host_static_analysis": "PASS",
+    "xsdk_xex2_build": "PASS",
+    "xenia_process_survival_seconds": 15,
+    "xenia_artifact_id": 15972464892,
+    "xenia_visual_status": "NONBLACK_FRAME_UNVERIFIED_DIAGNOSTIC_HUD_ONLY",
+    "xenia_viewport": [
+      1280,
+      694
+    ],
+    "xenia_nonblack_pixel_ratio": 1,
+    "xenia_unique_colors": 2,
+    "original_gameplay_verified": false,
+    "distribution_artifact_id": 15972848444,
+    "distribution_zip_sha256": "d27334561996c4ae8fd1f61e313e4d6c87300cfa223da9445f38e1fd8accc254",
+    "jtag_zip_bytes": 357792,
+    "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
+    "embedded_executable_count": 1,
+    "gate_closed": false,
     "physical_console_test": false,
-    "next": "Implement exact raw-80 x87 arithmetic (FADD/FSUB/FMUL/FDIV and pop/reverse forms), then transcendental x87 functions; keep STI/INSB fail-closed. In parallel resolve 619 indirect CALL sites, prove index domains and table extents, and close remaining .text byte coverage."
+    "next": "Continue G1 BSS CFG roots/range proof and indirect-call attribution; parallel G3 raw-80 arithmetic with independent differential tests."
   },
   "latest_verified_ci": {
     "fast_track": {
-      "run_id": 47614374317,
-      "head": "b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
+      "run_id": 47614850623,
+      "head": "a2f1653dafe2417e48c73d4c314d3165bdcc3a11",
       "conclusion": "success",
-      "gate_a": "success",
-      "source_archive_lock": "success",
+      "build_artifact_id": 15972963155,
+      "build_artifact_zip_sha256": "7d53b0a1adb1a1c07d73d927d7d30c3d3776d42440b2595d654e93e64547dff4",
       "xex": {
         "name": "StrongholdHD.xex",
         "bytes": 831488,
         "title_id": "0x53545250",
-        "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
-        "libraries": 2,
-        "sections": 3
+        "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1"
       },
-      "x87_host_tests": "PASS (x87_raw80)",
+      "host_tests": "PASS",
+      "host_static_analysis": "PASS",
+      "xsdk_xex2_build": "PASS",
+      "distribution_artifact_id": 15972848444,
+      "distribution_zip_sha256": "d27334561996c4ae8fd1f61e313e4d6c87300cfa223da9445f38e1fd8accc254",
+      "jtag_zip_sha256": "69b0da042fad07e5471a514cf7a6546528d8291c02c5bf4b1fc713781a1d48c5",
+      "embedded_executable_count": 1,
       "xenia": {
-        "run_id": 47614374317,
+        "run_id": 47614850623,
+        "artifact_id": 15972464892,
         "conclusion": "success",
         "process_survival_seconds": 15,
-        "artifact_id": 15972972288,
         "visual_status": "NONBLACK_FRAME_UNVERIFIED",
-        "capture_samples_seconds": [
-          7,
-          9,
-          11
-        ],
-        "viewport_nonblack_ratios": [
-          1,
-          1,
-          1
-        ],
         "viewport_resolution": [
           1280,
           694
         ],
+        "nonblack_pixel_ratio": 1,
         "unique_colors": 2,
-        "observed_content": "project diagnostic HUD/controller overlay only; CORE DATA 0/5, MLB missing 0 entries, TEX missing 0 strings, IMAGE not found, menu catalog not loaded, mission text unavailable",
+        "observed_content": "diagnostic HUD/controller overlay only; CORE DATA 0/5, MLB/TEX/image missing, menu catalog not loaded, mission text unavailable",
         "original_gameplay_verified": false
-      },
-      "diagnostic_prerelease": {
-        "tag": "pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
-        "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4270-b928b1d5a1fcb31dbe72dd0717777127e9c6b175",
-        "archive": "StrongholdHD-DIAG-pre-N.zip",
-        "bytes": 353629,
-        "sha256": "1935f99f847e10365ad711709038cbea6bb224beda4f5abf700c4e941b41ecee"
       },
       "gate_b": "skipped_private_assets_unavailable",
       "g3_reference": "skipped_private_assets_unavailable",
-      "final_v1_release": "skipped"
+      "final_release": "skipped"
     },
     "closure_lift": {
       "run_id": 47613972889,
