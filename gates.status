@@ -128,7 +128,7 @@
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE identity/section/import subgate closed; overall RECON remains open pending vtable/register-indirect target attribution, 10 jump-table bases and full instruction-byte recovery.",
+        "note": "PE identity/section/import subgate closed; overall RECON remains open pending vtable/register-indirect target attribution, 10 jump-table bases and full instruction-byte recovery. Journal checkpoint: six of ten unresolved indexed-jump bases have provisional index-bias hypotheses; four appear to be zero-fill arrays with a suspected 0x80-byte clear/write initialization path. Not independently validated; no gate closure.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -156,7 +156,9 @@
         "remaining": [
           "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
           "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
-          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash."
+          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash.",
+          "Reproduce six biased-table interpretations against exact PE bytes and predecessor CFG index domains.",
+          "Verify four zero-fill 32-DWORD arrays, exact initializer/writer functions and dispatch domains."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -209,6 +211,7 @@
         "status": "pending",
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
-    }
+    },
+    "journal_checkpoint": "2026-12-06 indexed jump-table follow-up is provisional; see CHANGELOG-AUTO.md."
   }
 }
