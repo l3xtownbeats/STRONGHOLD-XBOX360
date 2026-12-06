@@ -3984,3 +3984,28 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Next technical dependency: recover mission-start resource/object data and verify exact MAP field semantics before attaching the existing RTS simulation/bridge. In parallel continue indirect-call attribution and experimental PE startup/DLL lifecycle proof.
 - Repository remains public; private-only upload/runtime/release guards remain active. No XEX, proprietary asset payload, diagnostic release tag or finished release was published.
 - STATE.json now records the exact Fast Track/Mission 1 run IDs, build hashes, package boundary and the explicit `RTS_HOST=NOT_ATTACHED` runtime finding.
+
+## 2026-12-06 — Fast Track #5044 / Mission 1 #135; original MAP section 1015 xref audit
+
+### Exact-head CI verification
+
+- Fast Track [47667037219](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47667037219), #5044, passed on source commit `9f55ca286fba97fc125e217a40a2b43a33011f9d`: 73-volume source lock, Smoke First, host tests, `-fanalyzer`, R101, XSDK/XEX2 build and retail inspection.
+- Production `StrongholdHD.xex`: 851,968 bytes, Title ID `0x53545250`, SHA-256 `02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67`. Xenia static scan reports 29 skipped instructions; affected-function Xenia behavior is not reliable.
+- Gate-B, G3, Xenia Canary, PREP-RELEASE, Release-Lock, both publication jobs and binary upload were SKIPPED by public-repository/private-asset guards. Run generated no artifacts and closed no gates.
+- Mission 1 build [47667037207](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47667037207), #135, passed native XEX2 build and Aurora folder ZIP assembly on the same source revision. ZIP SHA-256 `fb280c3118e018959240acb04b0054af4b1111d07f6d280a641c2ba0337faaa7`; upload was SKIPPED by the public-repository guard. No Xenia or physical-console validation was run.
+
+### New original executable / MAP source audit
+
+- Reverified the owner-supplied original `Stronghold.exe`: 2,787,616 bytes, PE32/i386, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Added `docs/MISSION1_MAP_SECTION1015_AUDIT_2026-12-06.md` and committed it in `7609191d5fca43955a2e546319971c1cb4635144`. The document records exact dispatcher/loader/registry xrefs for MAP section ID `0x3F7` (decimal 1015), without storing proprietary executable or MAP bytes.
+- The original dispatcher at `0x004DCB6C` selects descriptor table `0x00629A28` for section 1015. The bounded loader path at `0x004E4036` passes an explicit `0x3E8` (1000) upper bound to `0x004DC9E0`; a related initialization path calls `0x004DCE60`. Runtime code at `0x004E474C` searches a `0x208)-byte-stride section descriptor registry via `0x004DEC40` and matches ID 1015 at descriptor offset `+0x24`.
+- Independently decompressed section 1015 and checked inner CRCs for six owner-supplied maps: mission0, mission1, mission2, mission3, mission10 and mission17. All six sections are exactly 1,566,000 uncompressed bytes; stored sizes range from 13,990 to 36,950 bytes. The `1,566,000 / 1000 = 1,566` fixed-stride segmentation is a candidate consistent with the PE loader bound.
+- Candidate 1,566-byte slots with any nonzero data: mission0 54/1000, mission1 21/1000, mission2 41/1000, mission3 30/1000, mission10 141/1000, mission17 151/1000. This does **not** prove each slot is an entity record or identify any object fields.
+- Added machine-readable local metadata-only report `StrongholdHD_Mission1_MAP_Section1015_Audit_2026-12-06.json`, 13,631 bytes, SHA-256 `6b7ca14320026a7beb12c813b9605e31ea70c43b48170e2cc1b0006a32e3e7d3`. It contains only file/section identities, CRC outcomes, PE xrefs, and candidate slot sparsity; no game payload.
+- No starting inventory, building/unit type, owner, coordinate, health or state semantics are claimed. The values in the section-specific descriptor table are recorded without assigning meanings. Do not attach the production RTS host or populate synthetic game state from this hypothesis.
+
+### Acceptance boundary
+
+- Mission 1 runtime still has `RTS_HOST=NOT_ATTACHED`; simulation, inventory, build queue and unit roster are not instantiated by the main loop. Original PE entry/CRT/WinMain is not dispatched by the default production XEX.
+- This audit is source-level reverse engineering only. No resource or gameplay code was changed, no gate was closed, and no release artifact was uploaded. Repository remains public and private-only release guards remain active.
+- STATE.json now records Fast Track #5044, Mission 1 #135, current XEX/package hashes and the section-1015 audit. All gate statuses remain unchanged.
