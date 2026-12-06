@@ -585,7 +585,8 @@ int main(void)
         assert(stronghold_guest_write32(&memory, sp + 8u, 0x00400180u));
         assert(stronghold_guest_write32(&memory, sp + 12u, 0u));
         assert(stronghold_guest_write32(&memory, sp + 16u, 0x00400160u));
-        assert(stronghold_guest_write32(&memory, sp + 20u, 0x00400164u));
+        assert(stronghold_guest_write32(&memory, sp + 20u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 24u, 0x00400164u));
         stronghold_advapi_hle_reg_query_value_ex_a(&cpu);
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u);
         assert(cpu.eip == 0x00405730u);
