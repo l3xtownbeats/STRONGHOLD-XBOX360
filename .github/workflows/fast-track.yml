@@ -767,23 +767,30 @@ jobs:
 
           path = Path("build-xenia/xenia-primary-start.png")
           image = Image.open(path).convert("RGB")
-          gray_histogram = image.convert("L").histogram()
+          # Xenia's pinned Linux window has a 26px title/menu chrome at the top.
+          # The prior full-screen histogram counted those UI pixels as graphics,
+          # yielding a false NONBLACK_FRAME on a completely black game viewport.
+          viewport_top = 26
+          viewport = image.crop((0, viewport_top, image.width, image.height))
+          gray_histogram = viewport.convert("L").histogram()
           nonblack_pixels = sum(gray_histogram[9:])
-          total_pixels = image.width * image.height
+          total_pixels = viewport.width * viewport.height
           nonblack_ratio = nonblack_pixels / total_pixels
-          extrema = ImageStat.Stat(image).extrema
-          mean = ImageStat.Stat(image).mean
-          unique_colors = image.getcolors(maxcolors=1_000_001)
+          extrema = ImageStat.Stat(viewport).extrema
+          mean = ImageStat.Stat(viewport).mean
+          unique_colors = viewport.getcolors(maxcolors=1_000_001)
           unique_count = len(unique_colors) if unique_colors is not None else 1_000_001
           status = "BLACK_FRAME" if nonblack_ratio < 0.001 else "NONBLACK_FRAME_UNVERIFIED"
           report = {
               "status": status,
-              "resolution": [image.width, image.height],
+              "capture_resolution": [image.width, image.height],
+              "viewport_crop": [0, viewport_top, image.width, image.height],
+              "viewport_resolution": [viewport.width, viewport.height],
               "nonblack_pixel_ratio": round(nonblack_ratio, 8),
               "mean_rgb": [round(value, 4) for value in mean],
               "channel_extrema": extrema,
               "unique_colors_capped_at_1000001": unique_count,
-              "interpretation": "A non-black frame is not proof of correct gameplay rendering."
+              "interpretation": "Window chrome is excluded. A non-black client viewport is still not proof of correct gameplay rendering."
           }
           Path("build-xenia/xenia-visual-diagnostic.json").write_text(
               json.dumps(report, indent=2) + "\n", encoding="utf-8"
