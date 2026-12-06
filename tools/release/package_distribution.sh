@@ -81,8 +81,9 @@ archive_source="$output_dir/tmp/$archive_name"
 (cd "$output_dir/stage" && zip -qr "$archive_source" Stronghold360)
 test -s "$archive_source"
 python3 "$splitter" "$archive_source" "$output_dir"
-python3 "$verifier" "$output_dir" "$archive_name" --output "$output_dir/$archive_name"
-cmp "$archive_source" "$output_dir/$archive_name"
+python3 "$verifier" "$output_dir" "$archive_name" --output "$output_dir/tmp/reconstructed-$archive_name"
+cmp "$archive_source" "$output_dir/tmp/reconstructed-$archive_name"
+rm -f "$output_dir/tmp/reconstructed-$archive_name"
 
 # Materialize the separate Release assets before hashing the outer manifest.
 for name in StrongholdHD.xex CHANGELOG.md; do
