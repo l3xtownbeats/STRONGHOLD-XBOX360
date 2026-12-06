@@ -33,7 +33,7 @@
     "xenia_smoke": "15-second process survival only; not gameplay or graphics acceptance"
   },
   "active_front": {
-    "immediate": "verify archive-only XEX packaging fix in Fast Track CI",
+    "immediate": "Fast Track CI verified green on current main head; continue original PE32 RECON/MARK and close the execution-logic gap.",
     "next": "RECON PE and MARK FUNCTIONS for original StrongholdHD.exe",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
@@ -109,7 +109,7 @@
   "release": {
     "final_release_allowed": false,
     "playable": false,
-    "jtag_package": "not_authorized",
+    "jtag_package": "not_authorized_diagnostic_only",
     "god_package": "blocked",
     "hardware_acceptance": "not_tested",
     "constraints": [
@@ -123,7 +123,8 @@
     "private_asset_ci": "awaiting private repository, immutable commit, manifest SHA-256 and STRONGHOLD_ASSET_READ_TOKEN",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "PCRecomp translation, guest ABI, x87/SSE/MMX coverage and bootstrap wiring remain incomplete"
+    "recompilation": "PCRecomp translation, complete guest ABI/x87/SSE/MMX coverage, entrypoint bootstrap and real game-loop execution remain incomplete; current XEX is a diagnostic/native subsystem scaffold.",
+    "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release."
   },
   "ci": {
     "latest_known_failure": {
@@ -141,15 +142,35 @@
       "commit": "208dc8ee1ccb451a3e8e998aabc8113d166f7df3",
       "status": "cancelled",
       "reason": "newer main commit superseded the run before completion"
+    },
+    "latest_successful_fast_track": {
+      "run_id": 47592392718,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47592392718",
+      "commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159",
+      "conclusion": "success",
+      "evidence": {
+        "host_tests": "PASS",
+        "static_analysis": "PASS",
+        "xdk_xex2_build": "PASS",
+        "xex2_inspection": "PASS; Title ID 0x53545250; 2 libraries; 3 sections; 84 imports",
+        "xex_bytes": 811008,
+        "xex_sha256": "30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf",
+        "cache": "ccache 74/74 hits",
+        "xenia": "exact XEX survived 15 seconds at 1280x720; screenshot captured",
+        "xenia_screenshot_sha256": "bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe",
+        "distribution_zip_sha256": "f96bd45f67c03bab21b715fddb6a1979ecda06e992f7aa0351a844a17c3777f6",
+        "distribution_package": "StrongholdHD-XEX2-FreeBoot.zip; exactly one embedded StrongholdHD/StrongholdHD.xex; no original game data; CI staging only"
+      },
+      "skipped": "Private real-asset G3 and GATE-B checks skipped; final release lock and v1.0 publication skipped."
     }
   },
   "next_queue": [
-    "Verify Fast Track CI for archive-only XEX validator and regression tests",
-    "Inspect PCRecomp availability/source revision and build deterministic x86-32 PE32 recon pipeline",
-    "Generate complete PE section/import/relocation/function map with unresolved-function report",
-    "Mark all functions and data ranges; verify disputed control-flow/SSE nodes",
-    "Lift original guest functions and compile with XSDK only after guest ABI/endian gates pass",
-    "Wire PE32 entrypoint only after lifted code and HLE imports are validated"
+    "Resolve STATE.json versus gates.status schema/content mismatch before relying on any gate closure.",
+    "Inspect current PE32 bootstrap, function registry and guest call dispatch; identify first nontrivial original game function that can be lifted end-to-end.",
+    "Build deterministic PE32 recon output: sections, imports, relocations, function/data ranges and unresolved control-flow report.",
+    "Integrate PCRecomp output in bounded batches with guest ABI/endian and x87/SSE/MMX differential tests.",
+    "Wire original PE AddressOfEntryPoint only after imported APIs and called functions are implemented and tested.",
+    "Do not authorize JTAG package until original game code executes and a playable Xenia menu/controller gate passes."
   ],
   "updated_at": "2026-12-06"
 }
