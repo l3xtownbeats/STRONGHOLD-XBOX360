@@ -222,3 +222,21 @@ The owner-supplied 21-volume `ARHIVE/Stronghold HD VIDEO.part01.rar` … `part21
 The corpus includes 17 building clips, 59 character clips, 16 events, 39 story clips, 20 victory clips, 16 defeat clips and 7 root-level videos. The media audit artifact is metadata-only: artifact ID `15979327796`, 32,516 bytes. All individual file sizes, paths, SHA-256 hashes, durations, codecs, resolutions and stream tags are recorded in the local/source audit report.
 
 **Integration decision:** keep the clips as source inputs, not active runtime files. The current `StrongholdHD.xex` has no VP8/WebM playback path; direct WebM copy is rejected. If these clips are required by the original HD flow, convert them offline to a verified Xbox 360-compatible media format or an appropriate baked animation representation, and test A/V sync and frame pacing before adding them to a release. Do not add a heavy runtime WebM decoder. No clip has been runtime-promoted, and no gameplay/release gate changed.
+
+
+## 12. DE Sprite crop export: index candidates only, geometry crosswalk still open
+
+GitHub Actions run `47630963482` exported 2,056/2,056 selected DE Sprite PNG crops with zero errors. Artifact ID `15979359637` (25,480,116 bytes; SHA-256 `29806c0ca6a5a52bac34abe94aa9018e70264c797eada0f52f364de255907821`) contains the full metadata report, candidate index report, exact Sprite crop manifest and PNGs. The crop manifest preserves each Sprite's rect, pivot, offset, texture rect, atlas rect offset, UV transform, Texture2D name and RGBA/PNG hashes.
+
+| Unity Sprite group | Exported crops | Candidate HD GM1 range | Numeric coverage | Status |
+|---|---:|---:|---:|---|
+| `tile_land8` | 512 | 0–511 | 512/512 suffixes | `INDEX_CANDIDATE_NOT_PROVEN` |
+| `tile_chevrons` | 512 | 512–1023 | 512/512 suffixes | `INDEX_CANDIDATE_NOT_PROVEN` |
+| `tile_goods` | 1,032 | 6215–7246 | 1,032/1,032 suffixes | `INDEX_CANDIDATE_NOT_PROVEN` |
+| `tile_sea8` | 1,159 | 1,024–2,083 (1,060 expected) | 705 expected suffixes missing; 804 outside range | No direct crosswalk |
+| `tile_cliffs` | 65 | 5,717–5,765 (49 expected) | 1 missing; 17 outside range | No direct crosswalk |
+| `tile_land3` | 195 | 5,838–6,152 (315 expected) | 120 missing | No direct crosswalk |
+
+A simple same-index nearest-neighbor/crop comparison against the existing 512-record HD `tile_land8.gm1` reference did not validate direct pixel identity. This is not a final semantic rejection: Unity sprites are 64×37–41 and carry individual pivot/offset metadata, while the HD GM1 tile objects are 30×16–18 with a separate vertical tile offset. The correct comparison must reconstruct geometry and use the recorded Unity metadata; suffix arithmetic alone is insufficient.
+
+**Disposition:** retain HD GM1 as the active runtime fallback. DE atlases remain offline-conversion candidates pending a geometry-aware per-record pixel crosswalk and MAP global-ID semantic validation. No DE art is runtime-promoted; no G2/G3/G6 or gameplay/release gate changed.
