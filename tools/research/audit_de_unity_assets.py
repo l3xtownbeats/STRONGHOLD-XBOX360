@@ -84,7 +84,8 @@ def pptr_info(ptr, cache):
         "external_name": str(external) if external else None,
     }
     try:
-        target = ptr.get_obj()
+        # UnityPy 1.25.x PPtr exposes deref(), not get_obj().
+        target = ptr.deref() if hasattr(ptr, "deref") else ptr.get_obj()
         if target is None:
             result["status"] = "UNRESOLVED"
         else:
