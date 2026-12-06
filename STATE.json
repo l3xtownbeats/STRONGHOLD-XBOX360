@@ -6,8 +6,8 @@
     "branch": "main",
     "head_checked": "599ad1e7c689f60b0230e6df9fb711475e15b65e",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: follow-up AUTO-FIX closes remaining LODSB/LODSW missing CPU-context arguments in the PCRecomp string-op emitter; all string read/write helper widths are now explicitly CPU-bound. CI --check and host compile rerun pending.",
-    "last_state_commit": "599ad1e7c689f60b0230e6df9fb711475e15b65e"
+    "head_checked_note": "2026-12-06 sprint bootstrap: source AUTO-FIX was present at 599ad1e7c689f60b0230e6df9fb711475e15b65e; validation run 47612136477 was cancelled before job creation (zero jobs). The changelog-only commit now triggers fresh push workflows; no compile/XEX/Xenia result yet.",
+    "last_state_commit": "d79fd3b845b0105cd1c6551840b8790574a78fdc"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -43,8 +43,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp closure found 1,391/1,411 zero-TODO functions. Host build's 118 diagnostics were string-helper ABI defects; patch now passes CPU context in MOVS/STOS/LODS/SCAS/CMPS, including all LODS widths. New CI validates it.",
-    "next": "Inspect updated closure workflow result: require patch --check PASS and host compile of all 1,391 lifted functions. Then isolate 20 x87/STI/INS* TODO functions for next G3 work.",
+    "immediate": "PCRecomp string-op CPU-context AUTO-FIX is present, but validation run 47612136477 was cancelled with zero jobs; patch --check and 1,391-function host compile remain unverified.",
+    "next": "Inspect fresh push CI for changelog commit d79fd3b845b0105cd1c6551840b8790574a78fdc; require patch --check PASS and host compile of all 1,391 zero-TODO lifted functions. Then isolate 20 x87/STI/INS* TODO functions.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1075,7 +1075,14 @@
       "status": "pending"
     },
     "G3": {
-      "status": "pending"
+      "status": "pending",
+      "note": "1391/1411 closure functions lift with zero TODO; string-op helper CPU-context AUTO-FIX is present. Validation run 47612136477 was cancelled before job creation (zero jobs); patch --check and full host compilation are unverified. G3 remains PARTIAL.",
+      "validation": {
+        "run_id": 47612136477,
+        "run_status": "cancelled_before_jobs",
+        "patch_check": "NOT_RUN",
+        "host_compile": "NOT_RUN"
+      }
     },
     "G4": {
       "status": "pending"
@@ -1975,5 +1982,15 @@
       "next": "re-run closure lift and compile; then differential-test before dispatch integration",
       "string_helper_fix_followup": "The initial patch left byte/word LODS branches missing CPU*. A second deterministic source replacement now covers both; generated lifter no longer contains rfn+'(c->esi)' pattern."
     }
+  },
+  "last_sprint": {
+    "date": "2026-12-06",
+    "status": "blocked_no_gate_closed",
+    "workflow_run_id": 47612136477,
+    "workflow_status": "cancelled",
+    "jobs": 0,
+    "xex_rebuilt": false,
+    "xenia_smoke": false,
+    "next": "inspect fresh push CI for patch reproducibility and 1,391-function host compile"
   }
 }
