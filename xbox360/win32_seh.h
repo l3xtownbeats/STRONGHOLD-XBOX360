@@ -11,6 +11,7 @@ enum {
     STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET = 0x04u,
     STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET = 0x08u,
     STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS = 8u,
+    STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES = 0x40u,
 
     /* MSVC x86 EH3/VC8 metadata layout observed in the locked PE32. */
     STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES = 36u,
@@ -81,6 +82,7 @@ typedef struct {
     uint32_t handler_esp;
     uint32_t exception_record_guest_va;
     uint32_t context_guest_va;
+    uint32_t dispatcher_context_guest_va;
     uint32_t stack_base;
     uint32_t stack_limit;
     uint32_t active;
@@ -373,6 +375,7 @@ stronghold_win32_seh_dispatch_search(
     StrongholdX86CpuState *cpu,
     uint32_t exception_record_guest_va,
     uint32_t context_guest_va,
+    uint32_t dispatcher_context_guest_va,
     StrongholdWin32SehSearchSummary *summary);
 
 /*
