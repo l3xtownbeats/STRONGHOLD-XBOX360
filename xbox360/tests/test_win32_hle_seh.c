@@ -168,7 +168,7 @@ static void test_raise_exception_continue_execution(void)
     assert(!test.context.process_exit_requested);
     assert(test.cpu.exception_code == 0u);
     assert(test.cpu.eip == RAISE_RETURN);
-    assert(test.cpu.esp == ORIGINAL_ESP + 24u);
+    assert(test.cpu.esp == ORIGINAL_ESP + 20u);
     assert(test.cpu.gpr[STRONGHOLD_X86_EAX] == 0x12345678u);
     runtime_destroy(&test);
 }
