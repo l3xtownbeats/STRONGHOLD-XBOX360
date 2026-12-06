@@ -351,6 +351,33 @@ static void test_rtl_unwind_call_stack_decoder(void)
             STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED);
     }
 
+    /* Win32 exit-unwind ignores TargetIp when TargetFrame is NULL. */
+    {
+        const uint32_t return_va = return_sites[0];
+        const uint32_t call_va = return_va - 5u;
+        const uint32_t displacement = thunk_va - return_va;
+        const uint8_t call[5] = {
+            0xE8u, (uint8_t)displacement, (uint8_t)(displacement >> 8),
+            (uint8_t)(displacement >> 16), (uint8_t)(displacement >> 24)
+        };
+        assert(stronghold_guest_write_bytes(&memory, call_va, call, sizeof(call)));
+        assert(stronghold_guest_write32(&memory, stack_pointer, return_va));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 4u, 0u));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 8u, 0u));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 12u, 0u));
+        assert(stronghold_guest_write32(&memory, stack_pointer + 16u, 0x55AAu));
+        cpu.esp = stack_pointer;
+        assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
+            &cpu, &plan) == STRONGHOLD_WIN32_SEH_UNWIND_PLAN_OK);
+        assert(plan.exit_unwind == 1u);
+        assert(plan.target_frame_guest_va == 0u);
+        assert(plan.target_ip_guest_va == 0u);
+        assert(plan.return_value == 0x55AAu);
+        assert(plan.frame_count == 2u);
+        assert(plan.frames[0].guest_va == 0x02001000u);
+        assert(plan.frames[1].guest_va == target_frame);
+    }
+
     /* The stdcall argument block must remain wholly within the guest stack. */
     cpu.esp = stack_base - 16u;
     assert(stronghold_win32_seh_build_unwind_plan_from_call_stack(
