@@ -221,6 +221,58 @@ static void test_faults_and_indefinite_integer(
     assert((stronghold_x87_status_word(cpu) & 1u) != 0u);
 }
 
+
+static void test_compare_constants_and_clear(
+    StrongholdX86CpuState *cpu, StrongholdGuestMemory *memory)
+{
+    static const uint8_t pi_ext80[10] = {
+        0x35, 0xC2, 0x68, 0x21, 0xA2, 0xDA, 0x0F, 0xC9, 0x00, 0x40
+    };
+    uint8_t raw[10] = {0};
+
+    stronghold_x87_reset(cpu);
+    assert(stronghold_x87_fldpi(cpu));
+    assert(stronghold_x87_fst_m80(cpu, EXT_OUT_VA, true));
+    assert(stronghold_guest_read_bytes(memory, EXT_OUT_VA, raw, sizeof(raw)));
+    assert(memcmp(raw, pi_ext80, sizeof(raw)) == 0);
+
+    /* Ordered compare: ST(0)=1.0 is less than the guest-memory 2.0. */
+    assert(stronghold_x87_fld1(cpu));
+    assert(stronghold_guest_write64(
+        memory, FLOAT_IN_VA, UINT64_C(0x4000000000000000)));
+    assert(stronghold_x87_fcom_m64(cpu, FLOAT_IN_VA, 0u, false));
+    assert((stronghold_x87_status_word(cpu) & 0x4500u) == 0x0100u);
+    assert(stronghold_x87_fcom_m64(cpu, FLOAT_IN_VA, 1u, false));
+    assert(cpu->x87_valid == 0u);
+
+    /* Equal register compare sets C3 and FCOMPP pops both operands. */
+    assert(stronghold_x87_fld1(cpu));
+    assert(stronghold_x87_fld1(cpu));
+    assert(stronghold_x87_fcompp(cpu, false));
+    assert((stronghold_x87_status_word(cpu) & 0x4500u) == 0x4000u);
+    assert(cpu->x87_valid == 0u);
+
+    /* FUCOM treats a quiet NaN as unordered without setting IE. */
+    assert(stronghold_guest_write64(
+        memory, FLOAT_IN_VA, UINT64_C(0x7FF8000000000001)));
+    assert(stronghold_x87_fld1(cpu));
+    assert(stronghold_x87_fcom_m64(cpu, FLOAT_IN_VA, 0u, true));
+    assert((stronghold_x87_status_word(cpu) & 0x4500u) == 0x4500u);
+    assert((stronghold_x87_status_word(cpu) & 1u) == 0u);
+    stronghold_x87_fnclex(cpu);
+    assert((stronghold_x87_status_word(cpu) & 0x80FFu) == 0u);
+    assert(cpu->x87_valid != 0u); /* FNCLEX preserves the register stack. */
+    assert(stronghold_x87_fst_m80(cpu, EXT_OUT_VA, true));
+
+    /* FCOM with a quiet NaN raises the masked invalid-operation status bit. */
+    assert(stronghold_x87_fld1(cpu));
+    assert(stronghold_x87_fcom_m64(cpu, FLOAT_IN_VA, 0u, false));
+    assert((stronghold_x87_status_word(cpu) & 1u) != 0u);
+    stronghold_x87_fnclex(cpu);
+    assert((stronghold_x87_status_word(cpu) & 0x80FFu) == 0u);
+    assert(stronghold_x87_fst_m80(cpu, EXT_OUT_VA, true));
+}
+
 int main(void)
 {
     uint8_t arena[GUEST_SIZE] = {0};
@@ -241,6 +293,7 @@ int main(void)
     test_signed_overflow_rounding(&cpu, &memory);
     test_stack_and_status(&cpu, &memory);
     test_faults_and_indefinite_integer(&cpu, &memory);
+    test_compare_constants_and_clear(&cpu, &memory);
 
     puts("x87_raw80: PASS");
     return 0;

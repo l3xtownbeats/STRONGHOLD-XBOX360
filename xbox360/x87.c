@@ -758,3 +758,147 @@ bool stronghold_x87_fnstsw(StrongholdX86CpuState *cpu, uint32_t guest_va)
         return guest_fault(cpu);
     return true;
 }
+
+
+/* x87 unordered/ordered compare status bits. */
+enum {
+    X87_STATUS_C0 = 1u << 8,
+    X87_STATUS_C2 = 1u << 10,
+    X87_STATUS_C3 = 1u << 14,
+    X87_STATUS_COMPARE_MASK = (1u << 8) | (1u << 10) | (1u << 14),
+    X87_STATUS_EXCEPTION_CLEAR_MASK = 0x80FFu
+};
+
+static bool x87_is_nan(const X87Ext80 *value)
+{
+    return x87_exp(value) == X87_EXP_SPECIAL &&
+        value->significand != UINT64_C(0x8000000000000000);
+}
+
+static bool x87_is_signaling_nan(const X87Ext80 *value)
+{
+    return x87_is_nan(value) &&
+        (value->significand & UINT64_C(0x4000000000000000)) == 0u;
+}
+
+static bool x87_is_zero(const X87Ext80 *value)
+{
+    return x87_exp(value) == 0u && value->significand == 0u;
+}
+
+/* Returns -1, 0, +1, or 2 for unordered. */
+static int x87_compare_values(const X87Ext80 *left, const X87Ext80 *right)
+{
+    int magnitude_order;
+    const bool left_negative = x87_negative(left);
+    const bool right_negative = x87_negative(right);
+
+    if (x87_is_nan(left) || x87_is_nan(right))
+        return 2;
+    if (x87_is_zero(left) && x87_is_zero(right))
+        return 0;
+    if (left_negative != right_negative)
+        return left_negative ? -1 : 1;
+
+    if (x87_exp(left) < x87_exp(right))
+        magnitude_order = -1;
+    else if (x87_exp(left) > x87_exp(right))
+        magnitude_order = 1;
+    else if (left->significand < right->significand)
+        magnitude_order = -1;
+    else if (left->significand > right->significand)
+        magnitude_order = 1;
+    else
+        magnitude_order = 0;
+
+    return left_negative ? -magnitude_order : magnitude_order;
+}
+
+static bool x87_compare_and_pop(
+    StrongholdX86CpuState *cpu, const X87Ext80 *left,
+    const X87Ext80 *right, unsigned pop_count, bool quiet)
+{
+    const int order = x87_compare_values(left, right);
+    cpu->fpu_sw &= ~X87_STATUS_COMPARE_MASK;
+    if (order < 0)
+        cpu->fpu_sw |= X87_STATUS_C0;
+    else if (order == 0)
+        cpu->fpu_sw |= X87_STATUS_C3;
+    else if (order == 2)
+        cpu->fpu_sw |= X87_STATUS_C0 | X87_STATUS_C2 | X87_STATUS_C3;
+
+    if (order == 2 && (!quiet ||
+        x87_is_signaling_nan(left) || x87_is_signaling_nan(right)))
+        cpu->fpu_sw |= X87_STATUS_IE;
+
+    for (unsigned i = 0u; i < pop_count; ++i) {
+        if (!x87_pop(cpu))
+            return false;
+    }
+    return true;
+}
+
+bool stronghold_x87_fcom_st(
+    StrongholdX86CpuState *cpu, uint32_t index,
+    unsigned pop_count, bool quiet)
+{
+    X87Ext80 left, right;
+    if (cpu == NULL || pop_count > 2u ||
+        !x87_get_st(cpu, 0u, &left) ||
+        !x87_get_st(cpu, index, &right))
+        return false;
+    return x87_compare_and_pop(cpu, &left, &right, pop_count, quiet);
+}
+
+bool stronghold_x87_fcom_m32(
+    StrongholdX86CpuState *cpu, uint32_t guest_va,
+    unsigned pop_count, bool quiet)
+{
+    uint32_t bits;
+    X87Ext80 left;
+    if (cpu == NULL || pop_count > 2u ||
+        !x87_get_st(cpu, 0u, &left))
+        return false;
+    if (!stronghold_guest_read32(
+            (const StrongholdGuestMemory *)cpu->memory, guest_va, &bits))
+        return guest_fault(cpu);
+    const X87Ext80 right = x87_from_f32(bits);
+    return x87_compare_and_pop(cpu, &left, &right, pop_count, quiet);
+}
+
+bool stronghold_x87_fcom_m64(
+    StrongholdX86CpuState *cpu, uint32_t guest_va,
+    unsigned pop_count, bool quiet)
+{
+    uint64_t bits;
+    X87Ext80 left;
+    if (cpu == NULL || pop_count > 2u ||
+        !x87_get_st(cpu, 0u, &left))
+        return false;
+    if (!stronghold_guest_read64(
+            (const StrongholdGuestMemory *)cpu->memory, guest_va, &bits))
+        return guest_fault(cpu);
+    const X87Ext80 right = x87_from_f64(bits);
+    return x87_compare_and_pop(cpu, &left, &right, pop_count, quiet);
+}
+
+bool stronghold_x87_fcompp(StrongholdX86CpuState *cpu, bool quiet)
+{
+    return stronghold_x87_fcom_st(cpu, 1u, 2u, quiet);
+}
+
+void stronghold_x87_fnclex(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL)
+        return;
+    cpu->fpu_sw &= ~X87_STATUS_EXCEPTION_CLEAR_MASK;
+    x87_sync_top(cpu);
+}
+
+bool stronghold_x87_fldpi(StrongholdX86CpuState *cpu)
+{
+    const X87Ext80 pi = {
+        UINT64_C(0xC90FDAA22168C235), UINT16_C(0x4000)
+    };
+    return x87_push_value(cpu, &pi);
+}

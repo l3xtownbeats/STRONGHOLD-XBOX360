@@ -798,13 +798,17 @@ class Lifter:
 
         def st_index(op):
             name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else ""
-            match = re.match(r"st(?:\((\d)\))?", name)
+            match = re.match(r"st(?:\\((\\d)\\))?", name)
             return int(match.group(1)) if match and match.group(1) else 0
 
         if m == "fld1":
             return ["(void)stronghold_x87_fld1(c);"]
         if m == "fldz":
             return ["(void)stronghold_x87_fldz(c);"]
+        if m == "fldpi":
+            return ["(void)stronghold_x87_fldpi(c);"]
+        if m == "fnclex":
+            return ["stronghold_x87_fnclex(c);"]
         if m == "fninit":
             return ["stronghold_x87_reset(c);"]
         if m in ("fwait", "wait"):
@@ -846,6 +850,21 @@ class Lifter:
             if suffix is not None:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fistp_{suffix}(c, {address});"]
+        if m in ("fcompp", "fucompp"):
+            quiet = "true" if m.startswith("fu") else "false"
+            return [f"(void)stronghold_x87_fcompp(c, {quiet});"]
+        if m in ("fcom", "fcomp", "fucom", "fucomp"):
+            pop = 1 if m in ("fcomp", "fucomp") else 0
+            quiet = "true" if m.startswith("fu") else "false"
+            if memop is not None:
+                widths = {4: "m32", 8: "m64"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    return [f"(void)stronghold_x87_fcom_{suffix}(c, {address}, {pop}u, {quiet});"]
+            elif ops:
+                index = st_index(ops[-1])
+                return [f"(void)stronghold_x87_fcom_st(c, {index}u, {pop}u, {quiet});"]
         if m == "fldcw" and memop is not None and memop.size == 2:
             address = self.addr_expr(insn, memop)
             return [f"(void)stronghold_x87_fldcw(c, {address});"]
@@ -859,241 +878,6 @@ class Lifter:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fnstsw(c, {address});"]
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
-        m = insn.mnemonic; ops = insn.operands
-        memop = ops[0] if ops and ops[0].type == X86_OP_MEM else None
-
-        # An x87 register here is a `double`, and that is a deliberate model
-        # choice: a real x87 register is wider than the values it holds, so
-        # widening costs nothing for the loads and stores a compiler emits.
-        # It does cost something for the ones it does not. `fld tbyte` reads a
-        # genuine 80-bit extended double, `fbld`/`fbstp` read and write packed
-        # BCD, and `fldenv`/`fnstenv`/`fsave`/`frstor` move the whole 28-byte
-        # FPU environment. None of those fit, and reading eight of ten bytes as
-        # a double produces a number that looks plausible and is not.
-        # `fld tbyte` and `fstp tbyte` are now honoured - see rdf80/wrf80 - but
-        # the rest of the wide operands still are not. fbld/fbstp read and write
-        # packed BCD, which is ten bytes of something else entirely, and
-        # fldenv/fnstenv/fsave/frstor move the whole FPU environment.
-        if m in ("fbld", "fbstp"):
-            return [_todo(insn.address, f"x87 packed BCD: {m} {insn.op_str}")]
-        if memop is not None and memop.size in (28, 94, 108):
-            return [_todo(insn.address, f"x87 m{memop.size * 8}: {m} {insn.op_str}")]
-
-        if m in ("fld",):
-            if memop: return [f"fpush(c, {self._fmem(insn, memop, 'f')});"]
-            return [f"fpush(c, *fst(c, {self._st_idx(ops[0])}));"]
-        if m in ("fild",):
-            return [f"fpush(c, {self._fmem(insn, memop, 'i')});"]
-        if m in ("fldz",): return ["fpush(c, 0.0);"]
-        if m in ("fld1",): return ["fpush(c, 1.0);"]
-        # The other five constants the 8087 carries in microcode. A compiler
-        # emits fldln2 and fldl2e for log() and exp() whenever it cannot call
-        # the CRT helper, and fldpi turns up in any code that builds a rotation
-        # - so "rare" they are not. Written to more digits than a double can
-        # hold on purpose: the value that matters is the nearest double to the
-        # real constant, not to a shortened decimal.
-        if m in ("fldpi",):
-            return ["fpush(c, 3.14159265358979323846264338327950288);"]
-        if m in ("fldl2e",):
-            return ["fpush(c, 1.44269504088896340735992468100189214);"]
-        if m in ("fldl2t",):
-            return ["fpush(c, 3.32192809488736234787031942948939018);"]
-        if m in ("fldlg2",):
-            return ["fpush(c, 0.301029995663981195213738894724493027);"]
-        if m in ("fldln2",):
-            return ["fpush(c, 0.693147180559945309417232121458176568);"]
-        if m in ("fst", "fstp"):
-            pop = "; fpop(c);" if m == "fstp" else ";"
-            if memop:
-                sz = memop.size; a = self.addr_expr(insn, memop)
-                st = "wrf32" if sz == 4 else ("wrf80" if sz == 10 else "wrf64")
-                return [f"{st}(c, {a}, *fst(c, 0)){pop}"]
-            return [f"*fst(c, {self._st_idx(ops[0])}) = *fst(c, 0){pop}"]
-        if m in ("fist", "fistp"):
-            pop = "; fpop(c);" if m == "fistp" else ";"
-            sz = memop.size; a = self.addr_expr(insn, memop)
-            st = {2: "wri16", 4: "wri32", 8: "wri64"}[sz]
-            return [f"{st}(c, {a}, *fst(c, 0)){pop}"]
-        if m in ("fprem", "fprem1"):
-            return ["*fst(c, 0) = fprem_op(c, *fst(c, 0), *fst(c, 1));"]
-        if m.startswith("fcmov"):
-            # Conditional move between x87 registers, on the integer flags the
-            # preceding fucomi or test left behind. Same conditions as cmovcc,
-            # spelled the FPU way: fcmovb/fcmove/fcmovbe/fcmovu and their
-            # negations.
-            tail = m[5:]
-            cond = {"b": "c->cf", "e": "c->zf", "be": "(c->cf || c->zf)",
-                    "u": "c->pf", "nb": "!c->cf", "ne": "!c->zf",
-                    "nbe": "(!c->cf && !c->zf)", "nu": "!c->pf"}.get(tail)
-            if cond:
-                return [f"if ({cond}) *fst(c, 0) = *fst(c, {self._st_idx(ops[-1])});"]
-        if m in ("fchs",): return ["*fst(c, 0) = -*fst(c, 0);"]
-        if m in ("fabs",): return ["*fst(c, 0) = fabs(*fst(c, 0));"]
-        if m in ("fsqrt",): return ["*fst(c, 0) = sqrt(*fst(c, 0));"]
-        if m in ("fsin",):  return ["*fst(c, 0) = sin(*fst(c, 0));"]
-        if m in ("fcos",):  return ["*fst(c, 0) = cos(*fst(c, 0));"]
-        if m in ("fptan",): return ["*fst(c, 0) = tan(*fst(c, 0)); fpush(c, 1.0);"]
-        if m in ("fpatan",):return ["*fst(c, 1) = atan2(*fst(c, 1), *fst(c, 0)); fpop(c);"]
-        if m in ("frndint",): return ["*fst(c, 0) = nearbyint(*fst(c, 0));"]
-        if m in ("fscale",): return ["*fst(c, 0) = ldexp(*fst(c, 0), (int)*fst(c, 1));"]
-        if m in ("fsincos",): return ["{ double _s=sin(*fst(c,0)), _c=cos(*fst(c,0)); *fst(c,0)=_s; fpush(c,_c); }"]
-        # The rest of the 8087's transcendental set. These are not exotic: a
-        # compiler builds log() out of `fldln2; fxch; fyl2x` and exp() out of
-        # `fldl2e; fmul; ...; f2xm1; fscale`, so a game that takes a logarithm
-        # anywhere reaches them. Each one consumes st(0) the way the manual
-        # says, which is the only part that is easy to get wrong: fyl2x pops,
-        # f2xm1 does not.
-        if m in ("fyl2x",):        # st(1) = st(1) * log2(st(0)), pop
-            return ["{ double _x = *fst(c, 0), _y = *fst(c, 1);"
-                    " fpop(c); *fst(c, 0) = _y * log2(_x); }"]
-        if m in ("fyl2xp1",):      # st(1) = st(1) * log2(st(0) + 1), pop
-            return ["{ double _x = *fst(c, 0), _y = *fst(c, 1);"
-                    " fpop(c); *fst(c, 0) = _y * log2(_x + 1.0); }"]
-        if m in ("f2xm1",):        # st(0) = 2**st(0) - 1, no pop
-            return ["*fst(c, 0) = pow(2.0, *fst(c, 0)) - 1.0;"]
-        if m in ("fprem", "fprem1"):
-            # Both leave the remainder in st(0) and do not pop. The difference
-            # is the rounding of the implied quotient - truncating for fprem,
-            # to-nearest for fprem1 - which is fmod and remainder exactly.
-            f = "fmod" if m == "fprem" else "remainder"
-            return [f"*fst(c, 0) = {f}(*fst(c, 0), *fst(c, 1));"]
-        if m in ("fxtract",):      # st(0) -> exponent, then push the mantissa
-            return ["{ int _e = 0; double _m = frexp(*fst(c, 0), &_e);"
-                    " *fst(c, 0) = (double)(_e - 1); fpush(c, _m * 2.0); }"]
-        if m in ("ftst",):         # compare st(0) with zero, flags only
-            return ["fcompare(c, *fst(c, 0), 0.0);"]
-        if m in ("fxch",):
-            # ops[-1], not ops[0]. Capstone prints `fxch st(1)` but reports it
-            # with BOTH registers, st(0) first, so ops[0] is always st(0) and
-            # the swap this emitted was st(0) with st(0) - a no-op, for every
-            # fxch in the program.
-            #
-            # It is the kind of wrong that does not look wrong: an fxch is
-            # usually followed by an fstp, so the value that gets stored is
-            # simply the other one, and the arithmetic downstream stays
-            # plausible. In Mario Kart it turned a fixed-timestep accumulator
-            # into an infinite loop - the game subtracted its step from the
-            # wrong register, the step was negative, and the guest thread never
-            # came out of the frame it was in.
-            #
-            # Found twice, independently, on two branches that reached the same
-            # line of code. Which is the argument for one toolbox and not
-            # three.
-            i = self._st_idx(ops[-1]) if ops else 1
-            return [f"{{ double _t = *fst(c, 0); *fst(c, 0) = *fst(c, {i}); *fst(c, {i}) = _t; }}"]
-        if m in ("fadd","fsub","fsubr","fmul","fdiv","fdivr",
-                 "faddp","fsubp","fsubrp","fmulp","fdivp","fdivrp"):
-            pops = m.endswith("p"); base = m[:-1] if pops else m
-            rev = base in ("fsubr","fdivr"); core = base[:-1] if rev else base
-            opc = {"fadd":"+","fsub":"-","fmul":"*","fdiv":"/"}[core]
-            if memop:                              # st0 OP= mem  (no pop for mem form)
-                src = self._fmem(insn, memop, "f"); dst = "(*fst(c, 0))"
-                expr = f"{src} {opc} {dst}" if rev else f"{dst} {opc} {src}"
-                return [f"*fst(c, 0) = {expr};"]
-            # register form. Which register is the DESTINATION depends on
-            # whether this pops, and capstone prints one operand for both:
-            #
-            #   fadd  st(1)   (D8 C1)  st(0) = st(0) + st(1)   dst is st(0)
-            #   faddp st(1)   (DE C1)  st(1) = st(1) + st(0)   dst is st(1)
-            #
-            # The popping forms name their destination, which is the opposite
-            # of the non-popping ones, and treating them alike wrote the result
-            # into the register the very next fpop threw away - so `faddp`
-            # returned the operand it was supposed to have added to. Forty
-            # thousand of them in one game.
-            if len(ops) == 2:
-                a = self._st_idx(ops[0]); b = self._st_idx(ops[1])
-            elif pops:
-                a = self._st_idx(ops[0]) if ops else 1; b = 0
-            else:
-                a = 0; b = self._st_idx(ops[0]) if ops else 1
-            dst = f"(*fst(c, {a}))"; src = f"(*fst(c, {b}))"
-            expr = f"{src} {opc} {dst}" if rev else f"{dst} {opc} {src}"
-            line = f"*fst(c, {a}) = {expr};"
-            return [line + (" fpop(c);" if pops else "")]
-        if m in ("fiadd","fisub","fisubr","fimul","fidiv","fidivr"):
-            src = self._fmem(insn, memop, "i")          # (double) of an integer mem operand
-            core = "f" + m[2:]                          # fidiv -> fdiv, fiadd -> fadd, ...
-            rev = core in ("fsubr","fdivr"); base = core[:-1] if rev else core
-            opc = {"fadd":"+","fsub":"-","fmul":"*","fdiv":"/"}[base]
-            dst = "(*fst(c, 0))"
-            expr = f"{src} {opc} {dst}" if rev else f"{dst} {opc} {src}"
-            return [f"*fst(c, 0) = {expr};"]
-        if m in ("ficom","ficomp"):
-            out = [f"fcompare(c, *fst(c, 0), {self._fmem(insn, memop, 'i')});"]
-            if m == "ficomp": out.append("fpop(c);")
-            return out
-        # fcom and fucom are the same comparison. They differ only in which
-        # NaNs raise an invalid-operation exception - a QNaN is quiet for
-        # fucom and not for fcom - and this model does not raise FP exceptions
-        # at all, so the translation is identical. Which matters a great deal
-        # in practice: MSVC emits `fucompp; fnstsw ax; test ah` for an ordinary
-        # float comparison, so the unordered forms are the common ones. In one
-        # game (Mario Kart Arcade GP DX) `fucompp` alone was 40,796 of the
-        # 50,555 instructions the lifter could not express - 81% of the entire
-        # gap was this one mnemonic, missing because only `fcompp` was listed.
-        if m in ("fcom", "fcomp", "fcompp", "fucom", "fucomp", "fucompp"):
-            if memop: src = self._fmem(insn, memop, "f")
-            elif ops: src = f"*fst(c, {self._st_idx(ops[0])})"
-            else: src = "*fst(c, 1)"
-            out = [f"fcompare(c, *fst(c, 0), {src});"]
-            if m in ("fcomp", "fucomp"): out.append("fpop(c);")
-            if m in ("fcompp", "fucompp"): out += ["fpop(c);", "fpop(c);"]
-            return out
-        # The P6 forms put the result in EFLAGS instead of the status word, so
-        # the compiler can branch on it directly without `fnstsw`. Capstone
-        # spells the popping ones both ways (`fcomip` and `fcompi`).
-        if m in ("fcomi", "fucomi", "fcomip", "fucomip", "fcompi", "fucompi"):
-            src = f"*fst(c, {self._st_idx(ops[-1])})" if ops else "*fst(c, 1)"
-            out = [f"fcompare_eflags(c, *fst(c, 0), {src});"]
-            if m != "fcomi" and m != "fucomi": out.append("fpop(c);")
-            return out
-        if m == "fnstsw":
-            if ops and ops[0].type == X86_OP_REG:   # ax
-                return ["SET16(c->eax, (uint16_t)c->fpu_sw);"]
-            return [self.wr(insn, ops[0], "(uint16_t)c->fpu_sw")]
-        if m == "fnstcw":
-            return [self.wr(insn, ops[0], "0x027Fu")]   # default control word
-        if m in ("fldcw", "fwait", "wait", "fnclex", "fclex", "fninit"):
-            return [f"/* {m} ignored */"]
-        if m in ("fldenv", "fnstenv"):
-            return [f"/* {m} ignored (no FP exceptions modelled) */"]
-        return [_todo(insn.address, f"fpu {m} {insn.op_str}")]
-
-    # ---- SSE ----
-    def _is_xmm(self, op):
-        return op.type == X86_OP_REG and self.md.reg_name(op.reg).startswith("xmm")
-
-    def _xi(self, op):
-        """xmm register index. 32-bit code has xmm0..xmm7 and no more."""
-        name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else "<mem>"
-        if not name.startswith("xmm") or not name[3:].isdigit():
-            raise NotImplementedError("not an xmm operand: %s" % name)
-        return int(name[3:])
-
-    def is_sse(self, insn):
-        m = insn.mnemonic
-        if m not in SSE_MNEMONICS and not SSE_CMP_RE.match(m):
-            return False
-        if m in SSE_AMBIGUOUS:
-            return any(self._is_xmm(o) for o in insn.operands)
-        return True
-
-    def _ss(self, insn, op):
-        """operand as a float (scalar single)"""
-        if self._is_xmm(op): return f"c->xmm[{self._xi(op)}].f32[0]"
-        return f"rdss(c, {self.addr_expr(insn, op)})"
-
-    def _sd(self, insn, op):
-        """operand as a double (scalar double)"""
-        if self._is_xmm(op): return f"c->xmm[{self._xi(op)}].f64[0]"
-        return f"rdsd(c, {self.addr_expr(insn, op)})"
-
-    def _xm(self, insn, op):
-        """operand as a whole 128-bit register value"""
-        if self._is_xmm(op): return f"c->xmm[{self._xi(op)}]"
-        return f"rdxm(c, {self.addr_expr(insn, op)})"
-
     def sse(self, insn):
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");']
         m = insn.mnemonic

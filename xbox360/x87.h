@@ -39,4 +39,14 @@ uint16_t stronghold_x87_status_word(const StrongholdX86CpuState *cpu);
 uint16_t stronghold_x87_control_word(const StrongholdX86CpuState *cpu);
 uint16_t stronghold_x87_fnstsw_ax(StrongholdX86CpuState *cpu);
 
+bool stronghold_x87_fcom_st(StrongholdX86CpuState *cpu, uint32_t index,
+                            unsigned pop_count, bool quiet);
+bool stronghold_x87_fcom_m32(StrongholdX86CpuState *cpu, uint32_t guest_va,
+                             unsigned pop_count, bool quiet);
+bool stronghold_x87_fcom_m64(StrongholdX86CpuState *cpu, uint32_t guest_va,
+                             unsigned pop_count, bool quiet);
+bool stronghold_x87_fcompp(StrongholdX86CpuState *cpu, bool quiet);
+void stronghold_x87_fnclex(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fldpi(StrongholdX86CpuState *cpu);
+
 #endif

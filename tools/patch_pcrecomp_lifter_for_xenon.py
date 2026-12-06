@@ -14,13 +14,17 @@ X87_FPU_METHOD = r"""    def fpu(self, insn):
 
         def st_index(op):
             name = self.md.reg_name(op.reg) if op.type == X86_OP_REG else ""
-            match = re.match(r"st(?:\((\d)\))?", name)
+            match = re.match(r"st(?:\\((\\d)\\))?", name)
             return int(match.group(1)) if match and match.group(1) else 0
 
         if m == "fld1":
             return ["(void)stronghold_x87_fld1(c);"]
         if m == "fldz":
             return ["(void)stronghold_x87_fldz(c);"]
+        if m == "fldpi":
+            return ["(void)stronghold_x87_fldpi(c);"]
+        if m == "fnclex":
+            return ["stronghold_x87_fnclex(c);"]
         if m == "fninit":
             return ["stronghold_x87_reset(c);"]
         if m in ("fwait", "wait"):
@@ -62,6 +66,21 @@ X87_FPU_METHOD = r"""    def fpu(self, insn):
             if suffix is not None:
                 address = self.addr_expr(insn, memop)
                 return [f"(void)stronghold_x87_fistp_{suffix}(c, {address});"]
+        if m in ("fcompp", "fucompp"):
+            quiet = "true" if m.startswith("fu") else "false"
+            return [f"(void)stronghold_x87_fcompp(c, {quiet});"]
+        if m in ("fcom", "fcomp", "fucom", "fucomp"):
+            pop = 1 if m in ("fcomp", "fucomp") else 0
+            quiet = "true" if m.startswith("fu") else "false"
+            if memop is not None:
+                widths = {4: "m32", 8: "m64"}
+                suffix = widths.get(memop.size)
+                if suffix is not None:
+                    address = self.addr_expr(insn, memop)
+                    return [f"(void)stronghold_x87_fcom_{suffix}(c, {address}, {pop}u, {quiet});"]
+            elif ops:
+                index = st_index(ops[-1])
+                return [f"(void)stronghold_x87_fcom_st(c, {index}u, {pop}u, {quiet});"]
         if m == "fldcw" and memop is not None and memop.size == 2:
             address = self.addr_expr(insn, memop)
             return [f"(void)stronghold_x87_fldcw(c, {address});"]
@@ -76,6 +95,7 @@ X87_FPU_METHOD = r"""    def fpu(self, insn):
                 return [f"(void)stronghold_x87_fnstsw(c, {address});"]
         return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported x87: {m} {insn.op_str}");']
 """
+
 REPLACEMENTS = (
     ("        if parts[0] in REP_PREFIXES or parts[0] in STRING_OPS:\n            rep = parts[0] if len(parts) > 1 else None\n            base = parts[1] if rep else parts[0]\n            esz = {\"b\":1,\"w\":2,\"d\":4}[base[-1]]\n            wfn = {1:\"wr8\",2:\"wr16\",4:\"wr32\"}[esz]; rfn = {1:\"rd8\",2:\"rd16\",4:\"rd32\"}[esz]\n            areg = {1:\"R8L(c->eax)\",2:\"R16(c->eax)\",4:\"c->eax\"}[esz]\n            if base.startswith(\"stos\"): body = f\"{wfn}(c, c->edi, {areg}); c->edi += {esz};\"\n            elif base.startswith(\"movs\"): body = f\"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};\"\n            elif base.startswith(\"lods\"): body = f\"{('SET8L(c->eax,'+rfn+'(c,c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c,c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};\"\n            elif base.startswith(\"scas\"):\n                cmp = f\"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            elif base.startswith(\"cmps\"):\n                cmp = f\"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            else:\n                return [_todo(ea, f\"string {m} {insn.op_str}\")]\n            if rep: return [f\"while (c->ecx) {{ {body} c->ecx--; }}\"]\n            return [body]\n",
      "        if parts[0] in REP_PREFIXES or parts[0] in STRING_OPS:\n            rep = parts[0] if len(parts) > 1 else None\n            base = parts[1] if rep else parts[0]\n            esz = {\"b\":1,\"w\":2,\"d\":4}[base[-1]]\n            wfn = {1:\"wr8\",2:\"wr16\",4:\"wr32\"}[esz]; rfn = {1:\"rd8\",2:\"rd16\",4:\"rd32\"}[esz]\n            areg = {1:\"R8L(c->eax)\",2:\"R16(c->eax)\",4:\"c->eax\"}[esz]\n            if base.startswith(\"stos\"): body = f\"{wfn}(c, c->edi, {areg}); c->edi += {esz};\"\n            elif base.startswith(\"movs\"): body = f\"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};\"\n            elif base.startswith(\"lods\"): body = f\"{('SET8L(c->eax,'+rfn+'(c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};\"\n            elif base.startswith(\"scas\"):\n                cmp = f\"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            elif base.startswith(\"cmps\"):\n                cmp = f\"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            else:\n                return [_todo(ea, f\"string {m} {insn.op_str}\")]\n            if rep: return [f\"while (c->ecx) {{ {body} c->ecx--; }}\"]\n            return [body]\n"),
