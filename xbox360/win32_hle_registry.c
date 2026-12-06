@@ -208,6 +208,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "ADVAPI32.dll", "RegCloseKey", stronghold_advapi_hle_reg_close_key },
     { "SHELL32.dll", "ShellExecuteA", stronghold_shell_hle_execute_a },
     { "ole32.dll", "CoUninitialize", stronghold_ole_hle_co_uninitialize },
+    { "SHFOLDER.dll", "SHGetFolderPathA", stronghold_shfolder_hle_get_path_a },
 };
 
 typedef struct {
