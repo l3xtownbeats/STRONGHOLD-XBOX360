@@ -93,6 +93,14 @@ static uint8_t *make_test_pe(size_t *size_out)
     return file;
 }
 
+static void entry_loop(StrongholdX86CpuState *cpu)
+{
+    if (cpu == NULL)
+        return;
+    ++cpu->eax;
+    cpu->eip = TEST_ENTRY_VA;
+}
+
 static void entry_return(StrongholdX86CpuState *cpu)
 {
     if (cpu == NULL || cpu->memory == NULL ||
@@ -141,14 +149,40 @@ int main(void)
 
     const uint32_t entry = stronghold_pe32_bootstrap_entry_point(&bootstrap);
     assert(stronghold_pe32_bootstrap_register_function(
-        &bootstrap, entry, entry_return) ==
+        &bootstrap, entry, entry_loop) ==
         STRONGHOLD_PE32_BOOTSTRAP_OK);
 
+    uint32_t steps_executed = 99u;
+    assert(stronghold_pe32_bootstrap_run_steps(
+        &bootstrap, 3u, &steps_executed) ==
+        STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(steps_executed == 3u);
+    assert(bootstrap.cpu.eax == 3u);
+    assert(bootstrap.cpu.eip == entry);
+    assert(stronghold_pe32_bootstrap_run_steps(
+        &bootstrap, 2u, &steps_executed) ==
+        STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(steps_executed == 2u);
+    assert(bootstrap.cpu.eax == 5u);
+    assert(bootstrap.cpu.eip == entry);
+    assert(stronghold_pe32_bootstrap_run_steps(
+        &bootstrap, 0u, &steps_executed) ==
+        STRONGHOLD_PE32_BOOTSTRAP_INVALID);
+    assert(steps_executed == 0u);
+
+    assert(stronghold_recomp_unbind(
+        &bootstrap.runtime.dispatch, entry) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_pe32_bootstrap_register_function(
+        &bootstrap, entry, entry_return) ==
+        STRONGHOLD_PE32_BOOTSTRAP_OK);
     const uint32_t return_va = 0x0040F100u;
     assert(stronghold_guest_write32(
         &bootstrap.memory, bootstrap.cpu.esp, return_va));
-    assert(stronghold_pe32_bootstrap_step(&bootstrap) ==
-           STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(stronghold_pe32_bootstrap_run_steps(
+        &bootstrap, 2u, &steps_executed) ==
+        STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE);
+    assert(steps_executed == 1u);
     assert(bootstrap.cpu.exception_code == 0u);
     assert(bootstrap.cpu.eip == return_va);
 
