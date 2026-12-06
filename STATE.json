@@ -8,9 +8,9 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: DE Unity resources.assets.resS recovered and all 19 main BC7 atlas streams decoded. Pixel crosswalk workflow 47632258767 SUCCESS: tile_land8 and tile_chevrons show same-index order signals against 32 shuffled baselines (14.1% and 13.0% lower RGBA MAE), but zero exact matches and geometry is not accepted; tile_goods multipart remains open. No runtime promotion.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: HD GM1 pixel audit 47632258767 SUCCESS; artifact 15979594369 (7,983,448 bytes, SHA-256 38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4). tile_land8: same-index RGBA MAE 34.25 vs shuffled 39.88, 2x crop candidate (x=3,y=4), zero exact matches. tile_chevrons: same-index MAE 46.60 vs shuffled 53.56 (32/32 shuffles worse; empirical p=0.0303), zero exact matches. tile_goods: 1,032 multipart records still unresolved. These are statistical index-order signals only, not accepted runtime mappings. No assets promoted and no gates closed.",
+    "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 geometry probe integrated; workflow run 47633020906 IN_PROGRESS. C exporter preserves part/offset metadata; tile_goods is individual overlay parts, not 258-root composition. No gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: HD GM1 pixel audit 47632258767 SUCCESS; artifact 15979594369 (7,983,448 bytes, SHA-256 38daeca7452a6c1fc130e79ad5c171a425840eec773e48d393721412953d2cc4). tile_land8: same-index RGBA MAE 34.25 vs shuffled 39.88, 2x crop candidate (x=3,y=4), zero exact matches. tile_chevrons: same-index MAE 46.60 vs shuffled 53.56 (32/32 shuffles worse; empirical p=0.0303), zero exact matches. tile_goods: 1,032 multipart records still unresolved. These are statistical index-order signals only, not accepted runtime mappings. No assets promoted and no gates closed.",
+    "last_journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 geometry probe integrated; workflow run 47633020906 IN_PROGRESS. C exporter preserves part/offset metadata; tile_goods is individual overlay parts, not 258-root composition. No gate closure.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Derive and validate Sprite pivot/offset/UV geometry for tile_land8 and tile_chevrons, then test candidate global IDs against real DE MAP section-1002 placements and a rendered scene. Implement per-record/multipart export for tile_goods (1,032 records, 258 multipart roots). Only after semantic validation design deterministic offline conversion to the runtime resource format; keep HD GM1 fallback and all gates open.",
+    "next": "Review the per-record geometry-probe artifact for tile_land8/tile_chevrons/tile_goods. Reject weak or inconsistent mappings; for tile_goods separately compose the 258 multipart roots and compare held-out MAP placements. Keep HD GM1 active fallback.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,7 +717,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "HD GM1 pixel audit 47632258767 PASS. tile_land8 and tile_chevrons 512/512 show statistically better same-index similarity than shuffled GM1 records, but no exact RGBA matches; geometry and runtime global-ID mapping remain unaccepted. tile_goods 1,032 multipart records remain unresolved.",
+    "latest_checkpoint": "Integrated a research-only per-record DE Sprite↔HD GM1 geometry probe into CI. Run 47633020906 is processing 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods parts; no runtime promotion. Existing index-order signals remain statistical only.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_ATLAS_PIXELS_RECOVERED_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_SUPPORTED_GEOMETRY_AND_MAP_SEMANTICS_PENDING",
@@ -5462,7 +5462,7 @@
     }
   },
   "asset_source_audit": {
-    "status": "DE_UNITY_ATLAS_DECODE_PASS_TILE_LAND8_AND_CHEVRONS_INDEX_ORDER_SIGNALS_GOODS_MULTIPART_OPEN",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_TILE_LAND8_CHEVRONS_ORDER_SIGNAL_GOODS_PART_LEVEL_GEOMETRY_PROBE_RUNNING",
     "checked_surfaces": [
       "GitHub ARHIVE/ 20-volume DE_TEXTURE_STREAM set",
       "GitHub Actions RAR5 integrity and extraction audit"
@@ -5794,6 +5794,43 @@
         "sha256": "89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec"
       },
       "semantics": "GLOBAL_ID_DOMAIN_CROSSWALK_CONFIRMED_SPRITE_SUFFIX_TO_GM1_LOCAL_RECORD_MAPPING_NOT_PROVEN"
+    },
+    "de_sprite_geometry_probe": {
+      "workflow_run_id": 47633020906,
+      "source_commit": "55c7c65b9a71ed84c04e7585acd7690144ba7f69",
+      "status": "IN_PROGRESS",
+      "scripts": [
+        "tools/research/export_gm1_sprite_probe.c",
+        "tools/research/compare_de_sprites_to_hd_gm1.py"
+      ],
+      "test": "tools/tests/test_compare_de_sprites_to_hd_gm1.py",
+      "groups": {
+        "tile_land8": {
+          "records": 512,
+          "pixel_source": "validated dump_c_tiles c-manifest and c_group RGBA",
+          "metadata_source": "export_gm1_sprite_probe manifest"
+        },
+        "tile_chevrons": {
+          "records": 512,
+          "pixel_source": "export_gm1_sprite_probe type-5 RGBA"
+        },
+        "tile_goods": {
+          "records": 1032,
+          "pixel_source": "export_gm1_sprite_probe type-3 per-part overlay RGBA",
+          "multipart_roots": 258,
+          "composition": "NOT_COMPOSED"
+        }
+      },
+      "metrics": [
+        "per-record alpha silhouette IoU",
+        "nearest-neighbour scale and translation fit",
+        "colour MAE/correlation",
+        "Sprite rect/pivot/offset/UV metadata",
+        "GM1 part/offset metadata"
+      ],
+      "runtime_promoted": false,
+      "release_promoted": false,
+      "gate_effect": "NONE"
     }
   }
 }
