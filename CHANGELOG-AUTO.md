@@ -3806,3 +3806,31 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Exact-head Fast Track run for `7bd9c52e`: `47638075105`, pending at checkpoint. The experimental XSDK compile is NOT yet verified.
 - Corrected `docs/STRONGHOLD_HD_STARTUP_SLICE_PRODUCTION_REGISTRATION_2026-12-06.md`: it now explicitly says the four functions are not in the default production XEX and that `execution_ready` remains false.
 - The four-function slice is not the 1,411-function call closure. The remaining 619 indirect CALL sites, unresolved audio/video/HLE imports and full SEH are still blockers. No G4 or release gate closed.
+
+
+## 2026-12-06 — Full GM1 TYPE_TILE component audit reconciled; TIB stack bounds verified
+
+### GM1 pixel crosswalk and metadata report
+
+- Corrected \`tools/research/export_gm1_sprite_probe.c\` so TYPE_TILE records export the complete per-record component: 512-byte RGB555 base diamond prefix plus the RLE overlay. The output manifest stores decoded canvas dimensions, including \`tile_offset_y\`.
+- The full DE resource audit \`47638978114\` successfully compared 1,032 \`tile_goods\` records. Mean alpha IoU is 0.947405; 1,032/1,032 are >=0.80 and 965/1,032 are >=0.90. The 258 groups of four records pass contiguous part metadata validation. The DE Sprite/group association remains \`CANDIDATE_ORDER_ONLY_NOT_PROVEN\`; no global ID mapping was accepted.
+- The detailed geometry report also records \`tile_land8\` mean IoU 0.871471 (512/512 >=0.80; 434 >=0.85) and \`tile_chevrons\` mean IoU 0.737327 (0/512 >=0.80). No direct replacement or runtime promotion follows from these geometric scores.
+- The first audit artifact contained a stale summary row for tile_goods. Added \`tools/research/merge_gm1_component_probe.py\`, its fail-closed regression test, and a workflow merge step. The merge validates source GM1 SHA-256, 1,032 sequential per-record rows, 258 four-part groups, metric ranges, and the non-promotion policy.
+- DE full resource audit run \`47639740142\` completed SUCCESS. Merge test output: \`PASS: GM1 component report merge validation and non-promotion policy\`. Final metadata-only artifact: \`15983697222\`, 8,418,231 bytes, ZIP SHA-256 \`95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2\`. The summary JSON now states \`PER_RECORD_BASE_PLUS_OVERLAY_PIXEL_AUDIT_COMPLETE_NOT_RUNTIME_ACCEPTED\`, with \`runtime_promotion=false\` and \`release_promotion=false\`. The artifact contains metadata, reports, manifests and logs, not extracted PNG or raw game asset payloads.
+
+### TIB stack metadata and SEH boundary
+
+- Added \`stronghold_win32_hle_runtime_set_stack_bounds\`; it writes the verified main-thread stack range to NT_TIB StackBase/StackLimit at offsets 0x04/0x08, checks page alignment and guest-memory coverage, and rejects a conflicting second range.
+- PE bootstrap publishes its already-reserved stack \`[0x03000000, 0x03100000)\`. Runtime and bootstrap host tests verify the TIB fields and ESP range.
+- The SEH registration-chain walker now requires valid TIB bounds and CPU ESP inside the stack, and rejects mapped-but-out-of-stack records. Regression tests also cover missing bounds, malformed metadata, overlap, cycles and depth limits.
+- Corrected the runtime test's synthetic stack to \`[0x01000000, 0x01100000)\` and moved its ESP values into that range (commit \`7ea6023a4ba81772142d9b33dc11240679de2534\`).
+- Fast Track run \`47639740090\` completed SUCCESS on commit \`7ef839108bc15e1f4b84d64b3a03807e47ba689d\`: host test suite, \`-fanalyzer\`, R101, standard XSDK/XEX2 build, and the isolated experimental startup-slice XSDK compile all passed.
+- Standard XEX2: \`StrongholdHD.xex\`, 819,200 bytes, Title ID \`0x53545250\`, SHA-256 \`f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0\`.
+- Experimental four-function startup slice XEX2: 860,160 bytes, SHA-256 \`5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e\`; its separate scratch output was removed after inspection. The default production build still keeps \`STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE=OFF\`.
+
+### Actual entrypoint and release boundary
+
+- Direct source inspection of \`xbox360/main.c\` shows the current XEX \`main()\` opens the GPU/text subsystem, runs \`stronghold_asset_probe()\`, and enters the native diagnostic/asset renderer. It does not call \`stronghold_pe32_bootstrap_load()\` or dispatch the original PE entry/WinMain.
+- The four-function PCRecomp slice remains experimental and incomplete. The direct-call closure is a lower bound of 1,411 functions with 619 indirect CALL sites; unresolved imports include RaiseException and Bink/Miles/SHFOLDER services.
+- The SEH implementation is still groundwork: TIB/FS attachment and bounded registration-chain inspection exist, but EXCEPTION_RECORD/CONTEXT construction, handler search/invocation, MSVC scope-table interpretation, nested-frame semantics, RtlUnwind and RaiseException dispatch are not implemented. Both imports remain unbound.
+- Gate-A is green. Gate-B, G3, Xenia Canary, original PE main/menu/map execution and all gameplay/release gates remain open or skipped. No playable release is claimed or published.
