@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651",
+    "head_checked": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; last successful code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; intervening commits are documentation/status only. Gate-A pass. Standard XEX2 851968 bytes, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Xenia, private resource oracles and release skipped.",
+    "head_checked_note": "Verified exact main HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086 before this documentation-only ledger sync. Fast Track #5049 (run 47669503346) and Mission 1 build #140 (run 47669503341) both completed SUCCESS on this source commit. Gate-A and Aurora package assembly pass; GATE-B, private G3 oracle, Xenia, artifact uploads and release were skipped by the public-repository guard. No gate closed; no original-game execution or hardware acceptance.",
     "last_state_commit": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
-    "journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.",
-    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.",
+    "journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.\n2026-12-07: exact main source HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086; Fast Track #5049 run 47669503346 SUCCESS and Mission 1 build #140 run 47669503341 SUCCESS. Gate-A: 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Standard XEX 851,968 bytes SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67, Title ID 0x53545250; 84 diagnostic XEX imports / 3 sections / 2 libraries. Mission 1 Aurora folder ZIP assembled in CI, SHA-256 6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644; upload skipped by public-repository guard. Xenia, Gate-B, G3 oracle and release skipped; no workflow artifacts; no original PE game-loop or physical console test. No G1-G12 gate closed.",
+    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified. Current checkpoint: d25c7d929e8d4ef4ab60b31ef41947753d8dc086; #5049/#140 Gate-A and package assembly passed, but no game gate closed; public guard skipped Xenia/private oracle/release.",
+    "last_journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.\n2026-12-07: exact main source HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086; Fast Track #5049 run 47669503346 SUCCESS and Mission 1 build #140 run 47669503341 SUCCESS. Gate-A: 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Standard XEX 851,968 bytes SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67, Title ID 0x53545250; 84 diagnostic XEX imports / 3 sections / 2 libraries. Mission 1 Aurora folder ZIP assembled in CI, SHA-256 6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644; upload skipped by public-repository guard. Xenia, Gate-B, G3 oracle and release skipped; no workflow artifacts; no original PE game-loop or physical console test. No G1-G12 gate closed.",
     "latest_verified_ci": {
       "run_id": 47669111930,
       "run_number": 5047,
@@ -58,10 +58,11 @@
       "physical_console_test": false
     },
     "followup_ci": {
-      "run_id": 47660188352,
-      "head_sha": "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651",
-      "status": "pending",
-      "note": "Exact current-head Fast Track; no result claimed yet."
+      "run_id": 47669503346,
+      "head_sha": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+      "status": "completed",
+      "conclusion": "success",
+      "note": "Fast Track #5049 verified Gate-A on exact bootstrap head; downstream private-asset/Xenia/release jobs were skipped by public guard."
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
@@ -2980,14 +2981,13 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Integrate and test Mission 1 native gameplay host only after the exact MAP terrain/object semantics, initial inventory and unit/building roster are recovered from the locked original source.",
-    "Resolve the remaining 627 indirect CALL sites, 10 indexed dispatch bases and 3.59% .text coverage gap; keep G1 partial until exact PE targets are proven.",
-    "Execute the experimental original PE entry/CRT/WinMain closure in a private Xenia environment with verified DLL loading, forwarding, DllMain, TLS, threads and guest message loop; do not promote by compilation alone.",
-    "Stage the verified real MAP/GM1/HD source manifests privately and pass G2/G3 pixel/scene oracle plus original-menu/map Xenia validation.",
-    "Integrate audio/video with verified Miles RAW format, complete BIK path and event mapping; do not claim Russian speech without source evidence.",
-    "Pass release-lock, Xenia soak, physical Freeboot/RGH/JTAG acceptance and package/GOD requirements before any finished release."
+    "G1 RECON: resolve 509 register-indirect CALL sites, prove the 10 remaining indexed jump-table extents/domains/targets, and reconcile 3.59% of .text.",
+    "G2 MARK: after G1 closes, fully mark original game-loop, render and input hot paths with reproducible markers and source-bound map evidence.",
+    "G3 RECOMPILE: close all reachable direct and indirect target lift coverage; exact XSDK build, zero raw x86 addresses, differential CPU/memory traces, and production registration.",
+    "G4 ENTRY: wire original PE32 entrypoint through verified PE/Win32 HLE, SEH, DLL load/forwarders/DllMain/TLS and prove original WinMain in runtime logs.",
+    "G5 RUN: execute original gameplay under Xenia for 10 minutes with PC-reference differential replay; then continue DATA through GOD in mandated order."
   ],
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-07",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
@@ -3600,31 +3600,49 @@
     "next": "Stage data/bake/de-campaign-map-720p.shbe into the private JTAG data tree, then capture Xenia screenshot and verify Xenos texture budget; wire siege/victory backgrounds only after corresponding original UI states are recovered."
   },
   "session_checkpoint": {
-    "date": "2026-12-06",
-    "latest_fast_track_run": 47663462509,
-    "latest_fast_track_commit": "2dc0fb5700748bc1725ab8e627f21e5092fca4ca",
+    "date": "2026-12-07",
+    "inspected_main_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "latest_fast_track_run": 47669503346,
+    "latest_fast_track_number": 5049,
     "latest_fast_track_conclusion": "SUCCESS",
-    "latest_cfg_run": 47663240178,
-    "latest_cfg_commit": "e913315f6b757173a3d216acdd1bc2eabc003233",
-    "latest_cfg_conclusion": "SUCCESS",
-    "exact_pe_import_binding": "185/185 static names and ordinals; no unresolved PE imports",
+    "latest_mission1_build_run": 47669503341,
+    "latest_mission1_build_number": 140,
+    "latest_mission1_build_conclusion": "SUCCESS",
     "latest_production_xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
+      "title_id": "0x53545250",
       "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "title_id": "0x53545250"
+      "xex2_magic": "PASS",
+      "retail_inspection": "PASS",
+      "libraries": 2,
+      "sections": 3,
+      "imports": 84,
+      "r101_xex_count": 1
     },
     "experimental_startup_slice": {
-      "status": "COMPILE_ONLY_NOT_PRODUCTION",
+      "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
       "bytes": 892928,
       "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
     },
     "repository_visibility": "PUBLIC",
     "xex_upload": "SKIPPED_PUBLIC_GUARD",
     "xenia": "SKIPPED_PUBLIC_GUARD",
+    "private_gate_b_and_g3": "SKIPPED_PUBLIC_GUARD",
     "release_lock": "SKIPPED_PUBLIC_GUARD",
-    "mission1_build_run": 47663462517,
-    "mission1_build_status": "PENDING_AT_CHECKPOINT",
+    "aurora_package": {
+      "name": "Stronghold360_Aurora_XEX2.zip",
+      "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+      "assembled_in_ci": true,
+      "uploaded": false,
+      "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "contains": [
+        "StrongholdHD.xex",
+        "INSTALL_RU.txt",
+        "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
+      ],
+      "original_game_assets_included": false
+    },
     "gates_closed": [],
     "playable": false,
     "original_pe_gameplay_verified": false,
@@ -4281,8 +4299,8 @@
   },
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
-    "updated_at": "2026-12-06",
-    "source_code_head_audited": "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651",
+    "updated_at": "2026-12-07",
+    "source_code_head_audited": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
     "gates": {
       "G1": {
         "status": "partial",
@@ -4795,6 +4813,100 @@
       },
       "disposition": "ATLAS_METADATA_PASS_PIXELS_BLOCKED_MISSING_SIDE_CAR",
       "runtime_promoted": false
+    },
+    "last_sprint_checkpoint": {
+      "date": "2026-12-07",
+      "bootstrap_source_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+      "workflow_runs": {
+        "fast_track": {
+          "run_id": 47669503346,
+          "run_number": 5049,
+          "conclusion": "SUCCESS"
+        },
+        "mission1_build": {
+          "run_id": 47669503341,
+          "run_number": 140,
+          "conclusion": "SUCCESS"
+        }
+      },
+      "work_scope": "Repository state reconciliation and live CI evidence verification; no source-code AUTO-FIX was made in this checkpoint.",
+      "verified": {
+        "archive_lock": "73/73 pinned source archives PASS",
+        "smoke_first": "PASS",
+        "host_tests": "PASS",
+        "static_analysis": "PASS (-fanalyzer)",
+        "r101": "PASS",
+        "xsdk_xex2_build": "PASS",
+        "retail_xex2_inspection": "PASS",
+        "mission1_aurora_package_assembly": "PASS"
+      },
+      "artifacts": {
+        "production_named_xex": {
+          "name": "StrongholdHD.xex",
+          "bytes": 851968,
+          "title_id": "0x53545250",
+          "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+          "xex2_magic": "PASS",
+          "retail_inspection": "PASS",
+          "libraries": 2,
+          "sections": 3,
+          "imports": 84,
+          "r101_xex_count": 1
+        },
+        "experimental_startup_slice": {
+          "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
+          "bytes": 892928,
+          "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+        },
+        "aurora_package": {
+          "name": "Stronghold360_Aurora_XEX2.zip",
+          "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+          "assembled_in_ci": true,
+          "uploaded": false,
+          "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+          "contains": [
+            "StrongholdHD.xex",
+            "INSTALL_RU.txt",
+            "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
+          ],
+          "original_game_assets_included": false
+        },
+        "downloadable_artifacts": "NONE; Actions artifact lists are empty and uploads were skipped by the public-repository guard."
+      },
+      "skipped_or_unverified": [
+        "GATE-B real MAP/GM1 spot-check skipped by public-repository guard.",
+        "G3 private 512-record pixel oracle skipped by public-repository guard.",
+        "Xenia Canary skipped by public-repository guard; no Xenia screenshot or runtime log for this head.",
+        "No original PE32 entry/CRT/WinMain dispatch or game-loop evidence.",
+        "No 10-minute Xenia soak or PC-versus-Xenia differential trace.",
+        "No physical Freeboot/RGH/JTAG console acceptance, no Aurora launch evidence.",
+        "No JTAG ZIP release and no GOD/STFS package."
+      ],
+      "gate_effect": {
+        "gates_closed": [],
+        "G1": "partial",
+        "G2": "pending",
+        "G3": "partial",
+        "G4": "pending",
+        "G5": "pending",
+        "G6": "pending",
+        "G7": "pending",
+        "G8": "pending",
+        "G9": "pending",
+        "G10": "pending",
+        "G11": "pending",
+        "G12": "pending"
+      },
+      "blockers": [
+        "Repository remains public, so private-source oracle, Xenia, binary upload and release paths stay fail-closed.",
+        "G1 RECON remains incomplete: 509 register-indirect calls, 10 unresolved indexed-jump bases and 3.59% .text coverage gap.",
+        "G3 full closure is not differential/production-linked; 627 indirect CALL sites remain in the closure.",
+        "Original entry/CRT/WinMain is not dispatched by the default production XEX.",
+        "Mission 1 runtime has RTS_HOST=NOT_ATTACHED; no production RTS simulation or initial game-state attachment.",
+        "No connected remote workstation or physical console was available to this session for local Xenia or hardware testing."
+      ],
+      "result": "PARTIAL_CHECKPOINT_NO_GATE_CLOSED; not a playable-game or release milestone.",
+      "next_gate": "G1 RECON: attribute unresolved indirect calls, prove remaining indexed table extents/targets, reconcile the remaining .text gap; keep downstream gates blocked until G1 closes."
     }
   },
   "last_sprint": {
@@ -4846,10 +4958,11 @@
     "next": "Run the new bounded MAP preview decoder against the 415 owner MAPs; establish pixel format and preview/GM1 rendering correspondence; trace retail section-1002 consumer."
   },
   "latest_verified_ci": {
-    "run_id": 47663870668,
-    "run_number": 5042,
-    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47663870668",
-    "code_commit": "db504bfdecb906993919d12fbe5225d90b00f4cb",
+    "run_id": 47669503346,
+    "run_number": 5049,
+    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669503346",
+    "source_commit": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "current_main_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
     "status": "completed",
     "conclusion": "success",
     "repository_private": false,
@@ -4859,24 +4972,25 @@
       "host_tests": "PASS",
       "host_static_analysis": "PASS_-fanalyzer",
       "r101": "PASS",
-      "xsdk_xex2": "PASS",
+      "xsdk_build": "PASS",
       "xex2_retail_check": "PASS",
-      "xex_name": "StrongholdHD.xex",
-      "xex_bytes": 851968,
-      "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "title_id": "0x53545250",
-      "import_libraries": 2,
-      "pe_sections": 3,
-      "r101_source_files": 254,
-      "r101_xex_files": 1,
-      "r101_imports": 84,
-      "nand": 0,
-      "flash": 0
-    },
-    "experimental_startup_slice": {
-      "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
-      "bytes": 892928,
-      "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+      "xex": {
+        "name": "StrongholdHD.xex",
+        "bytes": 851968,
+        "title_id": "0x53545250",
+        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+        "xex2_magic": "PASS",
+        "retail_inspection": "PASS",
+        "libraries": 2,
+        "sections": 3,
+        "imports": 84,
+        "r101_xex_count": 1
+      },
+      "experimental_startup_slice": {
+        "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
+        "bytes": 892928,
+        "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+      }
     },
     "gate_b": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
     "g3_reference": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
@@ -5177,7 +5291,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Mission 1 currently has a successful XEX2 build but no attached RTS host. Recover verified mission-start state and MAP layer semantics before wiring the existing simulation and inventory code; do not seed synthetic costs, terrain classifications or unit rosters.",
+  "next_step": "Close G1 RECON before advancing: resolve all 509 register-indirect calls, validate the 10 remaining indexed-jump bases and recover the remaining 3.59% of .text; attach artifacts and exact-PE hashes to the gate ledger.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6031,22 +6145,29 @@
     "notes": "XEX2 compilation succeeded in CI but no XEX or private asset artifact was uploaded from the public repository."
   },
   "release_request_checkpoint": {
-    "date": "2026-12-06",
-    "request": "Publish the boot XEX and all remaining files as a finished release.",
+    "date": "2026-12-07",
+    "request": "Autonomous continuation toward the full StrongholdHD Xbox 360 port",
     "decision": "BLOCKED_NOT_A_RELEASE_CANDIDATE",
     "repository_visibility": "public",
-    "current_main_head": "57bdb92269de1212998dda1a090eb67f5dc1e7b3",
-    "public_asset_upload": "PROHIBITED_BY_CURRENT_RELEASE_GUARD_AND_COPYRIGHT_BOUNDARY",
+    "current_main_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "public_asset_upload": "PROHIBITED_BY_PUBLIC_REPOSITORY_GUARD_AND_COPYRIGHT_BOUNDARY",
     "latest_xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
+      "title_id": "0x53545250",
       "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+      "xex2_magic": "PASS",
+      "retail_inspection": "PASS",
+      "libraries": 2,
+      "sections": 3,
+      "imports": 84,
+      "r101_xex_count": 1,
       "status": "GATE_A_PASS_NOT_UPLOADED"
     },
     "mission1_status": "MAP_PREVIEW_AND_NATIVE_INPUT_LOOP_ONLY_RTS_HOST_NOT_ATTACHED",
-    "g4_status": "PARTIAL_OPEN",
+    "g4_status": "OPEN_NOT_ACCEPTED",
     "release_lock": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-    "action_taken": "Fast Track #5047 passed on current main; Mission 1 #136 passed and #138 was running for current main. XEX/ZIP uploads are skipped by public-repository guard. MAP section-1015 audit is metadata-only; no game assets or runtime data promoted. No gate closed and no release authorized.",
+    "action_taken": "Fast Track #5049 and Mission 1 build #140 passed; XEX and Aurora package were built inside CI but uploads were skipped. Xenia, private oracles and release jobs were skipped. No gate closed.",
     "gates_closed": []
   },
   "seh_runtime_attachment_audit": {
@@ -6230,22 +6351,29 @@
     "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
   },
   "latest_mission1_build": {
-    "workflow_run_id": 47669020027,
-    "workflow_run_number": 136,
-    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669020027",
-    "source_commit": "7609191d5fca43955a2e546319971c1cb4635144",
+    "workflow_run_id": 47669503341,
+    "workflow_run_number": 140,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669503341",
+    "source_commit": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
     "conclusion": "SUCCESS",
     "xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
+      "title_id": "0x53545250",
       "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "title_id": "0x53545250"
+      "xex2_magic": "PASS",
+      "retail_inspection": "PASS",
+      "libraries": 2,
+      "sections": 3,
+      "imports": 84,
+      "r101_xex_count": 1
     },
     "aurora_package": {
       "name": "Stronghold360_Aurora_XEX2.zip",
-      "sha256": "4ceb4337672ff2bdee3ee216070b2fb5a235d21ce781c3a97b0558b5bdb0541f",
+      "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
       "assembled_in_ci": true,
       "uploaded": false,
+      "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
       "contains": [
         "StrongholdHD.xex",
         "INSTALL_RU.txt",
@@ -6388,11 +6516,107 @@
     "gates_changed": false
   },
   "latest_mission1_build_followup": {
-    "workflow_run_id": 47669111964,
-    "workflow_run_number": 138,
-    "source_commit": "57bdb92269de1212998dda1a090eb67f5dc1e7b3",
-    "status": "IN_PROGRESS_AT_STATE_CHECKPOINT",
-    "artifact_upload_policy": "PRIVATE_REPOSITORY_ONLY",
-    "xex_and_zip_pending": true
+    "workflow_run_id": 47669503341,
+    "workflow_run_number": 140,
+    "source_commit": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "status": "SUCCESS",
+    "xex_and_zip_pending": false,
+    "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+    "aurora_package_sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+    "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
+  },
+  "autonomous_sprint_checkpoint": {
+    "date": "2026-12-07",
+    "bootstrap_source_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "workflow_runs": {
+      "fast_track": {
+        "run_id": 47669503346,
+        "run_number": 5049,
+        "conclusion": "SUCCESS"
+      },
+      "mission1_build": {
+        "run_id": 47669503341,
+        "run_number": 140,
+        "conclusion": "SUCCESS"
+      }
+    },
+    "work_scope": "Repository state reconciliation and live CI evidence verification; no source-code AUTO-FIX was made in this checkpoint.",
+    "verified": {
+      "archive_lock": "73/73 pinned source archives PASS",
+      "smoke_first": "PASS",
+      "host_tests": "PASS",
+      "static_analysis": "PASS (-fanalyzer)",
+      "r101": "PASS",
+      "xsdk_xex2_build": "PASS",
+      "retail_xex2_inspection": "PASS",
+      "mission1_aurora_package_assembly": "PASS"
+    },
+    "artifacts": {
+      "production_named_xex": {
+        "name": "StrongholdHD.xex",
+        "bytes": 851968,
+        "title_id": "0x53545250",
+        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
+        "xex2_magic": "PASS",
+        "retail_inspection": "PASS",
+        "libraries": 2,
+        "sections": 3,
+        "imports": 84,
+        "r101_xex_count": 1
+      },
+      "experimental_startup_slice": {
+        "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
+        "bytes": 892928,
+        "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+      },
+      "aurora_package": {
+        "name": "Stronghold360_Aurora_XEX2.zip",
+        "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+        "assembled_in_ci": true,
+        "uploaded": false,
+        "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+        "contains": [
+          "StrongholdHD.xex",
+          "INSTALL_RU.txt",
+          "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
+        ],
+        "original_game_assets_included": false
+      },
+      "downloadable_artifacts": "NONE; Actions artifact lists are empty and uploads were skipped by the public-repository guard."
+    },
+    "skipped_or_unverified": [
+      "GATE-B real MAP/GM1 spot-check skipped by public-repository guard.",
+      "G3 private 512-record pixel oracle skipped by public-repository guard.",
+      "Xenia Canary skipped by public-repository guard; no Xenia screenshot or runtime log for this head.",
+      "No original PE32 entry/CRT/WinMain dispatch or game-loop evidence.",
+      "No 10-minute Xenia soak or PC-versus-Xenia differential trace.",
+      "No physical Freeboot/RGH/JTAG console acceptance, no Aurora launch evidence.",
+      "No JTAG ZIP release and no GOD/STFS package."
+    ],
+    "gate_effect": {
+      "gates_closed": [],
+      "G1": "partial",
+      "G2": "pending",
+      "G3": "partial",
+      "G4": "pending",
+      "G5": "pending",
+      "G6": "pending",
+      "G7": "pending",
+      "G8": "pending",
+      "G9": "pending",
+      "G10": "pending",
+      "G11": "pending",
+      "G12": "pending"
+    },
+    "blockers": [
+      "Repository remains public, so private-source oracle, Xenia, binary upload and release paths stay fail-closed.",
+      "G1 RECON remains incomplete: 509 register-indirect calls, 10 unresolved indexed-jump bases and 3.59% .text coverage gap.",
+      "G3 full closure is not differential/production-linked; 627 indirect CALL sites remain in the closure.",
+      "Original entry/CRT/WinMain is not dispatched by the default production XEX.",
+      "Mission 1 runtime has RTS_HOST=NOT_ATTACHED; no production RTS simulation or initial game-state attachment.",
+      "No connected remote workstation or physical console was available to this session for local Xenia or hardware testing."
+    ],
+    "result": "PARTIAL_CHECKPOINT_NO_GATE_CLOSED; not a playable-game or release milestone.",
+    "next_gate": "G1 RECON: attribute unresolved indirect calls, prove remaining indexed table extents/targets, reconcile the remaining .text gap; keep downstream gates blocked until G1 closes."
   }
 }
