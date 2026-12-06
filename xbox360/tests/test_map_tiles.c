@@ -147,11 +147,20 @@ static void test_exhaustive_sourcehold_coordinate_oracle(void)
         assert(actual.tile_y == expected_tile_y);
         assert(actual.lattice_x == expected_lattice_x);
         assert(actual.lattice_y == expected_lattice_y);
+        uint32_t inverse = UINT32_MAX;
+        assert(stronghold_map_tile_index_from_position(
+            expected_tile_x, expected_tile_y, &inverse));
+        assert(inverse == index);
     }
 }
 
 int main(void)
 {
+    uint32_t invalid_index = 123u;
+    assert(!stronghold_map_tile_index_from_position(400u, 0u, &invalid_index));
+    assert(invalid_index == 0u);
+    assert(!stronghold_map_tile_index_from_position(0u, 0u, &invalid_index));
+    assert(invalid_index == 0u);
     test_exhaustive_sourcehold_coordinate_oracle();
     test_row_and_tile_coordinates();
     test_typed_layer_read();

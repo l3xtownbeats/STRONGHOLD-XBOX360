@@ -1,0 +1,536 @@
+#include "win32_hle_registry.h"
+
+#include "clock_hle.h"
+#include "guest_memory.h"
+#include "pe32_image.h"
+#include "recomp_cpu.h"
+#include "win32_hle.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+enum {
+    TEST_CLOCK_HLE_IMPORTS = 9,
+    TEST_TOTAL_HLE_IMPORTS =
+        STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS + TEST_CLOCK_HLE_IMPORTS
+};
+
+typedef struct {
+    uint32_t closed_handle, close_calls, close_error;
+    bool close_success;
+    uint32_t std_handle_type, std_handle_value, std_handle_calls;
+    bool std_handle_success;
+    uint32_t std_handle_error;
+} FakeHandleOps;
+static bool fake_close_handle(void *user,uint32_t handle,uint32_t *error){
+    FakeHandleOps *f=(FakeHandleOps*)user; f->closed_handle=handle; ++f->close_calls;
+    *error=f->close_error; return f->close_success;
+}
+static bool fake_set_std_handle(void *user,uint32_t type,uint32_t handle,uint32_t *error){
+    FakeHandleOps *f=(FakeHandleOps*)user; f->std_handle_type=type; f->std_handle_value=handle;
+    ++f->std_handle_calls; *error=f->std_handle_error; return f->std_handle_success;
+}
+
+static bool fake_clock_read(void *user, uint64_t *now_us)
+{
+    if (user == NULL || now_us == NULL)
+        return false;
+    *now_us = *(const uint64_t *)user;
+    return true;
+}
+
+int main(void)
+{
+    uint8_t arena[256] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext context;
+    StrongholdX86CpuState cpu;
+    StrongholdWin32ImportBinding import_storage[TEST_TOTAL_HLE_IMPORTS];
+    StrongholdWin32ImportTable imports;
+    StrongholdRecompEntry dispatch_storage[TEST_TOTAL_HLE_IMPORTS];
+    StrongholdRecompDispatch dispatch;
+    StrongholdPe32Import import = { 0 };
+    StrongholdPe32Import pe_imports[3] = { 0 };
+    StrongholdWin32HleRegistryResult registry_result;
+    /* Derive WinMM guest stub addresses from the registry export count.
+     * This remains correct when additional Kernel32 HLE exports are added. */
+    enum {
+        CLOCK_STUB_BASE =
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+            STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *
+                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE
+    };
+    StrongholdClockHleStubAddresses clock_stubs = {
+        .get_tick_count = CLOCK_STUB_BASE,
+        .query_performance_counter = CLOCK_STUB_BASE +
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .query_performance_frequency = CLOCK_STUB_BASE +
+            2u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_get_time = CLOCK_STUB_BASE +
+            3u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_begin_period = CLOCK_STUB_BASE +
+            4u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_end_period = CLOCK_STUB_BASE +
+            5u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_get_dev_caps = CLOCK_STUB_BASE +
+            6u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_set_event = CLOCK_STUB_BASE +
+            7u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE,
+        .time_kill_event = CLOCK_STUB_BASE +
+            8u * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE
+    };
+    uint32_t direct_draw_create_va = 0u;
+    uint32_t get_last_error_va = 0u, set_last_error_va = 0u;
+    uint32_t get_tick_count_va = 0u, qpc_va = 0u, qpf_va = 0u;
+    uint32_t time_get_time_va = 0u, iat_probe = 0u;
+    uint32_t create_file_va = 0u, read_file_va = 0u;
+    uint32_t write_file_va = 0u, set_file_pointer_va = 0u;
+    uint32_t load_library_va = 0u, free_library_va = 0u;
+    uint32_t close_handle_va = 0u, set_std_handle_va = 0u;
+    uint32_t get_std_handle_va = 0u, get_current_process_va = 0u;
+    uint32_t get_startup_info_va = 0u, get_module_file_name_va = 0u, get_command_line_va = 0u;
+    uint32_t set_current_directory_va = 0u;
+    uint32_t create_mutex_va = 0u;
+    uint32_t message_box_va = 0u;
+    FakeHandleOps fake_handles = { .close_success = true, .std_handle_success = true };
+    uint64_t fake_now_us = UINT64_C(12345678), clock_probe = 0u;
+    size_t unresolved_index = SIZE_MAX;
+    size_t registered = 0u;
+
+    assert(stronghold_guest_memory_init(&memory, arena, 0x1000u,
+                                        sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&context, &memory));
+    assert(stronghold_win32_hle_set_main_module(
+        &context, 0x00400000u, "Stronghold.exe"));
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_recomp_dispatch_init(
+        &dispatch, dispatch_storage, TEST_TOTAL_HLE_IMPORTS));
+    assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch));
+    cpu.host_context = &context;
+    stronghold_win32_hle_set_handle_ops(&context, fake_close_handle, fake_set_std_handle, &fake_handles);
+    stronghold_win32_hle_set_standard_handles(
+        &context, 0x11111111u, 0x22222222u, 0x33333333u);
+    assert(stronghold_win32_import_table_init(
+        &imports, import_storage, TEST_TOTAL_HLE_IMPORTS));
+
+    registry_result = stronghold_win32_hle_register_implemented(
+        &imports, &dispatch, STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE,
+        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE, &registered);
+    assert(registry_result == STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+    assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+    assert(imports.count == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+    assert(dispatch.count == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
+    assert(clock_stubs.get_tick_count ==
+           STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+           STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS *
+               STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+
+    size_t clock_failed_index = SIZE_MAX;
+    assert(stronghold_clock_hle_bind_imports(
+        &imports, &dispatch, &clock_stubs, &clock_failed_index) ==
+        STRONGHOLD_CLOCK_HLE_BIND_OK);
+    assert(clock_failed_index == SIZE_MAX);
+    assert(imports.count == TEST_TOTAL_HLE_IMPORTS);
+    assert(dispatch.count == TEST_TOTAL_HLE_IMPORTS);
+
+    (void)strcpy(import.module, "DDRAW.dll");
+    (void)strcpy(import.name, "DirectDrawCreate");
+    assert(stronghold_win32_import_resolve(
+        &imports, &import, &direct_draw_create_va));
+    assert(direct_draw_create_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+        (STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS - 14u) *
+            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+
+    (void)strcpy(import.module, "KERNEL32.dll");
+    (void)strcpy(import.name, "GetLastError");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_last_error_va));
+    (void)strcpy(import.name, "SetLastError");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_last_error_va));
+    (void)strcpy(import.name, "GetTickCount");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_tick_count_va));
+    (void)strcpy(import.name, "QueryPerformanceCounter");
+    assert(stronghold_win32_import_resolve(&imports, &import, &qpc_va));
+    (void)strcpy(import.name, "QueryPerformanceFrequency");
+    assert(stronghold_win32_import_resolve(&imports, &import, &qpf_va));
+    (void)strcpy(import.name, "CloseHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &close_handle_va));
+    (void)strcpy(import.name, "SetStdHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_std_handle_va));
+    (void)strcpy(import.name, "GetStdHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_std_handle_va));
+    (void)strcpy(import.name, "GetCurrentProcess");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_current_process_va));
+    (void)strcpy(import.name, "GetStartupInfoA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_startup_info_va));
+    (void)strcpy(import.name, "GetCommandLineA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_command_line_va));
+    (void)strcpy(import.name, "GetModuleFileNameA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &get_module_file_name_va));
+    (void)strcpy(import.name, "LoadLibraryA");
+    assert(stronghold_win32_import_resolve(&imports, &import, &load_library_va));
+    (void)strcpy(import.name, "FreeLibrary");
+    assert(stronghold_win32_import_resolve(&imports, &import, &free_library_va));
+    assert(load_library_va != 0u && free_library_va != 0u);
+    (void)strcpy(import.name, "SetCurrentDirectoryA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_current_directory_va));
+    (void)strcpy(import.name, "CreateMutexA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &create_mutex_va));
+    (void)strcpy(import.module, "USER32.dll");
+    (void)strcpy(import.name, "MessageBoxA");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &message_box_va));
+    assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
+    assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
+                               STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+    assert(get_tick_count_va == clock_stubs.get_tick_count);
+    assert(qpc_va == clock_stubs.query_performance_counter);
+    assert(qpf_va == clock_stubs.query_performance_frequency);
+
+    (void)strcpy(import.module, "KERNEL32.dll");
+    (void)strcpy(import.name, "CreateFileA");
+    assert(stronghold_win32_import_resolve(&imports, &import, &create_file_va));
+    (void)strcpy(import.name, "ReadFile");
+    assert(stronghold_win32_import_resolve(&imports, &import, &read_file_va));
+    (void)strcpy(import.name, "WriteFile");
+    assert(stronghold_win32_import_resolve(&imports, &import, &write_file_va));
+    (void)strcpy(import.name, "SetFilePointer");
+    assert(stronghold_win32_import_resolve(&imports, &import, &set_file_pointer_va));
+    assert(create_file_va != 0u && read_file_va != 0u &&
+           write_file_va != 0u && set_file_pointer_va != 0u);
+
+    (void)strcpy(import.module, "WINMM.dll");
+    (void)strcpy(import.name, "timeGetTime");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &time_get_time_va));
+    assert(time_get_time_va == clock_stubs.time_get_time);
+    (void)strcpy(import.module, "KERNEL32.dll");
+    (void)strcpy(import.name, "CloseHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &close_handle_va));
+    (void)strcpy(import.name, "SetStdHandle");
+    assert(stronghold_win32_import_resolve(&imports, &import,
+                                           &set_std_handle_va));
+    assert(close_handle_va != 0u && set_std_handle_va != 0u);
+    (void)strcpy(import.module, "WINMM.dll");
+    (void)strcpy(import.name, "CreateFileA");
+    assert(!stronghold_win32_import_resolve(&imports, &import,
+                                            &time_get_time_va));
+
+    (void)strcpy(pe_imports[0].module, "KERNEL32.dll");
+    (void)strcpy(pe_imports[0].name, "GetLastError");
+    pe_imports[0].iat_guest_va = 0x1060u;
+    (void)strcpy(pe_imports[1].module, "kernel32.DLL");
+    (void)strcpy(pe_imports[1].name, "SetLastError");
+    pe_imports[1].iat_guest_va = 0x1064u;
+    (void)strcpy(pe_imports[2].module, "WINMM.dll");
+    (void)strcpy(pe_imports[2].name, "timeGetTime");
+    pe_imports[2].iat_guest_va = 0x1068u;
+
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x11111111u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x22222222u));
+    assert(stronghold_guest_write32(&memory, 0x1068u, 0x33333333u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1060u, &iat_probe));
+    assert(iat_probe == get_last_error_va);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == set_last_error_va);
+    assert(stronghold_guest_read32(&memory, 0x1068u, &iat_probe));
+    assert(iat_probe == time_get_time_va);
+
+    /* A new file API import is resolved; an unimplemented process/sync API
+     * still stays unresolved and leaves the IAT transaction untouched. */
+    (void)strcpy(pe_imports[1].name, "CreateFileA");
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
+    assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == create_file_va);
+
+    (void)strcpy(pe_imports[1].name, "CreateMutexA");
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == create_mutex_va);
+
+    (void)strcpy(pe_imports[1].module, "USER32.dll");
+    (void)strcpy(pe_imports[1].name, "MessageBoxA");
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
+    assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_OK);
+    assert(unresolved_index == SIZE_MAX);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == message_box_va);
+
+    /* MessageBoxA is now implemented; use an actually unsupported process
+     * import to retain the unresolved-import transaction regression. */
+    (void)strcpy(pe_imports[1].module, "KERNEL32.dll");
+    (void)strcpy(pe_imports[1].name, "CreateProcessA");
+    assert(stronghold_guest_write32(&memory, 0x1060u, 0x33333333u));
+    assert(stronghold_guest_write32(&memory, 0x1064u, 0x44444444u));
+    assert(stronghold_guest_write32(&memory, 0x1068u, 0x55555555u));
+    assert(stronghold_win32_bind_pe_imports(
+        &memory, pe_imports, 3u, &imports, &unresolved_index) ==
+        STRONGHOLD_WIN32_IMPORT_UNRESOLVED);
+    assert(unresolved_index == 1u);
+    assert(stronghold_guest_read32(&memory, 0x1060u, &iat_probe));
+    assert(iat_probe == 0x33333333u);
+    assert(stronghold_guest_read32(&memory, 0x1064u, &iat_probe));
+    assert(iat_probe == 0x44444444u);
+    assert(stronghold_guest_read32(&memory, 0x1068u, &iat_probe));
+    assert(iat_probe == 0x55555555u);
+
+    context.last_error = 0x1234u;
+    cpu.esp = 0x1008u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00401234u));
+    cpu.eip = get_last_error_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0x1234u);
+    assert(cpu.eip == 0x00401234u && cpu.esp == 0x100Cu);
+
+    cpu.esp = 0x1010u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00405678u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xA1B2C3D4u));
+    cpu.eip = set_last_error_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(context.tls_threads[0].active);
+    assert(context.tls_threads[0].last_error == 0xA1B2C3D4u);
+    assert(cpu.eip == 0x00405678u && cpu.esp == 0x1018u);
+
+    stronghold_win32_hle_set_clock(&context, fake_clock_read, &fake_now_us,
+                                   NULL, NULL);
+    cpu.esp = 0x1020u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408000u));
+    cpu.eip = get_tick_count_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 12345u);
+    assert(cpu.eip == 0x00408000u && cpu.esp == 0x1024u);
+
+    cpu.esp = 0x1028u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408100u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1040u));
+    cpu.eip = qpc_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u);
+    assert(stronghold_guest_read64(&memory, 0x1040u, &clock_probe));
+    assert(clock_probe == fake_now_us);
+    assert(cpu.eip == 0x00408100u && cpu.esp == 0x1030u);
+
+    cpu.esp = 0x1034u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408180u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xDEADBEEFu));
+    cpu.eip = close_handle_va;
+    fake_handles.close_success = true;
+    assert(stronghold_recomp_step(&dispatch, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u && fake_handles.close_calls == 1u);
+    assert(fake_handles.closed_handle == 0xDEADBEEFu);
+    assert(cpu.eip == 0x00408180u && cpu.esp == 0x103Cu);
+
+    cpu.esp = 0x1040u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408190u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xCAFEBABEu));
+    cpu.eip = close_handle_va;
+    fake_handles.close_success = false; fake_handles.close_error = 6u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0u && fake_handles.close_calls == 2u);
+    assert(context.tls_threads[0].last_error == 6u);
+    assert(cpu.eip == 0x00408190u && cpu.esp == 0x1048u);
+
+    cpu.esp = 0x1048u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408198u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xFFFFFFF5u));
+    cpu.eip = get_std_handle_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0x22222222u);
+    assert(cpu.eip == 0x00408198u && cpu.esp == 0x1050u);
+
+    cpu.esp = 0x104Cu;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081A0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xFFFFFFF4u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0xDEADBEEFu));
+    cpu.eip = set_std_handle_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u && fake_handles.std_handle_calls == 1u);
+    assert(fake_handles.std_handle_type == 0xFFFFFFF4u &&
+           fake_handles.std_handle_value == 0xDEADBEEFu);
+    assert(cpu.eip == 0x004081A0u && cpu.esp == 0x1058u);
+
+    cpu.esp = 0x105Cu;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081B0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0xFFFFFFF4u));
+    cpu.eip = get_std_handle_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0xDEADBEEFu);
+    assert(cpu.eip == 0x004081B0u && cpu.esp == 0x1064u);
+
+    cpu.esp = 0x1068u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081C0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x12345678u));
+    cpu.eip = get_std_handle_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == UINT32_MAX);
+    assert(context.tls_threads[0].last_error == 87u);
+    assert(cpu.eip == 0x004081C0u && cpu.esp == 0x1070u);
+
+    cpu.esp = 0x1074u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081D0u));
+    cpu.eip = get_current_process_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == UINT32_MAX);
+    assert(cpu.eip == 0x004081D0u && cpu.esp == 0x1078u);
+
+    /* Return the immutable process-start snapshot, not later SetStdHandle values. */
+    assert(stronghold_guest_write32(&memory, 0x1080u, 0xAABBCCDDu));
+    cpu.esp = 0x10D0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081E0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1080u));
+    cpu.eip = get_startup_info_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eip == 0x004081E0u && cpu.esp == 0x10D8u);
+    assert(stronghold_guest_read32(&memory, 0x1080u, &iat_probe));
+    assert(iat_probe == 68u); /* STARTUPINFOA.cb */
+    assert(stronghold_guest_read32(&memory, 0x1080u + 44u, &iat_probe));
+    assert(iat_probe == 0x00000100u); /* STARTF_USESTDHANDLES */
+    assert(stronghold_guest_read32(&memory, 0x1080u + 56u, &iat_probe));
+    assert(iat_probe == 0x11111111u);
+    assert(stronghold_guest_read32(&memory, 0x1080u + 60u, &iat_probe));
+    assert(iat_probe == 0x22222222u);
+    assert(stronghold_guest_read32(&memory, 0x1080u + 64u, &iat_probe));
+    assert(iat_probe == 0x33333333u);
+
+    /* NULL and the loaded image handle both identify the emulated main module. */
+    cpu.esp = 0x1090u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x004081F0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0x10A0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 128u));
+    cpu.eip = get_module_file_name_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == (uint32_t)strlen("game:\\Stronghold.exe"));
+    assert(cpu.eip == 0x004081F0u && cpu.esp == 0x10A0u);
+    char executable_path[64] = {0};
+    for (size_t i = 0u; i < sizeof(executable_path); ++i) {
+        uint8_t value = 0u;
+        assert(stronghold_guest_read8(
+            &memory, 0x10A0u + (uint32_t)i, &value));
+        executable_path[i] = (char)value;
+        if (value == 0u)
+            break;
+    }
+    assert(strcmp(executable_path, "game:\\Stronghold.exe") == 0);
+
+    /* Small buffers are safely NUL-terminated and report insufficient space. */
+    cpu.esp = 0x10B0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x00400000u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 8u, 0x10A0u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 12u, 4u));
+    cpu.eip = get_module_file_name_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 4u);
+    assert(context.tls_threads[0].last_error == 122u);
+    assert(stronghold_guest_read32(&memory, 0x10A0u, &iat_probe));
+    assert(iat_probe == 0x006D6167u); /* "gam\\0" */
+
+    static const char title_root[] = "game:\\";
+    for (size_t i = 0u; i < sizeof(title_root); ++i)
+        assert(stronghold_guest_write8(
+            &memory, 0x1020u + (uint32_t)i, (uint8_t)title_root[i]));
+    cpu.esp = 0x10D0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408210u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1020u));
+    cpu.eip = set_current_directory_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u && context.current_directory_valid);
+    assert(strcmp(context.current_directory, "game:\\") == 0);
+    assert(cpu.eip == 0x00408210u && cpu.esp == 0x10D8u);
+
+    /* Unverified subdirectories stay fail-closed instead of being accepted. */
+    static const char unsupported_directory[] = "game:\\data";
+    for (size_t i = 0u; i < sizeof(unsupported_directory); ++i)
+        assert(stronghold_guest_write8(
+            &memory, 0x1020u + (uint32_t)i,
+            (uint8_t)unsupported_directory[i]));
+    cpu.esp = 0x10E0u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408220u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1020u));
+    cpu.eip = set_current_directory_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 0u && context.current_directory_valid);
+    assert(strcmp(context.current_directory, "game:\\") == 0);
+    assert(context.tls_threads[0].last_error == 120u);
+    assert(cpu.eip == 0x00408220u && cpu.esp == 0x10E8u);
+
+    cpu.esp = 0x1034u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408200u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x1048u));
+    cpu.eip = qpf_va;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.eax == 1u);
+    assert(stronghold_guest_read64(&memory, 0x1048u, &clock_probe));
+    assert(clock_probe == UINT64_C(1000000));
+    assert(cpu.eip == 0x00408200u && cpu.esp == 0x103Cu);
+
+    cpu.esp = 0x1040u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408300u));
+    assert(stronghold_guest_write32(&memory, cpu.esp + 4u, 0x2000u));
+    cpu.eax = 0x13572468u;
+    cpu.eip = qpc_va;
+    cpu.exception_code = 0u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+    assert(cpu.eax == 0x13572468u);
+    assert(cpu.eip == qpc_va && cpu.esp == 0x1040u);
+
+    stronghold_win32_hle_set_clock(&context, NULL, NULL, NULL, NULL);
+    cpu.esp = 0x1050u;
+    assert(stronghold_guest_write32(&memory, cpu.esp, 0x00408400u));
+    cpu.eip = get_tick_count_va;
+    cpu.exception_code = 0u;
+    assert(stronghold_recomp_step(&dispatch, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_CLOCK_UNAVAILABLE);
+    assert(cpu.eip == get_tick_count_va && cpu.esp == 0x1050u);
+
+    puts("win32_hle_registry: PASS");
+    return 0;
+}

@@ -19,16 +19,30 @@
 #include "StrongholdHD_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "../game/locale_runtime.h"
+#include "../game/main_menu_text.h"
+#include "../game/mission_text_runtime.h"
 #include "baked_atlas_pages.h"
 #include "camera.h"
 #include "display_fit.h"
 #include "crash_handler.h"
 #include "frame_profile.h"
+#include "gamepad_state.h"
+#include "pad_commands.h"
+#include "gm1_decode.h"
 #include "monotonic_clock.h"
 #include "map_decode.h"
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "map_world.h"
+#include "map_gm1_crosswalk.h"
+#include "map_gm1_draw_list.h"
+#include "map_gm1_catalog.h"
+#include "map_gm1_binding.h"
+#include "map_gm1_placement.h"
+#include "map_gm1_scene.h"
+#include "map_gm1_scene_store.h"
 #include "map_tiles.h"
 #include "platform_file.h"
 #include "resource_budget.h"
@@ -75,6 +89,102 @@ typedef struct {
 } StrongholdImage;
 
 static StrongholdTextureBudget runtime_texture_budget;
+static StrongholdMapGm1Catalog runtime_gm1_catalog;
+static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
+static StrongholdLocaleRuntime runtime_ru_locale;
+static StrongholdMissionTextRuntime runtime_ru_missions;
+static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
+static char runtime_ru_mission_line[128] = "МИССИЯ: текст недоступен";
+
+static bool load_russian_text_runtime(void)
+{
+    size_t tex_bytes = 0u;
+    uint8_t *const tex_data = stronghold_platform_read_file(
+        "game:/data/sh.tex", 1024u * 1024u, &tex_bytes);
+    if (tex_data != NULL &&
+        !stronghold_locale_open_owned(&runtime_ru_locale, tex_data, tex_bytes))
+        free(tex_data);
+
+    size_t mlb_bytes = 0u;
+    uint8_t *const mlb_data = stronghold_platform_read_file(
+        "game:/data/stronghold.mlb", 1024u * 1024u, &mlb_bytes);
+    if (mlb_data != NULL &&
+        !stronghold_mission_text_open_owned(
+            &runtime_ru_missions, mlb_data, mlb_bytes))
+        free(mlb_data);
+
+    uint32_t menu_bound = 0u;
+    size_t menu_used = 0u;
+    if (runtime_ru_locale.open) {
+        static const StrongholdMainMenuItem preview_items[] = {
+            STRONGHOLD_MAIN_MENU_EXIT,
+            STRONGHOLD_MAIN_MENU_CREDITS,
+            STRONGHOLD_MAIN_MENU_TUTORIAL,
+            STRONGHOLD_MAIN_MENU_COMBAT,
+            STRONGHOLD_MAIN_MENU_ECONOMY
+        };
+        runtime_ru_menu_line[0] = '\0';
+        const int prefix = snprintf(
+            runtime_ru_menu_line, sizeof(runtime_ru_menu_line), "МЕНЮ:");
+        if (prefix > 0 && (size_t)prefix < sizeof(runtime_ru_menu_line))
+            menu_used = (size_t)prefix;
+        for (size_t i = 0u;
+             i < sizeof(preview_items) / sizeof(preview_items[0]); ++i) {
+            char label[48];
+            if (!stronghold_main_menu_text_get_utf8(
+                    &runtime_ru_locale, preview_items[i],
+                    label, sizeof(label), NULL))
+                continue;
+            const int written = snprintf(
+                runtime_ru_menu_line + menu_used,
+                sizeof(runtime_ru_menu_line) - menu_used,
+                "%s%s", menu_bound == 0u ? " " : "  |  ", label);
+            if (written <= 0 ||
+                (size_t)written >= sizeof(runtime_ru_menu_line) - menu_used)
+                break;
+            menu_used += (size_t)written;
+            ++menu_bound;
+        }
+        if (menu_bound == 0u)
+            (void)snprintf(runtime_ru_menu_line,
+                           sizeof(runtime_ru_menu_line),
+                           "РУССКОЕ МЕНЮ: ключи не найдены");
+    }
+
+    uint32_t mission_index = 0u;
+    if (runtime_ru_missions.open &&
+        stronghold_mission_text_first_nonempty_record(
+            &runtime_ru_missions, &mission_index)) {
+        char preview[96];
+        if (stronghold_mission_text_get_utf8(
+                &runtime_ru_missions, mission_index,
+                preview, sizeof(preview), NULL)) {
+            (void)snprintf(runtime_ru_mission_line,
+                           sizeof(runtime_ru_mission_line),
+                           "МИССИЯ: %s", preview);
+        }
+    }
+
+    xsdk_log_write(
+        "RU_TEX_RUNTIME=%s records=%u cyrillic=%u menu_keys=%u/5",
+        runtime_ru_locale.open ? "READY" : "UNAVAILABLE",
+        (unsigned)stronghold_locale_record_count(&runtime_ru_locale),
+        (unsigned)stronghold_locale_cyrillic_record_count(&runtime_ru_locale),
+        (unsigned)menu_bound);
+    xsdk_log_write(
+        "RU_MLB_RUNTIME=%s records=%u cyrillic=%u sample=%s",
+        runtime_ru_missions.open ? "READY" : "UNAVAILABLE",
+        (unsigned)stronghold_mission_text_record_count(&runtime_ru_missions),
+        (unsigned)stronghold_mission_text_cyrillic_record_count(&runtime_ru_missions),
+        runtime_ru_mission_line);
+    return runtime_ru_locale.open || runtime_ru_missions.open;
+}
+
+static void close_russian_text_runtime(void)
+{
+    stronghold_locale_close(&runtime_ru_locale);
+    stronghold_mission_text_close(&runtime_ru_missions);
+}
 
 typedef struct {
     XsdkShader vertex;
@@ -97,24 +207,6 @@ static const char *const startup_baked_images[] = {
     "game:/data/bake/logo1.shbe"
 };
 
-static int32_t shape_stick_axis(int16_t raw)
-{
-    const int32_t dead_zone = 7849;
-    int32_t value = raw;
-    const int32_t sign = value < 0 ? -1 : 1;
-    if (value < 0)
-        value = -value;
-    if (value <= dead_zone)
-        return 0;
-
-    const int32_t range = 32767 - dead_zone;
-    const int32_t scaled = ((value - dead_zone) * 1000) / range;
-    const int32_t squared = (scaled * scaled) / 1000;
-    const int32_t cubed = (squared * scaled) / 1000;
-    // 35% linear response keeps fine positioning usable; 65% cubic
-    // response suppresses accidental drift around the dead-zone edge.
-    return sign * ((35 * scaled + 65 * cubed) / 100);
-}
 
 static const char *asset_status(bool found, bool valid)
 {
@@ -123,12 +215,32 @@ static const char *asset_status(bool found, bool valid)
     return valid ? "VALID" : "INVALID";
 }
 
+static void append_overlay_text(
+    char *buffer,
+    size_t buffer_size,
+    const char *text)
+{
+    if (buffer == NULL || buffer_size == 0u || text == NULL)
+        return;
+
+    size_t used = strlen(buffer);
+    if (used >= buffer_size)
+        return;
+
+    while (*text != '\0' && used + 1u < buffer_size)
+        buffer[used++] = *text++;
+    buffer[used] = '\0';
+}
+
 static void build_overlay(
     char *buffer,
     size_t buffer_size,
     const StrongholdAssetProbe *assets,
     const StrongholdImage *image)
 {
+    if (buffer == NULL || buffer_size == 0u)
+        return;
+
     (void)snprintf(
         buffer,
         buffer_size,
@@ -138,7 +250,7 @@ static void build_overlay(
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"
-        "РУССКИЙ ТЕКСТ: ЖЯ\n"
+         "РУССКИЙ ТЕКСТ: ЖЯ\n"
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
         "K2 GM1 ATLAS — OFFLINE SHBE BAKE\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: PAGE  LB+R STICK: ZOOM\n"
@@ -146,10 +258,15 @@ static void build_overlay(
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
         "K3 MAP PREVIEW — REAL MAP PREVIEW ONLY; GAMEPLAY LAYERS NOT INTERPRETED\n"
         "BACK: EXIT",
-#else
+#elif defined(STRONGHOLD_DIAGNOSTIC_INPUT)
         "Y: GM1 ATLAS  X: MAP PREVIEW  B: STARTUP ART\n"
         "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
+#else
+        "V6 INPUT: LS CAMERA  RS FOCUS\n"
+        "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
+        "D-PAD CATEGORY  LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK\n"
+        "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
@@ -160,6 +277,12 @@ static void build_overlay(
         image->loaded ? "RENDERED" : "NOT FOUND",
         (unsigned)image->width,
         (unsigned)image->height);
+
+    /* Append localized strings separately to avoid -Wformat-truncation while
+     * preserving strict bounds for every target's overlay buffer. */
+    append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
+    append_overlay_text(buffer, buffer_size, "\n");
+    append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
 }
 
 static bool upload_rgba_image(
@@ -336,7 +459,16 @@ static bool load_shbe_image(
     return uploaded;
 }
 
-static bool load_first_map_preview(StrongholdImage *image);
+typedef struct {
+    StrongholdImage *image;
+    StrongholdMapWorld *world;
+    uint8_t **world_storage;
+} StrongholdMapPreviewLoadContext;
+
+static bool load_first_map_preview(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage);
 
 static void load_startup_image(StrongholdImage *image)
 {
@@ -349,6 +481,115 @@ static void load_startup_image(StrongholdImage *image)
 }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
+/*
+ * Load the audited MAP-1002 GM1 banks one at a time and retain only compact
+ * collection boundaries. Decoded atlas pixels and raw GM1 files are released
+ * before the next resource is opened. Type 5 banks are validated as direct
+ * images; type 3 banks are validated as multipart collections.
+ */
+static bool bind_runtime_map_gm1_commands(
+    const StrongholdMapGm1DrawCommand *commands,
+    size_t command_count)
+{
+    StrongholdMapGm1ResourceBank banks[STRONGHOLD_MAP_GM1_RESOURCE_COUNT] = { 0 };
+    if (!stronghold_map_gm1_catalog_get_resource_banks(
+            &runtime_gm1_catalog, banks)) {
+        xsdk_log_write("GM1 bind: validated runtime catalog is unavailable");
+        return false;
+    }
+    if (command_count > SIZE_MAX / sizeof(StrongholdMapGm1Binding))
+        return false;
+
+    StrongholdMapGm1Binding *bindings = NULL;
+    if (command_count != 0u) {
+        bindings = (StrongholdMapGm1Binding *)calloc(
+            command_count, sizeof(*bindings));
+        if (bindings == NULL) {
+            xsdk_log_write("GM1 bind: binding list allocation failed");
+            return false;
+        }
+    }
+
+    bool bound = stronghold_map_bind_gm1_draw_commands(
+        commands, command_count, banks, bindings, command_count);
+    uint32_t collection_parts = 0u;
+    uint32_t direct_images = 0u;
+    uint32_t placed_count = 0u;
+    StrongholdMapGm1PlacedPart *placed_parts = NULL;
+    if (command_count > SIZE_MAX / sizeof(*placed_parts) ||
+        command_count > STRONGHOLD_MAP_GM1_SCENE_STORE_MAX_PARTS) {
+        bound = false;
+    } else if (command_count != 0u) {
+        placed_parts = (StrongholdMapGm1PlacedPart *)calloc(
+            command_count, sizeof(*placed_parts));
+        bound = bound && placed_parts != NULL;
+    }
+
+    for (size_t i = 0u; bound && i < command_count; ++i) {
+        const StrongholdMapGm1DrawCommand *const command = &commands[i];
+        const uint32_t resource_id = (uint32_t)command->resource;
+        if (resource_id >= STRONGHOLD_MAP_GM1_RESOURCE_COUNT) {
+            bound = false;
+            break;
+        }
+        const StrongholdMapGm1CatalogResource *const resource =
+            &runtime_gm1_catalog.resources[resource_id];
+        if (resource->entries == NULL ||
+            command->local_record >= resource->record_count) {
+            bound = false;
+            break;
+        }
+
+        const StrongholdGm1TileCollection *collection = NULL;
+        if (bindings[i].kind == STRONGHOLD_GM1_BINDING_TILE_COLLECTION_PART) {
+            if (bindings[i].collection_index >= resource->collection_count ||
+                resource->collections == NULL) {
+                bound = false;
+                break;
+            }
+            collection = &resource->collections[bindings[i].collection_index];
+            ++collection_parts;
+        } else if (bindings[i].kind == STRONGHOLD_GM1_BINDING_IMAGE) {
+            ++direct_images;
+        } else {
+            bound = false;
+            break;
+        }
+
+        if (!stronghold_map_gm1_place_bound_part(
+                command, &bindings[i], collection,
+                &resource->entries[command->local_record], &placed_parts[i])) {
+            bound = false;
+            break;
+        }
+        ++placed_count;
+    }
+
+    const bool scene_ok = bound && placed_count == command_count &&
+        stronghold_map_gm1_scene_store_replace(
+            &runtime_map_gm1_scene, placed_parts, placed_count);
+    const StrongholdMapGm1ScenePart *retained_scene = NULL;
+    size_t retained_scene_count = 0u;
+    uint64_t retained_scene_revision = 0u;
+    const bool scene_retained = scene_ok &&
+        stronghold_map_gm1_scene_store_view(
+            &runtime_map_gm1_scene, &retained_scene,
+            &retained_scene_count, &retained_scene_revision);
+    xsdk_log_write(
+        "GM1 bind: commands=%u collection-parts=%u direct-images=%u status=%s",
+        (unsigned)command_count, (unsigned)collection_parts,
+        (unsigned)direct_images, bound ? "PASS" : "FAIL");
+    xsdk_log_write(
+        "GM1 scene store: retained=%u/%u revision=%llu status=%s (lattice records; no pixel projection inferred)",
+        (unsigned)retained_scene_count, (unsigned)command_count,
+        (unsigned long long)retained_scene_revision,
+        scene_retained ? "READY" : "FAILED");
+    (void)retained_scene;
+    free(placed_parts);
+    free(bindings);
+    return scene_ok;
+}
+
 static void inspect_map_tile_layer(
     const uint8_t *file_data,
     size_t file_size,
@@ -406,6 +647,96 @@ static void inspect_map_tile_layer(
             sample_ok ? (unsigned)sample_position.tile_y : 0u);
         if (entry->compression != 0u && !crc_matches)
             xsdk_log_write("map: layer %u CRC status invalid", (unsigned)section_id);
+
+        /*
+         * Section 1002 is the audited global GM1 record-reference stream.
+         * Resolve IDs for telemetry only: this does not infer terrain classes,
+         * draw order, elevation, or a complete MAP-to-world rendering model.
+         */
+        if (section_id == 1002u && layer.element_width == 2u) {
+            /*
+             * Build the same typed, serialized-order command stream that the
+             * future GM1/Xenos renderer will consume. This is still telemetry:
+             * no terrain pixels are submitted and no unknown IDs are clamped.
+             */
+            const size_t command_capacity = (size_t)layer.element_count;
+            StrongholdMapGm1DrawCommand *commands =
+                (StrongholdMapGm1DrawCommand *)calloc(
+                    command_capacity, sizeof(*commands));
+            StrongholdMapGm1DrawListStats draw_stats = { 0 };
+            if (commands == NULL) {
+                xsdk_log_write(
+                    "map: GM1 draw-list allocation failed (%u commands)",
+                    (unsigned)layer.element_count);
+            } else if (!stronghold_map_build_gm1_draw_list(
+                           &layer, commands, command_capacity, &draw_stats)) {
+                xsdk_log_write("map: GM1 draw-list build rejected section 1002");
+            } else {
+                xsdk_log_write(
+                    "map: GM1 draw-list ready commands=%u unresolved=%u capacity=%u",
+                    (unsigned)draw_stats.command_count,
+                    (unsigned)draw_stats.unresolved_count,
+                    (unsigned)command_capacity);
+                if (draw_stats.unresolved_count == 0u) {
+                    (void)bind_runtime_map_gm1_commands(
+                        commands, draw_stats.command_count);
+                } else {
+                    xsdk_log_write(
+                        "GM1 bind: skipped because MAP 1002 has %u unresolved IDs",
+                        (unsigned)draw_stats.unresolved_count);
+                }
+                for (uint32_t resource = 0u;
+                     resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+                     ++resource) {
+                    xsdk_log_write(
+                        "map: GM1 refs %s=%u",
+                        stronghold_map_gm1_resource_name(
+                            (StrongholdMapGm1Resource)resource),
+                        (unsigned)draw_stats.resource_counts[resource]);
+                }
+                if (stronghold_map_gm1_catalog_is_complete(&runtime_gm1_catalog)) {
+                    StrongholdMapGm1CatalogStats metadata_stats = { 0 };
+                    if (stronghold_map_gm1_catalog_analyze_draw_list(
+                            &runtime_gm1_catalog, commands,
+                            draw_stats.command_count, &metadata_stats)) {
+                        xsdk_log_write(
+                            "map: GM1 metadata references=%u type3=%u type5=%u multipart-parts=%u",
+                            (unsigned)metadata_stats.resolved_references,
+                            (unsigned)metadata_stats.type3_references,
+                            (unsigned)metadata_stats.type5_references,
+                            (unsigned)metadata_stats.multipart_part_references);
+                        for (uint32_t resource = 0u;
+                             resource < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT;
+                             ++resource) {
+                            xsdk_log_write(
+                                "map: GM1 metadata %s unique-records=%u collections=%u",
+                                stronghold_map_gm1_resource_name(
+                                    (StrongholdMapGm1Resource)resource),
+                                (unsigned)metadata_stats.unique_local_records[resource],
+                                (unsigned)metadata_stats.referenced_collections[resource]);
+                        }
+                    } else {
+                        xsdk_log_write("map: GM1 metadata catalog rejected draw-list");
+                    }
+                } else {
+                    xsdk_log_write("map: GM1 metadata catalog unavailable; reference check skipped");
+                }
+                if (draw_stats.command_count != 0u) {
+                    const StrongholdMapGm1DrawCommand *first = &commands[0];
+                    const StrongholdMapGm1DrawCommand *last =
+                        &commands[draw_stats.command_count - 1u];
+                    xsdk_log_write(
+                        "map: GM1 painter order first=%u last=%u first_tile=%u,%u last_tile=%u,%u",
+                        (unsigned)first->serialized_index,
+                        (unsigned)last->serialized_index,
+                        (unsigned)first->tile_x,
+                        (unsigned)first->tile_y,
+                        (unsigned)last->tile_x,
+                        (unsigned)last->tile_y);
+                }
+            }
+            free(commands);
+        }
     } else {
         xsdk_log_write(
             "map: layer %u decoded=%s but tile stream size/layout is not 80,400 x %u bytes",
@@ -418,12 +749,41 @@ static void inspect_map_tile_layer(
 
 #endif /* !STRONGHOLD_K3_MAP_ONLY */
 
-static bool load_map_preview(const char *path, StrongholdImage *image)
+static bool load_map_preview(
+    const char *path,
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
 {
-    size_t file_size = 0;
+    size_t file_size = 0u;
     uint8_t *file_data = read_asset_file(path, MAX_MAP_FILE_BYTES, &file_size);
     if (file_data == NULL)
         return false;
+
+    uint8_t *candidate_world_storage = NULL;
+    StrongholdMapWorld candidate_world = { 0 };
+    if (world != NULL && world_storage != NULL && *world_storage == NULL) {
+        const size_t required = stronghold_map_world_required_storage();
+        candidate_world_storage = (uint8_t *)malloc(required);
+        if (candidate_world_storage != NULL) {
+            const StrongholdMapWorldStatus world_status =
+                stronghold_map_world_load(
+                    file_data, file_size, candidate_world_storage,
+                    required, &candidate_world);
+            if (world_status != STRONGHOLD_MAP_WORLD_OK) {
+                xsdk_log_write(
+                    "MAP_WORLD_RUNTIME=UNAVAILABLE status=%u (preview fallback retained)",
+                    (unsigned)world_status);
+                free(candidate_world_storage);
+                candidate_world_storage = NULL;
+                candidate_world = (StrongholdMapWorld){ 0 };
+            }
+        } else {
+            xsdk_log_write(
+                "MAP_WORLD_RUNTIME=UNAVAILABLE allocation=%u (preview fallback retained)",
+                (unsigned)required);
+        }
+    }
 
 #ifndef STRONGHOLD_K3_MAP_ONLY
     /*
@@ -436,13 +796,13 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
             uint32_t section_id;
             uint8_t element_width;
         } tile_layers[] = {
-            { 1001u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1002u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1003u, 4u }, /* candidate 4-byte stream; meaning pending G2 */
-            { 1004u, 2u }, /* candidate 2-byte stream; meaning pending G2 */
-            { 1005u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1006u, 1u }, /* candidate 1-byte stream; meaning pending G2 */
-            { 1008u, 2u }  /* candidate 2-byte stream; meaning pending G2 */
+            { 1001u, 2u }, /* Sourcehold uint16 tile stream; semantics unverified */
+            { 1002u, 2u }, /* GM1 global record-reference stream */
+            { 1004u, 2u }, /* Sourcehold uint16 tile stream; semantics unverified */
+            { 1006u, 1u }, /* Sourcehold uint8 tile stream; semantics unverified */
+            { 1008u, 2u }, /* Sourcehold raw uint16 tile stream */
+            { 1036u, 2u }, /* Sourcehold uint16 tile stream; semantics unverified */
+            { 1037u, 1u }  /* Sourcehold uint8 tile stream; semantics unverified */
         };
 
         xsdk_log_write(
@@ -468,6 +828,7 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
     StrongholdMapPreview preview = { 0 };
     const bool decoded_ok = stronghold_map_decode_preview(file_data, file_size, &preview);
     if (!decoded_ok) {
+        free(candidate_world_storage);
         free(file_data);
         xsdk_log_write("map: unable to decode preview in %s", path);
         return false;
@@ -486,17 +847,62 @@ static bool load_map_preview(const char *path, StrongholdImage *image)
         path, "map", preview.width, preview.height, preview.rgba, preview.rgba_bytes, image);
     stronghold_map_preview_free(&preview);
     free(file_data);
+
+    if (uploaded && candidate_world_storage != NULL &&
+        world != NULL && world_storage != NULL) {
+        StrongholdMapWorldTile sample = { 0 };
+        if (stronghold_map_world_get_tile_by_index(
+                &candidate_world, 39999u, &sample)) {
+            *world = candidate_world;
+            *world_storage = candidate_world_storage;
+            xsdk_log_write(
+                "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=OK s1001=%u s1002=%u s1003=%u s1004=%u s1005=%u s1006=%u s1008=%u s1036=%u s1037=%u s1045=%u",
+                (unsigned)world->map_version_tag,
+                (unsigned)world->section_count,
+                (unsigned)world->storage_bytes,
+                (unsigned)sample.section_1001,
+                (unsigned)sample.section_1002,
+                (unsigned)sample.section_1003,
+                (unsigned)sample.section_1004,
+                (unsigned)sample.section_1005,
+                (unsigned)sample.section_1006,
+                (unsigned)sample.section_1008,
+                (unsigned)sample.section_1036,
+                (unsigned)sample.section_1037,
+                (unsigned)sample.section_1045);
+            candidate_world_storage = NULL;
+        } else {
+            xsdk_log_write(
+                "MAP_WORLD_RUNTIME=UNAVAILABLE sample-read-failed (preview retained)");
+        }
+    }
+    free(candidate_world_storage);
     return uploaded;
 }
 
 static bool try_map_preview_path(const char *path, void *context)
 {
-    return load_map_preview(path, (StrongholdImage *)context);
+    StrongholdMapPreviewLoadContext *load =
+        (StrongholdMapPreviewLoadContext *)context;
+    if (load == NULL || load->image == NULL)
+        return false;
+    return load_map_preview(
+        path, load->image, load->world, load->world_storage);
 }
 
-static bool load_first_map_preview(StrongholdImage *image)
+static bool load_first_map_preview(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
 {
-    return stronghold_platform_visit_maps(try_map_preview_path, image);
+    if (image == NULL)
+        return false;
+    StrongholdMapPreviewLoadContext load = {
+        .image = image,
+        .world = world,
+        .world_storage = world_storage
+    };
+    return stronghold_platform_visit_maps(try_map_preview_path, &load);
 }
 
 static uint64_t runtime_time_us(void)
@@ -525,10 +931,13 @@ static uint32_t camera_view_extent(
 }
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
-static bool load_first_map_preview_profiled(StrongholdImage *image)
+static bool load_first_map_preview_profiled(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
 {
     const uint64_t start_us = runtime_time_us();
-    const bool loaded = load_first_map_preview(image);
+    const bool loaded = load_first_map_preview(image, world, world_storage);
     const uint64_t elapsed_us = runtime_time_us() - start_us;
     xsdk_log_write("PERF_MAP_LOAD elapsed_us=%llu loaded=%u",
                    (unsigned long long)elapsed_us, (unsigned)loaded);
@@ -551,6 +960,221 @@ static bool load_baked_tile_atlas(StrongholdImage *image)
 {
     return load_baked_tile_atlas_page(0u, image);
 }
+
+#if defined(STRONGHOLD_K2_DEMO_ONLY)
+typedef struct {
+    StrongholdImage *image;
+    bool loaded;
+} RuntimeGm1LoadContext;
+
+static bool try_runtime_gm1_tileset(const char *path, void *opaque)
+{
+    RuntimeGm1LoadContext *context = (RuntimeGm1LoadContext *)opaque;
+    if (context == NULL || context->image == NULL || path == NULL)
+        return false;
+
+    /*
+     * Directory enumeration order is not a resource identity. The diagnostic
+     * terrain atlas must use the known land tileset, never whichever TYPE_TILE
+     * file the filesystem happens to return first.
+     */
+    const size_t path_length = strlen(path);
+    static const char expected_suffix[] = "/tile_land8.gm1";
+    const size_t suffix_length = sizeof(expected_suffix) - 1u;
+    if (path_length < suffix_length ||
+        strcmp(path + path_length - suffix_length, expected_suffix) != 0)
+        return false;
+
+    size_t file_size = 0u;
+    uint8_t *file_data = stronghold_platform_read_file(
+        path, MAX_MAP_FILE_BYTES, &file_size);
+    if (file_data == NULL)
+        return false;
+
+    StrongholdGm1Tileset tileset = { 0 };
+    const bool decoded = stronghold_gm1_decode_tiles(
+        file_data, file_size, &tileset);
+    free(file_data);
+    if (!decoded || tileset.tile_count == 0u || tileset.tile_count > 2048u) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    enum { ATLAS_COLUMNS = 32u };
+    const uint32_t rows =
+        (tileset.tile_count + ATLAS_COLUMNS - 1u) / ATLAS_COLUMNS;
+    const uint32_t width = ATLAS_COLUMNS * STRONGHOLD_GM1_TILE_WIDTH;
+    const uint32_t height = rows * STRONGHOLD_GM1_TILE_HEIGHT;
+    const size_t atlas_bytes = (size_t)width * height * 4u;
+    uint8_t *atlas = (uint8_t *)calloc(1u, atlas_bytes);
+    if (atlas == NULL) {
+        stronghold_gm1_tileset_free(&tileset);
+        return false;
+    }
+
+    const size_t tile_bytes = STRONGHOLD_GM1_TILE_RGBA_BYTES;
+    for (uint32_t tile = 0u; tile < tileset.tile_count; ++tile) {
+        const uint32_t column = tile % ATLAS_COLUMNS;
+        const uint32_t row = tile / ATLAS_COLUMNS;
+        for (uint32_t y = 0u; y < STRONGHOLD_GM1_TILE_HEIGHT; ++y) {
+            const size_t source_offset =
+                (size_t)tile * tile_bytes +
+                (size_t)y * STRONGHOLD_GM1_TILE_WIDTH * 4u;
+            const size_t destination_offset =
+                ((size_t)row * STRONGHOLD_GM1_TILE_HEIGHT + y) *
+                    width * 4u +
+                (size_t)column * STRONGHOLD_GM1_TILE_WIDTH * 4u;
+            memcpy(atlas + destination_offset,
+                   tileset.rgba + source_offset,
+                   STRONGHOLD_GM1_TILE_WIDTH * 4u);
+        }
+    }
+
+    const uint32_t decoded_tile_count = tileset.tile_count;
+    const bool uploaded = upload_rgba_image(
+        path, "Runtime GM1 terrain tileset", width, height,
+        atlas, atlas_bytes, context->image);
+    free(atlas);
+    stronghold_gm1_tileset_free(&tileset);
+    context->loaded = uploaded;
+    if (uploaded) {
+        xsdk_log_write(
+            "GM1 runtime: decoded %u original terrain tiles from %s into %ux%u atlas",
+            (unsigned)decoded_tile_count, path,
+            (unsigned)width, (unsigned)height);
+    }
+    return uploaded;
+}
+
+static bool load_runtime_gm1_tileset(StrongholdImage *image)
+{
+    RuntimeGm1LoadContext context = { image, false };
+    if (stronghold_platform_visit_gm1(
+            try_runtime_gm1_tileset, &context) && context.loaded)
+        return true;
+    return load_baked_tile_atlas(image);
+}
+#endif
+
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && \
+    !defined(STRONGHOLD_K3_MAP_ONLY) && \
+    !defined(STRONGHOLD_XENIA_PROFILE)
+/*
+ * Load the six exact GM1 resources referenced by the audited MAP-1002
+ * crosswalk. Each file is decoded and released before the next one is opened,
+ * keeping peak memory bounded. This is a startup integrity pass, not terrain
+ * rendering: the crosswalk does not yet establish all map-layer semantics.
+ */
+static bool audit_runtime_gm1_registry(void)
+{
+    enum { MAX_GM1_RESOURCE_BYTES = 16 * 1024 * 1024 };
+    uint32_t passed = 0u;
+
+    for (uint32_t i = 0u;
+         i < (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT; ++i) {
+        StrongholdMapGm1ResourceInfo resource = { 0 };
+        if (!stronghold_map_gm1_get_resource_info(
+                (StrongholdMapGm1Resource)i, &resource)) {
+            xsdk_log_write("GM1 registry: missing descriptor for resource %u",
+                           (unsigned)i);
+            continue;
+        }
+
+        char path[STRONGHOLD_PLATFORM_PATH_BYTES];
+        const int written = snprintf(
+            path, sizeof(path), "game:/data/gm/%s", resource.filename);
+        if (written <= 0 || (size_t)written >= sizeof(path)) {
+            xsdk_log_write("GM1 registry: invalid path for %s", resource.filename);
+            continue;
+        }
+
+        size_t file_size = 0u;
+        uint8_t *file_data = stronghold_platform_read_file(
+            path, MAX_GM1_RESOURCE_BYTES, &file_size);
+        if (file_data == NULL) {
+            xsdk_log_write("GM1 registry: missing/unreadable %s", path);
+            continue;
+        }
+
+        StrongholdGm1EntryInfo first = { 0 };
+        const bool header_ok = stronghold_gm1_get_entry_info(
+            file_data, file_size, 0u, &first);
+        const bool identity_ok = header_ok &&
+            first.entry_count == resource.record_count &&
+            first.data_type == resource.gm1_type;
+
+        uint32_t decoded_records = 0u;
+        bool payload_ok = false;
+        uint32_t collection_count = 0u;
+        const bool catalog_ok = identity_ok &&
+            stronghold_map_gm1_catalog_add_resource(
+                &runtime_gm1_catalog, (StrongholdMapGm1Resource)i,
+                file_data, file_size);
+
+        if (identity_ok && resource.gm1_type == 3u) {
+            /* Type 3: RGB555 diamond records plus multipart TGX collections. */
+            StrongholdGm1Tileset tileset = { 0 };
+            StrongholdGm1TileCollections collections = { 0 };
+            const bool tiles_ok = stronghold_gm1_decode_tiles(
+                file_data, file_size, &tileset);
+            const bool collections_ok = stronghold_gm1_decode_tile_collections(
+                file_data, file_size, &collections);
+            decoded_records = tileset.tile_count;
+            collection_count = collections.collection_count;
+            payload_ok = tiles_ok && collections_ok &&
+                decoded_records == resource.record_count;
+            stronghold_gm1_tile_collections_free(&collections);
+            stronghold_gm1_tileset_free(&tileset);
+        } else if (identity_ok && resource.gm1_type == 5u) {
+            /*
+             * Type 5 is ARGB1555 with seven omitted transparent rows.
+             * It is not a type-3 diamond/TGX collection stream.
+             * Decode every record using the dedicated image decoder.
+             */
+            payload_ok = true;
+            for (uint32_t entry = 0u; entry < first.entry_count; ++entry) {
+                StrongholdGm1Image image = { 0 };
+                if (!stronghold_gm1_decode_image(
+                        file_data, file_size, entry, &image)) {
+                    payload_ok = false;
+                    break;
+                }
+                ++decoded_records;
+                stronghold_gm1_image_free(&image);
+            }
+            payload_ok = payload_ok &&
+                decoded_records == resource.record_count;
+        }
+
+        const bool resource_ok = identity_ok && payload_ok && catalog_ok;
+        xsdk_log_write(
+            "GM1 registry: %s bytes=%u type=%u records=%u/%u collections=%u payload=%s catalog=%s status=%s",
+            resource.filename,
+            (unsigned)file_size,
+            (unsigned)(header_ok ? first.data_type : 0u),
+            (unsigned)decoded_records,
+            (unsigned)resource.record_count,
+            (unsigned)collection_count,
+            payload_ok ? "OK" : "FAIL",
+            catalog_ok ? "OK" : "FAIL",
+            resource_ok ? "PASS" : "FAIL");
+
+        if (resource_ok)
+            ++passed;
+        free(file_data);
+    }
+
+    const bool catalog_complete =
+        stronghold_map_gm1_catalog_is_complete(&runtime_gm1_catalog);
+    xsdk_log_write(
+        "GM1 registry audit: %u/%u exact resources passed; metadata catalog=%s",
+        (unsigned)passed,
+        (unsigned)STRONGHOLD_MAP_GM1_RESOURCE_COUNT,
+        catalog_complete ? "READY" : "INCOMPLETE");
+    return passed == (uint32_t)STRONGHOLD_MAP_GM1_RESOURCE_COUNT &&
+        catalog_complete;
+}
+#endif
 
 static bool baked_atlas_path_exists(const char *path, void *context)
 {
@@ -1037,6 +1661,10 @@ int main(void)
     StrongholdImage baked_atlas_image = { 0 };
     StrongholdMapGpuMesh map_preview_gpu = { 0 };
     bool map_preview_gpu_ready = false;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+    StrongholdMapWorld runtime_map_world = { 0 };
+#endif
+    uint8_t *runtime_map_world_storage = NULL;
     TgxRenderer renderer = { 0 };
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY)
@@ -1044,20 +1672,19 @@ int main(void)
     // warning-clean; K2 deliberately boots directly into the GM1 tile view.
     if (false) {
         load_startup_image(&image);
-        (void)load_first_map_preview(&map_preview_image);
+        (void)load_first_map_preview(&map_preview_image, NULL, NULL);
     }
-    (void)load_baked_tile_atlas(&baked_atlas_image);
+    (void)load_runtime_gm1_tileset(&baked_atlas_image);
     xsdk_log_write(
         "K2: standalone pre-baked GM1 atlas viewer; source=%s; no runtime GM1/TGX decoder",
         baked_atlas_image.loaded ? baked_atlas_image.path : "(SHBE atlas not found)");
 #elif defined(STRONGHOLD_K3_MAP_ONLY)
-    // K3 is limited to the independently decoded MAP preview. Gameplay layers
-    // remain uninterpreted until G2 establishes their Stronghold semantics.
+    // K3 remains a preview-only viewer; gameplay-world retention is disabled.
     if (false) {
         load_startup_image(&image);
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
-    (void)load_first_map_preview_profiled(&map_preview_image);
+    (void)load_first_map_preview_profiled(&map_preview_image, NULL, NULL);
     xsdk_log_write("K3: preview-only; source=%s; no gameplay layer semantics",
                    map_preview_image.loaded ? map_preview_image.path : "(no MAP preview)");
 #elif defined(STRONGHOLD_XENIA_PROFILE)
@@ -1071,7 +1698,9 @@ int main(void)
         (void)load_baked_tile_atlas(&baked_atlas_image);
     }
     const bool original_map_ready =
-        load_first_map_preview_profiled(&map_preview_image);
+        load_first_map_preview_profiled(
+            &map_preview_image, &runtime_map_world,
+            &runtime_map_world_storage);
     if (original_map_ready) {
         xsdk_log_write("XENIA_PROFILE_FIXTURE=ORIGINAL_MAP_PREVIEW status=READY");
     } else {
@@ -1082,7 +1711,11 @@ int main(void)
     }
 #else
     load_startup_image(&image);
-    (void)load_first_map_preview_profiled(&map_preview_image);
+    /* Populate the metadata catalog before MAP section 1002 is inspected. */
+    (void)audit_runtime_gm1_registry();
+    (void)load_first_map_preview_profiled(
+        &map_preview_image, &runtime_map_world,
+        &runtime_map_world_storage);
     (void)load_baked_tile_atlas(&baked_atlas_image);
 #endif
     uint32_t baked_atlas_page_count = 1u;
@@ -1129,12 +1762,21 @@ int main(void)
         release_image(&image);
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
+        free(runtime_map_world_storage);
+        runtime_map_world_storage = NULL;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+        runtime_map_world = (StrongholdMapWorld){ 0 };
+#endif
+        stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
+        stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
         xsdk_text_close();
         (void)xsdk_gpu_close();
         runtime_log_line("FATAL", "xsdk_present_open", (uint32_t)status);
         (void)runtime_fault_log_close();
         return 1;
     }
+
+    (void)load_russian_text_runtime();
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY)
     if (map_preview_image.loaded) {
@@ -1205,7 +1847,9 @@ int main(void)
             write_quad_vertices(renderer.vertices, active_image->width, active_image->height, width, height);
     }
 
-    char overlay[512];
+    /* The longest diagnostic overlay can exceed 512 bytes when Russian
+     * mission/menu lines are populated; keep snprintf truncation impossible. */
+    char overlay[1024];
     build_overlay(overlay, sizeof(overlay), &assets, active_image);
     if (show_baked_atlas)
         append_baked_atlas_page_label(
@@ -1246,13 +1890,25 @@ int main(void)
     uint64_t last_memory_sample_us = runtime_time_us();
     bool input_seen = false;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+#if defined(STRONGHOLD_DIAGNOSTIC_INPUT)
     bool y_was_down = false;
     bool x_was_down = false;
     bool b_was_down = false;
 #endif
+    StrongholdGamepadState v6_gamepad = {0};
+    StrongholdPadCommands v6_commands;
+    StrongholdPadCommandOutput v6_output = {0};
+    uint32_t v6_input_frame = 0u;
+    stronghold_pad_commands_init(
+        &v6_commands, STRONGHOLD_PAD_CONTEXT_BUILD);
+    v6_gamepad.cursor_x_fp = (int32_t)(width / 2u) * 65536;
+    v6_gamepad.cursor_y_fp = (int32_t)(height / 2u) * 65536;
+#endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
     bool atlas_previous_was_down = false;
     bool atlas_next_was_down = false;
     bool a_was_down = false;
+#endif
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
     xsdk_log_write("XAM_SYSTEM_UI_LISTENER_READY open=%u", (unsigned)system_ui_open);
@@ -1271,12 +1927,117 @@ int main(void)
         system_ui_open = xsdk_system_ui_open();
         if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             input_seen = true;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+            /* Convert the physical XAM/XInput sample once; every contextual
+             * command and axis uses the same V6 normalized sample. */
+            StrongholdGamepadSample v6_sample = {
+                .left_x = input.gamepad.thumb_lx,
+                .left_y = input.gamepad.thumb_ly,
+                .right_x = input.gamepad.thumb_rx,
+                .right_y = input.gamepad.thumb_ry,
+                .left_trigger = input.gamepad.left_trigger,
+                .right_trigger = input.gamepad.right_trigger
+            };
+            const uint16_t v6_raw_buttons = input.gamepad.buttons;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_A) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_A;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_B) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_B;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_X) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_X;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_Y) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_Y;
+            if ((v6_raw_buttons & INPUT_GAMEPAD_BACK) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_BACK;
+            if ((v6_raw_buttons & 0x0010u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_START;
+            if ((v6_raw_buttons & 0x0100u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_LB;
+            if ((v6_raw_buttons & 0x0200u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_RB;
+            if ((v6_raw_buttons & 0x0001u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_UP;
+            if ((v6_raw_buttons & 0x0002u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_DOWN;
+            if ((v6_raw_buttons & 0x0004u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_LEFT;
+            if ((v6_raw_buttons & 0x0008u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_DPAD_RIGHT;
+
+            ++v6_input_frame;
+            const bool v6_zoom_owns_left_y =
+                stronghold_pad_commands_will_consume_left_y(
+                    &v6_commands, v6_input_frame, &v6_sample);
+            int32_t v6_camera_max_x = 0;
+            int32_t v6_camera_max_y = 0;
+            if (active_image != NULL && active_image->loaded) {
+                const uint32_t v6_view_width = camera_view_extent(
+                    width, active_image->width, camera_state.zoom_q16);
+                const uint32_t v6_view_height = camera_view_extent(
+                    height, active_image->height, camera_state.zoom_q16);
+                v6_camera_max_x = (int32_t)(active_image->width - v6_view_width);
+                v6_camera_max_y = (int32_t)(active_image->height - v6_view_height);
+            }
+            const int32_t v6_camera_max_x_fp =
+                v6_camera_max_x > (INT32_MAX / 65536)
+                    ? INT32_MAX : v6_camera_max_x * 65536;
+            const int32_t v6_camera_max_y_fp =
+                v6_camera_max_y > (INT32_MAX / 65536)
+                    ? INT32_MAX : v6_camera_max_y * 65536;
+            const int64_t v6_camera_x_fp = (int64_t)camera_state.x * 65536;
+            const int64_t v6_camera_y_fp = (int64_t)camera_state.y * 65536;
+            v6_gamepad.camera_x_fp = v6_camera_x_fp > INT32_MAX
+                ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
+            v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
+                ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
+            /* LB gives the documented 1.3x camera boost. LT is reserved
+             * for zoom gestures and never changes pan speed. */
+            int32_t v6_camera_speed_fp = 4 * 65536;
+            if ((v6_raw_buttons & 0x0100u) != 0u &&
+                v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
+                v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
+            stronghold_gamepad_update_masked(
+                &v6_gamepad, &v6_sample, width, height,
+                8 * 65536, v6_camera_speed_fp,
+                v6_camera_max_x_fp, v6_camera_max_y_fp,
+                v6_zoom_owns_left_y);
+            stronghold_pad_commands_update(
+                &v6_commands, &v6_gamepad, v6_input_frame, 0u,
+                &v6_sample, &v6_output);
+            camera_state.x = v6_gamepad.camera_x_fp >> 16;
+            camera_state.y = v6_gamepad.camera_y_fp >> 16;
+            if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u)
+                stronghold_camera_zoom_step(
+                    &camera_state, v6_output.zoom_axis_q1000, 512);
+            if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u)
+                stronghold_camera_zoom_step(&camera_state, 1000, 8192);
+            if ((v6_output.actions & STRONGHOLD_ACTION_RESET) != 0u &&
+                active_image != NULL && active_image->loaded)
+                stronghold_camera_center(
+                    &camera_state, v6_camera_max_x, v6_camera_max_y);
+            if (v6_output.actions != 0u) {
+                xsdk_log_write(
+                    "V6_PAD frame=%u actions=0x%08X context=%u category=%u "
+                    "group=%u zoom=%u focus=%d,%d RTS_HOST=NOT_ATTACHED",
+                    (unsigned)v6_input_frame,
+                    (unsigned)v6_output.actions,
+                    (unsigned)v6_output.context,
+                    (unsigned)v6_output.category,
+                    (unsigned)v6_output.selected_group,
+                    (unsigned)v6_output.zoom_level,
+                    (int)(v6_gamepad.cursor_x_fp >> 16),
+                    (int)(v6_gamepad.cursor_y_fp >> 16));
+            }
+#endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
+            /* Diagnostic viewers may exit with Back; production reserves it for the V6 pause request. */
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
+#endif
 
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY)
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
-#else
+#elif defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             const bool y_down = (input.gamepad.buttons & INPUT_GAMEPAD_Y) != 0;
             const bool x_down = (input.gamepad.buttons & INPUT_GAMEPAD_X) != 0;
             const bool a_down = (input.gamepad.buttons & INPUT_GAMEPAD_A) != 0;
@@ -1286,12 +2047,19 @@ int main(void)
             const bool toggle_terrain = false;
             const bool toggle_map = false;
             const bool show_startup = false;
-#else
+            const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+#elif defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             const bool toggle_terrain = y_down && !y_was_down && baked_atlas_image.loaded;
             const bool toggle_map = x_down && !x_was_down && map_preview_image.loaded;
             const bool show_startup = b_down && !b_was_down && image.loaded;
-#endif
             const bool recenter_camera = a_down && !a_was_down && baked_atlas_image.loaded;
+#else
+            const bool toggle_terrain = false;
+            const bool toggle_map = false;
+            const bool show_startup = false;
+            const bool recenter_camera = false;
+#endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             const uint16_t atlas_buttons = input.gamepad.buttons;
             const uint16_t atlas_previous_mask = (uint16_t)(0x0100u | 0x0004u);
             const uint16_t atlas_next_mask = (uint16_t)(0x0100u | 0x0008u);
@@ -1308,6 +2076,9 @@ int main(void)
                 (atlas_previous_down || atlas_next_down);
             atlas_previous_was_down = atlas_previous_down;
             atlas_next_was_down = atlas_next_down;
+#else
+            const bool atlas_page_chord_down = false;
+#endif
 
             if (toggle_terrain || toggle_map || show_startup) {
                 const NTSTATUS fence_status = xsdk_gpu_wait(
@@ -1357,6 +2128,7 @@ int main(void)
                         (unsigned)fence_status);
                 }
             }
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             if (show_baked_atlas && baked_atlas_page_count > 1u &&
                 (atlas_previous_pressed || atlas_next_pressed)) {
                 const NTSTATUS page_fence = xsdk_gpu_wait(
@@ -1403,20 +2175,18 @@ int main(void)
                     }
                 }
             }
+#endif
 
-#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+#if defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             y_was_down = y_down;
             x_was_down = x_down;
             b_was_down = b_down;
 #endif
+#if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             a_was_down = a_down;
+#endif
 
             if (show_baked_atlas) {
-                const uint16_t buttons = atlas_buttons;
-                const int32_t zoom_axis = (buttons & 0x0100u) != 0u
-                    ? -shape_stick_axis(input.gamepad.thumb_ry) : 0;
-                stronghold_camera_zoom_step(&camera_state, zoom_axis, 512);
-
                 const uint32_t view_width = camera_view_extent(
                     width, baked_atlas_image.width, camera_state.zoom_q16);
                 const uint32_t view_height = camera_view_extent(
@@ -1426,25 +2196,14 @@ int main(void)
                 if (recenter_camera)
                     stronghold_camera_center(&camera_state, max_x, max_y);
 
-                // LT continuously accelerates camera pan from 4 to 30 pixels/frame.
-                const int32_t speed = 4 +
-                    ((int32_t)input.gamepad.left_trigger * 26) / 255;
-                const int32_t stick_x = shape_stick_axis(input.gamepad.thumb_lx);
-                const int32_t stick_y = shape_stick_axis(input.gamepad.thumb_ly);
-                // XInput D-pad masks: up=1, down=2, left=4, right=8.
-                const int32_t dpad_x = atlas_page_chord_down ? 0 :
-                    (((buttons & 0x0008u) ? 1 : 0) - ((buttons & 0x0004u) ? 1 : 0));
-                const int32_t dpad_y =
-                    ((buttons & 0x0002u) ? 1 : 0) - ((buttons & 0x0001u) ? 1 : 0);
-                const int32_t dpad_scale = (dpad_x && dpad_y) ? 707 : 1000;
-                int32_t axis_x = stick_x + dpad_x * 600 * dpad_scale / 1000;
-                int32_t axis_y = -stick_y + dpad_y * 600 * dpad_scale / 1000;
-                if (axis_x < -1000) axis_x = -1000;
-                if (axis_x > 1000) axis_x = 1000;
-                if (axis_y < -1000) axis_y = -1000;
-                if (axis_y > 1000) axis_y = 1000;
-                stronghold_camera_step(
-                    &camera_state, axis_x, axis_y, speed, max_x, max_y);
+                /* V6 owns production D-pad input exclusively. Atlas paging is
+                 * compiled only into diagnostic/viewer targets. */
+                if (atlas_page_chord_down) {
+                    camera_state.x = camera_state.x < 0 ? 0 :
+                        (camera_state.x > max_x ? max_x : camera_state.x);
+                    camera_state.y = camera_state.y < 0 ? 0 :
+                        (camera_state.y > max_y ? max_y : camera_state.y);
+                }
             }
         }
 
@@ -1552,6 +2311,14 @@ int main(void)
     }
 
     stronghold_map_gpu_destroy(&map_preview_gpu);
+    close_russian_text_runtime();
+    stronghold_map_gm1_scene_store_clear(&runtime_map_gm1_scene);
+    stronghold_map_gm1_catalog_free(&runtime_gm1_catalog);
+    free(runtime_map_world_storage);
+    runtime_map_world_storage = NULL;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+    runtime_map_world = (StrongholdMapWorld){ 0 };
+#endif
     release_renderer(&renderer);
     release_image(&image);
     release_image(&map_preview_image);

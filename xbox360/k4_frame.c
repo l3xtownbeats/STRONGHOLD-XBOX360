@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,25 +11,32 @@
 #include "xsdk/log.h"
 #include "xsdk/present.h"
 #include "xsdk/text.h"
+#include "gamepad_state.h"
+#include "pad_commands.h"
+#include "camera.h"
 
 enum { K4_BUFFERS = 2, K4_SWAP_INTERVAL = 1, K4_BEGIN_TIMEOUT_MS = 5000 };
 
 typedef struct {
     SDL_Gamepad *handle;
     SDL_JoystickID id;
-    int16_t lx, ly, rx, ry;
-    bool a, b, x, y;
+    StrongholdGamepadSample sample;
 } K4Pad;
 
 static K4Pad pads[4];
+static StrongholdGamepadState controller_state;
+static StrongholdPadCommands controller_commands;
+static StrongholdPadCommandOutput controller_output;
+static StrongholdCamera zoom_camera;
 static HANDLE fault_log_handle;
+static uint32_t simulation_frame;
 
 static NTSTATUS k4_open_fault_log(void)
 {
     static const char *const paths[] = {
         "device:\\storage\\StrongholdXbox360.log"
     };
-    static const uint64_t reserve_bytes = 64u * 1024u;
+    static const uint64_t reserve_bytes = UINT64_C(64) * UINT64_C(1024);
     NTSTATUS last_status = STATUS_NOT_IMPLEMENTED;
 
     for (size_t i = 0u; i < sizeof(paths) / sizeof(paths[0]); ++i) {
@@ -95,6 +103,214 @@ static void k4_close_logs(void)
     xsdk_log_close();
 }
 
+static uint16_t k4_read_buttons(SDL_Gamepad *gamepad)
+{
+    uint16_t buttons = 0u;
+#define K4_MAP_BUTTON(sdl_button, sh_button) \
+    do { if (SDL_GetGamepadButton(gamepad, (sdl_button))) buttons |= (uint16_t)(sh_button); } while (0)
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_SOUTH, STRONGHOLD_PAD_A);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_EAST, STRONGHOLD_PAD_B);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_WEST, STRONGHOLD_PAD_X);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_NORTH, STRONGHOLD_PAD_Y);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_START, STRONGHOLD_PAD_START);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_BACK, STRONGHOLD_PAD_BACK);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_LEFT_STICK, STRONGHOLD_PAD_L3);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_RIGHT_STICK, STRONGHOLD_PAD_R3);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, STRONGHOLD_PAD_LB);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, STRONGHOLD_PAD_RB);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_UP, STRONGHOLD_PAD_DPAD_UP);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_DOWN, STRONGHOLD_PAD_DPAD_DOWN);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_LEFT, STRONGHOLD_PAD_DPAD_LEFT);
+    K4_MAP_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_RIGHT, STRONGHOLD_PAD_DPAD_RIGHT);
+#undef K4_MAP_BUTTON
+    return buttons;
+}
+
+static uint8_t k4_trigger_u8(SDL_Gamepad *gamepad, SDL_GamepadAxis axis)
+{
+    const int32_t raw = SDL_GetGamepadAxis(gamepad, axis);
+    const int32_t positive = raw < 0 ? 0 : (raw > 32767 ? 32767 : raw);
+    return (uint8_t)((positive * 255 + 16383) / 32767);
+}
+
+static StrongholdGamepadSample k4_read_sample(SDL_Gamepad *gamepad)
+{
+    StrongholdGamepadSample sample = {0};
+    if (gamepad == NULL)
+        return sample;
+    sample.left_x = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+    sample.left_y = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+    sample.right_x = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
+    sample.right_y = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+    sample.buttons = k4_read_buttons(gamepad);
+    sample.left_trigger = k4_trigger_u8(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+    sample.right_trigger = k4_trigger_u8(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    return sample;
+}
+
+static bool k4_sample_equal(const StrongholdGamepadSample *a,
+                            const StrongholdGamepadSample *b)
+{
+    return a->left_x == b->left_x && a->left_y == b->left_y &&
+        a->right_x == b->right_x && a->right_y == b->right_y &&
+        a->buttons == b->buttons && a->left_trigger == b->left_trigger &&
+        a->right_trigger == b->right_trigger;
+}
+
+static const char *k4_context_name(StrongholdPadContext context)
+{
+    switch (context) {
+    case STRONGHOLD_PAD_CONTEXT_IDLE: return "IDLE";
+    case STRONGHOLD_PAD_CONTEXT_BUILD: return "BUILD";
+    case STRONGHOLD_PAD_CONTEXT_SQUAD: return "SQUAD";
+    case STRONGHOLD_PAD_CONTEXT_TEMPLATE: return "TEMPLATE";
+    case STRONGHOLD_PAD_CONTEXT_MENU: return "MENU";
+    case STRONGHOLD_PAD_CONTEXT_PAUSE: return "PAUSE";
+    case STRONGHOLD_PAD_CONTEXT_SETTINGS: return "SETTINGS";
+    default: return "INVALID";
+    }
+}
+
+static const char *k4_category_name(StrongholdBuildCategory category)
+{
+    switch (category) {
+    case STRONGHOLD_BUILD_CATEGORY_DEFENSE: return "DEFENSE";
+    case STRONGHOLD_BUILD_CATEGORY_FOOD: return "FOOD";
+    case STRONGHOLD_BUILD_CATEGORY_MILITARY: return "MILITARY";
+    case STRONGHOLD_BUILD_CATEGORY_SUPPORT: return "SUPPORT";
+    default: return "NONE";
+    }
+}
+
+static const char *k4_zoom_name(uint8_t level)
+{
+    switch (level) {
+    case 0u: return "FAR";
+    case 1u: return "MEDIUM";
+    case 2u: return "NEAR";
+    default: return "INVALID";
+    }
+}
+
+static const char *k4_order_name(bool patrol_mode, bool attack_mode)
+{
+    if (attack_mode) return "ATTACK";
+    if (patrol_mode) return "PATROL";
+    return "HOLD";
+}
+
+static void k4_set_zoom_preset(StrongholdCamera *camera, uint8_t level)
+{
+    if (camera == NULL)
+        return;
+    switch (level) {
+    case 0u: camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_ONE_Q16 / 2; break;
+    case 1u: camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_ONE_Q16; break;
+    case 2u: camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_ONE_Q16 * 2; break;
+    default: return;
+    }
+    camera->zoom_remainder = 0;
+}
+
+static StrongholdGamepadSample k4_first_connected_sample(void)
+{
+    for (size_t i = 0u; i < 4u; ++i)
+        if (pads[i].handle != NULL)
+            return pads[i].sample;
+    return (StrongholdGamepadSample){0};
+}
+
+static void k4_update_controller(uint32_t width, uint32_t height)
+{
+    const StrongholdGamepadSample sample = k4_first_connected_sample();
+    ++simulation_frame;
+
+    const bool menu_context =
+        controller_commands.context == STRONGHOLD_PAD_CONTEXT_MENU ||
+        controller_commands.context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+        controller_commands.context == STRONGHOLD_PAD_CONTEXT_SETTINGS;
+    const bool cursor_context =
+        controller_commands.context == STRONGHOLD_PAD_CONTEXT_BUILD ||
+        controller_commands.context == STRONGHOLD_PAD_CONTEXT_SQUAD ||
+        controller_commands.context == STRONGHOLD_PAD_CONTEXT_TEMPLATE;
+    const bool camera_boost =
+        !menu_context &&
+        controller_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD &&
+        (sample.buttons & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
+    const bool consume_left_y =
+        stronghold_pad_commands_will_consume_left_y(
+            &controller_commands, simulation_frame, &sample);
+    const int32_t camera_speed_fp =
+        menu_context ? 0 :
+        (camera_boost ? (3 * 65536 * 13) / 10 : 3 * 65536);
+    const int32_t cursor_speed_fp = cursor_context ? 4 * 65536 : 0;
+    stronghold_gamepad_update_masked(
+        &controller_state, &sample, width, height,
+        cursor_speed_fp, camera_speed_fp,
+        INT32_MAX, INT32_MAX, consume_left_y);
+
+    stronghold_pad_commands_update(
+        &controller_commands, &controller_state, simulation_frame,
+        0u, &sample, &controller_output);
+
+    if ((controller_output.actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u)
+        k4_set_zoom_preset(&zoom_camera, controller_output.zoom_level);
+    if ((controller_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u)
+        stronghold_camera_zoom_step(
+            &zoom_camera, controller_output.zoom_axis_q1000, 512);
+
+    if (controller_output.actions != 0u) {
+        char record[256];
+        (void)snprintf(record, sizeof(record),
+            "K4_INPUT frame=%u state=%s actions=0x%08X category=%s group=%u order=%s zoom=%s focus=%d,%d camera=%d,%d",
+            (unsigned)simulation_frame,
+            k4_context_name(controller_output.context),
+            (unsigned)controller_output.actions,
+            k4_category_name(controller_output.category),
+            (unsigned)controller_output.selected_group,
+            k4_order_name(controller_output.patrol_mode, controller_output.attack_mode),
+            k4_zoom_name(controller_output.zoom_level),
+            (int)(controller_state.cursor_x_fp >> 16),
+            (int)(controller_state.cursor_y_fp >> 16),
+            (int)(controller_state.camera_x_fp >> 16),
+            (int)(controller_state.camera_y_fp >> 16));
+        xsdk_log_write("%s", record);
+        k4_write_fault_record(record);
+    }
+}
+
+static void k4_draw_overlay(void)
+{
+    char overlay[640];
+    (void)snprintf(overlay, sizeof(overlay),
+        "STRONGHOLD XBOX 360 / K4 CONTROLLER DIAGNOSTIC\n"
+        "STATE: %s  CATEGORY: %s  GROUP: %u  ORDER: %s  ZOOM: %s\n"
+        "CAMERA: %d,%d  FOCUS: %d,%d  BOOST: %u\n"
+        "ZOOM Q16: %d   WORLD VALIDATOR: NOT ATTACHED (NEUTRAL CUE)\n"
+        "D-PAD: CATEGORY / MENU   A: CONFIRM   B: CANCEL / Bx2 RESET\n"
+        "X: TEMPLATE   Y: BUILD / SQUAD   LB/RB: GROUP or CAMERA BOOST\n"
+        "LT: ZOOM / PATROL-HOLD   RT: ATTACK / NEXT BUILDING\n"
+        "SQUAD COMMANDS ARE INPUT-ONLY: NO RTS UNIT HOST IS ATTACHED\n"
+        "K4 XENOS 720p FRAME: PASS   GUIDE: EXIT",
+        k4_context_name(controller_output.context),
+        k4_category_name(controller_output.category),
+        (unsigned)controller_output.selected_group,
+        k4_order_name(controller_output.patrol_mode, controller_output.attack_mode),
+        k4_zoom_name(controller_output.zoom_level),
+        (int)(controller_state.camera_x_fp >> 16),
+        (int)(controller_state.camera_y_fp >> 16),
+        (int)(controller_state.cursor_x_fp >> 16),
+        (int)(controller_state.cursor_y_fp >> 16),
+        (unsigned)controller_output.camera_boost,
+        (int)zoom_camera.zoom_q16);
+    xsdk_text_draw(24, 24, 1, 0xFFFFFFFFu, overlay);
+    /* White marker only: the original world-placement validator is not attached. */
+    xsdk_text_draw(
+        (int32_t)(controller_state.cursor_x_fp >> 16) - 4,
+        (int32_t)(controller_state.cursor_y_fp >> 16) - 4,
+        1, 0xFFFFFFFFu, "+");
+}
+
 static K4Pad *pad_by_id(SDL_JoystickID id)
 {
     for (size_t i = 0; i < 4; ++i)
@@ -155,21 +371,15 @@ static bool pump_gamepad_events(void)
         K4Pad *pad = &pads[i];
         if (pad->handle == NULL)
             continue;
-        const int16_t lx = (int16_t)SDL_GetGamepadAxis(pad->handle, SDL_GAMEPAD_AXIS_LEFTX);
-        const int16_t ly = (int16_t)SDL_GetGamepadAxis(pad->handle, SDL_GAMEPAD_AXIS_LEFTY);
-        const int16_t rx = (int16_t)SDL_GetGamepadAxis(pad->handle, SDL_GAMEPAD_AXIS_RIGHTX);
-        const int16_t ry = (int16_t)SDL_GetGamepadAxis(pad->handle, SDL_GAMEPAD_AXIS_RIGHTY);
-        const bool a = SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_SOUTH);
-        const bool b = SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_EAST);
-        const bool x = SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_WEST);
-        const bool y = SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_NORTH);
-        if (lx != pad->lx || ly != pad->ly || rx != pad->rx || ry != pad->ry ||
-            a != pad->a || b != pad->b || x != pad->x || y != pad->y) {
-            xsdk_log_write("K4: pad[%u] axes=%d,%d,%d,%d buttons A=%u B=%u X=%u Y=%u",
-                           (unsigned)i, (int)lx, (int)ly, (int)rx, (int)ry,
-                           (unsigned)a, (unsigned)b, (unsigned)x, (unsigned)y);
-            pad->lx = lx; pad->ly = ly; pad->rx = rx; pad->ry = ry;
-            pad->a = a; pad->b = b; pad->x = x; pad->y = y;
+        const StrongholdGamepadSample sample = k4_read_sample(pad->handle);
+        if (!k4_sample_equal(&sample, &pad->sample)) {
+            xsdk_log_write(
+                "K4: pad[%u] LS=%d,%d RS=%d,%d buttons=0x%04X LT=%u RT=%u",
+                (unsigned)i, (int)sample.left_x, (int)sample.left_y,
+                (int)sample.right_x, (int)sample.right_y,
+                (unsigned)sample.buttons,
+                (unsigned)sample.left_trigger, (unsigned)sample.right_trigger);
+            pad->sample = sample;
         }
     }
     return true;
@@ -197,7 +407,10 @@ int main(void)
     if (!NT_SUCCESS(sdk_log_status))
         k4_write_fault_record("K4: xsdk_log_open failed");
 
-    xsdk_log_write("K4: SDL3 gamepads + Xenos 720p clear loop; Guide exits");
+    stronghold_pad_commands_init(
+        &controller_commands, STRONGHOLD_PAD_CONTEXT_IDLE);
+    stronghold_camera_zoom_reset(&zoom_camera);
+    xsdk_log_write("K4: SDL3 gamepads + Xenos 720p controller-router diagnostic; Guide exits");
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
         k4_report_fault("SDL_Init", UINT32_MAX);
         xsdk_log_write("K4: SDL_Init detail: %s", SDL_GetError());
@@ -234,9 +447,12 @@ int main(void)
     xsdk_log_write("K4: display=%ux%u; RGBA8=%u bytes; colour+Z=%u bytes",
                    (unsigned)width, (unsigned)height,
                    (unsigned)(width * height * 4u), (unsigned)(width * height * 8u));
+    controller_state.cursor_x_fp = (int32_t)((width / 2u) << 16);
+    controller_state.cursor_y_fp = (int32_t)((height / 2u) << 16);
 
     uint32_t frames = 0;
     while (pump_gamepad_events()) {
+        k4_update_controller(width, height);
         uint32_t address = 0;
         status = xsdk_present_begin(&address, K4_BEGIN_TIMEOUT_MS);
         if (!NT_SUCCESS(status)) {
@@ -244,8 +460,7 @@ int main(void)
             break;
         }
         const uint32_t clear = (frames & 60u) < 30u ? 0xFF203040u : 0xFF304020u;
-        xsdk_text_draw(24, 24, 1, 0xFFFFFFFFu,
-                       "STRONGHOLD XBOX 360 / K4\nXENOS 720p FRAME: PASS\nSDL GAMEPAD INPUT: ACTIVE\nGUIDE: EXIT");
+        k4_draw_overlay();
         xsdk_gpu_resolve(address, width, height, clear);
         xsdk_present_end();
         ++frames;
