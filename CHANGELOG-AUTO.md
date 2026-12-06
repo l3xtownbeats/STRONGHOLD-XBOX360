@@ -73,3 +73,9 @@
 - Root cause: CMake invoked the cross-compiler directly without a compiler launcher.
 - Fix: install ccache in the XSDK dependency step; cache `.cache/ccache` keyed by runner, pinned XSDK revision and commit with a stable restore prefix; configure CMake with `CMAKE_C_COMPILER_LAUNCHER=ccache`; record per-build cache statistics.
 - Verification: workflow and policy-test changes are committed. The next Fast Track run must verify the compiler launcher and cache restore/save path before calling this optimization validated.
+
+## 2026-12-06 — canonical executable naming cleanup
+
+- Module: CMake target metadata and release-policy tests.
+- Fix: set the primary target's `OUTPUT_NAME` explicitly to `StrongholdHD`; replace retired-name-specific assertions and fixtures with generic single-executable invariants. The release policy now checks only that the published executable path is the canonical one.
+- Verification: the next Fast Track run must pass CMake configuration, host policy tests, XEX2 build and Xenia smoke. No release output may contain a second executable.
