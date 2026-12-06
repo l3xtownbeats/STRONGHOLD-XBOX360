@@ -17,6 +17,9 @@ REGISTRY_REGEX = re.compile(
 CLOCK_REGEX = re.compile(
     rb'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*stub_addresses->'
 )
+ORDINAL_REGISTRY_REGEX = re.compile(
+    rb'\{\s*"([^"]+)"\s*,\s*([0-9]+)u?\s*,\s*stronghold_[A-Za-z0-9_]+\s*\}'
+)
 
 
 def u16(data: bytes, off: int) -> int:
@@ -110,6 +113,14 @@ def parse_name_pairs(path: Path, regex: re.Pattern[bytes]) -> set[str]:
     return result
 
 
+def parse_ordinal_pairs(path: Path, regex: re.Pattern[bytes]) -> set[tuple[str, int]]:
+    """Read the explicitly registered PE ordinal -> HLE function mapping."""
+    return {
+        (module.decode("ascii").lower(), int(ordinal))
+        for module, ordinal in regex.findall(path.read_bytes())
+    }
+
+
 def parse_bundled_exports(directory: Path | None) -> dict[str, dict[str, set]]:
     result: dict[str, dict[str, set]] = {}
     if directory is None:
@@ -140,7 +151,11 @@ def main() -> int:
     args = ap.parse_args()
 
     imports, ordinal_imports = parse_imports(Path(args.pe).read_bytes())
-    registry = parse_name_pairs(Path(args.registry), REGISTRY_REGEX)
+    registry_path = Path(args.registry)
+    registry = parse_name_pairs(registry_path, REGISTRY_REGEX)
+    registry_ordinals = parse_ordinal_pairs(
+        registry_path, ORDINAL_REGISTRY_REGEX
+    )
     clock = (
         parse_name_pairs(Path(args.clock_hle), CLOCK_REGEX)
         if args.clock_hle else set()
@@ -164,11 +179,15 @@ def main() -> int:
             bundled_ordinals.add((module, ordinal))
 
     missing = sorted(imports - registry - clock - bundled_names - allow)
-    missing_ordinals = sorted(ordinal_imports - bundled_ordinals)
+    missing_ordinals = sorted(
+        ordinal_imports - registry_ordinals - bundled_ordinals
+    )
 
     print(f"PE_NAMED_IMPORTS={len(imports)}")
     print(f"HLE_REGISTRY_NAMES={len(registry)}")
     print(f"CLOCK_HLE_NAMES={len(clock)}")
+    print(f"HLE_REGISTRY_ORDINALS={len(registry_ordinals)}")
+    print(f"HLE_ORDINAL_RESOLVED={len(ordinal_imports & registry_ordinals)}")
     print(f"BUNDLED_DLLS={len(bundled)}")
     print(f"BUNDLED_NAMED_RESOLVED={len(bundled_names)}")
     print(f"UNRESOLVED_NAMED={len(missing)}")
