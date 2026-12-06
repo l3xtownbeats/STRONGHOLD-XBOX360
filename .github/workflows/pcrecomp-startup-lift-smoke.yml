@@ -136,8 +136,8 @@ jobs:
           p=Path("build/stronghold-hd-startup-lift/startup_slice.c")
           code=p.read_text(encoding="utf-8")
           symbols=("L_005394D4","L_00548079","L_005392F4","L_00530960")
-          missing=[s for s in symbols if not re.search(r"void\\s+"+s+r"\\s*\\(CPU \\*c\\)",code)]
-          todos=re.findall(r"RECOMP_TODO\\(",code)
+          missing=[s for s in symbols if not re.search(r"void\s+"+s+r"\s*\(CPU \*c\)",code)]
+          todos=re.findall(r"RECOMP_TODO\(",code)
           if missing:
               raise SystemExit("STARTUP_LIFT_FAIL: missing symbols "+", ".join(missing))
           if todos:
@@ -149,7 +149,7 @@ jobs:
                   "todo_count":0,
                   "production_linked":False,
                   "note":"Host syntax/object compilation only; not a runtime differential test or Xenon XEX integration."
-              },indent=2)+"\\n",encoding="utf-8")
+              },indent=2)+"\n",encoding="utf-8")
           print("STARTUP_LIFT_TODO_COUNT=0")
           print("STARTUP_LIFT_SYMBOLS=4/4")
           PY
