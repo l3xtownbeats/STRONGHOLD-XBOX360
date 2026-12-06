@@ -94,7 +94,13 @@ mv "$out/SHA256SUMS.txt.tmp" "$out/SHA256SUMS.txt"
 
 split_state="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$out/RELEASE_ARCHIVE.json")"
 archive_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["whole_sha256"])' "$out/RELEASE_ARCHIVE.json")"
-(cd "$out" && sha256sum -c SHA256SUMS.txt)
+if [[ "$split_state" == "true" ]]; then
+  # The whole-ZIP digest remains canonical metadata; the verifier reconstructs
+  # it from the published volumes, so only existing entries are checked here.
+  (cd "$out" && sha256sum --ignore-missing -c SHA256SUMS.txt)
+else
+  (cd "$out" && sha256sum -c SHA256SUMS.txt)
+fi
 if [[ "$split_state" == "true" ]]; then
   rm -f "$out/$archive_name"
 fi
