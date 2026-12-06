@@ -41,8 +41,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp generated the PE entrypoint, cookie helper, CRT startup and WinMain bodies from the exact HD 1.11 EXE: 4 functions, 67,536-byte C file, zero RECOMP_TODO. The first startup-smoke run stopped in its own verification script because the TODO regex was over-escaped; the generated code itself was produced. Regex fix is committed and corrected rerun 47607105824 is pending. The separate 53-byte leaf differential gate (2,007 cases) is queued.",
-    "next": "Complete the corrected startup-slice host object compile and the 2,007-case generated-leaf differential run. Investigate any memory-fault semantic mismatch, then build alias/indirect-dispatch closure. Do not register generated startup code or connect it to the production XEX until dispatch, memory fault/SEH, import and ABI coverage are proven.",
+    "immediate": "Four startup functions were generated from the exact HD 1.11 PE32 with zero RECOMP_TODO (67,536-byte C artifact). The first startup smoke failed only because its regex verifier was over-escaped; a literal-check rerun is queued. The first CFG audit workflow also exposed doubled shell line continuations; those are corrected. Latest PCRecomp run 47607603461 now uses the corrected audit command, the latest Xenon lifter patch (RET handling + per-instruction fault guards), and the 2,007-case generated-leaf differential test. All current runs are pending; no PASS is claimed.",
+    "next": "Wait for PCRecomp run 47607603461 and startup smoke 47607573521. Fix any generated-C compile or differential mismatch, rerun until green, then extend differential coverage and close alias/indirect-dispatch and import/SEH gates. Do not wire generated code into production XEX before those tests pass.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -406,7 +406,15 @@
       "report_json": "docs/stronghold_hd_pcrecomp_catalog_quality_audit_2026-12-06.json",
       "audit_script": "tools/audit_pcrecomp_catalog.py",
       "workflow_integration": "The PCRecomp workflow now runs this audit and uploads its JSON/Markdown report with the catalog.",
-      "lifting_status": "CATALOG_ONLY_REQUIRES_FAIL_CLOSED_LIFT_AND_DIFFERENTIAL_TESTS"
+      "lifting_status": "CATALOG_ONLY_REQUIRES_FAIL_CLOSED_LIFT_AND_DIFFERENTIAL_TESTS",
+      "latest_workflow_run": {
+        "failed_run_id": 47607028968,
+        "failed_reason": "YAML run command had doubled trailing backslashes, so bash did not pass --json-out/--md-out to the audit script; recovery itself passed.",
+        "corrected_run_id": 47607603461,
+        "corrected_run_head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
+        "corrected_run_status": "pending",
+        "correction": "single-backslash shell continuations"
+      }
     },
     "pcrecomp_generated_leaf_gate": {
       "date": "2026-12-06",
@@ -432,9 +440,9 @@
         "generated symbol L_0054AAC5 must exist",
         "host compile uses -Wall -Wextra -Werror"
       ],
-      "workflow_run_id": 47607215600,
-      "workflow_head": "f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f",
-      "status": "queued_not_yet_executed",
+      "workflow_run_id": 47607603461,
+      "workflow_head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
+      "status": "pending_on_corrected_workflow_with_per_instruction_fault_guards",
       "production_linked": false,
       "release_gate_effect": "none_until_workflow_passes_and_Xenon_ABI_is_validated"
     },
@@ -454,10 +462,11 @@
       ],
       "generated_todo_count": 0,
       "failure": "Workflow verification script used an over-escaped RECOMP_TODO regex and raised re.error before host object compilation. Lift generation itself completed successfully.",
-      "corrected_rerun_id": 47607105824,
-      "corrected_rerun_head": "ee98c891b9ae16863c643e25c1cfb1aaadfe77fc",
+      "corrected_rerun_id": 47607573521,
+      "corrected_rerun_head": "9f753b76c124023c50a7fee4394750230e7d4632",
       "corrected_rerun_status": "pending",
-      "test_scope": "TODO/symbol scan and host object compilation only; not differential runtime or Xenon XEX integration"
+      "test_scope": "TODO/symbol scan and host object compilation only; not differential runtime or Xenon XEX integration",
+      "verifier_fix": "Replaced brittle/over-escaped regular expressions with literal symbol checks and code.count('RECOMP_TODO(')."
     }
   },
   "endian": {
@@ -532,7 +541,7 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "Four startup functions were generated with zero RECOMP_TODO, but the first smoke run failed in the verification script due to a regex escaping bug before host object compilation. Corrected rerun is pending. The first integer-leaf differential test is also queued; no generated C has been accepted or production-linked. Alias/indirect dispatch, memory-fault/SEH semantics, imports, Xenon ABI and runtime execution remain open.",
+    "recompilation": "Startup code generation produced four functions with zero TODO markers, but host object compile has not passed yet. The initial workflow verifier and audit invocation each had scripting/escaping defects, now corrected in pending runs. The first integer-leaf differential is pending. No generated code is production-linked; alias/indirect dispatch, memory fault/SEH, imports, Xenon ABI and gameplay remain open.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
