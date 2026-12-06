@@ -184,8 +184,8 @@ jobs:
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_corpus_probe.c -o /tmp/map_corpus_probe.o
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
-          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c tools/research/map_section_stats.c -o /tmp/map_section_stats.o
+          cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             -c xbox360/map_directory.c -o /tmp/map_directory_probe.o
           # Pinned Mark Adler blast.c is third-party; keep strict warnings but
           # exclude its upstream analyzer false-positive path from -fanalyzer.
