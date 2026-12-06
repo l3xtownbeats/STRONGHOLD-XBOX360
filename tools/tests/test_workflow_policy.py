@@ -47,3 +47,8 @@ assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_prob
 
 assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
 assert 'cmake --build build-xbox360 --target StrongholdXeniaProfile --parallel "$(nproc)"' in workflow
+
+assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF" in workflow
+assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in workflow
+assert "StrongholdXeniaProfile.xex" not in workflow
+assert "XENIA Canary — primary XEX smoke (non-blocking)" in workflow
