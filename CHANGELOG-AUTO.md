@@ -845,3 +845,10 @@
 - Added an opt-in research CLI mode to `tools/research/map_corpus_probe.c`: `map_corpus_probe <map-file> --dump-section-1002 <output-file>`. It accepts only the known 160,800-byte section-1002 schema, uses the same production MAP container/section decoder, requires a successful decode and CRC check, writes the raw little-endian 16-bit payload, checks the complete write/close result, and exits without mixing binary data into stdout.
 - Change commit: `f9a8c4aa620aaf3101d1d71b6964e31243dd44c6`. The update was committed to main, but no CI run was returned for this exact commit at checkpoint. The new CLI path is therefore **not yet compiled or executed** against the private owner corpus; no raw dump or crosswalk verification is claimed.
 - Next: build the probe with the repository's pinned host toolchain, run it against HD `mission0.map` and the complete 415-map corpus, verify the emitted payload's SHA-256/size/CRC and compare every distinct nonzero value against the six GM1 resource ranges and actual record counts. Keep proprietary payload dumps private.
+
+
+## 2026-12-06 — Fast Track #4320 final build checkpoint
+
+- Run `47618364615` completed the mandatory Gate-A build successfully: host tests, host static analysis, R101, pinned XSDK provisioning and XEX2 build passed. Smoke/packager and the 44-volume immutable source lock also passed. PREP-RELEASE and RELEASE-LOCK passed only for diagnostic status.
+- Private G3 reference and Gate-B real MAP/GM1 checks were skipped. Xenia Canary was queued at the latest job inspection; diagnostic pre-N publication was still in progress. v1.0 was skipped by release lock. No original gameplay acceptance or release authorization.
+- This run's HEAD predates the new raw section-1002 export utility commit. The new CLI has no compile/run evidence yet. No source corpus dump, crosswalk closure, G6 runtime asset acceptance, or G7 renderer acceptance is claimed.
