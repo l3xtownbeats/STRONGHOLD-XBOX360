@@ -21,7 +21,14 @@ with tempfile.TemporaryDirectory() as td:
     p=Path(td)/"c-manifest.csv"
     p.write_text("record,width,height,rgba_bytes\\n0,30,17,2040\\n511,30,17,2040\\n",encoding="utf-8")
     rows=module.rows(p)
-    assert [int(r["record"]) for r in rows]==[0,511]
-    assert [f"c_group_{int(r['record']):04d}.rgba" for r in rows]==["c_group_0000.rgba","c_group_0511.rgba"]
-    assert all("index" not in r for r in rows)
+    normalized=module.normalize_tile_land8_manifest(rows)
+    assert [r["file"] for r in normalized]==["c_group_0000.rgba","c_group_0511.rgba"]
+    assert [r["status"] for r in normalized]==["PASS","PASS"]
+    assert [r["record"] for r in normalized]==["0","511"]
+    try:
+        module.normalize_tile_land8_manifest([{"record":"1","width":"30","height":"17","rgba_bytes":"2040"}])
+    except ValueError as exc:
+        assert "record order mismatch" in str(exc)
+    else:
+        raise AssertionError("out-of-order C manifest must fail closed")
 print("PASS: tile_land8 C-manifest record column and output filename mapping")
