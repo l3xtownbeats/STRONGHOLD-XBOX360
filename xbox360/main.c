@@ -2264,7 +2264,7 @@ int main(void)
 #endif
         if (!NT_SUCCESS(status)) {
 #if defined(STRONGHOLD_XENIA_PROFILE)
-            if (status == STATUS_IO_TIMEOUT && xenia_profile_windows >= 3u) {
+            if (status == STATUS_IO_TIMEOUT && xenia_profile_windows >= 6u) {
                 /*
                  * Xenia's software/offscreen queue can leave a bounded fence
                  * pending even after several valid frame windows. Stop the
@@ -2351,9 +2351,19 @@ int main(void)
 #endif
         }
 
-        /* 15-second cadence gives the 45-second Xenia canary multiple RSS observations. */
+        /*
+         * Xenia's bounded offscreen profile may stop early when its software
+         * GPU queue fence times out. Sample every 5 seconds there so at least
+         * one periodic observation accompanies the 6-window bounded stop.
+         * The normal FreeBoot target retains the 15-second cadence.
+         */
+#if defined(STRONGHOLD_XENIA_PROFILE)
+        const uint64_t memory_sample_interval_us = 5000000u;
+#else
+        const uint64_t memory_sample_interval_us = 15000000u;
+#endif
         if (frame_now_us >= last_memory_sample_us &&
-            frame_now_us - last_memory_sample_us >= 15000000u) {
+            frame_now_us - last_memory_sample_us >= memory_sample_interval_us) {
             (void)runtime_memory_profile_sample("periodic");
             last_memory_sample_us = frame_now_us;
         }
@@ -2365,7 +2375,7 @@ int main(void)
         xenia_gpu_fence_pending = true;
         xsdk_log_write("XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=%u",
                        (unsigned)xenia_profile_windows);
-        if (xenia_profile_windows >= 3u) {
+        if (xenia_profile_windows >= 6u) {
             runtime_log_line(
                 "WARNING", "xenia_present_close_fence_pending",
                 STATUS_UNSUCCESSFUL);
@@ -2384,7 +2394,7 @@ int main(void)
             xsdk_log_write(
                 "XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT windows=%u status=0x%08X",
                 (unsigned)xenia_profile_windows, (unsigned)fence_status);
-            if (xenia_profile_windows >= 3u) {
+            if (xenia_profile_windows >= 6u) {
                 runtime_log_line(
                     "WARNING", "xenia_final_gpu_fence_pending",
                     (uint32_t)fence_status);
