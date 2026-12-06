@@ -6,7 +6,7 @@
     "branch": "main",
     "head_checked": "543de5f28a312abba0babf1607cfa9ddafe43219",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: verified current main at 543de5f28a312abba0babf1607cfa9ddafe43219. The latest known Fast Track #4619 / run 47636185264 on parent 52a95d013eb9422d05867204b3303f703c7cdda8 completed success for archive lock, Smoke First, Gate-A host tests/static analysis/R101/XSDK XEX2 build; Gate-B/G3/Xenia/release jobs skipped by public repository guard. A later tile-land8 manifest-normalization test commit is now on main; its own workflow result is not yet verified. No gate closure is inferred from that commit.",
+    "head_checked_note": "2026-12-06: Fixed DE→HD GM1 geometry-audit crash. tile_land8 path expected 'index' from dump_c_tiles c-manifest.csv, whose actual column is 'record'. Added strict record-order/schema normalization and regression tests. Commits b30e8c2, b2e4469, 9571164, 543de5f. CI started from first fix commit: DE full audit 47636612133, Fast Track 47636612152 and focused crosswalk 47636612216; exact-HEAD CI confirmation remains outstanding. No runtime promotion or gate closure.",
     "last_state_commit": "543de5f28a312abba0babf1607cfa9ddafe43219",
     "journal_checkpoint": "2026-12-06: Per-record DE/HD GM1 probe: C export of 512 tile_land8, 512 tile_chevrons and 1,032 tile_goods records succeeded; the first full probe command failed on escaped line continuations. Fixed in workflow commits 3a9ee27 and 539ca91. Current corrected runs: 47633795488 IN_PROGRESS, 47633808743 PENDING. No runtime promotion/gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
@@ -675,6 +675,42 @@
       "artifacts": [],
       "interpretation": "Gate-A source/build verification only. No XEX artifact, no runtime evidence, no media payload. Public-repository security guard behaved as intended.",
       "gates_closed": []
+    },
+    "latest_research_fix": {
+      "date": "2026-12-06",
+      "issue": "DE→HD GM1 geometry audit failed with KeyError: 'index' in tile_land8 manifest handling.",
+      "evidence": {
+        "failed_run_ids": [
+          47633795488,
+          47633808743
+        ],
+        "failing_script": "tools/research/compare_de_sprites_to_hd_gm1.py",
+        "actual_manifest_header": "record,width,height,rgba_bytes",
+        "output_pattern": "c_group_%04d.rgba"
+      },
+      "fix": {
+        "commits": [
+          "b30e8c29db69f789c760988c3aab8b24824ae53c",
+          "b2e446922a226e201c4a72efbe8da6819f1b3526",
+          "9571164cd604139ae478223d2693b16d8ad40e28",
+          "543de5f28a312abba0babf1607cfa9ddafe43219"
+        ],
+        "implementation": "normalize_tile_land8_manifest validates required record column, numeric values and exact sequential order; maps record to c_group filename; rejects schema/order drift.",
+        "regression_test": "tools/tests/test_compare_de_sprites_to_hd_gm1.py covers successful mapping and out-of-order fail-closed behavior."
+      },
+      "ci": {
+        "initial_fix_commit": "b2e446922a226e201c4a72efbe8da6819f1b3526",
+        "runs": [
+          47636612133,
+          47636612152,
+          47636612216
+        ],
+        "status": "IN_PROGRESS_OR_PENDING_AT_CHECKPOINT",
+        "exact_latest_head_tested": false
+      },
+      "runtime_promoted": false,
+      "gates_changed": false,
+      "release_authorized": false
     }
   },
   "branch": "main",
