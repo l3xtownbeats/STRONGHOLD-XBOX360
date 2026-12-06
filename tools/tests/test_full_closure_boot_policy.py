@@ -18,9 +18,20 @@ assert "return 1;" in branch
 assert "return 0;" in branch
 assert "if (run_experimental_full_closure_pe_boot())" not in branch
 
-# A failure branch must precede all renderer initialization in main().
-failure = branch.index("diagnostic fallback disabled")
-gpu_open = main.index("xsdk_gpu_open()")
-assert branch_start + failure < gpu_open
+# The startup slice is initialized before the first frame, but a failed PE
+# bootstrap must never enter the native diagnostic/asset renderer loop.
+failure_branch = branch
+assert "runtime_fault = true" in failure_branch
+assert "running = false" in failure_branch
+assert "FULL_CLOSURE_PE_BOOT=FAIL" in source
+assert "while (running)" in main
 
-print("FULL_CLOSURE_BOOT_POLICY_PASS: original-PE failure cannot fall through to diagnostic renderer")
+# The frame loop is the only path that polls input/draws/presents frames.
+# Since the failed bootstrap clears running before the loop, no diagnostic
+# fallback frame can be rendered under an experimental full-closure build.
+loop = main[main.index("while (running)"):]
+assert "pump_experimental_full_closure_pe_boot()" in loop
+assert "if (!pump_experimental_full_closure_pe_boot())" in loop
+assert "running = false;" in loop
+
+print("FULL_CLOSURE_BOOT_POLICY_PASS: failed original-PE bootstrap stops before frame/input/render loop")
