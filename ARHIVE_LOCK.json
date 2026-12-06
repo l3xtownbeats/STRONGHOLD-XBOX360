@@ -17,14 +17,215 @@
       "id": "DE_ASSETS",
       "filename_pattern": "^ARHIVE/Assets DE\\.part[0-9]{2}\\.rar$",
       "volume_count": 8
+    },
+    {
+      "id": "DE_TEXTURE_STREAM",
+      "filename_pattern": "^ARHIVE/resources\\.assets\\.part[0-9]{2}\\.rar$",
+      "volume_count": 20
     }
   ],
   "tracked_files": [
     {
+      "path": "ARHIVE/Assets DE.part01.rar",
+      "mode": "100644",
+      "git_blob_sha1": "c8c1662a938d12b8eda32b76e3463166dec6d5c5",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part02.rar",
+      "mode": "100644",
+      "git_blob_sha1": "b2517ab5cc7500929b54a937c1f1625591dfd20e",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part03.rar",
+      "mode": "100644",
+      "git_blob_sha1": "d35741fdb78c547cf5f0c37704f68591bdc93cdc",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part04.rar",
+      "mode": "100644",
+      "git_blob_sha1": "0f589f9c86cbd9f9aa0c57cc124393eccd4ab126",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part05.rar",
+      "mode": "100644",
+      "git_blob_sha1": "28c52ff3bacdd92dd7fd19400a76bdb284373ede",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part06.rar",
+      "mode": "100644",
+      "git_blob_sha1": "1ccfbe6af651047c09f79578bc439643fc28d3c7",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part07.rar",
+      "mode": "100644",
+      "git_blob_sha1": "30a205b52c819c57e6c125d7966c56b008a77eed",
+      "size_bytes": 25165824,
+      "set": "DE_ASSETS"
+    },
+    {
+      "path": "ARHIVE/Assets DE.part08.rar",
+      "mode": "100644",
+      "git_blob_sha1": "b0b726e0bcfffa864f4751294f24f33b77683a0e",
+      "size_bytes": 19484554,
+      "set": "DE_ASSETS"
+    },
+    {
       "path": "ARHIVE/README.md",
       "mode": "100644",
-      "git_blob_sha1": "27fb0f6dccd7d59e2996e499da72cf1e7d4d4806",
-      "size_bytes": 1801
+      "git_blob_sha1": "5704d9ddd31d7eb068b8f1e13c9f27c8454f6583",
+      "size_bytes": 1942
+    },
+    {
+      "path": "ARHIVE/resources.assets.part01.rar",
+      "mode": "100644",
+      "git_blob_sha1": "1a77272cab511b1a2fdf1fbaeeae884576d32a86",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part02.rar",
+      "mode": "100644",
+      "git_blob_sha1": "02eeac7837af5cb89e702e38e859ced1367e297d",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part03.rar",
+      "mode": "100644",
+      "git_blob_sha1": "7b543dc35e81088b52bf08a58a3d9b09ef5a7b7e",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part04.rar",
+      "mode": "100644",
+      "git_blob_sha1": "f88c1c72b61d83354e48962635177d1b8b625158",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part05.rar",
+      "mode": "100644",
+      "git_blob_sha1": "ec5d23fd0ca37fdd17310dfb2d47620bc0345ef5",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part06.rar",
+      "mode": "100644",
+      "git_blob_sha1": "21d01367d8e78c26b625999da5c6bf809f377957",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part07.rar",
+      "mode": "100644",
+      "git_blob_sha1": "a1f5541beea99f5869bd163ba6aa12df5935169f",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part08.rar",
+      "mode": "100644",
+      "git_blob_sha1": "fc2a0096e3f44f255bc66e9b2173cb758b3c2573",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part09.rar",
+      "mode": "100644",
+      "git_blob_sha1": "2d1aefcc89aef36714245f6783abad3ec7563dd7",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part10.rar",
+      "mode": "100644",
+      "git_blob_sha1": "dace5f08d00fb56fdedeab157709bf9260acc9ed",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part11.rar",
+      "mode": "100644",
+      "git_blob_sha1": "e6f0fe95ac07965307183c15baee31b5e112ab62",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part12.rar",
+      "mode": "100644",
+      "git_blob_sha1": "972752ca0696242c659e94c69ed69fcb9c137ffe",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part13.rar",
+      "mode": "100644",
+      "git_blob_sha1": "ea6898c38f506004f03b2bae7fe986923ed0ebb2",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part14.rar",
+      "mode": "100644",
+      "git_blob_sha1": "08a4c96b6519eb931bc1f6cd8618eeef23c719d1",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part15.rar",
+      "mode": "100644",
+      "git_blob_sha1": "9c35b142d9963d119db9cb38e37cb695b4469e4e",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part16.rar",
+      "mode": "100644",
+      "git_blob_sha1": "9d519efe3e8f262f84596f29902dc4c681eeb45d",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part17.rar",
+      "mode": "100644",
+      "git_blob_sha1": "5ff65d32cb0b0ddebfd5cd3ad1db5769e93b0395",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part18.rar",
+      "mode": "100644",
+      "git_blob_sha1": "e0bbd9f79dca11cc0105911c2a1f95040942594d",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part19.rar",
+      "mode": "100644",
+      "git_blob_sha1": "153bfb48a9a7cc416390212ac05cb8c575108c0a",
+      "size_bytes": 25165824,
+      "set": "DE_TEXTURE_STREAM"
+    },
+    {
+      "path": "ARHIVE/resources.assets.part20.rar",
+      "mode": "100644",
+      "git_blob_sha1": "cd08d9ac5319f1a8722f78185150e55d06dacbd1",
+      "size_bytes": 4610988,
+      "set": "DE_TEXTURE_STREAM"
     },
     {
       "path": "ARHIVE/Stronghold HD VIDEO.part01.rar",
@@ -333,62 +534,6 @@
       "git_blob_sha1": "ac8d6481deeab5fd93f5e57f433cfda15d2a5492",
       "size_bytes": 7691218,
       "set": "HD"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part01.rar",
-      "mode": "100644",
-      "git_blob_sha1": "c8c1662a938d12b8eda32b76e3463166dec6d5c5",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part02.rar",
-      "mode": "100644",
-      "git_blob_sha1": "b2517ab5cc7500929b54a937c1f1625591dfd20e",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part03.rar",
-      "mode": "100644",
-      "git_blob_sha1": "d35741fdb78c547cf5f0c37704f68591bdc93cdc",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part04.rar",
-      "mode": "100644",
-      "git_blob_sha1": "0f589f9c86cbd9f9aa0c57cc124393eccd4ab126",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part05.rar",
-      "mode": "100644",
-      "git_blob_sha1": "28c52ff3bacdd92dd7fd19400a76bdb284373ede",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part06.rar",
-      "mode": "100644",
-      "git_blob_sha1": "1ccfbe6af651047c09f79578bc439643fc28d3c7",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part07.rar",
-      "mode": "100644",
-      "git_blob_sha1": "30a205b52c819c57e6c125d7966c56b008a77eed",
-      "size_bytes": 25165824,
-      "set": "DE_ASSETS"
-    },
-    {
-      "path": "ARHIVE/Assets DE.part08.rar",
-      "mode": "100644",
-      "git_blob_sha1": "b0b726e0bcfffa864f4751294f24f33b77683a0e",
-      "size_bytes": 19484554,
-      "set": "DE_ASSETS"
     }
   ],
   "release_exclusion": {
