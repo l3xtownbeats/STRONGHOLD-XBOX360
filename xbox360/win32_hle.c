@@ -43,6 +43,10 @@ enum {
     HLE_STATUS_UNHANDLED_EXCEPTION = 0xC0000144u
 };
 
+#define HLE_FILTER_CONTINUE_EXECUTION UINT32_C(0xFFFFFFFF)
+#define HLE_FILTER_CONTINUE_SEARCH UINT32_C(0)
+#define HLE_FILTER_EXECUTE_HANDLER UINT32_C(1)
+
 static StrongholdWin32HleTlsThread *find_tls_thread(
     StrongholdWin32HleContext *context, uint32_t thread_id, bool create);
 static uint32_t *thread_last_error(
@@ -4166,6 +4170,68 @@ void stronghold_win32_hle_get_system_time_as_file_time(
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
+static bool invoke_guest_unhandled_exception_filter(
+    StrongholdWin32HleContext *context,
+    StrongholdX86CpuState *cpu,
+    uint32_t exception_record_guest_va,
+    uint32_t context_guest_va,
+    bool *invoked,
+    uint32_t *filter_result)
+{
+    uint32_t filter_guest_va = 0u;
+    uint32_t exception_pointers_guest_va = 0u;
+    bool allocated = false;
+    bool ok = false;
+
+    if (invoked != NULL)
+        *invoked = false;
+    if (filter_result != NULL)
+        *filter_result = 0u;
+    if (context == NULL || context->memory == NULL || cpu == NULL ||
+        invoked == NULL || filter_result == NULL ||
+        exception_record_guest_va == 0u || context_guest_va == 0u)
+        return false;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    filter_guest_va = context->unhandled_exception_filter_guest_va;
+    unlock_metadata(&guest_tls_metadata_lock);
+    if (filter_guest_va == 0u)
+        return true;
+
+    /* The EXCEPTION_POINTERS pair is transient guest memory, not a host
+     * pointer. Use the already-attached process heap and free it after the
+     * callback. If the heap is not ready, fail closed instead of fabricating
+     * a stack object whose lifetime could overlap guest callback stack use. */
+    lock_metadata(&guest_heap_metadata_lock, context);
+    if (context->process_heap != NULL) {
+        allocated = stronghold_guest_heap_alloc(
+            context->process_heap, 2u * sizeof(uint32_t), 4u,
+            &exception_pointers_guest_va);
+    }
+    unlock_metadata(&guest_heap_metadata_lock);
+    if (!allocated)
+        return false;
+
+    ok = stronghold_guest_write32(
+            context->memory, exception_pointers_guest_va,
+            exception_record_guest_va) &&
+        stronghold_guest_write32(
+            context->memory, exception_pointers_guest_va + 4u,
+            context_guest_va);
+    if (ok) {
+        *invoked = true;
+        ok = stronghold_win32_seh_invoke_guest_stdcall1(
+            cpu, filter_guest_va, exception_pointers_guest_va,
+            filter_result) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK;
+    }
+
+    lock_metadata(&guest_heap_metadata_lock, context);
+    const bool freed = stronghold_guest_heap_free(
+        context->process_heap, exception_pointers_guest_va);
+    unlock_metadata(&guest_heap_metadata_lock);
+    return ok && freed;
+}
+
 static bool release_seh_frame_preserving_exception(
     StrongholdX86CpuState *cpu,
     StrongholdWin32SehExceptionFrame *frame)
@@ -4293,11 +4359,56 @@ void stronghold_win32_hle_raise_exception(StrongholdX86CpuState *cpu)
 
     if (search.disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH) {
+        bool filter_invoked = false;
+        uint32_t filter_result = HLE_FILTER_CONTINUE_SEARCH;
+        if (!invoke_guest_unhandled_exception_filter(
+                context, cpu, request.frame.exception_record_guest_va,
+                request.frame.context_guest_va,
+                &filter_invoked, &filter_result)) {
+            (void)release_seh_frame_preserving_exception(
+                cpu, &request.frame);
+            seh_request_process_exit(
+                context, cpu, HLE_STATUS_INVALID_DISPOSITION,
+                HLE_STATUS_INVALID_DISPOSITION);
+            return;
+        }
+
+        if (filter_invoked &&
+            filter_result == HLE_FILTER_CONTINUE_EXECUTION) {
+            if ((request.exception_flags & HLE_EXCEPTION_NONCONTINUABLE) != 0u) {
+                (void)release_seh_frame_preserving_exception(
+                    cpu, &request.frame);
+                seh_request_process_exit(
+                    context, cpu, HLE_STATUS_NONCONTINUABLE_EXCEPTION,
+                    HLE_STATUS_NONCONTINUABLE_EXCEPTION);
+                return;
+            }
+            if (!release_seh_frame_preserving_exception(
+                    cpu, &request.frame) ||
+                !stronghold_win32_seh_restore_guest_context(
+                    cpu, request.frame.context_guest_va)) {
+                seh_request_process_exit(
+                    context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+                    STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+                return;
+            }
+            cpu->exception_code = 0u;
+            return;
+        }
+
+        if (filter_invoked &&
+            filter_result != HLE_FILTER_CONTINUE_SEARCH &&
+            filter_result != HLE_FILTER_EXECUTE_HANDLER) {
+            (void)release_seh_frame_preserving_exception(
+                cpu, &request.frame);
+            seh_request_process_exit(
+                context, cpu, HLE_STATUS_INVALID_DISPOSITION,
+                HLE_STATUS_INVALID_DISPOSITION);
+            return;
+        }
+
         (void)release_seh_frame_preserving_exception(
             cpu, &request.frame);
-        /* SetUnhandledExceptionFilter is recorded by Kernel32, but its
-         * EXCEPTION_POINTERS callback is not enabled until it has a separate
-         * verified one-argument guest-call path. Do not claim it ran. */
         seh_request_process_exit(
             context, cpu, HLE_STATUS_UNHANDLED_EXCEPTION,
             request.exception_code);
