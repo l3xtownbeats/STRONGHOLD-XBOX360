@@ -662,6 +662,8 @@ class Lifter:
                     body = f"SET16(c->eax, {value}); c->esi += {esz};"
                 else:
                     body = f"c->eax = {value}; c->esi += {esz};"
+            elif base == "insb":
+                body = "if (!stronghold_x86_insb(c)) return;"
             elif base.startswith("scas"):
                 cmp = f"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};"
                 if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
@@ -684,6 +686,13 @@ class Lifter:
             d = ops[0]
             if d.type == X86_OP_REG: return [reg_write(self.md.reg_name(d.reg), "pop32(c)")]
             return [self.wr(insn, d, "pop32(c)")]
+
+        # x86 interrupt-enable flag instructions. Only IF changes; no
+        # interrupt controller is fabricated here.
+        if m == "sti":
+            return ["c->eflags |= STRONGHOLD_X86_IF;"]
+        if m == "cli":
+            return ["c->eflags &= ~STRONGHOLD_X86_IF;"]
 
         # control flow
         if m in ("jmp", "call") and ops and ops[0].type == X86_OP_MEM \
@@ -884,6 +893,10 @@ class Lifter:
                     return ["SET16(c->eax, stronghold_x87_fnstsw_ax(c));"]
                 if memop is not None and memop.size == 2:
                     return [f"(void)stronghold_x87_fnstsw(c, {self.addr_expr(insn, memop)});"]
+
+        if m == "fimul" and memop is not None and memop.size == 4:
+            address = self.addr_expr(insn, memop)
+            return [f"(void)stronghold_x87_fiarith_m32(c, {address}, STRONGHOLD_X87_OP_MUL);"]
 
         arith = {
             "fadd": ("STRONGHOLD_X87_OP_ADD", False, False),
