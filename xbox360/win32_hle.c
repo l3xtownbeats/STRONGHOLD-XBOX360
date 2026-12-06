@@ -4637,15 +4637,13 @@ void stronghold_win32_hle_leave_critical_section(
 /* unavailable; they never manufacture a successful socket or COM object.  */
 /* ------------------------------------------------------------------------- */
 
-enum {
-    STRONGHOLD_WSA_SYS_NOT_READY = 10091u,
-    STRONGHOLD_REGDB_E_CLASSNOTREG = 0x80040154u,
-    STRONGHOLD_CLASS_E_NOAGGREGATION = 0x80040110u,
-    STRONGHOLD_E_POINTER = 0x80004003u,
-    STRONGHOLD_E_INVALIDARG = 0x80070057u,
-    STRONGHOLD_DPERR_UNAVAILABLE = 0x887700FAu,
-    STRONGHOLD_SOCKET_ERROR = 0xFFFFFFFFu
-};
+#define STRONGHOLD_WSA_SYS_NOT_READY UINT32_C(10091)
+#define STRONGHOLD_REGDB_E_CLASSNOTREG UINT32_C(0x80040154)
+#define STRONGHOLD_CLASS_E_NOAGGREGATION UINT32_C(0x80040110)
+#define STRONGHOLD_E_POINTER UINT32_C(0x80004003)
+#define STRONGHOLD_E_INVALIDARG UINT32_C(0x80070057)
+#define STRONGHOLD_DPERR_UNAVAILABLE UINT32_C(0x887700FA)
+#define STRONGHOLD_SOCKET_ERROR UINT32_C(0xFFFFFFFF)
 
 static void finish_offline_network_stdcall(
     StrongholdX86CpuState *cpu,
@@ -4730,6 +4728,7 @@ void stronghold_win32_hle_wsa_startup(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu);
         return;
     }
+    (void)args;
     /* No socket stack is present. Nonzero makes the game's network probe
      * skip gethostname/gethostbyname rather than fabricating a local address. */
     finish_offline_network_stdcall(
