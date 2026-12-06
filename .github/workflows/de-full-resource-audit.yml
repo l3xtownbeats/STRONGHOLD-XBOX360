@@ -9,6 +9,9 @@ on:
       - "ARHIVE/Stronghold HD.part*.rar"
       - "tools/research/audit_de_unity_assets.py"
       - "tools/research/compare_de_sprites_hd_gm1.py"
+      - "tools/research/compare_de_sprites_to_hd_gm1.py"
+      - "tools/research/export_gm1_sprite_probe.c"
+      - "tools/tests/test_compare_de_sprites_to_hd_gm1.py"
       - "tools/gm1-reference/dump_c_tiles.c"
       - "tools/gm1-reference/dump_c_misc1.c"
       - "xbox360/gm1_decode.c"
@@ -35,7 +38,10 @@ jobs:
             ARHIVE/Stronghold HD.part*.rar
             tools/research/audit_de_unity_assets.py
             tools/research/compare_de_sprites_hd_gm1.py
+            tools/research/compare_de_sprites_to_hd_gm1.py
+            tools/research/export_gm1_sprite_probe.c
             tools/tests/test_compare_de_sprites_hd_gm1.py
+            tools/tests/test_compare_de_sprites_to_hd_gm1.py
             tools/gm1-reference/dump_c_tiles.c
             tools/gm1-reference/dump_c_misc1.c
             xbox360/gm1_decode.c
@@ -58,7 +64,9 @@ jobs:
       - name: Test DE Sprite/GM1 candidate classifier
         run: python3 tools/tests/test_de_sprite_gm1_candidates.py
       - name: Test HD GM1 pixel comparison helpers
-        run: python3 tools/tests/test_compare_de_sprites_hd_gm1.py
+        run: |
+          python3 tools/tests/test_compare_de_sprites_hd_gm1.py
+          python3 tools/tests/test_compare_de_sprites_to_hd_gm1.py
       - name: Test all RAR sets before extracting
         shell: bash
         run: |
@@ -106,6 +114,18 @@ jobs:
           "$RUNNER_TEMP/dump_c_misc1" "$GM1_ROOT/tile_chevrons.gm1" "$RUNNER_TEMP/hd-gm1/chevrons"
           head -n 4 "$RUNNER_TEMP/hd-gm1/land8/c-manifest.csv"
           head -n 4 "$RUNNER_TEMP/hd-gm1/chevrons/manifest.csv"
+          # Preserve type-3 per-part overlay pixels and type-5 RGBA records with GM1 geometry metadata.
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 tools/research/export_gm1_sprite_probe.c xbox360/gm1_decode.c xbox360/tgx_decode.c -o "$RUNNER_TEMP/export_gm1_sprite_probe"
+          GEOM_ROOT="$RUNNER_TEMP/hd-gm1-geometry"
+          mkdir -p "$GEOM_ROOT/tile_land8" "$GEOM_ROOT/tile_land8_meta" "$GEOM_ROOT/tile_chevrons" "$GEOM_ROOT/tile_goods"
+          cp -a "$RUNNER_TEMP/hd-gm1/land8/." "$GEOM_ROOT/tile_land8/"
+          cp "$GM1_ROOT/tile_land8.gm1" "$GM1_ROOT/tile_chevrons.gm1" "$GM1_ROOT/tile_goods.gm1" "$GEOM_ROOT/"
+          "$RUNNER_TEMP/export_gm1_sprite_probe" "$GM1_ROOT/tile_land8.gm1" "$GEOM_ROOT/tile_land8_meta"
+          "$RUNNER_TEMP/export_gm1_sprite_probe" "$GM1_ROOT/tile_chevrons.gm1" "$GEOM_ROOT/tile_chevrons"
+          "$RUNNER_TEMP/export_gm1_sprite_probe" "$GM1_ROOT/tile_goods.gm1" "$GEOM_ROOT/tile_goods"
+          test "$(($(wc -l < "$GEOM_ROOT/tile_land8_meta/manifest.csv") - 1))" -eq 512
+          test "$(($(wc -l < "$GEOM_ROOT/tile_chevrons/manifest.csv") - 1))" -eq 512
+          test "$(($(wc -l < "$GEOM_ROOT/tile_goods/manifest.csv") - 1))" -eq 1032
       - name: Compare DE Sprite crops with HD GM1 records
         shell: bash
         run: |
@@ -115,6 +135,14 @@ jobs:
             --gm1-root "$RUNNER_TEMP/stronghold-hd/Stronghold HD/gm" \
             --decoded-root "$RUNNER_TEMP/hd-gm1" \
             --output "$RUNNER_TEMP/de-sprite-hd-gm1-crosswalk.json"
+      - name: Run per-record geometry-aware DE/HD GM1 probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/compare_de_sprites_to_hd_gm1.py \\
+            --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" \\
+            --hd-root "$RUNNER_TEMP/hd-gm1-geometry" \\
+            --output "$RUNNER_TEMP/de-sprite-gm1-geometry-probe.json"
       - name: Remove extracted DE Sprite crops before artifact upload
         run: rm -rf "$RUNNER_TEMP/de-sprite-candidates"
       - name: Upload metadata-only Sprite index, pixel hashes and RAR logs
@@ -133,6 +161,7 @@ jobs:
             ${{ runner.temp }}/de-extra-extract.log
             ${{ runner.temp }}/de-extra-files.txt
             ${{ runner.temp }}/de-sprite-hd-gm1-crosswalk.json
+            ${{ runner.temp }}/de-sprite-gm1-geometry-probe.json
             ${{ runner.temp }}/hd-rar-test.log
             ${{ runner.temp }}/hd-gm1-extract.log
             ${{ runner.temp }}/hd-gm1/land8/c-manifest.csv
