@@ -54,6 +54,7 @@ jobs:
             tools/smoke-first.sh
             tools/tests
             tools/research/audit_hd_source_media.py
+            tools/research/audit_hd_video_media.py
             .github
             xbox360
           sparse-checkout-cone-mode: false
