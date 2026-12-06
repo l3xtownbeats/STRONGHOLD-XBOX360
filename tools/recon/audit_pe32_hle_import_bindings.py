@@ -36,10 +36,11 @@ def initializer_body(source: str, declaration: str) -> str:
     open_brace = source.find("{", start + len(declaration))
     if open_brace < 0:
         raise AuditError(f"initializer has no opening brace: {declaration}")
-    close = source.find("\n};", open_brace)
-    if close < 0:
+    tail = source[open_brace + 1:]
+    close = re.search(r"(?m)^[ \\t]*};", tail)
+    if close is None:
         raise AuditError(f"initializer has no closing brace: {declaration}")
-    return source[open_brace + 1:close]
+    return tail[:close.start()]
 
 
 def parse_declared_count(header: str, symbol: str) -> int:
