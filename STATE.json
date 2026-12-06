@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "8a00b0e4d22a069fb2b20c663e893c3af5eb59aa",
+    "head_checked": "0694ab7051786d858684f12df7cf6daf65d548e2",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: original HD/DE/2001 source archives freshly materialized and hash-verified; full 415 MAP corpus re-probed locally with pinned binary (all 2,075 selected section decodes+CRCs PASS); actual HD tile_land8 GM1 512/512 base diamonds decoded. CHANGELOG commit 50c1328ce0f2531f3674158a3c858e8c86e79900. This does not close G6 runtime loading or G3 independent oracle; Xenia HUD remains diagnostic-only. Follow-up Fast Track 47617882871 is running on this state/journal snapshot; archive-lock and fixture/packager smoke PASS; Gate-B and G3 private checks are still skipped because CI private source mount is not configured. Local private-source MAP/GM1 audit evidence is recorded separately and is not substituted for CI jobs. Final checkpoint main head before this STATE reconciliation: 382e4471afecd85b181a8c573a2cbdd2833de393. State synchronization checkpoint updated to main 8a00b0e4d22a069fb2b20c663e893c3af5eb59aa.",
-    "last_state_commit": "8a00b0e4d22a069fb2b20c663e893c3af5eb59aa",
+    "head_checked_note": "2026-12-06: Fast Track 47617440157 on 0694ab7051786d858684f12df7cf6daf65d548e2 SUCCESS. Gate-A host suite and XSDK/XEX2 build pass; Miles no-audio HLE ABI/registry tests pass. XEX 831,488 bytes SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia 15-second process survival PASS, but frame is exactly 2 colors and explicitly unverified; this is not gameplay. G3 and Gate-B skipped. Gate ledger remains 1/11 closed; release unauthorized.",
+    "last_state_commit": "pending",
     "journal_checkpoint": "2026-12-06: STATE and CHANGELOG synchronized through main 8a00b0e4d22a069fb2b20c663e893c3af5eb59aa; local real-source MAP 415/415 and GM1 512/512 evidence recorded.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 real owner-source MAP/GM1 audit; no proprietary assets committed."
@@ -70,8 +70,8 @@
     }
   },
   "active_front": {
-    "immediate": "G1 advanced: six embedded .text switch tables have exact index domains and all 20 targets are CFG basic-block starts. Seven indexed indirect-CALL array byte scans are complete (391 entries, 289 unique targets). Four BSS tables remain unresolved: three use index 0; 0x71CC80 uses index 64 despite a known 32-DWORD allocation/initializer, and 128 BSS targets are not yet CFG block roots.",
-    "next": "Continue G1: seed the 128 BSS table targets as explicit CFG block roots; investigate the 0x71CC80 index-64 range mismatch and prove its real backing extent/writer; attribute the remaining 509 register-indirect CALLs and 11 vtable/struct candidates; recover the remaining 3.59% of .text bytes. Keep G2 blocked until G1 closes. In parallel, address the 17 fail-closed x87/STI/INS* functions without guessed semantics.",
+    "immediate": "Fast Track 47617440157 SUCCESS: Gate-A host tests, -fanalyzer and XEX2 build pass. Added 34 explicit fail-closed Mss32 adapters selecting the original no-audio branch; HLE and registry ABI tests pass. Static original-PE import coverage rises to 164/185 (88.65%); startup-closure IAT coverage to 134/146 (91.78%). New XEX: 831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia survives 15 sec but diagnostic frame has only 2 colors; no gameplay. Bink and SHFolder remain unbound; media absent.",
+    "next": "Continue G1 CFG coverage and close the remaining early startup imports safely: audit Bink's null-handle path (BinkSetVolume is called before the playback null-check), bind SHGetFolderPathA only with a real guest path implementation, and implement RaiseException/RtlUnwind with SEH semantics. Do not bind Bink to fake-success frame functions. Then integrate the PCRecomp guest-memory ABI and execute the real startup path; production main must stop being the asset probe.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -167,14 +167,14 @@
     },
     "import_coverage": {
       "pe_imports": 185,
-      "registry_exports": 151,
-      "named_registry_exports": 146,
+      "registry_exports": 185,
+      "named_registry_exports": 180,
       "ordinal_registry_exports": 5,
       "clock_exports": 9,
-      "hle_implemented_exports": 160,
-      "currently_resolved_import_names": 130,
-      "unresolved_imports": 55,
-      "coverage_percent": 70.27,
+      "hle_implemented_exports": 194,
+      "currently_resolved_import_names": 164,
+      "unresolved_imports": 21,
+      "coverage_percent": 88.65,
       "unresolved_by_module": {
         "KERNEL32.dll": 2,
         "comdlg32.dll": 2,
@@ -182,10 +182,9 @@
         "SHELL32.dll": 1,
         "ole32.dll": 1,
         "binkw32.dll": 11,
-        "mss32.dll": 34,
         "SHFOLDER.dll": 1
       },
-      "note": "Static name/ordinal coverage only. Seven additional exports are explicit offline-only COM/Winsock/DirectPlay failure adapters; they report unavailable services and never fake successful networking. This does not prove full game startup or multiplayer.",
+      "note": "Recomputed after binding all 34 original Mss32.dll imports to explicit offline-only Miles handlers. 164/185 is static name/ordinal binding coverage, not runtime semantic compatibility. Remaining 21 names are listed by module. The 34 Miles handlers intentionally select the PE32 audio-disabled path; they do not play audio.",
       "bundled_dll_export_name_matches": 46,
       "unbound_with_no_bundled_export_candidate": 9,
       "potential_name_coverage_after_guest_module_loader": "176/185 (95.14%); name-resolution potential only, not semantic compatibility"
@@ -563,9 +562,9 @@
       },
       "used_iat_hle_coverage": {
         "used_slots": 146,
-        "bound": 107,
-        "unresolved": 39,
-        "coverage_percent": 73.29,
+        "bound": 134,
+        "unresolved": 12,
+        "coverage_percent": 91.78,
         "module_counts": {
           "KERNEL32.dll": 70,
           "mss32.dll": 27,
@@ -590,24 +589,23 @@
           "GDI32.dll": 1
         },
         "unbound_modules": {
-          "KERNEL32.dll": 1,
-          "mss32.dll": 27,
           "binkw32.dll": 10,
+          "KERNEL32.dll": 1,
           "SHFOLDER.dll": 1
         },
         "direct_call_subset": {
           "slots": 124,
-          "bound": 90,
-          "unresolved": 34,
-          "coverage_percent": 72.58
+          "bound": 114,
+          "unresolved": 10,
+          "coverage_percent": 91.94
         },
         "additional_pointer_or_thunk_subset": {
           "slots": 22,
-          "bound": 17,
-          "unresolved": 5,
-          "coverage_percent": 77.27
+          "bound": 20,
+          "unresolved": 2,
+          "coverage_percent": 90.91
         },
-        "note": "146 absolute IAT operand references anywhere in the direct-call closure; includes CALL [IAT], JMP [IAT] import thunks and IAT function-pointer loads. Seven newly bound references are fail-closed offline COM/Winsock/DirectPlay adapters. Register-indirect call targets remain incompletely dataflow-resolved, so this is a lower bound."
+        "note": "Updated after the 34-name Mss32 no-audio binding: 27 MSS IAT slots in the startup closure are now HLE-bound. Twelve closure references remain unresolved (10 Bink, one KERNEL32 RaiseException path, one SHGetFolderPathA). Static IAT coverage only; 619 indirect calls remain incompletely resolved and no original-game startup has run."
       },
       "startup_slice": {
         "artifact_id": 15969624472,
@@ -1011,22 +1009,35 @@
       "limitation": "No multiplayer/socket implementation; static caller skip paths are plausible but full original-game runtime not yet active."
     },
     "latest_xex_build": {
-      "workflow_run_id": 47611233912,
-      "commit": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
+      "workflow_run_id": 47617440157,
+      "commit": "0694ab7051786d858684f12df7cf6daf65d548e2",
       "xex": "StrongholdHD.xex",
-      "bytes": 823296,
-      "sha256": "656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0",
+      "bytes": 831488,
+      "sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
       "xex2_retail_check": "PASS",
       "title_id": "0x53545250",
       "xex_libraries": 2,
       "sections": 3,
-      "distribution_artifact_id": 15971915270,
-      "freeboot_zip": "StrongholdHD-XEX2-FreeBoot.zip",
-      "freeboot_zip_bytes": 357020,
-      "freeboot_zip_sha256": "6c3ec5f47a5617b27d769de3ee9b0f7695c9a937ab937773c371cd3864189da3",
-      "distribution_status": "CI staging artifact only; not an official public Release; no original game data bundled; incomplete/non-playable port",
-      "xenia_canary": "queued at time of state update",
-      "physical_console_test": false
+      "build_artifact_id": 15973982716,
+      "build_artifact_zip_sha256": "426fe67588007ab65b0afb985d2bc82159a8e93e936414ef2d189afa1bc7cfbc",
+      "xenia_artifact_id": 15973639810,
+      "xenia_artifact_zip_sha256": "97e6e592615f1651cec3164bb377ce365a157b6b39fa8cc04809e059166b8297",
+      "xenia": {
+        "process_survival_seconds": 15,
+        "resolution": "1280x720",
+        "nonblack_percent": 100,
+        "unique_colors": 2,
+        "classification": "NONBLACK_FRAME_UNVERIFIED_DIAGNOSTIC_HUD_ONLY",
+        "gameplay_verified": false
+      },
+      "release_ledger": {
+        "closed_gates": 1,
+        "total_gates": 11,
+        "g1_g9_complete": false,
+        "release_authorized": false
+      },
+      "physical_console_test": false,
+      "distribution_status": "CI build artifact only; diagnostic/non-playable; not a public JTAG game release; original game data not bundled"
     },
     "media_asset_audit": {
       "status": "BLOCKED_MISSING_SOURCE_MEDIA",
@@ -1085,6 +1096,35 @@
       "report": "docs/STRONGHOLD_HD_MEDIA_ASSET_GAP_2026-12-06.md",
       "machine_report": "docs/STRONGHOLD_HD_MEDIA_ASSET_AUDIT_2026-12-06.json",
       "implication": "Full audio/video acceptance blocked until complete legitimate media assets are supplied. No synthetic substitutes. Audio-disabled/no-video fallback is plausible from static branches but not runtime-validated."
+    },
+    "offline_audio_hle": {
+      "status": "IMPLEMENTED_AND_HOST_TESTED_FAIL_CLOSED",
+      "source_files": [
+        "xbox360/win32_hle.h",
+        "xbox360/win32_hle.c",
+        "xbox360/win32_hle_registry.c"
+      ],
+      "exports_bound": 34,
+      "behavior": {
+        "AIL_waveOutOpen": "returns MMSYSERR_ERROR (1), clears guest output handles; selects the observed audio-disabled flag branch",
+        "AIL_set_redist_directory": "accepts the redist path without claiming audio playback",
+        "AIL_startup": "initializes no device; no playback backend",
+        "sample_stream_file_operations": "return null/failed/zero readiness; do not fabricate audio data"
+      },
+      "static_callsite": "PE32 caller 0x00468F70; waveOutOpen at 0x00468FD8 uses 44.1 kHz stereo 16-bit PCM; sample buffer minimum is clamped to 64 KiB; music streams are fx/music/*.raw.",
+      "tests": {
+        "workflow_run_id": 47617440157,
+        "commit": "0694ab7051786d858684f12df7cf6daf65d548e2",
+        "win32_hle": "PASS",
+        "win32_hle_registry": "PASS",
+        "warnings": "No compile warnings/errors in Gate-A; -Wall -Wextra -Werror -fanalyzer host suite passed"
+      },
+      "limitations": [
+        "No audio is produced.",
+        "No runtime execution of the original PE32 entrypoint.",
+        "No XAudio2 integration.",
+        "All source archive WAV/RAW/BIK media remain absent."
+      ]
     }
   },
   "endian": {
