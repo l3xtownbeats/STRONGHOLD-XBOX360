@@ -155,6 +155,14 @@ jobs:
           PY
           python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"             --out-dir build/closure/catalog --full             --seed-functions "${{ runner.temp }}/eh3-function-seeds.json"             --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
 
+      - name: Resolve statically provable indirect CALL targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/resolve_static_indirect_calls.py \
+            "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            build/closure/catalog/functions.json \
+            --output build/closure/static-indirect-resolution.json
       - name: Compute bounded direct-call closure and lift each function fail-closed
         shell: bash
         run: |
@@ -192,7 +200,14 @@ jobs:
               raise SystemExit("EH3_SEED_FAIL: manifest count mismatch")
           if len(set(eh3_funclet_seeds)) != len(eh3_funclet_seeds):
               raise SystemExit("EH3_SEED_FAIL: duplicate seed address")
-          seeds = startup_seeds + seh_handler_seeds + eh3_funclet_seeds
+          static_indirect_report = json.loads(
+              Path("build/closure/static-indirect-resolution.json").read_text(encoding="utf-8")
+          )
+          static_indirect_targets = tuple(
+              int(value, 16) for value in static_indirect_report.get("resolved_targets", [])
+          )
+          seeds = startup_seeds + seh_handler_seeds + eh3_funclet_seeds + static_indirect_targets
+          seeds = tuple(dict.fromkeys(seeds))
           missing = [va for va in seeds if va not in by_va]
           if missing:
               raise SystemExit("CLOSURE_FAIL: missing start/alias seed rows " + repr([hex(x) for x in missing]))
@@ -346,7 +361,13 @@ jobs:
                   "direct_call_references": direct_refs,
                   "unique_direct_targets": len(target_counts),
                   "indirect_call_sites": indirect,
-                  "indirect_call_records": indirect_sites
+                  "indirect_call_records": indirect_sites,
+                  "static_indirect_resolution": {
+                      "resolved_sites": static_indirect_report.get("resolved_sites", 0),
+                      "resolved_unique_targets": static_indirect_report.get("resolved_unique_targets", 0),
+                      "resolved_shape_counts": static_indirect_report.get("resolved_shape_counts", {}),
+                      "unresolved_sites": static_indirect_report.get("unresolved_sites", 0)
+                  }
               },
               "lift": {
                   "attempted": len(targets),
@@ -411,8 +432,10 @@ jobs:
           todo = int(lift.get("todo_functions", -1))
           exceptions = int(lift.get("exception_functions", -1))
           print(f"CLOSURE_GATE reachable={reachable} zero_todo={zero_todo} todo={todo} exceptions={exceptions}")
-          if reachable != 1559 or zero_todo != 1559 or todo != 0 or exceptions != 0:
-              raise SystemExit("DIRECT_CALL_CLOSURE_GATE_FAIL")
+          if reachable < 1559 or zero_todo != reachable or todo != 0 or exceptions != 0:
+              raise SystemExit(
+                  f"DIRECT_CALL_CLOSURE_GATE_FAIL reachable={reachable} zero_todo={zero_todo} todo={todo} exceptions={exceptions}"
+              )
           eh3 = d.get("eh3_seed_manifest", {})
           eh3_seed_vas = eh3.get("seed_vas", [])
           eh3_entry_kinds = eh3.get("entry_kinds", {})
@@ -605,6 +628,7 @@ jobs:
           name: StrongholdHD-Direct-Call-Closure-Metadata-${{ github.sha }}
           path: |
             build/closure/closure-lift-report.json
+            build/closure/static-indirect-resolution.json
             build/closure/eh-metadata-audit.json
             build/closure/catalog/manifest.json
             build/closure/closure-xex-link.log
