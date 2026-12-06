@@ -699,7 +699,7 @@ jobs:
           key: ${{ runner.os }}-stronghold-ccache-${{ env.XSDK_REV }}-${{ github.sha }}
 
       - name: Upload XEX2 and concise logs
-        if: ${{ github.event.repository.private == true }}
+        if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-build-${{ github.sha }}
@@ -714,7 +714,7 @@ jobs:
     name: "XENIA Canary — primary XEX smoke (non-blocking)"
     continue-on-error: true
     needs: [build]
-    if: ${{ github.event.repository.private == true && needs.build.result == 'success' }}
+    if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
