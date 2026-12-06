@@ -639,12 +639,7 @@ class Lifter:
 
         # string ops (assume DF=0 / forward; rep prefix loops on ECX)
         parts = m.split()
-        # An F3 prefix is only a REP on a string instruction. On anything else
-        # it is a hint, and the one that matters is `repz ret` (F3 C3) - AMD's
-        # branch-prediction idiom for a plain `ret`, which MSVC emits at every
-        # branch target that returns. Strip the prefix and let the real handler
-        # for the base mnemonic have it. Without this the block below indexed
-        # base[-1] and died on the 't' of "ret".
+        # F3/F2 on a non-string instruction is a hint, e.g. repz ret.
         if parts[0] in REP_PREFIXES and len(parts) > 1 and parts[1] not in STRING_OPS:
             m = parts[1]
             parts = [m]
@@ -652,20 +647,30 @@ class Lifter:
             rep = parts[0] if len(parts) > 1 else None
             base = parts[1] if rep else parts[0]
             esz = {"b":1,"w":2,"d":4}[base[-1]]
-            wfn = {1:"wr8",2:"wr16",4:"wr32"}[esz]; rfn = {1:"rd8",2:"rd16",4:"rd32"}[esz]
+            wfn = {1:"wr8",2:"wr16",4:"wr32"}[esz]
+            rfn = {1:"rd8",2:"rd16",4:"rd32"}[esz]
             areg = {1:"R8L(c->eax)",2:"R16(c->eax)",4:"c->eax"}[esz]
-            if base.startswith("stos"): body = f"{wfn}(c, c->edi, {areg}); c->edi += {esz};"
-            elif base.startswith("movs"): body = f"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};"
-            elif base.startswith("lods"): body = f"{('SET8L(c->eax,'+rfn+'(c,c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c,c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};"
+            if base.startswith("stos"):
+                body = f"{wfn}(c, c->edi, {areg}); c->edi += {esz};"
+            elif base.startswith("movs"):
+                body = f"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};"
+            elif base.startswith("lods"):
+                value = f"{rfn}(c, c->esi)"
+                if esz == 1:
+                    body = f"SET8L(c->eax, {value}); c->esi += {esz};"
+                elif esz == 2:
+                    body = f"SET16(c->eax, {value}); c->esi += {esz};"
+                else:
+                    body = f"c->eax = {value}; c->esi += {esz};"
             elif base.startswith("scas"):
                 cmp = f"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};"
-                if rep in ("repe","repz"):  return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
-                if rep in ("repne","repnz"):return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
+                if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
+                if rep in ("repne","repnz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
                 return [cmp]
             elif base.startswith("cmps"):
                 cmp = f"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};"
-                if rep in ("repe","repz"):  return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
-                if rep in ("repne","repnz"):return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
+                if rep in ("repe","repz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}"]
+                if rep in ("repne","repnz"): return [f"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}"]
                 return [cmp]
             else:
                 return [_todo(ea, f"string {m} {insn.op_str}")]
