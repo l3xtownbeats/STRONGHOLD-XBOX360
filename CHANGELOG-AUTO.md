@@ -3415,3 +3415,15 @@ Recorded a traceable release-acceptance contract in `STATE.json` covering:
 Acceptance policy: no 100% or full-release claim without reproducible test evidence for each area on Xenia and physical Xbox 360 hardware. Diagnostic HUD, process survival, static resource audits and skipped CI jobs are not acceptance evidence.
 
 Status: requirements locked; implementation and full runtime/hardware acceptance remain OPEN. Existing diagnostic XEX is not a playable release. DE-first/HD-fallback/2001-secondary asset policy remains in force, with compatibility proven per resource before use.
+
+
+## 2026-12-06 — DE/HD quality-based resource substitution and full-fidelity policy
+
+The owner reconfirmed that the Xbox 360 native port must match Stronghold HD completely in gameplay, presentation, audio, Russian localization and controller-only operation. Resource substitution is permitted and encouraged only when it measurably improves quality without breaking HD semantics or runtime compatibility.
+
+- Selection order: verified higher-quality Stronghold DE asset first; Stronghold HD as authoritative baseline/per-resource fallback; Stronghold 2001 only as secondary fallback/reference.
+- Quality comparison must cover native resolution/detail, pixel fidelity, palette/alpha/color space, atlas geometry, dimensions, animation/multipart records, compression/CRC, all referenced IDs, mission/object semantics and actual Xenos upload/performance cost.
+- No DE replacement based only on filename, signature or superficial similarity. Each candidate requires deterministic decode, semantic mapping, visual comparison to HD and runtime validation. Prefer offline deterministic conversion; preserve source and output SHA-256 plus conversion recipe.
+- Audio acceptance includes original music, ambience and SFX through the real runtime audio path. Russian voice-over remains an explicit open requirement pending verified Russian voice assets or a separately created/licensed Russian dub; non-Russian WAVs do not satisfy it.
+- Full gamepad UX must be tested end-to-end from boot through campaign, map, construction, commands, camera, dialogs and save/load.
+- Status remains OPEN: this is a locked acceptance policy, not evidence that these features are implemented. The current XEX is still diagnostic-only; no 100% claim is permitted without Xenia and physical Xbox 360 evidence.
