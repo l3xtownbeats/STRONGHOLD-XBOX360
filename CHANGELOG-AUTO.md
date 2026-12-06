@@ -803,3 +803,12 @@
 - Artifact IDs: build `15973982716`, normalized `15974400578`, Xenia `15973639810`, distribution `15973639691`.
 - Release decision remains diagnostic-only; v1.0 is skipped and unauthorized. No original PE32 entrypoint, game loop, original menu/map, controller-only scenario, or physical Xbox launch is accepted.
 - Next technical focus: resolve exact-source indirect-call targets and indexed jump-table domains for G1; keep SEH/Bink imports fail-closed until semantics and ABI are proven.
+
+
+## 2026-12-06 — Bink no-video fallback implemented (pending CI validation)
+
+- Added exact decorated bindings for all 11 original `binkw32.dll` imports. `BinkOpen` returns NULL because the pinned source archive has zero BIK files despite 221 unique PE32 BIK references. The immediate `BinkSetVolume(NULL, 0, 0)` call is explicitly safe. No fake Bink handle or decoded frame is created.
+- The adapter fails closed if frame/close/pause operations receive a non-NULL handle. NULL frame operations report not-ready/failure; they never claim to decode or copy a frame. `BinkSetSoundSystem` reports unavailable audio. The renderer's two `BinkDDSurfaceType` calls remain a known risk because returning zero is not runtime validated.
+- Added host tests for all 11 decorated names, BinkOpen NULL return, BinkOpenMiles NULL return, BinkSetSoundSystem failure, null-safe BinkSetVolume, frame-operation failure/not-ready values, and stdcall stack cleanup.
+- Static CFG audit found the original Miles audio-driver failure branch: after `AIL_waveOutOpen` failure, the game clears `[ESI+8]`, configures the Bink sound callback, then branches directly to the audio initializer epilogue at `0x00469136`. It bypasses sample handles, stream setup, and the two locked sample-buffer allocations. This supports a no-audio startup path but does not prove runtime startup.
+- Detailed evidence and limitations: `docs/STRONGHOLD_HD_BINK_NO_VIDEO_FALLBACK_2026-12-06.md`. This remains diagnostic-only; video/animation support is not implemented.
