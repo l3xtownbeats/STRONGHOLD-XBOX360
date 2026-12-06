@@ -474,12 +474,6 @@ static bool load_shbe_image(
     return uploaded;
 }
 
-typedef struct {
-    StrongholdImage *image;
-    StrongholdMapWorld *world;
-    uint8_t **world_storage;
-} StrongholdMapPreviewLoadContext;
-
 static bool load_mission_one_map_preview(
     StrongholdImage *image,
     StrongholdMapWorld *world,
@@ -893,16 +887,6 @@ static bool load_map_preview(
     }
     free(candidate_world_storage);
     return uploaded;
-}
-
-static bool try_map_preview_path(const char *path, void *context)
-{
-    StrongholdMapPreviewLoadContext *load =
-        (StrongholdMapPreviewLoadContext *)context;
-    if (load == NULL || load->image == NULL)
-        return false;
-    return load_map_preview(
-        path, load->image, load->world, load->world_storage);
 }
 
 static bool load_mission_one_map_preview(
