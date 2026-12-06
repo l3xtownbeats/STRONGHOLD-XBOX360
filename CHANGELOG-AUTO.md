@@ -7,6 +7,15 @@
 - Recorded the fail-closed adapter requirements in `docs/PCRECOMP_HD111_INTEGRATION_AUDIT.md`. No lifted game code was generated or integrated in this audit; no playable release gate is claimed closed.
 - The production `main.c` still runs the diagnostic asset-probe path and does not invoke the PE32 bootstrap or execute the original entrypoint. JTAG/GOD release remains unauthorized.
 
+## 2026-12-06 — Automate exact HD 1.11 PCRecomp recursive CFG recovery
+
+- Module: original PE32 analysis / pinned PCRecomp toolchain.
+- Added a dedicated Actions workflow that reads the owner-authorized 23-volume HD archive set without modifying, renaming, moving or deleting any source archive. It first verifies the Git blob lock for all 44 HD + HD VIDEO volumes.
+- The workflow extracts the HD archive only into a disposable runner working directory, verifies the exact `Stronghold.exe` identity (2,787,616 bytes; SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`), then runs the pinned PCRecomp recursive-descent disassembler with full basic-block output.
+- It uploads the function catalog, bounds list and recovery manifest as a CI artifact. It fails if the PE AddressOfEntryPoint at `0x005394D4` is absent from the recovered catalog.
+- This is CFG/function-recovery evidence only. It does not lift or execute game functions, wire the entrypoint, or close gameplay/release gates.
+- The local container has no network access and lacks Capstone/pefile/Unicorn; the workflow installs the pinned analysis dependencies in GitHub Actions. Original Library and GitHub archive inputs were read only.
+
 # CHANGELOG-AUTO
 
 ## 2026-12-06 — Repair archive-lock regression and Fast Track sparse checkout

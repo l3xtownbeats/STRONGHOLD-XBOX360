@@ -70,8 +70,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Repository baseline reconciled against live main: the production CMake target is already StrongholdHD.xex with no default.xex alias; the XEX2 count of 84 imports is distinct from the original HD 1.11 PE32 import census of 185 (180 named + 5 ordinal). Original PE32 entrypoint/game loop remains unwired. PCRecomp pinned source was audited: the generic translator emits FAILED placeholder bodies after lift exceptions and is prohibited for production; use the CPU-struct lifter through a fail-closed project adapter.",
-    "next": "Implement a fail-closed adapter for the pinned PCRecomp CPU-struct lifter, backed by an explicit reviewed function catalog and per-function differential tests; generate the first bounded startup batch from the exact HD 1.11 PE. Do not register any function or wire the entrypoint until lift, ABI, guest-memory, SEH/x87/SSE and import semantics pass. Keep the existing diagnostic asset-probe XEX separate from playable acceptance.",
+    "immediate": "Archive-lock repair is verified: Fast Track run 47606172379 passed the source-lock job, Smoke First, and GATE-A (host tests, static analysis, XSDK XEX2 build/inspection and package checks). Xenia Canary is still running on that run; GATE-B/G3 remain skipped because private CI asset mounting is not configured. The latest main includes the lock-file sparse-checkout fix. The original PE32 is locally re-extracted from a read-only copy of the Library archive and its exact 2,787,616-byte SHA-256 identity matches the pinned HD 1.11 executable.",
+    "next": "Run the dedicated PCRecomp CFG workflow against the 23 immutable HD RAR volumes. It verifies all 44 archive blob IDs, extracts only to a disposable runner directory, checks Stronghold.exe SHA-256, then runs the pinned recursive-descent disassembler and uploads a full function/basic-block catalog. This produces a function map only; the next gate is a fail-closed first CPU-struct lift and differential validation of the entrypoint dependency slice before any production dispatch wiring.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -434,13 +434,13 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "PCRecomp recursive CFG recovery and lifting remain incomplete. The exact PE32 is now locally available and hash-verified; current execution environment lacks capstone/pefile/unicorn packages and has no network access to install them. GNU objdump preflight is not a substitute for PCRecomp/Ghidra validation.",
+    "recompilation": "Exact HD 1.11 PE32 identity is verified and the pinned PCRecomp source/lifter patch is present. Recursive CFG recovery is now automated in a dedicated Actions workflow; no complete CFG catalog or verified lifted game function has yet been accepted. Do not wire the entrypoint or claim game logic until function bounds, instruction coverage, ABI, memory helpers and differential tests pass.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
     "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof.",
-    "fast_track_ci": "Run 47605785127 failed due to sparse-checkout omission of ARHIVE_LOCK.json and stale archive-lock test fixture. Corrected with a synthetic-only test and explicit lock-file checkout; rerun pending.",
+    "fast_track_ci": "Fast Track run 47606172379 on commit 864d3cf passed GATE-A; Xenia Canary and final release-lock jobs were still running at last poll. GATE-B/G3 remain skipped because the private source repository/CI mount and STRONGHOLD_ASSET_READ_TOKEN are not configured.",
     "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair."
   },
   "ci": {
@@ -456,17 +456,15 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47605785127,
-      "commit": "1a20a96dead905606e9ebb9f8345ae8978242012",
-      "status": "completed",
-      "conclusion": "failure",
-      "failed_job": "GATE-A BUILD",
-      "root_cause": "Fast Track sparse checkout omitted root ARHIVE_LOCK.json; archive-lock regression test was stale and attempted to run a lock verifier against a fixture with no lock. A separate archive-lock workflow sparse checkout omitted fast-track.yml because the old test imported it.",
-      "archive_lock_run_id": 47605785135,
-      "archive_lock_conclusion": "failure",
-      "source_archive_identity_check": "PASS: all 44 owner-authorized RAR volume Git blob identities matched ARHIVE_LOCK.json before the synthetic mutation test.",
-      "original_archives_modified": false,
-      "note": "Targeted workflow/test correction committed separately; rerun required before claiming Fast Track PASS."
+      "run_id": 47606172379,
+      "commit": "864d3cfef2f69fa7d6ce70d3de8cc791476321a9",
+      "status": "in_progress",
+      "conclusion": null,
+      "gate_a": "PASS",
+      "xenia": "in_progress",
+      "gate_b": "SKIPPED",
+      "g3": "SKIPPED",
+      "note": "GATE-A passed on this commit; Xenia Canary and release-lock still pending. Latest main was 49173d41259048a6225d80e7f4d7010dd6dc7e38 at state update."
     },
     "latest_successful_fast_track": {
       "run_id": 47595239850,
@@ -497,13 +495,13 @@
     }
   },
   "next_queue": [
-    "Verify the archive-lock test with disposable synthetic RAR fixtures; never mutate owner originals.",
-    "Run Fast Track on the workflow/test repair commit and inspect every job.",
-    "Inspect exact-HD-1.11 PE32 CFG/function recovery inputs and produce the first verified PCRecomp lift batch.",
-    "Resolve HLE semantic coverage for the entrypoint dependency slice; do not infer from import-name matches.",
-    "Integrate the approved gamepad mapping only through verified XAM polling and original engine callbacks."
+    "Complete Xenia Canary and release-lock on Fast Track 47606172379; preserve diagnostic-only release status.",
+    "Run the new exact-source PCRecomp recursive CFG workflow and inspect the entrypoint chain function bounds.",
+    "Build a fail-closed first lift batch from the exact HD 1.11 image using the Xenon-safe CPU-struct lifter.",
+    "Differential-test lifted startup functions before registering any guest VA in production dispatch.",
+    "Resolve semantic HLE dependencies for CRT startup and the original game loop; retain no-stub fail-closed behavior."
   ],
-  "updated_at": "2026-12-06T08:59:00+05:00",
+  "updated_at": "2026-12-06T04:04:11.675Z",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",

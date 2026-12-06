@@ -1,0 +1,140 @@
+name: Stronghold HD 1.11 — PCRecomp CFG recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pcrecomp-analysis.yml"
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd111-pcrecomp-cfg
+  cancel-in-progress: false
+
+jobs:
+  recover-cfg:
+    name: "HD 1.11 exact PE32 → recursive CFG catalog"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout only the immutable HD source volumes and pinned PCRecomp
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            ARHIVE/README.md
+            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE_LOCK.json
+            tools/research/verify_archive_lock.py
+            tools/stronghold_hd_recomp_prepare.py
+            tools/patch_pcrecomp_lifter_for_xenon.py
+            tools/requirements-pcrecomp.txt
+            third_party/pcrecomp
+          sparse-checkout-cone-mode: false
+
+      - name: Verify all 44 immutable source archive Git blob identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+
+      - name: Restore hash-keyed exact HD PE32 input cache
+        id: pe-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/stronghold-hd-pe32
+          key: stronghold-hd-pe32-${{ hashFiles('ARHIVE/Stronghold HD.part*.rar') }}
+
+      - name: Extract a read-only working copy from the original HD volumes
+        if: steps.pe-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+          mkdir -p "${{ runner.temp }}/stronghold-hd-pe32" "${{ runner.temp }}/stronghold-hd-extract"
+          7z x -y -o"${{ runner.temp }}/stronghold-hd-extract" "ARHIVE/Stronghold HD.part01.rar"
+          mapfile -t exe_files < <(find "${{ runner.temp }}/stronghold-hd-extract" -type f -name Stronghold.exe -print)
+          test "${#exe_files[@]}" -eq 1
+          cp "${exe_files[0]}" "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
+
+      - name: Verify exact HD 1.11 executable identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
+          test "$(stat -c %s "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")" = "2787616"
+          test "$(sha256sum "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          sha256sum "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
+
+      - name: Save exact PE32 input cache
+        if: steps.pe-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/stronghold-hd-pe32
+          key: stronghold-hd-pe32-${{ hashFiles('ARHIVE/Stronghold HD.part*.rar') }}
+
+      - name: Set up pinned Python runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements-pcrecomp.txt
+
+      - name: Install pinned PCRecomp analysis dependencies
+        run: python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
+
+      - name: Verify reproducible Xenon-safe PCRecomp lifter patch
+        run: python tools/patch_pcrecomp_lifter_for_xenon.py --check
+
+      - name: Recover PE32 functions and basic-block control flow
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --out-dir build/stronghold-hd-recomp --full
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("build/stronghold-hd-recomp/functions.json")
+          data=json.loads(p.read_text(encoding="utf-8"))
+          functions=data.get("functions",[])
+          if not functions:
+              raise SystemExit("PCRECOMP_CFG_FAIL: empty function catalog")
+          def addr(row):
+              v=row["address"]
+              return int(v,0) if isinstance(v,str) else int(v)
+          print("PCRECOMP_FUNCTION_COUNT=",len(functions),sep="")
+          print("PCRECOMP_STATS=",json.dumps(data.get("stats",{}),sort_keys=True),sep="")
+          for va in (0x005394D4,0x00548079,0x005392F4,0x00530960):
+              rows=[r for r in functions if addr(r)==va]
+              if rows:
+                  print(f"ENTRY_CHAIN_FUNCTION 0x{va:08X}: size={rows[0].get('size')} name={rows[0].get('name')}")
+              else:
+                  print(f"ENTRY_CHAIN_FUNCTION 0x{va:08X}: NOT_RECOVERED")
+          entry=[r for r in functions if addr(r)==0x005394D4]
+          if not entry:
+              raise SystemExit("PCRECOMP_CFG_FAIL: PE AddressOfEntryPoint was not recovered")
+          manifest=json.loads(Path("build/stronghold-hd-recomp/manifest.json").read_text(encoding="utf-8"))
+          print("PCRECOMP_MANIFEST_STATUS=",manifest.get("status"),sep="")
+          PY
+
+      - name: Upload PE32 CFG catalog and recovery manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-PE32-CFG-${{ github.sha }}
+          path: |
+            build/stronghold-hd-recomp/functions.json
+            build/stronghold-hd-recomp/funcs.txt
+            build/stronghold-hd-recomp/manifest.json
+          if-no-files-found: error
+          retention-days: 14
