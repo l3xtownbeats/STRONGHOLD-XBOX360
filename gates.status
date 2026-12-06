@@ -1006,7 +1006,16 @@
         }
       },
       "sprite_suffix_to_gm1_local_record": "NOT_PROVEN",
-      "gate_effect": "NONE"
+      "gate_effect": "NONE",
+      "maps": 173,
+      "maps_passed": 173,
+      "maps_failed": 0,
+      "elements_per_map": 80400,
+      "unique_values_including_zero": 1000,
+      "min_value": 0,
+      "max_value": 6421,
+      "source_zip_sha256": "5d4bd54ed5e00b43741ea69586ff1555fd7812f99afbbeb08253680c9574e8c6",
+      "report_sha256": "89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec"
     }
   }
 }
