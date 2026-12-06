@@ -21,12 +21,12 @@ int main(void)
     assert(state.cursor_x_fp == cursor_x && state.cursor_y_fp == cursor_y);
 
     sample = (StrongholdGamepadSample){0};
-    sample.left_x = 2000; sample.left_y = 2000;
+    sample.left_x = 1500; sample.left_y = 1500;
     const int32_t focus_x = state.cursor_x_fp, focus_y = state.cursor_y_fp;
     const int32_t camera_x = state.camera_x_fp, camera_y = state.camera_y_fp;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
     assert(state.cursor_x_fp == focus_x && state.cursor_y_fp == focus_y);
-    sample.right_x = 3000; sample.right_y = 3000;
+    sample.right_x = 2500; sample.right_y = 2500;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
     assert(state.camera_x_fp == camera_x && state.camera_y_fp == camera_y);
 
