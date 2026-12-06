@@ -70,16 +70,21 @@ stronghold_win32_seh_materialize_exception_state(
         (uint64_t)exception_record_guest_va + sizeof(record);
     const uint64_t context_end =
         (uint64_t)context_guest_va + sizeof(context);
+    const uint64_t nested_record_end =
+        (uint64_t)nested_record_guest_va + sizeof(record);
 
     if (cpu == NULL || cpu->memory == NULL ||
         parameter_count > STRONGHOLD_WIN32_EXCEPTION_MAXIMUM_PARAMETERS ||
         (parameter_count != 0u && exception_information == NULL) ||
         (exception_record_guest_va & 3u) != 0u ||
-        (context_guest_va & 3u) != 0u)
+        (context_guest_va & 3u) != 0u ||
+        (nested_record_guest_va != 0u && (nested_record_guest_va & 3u) != 0u))
         return STRONGHOLD_WIN32_SEH_MATERIALIZE_INVALID;
 
     if (record_end > UINT64_C(0x100000000) ||
         context_end > UINT64_C(0x100000000) ||
+        (nested_record_guest_va != 0u &&
+         nested_record_end > UINT64_C(0x100000000)) ||
         !stronghold_guest_memory_contains(
             cpu->memory, exception_record_guest_va, sizeof(record)) ||
         !stronghold_guest_memory_contains(
@@ -89,8 +94,14 @@ stronghold_win32_seh_materialize_exception_state(
             cpu->memory, nested_record_guest_va, sizeof(record))))
         return STRONGHOLD_WIN32_SEH_MATERIALIZE_ACCESS_VIOLATION;
 
-    if ((uint64_t)exception_record_guest_va < context_end &&
-        (uint64_t)context_guest_va < record_end)
+    if (((uint64_t)exception_record_guest_va < context_end &&
+         (uint64_t)context_guest_va < record_end) ||
+        (nested_record_guest_va != 0u &&
+         ((uint64_t)nested_record_guest_va < record_end &&
+          (uint64_t)exception_record_guest_va < nested_record_end)) ||
+        (nested_record_guest_va != 0u &&
+         ((uint64_t)nested_record_guest_va < context_end &&
+          (uint64_t)context_guest_va < nested_record_end)))
         return STRONGHOLD_WIN32_SEH_MATERIALIZE_OVERLAP;
 
     put_u32le(record, 0u, exception_code);
