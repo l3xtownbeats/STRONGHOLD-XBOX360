@@ -11,7 +11,8 @@ r=module.compare_pair(de,hd)
 assert r["iou"]==1.0 and r["scale"]==0.5 and r["common_opaque_pixels"]==256,r
 empty=np.zeros((64,64,4),dtype=np.uint8);r2=module.compare_pair(empty,hd)
 assert r2["iou"]==0.0,r2
-print("PASS: bounded DE-to-HD silhouette fit and empty-alpha fail-closed")
+assert module.BANKS["tile_land8"] == 512
+print("PASS: bounded DE-to-HD silhouette fit, empty-alpha fail-closed and selected-group registry")
 
 # Regression: the C tile exporter uses "record", while the GM1 metadata
 # exporter uses "index". Both schemas must remain explicit and fail closed.
