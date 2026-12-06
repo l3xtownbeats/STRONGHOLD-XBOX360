@@ -27,6 +27,7 @@ class AuroraHdMediaPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             install=root / "StrongholdHD"
+            install.mkdir(parents=True)
             data=install / "data"
             (install / "StrongholdHD.xex").write_bytes(b"XEX2" + bytes(32))
             payloads=[
@@ -67,6 +68,7 @@ class AuroraHdMediaPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             install=root / "StrongholdHD"
+            install.mkdir(parents=True)
             data=install / "data"
             (install / "StrongholdHD.xex").write_bytes(b"XEX2" + bytes(32))
             path=data / "fx/music/theme.raw"
