@@ -468,3 +468,12 @@
 - COM: CoInitialize(NULL) at depth 1; CoCreateInstance at depth 2 with CLSID VA 0x00559300, IID VA 0x005592F0 and CLSCTX 1. Interface/vtable semantics still need decoding.
 - SHGetFolderPathA at depth 3 writes a guest path buffer and its HRESULT is tested. RaiseException appears at depths 5 and 9 with four arguments and requires real SEH/RtlUnwind behavior.
 - These are static call-site observations only. No fake-success adapters were added; all implementations require ABI-aware differential tests.
+
+
+## 2026-12-06 — DirectPlay4A identified from exact PE GUID data
+
+- Fast call-site-data workflow 47608898650 PASS on the exact pinned PE32. All 12 selected IAT slots mapped to expected imported symbols; the AIL redistributable path string is `\\redist\\`.
+- COM data at VA 0x00559300 is CLSID_DirectPlay `D1EB6D20-8923-11D0-9D97-00A0C90A43CB`; VA 0x005592F0 is IID_IDirectPlay4A `0AB1C531-4745-11D1-A7A1-0000F803ABFC`. This is legacy DirectPlay networking, not a generic COM component.
+- Vtable call offsets decode to IDirectPlay4A::InitializeConnection (slot 38 / offset 0x98), Open (slot 24 / 0x60), Close (slot 4 / 0x10) and Release (slot 2 / 0x08). InitializeConnection receives a connection descriptor and flags 0; Open receives a session descriptor and flags 1 or 2.
+- The CoCreateInstance failure branch returns 0 from the wrapper, while the parent checks only for a negative result; later InitializeConnection/Open failures propagate negative HRESULTs. A no-network fallback may be feasible, but must be runtime-tested and must not fake a valid DirectPlay object.
+- No COM/DirectPlay adapter has been implemented. Source reference: Wine dplay.h IDirectPlay4 method order (lines 2116–2176).
