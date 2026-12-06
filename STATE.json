@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "3c62924b50dcf943f5021217f42563e9469d6a2b",
+    "head_checked": "e8e0b18f4510f8116947132392edda4e71799bad",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Audited source HEAD 3c62924b50dcf943f5021217f42563e9469d6a2b. Fast Track #5073 and direct-call closure #116 passed on c145ad90b4faedb3da6197d40bd52a68dd706e6f; Mission 1 build #164 also passed on c145 (Aurora ZIP assembled, upload skipped by public repo guard). Journal-only commits followed; this entry synchronizes the current pre-commit head.",
+    "head_checked_note": "main HEAD e8e0b18f4510f8116947132392edda4e71799bad includes the new metadata-only register-indirect CALL audit note. Fast Track #5078 (47696087401) and Mission 1 #169 (47696087465) passed on parent source 62d85b38be888c5c2a46940a8cd31525884d4556. Gate-A and Aurora package assembly pass; only 15-second in-job Xenia process survival is evidenced. GATE-B/G3 oracle, standalone Xenia, uploads and release were skipped by public guard.",
     "last_state_commit": "74053345a0969a0b42562460bfe61bfe20c7dd94",
-    "journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.\n2026-12-07: exact main source HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086; Fast Track #5049 run 47669503346 SUCCESS and Mission 1 build #140 run 47669503341 SUCCESS. Gate-A: 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Standard XEX 851,968 bytes SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67, Title ID 0x53545250; 84 diagnostic XEX imports / 3 sections / 2 libraries. Mission 1 Aurora folder ZIP assembled in CI, SHA-256 6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644; upload skipped by public-repository guard. Xenia, Gate-B, G3 oracle and release skipped; no workflow artifacts; no original PE game-loop or physical console test. No G1-G12 gate closed.",
-    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified. Current checkpoint: d25c7d929e8d4ef4ab60b31ef41947753d8dc086; #5049/#140 Gate-A and package assembly passed, but no game gate closed; public guard skipped Xenia/private oracle/release.",
-    "last_journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.\n2026-12-07: exact main source HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086; Fast Track #5049 run 47669503346 SUCCESS and Mission 1 build #140 run 47669503341 SUCCESS. Gate-A: 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Standard XEX 851,968 bytes SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67, Title ID 0x53545250; 84 diagnostic XEX imports / 3 sections / 2 libraries. Mission 1 Aurora folder ZIP assembled in CI, SHA-256 6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644; upload skipped by public-repository guard. Xenia, Gate-B, G3 oracle and release skipped; no workflow artifacts; no original PE game-loop or physical console test. No G1-G12 gate closed.",
+    "journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.\n2026-12-07: exact main source HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086; Fast Track #5049 run 47669503346 SUCCESS and Mission 1 build #140 run 47669503341 SUCCESS. Gate-A: 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Standard XEX 851,968 bytes SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67, Title ID 0x53545250; 84 diagnostic XEX imports / 3 sections / 2 libraries. Mission 1 Aurora folder ZIP assembled in CI, SHA-256 6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644; upload skipped by public-repository guard. Xenia, Gate-B, G3 oracle and release skipped; no workflow artifacts; no original PE game-loop or physical console test. No G1-G12 gate closed.\n2026-12-07: Fast Track #5078 run 47696087401 SUCCESS and Mission 1 #169 run 47696087465 SUCCESS on source commit 62d85b38be888c5c2a46940a8cd31525884d4556. Gate-A 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Native Xenia process survived 15 seconds only; this is not an original-game soak. Production XEX unchanged: 851,968 bytes, SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67. Aurora ZIP assembled in CI, SHA-256 2453fd0f2d756cde52f7ceb37167bcc4993090154db7177ee7694553b977f08b; uploads skipped. Gate-B/G3 oracle and release skipped. No G1-G12 gate closed.\n2026-12-07: Local metadata-only register-indirect CFG reaching-definitions audit, source PE SHA 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0: 509 CALL sites, 207 exact IAT identities across 28 symbols, 238 non-IAT candidates, 5 conflicting paths, 59 unknown/partial, 0 ownerless; host tests 12/12 PASS. Report SHA 465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1; bundle SHA c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c. This is not yet exact-head CI evidence and does not close G1.",
+    "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified. Current checkpoint: d25c7d929e8d4ef4ab60b31ef41947753d8dc086; #5049/#140 Gate-A and package assembly passed, but no game gate closed; public guard skipped Xenia/private oracle/release. New local metadata-only reaching-definitions audit recorded; it is not yet CI verified and no gate was closed.",
+    "last_journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.\n2026-12-07: exact main source HEAD d25c7d929e8d4ef4ab60b31ef41947753d8dc086; Fast Track #5049 run 47669503346 SUCCESS and Mission 1 build #140 run 47669503341 SUCCESS. Gate-A: 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Standard XEX 851,968 bytes SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67, Title ID 0x53545250; 84 diagnostic XEX imports / 3 sections / 2 libraries. Mission 1 Aurora folder ZIP assembled in CI, SHA-256 6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644; upload skipped by public-repository guard. Xenia, Gate-B, G3 oracle and release skipped; no workflow artifacts; no original PE game-loop or physical console test. No G1-G12 gate closed.\n2026-12-07: Fast Track #5078 run 47696087401 SUCCESS and Mission 1 #169 run 47696087465 SUCCESS on source commit 62d85b38be888c5c2a46940a8cd31525884d4556. Gate-A 73 archive identities, Smoke First, host tests, -fanalyzer, R101, XSDK/XEX2 and retail inspection PASS. Native Xenia process survived 15 seconds only; this is not an original-game soak. Production XEX unchanged: 851,968 bytes, SHA-256 02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67. Aurora ZIP assembled in CI, SHA-256 2453fd0f2d756cde52f7ceb37167bcc4993090154db7177ee7694553b977f08b; uploads skipped. Gate-B/G3 oracle and release skipped. No G1-G12 gate closed.\n2026-12-07: Local metadata-only register-indirect CFG reaching-definitions audit, source PE SHA 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0: 509 CALL sites, 207 exact IAT identities across 28 symbols, 238 non-IAT candidates, 5 conflicting paths, 59 unknown/partial, 0 ownerless; host tests 12/12 PASS. Report SHA 465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1; bundle SHA c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c. This is not yet exact-head CI evidence and does not close G1.",
     "latest_verified_ci": {
       "run_id": 47669111930,
       "run_number": 5047,
@@ -2981,11 +2981,11 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "G1 RECON: resolve 509 register-indirect CALL sites, prove the 10 remaining indexed jump-table extents/domains/targets, and reconcile 3.59% of .text.",
-    "G2 MARK: after G1 closes, fully mark original game-loop, render and input hot paths with reproducible markers and source-bound map evidence.",
-    "G3 RECOMPILE: close all reachable direct and indirect target lift coverage; exact XSDK build, zero raw x86 addresses, differential CPU/memory traces, and production registration.",
-    "G4 ENTRY: wire original PE32 entrypoint through verified PE/Win32 HLE, SEH, DLL load/forwarders/DllMain/TLS and prove original WinMain in runtime logs.",
-    "G5 RUN: execute original gameplay under Xenia for 10 minutes with PC-reference differential replay; then continue DATA through GOD in mandated order."
+    "Run the new metadata-only register-indirect CFG audit and 12 host tests on exact main head; attach report hashes to STATE.",
+    "Triage 5 multi-path conflicts and 59 unknown/partial paths without guessing vtable, callback or mutable-global targets.",
+    "Continue 647 unresolved indirect CALL sites, 10 indexed jump bases and 3.59% .text coverage gap; close G1 only when each target/range is proven.",
+    "After G1 closure, complete G2 hot-path marking, then G3 differential recompilation and G4 original PE entry/CRT/WinMain runtime proof.",
+    "Only then advance DATA/GRAPHICS/GAMEPAD/RUSSIAN/SAVE/JTAG/GOD. No release publication from public repository."
   ],
   "updated_at": "2026-12-07",
   "asset_intake": {
@@ -3695,15 +3695,15 @@
     "92": "d",
     "93": ".",
     "date": "2026-12-07",
-    "inspected_main_head": "3c62924b50dcf943f5021217f42563e9469d6a2b",
-    "latest_fast_track_run": 47695345747,
-    "latest_fast_track_number": 5073,
+    "inspected_main_head": "e8e0b18f4510f8116947132392edda4e71799bad",
+    "latest_fast_track_run": 47696087401,
+    "latest_fast_track_number": 5078,
     "latest_fast_track_conclusion": "SUCCESS",
     "latest_direct_call_closure_run": 47695345693,
     "latest_direct_call_closure_number": 116,
     "latest_direct_call_closure_conclusion": "SUCCESS_LIFT_AND_PPC_COMPILE_ISOLATED_XEX",
-    "latest_mission1_build_run": 47695345621,
-    "latest_mission1_build_number": 164,
+    "latest_mission1_build_run": 47696087465,
+    "latest_mission1_build_number": 169,
     "latest_mission1_build_conclusion": "SUCCESS",
     "latest_aurora_package_sha256": "d487dcc23cb7cbf0be394fb87c2a6312e29764098dff76e35f3958409163241d",
     "repository_visibility": "PUBLIC",
@@ -3715,7 +3715,21 @@
     "playable": false,
     "original_pe_gameplay_verified": false,
     "physical_console_test": false,
-    "journal_update_commit_pending": false
+    "journal_update_commit_pending": false,
+    "latest_production_xex": {
+      "name": "StrongholdHD.xex",
+      "bytes": 851968,
+      "title_id": "0x53545250",
+      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
+    },
+    "aurora_package": {
+      "name": "Stronghold360_Aurora_XEX2.zip",
+      "sha256": "2453fd0f2d756cde52f7ceb37167bcc4993090154db7177ee7694553b977f08b",
+      "assembled_in_ci": true,
+      "uploaded": false,
+      "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
+    },
+    "xenia_status": "15_SECOND_IN_JOB_PROCESS_SURVIVAL_ONLY; ORIGINAL_GAMEPLAY_UNVERIFIED"
   },
   "session": {
     "date": "2026-12-06",
@@ -4369,7 +4383,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-07",
-    "source_code_head_audited": "c145ad90b4faedb3da6197d40bd52a68dd706e6f",
+    "source_code_head_audited": "e8e0b18f4510f8116947132392edda4e71799bad",
     "gates": {
       "G1": {
         "status": "partial",
@@ -4599,79 +4613,94 @@
     },
     "last_sprint_checkpoint": {
       "date": "2026-12-07",
-      "bootstrap_source_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+      "source_head_before_state_sync": "e8e0b18f4510f8116947132392edda4e71799bad",
       "workflow_runs": {
         "fast_track": {
-          "run_id": 47669503346,
-          "run_number": 5049,
+          "run_id": 47696087401,
+          "number": 5078,
           "conclusion": "SUCCESS"
         },
-        "mission1_build": {
-          "run_id": 47669503341,
-          "run_number": 140,
+        "mission1": {
+          "run_id": 47696087465,
+          "number": 169,
           "conclusion": "SUCCESS"
         }
       },
-      "work_scope": "Repository state reconciliation and live CI evidence verification; no source-code AUTO-FIX was made in this checkpoint.",
       "verified": {
-        "archive_lock": "73/73 pinned source archives PASS",
+        "archive_lock": "73/73 PASS",
         "smoke_first": "PASS",
         "host_tests": "PASS",
-        "static_analysis": "PASS (-fanalyzer)",
+        "static_analysis": "PASS_-fanalyzer",
         "r101": "PASS",
-        "xsdk_xex2_build": "PASS",
-        "retail_xex2_inspection": "PASS",
+        "xsdk_xex2": "PASS",
+        "xex2_retail_inspection": "PASS",
+        "xenia_inline": "15-second process survival only",
         "mission1_aurora_package_assembly": "PASS"
       },
       "artifacts": {
-        "production_named_xex": {
+        "production_xex": {
           "name": "StrongholdHD.xex",
           "bytes": 851968,
           "title_id": "0x53545250",
-          "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-          "xex2_magic": "PASS",
-          "retail_inspection": "PASS",
-          "libraries": 2,
-          "sections": 3,
-          "imports": 84,
-          "r101_xex_count": 1
-        },
-        "experimental_startup_slice": {
-          "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
-          "bytes": 892928,
-          "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+          "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
         },
         "aurora_package": {
           "name": "Stronghold360_Aurora_XEX2.zip",
-          "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+          "sha256": "2453fd0f2d756cde52f7ceb37167bcc4993090154db7177ee7694553b977f08b",
           "assembled_in_ci": true,
           "uploaded": false,
-          "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-          "contains": [
-            "StrongholdHD.xex",
-            "INSTALL_RU.txt",
-            "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
-          ],
-          "original_game_assets_included": false
+          "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
         },
-        "downloadable_artifacts": "NONE; Actions artifact lists are empty and uploads were skipped by the public-repository guard."
+        "experimental_startup_slice": {
+          "status": "COMPILE_ONLY_NOT_PRODUCTION",
+          "bytes": 892928,
+          "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+        },
+        "isolated_closure_xex": {
+          "status": "RESEARCH_ONLY_NOT_PRODUCTION",
+          "bytes": 8466432,
+          "sha256": "94edee910f16f5f0812834fda7479ad5144babd985ea622d772b6326c1c81869"
+        },
+        "register_indirect_audit": {
+          "date": "2026-12-07",
+          "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+          "report_local_path": "/mnt/data/stronghold_auto_fix/register-indirect-call-target-audit-v2.json",
+          "report_sha256": "465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1",
+          "report_bytes": 278145,
+          "markdown_local_path": "/mnt/data/stronghold_auto_fix/register-indirect-call-target-audit-v2.md",
+          "markdown_sha256": "5e7601e9d8a8fa56bd3d9434f7475bfb6d971038d21811e0d98597319870eaaa",
+          "bundle_local_path": "/mnt/data/stronghold_auto_fix/StrongholdHD_RegisterIndirect_CFG_Audit_2026-12-07.zip",
+          "bundle_sha256": "c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c",
+          "analyzer_sha256": "c3c2b771f5fb11376c3321551bb69686e9c50b92c66f44ac46448c171bcbefda",
+          "tests_sha256": "fe0c38215e16c076c3e0b574726b32c9dfa0e397a212986ae4c2181a69d36553",
+          "tests": "12/12 PASS; py_compile PASS",
+          "counts": {
+            "register_indirect_call_sites": 509,
+            "exact_iat_sites": 207,
+            "exact_iat_symbols": 28,
+            "single_non_iat_candidates": 238,
+            "conflicting_path_definitions": 5,
+            "unknown_or_partial_paths": 59,
+            "ownerless_sites": 0
+          },
+          "status": "LOCAL_METADATA_ANALYSIS_ONLY_NOT_YET_CI_VERIFIED_OR_MERGED",
+          "gate_effect": "G1_REMAINS_PARTIAL; no target was registered or gameplay code changed."
+        }
       },
       "skipped_or_unverified": [
-        "GATE-B real MAP/GM1 spot-check skipped by public-repository guard.",
-        "G3 private 512-record pixel oracle skipped by public-repository guard.",
-        "Xenia Canary skipped by public-repository guard; no Xenia screenshot or runtime log for this head.",
-        "No original PE32 entry/CRT/WinMain dispatch or game-loop evidence.",
-        "No 10-minute Xenia soak or PC-versus-Xenia differential trace.",
-        "No physical Freeboot/RGH/JTAG console acceptance, no Aurora launch evidence.",
-        "No JTAG ZIP release and no GOD/STFS package."
+        "Gate-B real MAP/GM1 and G3 512-record private pixel oracle skipped by public guard.",
+        "Xenia process survival was 15 seconds only; no original main/menu/WinMain/game-loop proof, no 10-minute soak or diff replay.",
+        "No private artifact upload; both exact-head Actions artifact lists were empty.",
+        "No physical Freeboot/RGH/JTAG console test or GOD/STFS package.",
+        "Mission 1 remains a MAP-preview/native-input development runtime with RTS_HOST=NOT_ATTACHED."
       ],
       "gate_effect": {
         "gates_closed": [],
         "G1": "partial",
         "G2": "pending",
         "G3": "partial",
-        "G4": "pending",
-        "G5": "pending",
+        "G4": "partial",
+        "G5": "partial",
         "G6": "pending",
         "G7": "pending",
         "G8": "pending",
@@ -4680,16 +4709,8 @@
         "G11": "pending",
         "G12": "pending"
       },
-      "blockers": [
-        "Repository remains public, so private-source oracle, Xenia, binary upload and release paths stay fail-closed.",
-        "G1 RECON remains incomplete: 509 register-indirect calls, 10 unresolved indexed-jump bases and 3.59% .text coverage gap.",
-        "G3 full closure is not differential/production-linked; 627 indirect CALL sites remain in the closure.",
-        "Original entry/CRT/WinMain is not dispatched by the default production XEX.",
-        "Mission 1 runtime has RTS_HOST=NOT_ATTACHED; no production RTS simulation or initial game-state attachment.",
-        "No connected remote workstation or physical console was available to this session for local Xenia or hardware testing."
-      ],
-      "result": "PARTIAL_CHECKPOINT_NO_GATE_CLOSED; not a playable-game or release milestone.",
-      "next_gate": "G1 RECON: attribute unresolved indirect calls, prove remaining indexed table extents/targets, reconcile the remaining .text gap; keep downstream gates blocked until G1 closes."
+      "result": "PARTIAL_TECHNICAL_CHECKPOINT_NO_RELEASE_AND_NO_GAMEPLAY_GATE_CLOSED",
+      "next_gate": "G1 RECON: resolve the 647 indirect calls remaining in the 1,586-function closure, continue indexed-jump/.text coverage, and run the new metadata-only reaching-definitions analyzer through exact-head CI."
     },
     "note": "Full closure/XEX2 evidence is now stronger than the prior 1559-function checkpoint, but runtime gameplay and release gates remain open."
   },
@@ -4701,33 +4722,33 @@
     "result": "TECHNICAL_CLOSURE_XEX2_PASS_RUNTIME_GAMEPLAY_OPEN"
   },
   "latest_verified_ci": {
-    "run_id": 47695345747,
-    "run_number": 5073,
-    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47695345747",
-    "source_commit": "c145ad90b4faedb3da6197d40bd52a68dd706e6f",
-    "conclusion": "SUCCESS",
+    "run_id": 47696087401,
+    "run_number": 5078,
+    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47696087401",
+    "source_commit": "62d85b38be888c5c2a46940a8cd31525884d4556",
+    "current_main_head": "e8e0b18f4510f8116947132392edda4e71799bad",
+    "status": "completed",
+    "conclusion": "success",
     "repository_private": false,
     "owner_source_archive_lock": "PASS_73_PINNED_ARCHIVES",
-    "smoke_first": "PASS_HOST_ONLY_FIXTURES",
+    "smoke_first": "PASS",
     "gate_a": {
       "host_tests": "PASS",
       "host_static_analysis": "PASS_-fanalyzer",
       "r101": "PASS",
       "xsdk_build": "PASS",
       "xex2_retail_check": "PASS",
-      "xenia_inline_smoke": "PASS_15S_SURVIVAL",
       "xex": {
         "name": "StrongholdHD.xex",
         "bytes": 851968,
         "title_id": "0x53545250",
-        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-        "libraries": 2,
-        "sections": 3
+        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
       }
     },
+    "xenia_in_job": "PASS_PROCESS_SURVIVAL_15_SECONDS_ONLY_NOT_GAMEPLAY",
     "gate_b": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
     "g3_reference": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-    "xenia_standalone": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+    "release_prep": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
     "release_lock": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
     "publication": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
     "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
@@ -5023,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Close G1 RECON before advancing: resolve all 509 register-indirect calls, validate the 10 remaining indexed-jump bases and recover the remaining 3.59% of .text; attach artifacts and exact-PE hashes to the gate ledger.",
+  "next_step": "G1 RECON remains the active blocker: run the register-indirect CFG reaching-definitions audit in exact-head CI, inspect the 5 conflicting and 59 partial paths, then continue the remaining 647 indirect CALLs, indexed tables and 3.59% .text gap.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6081,26 +6102,28 @@
     "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
   },
   "latest_mission1_build": {
-    "workflow_run_id": 47695345621,
-    "workflow_run_number": 164,
-    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47695345621",
-    "source_commit": "c145ad90b4faedb3da6197d40bd52a68dd706e6f",
+    "workflow_run_id": 47696087465,
+    "workflow_run_number": 169,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47696087465",
+    "source_commit": "62d85b38be888c5c2a46940a8cd31525884d4556",
     "conclusion": "SUCCESS",
     "xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
       "title_id": "0x53545250",
-      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "xex2_magic": "PASS",
-      "retail_inspection": "PASS"
+      "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
     },
     "aurora_package": {
       "name": "Stronghold360_Aurora_XEX2.zip",
-      "sha256": "d487dcc23cb7cbf0be394fb87c2a6312e29764098dff76e35f3958409163241d",
+      "sha256": "2453fd0f2d756cde52f7ceb37167bcc4993090154db7177ee7694553b977f08b",
       "assembled_in_ci": true,
       "uploaded": false,
       "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-      "external_extraction_verified": false,
+      "contains": [
+        "StrongholdHD.xex",
+        "INSTALL_RU.txt",
+        "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
+      ],
       "original_game_assets_included": false
     },
     "steps": {
@@ -6110,7 +6133,7 @@
       "aurora_folder_assembly": "PASS",
       "xex_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
     },
-    "runtime_validation": "NOT_RUN_NO_XENIA_OR_PHYSICAL_CONSOLE_EVIDENCE"
+    "runtime_validation": "NOT_RUN_NO_PHYSICAL_CONSOLE; Fast Track performed only a separate 15-second native-XEX process-survival smoke."
   },
   "mission1_boot_runtime_audit": {
     "date": "2026-12-06",
@@ -6252,66 +6275,86 @@
   },
   "autonomous_sprint_checkpoint": {
     "date": "2026-12-07",
-    "source_head": "3c62924b50dcf943f5021217f42563e9469d6a2b",
+    "source_head_before_state_sync": "e8e0b18f4510f8116947132392edda4e71799bad",
     "workflow_runs": {
       "fast_track": {
-        "run_id": 47695345747,
-        "number": 5073,
+        "run_id": 47696087401,
+        "number": 5078,
         "conclusion": "SUCCESS"
       },
-      "direct_call_lift": {
-        "run_id": 47695345693,
-        "number": 116,
-        "conclusion": "SUCCESS"
-      },
-      "mission1_build": {
-        "run_id": 47695345621,
-        "number": 164,
+      "mission1": {
+        "run_id": 47696087465,
+        "number": 169,
         "conclusion": "SUCCESS"
       }
     },
     "verified": {
-      "archive_lock": "73/73 PINNED SOURCE ARCHIVES PASS",
+      "archive_lock": "73/73 PASS",
+      "smoke_first": "PASS",
       "host_tests": "PASS",
       "static_analysis": "PASS_-fanalyzer",
       "r101": "PASS",
-      "production_named_xex2_build": "PASS",
+      "xsdk_xex2": "PASS",
       "xex2_retail_inspection": "PASS",
-      "inline_xenia": "15-second process survival only; no original game loop proof",
-      "direct_call_lift": "1586/1586 zero TODO, zero exceptions",
-      "xenon_ppc_compile": "PASS",
-      "isolated_xex2_link": "PASS",
-      "eh3_seeds": "109/109 zero TODO",
-      "mission1_aurora_package_assembly": "PASS; ZIP SHA-256 d487dcc23cb7cbf0be394fb87c2a6312e29764098dff76e35f3958409163241d",
-      "object_pool_storage": "Pool in .data zero-fill virtual tail; 1500 x 0x414; writer unknown"
+      "xenia_inline": "15-second process survival only",
+      "mission1_aurora_package_assembly": "PASS"
     },
     "artifacts": {
-      "production_named_xex": {
+      "production_xex": {
         "name": "StrongholdHD.xex",
         "bytes": 851968,
         "title_id": "0x53545250",
         "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
       },
+      "aurora_package": {
+        "name": "Stronghold360_Aurora_XEX2.zip",
+        "sha256": "2453fd0f2d756cde52f7ceb37167bcc4993090154db7177ee7694553b977f08b",
+        "assembled_in_ci": true,
+        "uploaded": false,
+        "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
+      },
+      "experimental_startup_slice": {
+        "status": "COMPILE_ONLY_NOT_PRODUCTION",
+        "bytes": 892928,
+        "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+      },
       "isolated_closure_xex": {
+        "status": "RESEARCH_ONLY_NOT_PRODUCTION",
         "bytes": 8466432,
-        "sha256": "94edee910f16f5f0812834fda7479ad5144babd985ea622d772b6326c1c81869",
-        "not_production_promoted": true
+        "sha256": "94edee910f16f5f0812834fda7479ad5144babd985ea622d772b6326c1c81869"
       },
-      "direct_call_metadata": {
-        "artifact_id": 16006574310,
-        "sha256": "b1414aa8b8aa34dce7a56579cba6fd8895e42df89181ef326f1c1316bbe65ac2"
-      },
-      "object_pool_audit": {
-        "json_sha256": "5f5941e5c1d73b1ab75bfdc4b8586d9fbdaf012787d85ae20dc0dcb7e2656888",
-        "markdown_sha256": "8df29160b14da6f4010fd1c5da4dd94c5b45c0464627bb13d0cb31de377b25f3"
+      "register_indirect_audit": {
+        "date": "2026-12-07",
+        "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+        "report_local_path": "/mnt/data/stronghold_auto_fix/register-indirect-call-target-audit-v2.json",
+        "report_sha256": "465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1",
+        "report_bytes": 278145,
+        "markdown_local_path": "/mnt/data/stronghold_auto_fix/register-indirect-call-target-audit-v2.md",
+        "markdown_sha256": "5e7601e9d8a8fa56bd3d9434f7475bfb6d971038d21811e0d98597319870eaaa",
+        "bundle_local_path": "/mnt/data/stronghold_auto_fix/StrongholdHD_RegisterIndirect_CFG_Audit_2026-12-07.zip",
+        "bundle_sha256": "c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c",
+        "analyzer_sha256": "c3c2b771f5fb11376c3321551bb69686e9c50b92c66f44ac46448c171bcbefda",
+        "tests_sha256": "fe0c38215e16c076c3e0b574726b32c9dfa0e397a212986ae4c2181a69d36553",
+        "tests": "12/12 PASS; py_compile PASS",
+        "counts": {
+          "register_indirect_call_sites": 509,
+          "exact_iat_sites": 207,
+          "exact_iat_symbols": 28,
+          "single_non_iat_candidates": 238,
+          "conflicting_path_definitions": 5,
+          "unknown_or_partial_paths": 59,
+          "ownerless_sites": 0
+        },
+        "status": "LOCAL_METADATA_ANALYSIS_ONLY_NOT_YET_CI_VERIFIED_OR_MERGED",
+        "gate_effect": "G1_REMAINS_PARTIAL; no target was registered or gameplay code changed."
       }
     },
     "skipped_or_unverified": [
-      "647 indirect calls remain in closure; no differential CPU/memory replay.",
-      "Original PE32 entry/CRT/WinMain runtime execution unproven.",
-      "Standalone Xenia Canary, private Gate-B/G3 and release publication skipped by public repo guard.",
-      "No physical Freeboot/RGH/JTAG acceptance.",
-      "Section-1015 direct copy/reconstruction producer unknown."
+      "Gate-B real MAP/GM1 and G3 512-record private pixel oracle skipped by public guard.",
+      "Xenia process survival was 15 seconds only; no original main/menu/WinMain/game-loop proof, no 10-minute soak or diff replay.",
+      "No private artifact upload; both exact-head Actions artifact lists were empty.",
+      "No physical Freeboot/RGH/JTAG console test or GOD/STFS package.",
+      "Mission 1 remains a MAP-preview/native-input development runtime with RTS_HOST=NOT_ATTACHED."
     ],
     "gate_effect": {
       "gates_closed": [],
@@ -6328,8 +6371,8 @@
       "G11": "pending",
       "G12": "pending"
     },
-    "result": "TECHNICAL_CLOSURE_AND_NATIVE_BUILD_SMOKE_PASS; NO PLAYABLE_RELEASE_OR_GATE_CLOSURE.",
-    "next_gate": "Continue G1: resolve 647 indirect CALL sites and remaining indexed control flow/.text gap. For MAP 1015, trace the producer that writes the .data zero-fill object-pool span."
+    "result": "PARTIAL_TECHNICAL_CHECKPOINT_NO_RELEASE_AND_NO_GAMEPLAY_GATE_CLOSED",
+    "next_gate": "G1 RECON: resolve the 647 indirect calls remaining in the 1,586-function closure, continue indexed-jump/.text coverage, and run the new metadata-only reaching-definitions analyzer through exact-head CI."
   },
   "map_section_1015_object_pool_audit": {
     "date": "2026-12-07",
@@ -6657,5 +6700,30 @@
     "validation": "SUCCESS: host zero-TODO lift, Xenon PPC compile, EH3 109/109, isolated XEX2 link and retail inspection PASS.",
     "regression_test_added": false,
     "gate_effect": "NONE; G3 remains partial and no G1-G12 gate closed."
+  },
+  "local_register_indirect_cfg_audit": {
+    "date": "2026-12-07",
+    "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "report_local_path": "/mnt/data/stronghold_auto_fix/register-indirect-call-target-audit-v2.json",
+    "report_sha256": "465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1",
+    "report_bytes": 278145,
+    "markdown_local_path": "/mnt/data/stronghold_auto_fix/register-indirect-call-target-audit-v2.md",
+    "markdown_sha256": "5e7601e9d8a8fa56bd3d9434f7475bfb6d971038d21811e0d98597319870eaaa",
+    "bundle_local_path": "/mnt/data/stronghold_auto_fix/StrongholdHD_RegisterIndirect_CFG_Audit_2026-12-07.zip",
+    "bundle_sha256": "c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c",
+    "analyzer_sha256": "c3c2b771f5fb11376c3321551bb69686e9c50b92c66f44ac46448c171bcbefda",
+    "tests_sha256": "fe0c38215e16c076c3e0b574726b32c9dfa0e397a212986ae4c2181a69d36553",
+    "tests": "12/12 PASS; py_compile PASS",
+    "counts": {
+      "register_indirect_call_sites": 509,
+      "exact_iat_sites": 207,
+      "exact_iat_symbols": 28,
+      "single_non_iat_candidates": 238,
+      "conflicting_path_definitions": 5,
+      "unknown_or_partial_paths": 59,
+      "ownerless_sites": 0
+    },
+    "status": "LOCAL_METADATA_ANALYSIS_ONLY_NOT_YET_CI_VERIFIED_OR_MERGED",
+    "gate_effect": "G1_REMAINS_PARTIAL; no target was registered or gameplay code changed."
   }
 }
