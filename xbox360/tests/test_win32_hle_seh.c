@@ -20,7 +20,8 @@ enum {
     STACK_BASE = 0x005F0000u,
     ORIGINAL_ESP = 0x005EFF00u,
     FRAME_ONE = 0x005E8000u,
-    HANDLER_ONE = 0x00400800u,
+    HANDLER_ONE = 0x0054E904u,
+    HANDLER_TWO = 0x0054E2D0u,
     FILTER_HANDLER = 0x00400810u,
     PROCESS_HEAP_BASE = 0x00500000u,
     PROCESS_HEAP_BYTES = 0x00010000u,
@@ -42,7 +43,7 @@ typedef struct {
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry dispatch_storage[2];
+    StrongholdRecompEntry dispatch_storage[3];
     StrongholdRecompDispatch dispatch;
     StrongholdGuestHeap process_heap;
     StrongholdGuestHeapBlock heap_blocks[16];
@@ -144,6 +145,9 @@ static bool runtime_init(TestRuntime *test)
             &test->dispatch, HANDLER_ONE, test_frame_handler) !=
             STRONGHOLD_RECOMP_DISPATCH_OK ||
         stronghold_recomp_bind(
+            &test->dispatch, HANDLER_TWO, test_frame_handler) !=
+            STRONGHOLD_RECOMP_DISPATCH_OK ||
+        stronghold_recomp_bind(
             &test->dispatch, FILTER_HANDLER,
             test_unhandled_exception_filter) !=
             STRONGHOLD_RECOMP_DISPATCH_OK)
@@ -206,6 +210,60 @@ static void write_raise_call(TestRuntime *test, uint32_t flags)
     test->cpu.esp = ORIGINAL_ESP;
     test->cpu.eip = UNWIND_THUNK;
     test->cpu.exception_code = 0u;
+}
+
+static void test_seh_handler_establisher_frame_bounds(void)
+{
+    TestRuntime test;
+    uint32_t disposition = UINT32_MAX;
+    const uint32_t context_va = RECORD_VA + 0x100u;
+
+    assert(runtime_init(&test));
+    expected_exception_code = RAISE_CODE;
+    expected_exception_flags = EXCEPTION_UNWINDING;
+    requested_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    write_context_eax = false;
+    assert(stronghold_guest_write32(
+        &test.memory, RECORD_VA, expected_exception_code));
+    assert(stronghold_guest_write32(
+        &test.memory, RECORD_VA + 4u, expected_exception_flags));
+
+    /* Largest negative probe in the locked PE is -0x4EC (0x54E904). */
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, context_va,
+        0u, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
+
+    /* A second verified wrapper reads through EstablisherFrame+0x0C. */
+    disposition = UINT32_MAX;
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_TWO, RECORD_VA, FRAME_ONE, context_va,
+        0u, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
+
+    /* An otherwise mapped frame whose -0x4EC cookie is below StackLimit
+     * must be rejected before the guest handler is dispatched. */
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_ONE, RECORD_VA,
+        STACK_LIMIT + 0x100u, context_va, 0u, &disposition) ==
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS);
+
+    /* The positive +0x0C read may not cross StackBase. */
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_TWO, RECORD_VA,
+        STACK_BASE - 0x0Cu, context_va, 0u, &disposition) ==
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS);
+
+    /* Unknown handler entrypoints are never treated as generic C callbacks. */
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_TWO + 1u, RECORD_VA, FRAME_ONE,
+        context_va, 0u, &disposition) ==
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER);
+
+    runtime_destroy(&test);
 }
 
 static void test_raise_exception_continue_execution(void)
@@ -537,6 +595,7 @@ static void test_rtl_unwind_exit(void)
 
 int main(void)
 {
+    test_seh_handler_establisher_frame_bounds();
     test_raise_exception_continue_execution();
     test_raise_exception_unhandled_filter();
     test_raise_exception_unhandled_and_noncontinuable();
