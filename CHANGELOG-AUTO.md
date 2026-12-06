@@ -3851,3 +3851,16 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fast Track run `47640260356` (#4670), source commit `a99762926c0b599bf82e026d8bc749f711d85b32`, completed SUCCESS: 73-volume source archive lock, Smoke First, host tests, `-fanalyzer`, R101 and XSDK/XEX2 build passed.
 - Standard `StrongholdHD.xex`: 819,200 bytes, Title ID `0x53545250`, SHA-256 `f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0`. Experimental four-function startup slice also compiled (860,160 bytes; SHA-256 `5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e`) but remains opt-in and was not the production XEX.
 - No workflow artifacts were produced. Gate-B, G3, Xenia and release/publication jobs were skipped by the public/private-asset guards. This predecessor run does not test the newly added exception serializer.
+
+
+## 2026-12-06 — Current HEAD sync: EH3 audit + Fast Track #4805
+
+- Main HEAD is `669a88dc6c58cc5342ea51db69527ed2417847bb`.
+- EH3 audit run `47651839039` (audit #15) passed on this exact HEAD. The locked `Stronghold.exe` SHA-256 remains `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Verified EH3 metadata: 47 FuncInfo magic hits, 40 valid FuncInfo records, 40 byte-verified frame-handler stubs, 60 unwind actions, 5 catch-handler entries, 3 tail-jump targets; 109 total exact seed records.
+- Fast Track #4805 run `47651839058` passed owner archive lock, Smoke First, host tests, `-fanalyzer`, R101 and XSDK/XEX2 build.
+- Current standard XEX2: `StrongholdHD.xex`, 835,584 bytes, Title ID `0x53545250`, SHA-256 `28d065710a9d29ccbe5c44f78cc32d1e6c4a3f325642496c6053d57e3dc761e2`.
+- Experimental startup-slice build: 880,640 bytes, SHA-256 `9365598b548384950eee819fe96ecf675cacb1ecd6ecf3c239c47008205ea80d`; still compile-only/experimental.
+- The current public-repository security guard still skips XEX upload, Xenia, release preparation and publication. There is no workflow artifact for the exact current HEAD, so no current XEX download link is claimed.
+- `RaiseException` and `RtlUnwind` are now registered and dispatched through the guest SEH implementation; G4 is therefore **partial/open**, not an unresolved-import blocker. Exact original-PE startup and gameplay remain unverified.
+- Next technical gate: exact 109-record EH3 seed closure and exact-PE startup at entrypoint `0x005394D4`, fail-closed on missing lifted targets.
