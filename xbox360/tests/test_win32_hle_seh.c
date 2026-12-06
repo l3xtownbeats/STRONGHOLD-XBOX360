@@ -221,6 +221,8 @@ static void test_seh_handler_establisher_frame_bounds(void)
     TestRuntime test;
     uint32_t disposition = UINT32_MAX;
     const uint32_t context_va = RECORD_VA + 0x100u;
+    const uint32_t dispatcher_context_va =
+        context_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
 
     assert(runtime_init(&test));
     expected_exception_code = RAISE_CODE;
@@ -236,7 +238,7 @@ static void test_seh_handler_establisher_frame_bounds(void)
     /* Largest negative probe in the locked PE is -0x4EC (0x54E904). */
     assert(stronghold_win32_seh_invoke_guest_handler(
         &test.cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, context_va,
-        0u, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+        dispatcher_context_va, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
 
@@ -244,7 +246,7 @@ static void test_seh_handler_establisher_frame_bounds(void)
     disposition = UINT32_MAX;
     assert(stronghold_win32_seh_invoke_guest_handler(
         &test.cpu, HANDLER_TWO, RECORD_VA, FRAME_ONE, context_va,
-        0u, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+        dispatcher_context_va, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
 
@@ -252,19 +254,19 @@ static void test_seh_handler_establisher_frame_bounds(void)
      * must be rejected before the guest handler is dispatched. */
     assert(stronghold_win32_seh_invoke_guest_handler(
         &test.cpu, HANDLER_ONE, RECORD_VA,
-        STACK_LIMIT + 0x100u, context_va, 0u, &disposition) ==
+        STACK_LIMIT + 0x100u, context_va, dispatcher_context_va, &disposition) ==
         STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS);
 
     /* The positive +0x0C read may not cross StackBase. */
     assert(stronghold_win32_seh_invoke_guest_handler(
         &test.cpu, HANDLER_TWO, RECORD_VA,
-        STACK_BASE - 0x0Cu, context_va, 0u, &disposition) ==
+        STACK_BASE - 0x0Cu, context_va, dispatcher_context_va, &disposition) ==
         STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS);
 
     /* Unknown handler entrypoints are never treated as generic C callbacks. */
     assert(stronghold_win32_seh_invoke_guest_handler(
         &test.cpu, HANDLER_TWO + 1u, RECORD_VA, FRAME_ONE,
-        context_va, 0u, &disposition) ==
+        context_va, dispatcher_context_va, &disposition) ==
         STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER);
 
     runtime_destroy(&test);
