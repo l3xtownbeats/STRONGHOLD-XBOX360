@@ -847,7 +847,7 @@ jobs:
       - name: Download built XEX artifact
         uses: actions/download-artifact@v4
         with:
-          name: Stronghold360-build-${{ github.sha }}
+          name: StrongholdHD-build-${{ github.sha }}
           path: release-prep/build
       - name: Normalize nested XEX paths and enforce byte identity
         shell: bash
@@ -1046,7 +1046,7 @@ jobs:
       - name: Download built XEX artifacts
         uses: actions/download-artifact@v4
         with:
-          name: Stronghold360-build-${{ github.sha }}
+          name: StrongholdHD-build-${{ github.sha }}
           path: build-artifact
       - name: Normalize XEX and package diagnostic pre-N
         shell: bash
