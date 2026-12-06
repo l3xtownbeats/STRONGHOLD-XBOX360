@@ -20,6 +20,12 @@ on:
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
+      - "tools/release/package_distribution.sh"
+      - "tools/release/package_prerelease.sh"
+      - "tools/release/split_release.py"
+      - "tools/release/verify_split_release.py"
+      - "tools/tests/test_distribution_package.sh"
+      - "tools/tests/test_prerelease_package.sh"
   workflow_dispatch:
 
 permissions:
