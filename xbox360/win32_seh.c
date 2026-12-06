@@ -521,7 +521,8 @@ stronghold_win32_seh_build_unwind_plan_from_call_stack(
             break;
         }
     }
-    if (!verified_return_site || return_va < RtlUnwindCallBytes)
+    if (!verified_return_site || return_va < RtlUnwindCallBytes ||
+        target_ip != return_va)
         return STRONGHOLD_WIN32_SEH_UNWIND_PLAN_CALLSITE_UNVERIFIED;
 
     const uint32_t call_va = return_va - RtlUnwindCallBytes;
