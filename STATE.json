@@ -8,9 +8,9 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: Fast Track 47617440157 on 0694ab7051786d858684f12df7cf6daf65d548e2 SUCCESS. Gate-A host suite and XSDK/XEX2 build pass; Miles no-audio HLE ABI/registry tests pass. XEX 831,488 bytes SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia 15-second process survival PASS, but frame is exactly 2 colors and explicitly unverified; this is not gameplay. G3 and Gate-B skipped. Gate ledger remains 1/11 closed; release unauthorized.",
     "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: Fast Track 47618364615 Gate-A/XEX2 success on preceding source; section-1002 dump utility commit remains unbuilt/unrun.",
+    "journal_checkpoint": "2026-12-06: local Gate-B recheck 415/415 MAP, 2075/2075 section CRCs; GM1 independent structural bounds 512/512. G3 pixel oracle remains open.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 MAP section-1002 extraction utility committed; no proprietary payloads committed.",
+    "last_journal_checkpoint": "Local real-source Gate-B recheck + independent GM1 structure/bounds audit. Report SHA 7de482ccacb568498d60d0a950fe8c0cdbfab2d2fc38707ed58015f9b0b2cd96.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47618364615,
@@ -92,8 +92,8 @@
     }
   },
   "active_front": {
-    "immediate": "Research utility committed: map_corpus_probe now has opt-in --dump-section-1002 output, guarded by exact 160800-byte schema and the existing parser's decode/CRC validation. Commit f9a8c4aa620aaf3101d1d71b6964e31243dd44c6. No CI run or private-corpus execution yet; do not treat as validated.",
-    "next": "Compile and run the new probe against HD mission0.map, then all 415 owner MAPs. Verify raw dump hashes and every distinct nonzero global record ID against the GM1 registry and actual HD/2001 GM1 records. Add regression tests before runtime wiring.",
+    "immediate": "Local real-source Gate-B recheck: MAP probe 415/415 pass (HD179, DE173, 2001 63); required sections 1001/1002/1003/1036/1037 2075/2075 decode+CRC pass. Independent Python GM1 structural bounds check 512/512. G3 pixel oracle not run; semantic MAP1002→GM1 mapping still open.",
+    "next": "Close G3 with a genuinely independent pixel-level reference implementation/oracle for all 512 GM1 records, then publish only hash-based evidence/fixtures to CI (private assets remain excluded). Separately resolve section-1002 global IDs against exact GM1 entry metadata. Do not equate local validation with CI job completion.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -101,7 +101,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Fast Track #4320 / run 47618364615: Gate-A host tests/static analysis/R101/XSDK/XEX2 passed; source lock and smoke passed. Private Gate-B/G3 skipped. Xenia queued and diagnostic publication in progress at last inspection. New section-1002 export CLI commit is newer than this run and remains unbuilt/unrun."
+    "latest_checkpoint": "Local private-source Gate-B evidence refreshed: 415/415 maps, 2075/2075 section CRCs, 512/512 GM1 base payload bounds. CI private Gate-B remains skipped; G3 pixel oracle remains open."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -1838,6 +1838,40 @@
         "output": "raw little-endian 16-bit section bytes",
         "validation": "pending compile and execution on private owner MAP corpus"
       }
+    },
+    "local_gate_b_gm1_recheck_2026_12_06": {
+      "status": "LOCAL_REAL_SOURCE_RECHECK_PASS_LIMITED_SCOPE",
+      "map_corpus": {
+        "total": 415,
+        "passed": 415,
+        "failed": 0,
+        "by_variant": {
+          "hd": "179/179",
+          "de": "173/173",
+          "stronghold_2001": "63/63"
+        },
+        "required_section_decodes": 2075,
+        "required_section_crc_pass": 2075,
+        "crc_fail": 0
+      },
+      "gm1_structure": {
+        "file": "Stronghold HD/gm/tile_land8.gm1",
+        "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+        "entry_count": 512,
+        "offsets_read_independently": 512,
+        "base_diamond_ranges_in_bounds": 512,
+        "unique_offsets": 368,
+        "scope": "structure/bounds only; no pixel-level oracle"
+      },
+      "report": {
+        "path": "/mnt/data/stronghold_gate_b_gm1_recheck.json",
+        "bytes": 2423,
+        "sha256": "7de482ccacb568498d60d0a950fe8c0cdbfab2d2fc38707ed58015f9b0b2cd96"
+      },
+      "ci_gate_b": "SKIPPED_PRIVATE_SOURCE_MOUNT_UNAVAILABLE",
+      "g3_pixel_oracle": "OPEN_NOT_RUN",
+      "semantic_map_1002_crosswalk": "OPEN_NOT_PROVEN",
+      "runtime_g6_g7": "OPEN"
     }
   },
   "milestones": {
