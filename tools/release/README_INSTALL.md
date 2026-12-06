@@ -20,13 +20,12 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 2. Extract `Stronghold360` into `Hdd1:\\Games\\Stronghold360\\`.
 3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\Stronghold360\\data\\`.
 4. The resulting directory must contain:
-   - `default.xex`
    - `StrongholdHD.xex`
    - `data\\stronghold.mlb`
    - `data\\sh.tex`
    - `data\\gm\\`, `data\\gfx\\`, `data\\gfx8\\`, `data\\fx\\`, `data\\maps\\`, `data\\help\\`, and, for the complete original file set, `data\\binks\\`.
-5. In Aurora, add the folder as a manual scan path or use the file manager to launch `default.xex`. In XeXMenu, browse to the same folder and launch `default.xex`. For DashLaunch Default, select `Hdd1:\\Games\\Stronghold360\\default.xex`.
-6. The release includes both XEX names; CI requires `cmp StrongholdHD.xex default.xex = 0`.
+5. In Aurora, add `Hdd1:\\Games\\StrongholdHD\\` as a scan path or launch `StrongholdHD.xex` from the file manager. In XeXMenu, browse to the same folder and launch `StrongholdHD.xex`.
+6. The release contains exactly one executable, `StrongholdHD.xex`; CI validates XEX2 magic, section/import inventory, retail-import safety and SHA-256.
 
 
 ### Optional 720p front-end background from a legally owned video
@@ -93,9 +92,9 @@ Content/
         └── 00007000/   # Games on Demand (GOD), content type 0x00007000
 ```
 
-No GOD package is included in this release. The destination path is fixed, but the real GOD reference repository path, source commit/provenance and SHA-256 remain null in `SOURCE_LOCK.json`. The internal package format is not fabricated: a GOD directory normally contains a Content ID header file and a matching `.data/` directory with `DataNNNN` payload files/hash structures. Exact naming, header metadata, file counts, block map and hash-tree layout must be verified against a real, lawfully sourced sample before implementing the builder. Do not put a loose `default.xex` directly in `00007000/` or publish a placeholder package. Format references: https://consolemods.org/wiki/Xbox_360:Playing_Game_Backups and https://rrock.dev/posts/2026/09/xbox360_god_to_xex_converter/.
+No GOD package is included in this release. The destination path is fixed, but the real GOD reference repository path, source commit/provenance and SHA-256 remain null in `SOURCE_LOCK.json`. The internal package format is not fabricated: a GOD directory normally contains a Content ID header file and a matching `.data/` directory with `DataNNNN` payload files/hash structures. Exact naming, header metadata, file counts, block map and hash-tree layout must be verified against a real, lawfully sourced sample before implementing the builder. Do not publish a second `default.xex` alias or a placeholder package. Format references: https://consolemods.org/wiki/Xbox_360:Playing_Game_Backups and https://rrock.dev/posts/2026/09/xbox360_god_to_xex_converter/.
 
-Once a source-locked reference exists, compare the builder output against that exact structure. Console deployment requires FreeBoot/DashLaunch with `contpatch=true`. Closure requires the package to appear in the NXE/Aurora game list, launch successfully with a recorded console log, and extraction of a `default.xex` byte-identical to F-1 (`cmp=0`). Until then F-1 XEX2 is the only supported package format; do not rename a ZIP or treat it as GOD.
+Once a source-locked reference exists, compare the builder output against that exact structure. Console deployment requires FreeBoot/DashLaunch with `contpatch=true`. Closure requires the package to appear in the NXE/Aurora game list, launch successfully with a recorded console log, and extraction of the single primary `StrongholdHD.xex` byte-identical to F-1 (SHA-256 match). Until then F-1 XEX2 is the only supported package format; do not rename a ZIP or treat it as GOD.
 
 ## 3. What works / what does not
 
@@ -113,7 +112,7 @@ No Aurora plugin is included; the project does not own or distribute an Aurora p
 
 - Verify the SHA-256 manifest attached to the same GitHub Release.
 - The release description lists the SHA-256 hash of every downloadable Release asset.
-- `default.xex` must be byte-identical to `StrongholdHD.xex`.
+- The release contains exactly one executable: `StrongholdHD.xex`.
 - The archive's internal `CHANGELOG.md` lists hashes of the payload binaries and README. Because an archive cannot contain its own final hash without a self-referential archive rebuild, the GitHub Release description is the external hash anchor for the ZIP and every separately attached asset.
 
 ## 6. Single download source
