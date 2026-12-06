@@ -67,7 +67,7 @@ The current `StrongholdHD.xex` remains a diagnostic asset-probe XEX, not a playa
 
 ## Superseding source discovery — expanded HD media-bearing archive (2026-12-06)
 
-The zero-media finding above applies specifically to the smaller Library file `Stronghold HD.rar` (132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89cc9f8e5a3f??`). A separate expanded owner-authorized set was located in GitHub `ARHIVE/Stronghold HD.part01.rar` … `part23.rar`. It passed RAR5 CRC and extraction in workflow run `47632881547`.
+The zero-media finding above applies specifically to the smaller Library file `Stronghold HD.rar` (132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`). A separate expanded owner-authorized set was located in GitHub `ARHIVE/Stronghold HD.part01.rar` … `part23.rar`. It passed RAR5 CRC and extraction in workflow run `47632881547`.
 
 The expanded set contains:
 - 1,933 WAV (1,933/1,933 RIFF/WAVE header validation PASS; 1,251 in `fx/speech/`, 682 other FX);

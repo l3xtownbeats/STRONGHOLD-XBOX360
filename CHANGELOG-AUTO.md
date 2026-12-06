@@ -3701,3 +3701,9 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - AUTO-FIX status: current main contains the intentional media audit dependencies in `paths.yaml` and the Fast Track smoke sparse checkout. The prior completed Fast Track run `47633531237` stopped at checkout-manifest verification before XSDK; no XEX was emitted in that run. Current HEAD CI runs: Stronghold Xbox 360 Fast Track 47634165467 in_progress.
 - DE geometry probe: previous full audit `47633366954` failed before geometry comparison because the workflow passed malformed shell continuation/CLI flags; current `de-full-resource-audit.yml` has a single-line corrected invocation. No DE Sprite family is promoted; HD GM1 remains fallback pending pixel/semantic evidence.
 - No gameplay/release gate closed. G1 remains partial; G2/G4/G5/G7–G12 remain open, G3 partial, and G6 pending.
+
+
+## 2026-12-06 — Documentation checksum typo correction
+
+- Corrected the SHA-256 displayed for the smaller Library `Stronghold HD.rar` in the superseding media-source note. The authoritative SHA-256 is `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`.
+- No source asset, runtime code, XEX or gate state changed. G6 remains pending.
