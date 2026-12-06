@@ -1,0 +1,73 @@
+# Stronghold HD 1.11 — early unresolved IAT call-site ABI notes
+
+Date: 2026-12-06  
+Source PE32 SHA-256: `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`  
+Evidence: pinned PCRecomp catalog, direct-call closure audit and instruction records restricted to the callers' declared extents.
+
+These are raw call-site observations for adapter design. They are not HLE implementations and do not infer successful return semantics where the caller's control flow does not establish them.
+
+## 1. Miles / MSS32 audio initialization — depth 1 from WinMain
+
+Caller: `0x00468F70`, 462 bytes; direct parent: WinMain candidate `0x00530960`.
+
+| IAT import | Call VA | Observed setup immediately before call | Caller use of result |
+|---|---:|---|---|
+| `_AIL_set_redist_directory@4` | `0x00468F7E` | Pushes pointer `0x005591CC` as its sole argument | Return not immediately tested; internal call follows |
+| `_AIL_startup@0` | `0x00468F89` | No arguments | Subsequent audio setup continues |
+| `_AIL_waveOutOpen@16` | `0x00468FD8` | Four stack args; output handle pointer is `ESI+4`; device argument `-1`; callback argument `0`; format pointer `0x008586F4` | EAX is tested; zero path writes 1 to `[ESI+8]` |
+| `_AIL_minimum_sample_buffer_size@12` | `0x0046907C` | Three stack args pushed: current sample-format value, `0x5622`, and `3` | EAX is compared with `0x10000`; caller clamps stored size to at least 64 KiB |
+
+The WAVEFORMATEX-like structure written at `0x008586F4` before AIL_waveOutOpen has:
+- Channels: 2
+- Sample rate: 44,100 Hz
+- Average bytes/sec: `0x2B110` (176,400)
+- Block align: 4
+- Bits/sample: 16
+
+This is concrete evidence that the first audio adapter path must support stereo 44.1 kHz 16-bit PCM configuration, a device-selection value of -1, an output-handle pointer, and the caller's observed return-value behavior. It does not establish the full Miles stream/sample API contract.
+
+## 2. Bink video frame path — depth 1 from WinMain
+
+Callers: `0x004084B0` (508 bytes) and `0x004086B0`; both are direct children of WinMain candidate `0x00530960`.
+
+| IAT import | Call VA | Observed setup | Caller behavior |
+|---|---:|---|---|
+| `_BinkWait@4` | `0x00408517` | Pushes Bink handle from `[ESI+0x10]` | EAX tested; nonzero branches to the frame-ready path |
+| `_BinkDoFrame@4` | `0x00408525` | Pushes same Bink handle | Return is not immediately tested in this block |
+| `_BinkNextFrame@4` | `0x00408556` | Pushes same Bink handle | Return is not immediately tested in this block |
+| `_BinkCopyToBuffer@28` | `0x004085EC` | Seven stack arguments; one flag word is ORed with `0x80000000`; arguments include pointers loaded from global video state at `0x0092D788`, `0x0092D79C`, `0x0092D708` and related fields | Copy is followed by reads of global video state |
+
+These call sites prove the Bink path is not a single optional open/close wrapper: the WinMain direct-call neighborhood reaches wait/decode/next-frame/copy operations. A real adapter needs handle state, frame readiness, decode progression and destination-buffer layout. A no-op returning success would be semantically unsafe.
+
+## 3. COM — initialization at depth 1, object creation at depth 2
+
+- `CoInitialize` at `0x0045D704`, caller `0x0045D6E0`, direct parent WinMain `0x00530960`. It pushes a single null argument and calls CoInitialize(NULL).
+- `CoCreateInstance` at `0x0046A5B4`, caller `0x0046A4F0`, direct parent `0x00479310`. Five arguments are pushed: CLSID pointer `0x00559300`, null outer unknown, CLSCTX value 1, IID pointer `0x005592F0`, and an output-interface pointer into the caller's stack frame. HRESULT is compared against zero and a negative result branches to an error path.
+
+The CLSID/IID structures and the actual interface vtable contract must be decoded before implementing this COM object. CoInitialize alone is not sufficient.
+
+## 4. SHGetFolderPathA — depth 3
+
+- Call VA: `0x0046454F`, caller `0x00464520`, parent `0x00464600`.
+- Five stack arguments are visible: path-buffer pointer, two zero values, a CSIDL/flags value with `0x8000` ORed in, and a zero HWND.
+- HRESULT is tested with a signed comparison; nonnegative values branch to the success path.
+
+The adapter must map the requested CSIDL and produce the expected path in guest memory; simply returning S_OK without filling the output buffer is incorrect.
+
+## 5. RaiseException — depths 5 and 9
+
+- Call VAs: `0x00537031` in caller `0x00536FF1`; `0x0054CB5A` in caller `0x0054C938`.
+- Four arguments are pushed at each call site: exception code, exception flags, argument count, and pointer to exception arguments.
+- The caller expects Windows exception raising/unwind semantics; a function that only returns a constant cannot preserve the required control flow.
+
+This ties the unresolved RaiseException import directly to the SEH/RtlUnwind workstream.
+
+## Adapter implementation order
+
+1. Miles initialization subset: AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen, AIL_minimum_sample_buffer_size. Preserve the observed 44.1 kHz stereo 16-bit configuration and exact guest stack/return semantics.
+2. Bink frame subset: BinkWait, BinkDoFrame, BinkNextFrame, BinkCopyToBuffer. First recover the handle and destination-buffer structures; then choose a real decoder/renderer integration.
+3. COM: identify the CLSID/IID at 0x00559300 / 0x005592F0 and the requested interface before implementing CoCreateInstance.
+4. SHGetFolderPathA: implement CSIDL-to-Xbox save/data path mapping with guest-buffer writes.
+5. RaiseException/RtlUnwind: implement the required SEH chain semantics; do not fake a successful return.
+
+No adapter is implemented by this report. All return-value and side-effect requirements must be covered by differential tests against a Windows reference or another trusted behavioral oracle before production registration.
