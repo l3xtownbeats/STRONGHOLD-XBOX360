@@ -126,8 +126,8 @@
     }
   },
   "active_front": {
-    "immediate": "Collect a new Fast Track run for diagnostic instrumentation commit 2fea8d2e; isolate exact failing branch in test_asset_probe::test_map_preview_decoder, then fix the actual cause without weakening assertions.",
-    "next": "After Gate-A passes, rerun full Fast Track to XEX2; then continue private-source G3 MIT oracle and Gate-B real MAP/GM1 crosswalk. Keep all private source assets out of public repository.",
+    "immediate": "Audit the 173 Stronghold DE MAP files against the existing production MAP decoder: header/section tables, required section set, dimensions, CRC and section-1002 ID distributions. Determine whether DE uses the same legacy map format; preserve originals and produce a private compatibility report.",
+    "next": "If DE MAPs pass structural and semantic compatibility, integrate them as an optional expanded map corpus with provenance/hash manifest. Search DE Unity assets/bundles for embedded GM1-equivalent terrain/sprite resources only if their extraction is warranted; never relabel another format as GM1.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -135,7 +135,13 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "MAP preview palette and thumbnail geometry fixes are in source HEAD c8f23f0. Fast Track 47620616208 Gate-A passed: all host tests and XSDK/XEX2 build; XEX 815104 bytes, SHA-256 aada7e5e...b126e3224. Xenia and prep-release still pending; private Gate-B/G3 skipped."
+    "latest_checkpoint": "User requested preferential reuse of Stronghold DE MAP/GM1 resources where compatible. Initial private-source inventory: DE has 173 MAP files and 0 standalone GM1 files. Sampled MAP headers look legacy-like but compatibility is unproven; structural/CRC and section-1002→GM1 crosswalk audit required before integration.",
+    "de_asset_policy": {
+      "preference": "Reuse Stronghold DE MAP/GM1 assets whenever technically compatible and beneficial; verify formats, dimensions, section semantics, tile IDs and resource mappings before use.",
+      "initial_audit": "Extracted DE source contains 173 .map files and zero .gm1 files. DE maps have a legacy-looking binary header (0xffffffff followed by little-endian offsets and 0x9e40 field in sampled files), but this is not sufficient to certify compatibility with the Xbox/HD MAP parser or GM1 crosswalk.",
+      "status": "DE_MAP_FORMAT_COMPATIBILITY_UNVERIFIED; DE_GM1_NOT_PRESENT_AS_STANDALONE_FILES",
+      "rule": "Do not substitute DE maps into the current runtime corpus until all required sections decode and CRC-check, dimensions/layout match, and every section-1002 tile ID resolves against a verified GM1 registry. Do not infer GM1 availability from Unity bundles without a separate asset extraction and format audit."
+    }
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
