@@ -595,6 +595,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release -DSTRONGHOLD_BUILD_XENIA_PROFILE=ON
           cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
+          cmake --build build-xbox360 --target StrongholdXeniaProfile --parallel "$(nproc)" 2>&1 | tee build/logs/xenia-profile-build.log
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
