@@ -87,11 +87,11 @@ class ImportCoverageTests(unittest.TestCase):
             '    { "kernel32.DLL", "RtlUnwind", stronghold_win32_hle_rtl_unwind },',
         ).replace("STRONGHOLD_WIN32_HLE_NAMED_EXPORTS = 2", "STRONGHOLD_WIN32_HLE_NAMED_EXPORTS = 3")
         with self.assertRaises(AuditError):
-            parse_hle_registry(duplicate, HEADER, CLOCK)
+            parse_hle_registry(duplicate, HEADER, CLOCK, expected_clock_count=1)
 
     def test_header_count_must_match_parsed_registry(self):
         with self.assertRaises(AuditError):
-            parse_hle_registry(REGISTRY, HEADER.replace("= 2", "= 3", 1), CLOCK)
+            parse_hle_registry(REGISTRY, HEADER.replace("= 2", "= 3", 1), CLOCK, expected_clock_count=1)
 
     def test_ordinal_is_not_confused_with_named_symbol(self):
         mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK, expected_clock_count=1)
