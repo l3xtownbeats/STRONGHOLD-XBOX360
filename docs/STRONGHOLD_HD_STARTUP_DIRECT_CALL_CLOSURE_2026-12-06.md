@@ -117,7 +117,7 @@ Two remaining unresolved module families are reached at depth 1 directly from Wi
 
 - Miles initialization from 0x00468F70: AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen and AIL_minimum_sample_buffer_size.
 - Bink frame path from 0x004084B0 / 0x004086B0: BinkWait, BinkDoFrame, BinkNextFrame and BinkCopyToBuffer.
-- COM initialization from 0x0045D6E0 is now HLE-bound: CoInitialize returns S_OK; CoCreateInstance at 0x0046A4F0 returns REGDB_E_CLASSNOTREG and a null interface, preserving the observed offline fallback. This disables DirectPlay/multiplayer; it is not a real COM/DirectPlay implementation.
+The third early family, COM initialization from 0x0045D6E0, is now HLE-bound: CoInitialize returns S_OK; CoCreateInstance at 0x0046A4F0 returns REGDB_E_CLASSNOTREG and a null interface, preserving the observed offline fallback. This disables DirectPlay/multiplayer; it is not a real COM/DirectPlay implementation.
 
 Audio and video remain unresolved early dependencies in WinMain's direct-call neighborhood. The COM/DirectPlay path now has a host-tested fail-closed offline adapter, but no multiplayer support and no original-game runtime proof. SHGetFolderPathA is first reached at depth 3; RaiseException appears at depths 5 and 9.
 
