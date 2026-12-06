@@ -591,5 +591,6 @@ void stronghold_advapi_hle_reg_query_value_ex_a(StrongholdX86CpuState *cpu);
 void stronghold_advapi_hle_reg_close_key(StrongholdX86CpuState *cpu);
 void stronghold_shell_hle_execute_a(StrongholdX86CpuState *cpu);
 void stronghold_ole_hle_co_uninitialize(StrongholdX86CpuState *cpu);
+void stronghold_shfolder_hle_get_path_a(StrongholdX86CpuState *cpu);
 
 #endif
