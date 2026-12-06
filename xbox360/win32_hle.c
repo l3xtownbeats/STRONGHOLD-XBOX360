@@ -4180,6 +4180,18 @@ static bool release_seh_frame_preserving_exception(
     return result == STRONGHOLD_WIN32_SEH_FRAME_OK;
 }
 
+static bool restore_exception_record_flags(
+    StrongholdWin32HleContext *context,
+    uint32_t exception_record_guest_va,
+    uint32_t previous_flags)
+{
+    if (context == NULL || context->memory == NULL ||
+        exception_record_guest_va == 0u)
+        return false;
+    return stronghold_guest_write32(
+        context->memory, exception_record_guest_va + 4u, previous_flags);
+}
+
 static void seh_request_process_exit(
     StrongholdWin32HleContext *context,
     StrongholdX86CpuState *cpu,
@@ -4312,6 +4324,7 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
     uint32_t exception_record_va = 0u;
     uint32_t exception_flags = HLE_EXCEPTION_UNWINDING;
     uint32_t previous_exception_flags = 0u;
+    bool existing_exception_record_flags_changed = false;
 
     if (cpu == NULL)
         return;
@@ -4349,8 +4362,14 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
     if (plan.exception_record_guest_va != 0u) {
         if (!stronghold_guest_read32(
                 context->memory, exception_record_va + 4u,
-                &previous_exception_flags) ||
-            !stronghold_guest_write32(
+                &previous_exception_flags)) {
+            (void)release_seh_frame_preserving_exception(cpu, &scratch_frame);
+            seh_request_process_exit(
+                context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+                STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+            return;
+        }
+        if (!stronghold_guest_write32(
                 context->memory, exception_record_va + 4u,
                 previous_exception_flags | exception_flags)) {
             (void)release_seh_frame_preserving_exception(cpu, &scratch_frame);
@@ -4359,6 +4378,7 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
                 STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
             return;
         }
+        existing_exception_record_flags_changed = true;
     }
 
     for (uint32_t i = 0u; i < plan.frame_count; ++i) {
@@ -4373,6 +4393,12 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
                 STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH) {
             (void)release_seh_frame_preserving_exception(
                 cpu, &scratch_frame);
+            if (existing_exception_record_flags_changed &&
+                !restore_exception_record_flags(
+                    context, exception_record_va, previous_exception_flags)) {
+                raise_guest_access_violation(cpu);
+                return;
+            }
             seh_request_process_exit(
                 context, cpu, HLE_STATUS_INVALID_DISPOSITION,
                 HLE_STATUS_INVALID_DISPOSITION);
@@ -4381,6 +4407,9 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
     }
 
     if (!release_seh_frame_preserving_exception(cpu, &scratch_frame)) {
+        if (existing_exception_record_flags_changed)
+            (void)restore_exception_record_flags(
+                context, exception_record_va, previous_exception_flags);
         seh_request_process_exit(
             context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
             STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
@@ -4391,6 +4420,9 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
         ? STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END
         : plan.target_frame_guest_va;
     if (!stronghold_x86_fs_write32(cpu, 0u, new_exception_head)) {
+        if (existing_exception_record_flags_changed)
+            (void)restore_exception_record_flags(
+                context, exception_record_va, previous_exception_flags);
         seh_request_process_exit(
             context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
             STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
