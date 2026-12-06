@@ -29,6 +29,8 @@ enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_HANDLE = 0xE0000001u,
     STRONGHOLD_WIN32_HLE_RUNTIME_TIB_BYTES = 0x1000u,
     STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_LIST_OFFSET = 0x00u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET = 0x04u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET = 0x08u,
     STRONGHOLD_WIN32_HLE_RUNTIME_TIB_SELF_OFFSET = 0x18u,
     STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END = UINT32_MAX
 };
@@ -49,8 +51,11 @@ typedef struct {
     /* One main guest-thread NT_TIB page. Additional guest threads need
      * independent TIBs before multi-threaded SEH can be enabled. */
     uint32_t tib_guest_va;
+    uint32_t tib_stack_base;
+    uint32_t tib_stack_limit;
     bool tib_initialized;
     bool tib_address_reserved;
+    bool tib_stack_bounds_initialized;
     bool initialized;
 } StrongholdWin32HleRuntime;
 
@@ -113,6 +118,14 @@ bool stronghold_win32_hle_runtime_attach_process_heap(
 bool stronghold_win32_hle_runtime_attach_tib(
     StrongholdWin32HleRuntime *runtime,
     StrongholdGuestAddressSpace *address_space);
+
+/* Set verified, reserved main-thread stack bounds in NT_TIB. StackBase is
+ * the exclusive upper end; StackLimit is the lower end of the committed stack.
+ * The caller owns reservation/commitment of this range. */
+bool stronghold_win32_hle_runtime_set_stack_bounds(
+    StrongholdWin32HleRuntime *runtime,
+    uint32_t stack_base,
+    uint32_t stack_limit);
 
 bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
