@@ -16,7 +16,7 @@ if outside:
  print("FAIL: source payloads are only permitted in the locked ARHIVE source folder:",file=sys.stderr);print("\n".join(outside),file=sys.stderr);sys.exit(1)
 lock=json.loads(Path("ARHIVE_LOCK.json").read_text(encoding="utf-8"))
 expected=sorted(item["path"] for item in lock["tracked_files"] if item["path"].endswith(".rar"))
-if payloads!=expected or len(payloads)!=44:
+if payloads!=expected or len(payloads)!=len(expected):
  print(f"FAIL: tracked source payloads differ from lock expected={len(expected)} actual={len(payloads)}",file=sys.stderr);sys.exit(1)
 for name in lock["release_exclusion"]["package_scripts"]:
  script=Path(name).read_text(encoding="utf-8")
@@ -24,4 +24,4 @@ for name in lock["release_exclusion"]["package_scripts"]:
   print(f"FAIL: release packager references source archives: {name}",file=sys.stderr);sys.exit(1)
  if "StrongholdHD.xex" not in script:
   print(f"FAIL: release packager does not stage StrongholdHD.xex: {name}",file=sys.stderr);sys.exit(1)
-print(f"PASS: {len(payloads)} owner-authorized source RAR volumes remain locked under ARHIVE and excluded from release packagers")
+print(f"PASS: {len(payloads)} owner-authorized source RAR volumes match ARHIVE_LOCK and remain excluded from release packagers")

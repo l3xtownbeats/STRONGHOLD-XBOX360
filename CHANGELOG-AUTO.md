@@ -1,3 +1,9 @@
+## 2026-12-06 — Fast Track source exclusion policy extended to 52-volume lock
+
+- The new DE source archive was accepted by `verify_archive_lock.py` (52/52 pinned blobs), but Fast Track's separate `test_public_asset_exclusion.py` still hard-coded a count of 44. Updated that test to compare the tracked source payload list with the actual lock entries rather than a stale volume count; updated the Fast Track job label to 52.
+- This retains the security condition: every prohibited archive/resource suffix must be under `ARHIVE/`, every RAR in that folder must be present in the lock, and release packagers may not reference/copy source archives. It does not relax release exclusion.
+- No executable/runtime change. The next Fast Track run must verify this fix.
+
 ## 2026-12-06 — DE installed Unity asset archive verified and extracted
 
 - The new 8-volume `Assets DE` archive passed a full 7-Zip 26.00 RAR5 multivolume test: `Everything is Ok`; total physical volume bytes 195,645,322; 8 volumes detected; 19 archive entries/files with 558,169,577 extracted bytes. All eight parts were present and extracted successfully in an ephemeral GitHub Actions runner.
