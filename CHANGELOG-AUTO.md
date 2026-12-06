@@ -912,3 +912,9 @@
 - Result: 512/512 records decoded; 245,760 pixels; 983,040 RGBA bytes; output SHA-256 `2aee8c5cbea3c6efaa18f790089fb24d6b898eaba28fd71e6b30453428707aee`, matching the previously recorded RGBA output hash. Private report `stronghold_gm1_independent_python_check.json`, SHA-256 `aa2174dbe4aff94076c40932d7cc9027781598d5bab8171f948c14c2570f9b6b`.
 - Audit discrepancy surfaced: this independent parse found 512 unique table offsets, whereas an earlier checkpoint recorded 368 unique offsets. Do not silently reconcile; the older offset-count statement is now marked for re-audit against the exact table bytes and definition of “unique”. The pixel-output hash match is useful corroboration but is not an independent MIT reference comparison.
 - G3 remains OPEN: the pinned MIT reference exporter has not been run locally (no dotnet/mono runtime installed in this environment), and CI's private-source G3 job was skipped because `STRONGHOLD_PRIVATE_ASSETS_READY` was not enabled. The successful Fast Track run 47619383242 still has G3 and Gate-B CI skipped. No gate closure or playable-build claim.
+
+
+## 2026-12-06 — GM1 unique-offset audit correction
+
+- Recounted the exact 512-entry offset table and each corresponding first 512-byte diamond payload from the pinned HD `tile_land8.gm1`: **512 unique offsets and 512 unique 512-byte payloads**. The earlier checkpoint's “368 unique offsets/blocks” statement was erroneous and is superseded. No duplicate base-diamond records were observed in this file.
+- This correction does not change the 512/512 decode result or close G3; the independent MIT oracle comparison remains unexecuted.
