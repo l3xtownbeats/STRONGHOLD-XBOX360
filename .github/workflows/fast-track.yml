@@ -320,6 +320,7 @@ jobs:
             xbox360/win32_imports.c xbox360/tests/test_pe32_image.c \
             -o build/test_pe32_image
           ./build/test_pe32_image
+          bash tools/tests/run_hle_host_tests.sh
           # Reuse the platform-neutral original-game data/runtime modules directly.
           # Compile every existing game test against the same production sources;
           # do not fork/reimplement these readers for the Xbox target.
