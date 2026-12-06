@@ -139,7 +139,7 @@ int main(void)
     assert(stronghold_win32_import_resolve(
         &imports, &import, &direct_draw_create_va));
     assert(direct_draw_create_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 16u) *
+        STRONGHOLD_WIN32_HLE_DDRAW_CREATE_INDEX *
             STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
 
     (void)strcpy(import.module, "KERNEL32.dll");
@@ -587,13 +587,13 @@ int main(void)
         assert(stronghold_win32_import_resolve(&imports, &import,
                                                &ordinal_stub));
         assert(ordinal_stub == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-            (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 2u) * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            STRONGHOLD_WIN32_HLE_COINITIALIZE_INDEX * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
 
         (void)strcpy(import.name, "CoCreateInstance");
         assert(stronghold_win32_import_resolve(&imports, &import,
                                                &ordinal_stub));
         assert(ordinal_stub == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-            (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 1u) * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
+            STRONGHOLD_WIN32_HLE_COCREATEINSTANCE_INDEX * STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     }
 
     puts("win32_hle_registry: PASS");
