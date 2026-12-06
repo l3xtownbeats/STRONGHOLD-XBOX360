@@ -268,6 +268,8 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32User32Message user32_messages[STRONGHOLD_WIN32_USER32_MAX_MESSAGES];
     uint32_t user32_message_head;
     uint32_t user32_message_count;
+    volatile uint32_t user32_message_lock;
+    uint32_t user32_mouse_buttons;
     uint32_t user32_next_atom;
     uint32_t user32_next_hwnd;
     uint32_t user32_focus_hwnd;
@@ -404,6 +406,14 @@ void stronghold_win32_hle_set_user32_key_state(
     StrongholdWin32HleContext *context,
     uint8_t key,
     int16_t state);
+void stronghold_user32_hle_set_host_mouse_state(
+    StrongholdWin32HleContext *context,
+    int32_t x,
+    int32_t y,
+    uint32_t buttons);
+void stronghold_win32_hle_request_user32_quit(
+    StrongholdWin32HleContext *context,
+    uint32_t exit_code);
 
 void stronghold_ddraw_hle_set_present(
     StrongholdWin32HleContext *context,

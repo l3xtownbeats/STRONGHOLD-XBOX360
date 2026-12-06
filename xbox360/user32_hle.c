@@ -142,14 +142,33 @@ static bool write_msg(
                                     (uint32_t)msg->y);
 }
 
+static void lock_user32_messages(StrongholdWin32HleContext *context)
+{
+    while (__sync_lock_test_and_set(&context->user32_message_lock, 1u) != 0u) {
+        if (context->yield != NULL)
+            context->yield(context->yield_user);
+        else
+            __sync_synchronize();
+    }
+}
+
+static void unlock_user32_messages(StrongholdWin32HleContext *context)
+{
+    __sync_lock_release(&context->user32_message_lock);
+}
+
 static bool queue_message(
     StrongholdWin32HleContext *context,
     uint32_t hwnd, uint32_t message,
     uint32_t wparam, uint32_t lparam)
 {
-    if (context == NULL ||
-        context->user32_message_count >= STRONGHOLD_WIN32_USER32_MAX_MESSAGES)
+    if (context == NULL)
         return false;
+    lock_user32_messages(context);
+    if (context->user32_message_count >= STRONGHOLD_WIN32_USER32_MAX_MESSAGES) {
+        unlock_user32_messages(context);
+        return false;
+    }
     const uint32_t index =
         (context->user32_message_head + context->user32_message_count) %
         STRONGHOLD_WIN32_USER32_MAX_MESSAGES;
@@ -161,11 +180,12 @@ static bool queue_message(
         .wparam = wparam,
         .lparam = lparam,
         .time = 0u,
-        .x = context->user32_cursor_x,
-        .y = context->user32_cursor_y,
+        .x = __atomic_load_n(&context->user32_cursor_x, __ATOMIC_RELAXED),
+        .y = __atomic_load_n(&context->user32_cursor_y, __ATOMIC_RELAXED),
         .valid = true
     };
     ++context->user32_message_count;
+    unlock_user32_messages(context);
     return true;
 }
 
@@ -289,7 +309,7 @@ void stronghold_user32_hle_create_window_ex_a(StrongholdX86CpuState *cpu)
     slot->active = true;
     (void)snprintf(slot->title, sizeof(slot->title), "%s", title);
     context->user32_active_hwnd = slot->hwnd;
-    context->user32_focus_hwnd = slot->hwnd;
+    __atomic_store_n(&context->user32_focus_hwnd, slot->hwnd, __ATOMIC_RELEASE);
     cpu->gpr[STRONGHOLD_X86_EAX] = slot->hwnd;
 }
 
@@ -310,7 +330,8 @@ void stronghold_user32_hle_destroy_window(StrongholdX86CpuState *cpu)
     }
     w->active = false;
     w->visible = false;
-    if (context->user32_focus_hwnd == args[0]) context->user32_focus_hwnd = 0u;
+    if (__atomic_load_n(&context->user32_focus_hwnd, __ATOMIC_ACQUIRE) == args[0])
+        __atomic_store_n(&context->user32_focus_hwnd, 0u, __ATOMIC_RELEASE);
     if (context->user32_active_hwnd == args[0]) context->user32_active_hwnd = 0u;
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
@@ -349,16 +370,35 @@ static bool fetch_next_message(
     uint32_t guest_msg_va,
     bool remove)
 {
-    StrongholdWin32User32Message *msg = peek_message(context);
-    if (msg == NULL)
+    if (context == NULL)
         return false;
-    if (!write_msg(context, guest_msg_va, msg))
+    lock_user32_messages(context);
+    StrongholdWin32User32Message *const msg = peek_message(context);
+    if (msg == NULL) {
+        unlock_user32_messages(context);
         return false;
+    }
+    const StrongholdWin32User32Message snapshot = *msg;
+    if (!write_msg(context, guest_msg_va, &snapshot)) {
+        unlock_user32_messages(context);
+        return false;
+    }
     if (remove) {
         StrongholdWin32User32Message ignored;
         (void)pop_message(context, &ignored);
     }
+    unlock_user32_messages(context);
     return true;
+}
+
+static bool user32_message_pending(StrongholdWin32HleContext *context)
+{
+    if (context == NULL)
+        return false;
+    lock_user32_messages(context);
+    const bool pending = context->user32_message_count != 0u;
+    unlock_user32_messages(context);
+    return pending;
 }
 
 void stronghold_user32_hle_peek_message_a(StrongholdX86CpuState *cpu)
@@ -388,6 +428,12 @@ void stronghold_user32_hle_wait_message(StrongholdX86CpuState *cpu)
         return;
     if (!user32_finish(cpu, context, 0u))
         return;
+    while (!user32_message_pending(context) &&
+           !__atomic_load_n(&context->user32_quit_posted, __ATOMIC_ACQUIRE)) {
+        if (context->yield == NULL)
+            break;
+        context->yield(context->yield_user);
+    }
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
@@ -405,28 +451,47 @@ void stronghold_user32_hle_get_message_a(StrongholdX86CpuState *cpu)
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
     }
-    if (context->user32_quit_posted) {
-        StrongholdWin32User32Message quit = {
-            .hwnd = 0u, .message = USER32_WM_QUIT,
-            .wparam = context->user32_quit_code, .lparam = 0u,
-            .time = 0u, .x = context->user32_cursor_x,
-            .y = context->user32_cursor_y, .valid = true
-        };
-        (void)write_msg(context, args[0], &quit);
-        context->user32_quit_posted = false;
-        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
-        return;
+    for (;;) {
+        if (__atomic_exchange_n(
+                &context->user32_quit_posted, false, __ATOMIC_ACQ_REL)) {
+            StrongholdWin32User32Message quit = {
+                .hwnd = 0u, .message = USER32_WM_QUIT,
+                .wparam = __atomic_load_n(
+                    &context->user32_quit_code, __ATOMIC_RELAXED),
+                .lparam = 0u,
+                .time = 0u,
+                .x = __atomic_load_n(&context->user32_cursor_x, __ATOMIC_RELAXED),
+                .y = __atomic_load_n(&context->user32_cursor_y, __ATOMIC_RELAXED),
+                .valid = true
+            };
+            if (!write_msg(context, args[0], &quit)) {
+                cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+                return;
+            }
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+        if (fetch_next_message(context, args[0], true)) {
+            cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+            return;
+        }
+        if (context->yield == NULL) {
+            StrongholdWin32User32Message null_message = {
+                .hwnd = 0u, .message = USER32_WM_NULL,
+                .wparam = 0u, .lparam = 0u, .time = 0u,
+                .x = __atomic_load_n(&context->user32_cursor_x, __ATOMIC_RELAXED),
+                .y = __atomic_load_n(&context->user32_cursor_y, __ATOMIC_RELAXED),
+                .valid = true
+            };
+            if (!write_msg(context, args[0], &null_message)) {
+                cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+                return;
+            }
+            cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+            return;
+        }
+        context->yield(context->yield_user);
     }
-    if (!fetch_next_message(context, args[0], true)) {
-        StrongholdWin32User32Message null_message = {
-            .hwnd = 0u, .message = USER32_WM_NULL,
-            .wparam = 0u, .lparam = 0u, .time = 0u,
-            .x = context->user32_cursor_x, .y = context->user32_cursor_y,
-            .valid = true
-        };
-        (void)write_msg(context, args[0], &null_message);
-    }
-    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 void stronghold_user32_hle_dispatch_message_a(StrongholdX86CpuState *cpu)
@@ -510,8 +575,8 @@ void stronghold_user32_hle_set_focus(StrongholdX86CpuState *cpu)
     }
     if (!user32_finish(cpu, context, 4u))
         return;
-    const uint32_t old = context->user32_focus_hwnd;
-    context->user32_focus_hwnd = args[0];
+    const uint32_t old = __atomic_exchange_n(
+        &context->user32_focus_hwnd, args[0], __ATOMIC_ACQ_REL);
     cpu->gpr[STRONGHOLD_X86_EAX] = old;
 }
 
@@ -522,7 +587,8 @@ void stronghold_user32_hle_get_focus(StrongholdX86CpuState *cpu)
         return;
     if (!user32_finish(cpu, context, 0u))
         return;
-    cpu->gpr[STRONGHOLD_X86_EAX] = context->user32_focus_hwnd;
+    cpu->gpr[STRONGHOLD_X86_EAX] = __atomic_load_n(
+        &context->user32_focus_hwnd, __ATOMIC_ACQUIRE);
 }
 
 void stronghold_user32_hle_get_foreground_window(StrongholdX86CpuState *cpu)
@@ -532,8 +598,10 @@ void stronghold_user32_hle_get_foreground_window(StrongholdX86CpuState *cpu)
         return;
     if (!user32_finish(cpu, context, 0u))
         return;
-    cpu->gpr[STRONGHOLD_X86_EAX] = context->user32_focus_hwnd != 0u
-        ? context->user32_focus_hwnd : context->user32_active_hwnd;
+    const uint32_t focus = __atomic_load_n(
+        &context->user32_focus_hwnd, __ATOMIC_ACQUIRE);
+    cpu->gpr[STRONGHOLD_X86_EAX] = focus != 0u
+        ? focus : __atomic_load_n(&context->user32_active_hwnd, __ATOMIC_ACQUIRE);
 }
 
 void stronghold_user32_hle_get_active_window(StrongholdX86CpuState *cpu)
@@ -577,8 +645,10 @@ void stronghold_user32_hle_get_cursor_pos(StrongholdX86CpuState *cpu)
     if (!user32_finish(cpu, context, 4u))
         return;
     if (args[0] == 0u ||
-        !stronghold_guest_write32(context->memory, args[0], (uint32_t)context->user32_cursor_x) ||
-        !stronghold_guest_write32(context->memory, args[0]+4u, (uint32_t)context->user32_cursor_y)) {
+        !stronghold_guest_write32(context->memory, args[0],
+            (uint32_t)__atomic_load_n(&context->user32_cursor_x, __ATOMIC_RELAXED)) ||
+        !stronghold_guest_write32(context->memory, args[0]+4u,
+            (uint32_t)__atomic_load_n(&context->user32_cursor_y, __ATOMIC_RELAXED))) {
         cpu->exception_code = STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
         return;
     }
@@ -596,10 +666,10 @@ void stronghold_user32_hle_set_cursor(StrongholdX86CpuState *cpu)
     }
     if (!user32_finish(cpu, context, 4u))
         return;
-    const uint32_t old = context->user32_key_state[0xFFu] < 0
-        ? 1u : 0u;
-    context->user32_key_state[0xFFu] =
-        (int16_t)(args[0] != 0u ? 1 : 0);
+    const int16_t previous = __atomic_exchange_n(
+        &context->user32_key_state[0xFFu],
+        (int16_t)(args[0] != 0u ? 1 : 0), __ATOMIC_ACQ_REL);
+    const uint32_t old = previous < 0 ? 1u : 0u;
     cpu->gpr[STRONGHOLD_X86_EAX] = old;
 }
 
@@ -705,8 +775,8 @@ void stronghold_user32_hle_set_cursor_pos(StrongholdX86CpuState *cpu)
     }
     if (!user32_finish(cpu, context, 8u))
         return;
-    context->user32_cursor_x = (int32_t)args[0];
-    context->user32_cursor_y = (int32_t)args[1];
+    __atomic_store_n(&context->user32_cursor_x, (int32_t)args[0], __ATOMIC_RELAXED);
+    __atomic_store_n(&context->user32_cursor_y, (int32_t)args[1], __ATOMIC_RELAXED);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
@@ -722,7 +792,8 @@ void stronghold_user32_hle_get_async_key_state(StrongholdX86CpuState *cpu)
         return;
     const uint8_t vk = (uint8_t)(args[0] & 0xFFu);
     cpu->gpr[STRONGHOLD_X86_EAX] =
-        (uint32_t)(uint16_t)context->user32_key_state[vk];
+        (uint32_t)(uint16_t)__atomic_load_n(
+            &context->user32_key_state[vk], __ATOMIC_RELAXED);
 }
 
 void stronghold_user32_hle_get_dc(StrongholdX86CpuState *cpu)
@@ -1125,8 +1196,8 @@ void stronghold_user32_hle_post_quit_message(StrongholdX86CpuState *cpu)
         return;
     }
     if (!user32_finish(cpu, context, 4u)) return;
-    context->user32_quit_posted = true;
-    context->user32_quit_code = args[0];
+    __atomic_store_n(&context->user32_quit_code, args[0], __ATOMIC_RELAXED);
+    __atomic_store_n(&context->user32_quit_posted, true, __ATOMIC_RELEASE);
 }
 
 void stronghold_win32_hle_set_user32_key_state(
@@ -1137,19 +1208,66 @@ void stronghold_win32_hle_set_user32_key_state(
     if (context == NULL)
         return;
 
-    const uint16_t previous = (uint16_t)context->user32_key_state[key];
+    const uint16_t previous = (uint16_t)__atomic_exchange_n(
+        &context->user32_key_state[key], state, __ATOMIC_ACQ_REL);
     const uint16_t current = (uint16_t)state;
-    context->user32_key_state[key] = state;
 
     const bool was_down = (previous & UINT16_C(0x8000)) != 0u;
     const bool is_down = (current & UINT16_C(0x8000)) != 0u;
-    if (was_down == is_down || context->user32_focus_hwnd == 0u)
+    const uint32_t hwnd = __atomic_load_n(
+        &context->user32_focus_hwnd, __ATOMIC_ACQUIRE);
+    if (was_down == is_down || hwnd == 0u)
         return;
 
     const uint32_t message = is_down ? UINT32_C(0x0100) : UINT32_C(0x0101);
     const uint32_t key_lparam = is_down
         ? UINT32_C(0x00000001)
         : UINT32_C(0xC0000001);
-    (void)queue_message(
-        context, context->user32_focus_hwnd, message, key, key_lparam);
+    (void)queue_message(context, hwnd, message, key, key_lparam);
+}
+
+void stronghold_win32_hle_request_user32_quit(
+    StrongholdWin32HleContext *context,
+    uint32_t exit_code)
+{
+    if (context == NULL)
+        return;
+    __atomic_store_n(&context->user32_quit_code, exit_code, __ATOMIC_RELAXED);
+    __atomic_store_n(&context->user32_quit_posted, true, __ATOMIC_RELEASE);
+}
+
+void stronghold_user32_hle_set_host_mouse_state(
+    StrongholdWin32HleContext *context,
+    int32_t x,
+    int32_t y,
+    uint32_t buttons)
+{
+    if (context == NULL)
+        return;
+    buttons &= 3u;
+    const int32_t old_x = __atomic_exchange_n(
+        &context->user32_cursor_x, x, __ATOMIC_ACQ_REL);
+    const int32_t old_y = __atomic_exchange_n(
+        &context->user32_cursor_y, y, __ATOMIC_ACQ_REL);
+    const uint32_t old_buttons = __atomic_exchange_n(
+        &context->user32_mouse_buttons, buttons, __ATOMIC_ACQ_REL);
+    const uint32_t hwnd = __atomic_load_n(
+        &context->user32_focus_hwnd, __ATOMIC_ACQUIRE);
+    if (hwnd == 0u)
+        return;
+
+    const uint32_t packed_xy =
+        ((uint32_t)(uint16_t)y << 16) | (uint32_t)(uint16_t)x;
+    if (old_x != x || old_y != y)
+        (void)queue_message(context, hwnd, UINT32_C(0x0200), buttons, packed_xy);
+    if (((old_buttons ^ buttons) & 1u) != 0u)
+        (void)queue_message(
+            context, hwnd, (buttons & 1u) != 0u
+                ? UINT32_C(0x0201) : UINT32_C(0x0202),
+            buttons, packed_xy);
+    if (((old_buttons ^ buttons) & 2u) != 0u)
+        (void)queue_message(
+            context, hwnd, (buttons & 2u) != 0u
+                ? UINT32_C(0x0204) : UINT32_C(0x0205),
+            buttons, packed_xy);
 }

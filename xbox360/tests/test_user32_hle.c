@@ -32,6 +32,16 @@ static void init_cpu(
 
 int main(void)
 {
+static void inject_key_on_yield(void *user)
+{
+    StrongholdWin32HleContext *const context =
+        (StrongholdWin32HleContext *)user;
+    stronghold_win32_hle_set_yield(context, NULL, NULL);
+    stronghold_win32_hle_set_user32_key_state(
+        context, 0x42u, (int16_t)0x8000);
+}
+
+
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
@@ -125,6 +135,45 @@ int main(void)
     stronghold_user32_hle_set_focus(&cpu);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == hwnd);
 
+    /* Host pointer and A/LB mouse buttons become ordinary Win32 queue events. */
+    stronghold_user32_hle_set_host_mouse_state(&context, 100, 200, 1u);
+    const uint32_t host_peek[] = { MSG, 0u, 0u, 1u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Du, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    uint32_t host_msg = 0u, host_wparam = 0u, host_lparam = 0u;
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &host_wparam));
+    assert(stronghold_guest_read32(&memory, MSG + 12u, &host_lparam));
+    assert(host_msg == 0x0200u && host_wparam == 1u);
+    assert(host_lparam == ((200u << 16) | 100u));
+
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Eu, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 12u, &host_lparam));
+    assert(host_msg == 0x0201u);
+    assert(host_lparam == ((200u << 16) | 100u));
+
+    stronghold_user32_hle_set_host_mouse_state(&context, 100, 200, 0u);
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x0040900Fu, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+    assert(host_msg == 0x0202u);
+
+    /* GetMessageA yields while idle; host input can wake it with a new key event. */
+    stronghold_win32_hle_set_yield(&context, inject_key_on_yield, &context);
+    const uint32_t host_get[] = { MSG, 0u, 0u, 0u };
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409010u, host_get, 4u);
+    stronghold_user32_hle_get_message_a(&cpu);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &host_wparam));
+    assert(host_msg == 0x0100u && host_wparam == 0x42u);
+
     init_cpu(&cpu, &context, &memory, ESP);
     stronghold_user32_hle_get_focus(&cpu);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == hwnd);
@@ -196,6 +245,13 @@ int main(void)
 
     stronghold_win32_hle_set_user32_key_state(
         &context, 0x41u, (int16_t)0x8001);
+    /* Consume the synthetic WM_KEYDOWN so the later WM_QUIT assertion
+       tests quit ordering rather than an unrelated earlier input event. */
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409022u, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+    assert(host_msg == 0x0100u);
     const uint32_t key_arg[] = { 0x41u };
     init_cpu(&cpu, &context, &memory, ESP);
     put_stack(&memory, ESP, 0x00409020u, key_arg, 1u);

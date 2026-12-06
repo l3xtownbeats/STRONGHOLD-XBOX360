@@ -65,6 +65,9 @@ static StrongholdXeniaPresent xenia_present_state;
 #include "xsdk/shader.h"
 #include "xsdk/splash.h"
 #include "xsdk/text.h"
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+#include "xsdk/thread.h"
+#endif
 #include "xsdk/texture.h"
 
 enum {
@@ -104,17 +107,89 @@ static char runtime_ru_mission_hint_line[256] = "ПОДСКАЗКА 1: недо�
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 enum {
-    STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME = 2048u,
-    STRONGHOLD_FULL_CLOSURE_PROGRESS_INTERVAL = 300u
+    STRONGHOLD_FULL_CLOSURE_GUEST_STACK_BYTES = 2u * 1024u * 1024u,
+    STRONGHOLD_FULL_CLOSURE_GUEST_HARDWARE_THREAD = 2u
 };
 
 static StrongholdPe32Bootstrap runtime_full_closure_bootstrap;
+static HANDLE runtime_full_closure_thread;
 static bool runtime_full_closure_bootstrap_initialized;
 static bool runtime_full_closure_bootstrap_ready;
-static bool runtime_full_closure_process_exited;
-static bool runtime_full_closure_faulted;
-static uint32_t runtime_full_closure_frames;
-static uint64_t runtime_full_closure_total_steps;
+static volatile uint32_t runtime_full_closure_thread_started;
+static volatile uint32_t runtime_full_closure_thread_running;
+static volatile uint32_t runtime_full_closure_process_exited;
+static volatile uint32_t runtime_full_closure_faulted;
+static volatile uint32_t runtime_full_closure_dispatch_count;
+
+static void full_closure_guest_yield(void *user)
+{
+    (void)user;
+    (void)xsdk_thread_sleep(1u);
+}
+
+static uint32_t full_closure_guest_thread_entry(void *user)
+{
+    (void)user;
+    for (;;) {
+        const StrongholdPe32BootstrapStatus status =
+            stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
+        const uint32_t dispatches = __atomic_add_fetch(
+            &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
+        if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
+            __atomic_store_n(&runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
+            xsdk_log_write(
+                "FULL_CLOSURE_GUEST=PROCESS_EXITED dispatches=%u code=0x%08X",
+                (unsigned)dispatches,
+                (unsigned)runtime_full_closure_bootstrap.runtime.context.process_exit_code);
+            break;
+        }
+        if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+            __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+            xsdk_log_write(
+                "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
+                "esp=0x%08X exc=0x%08X",
+                (unsigned)status,
+                (unsigned)dispatches,
+                (unsigned)runtime_full_closure_bootstrap.cpu.eip,
+                (unsigned)runtime_full_closure_bootstrap.cpu.esp,
+                (unsigned)runtime_full_closure_bootstrap.cpu.exception_code);
+            break;
+        }
+    }
+    const uint32_t exit_code =
+        __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) != 0u
+            ? runtime_full_closure_bootstrap.runtime.context.process_exit_code : 1u;
+    __atomic_store_n(&runtime_full_closure_thread_running, 0u, __ATOMIC_RELEASE);
+    return exit_code;
+}
+
+static bool start_experimental_full_closure_guest_thread(void)
+{
+    if (!runtime_full_closure_bootstrap_ready)
+        return false;
+    stronghold_win32_hle_set_yield(
+        &runtime_full_closure_bootstrap.runtime.context,
+        full_closure_guest_yield, NULL);
+    __atomic_store_n(&runtime_full_closure_thread_running, 1u, __ATOMIC_RELEASE);
+    const NTSTATUS status = xsdk_thread_create_on(
+        &runtime_full_closure_thread,
+        STRONGHOLD_FULL_CLOSURE_GUEST_STACK_BYTES,
+        full_closure_guest_thread_entry,
+        NULL,
+        STRONGHOLD_FULL_CLOSURE_GUEST_HARDWARE_THREAD);
+    if (!NT_SUCCESS(status)) {
+        __atomic_store_n(&runtime_full_closure_thread_running, 0u, __ATOMIC_RELEASE);
+        xsdk_log_write("FULL_CLOSURE_GUEST=THREAD_CREATE_FAILED status=0x%08X",
+                       (unsigned)status);
+        return false;
+    }
+    __atomic_store_n(&runtime_full_closure_thread_started, 1u, __ATOMIC_RELEASE);
+    xsdk_log_write(
+        "FULL_CLOSURE_GUEST=THREAD_STARTED hardware_thread=%u stack_bytes=%u",
+        STRONGHOLD_FULL_CLOSURE_GUEST_HARDWARE_THREAD,
+        STRONGHOLD_FULL_CLOSURE_GUEST_STACK_BYTES);
+    return true;
+}
 
 static bool run_experimental_full_closure_pe_boot(void)
 {
@@ -165,60 +240,33 @@ static bool run_experimental_full_closure_pe_boot(void)
 static bool pump_experimental_full_closure_pe_boot(void)
 {
     if (!runtime_full_closure_bootstrap_ready ||
-        runtime_full_closure_faulted)
+        __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) != 0u)
         return false;
-    if (runtime_full_closure_process_exited)
-        return true;
-
-    uint32_t steps = 0u;
-    const StrongholdPe32BootstrapStatus status =
-        stronghold_pe32_bootstrap_run_steps(
-            &runtime_full_closure_bootstrap,
-            STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME,
-            &steps);
-    runtime_full_closure_total_steps += steps;
-    ++runtime_full_closure_frames;
-
-    if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
-        runtime_full_closure_process_exited = true;
-        xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=PROCESS_EXITED frames=%u steps=%llu eip=0x%08X",
-            (unsigned)runtime_full_closure_frames,
-            (unsigned long long)runtime_full_closure_total_steps,
-            (unsigned)runtime_full_closure_bootstrap.cpu.eip);
-        return true;
-    }
-    if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
-        runtime_full_closure_faulted = true;
-        xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=FAULT status=%u frame=%u steps=%llu "
-            "eip=0x%08X esp=0x%08X exc=0x%08X",
-            (unsigned)status,
-            (unsigned)runtime_full_closure_frames,
-            (unsigned long long)runtime_full_closure_total_steps,
-            (unsigned)runtime_full_closure_bootstrap.cpu.eip,
-            (unsigned)runtime_full_closure_bootstrap.cpu.esp,
-            (unsigned)runtime_full_closure_bootstrap.cpu.exception_code);
-        return false;
-    }
-
-    if (runtime_full_closure_frames == 1u ||
-        runtime_full_closure_frames % STRONGHOLD_FULL_CLOSURE_PROGRESS_INTERVAL == 0u) {
-        xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=RUNNING frames=%u steps=%llu eip=0x%08X esp=0x%08X",
-            (unsigned)runtime_full_closure_frames,
-            (unsigned long long)runtime_full_closure_total_steps,
-            (unsigned)runtime_full_closure_bootstrap.cpu.eip,
-            (unsigned)runtime_full_closure_bootstrap.cpu.esp);
-    }
-    return true;
+    return __atomic_load_n(&runtime_full_closure_thread_started, __ATOMIC_ACQUIRE) != 0u;
 }
 
 static void close_experimental_full_closure_pe_boot(void)
 {
-    if (runtime_full_closure_bootstrap_initialized) {
+    if (runtime_full_closure_bootstrap_initialized &&
+        __atomic_load_n(&runtime_full_closure_thread_started, __ATOMIC_ACQUIRE) != 0u &&
+        __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) != 0u) {
+        stronghold_win32_hle_request_user32_quit(
+            &runtime_full_closure_bootstrap.runtime.context, 0u);
+        for (uint32_t wait_ms = 0u; wait_ms < 5000u &&
+             __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) != 0u;
+             ++wait_ms)
+            (void)xsdk_thread_sleep(1u);
+    }
+
+    if (runtime_full_closure_bootstrap_initialized &&
+        __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) == 0u) {
+        if (runtime_full_closure_thread != 0u)
+            (void)NtClose(runtime_full_closure_thread);
         stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
         runtime_full_closure_bootstrap_initialized = false;
+    } else if (runtime_full_closure_bootstrap_initialized) {
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST=STOP_TIMEOUT; retaining guest bootstrap memory to avoid use-after-free");
     }
     runtime_full_closure_bootstrap_ready = false;
 }
@@ -2180,9 +2228,10 @@ int main(void)
     bool running = true;
     bool runtime_fault = false;
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-    if (!run_experimental_full_closure_pe_boot()) {
+    if (!run_experimental_full_closure_pe_boot() ||
+        !start_experimental_full_closure_guest_thread()) {
         xsdk_log_write(
-            "FATAL: full-closure PE state could not be initialized; guest scheduler not started; diagnostic fallback disabled");
+            "FATAL: full-closure PE guest thread could not be initialized; diagnostic fallback disabled");
         runtime_fault = true;
         running = false;
     } else {
@@ -2191,9 +2240,6 @@ int main(void)
         xsdk_log_write(
             "PCRECOMP_FULL_CLOSURE_REGISTERED functions=%u",
             (unsigned)linked_guest_functions);
-        xsdk_log_write(
-            "PCRECOMP_GUEST_SCHEDULER=PER_FRAME steps_per_frame=%u",
-            (unsigned)STRONGHOLD_FULL_CLOSURE_STEPS_PER_FRAME);
     }
 #endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
@@ -2208,7 +2254,8 @@ int main(void)
             running = false;
             break;
         }
-        if (runtime_full_closure_process_exited) {
+        if (__atomic_load_n(
+                &runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) != 0u) {
             running = false;
             break;
         }
@@ -2297,6 +2344,53 @@ int main(void)
                 8 * 65536, v6_camera_speed_fp,
                 v6_camera_max_x_fp, v6_camera_max_y_fp,
                 v6_zoom_owns_right_y);
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+            if (runtime_full_closure_bootstrap_ready &&
+                __atomic_load_n(&runtime_full_closure_thread_running, __ATOMIC_ACQUIRE) != 0u) {
+                StrongholdWin32HleContext *const guest =
+                    &runtime_full_closure_bootstrap.runtime.context;
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x1Bu,
+                    (v6_sample.buttons & STRONGHOLD_PAD_B) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x0Du,
+                    (v6_sample.buttons & STRONGHOLD_PAD_START) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x20u,
+                    (v6_sample.buttons & STRONGHOLD_PAD_X) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x09u,
+                    (v6_sample.buttons & STRONGHOLD_PAD_Y) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x25u,
+                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_LEFT) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x26u,
+                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_UP) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x27u,
+                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u
+                        ? (int16_t)0x8000 : 0);
+                stronghold_win32_hle_set_user32_key_state(
+                    guest, 0x28u,
+                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u
+                        ? (int16_t)0x8000 : 0);
+                const uint32_t mouse_buttons =
+                    ((v6_sample.buttons & STRONGHOLD_PAD_A) != 0u ? 1u : 0u) |
+                    ((v6_sample.buttons & STRONGHOLD_PAD_LB) != 0u ? 2u : 0u);
+                stronghold_user32_hle_set_host_mouse_state(
+                    guest,
+                    v6_gamepad.cursor_x_fp >> 16,
+                    v6_gamepad.cursor_y_fp >> 16,
+                    mouse_buttons);
+            }
+#endif
             stronghold_pad_commands_update(
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);

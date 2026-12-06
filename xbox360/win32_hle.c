@@ -352,6 +352,22 @@ bool stronghold_win32_hle_context_init(
     memset(context->timers, 0, sizeof(context->timers));
     memset(context->period_refcounts, 0, sizeof(context->period_refcounts));
     context->next_timer_id = 1u;
+    memset(context->user32_classes, 0, sizeof(context->user32_classes));
+    memset(context->user32_windows, 0, sizeof(context->user32_windows));
+    memset(context->user32_messages, 0, sizeof(context->user32_messages));
+    context->user32_message_head = 0u;
+    context->user32_message_count = 0u;
+    context->user32_message_lock = 0u;
+    context->user32_mouse_buttons = 0u;
+    context->user32_next_atom = 1u;
+    context->user32_next_hwnd = UINT32_C(0xF1000001);
+    context->user32_focus_hwnd = 0u;
+    context->user32_active_hwnd = 0u;
+    context->user32_cursor_x = 0;
+    context->user32_cursor_y = 0;
+    memset(context->user32_key_state, 0, sizeof(context->user32_key_state));
+    context->user32_quit_posted = false;
+    context->user32_quit_code = 0u;
     return true;
 }
 
