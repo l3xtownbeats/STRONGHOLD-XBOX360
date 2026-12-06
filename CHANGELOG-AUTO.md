@@ -429,3 +429,13 @@
 - Replaced those shell continuations with valid single backslashes and triggered corrected run 47607603461 on commit b5708e3d09cb3d7ba576719ed75886d83f5990e1. This run also regenerates the first leaf using the latest pinned Xenon patch, which preserves RET state and checks exception_code after each translated instruction, then compiles and differentially tests 2,007 cases.
 - The first startup-slice run generated all four expected functions with zero RECOMP_TODO, but its gate failed due an over-escaped Python regex. The startup workflow now uses literal symbol checks and code.count for TODO detection; corrected run 47607573521 is pending.
 - These are workflow-quality fixes. No new gameplay evidence, production dispatch wiring, XEX change or release-gate closure is claimed.
+
+
+## 2026-12-06 — startup direct-call closure and used-import audit
+
+- Added reproducible analysis script `tools/audit_startup_direct_call_closure.py` and Markdown/JSON report under `docs/`, based on the exact pinned HD 1.11 PE32, PCRecomp catalog artifact and HLE import-coverage audit.
+- Seeds: PE entrypoint 0x005394D4, security-cookie helper 0x00548079, CRT startup 0x005392F4 and WinMain candidate 0x00530960. Direct-CALL-only closure: 1,411 start rows (1,407 beyond the four seeds), 1,409 unique direct code-call targets, 4,979 direct call references, and zero direct targets missing from the start-entry catalog.
+- The closure contains 619 indirect CALL sites: 278 absolute IAT calls across 124 unique IAT slots, 28 other memory-indirect calls, 309 register-indirect calls and 4 other operand forms.
+- Of the 124 IAT slots used in this direct-call closure, 88 match the current HLE registry and 36 remain unresolved (24 Miles/MSS32, 8 Bink, 2 OLE32, 1 SHFOLDER, 1 KERNEL32 RaiseException). This is a static name/ordinal audit, not semantic or runtime proof.
+- The initial four-function startup C artifact is 67,536 bytes, zero TODO markers, 113 direct dispatch references (89 unique targets, all in catalog) and 29 indirect dispatch references. It was generated before the per-instruction fault-guard patch; refreshed startup smoke 47607573521 is pending.
+- Engineering consequence: the four startup functions are only the entry layer. The 1,411-function direct-call lower bound and 619 indirect calls require real lifted bodies or semantically correct HLE/module bindings. No generated function was registered in production dispatch and no gameplay/release gate is closed.
