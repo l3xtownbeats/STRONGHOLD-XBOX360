@@ -100,7 +100,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/research/compare_de_sprites_to_hd_gm1.py             --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates"             --hd-root "$RUNNER_TEMP/hd-probe"             --output "$RUNNER_TEMP/de-hd-gm1-crosswalk.json"
+          python3 tools/research/compare_de_sprites_to_hd_gm1.py \
+            --de-sprite-root "$RUNNER_TEMP/de-sprite-candidates" \
+            --hd-root "$RUNNER_TEMP/hd-probe" \
+            --groups tile_land8 \
+            --output "$RUNNER_TEMP/de-hd-gm1-crosswalk.json"
           python3 - "$RUNNER_TEMP/de-hd-gm1-crosswalk.json" <<'PY'
           import json, sys
           d=json.load(open(sys.argv[1],encoding="utf-8"))
