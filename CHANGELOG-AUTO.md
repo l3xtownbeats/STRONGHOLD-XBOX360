@@ -1,3 +1,10 @@
+## 2026-12-06 — DE asset archive RAR/Unity audit workflow added
+
+- Added a dedicated GitHub Actions audit for the 8-volume `Assets DE` source set. It checks all volumes are present, runs a complete 7-Zip RAR test (including entry CRC verification), extracts to ephemeral runner storage, inventories file extensions and SHA-256 identities for relevant resource candidates, and attempts a UnityPy metadata scan for Texture2D/Sprite objects and atlas names.
+- Only the audit JSON and logs are uploaded. Extracted game data is not stored in workflow artifacts or copied to the XEX/runtime. No Unity objects, GM1/TGX, maps, audio or videos are promoted automatically.
+- The workflow is a discovery/validation step. Even a successful RAR test does not prove asset compatibility, visual correctness or Xbox 360 performance. Per-resource verdicts remain required before DE resources can replace or supplement the HD runtime set.
+- CI invocation is attached to changes in the DE volumes/audit script and can also be run manually. Results are pending at this journal checkpoint.
+
 ## 2026-12-06 — DE supplemental asset archive discovered and source-locked
 
 - Inspected the current `main/ARHIVE/` tree after the owner supplied its GitHub folder link. Found eight consecutive `Assets DE.part01.rar` … `Assets DE.part08.rar` volumes: parts 01–07 are 25,165,824 bytes each; part 08 is 19,484,554 bytes; total 195,645,322 bytes. Part numbers 1–8 are present with no metadata-level gaps.

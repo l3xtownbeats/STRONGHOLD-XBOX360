@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "5bd8026d98133faffb8a25263fba55c5ee612619",
+    "head_checked": "bf602d387e1d2778c2c243b4cacc64e5d6d13375",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 inspected GitHub main/ARHIVE at the owner-provided folder; discovered and metadata-pinned Assets DE 8-volume set. RAR payload integrity/extraction not tested.",
+    "head_checked_note": "2026-12-06 registered 8-volume Assets DE source set; 52-volume source lock CI PASS; DE RAR+UnityPy extraction audit workflow added, content scan pending.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: discovered Assets DE multipart source set in GitHub ARHIVE; 8/8 parts, 195,645,322 bytes, exact Git blob SHA-1/size metadata pinned. Archive lock extended to 52 volumes. Payload CRC/SHA-256/extraction/content inventory remain unverified; no runtime promotion or gate changes.",
+    "journal_checkpoint": "2026-12-06: Assets DE 8/8 volumes metadata-pinned; source archive lock CI passed for all 52 volumes and synthetic mutation test. Added dedicated RAR CRC, extraction and UnityPy metadata audit; payload contents not yet validated.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: discovered Assets DE multipart source set in GitHub ARHIVE; 8/8 parts, 195,645,322 bytes, exact Git blob SHA-1/size metadata pinned. Archive lock extended to 52 volumes. Payload CRC/SHA-256/extraction/content inventory remain unverified; no runtime promotion or gate changes.",
+    "last_journal_checkpoint": "2026-12-06: Assets DE 8/8 volumes metadata-pinned; source archive lock CI passed for all 52 volumes and synthetic mutation test. Added dedicated RAR CRC, extraction and UnityPy metadata audit; payload contents not yet validated.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -187,7 +187,20 @@
       },
       "runtime_promoted": false,
       "release_included": false,
-      "gates_changed": false
+      "gates_changed": false,
+      "de_audit_workflow": {
+        "path": ".github/workflows/de-assets-audit.yml",
+        "script": "tools/research/audit_de_unity_assets.py",
+        "status": "ADDED_AUDIT_PENDING",
+        "intended_checks": [
+          "full multivolume RAR integrity/entry CRC",
+          "extract to ephemeral CI storage",
+          "inventory .assets/.resS/.bundle/GM1/TGX/MAP/audio/video",
+          "UnityPy Texture2D/Sprite metadata and atlas-name scan"
+        ],
+        "artifact_policy": "metadata and logs only; no extracted game assets",
+        "runtime_promoted": false
+      }
     }
   },
   "branch": "main",
