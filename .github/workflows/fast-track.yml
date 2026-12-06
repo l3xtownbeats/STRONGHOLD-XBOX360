@@ -200,6 +200,7 @@ jobs:
             tools/release
             tools/research
             tools/recon
+            tools/experimental
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
@@ -665,6 +666,30 @@ jobs:
             --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
           ccache --show-stats | tee build/logs/ccache-stats.log
+
+      - name: Compile experimental four-function startup slice with Xenon XSDK (not a release build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S xbox360 -B build-xbox360-startup-experimental -G Ninja \\
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \\
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \\
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \\
+            -DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF \\
+            -DSTRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE=ON
+          cmake --build build-xbox360-startup-experimental --target StrongholdHD --parallel "$(nproc)" \\
+            2>&1 | tee build/logs/startup-slice-xsdk-build.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p = Path("build-xbox360-startup-experimental/StrongholdHD.xex")
+          data = p.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit("EXPERIMENTAL_STARTUP_XEX_INVALID")
+          print(f"EXPERIMENTAL_STARTUP_SLICE_XSDK_BUILD_PASS bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")
+          PY
+          rm -rf build-xbox360-startup-experimental
+          echo "EXPERIMENTAL_STARTUP_OUTPUT_REMOVED: production XEX path unchanged"
 
       - name: Save project object cache
         if: steps.project-ccache.outputs.cache-hit != 'true'
