@@ -123,17 +123,23 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "d5d81ed268c5588ef87db7ae6e4f59738688ab46",
+    "source_code_head_audited": "4a388ecb52bb3ea327769de8c6d78d7a8b55b058",
     "note": "New G1-G12 ledger for MANDATE vFINAL-MAX. Existing top-level gates G1-G10 are retained as historical/project-specific gates and are not remapped to this mandate.",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE identity/section/import subgate closed; overall RECON remains open pending vtable/register-indirect target attribution, 10 jump-table bases and full instruction-byte recovery. Journal checkpoint: six of ten unresolved indexed-jump bases have provisional index-bias hypotheses; four appear to be zero-fill arrays with a suspected 0x80-byte clear/write initialization path. Not independently validated; no gate closure.",
+        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. Seven indexed-call candidates are being rescanned to 256 DWORDs in run 47613194888 (in progress); no index-domain or table-bound certification yet. G1 remains open.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
             "evidence": "Exact source PE SHA verified; 4/4 sections mapped; 14 descriptors; 185/185 import identities resolved (180 by name + 5 ordinals); relocation directory absent and image base constraint recorded.",
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
+          },
+          "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
+            "status": "pending_ci",
+            "workflow_run_id": 47613194888,
+            "source_commit": "5b02db7671d3e3fbbc041b035d5191a87aeee3be",
+            "note": "Observation window extended from 64 to 256 DWORDs for all seven candidate bases. Artifact not yet available; scan window is not a proven table bound."
           }
         },
         "evidence": {
@@ -172,12 +178,22 @@
         "note": "Blocked by strict order until G1 RECON is closed; hot-path game-loop/render/input marking not accepted yet."
       },
       "G3": {
-        "status": "pending",
-        "note": "No complete lifted-code batch; current PCRecomp catalog/leaf differential is not production Xenon build proof."
+        "status": "partial",
+        "note": "Direct-call closure lift run 47612769823 succeeded: 1,411 reachable functions, 1,391 with zero RECOMP_TODO compiled into a host ELF64 object; 20 functions remain fail-closed (mostly x87, plus STI and INS*). This is host compilation/coverage evidence only, not Xenon XSDK build, semantic differential or production linkage.",
+        "evidence": {
+          "run_id": 47612769823,
+          "artifact_id": 15972495889,
+          "reachable_functions": 1411,
+          "zero_todo_functions": 1391,
+          "todo_functions": 20,
+          "generated_c_sha256": "2f43dfe5554d0c7778a87573b15851f77233f5a670d8654dccd8724094ed764a",
+          "host_object_sha256": "8534acf4253bd004f1c7da5a35d78affcee85b3d14cf1cc615de21d3cf8e2b0c",
+          "status": "research-only host object; not Xenon or runtime differential"
+        }
       },
       "G4": {
         "status": "pending",
-        "note": "Original PE entrypoint is not connected to a fully lifted and import-complete startup chain."
+        "note": "Startup smoke run 47612769829 failed at production dispatch registration with CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND. No production source was changed; experimental CMake option remains OFF and startup slice remains research-only."
       },
       "G5": {
         "status": "pending",
@@ -212,6 +228,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "journal_checkpoint": "2026-12-06 indexed jump-table follow-up is provisional; see CHANGELOG-AUTO.md."
+    "journal_checkpoint": "2026-12-06 indexed jump-table follow-up is provisional; see CHANGELOG-AUTO.md.",
+    "next_step": "Inspect 256-DWORD indexed-call audit artifact from run 47613194888; prove table extents and index domains; then resolve indirect call targets. Separately correct the startup insertion strategy only after inspecting current CMake structure; keep the experimental option OFF."
   }
 }
