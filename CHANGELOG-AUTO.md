@@ -3886,3 +3886,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Closure workflow now verifies the generated lifter contains all four required patterns before generating the closure and enforces 1559/1559 zero-TODO, 0 TODO, 0 exceptions.
 - Fresh generator-backed closure run 47656512069 is pending. Prior run 47655668372 reported 1559 reachable / 1557 zero-TODO / 2 TODO because the generator had overwritten the fixes; that report is retained as historical diagnosis, not current gate evidence.
 - No production release, runtime asset promotion or gameplay gate changed.
+
+
+## 2026-12-06 — PCRecomp final generator anchor AUTO-FIX
+
+- Fresh closure `47656738727` proved the remaining issue was not FIMUL or INSB: the regenerated lifter still lost the STI pattern after `patch_pcrecomp_lifter_for_xenon.py` completed.
+- The generator's prior STI/CLI insertion depended on an upstream `prefetch` text anchor. This was replaced by a deterministic unique `# control flow` anchor applied after all structural rewrites, followed by final 4-pattern self-validation before file write.
+- Required generated patterns are now checked inside the generator and again by CI: FIMUL helper, STI IF-set, CLI IF-clear, INSB fail-closed helper.
+- Fresh closure run `47656912676` is pending on generator commit `ffa1b935b0e49fe0f669e4409adabf0102872e0c`. No G3/G4 gate is closed until the complete closure and isolated XEX evidence passes.
