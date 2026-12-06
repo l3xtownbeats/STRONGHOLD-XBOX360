@@ -67,17 +67,26 @@ jobs:
           bash tools/smoke-first.sh format-inputs/tile_land8.gm1 format-inputs/spot-check.map
 
   source-policy:
-    name: "SOURCE POLICY — public archive exclusion (independent of native build)"
+    name: "SOURCE ARCHIVE LOCK — owner-authorized inputs, release-excluded"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout full public tree for archive policy audit
+      - name: Checkout archive metadata and release packagers only
         uses: actions/checkout@v4
-      - name: Enforce metadata-only public ARHIVE policy
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/tests/test_public_asset_exclusion.py
+        with:
+          sparse-checkout: |
+            ARHIVE/README.md
+            ARHIVE_LOCK.json
+            tools/research/verify_archive_lock.py
+            tools/tests/test_public_asset_exclusion.py
+            tools/release/package_distribution.sh
+            tools/release/package_prerelease.sh
+            tools/release/package_aurora.sh
+          sparse-checkout-cone-mode: false
+      - name: Verify exact source archive Git blob identities
+        run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+      - name: Verify release packagers exclude source archives
+        run: python3 tools/tests/test_public_asset_exclusion.py
 
   g3-reference:
     if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
