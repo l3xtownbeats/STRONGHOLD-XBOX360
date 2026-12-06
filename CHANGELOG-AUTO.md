@@ -1,3 +1,11 @@
+## 2026-12-06 — Fail-closed MAP preview texture gate
+
+- Found a runtime integrity gap in `load_map_preview`: the decoder reported the embedded preview CRC result, but the caller uploaded RGBA pixels even when the CRC mismatched. The renderer also relied on the mesh builder to reject non-200×200 dimensions later, after decoding and before a clear diagnostic.
+- Added a pre-upload gate: only CRC-valid 200×200 previews are accepted. Invalid CRC or unexpected dimensions now free the preview, candidate world storage, and source MAP buffer, log the rejection, and return without allocating/uploading a GPU texture.
+- Minimal source change: `xbox360/main.c`; commit `7233aadcb15742d76c618b4e89ed07e5d43079ef`.
+- Validation status: source-level diff only at this checkpoint. Fast Track must compile and run host/XEX checks on this commit before the fix is considered CI-verified. No gameplay or release gate is closed.
+- Next: verify current Fast Track, then add a synthetic integration test covering CRC-mismatch and wrong-dimension rejection at the preview-consumer boundary. Continue GM1 compositor and original entrypoint work only against verified semantics.
+
 ## 2026-12-06 — MAP preview palette fidelity correction
 
 - Continued the MAP preview → Xenos texture path audit. The runtime already decodes the embedded MAP preview to a 200×200 indexed image and uploads RGBA8 to Xenos; the preview bytes are a 512-byte little-endian RGB555 palette followed by 40,000 palette indices. This is the Sourcehold MAP preview format, not a 40,000-tile gameplay mesh.
