@@ -32,6 +32,11 @@ concurrency:
 env:
   XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
+  CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
+  CCACHE_BASEDIR: ${{ github.workspace }}
+  CCACHE_COMPILERCHECK: content
+  CCACHE_COMPRESS: "true"
+  CCACHE_MAXSIZE: 1G
 
 jobs:
   smoke:
@@ -508,7 +513,7 @@ jobs:
       - name: Install XSDK build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools ccache
 
       - name: Restore pinned XSDK compiler cache
         id: xsdk-cache
@@ -587,12 +592,25 @@ jobs:
           grep -q 'tools/elf2xex.py' "$HOME/xsdk/cmake/xsdk.cmake"
           sha256sum "$HOME/xsdk/tools/elf2xex.py" | tee build/logs/elf2xex-tool.sha256
 
+      - name: Restore project object cache
+        id: project-ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/ccache
+          key: ${{ runner.os }}-stronghold-ccache-${{ env.XSDK_REV }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-stronghold-ccache-${{ env.XSDK_REV }}-
+
       - name: Build StrongholdHD native XEX2
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$CCACHE_DIR"
+          ccache --zero-stats
+          ccache --show-config
           cmake -S xbox360 -B build-xbox360 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release -DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF
           cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
           python3 tools/release/inspect_xex2.py \
@@ -614,6 +632,14 @@ jobs:
             --sdk-imports "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
+          ccache --show-stats | tee build/logs/ccache-stats.log
+
+      - name: Save project object cache
+        if: steps.project-ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/ccache
+          key: ${{ runner.os }}-stronghold-ccache-${{ env.XSDK_REV }}-${{ github.sha }}
 
       - name: Upload XEX2 and concise logs
         if: always()
