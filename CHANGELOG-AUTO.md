@@ -519,3 +519,11 @@
 - Added `docs/STRONGHOLD_HD_REGISTER_INDIRECT_CALL_PROVENANCE_2026-12-06.md` (SHA-256 `590b81641262ac617e29834f0d692dda3177e21f6dad6bd8af530589ce0442a7`). This is static provenance classification, not target resolution: no exact table extents/entries, vtable slots, or cross-block definitions are certified.
 - G1 remains PARTIAL/OPEN. Next: read exact source PE bytes to validate seven candidate function-table bases, resolve cross-block data-flow and the remaining jump-table/code-byte gaps. No game source/XEX changed; no rebuild, Xenia smoke, gameplay or console test is claimed.
 - Latest Fast Track run `47610407104` for the preceding state-only commit was cancelled before job creation (0 jobs); it produced no build or smoke evidence.
+
+
+## 2026-12-06 — mandate session bootstrap and live-main reconciliation
+
+- Re-read `STATE.json` and `CHANGELOG-AUTO.md`, then reconciled them against `main` HEAD `fb85859e28716759f4471fe0fc447b5b50717b4e`.
+- Confirmed the four-function PCRecomp startup slice, registry, bootstrap hook and host regression source are present in `main`. The bootstrap still intentionally leaves `execution_ready=false`; this is not proof of original-game entry execution.
+- Fast Track run `47611049335` for the current HEAD is pending and currently has zero jobs. No CI pass, XEX rebuild, Xenia smoke, gameplay or physical-console test is claimed.
+- No G1 gate was closed in this checkpoint. Overall G1 remains partial/open; next action is exact-source resolution of indirect-call targets and remaining jump-table/code-byte gaps. No original archive or proprietary asset was modified.

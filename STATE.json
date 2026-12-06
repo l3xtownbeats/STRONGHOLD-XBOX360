@@ -4,9 +4,9 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "3b3a6aba8297629a6048478052ff936a202150dd",
+    "head_checked": "fb85859e28716759f4471fe0fc447b5b50717b4e",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Main head inspected after audit documentation/state commits. Source-code baseline is commit 6f3d0dd; no game source/XEX modifications were made by the provenance audit.",
+    "head_checked_note": "Session bootstrap 2026-12-06: verified current main after the four-function PCRecomp startup slice and User32/DirectDraw HLE link-test commit. Startup registry and generated slice are present; latest Fast Track run 47611049335 is pending with no jobs yet. No runtime entry execution or game XEX acceptance inferred.",
     "last_state_commit": "3b3a6aba8297629a6048478052ff936a202150dd"
   },
   "branch": "main",
@@ -43,13 +43,13 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "The PE32 identity/section/import subgate is closed with exact-source artefacts. Full G1 remains open: 509 register-indirect CALL targets and vtable/data-flow need attribution; 10 indexed-jump table bases remain unverified; CFG recovery is 96.41%.",
-    "next": "Continue G1. Resolve register-indirect target provenance and vtable candidates, verify all jump-table extents/targets, reconcile missing .text bytes and produce the final RECON map. Only after G1 closes proceed to G2 hot-path marking. No fake-success adapters.",
+    "immediate": "Startup slice integration is present in main: four generated PCRecomp functions are registered in the production dispatch after successful PE32 import resolution. Bootstrap deliberately keeps execution_ready=false; Fast Track run 47611049335 is pending and has not produced test evidence. Overall G1 remains partial/open.",
+    "next": "Continue G1 only: recover exact-source PE bytes and validate seven candidate function-table bases; extend reaching-definition analysis for register-indirect CALL sites; verify ten unresolved jump-table bases and reconcile 3.59% missing .text bytes. Do not enable original-game execution or advance to G2 before G1 closes.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
       "lifter": "PCRecomp x86-32 CPU-struct lifter",
-      "status": "CFG_catalog_and_integer_leaf_differential_PASS; startup_four_function_lift_and_host_object_compile_PASS; not_production_integrated",
+      "status": "PCRecomp_startup_four_function_lift_generated_and_registered_in_production_dispatch; bootstrap_execution_gated; host/XSDK/Xenia runtime acceptance_pending",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     }
   },
@@ -1180,7 +1180,7 @@
     "Differential-test lifted startup functions before registering any guest VA in production dispatch.",
     "Resolve semantic HLE dependencies for CRT startup and the original game loop; retain no-stub fail-closed behavior."
   ],
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-06T10:02:00+05:00",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
@@ -1747,7 +1747,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "d5d81ed268c5588ef87db7ae6e4f59738688ab46",
+    "source_code_head_audited": "fb85859e28716759f4471fe0fc447b5b50717b4e",
     "gates": {
       "G1": {
         "status": "partial",
@@ -1839,6 +1839,36 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1 only: use exact source PE bytes to validate seven indexed function-table candidate bases, then extend data-flow to 125 base+offset and 48 register-copy sites; resolve the 252 sites without local definitions. Do not advance to G2 until all G1 criteria close."
+    "next_step": "Continue G1 only: use exact source PE bytes to validate seven indexed function-table candidate bases, then extend data-flow to 125 base+offset and 48 register-copy sites; resolve the 252 sites without local definitions. Do not advance to G2 until all G1 criteria close.",
+    "session_checkpoint": {
+      "date": "2026-12-06",
+      "head_verified": "fb85859e28716759f4471fe0fc447b5b50717b4e",
+      "startup_slice": {
+        "files": [
+          "xbox360/stronghold_hd_startup_slice.c",
+          "xbox360/stronghold_hd_startup_registry.c",
+          "xbox360/stronghold_hd_startup_registry.h",
+          "xbox360/tests/test_stronghold_hd_startup_registry.c"
+        ],
+        "generated_functions": 4,
+        "generated_source_bytes": 95077,
+        "generated_source_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
+        "production_dispatch_registration": true,
+        "bootstrap_execution_enabled": false,
+        "acceptance": "integration confirmed by source inspection only; latest Fast Track run pending/no jobs; no host test result attached to this checkpoint"
+      },
+      "latest_fast_track": {
+        "run_id": 47611049335,
+        "head_sha": "fb85859e28716759f4471fe0fc447b5b50717b4e",
+        "status": "pending",
+        "jobs": 0
+      },
+      "xex_rebuilt": false,
+      "xenia_smoke": false,
+      "physical_console_test": false,
+      "gate_closed_this_checkpoint": false,
+      "blocker": "G1 remains partial; exact-source target attribution, 10 jump-table bases and remaining code-byte recovery unresolved",
+      "next": "Continue exact-source G1 indirect target and jump-table analysis"
+    }
   }
 }
