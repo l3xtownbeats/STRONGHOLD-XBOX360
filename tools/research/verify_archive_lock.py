@@ -7,6 +7,7 @@ from typing import Any
 
 HD_RE = re.compile(r"^ARHIVE/Stronghold HD\.part[0-9]{2}\.rar$")
 VIDEO_RE = re.compile(r"^ARHIVE/Stronghold HD VIDEO\.part[0-9]{2}\.rar$")
+DE_ASSETS_RE = re.compile(r"^ARHIVE/Assets DE\.part[0-9]{2}\.rar$")
 
 def git_tree_entries(ref: str) -> dict[str, tuple[str, str]]:
     result = subprocess.run(
