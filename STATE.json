@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
+    "head_checked": "9718346e2614ddaee63fc59039778a9cf5e32c98",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Main was advanced concurrently by an HLE compile-time registry-count assertion commit. This state/report update is rebased on that source head; the audit does not change game code.",
-    "last_state_commit": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8"
+    "head_checked_note": "2026-12-06: integrated an exact-source PE32 indexed indirect-CALL byte audit into the existing PCRecomp CFG workflow. The audit reads 64 DWORDs per each of seven candidate bases and compares values to catalog starts, aliases and extents; its scan-window boundary is explicitly not treated as a proven table bound. CI run on this commit is required before accepting any byte findings.",
+    "last_state_commit": "9718346e2614ddaee63fc59039778a9cf5e32c98"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -43,8 +43,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Fast Track 47611233912 GATE-A PASS: host tests (including offline COM/Winsock/DirectPlay ABI + registry), -fanalyzer and XSDK XEX2 build all pass. HLE coverage is 130/185; startup closure IAT coverage is 107/146. Offline-only network adapters are fail-closed and host-tested; multiplayer is unsupported. PCRecomp startup slice remains experimental and excluded from default production CMake; main.c still runs the asset probe. XEX is diagnostic, not a playable game.",
-    "next": "Implement a clean-room Miles/XAudio2 compatibility layer and evaluate Bink video/no-video fallback. Then lift and differentially test the real PE32 startup path, resolve the remaining 39 startup-closure IAT references and 619 indirect calls, and only then replace the asset-probe main. Keep the offline network path explicitly single-player-only.",
+    "immediate": "Exact-source PE32 indexed-CALL byte audit integrated into the pinned PCRecomp CFG workflow. Seven candidate bases / 16 indexed load-call records are now scanned from original PE bytes; results are pending CI. The earlier stale HLE registry-test failure was fixed on main; the subsequent full Fast Track on cbfdc7 completed build and 15-second Xenia process-survival checks, but Xenia still skips 19 PPC instructions and frame is diagnostic only.",
+    "next": "Inspect the new indexed-call table byte audit from the triggered PCRecomp CI run; then expand CFG reaching-definition / table-bound recovery. Keep execution_ready gated until original entry execution is semantically validated.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1185,7 +1185,7 @@
     "Differential-test lifted startup functions before registering any guest VA in production dispatch.",
     "Resolve semantic HLE dependencies for CRT startup and the original game loop; retain no-stub fail-closed behavior."
   ],
-  "updated_at": "2026-12-06T10:02:00+05:00",
+  "updated_at": "2026-12-06",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
@@ -1559,47 +1559,50 @@
   },
   "session_checkpoint": {
     "date": "2026-12-06",
-    "inspected_main_head": "437031111c79ecafeeae398157edfe396d934c60",
-    "cfg": {
-      "run_id": 47606372714,
-      "status": "success",
-      "artifact_id": 15969636206,
-      "artifact_bytes": 26207133,
-      "artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
-      "functions": 7434,
-      "start_functions": 4168,
-      "aliases": 3266,
-      "instructions": 2059552,
-      "coverage_pct": 96.41,
-      "bounds_audit": "PASS"
+    "inspected_main_head": "9718346e2614ddaee63fc59039778a9cf5e32c98",
+    "added_files": [
+      "tools/recon/audit_indexed_call_tables.py"
+    ],
+    "modified_files": [
+      ".github/workflows/pcrecomp-analysis.yml",
+      "STATE.json",
+      "CHANGELOG-AUTO.md"
+    ],
+    "indexed_call_audit": {
+      "candidate_bases": 7,
+      "indexed_load_call_pairs": 16,
+      "dword_scan_window_per_base": 64,
+      "validation": "exact source Stronghold.exe SHA-256 and PE32 layout checked before reads",
+      "classifications": [
+        "catalog_start",
+        "catalog_alias",
+        "inside_catalog_function_extent",
+        "inside_text_unmapped",
+        "outside_text",
+        "zero"
+      ],
+      "table_extent_claim": false,
+      "target_dispatch_generated": false,
+      "ci_status": "pending"
     },
-    "leaf_differential": {
-      "workflow_run_id": 47607215600,
-      "workflow_head": "f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f",
-      "status": "pending_when_last_checked",
-      "function_va": "0x0054AAC5",
-      "cases_expected": 2007,
-      "production_linked": false
+    "latest_verified_fast_track": {
+      "run_id": 47611233912,
+      "head": "cbfdc7ddecc6ce1713364c74bb8957d909a542b8",
+      "result": "success",
+      "xex_bytes": 823296,
+      "xex_sha256": "656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0",
+      "title_id": "0x53545250",
+      "xenia_process_survival_seconds": 15,
+      "xenia_frame": "1280x720 NONBLACK_FRAME_UNVERIFIED",
+      "xenia_skipped_ppc_instructions": 19,
+      "gameplay_proof": false
     },
-    "startup_lift": {
-      "initial_run_id": 47607066747,
-      "status": "in_progress_at_catalog_recovery_when_last_checked",
-      "fixed_workflow_run_id": 47607105824,
-      "status_fixed_run": "pending_when_last_checked"
-    },
-    "fast_track": {
-      "run_id": 47607264463,
-      "head": "437031111c79ecafeeae398157edfe396d934c60",
-      "status": "pending_without_jobs_when_last_checked"
-    },
-    "release": {
-      "playable": false,
-      "entrypoint_wired": false,
-      "game_loop_executing": false,
-      "jtag": "blocked",
-      "god": "blocked",
-      "physical_console": "not_tested"
-    }
+    "xex_for_new_head_rebuilt": false,
+    "xenia_smoke_for_new_head": false,
+    "physical_console_test": false,
+    "gate_closed": false,
+    "blocker": "G1 indirect target/table extent attribution and .text instruction coverage remain incomplete",
+    "next": "Run/inspect exact-source indexed-call byte audit, then continue G1"
   },
   "session": {
     "date": "2026-12-06",
@@ -1776,11 +1779,11 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "fb85859e28716759f4471fe0fc447b5b50717b4e",
+    "source_code_head_audited": "9718346e2614ddaee63fc59039778a9cf5e32c98",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE identity/section/import subgate closed; overall RECON remains open pending vtable/register-indirect target attribution, 10 jump-table bases and full instruction-byte recovery.",
+        "note": "PE identity/section/import subgate closed; CFG provenance partial (360 must-def of 509 indirect CALLs); exact PE-byte scan for seven indexed bases is now implemented and pending CI. Overall G1 remains open.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -1791,6 +1794,11 @@
             "status": "partial",
             "evidence": "509 unique register-indirect CALL sites analyzed over the exact-source PCRecomp catalog. Conservative owner-function CFG reaching-definition pass: 360 unique must-def, 138 partial-path, 4 multiple-def, 3 no-def, 2 no-owner, 2 absent from owner CFG. Must-def sources: 174 absolute-memory, 145 base+offset, 16 indexed-memory, 2 register-copy, 23 prior CALL EAX. Report SHA-256 b821062a40b371b35bc35e4934fb3587f6e0372fed856668b071bb8858c14f09.",
             "limitation": "No memory values or exact PE table extents/entries read; actual indirect target addresses remain unresolved."
+          },
+          "G1-INDEXED-CALL-PE-BYTE-AUDIT": {
+            "status": "implemented_pending_ci",
+            "evidence": "Added tools/recon/audit_indexed_call_tables.py and wired it into the exact-source PCRecomp CFG workflow. It verifies source EXE size/SHA-256 and PE32 ImageBase/EntryPoint/.text layout; reads a bounded 64-DWORD observation window at each of seven candidate bases and classifies values against exact CFG start/alias/function extents. It reports 16 indexed callsite records and same-block preceding CMP/TEST hints.",
+            "limitation": "No table bounds or index domains are certified by a fixed observation window or first-three-noncode heuristic. Results are pending exact CI run. No dispatch registrations are generated."
           }
         },
         "evidence": {
@@ -1811,7 +1819,7 @@
           "sse_sse2_candidates": 361
         },
         "remaining": [
-          "Read exact source PE bytes and validate seven indexed function-table candidate bases, bounds and entries.",
+          "Run the new exact-source PE byte audit and interpret all seven table windows, index-domain compare hints, and 16 candidate load/call pairs.",
           "Resolve 138 partial-path, 4 multi-definition and 3 no-definition cases; trace 2 register-copy producers.",
           "Classify 145 base+offset loads as vtables/callbacks/ordinary object fields; resolve 174 absolute-memory and 23 CALL-result producers.",
           "Verify ten unresolved indexed jump-table bases and reconcile remaining 3.59% of .text bytes."
@@ -1868,7 +1876,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1 only: obtain exact owner-controlled Stronghold.exe bytes, validate seven candidate function-table bases and their target entries, then resolve partial-path and memory-backed indirect calls. Do not advance to G2 until all G1 criteria close.",
+    "next_step": "Wait for exact-source PCRecomp workflow to emit the indexed-call PE byte audit. Use its bounded observations to recover index-domain proof and table bounds; do not promote scan heuristics to proven vtables or register targets. Continue G1 only.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "head_verified": "fb85859e28716759f4471fe0fc447b5b50717b4e",

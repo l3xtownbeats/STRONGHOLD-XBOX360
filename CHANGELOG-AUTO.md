@@ -547,3 +547,12 @@
 - The current XEX2 artifact is still diagnostic: `StrongholdHD.xex`, 823,296 bytes, SHA-256 `656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0`; XEX2 retail check PASS, Title ID `0x53545250`, two import libraries, three sections. The FreeBoot ZIP is CI staging only, contains no original game data and is not an official public Release or a playable port.
 - CMake now keeps the incomplete PCRecomp startup slice out of the default production XEX. Its generated guest-memory ABI header/runtime is absent; the experimental option defaults OFF. `main.c` remains the asset-probe entry point and the PE32 bootstrap remains gated.
 - Remaining priorities: clean-room Miles/XAudio2 audio, Bink video/no-video path, PE32 startup integration and differential validation, 39 unresolved startup IAT references, 619 indirect calls, private asset gates and physical-console gameplay acceptance.
+
+
+## 2026-12-06 — exact PE-byte audit of indexed indirect-CALL tables (G1 pending)
+
+- Added `tools/recon/audit_indexed_call_tables.py`, hash-pinning the original Stronghold HD 1.11 PE32 (2,787,616 bytes; SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`) and checking its i386 PE32 ImageBase, EntryPoint and `.text` layout before reading bytes.
+- Integrated the audit into `.github/workflows/pcrecomp-analysis.yml` after recursive CFG catalog recovery. It reads a bounded 64-DWORD observation window at each of seven candidate indexed bases and checks 16 indexed target-load/CALL provenance records against catalog starts, aliases and function extents. It records same-block preceding CMP/TEST evidence where present.
+- The 64-entry scan and first-three-non-code stop are explicitly observation heuristics, not certified table extents or bounds. The report makes no function-call registration and does not close G1. Exact-source CI result is pending.
+- Latest independently verified Fast Track remains run `47611233912` on `cbfdc7ddecc6ce1713364c74bb8957d909a542b8`: host tests and XEX2 build passed; `StrongholdHD.xex` 823,296 bytes, SHA-256 `656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0`; Title ID `0x53545250`; Xenia process survived 15 seconds and produced a 1280x720 non-black diagnostic frame. Xenia skips 19 PPC instructions; frame is not gameplay proof. This is not a build of the new source head.
+- No original archive bytes were modified, no proprietary assets were added, no JTAG/GOD release was made, and no physical-console gameplay was tested. G1 remains PARTIAL/OPEN.
