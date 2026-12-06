@@ -1355,7 +1355,7 @@ static bool draw_map_preview_mesh(
         mesh->index_address, mesh->index_count, true);
 }
 
-#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
 static bool init_map_preview_mesh(
     StrongholdMapGpuMesh *gpu,
     const StrongholdImage *image,
@@ -1824,7 +1824,7 @@ int main(void)
 
     (void)load_russian_text_runtime();
 
-#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
     if (map_preview_image.loaded) {
         const uint64_t map_mesh_start_us = runtime_time_us();
         map_preview_gpu_ready = init_map_preview_mesh(
@@ -1835,6 +1835,13 @@ int main(void)
             (unsigned)map_preview_gpu_ready);
         if (!map_preview_gpu_ready)
             xsdk_log_write("MAP_MESH_FALLBACK: rendering square preview texture");
+    }
+#else
+    if (map_preview_image.loaded) {
+        map_preview_gpu_ready = false;
+        xsdk_log_write(
+            "MAP_PREVIEW_RENDER_MODE=SOURCEHOLD_200x200_PALETTE_BITMAP; "
+            "experimental isometric pixel-diamond transform disabled");
     }
 #endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
