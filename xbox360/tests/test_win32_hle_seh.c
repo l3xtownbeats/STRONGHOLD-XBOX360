@@ -53,8 +53,7 @@ static uint32_t expected_exception_flags;
 static uint32_t requested_disposition;
 static bool write_context_eax;
 static uint32_t requested_filter_result;
-static uint32_t expected_filter_record;
-static uint32_t expected_filter_context;
+static uint32_t unhandled_filter_calls;
 
 static void test_frame_handler(StrongholdX86CpuState *cpu)
 {
@@ -102,8 +101,10 @@ static void test_unhandled_exception_filter(StrongholdX86CpuState *cpu)
     assert(stronghold_guest_memory_contains(cpu->memory, pointers_va, 8u));
     assert(stronghold_guest_read32(cpu->memory, pointers_va, &record_va));
     assert(stronghold_guest_read32(cpu->memory, pointers_va + 4u, &context_va));
-    assert(record_va == expected_filter_record);
-    assert(context_va == expected_filter_context);
+    assert(record_va >= STACK_LIMIT);
+    assert((uint64_t)record_va + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <= ORIGINAL_ESP);
+    assert(context_va >= STACK_LIMIT);
+    assert((uint64_t)context_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES <= record_va);
     assert(stronghold_guest_read32(cpu->memory, record_va, &exception_code));
     assert(stronghold_guest_read32(cpu->memory, record_va + 4u, &exception_flags));
     assert(stronghold_guest_read32(
@@ -113,6 +114,7 @@ static void test_unhandled_exception_filter(StrongholdX86CpuState *cpu)
     assert((exception_flags & expected_exception_flags) == expected_exception_flags);
     assert(context_flags == STRONGHOLD_WIN32_X86_CONTEXT_GUEST_FLAGS);
 
+    ++unhandled_filter_calls;
     cpu->gpr[STRONGHOLD_X86_EAX] = requested_filter_result;
     assert(stronghold_x86_ret32(cpu, cpu->memory, 4u));
 }
@@ -215,6 +217,7 @@ static void test_raise_exception_continue_execution(void)
 
     stronghold_win32_hle_raise_exception(&test.cpu);
 
+    assert(unhandled_filter_calls == 1u);
     assert(!test.context.process_exit_requested);
     assert(test.cpu.exception_code == 0u);
     assert(test.cpu.eip == RAISE_RETURN);
@@ -240,9 +243,8 @@ static void test_raise_exception_unhandled_filter(void)
         &test.cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
     expected_exception_code = RAISE_CODE;
     expected_exception_flags = 0u;
-    expected_filter_record = 0u;
-    expected_filter_context = 0u;
-    requested_filter_result = HLE_FILTER_CONTINUE_EXECUTION;
+    unhandled_filter_calls = 0u;
+    requested_filter_result = UINT32_C(0xFFFFFFFF);
     write_context_eax = false;
     write_raise_call(&test, 0u);
     stronghold_win32_hle_raise_exception(&test.cpu);
@@ -261,9 +263,10 @@ static void test_raise_exception_unhandled_filter(void)
         &test.cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
     expected_exception_code = RAISE_CODE;
     expected_exception_flags = 0u;
-    requested_filter_result = HLE_FILTER_CONTINUE_SEARCH;
+    requested_filter_result = 0u;
     write_raise_call(&test, 0u);
     stronghold_win32_hle_raise_exception(&test.cpu);
+    assert(unhandled_filter_calls == 1u);
     assert(test.context.process_exit_requested);
     assert(test.context.process_exit_code == RAISE_CODE);
     assert(test.cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
@@ -276,9 +279,10 @@ static void test_raise_exception_unhandled_filter(void)
         &test.cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
     expected_exception_code = RAISE_CODE;
     expected_exception_flags = 1u;
-    requested_filter_result = HLE_FILTER_CONTINUE_EXECUTION;
+    requested_filter_result = UINT32_C(0xFFFFFFFF);
     write_raise_call(&test, 1u);
     stronghold_win32_hle_raise_exception(&test.cpu);
+    assert(unhandled_filter_calls == 1u);
     assert(test.context.process_exit_requested);
     assert(test.context.process_exit_code == 0xC0000025u);
     assert(test.cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
