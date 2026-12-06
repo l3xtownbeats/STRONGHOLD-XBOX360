@@ -26,10 +26,10 @@ PROFILE_RENDERER = re.compile(r"XENIA_PROFILE_RENDERER=TEXTURED_QUAD_READY")
 MAP_PREVIEW_CRC = re.compile(r"map: preview .* CRC valid")
 MAP_MESH_DRAW = re.compile(r"XENIA_PROFILE_STAGE=MAP_MESH_DRAW_COMPLETE")
 GPU_FENCE_STOP = re.compile(
-    r"XENIA_PROFILE_STOP_REASON=GPU_FENCE_TIMEOUT_AFTER_WINDOWS\\s+windows=(\\d+)\\s+status=0x[0-9A-Fa-f]{8}"
+    r"XENIA_PROFILE_STOP_REASON=GPU_FENCE_TIMEOUT_AFTER_WINDOWS\s+windows=(\d+)\s+status=0x[0-9A-Fa-f]{8}"
 )
 GPU_FENCE_PENDING_EXIT = re.compile(
-    r"XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT\\s+windows=(\\d+)"
+    r"XENIA_PROFILE_GPU_FENCE_PENDING_AT_EXIT\s+windows=(\d+)"
 )
 
 MEMORY = re.compile(
@@ -227,7 +227,7 @@ def main() -> int:
                     f"window {index} contains {window['freezes_gt_50ms']} "
                     "frame(s) above the 50ms freeze threshold"
                 )
-        if re.search(r"STRONGHOLD\\s+FATAL\\b|STRONGHOLD\\s+CRASH\\b", log_text, re.IGNORECASE):
+        if re.search(r"STRONGHOLD\s+FATAL\b|STRONGHOLD\s+CRASH\b", log_text, re.IGNORECASE):
             raise ValueError("Stronghold runtime reported a fatal fault/crash in Xenia log")
 
         fence_stop = GPU_FENCE_STOP.search(clean_log)
