@@ -11,6 +11,11 @@ on:
       - "tools/audit_pcrecomp_catalog.py"
       - "tools/recon/audit_indexed_call_tables.py"
       - "tools/recon/audit_bss_switch_tables.py"
+      - "tools/recon/audit_pe32_hle_import_bindings.py"
+      - "tools/tests/test_pe32_hle_import_bindings.py"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/clock_hle.c"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
@@ -48,6 +53,11 @@ jobs:
             tools/audit_pcrecomp_catalog.py
             tools/recon/audit_indexed_call_tables.py
             tools/recon/audit_bss_switch_tables.py
+            tools/recon/audit_pe32_hle_import_bindings.py
+            tools/tests/test_pe32_hle_import_bindings.py
+            xbox360/win32_hle_registry.c
+            xbox360/win32_hle_registry.h
+            xbox360/clock_hle.c
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
             third_party/pcrecomp
@@ -118,6 +128,19 @@ jobs:
 
       - name: Install pinned PCRecomp analysis dependencies
         run: python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
+
+      - name: Audit exact PE32 imports against named HLE and clock registries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_pe32_hle_import_bindings.py
+          python3 tools/recon/audit_pe32_hle_import_bindings.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --registry xbox360/win32_hle_registry.c \
+            --registry-header xbox360/win32_hle_registry.h \
+            --clock xbox360/clock_hle.c \
+            --json-out build/stronghold-hd-recomp/pe32-hle-import-coverage.json \
+            --md-out build/stronghold-hd-recomp/pe32-hle-import-coverage.md
 
       - name: Regenerate Xenon-safe PCRecomp lifter from pinned patch
         run: |
@@ -238,6 +261,8 @@ jobs:
             build/stronghold-hd-recomp/catalog-quality-audit.md
             build/stronghold-hd-recomp/indexed-call-table-byte-audit.json
             build/stronghold-hd-recomp/indexed-call-table-byte-audit.md
+            build/stronghold-hd-recomp/pe32-hle-import-coverage.json
+            build/stronghold-hd-recomp/pe32-hle-import-coverage.md
             build/stronghold-hd-recomp/bss-switch-table-audit.json
             build/stronghold-hd-recomp/bss-switch-table-audit.md
             build/stronghold-hd-recomp/bss-switch-alias-seeds.json
