@@ -485,13 +485,18 @@
       }
     },
     "journal_checkpoint": "CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1; STATE commit 8c5a0465c7fa705f1b440c284301e74b178d015e. No source code or assets changed.",
-    "next_step": "Use unique DE MAPs as optional test/content candidates and validate remaining mission/object semantics against existing HD/2001 GM1. Explore DE Unity bundles only if a concrete missing asset justifies extraction and runtime cost.",
+    "next_step": "Audit unique DE MAP payloads first using the production decoder and full required-section/mission/object validation; use HD as second-choice baseline/fallback and Stronghold 2001 only as secondary fallback/reference. Then independently validate any required DE Unity-bundle resources and test the DE/HD-priority MAP/GM1 compositor against a pixel oracle. No runtime promotion before evidence.",
     "de_asset_policy": {
-      "status": "recorded",
-      "preference": "Reuse compatible DE assets when they add value without material resource cost.",
-      "evidence": "173 DE MAPs in the 415-map corpus; 2075 selected-section decode/CRC checks pass; all 999 nonzero section-1002 IDs resolve through six existing HD/2001 GM1 ranges; 78 unique DE MAP payloads plus 95 exact SHA aliases; no standalone DE GM1 files.",
-      "guardrails": "Stream maps on demand, deduplicate aliases, keep HD fallback, avoid Unity runtime and bulk high-resolution texture imports, measure CPU/decode/frame/load and memory costs; ≤440 MiB system memory and 10 MiB Xenos eDRAM render-target budget.",
-      "acceptance_boundary": "MAP format/CRC/crosswalk evidence is not proof of DE-only object/mission/rendering compatibility or runtime acceptance."
+      "status": "priority_order_recorded_compatibility_open",
+      "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
+      "priority_order": [
+        "DE first when native format and runtime semantics are verified",
+        "HD second as compatible baseline/fallback",
+        "Stronghold 2001 secondary fallback/reference only when DE/HD lacks a required resource or compatibility is independently proven"
+      ],
+      "evidence": "ReadyAssets manifest source hashes/counts recorded in STATE.json. Existing 173 DE MAP / 78 unique payload / 95 exact HD aliases / 999 section-1002 ID evidence unchanged; standalone DE GM1 count 0.",
+      "guardrails": "Stream maps on demand; deduplicate exact aliases; do not import Unity runtime or bulk high-resolution textures; ≤440 MiB system memory; 10 MiB Xenos eDRAM render-target budget; measure CPU/decode/frame/load/storage before promotion.",
+      "acceptance_boundary": "DE-first selection preference does not waive per-resource format, full section CRC, mission/object semantics, GM1 binding, pixel-oracle or runtime validation."
     }
   },
   "real_asset_checks": {
