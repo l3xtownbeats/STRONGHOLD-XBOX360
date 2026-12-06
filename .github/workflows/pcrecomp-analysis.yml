@@ -8,6 +8,7 @@ on:
       - "ARHIVE/Stronghold HD.part*.rar"
       - "ARHIVE_LOCK.json"
       - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/audit_pcrecomp_catalog.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
@@ -36,6 +37,7 @@ jobs:
             ARHIVE_LOCK.json
             tools/research/verify_archive_lock.py
             tools/stronghold_hd_recomp_prepare.py
+            tools/audit_pcrecomp_catalog.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
             third_party/pcrecomp
@@ -128,6 +130,13 @@ jobs:
           print("PCRECOMP_MANIFEST_STATUS=",manifest.get("status"),sep="")
           PY
 
+      - name: Audit catalog row extents and startup entry bounds
+        run: |
+          set -euo pipefail
+          python tools/audit_pcrecomp_catalog.py build/stronghold-hd-recomp/functions.json \\
+            --json-out build/stronghold-hd-recomp/catalog-quality-audit.json \\
+            --md-out build/stronghold-hd-recomp/catalog-quality-audit.md
+
       - name: Upload PE32 CFG catalog and recovery manifest
         uses: actions/upload-artifact@v4
         with:
@@ -136,5 +145,7 @@ jobs:
             build/stronghold-hd-recomp/functions.json
             build/stronghold-hd-recomp/funcs.txt
             build/stronghold-hd-recomp/manifest.json
+            build/stronghold-hd-recomp/catalog-quality-audit.json
+            build/stronghold-hd-recomp/catalog-quality-audit.md
           if-no-files-found: error
           retention-days: 14
