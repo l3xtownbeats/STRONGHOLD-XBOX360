@@ -2,15 +2,15 @@
   "schema_version": 1,
   "date": "2026-12-06",
   "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
-  "cfg_workflow_run_id": 47606372714,
-  "cfg_artifact_id": 15969636206,
-  "cfg_artifact_sha256": "ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15",
-  "startup_workflow_run_id": 47607066747,
-  "startup_artifact_id": 15969816193,
-  "startup_artifact_sha256": "540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62",
+  "cfg_workflow_run_id": 47607603461,
+  "cfg_artifact_id": 15970540485,
+  "cfg_artifact_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
+  "startup_workflow_run_id": 47607573521,
+  "startup_artifact_id": 15969624472,
+  "startup_artifact_sha256": "be22a87c6573e855b41139721257ba502a3bdd3c745f6dba544d58f5278ba29f",
   "startup_c": {
-    "bytes": 67536,
-    "sha256": "691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1",
+    "bytes": 95077,
+    "sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
     "symbols": [
       "L_005394D4",
       "L_00548079",
@@ -21,7 +21,14 @@
     "direct_dispatch_references": 113,
     "unique_direct_dispatch_targets": 89,
     "unique_targets_in_catalog": 89,
-    "indirect_dispatch_references": 29
+    "indirect_dispatch_references": 29,
+    "per_instruction_fault_guards": true,
+    "host_object": {
+      "bytes": 40016,
+      "sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
+      "format": "ELF64 x86-64 relocatable",
+      "scope": "host compile only"
+    }
   },
   "seed_functions": [
     "0x005394D4",
@@ -85,5 +92,29 @@
     "startup_c_artifact_id": 15969816193,
     "startup_c_artifact_sha256": "540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62",
     "startup_c_note": "Pre-fault-guard smoke output; later fault-guarded startup lift/compile run 47607573521 is pending."
+  },
+  "cfg_functions_json_sha256": "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa",
+  "cfg_funcs_txt_sha256": "19a0f22b10f411a65468bdc3277b6e8657c1ea05f2ebc3a15fd123aea3368567",
+  "leaf_differential": {
+    "workflow_run_id": 47607603461,
+    "artifact_id": 15970540485,
+    "artifact_sha256": "9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd",
+    "function_va": "0x0054AAC5",
+    "size_bytes": 53,
+    "generated_c_sha256": "aae2cb1da08ed864f41b0742be81f19079577d4f1f102c4ae94379765f456556",
+    "generated_c_bytes": 3905,
+    "per_instruction_exception_guards": 28,
+    "todo_count": 0,
+    "result": "PASS",
+    "cases": 2007,
+    "compared": [
+      "GPRs",
+      "EIP",
+      "CF/ZF/SF/OF/PF/AF",
+      "packed architectural EFLAGS",
+      "full 8 KiB guest memory",
+      "guest-memory fault behavior"
+    ],
+    "production_linked": false
   }
 }
