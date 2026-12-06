@@ -51,6 +51,7 @@ jobs:
             tools/research/verify_archive_lock.py
             tools/stronghold_hd_recomp_prepare.py
             tools/recon/stronghold_hd_eh3_seed_functions.json
+            tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
@@ -95,6 +96,8 @@ jobs:
           python3 tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
           mkdir -p build/closure
           python3 tools/research/audit_stronghold_hd_msvc_eh_metadata.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" --output build/closure/eh-metadata-audit.json
+      - name: Verify EH3 seed manifest and source provenance
+        run: python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
