@@ -354,7 +354,7 @@ StrongholdAssetProbe stronghold_asset_probe(void)
     StrongholdAssetProbe result = { 0 };
     char path[96];
 
-    result.data_dir_found = directory_exists("game:/data");
+    result.data_dir_found = directory_exists("game:/GameData");
     if (result.data_dir_found) {
         result.mlb_found = file_exists("game:/GameData/stronghold.mlb");
         result.tex_found = file_exists("game:/GameData/sh.tex");
