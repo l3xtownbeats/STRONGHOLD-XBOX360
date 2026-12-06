@@ -24,6 +24,9 @@ GROUPS = {
     "tile_goods": {"count": 1032, "global_base": 6215, "source_gm1": "tile_goods.gm1"},
 }
 GROUP_ORDER = {name: index for index, name in enumerate(GROUPS)}
+# Full DE audit also exports these three not-yet-mapped groups. They are
+# validated as source rows but deliberately excluded from this candidate bake.
+EXTRA_AUDIT_GROUPS = {"tile_sea8", "tile_cliffs", "tile_land3"}
 PAGE_SIZE = 1024
 GUTTER = 2
 MAX_PAGES = 16
@@ -108,29 +111,44 @@ def load_and_verify_sprite(root: Path, row: dict[str, Any]) -> tuple[np.ndarray,
 
 
 def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
-    """Fail closed unless the manifest is exactly the three complete candidate groups."""
+    """Select three complete candidate groups from either three- or six-group audit."""
     if not isinstance(manifest, list):
         raise ValueError("Sprite export manifest must be a JSON array")
-    expected_total = sum(spec["count"] for spec in GROUPS.values())
-    if len(manifest) != expected_total:
-        raise ValueError(f"Sprite export manifest record count {len(manifest)} != {expected_total}")
-    grouped: dict[str, dict[int, dict[str, Any]]] = {name: {} for name in GROUPS}
+    expected_selected = sum(spec["count"] for spec in GROUPS.values())
+    if len(manifest) not in (expected_selected, 3475):
+        raise ValueError(
+            f"Sprite export manifest record count {len(manifest)} not in "
+            f"({expected_selected}, 3475)"
+        )
+
+    grouped: dict[str, dict[int, dict[str, Any]]] = {
+        name: {} for name in (*GROUPS.keys(), *EXTRA_AUDIT_GROUPS)
+    }
     for index, row in enumerate(manifest):
         if not isinstance(row, dict):
             raise ValueError(f"Sprite export manifest row {index} is not an object")
         group = row.get("group")
-        if group not in GROUPS:
+        if group not in grouped:
             raise ValueError(f"unapproved Sprite group in manifest row {index}: {group!r}")
         if row.get("status") != "EXPORTED":
             raise ValueError(f"{group} manifest row {index} is not EXPORTED")
         suffix = row.get("suffix")
-        if not isinstance(suffix, int) or isinstance(suffix, bool):
-            raise ValueError(f"{group} manifest row {index} has a non-integer suffix")
-        if not 1 <= suffix <= GROUPS[group]["count"]:
-            raise ValueError(f"{group} Sprite suffix out of range: {suffix}")
+        if not isinstance(suffix, int) or isinstance(suffix, bool) or suffix < 1:
+            raise ValueError(f"{group} manifest row {index} has an invalid suffix")
         if suffix in grouped[group]:
             raise ValueError(f"duplicate Sprite manifest key: {group}#{suffix}")
         grouped[group][suffix] = row
+
+    expected_extra_counts = {"tile_sea8": 1159, "tile_cliffs": 65, "tile_land3": 195}
+    extra_present = any(grouped[name] for name in EXTRA_AUDIT_GROUPS)
+    if extra_present:
+        if sum(len(grouped[name]) for name in EXTRA_AUDIT_GROUPS) != sum(expected_extra_counts.values()):
+            raise ValueError("six-group DE audit has incomplete extra Sprite groups")
+        for group, expected_count in expected_extra_counts.items():
+            if len(grouped[group]) != expected_count:
+                raise ValueError(
+                    f"{group}: full-audit record count {len(grouped[group])} != {expected_count}"
+                )
 
     ordered: list[dict[str, Any]] = []
     for group, spec in GROUPS.items():
