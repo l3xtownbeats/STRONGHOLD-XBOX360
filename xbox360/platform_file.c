@@ -1051,7 +1051,7 @@ bool stronghold_platform_visit_maps(
 
     HANDLE directory = 0u;
     NTSTATUS status = open_nt_path(
-        "game:/data/maps", GENERIC_READ, FILE_DIRECTORY_FILE, &directory);
+        "game:/GameData/maps", GENERIC_READ, FILE_DIRECTORY_FILE, &directory);
     if (!NT_SUCCESS(status))
         return false;
 
@@ -1104,7 +1104,7 @@ bool stronghold_platform_visit_maps(
                     is_map_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
                     const int written = snprintf(
-                        path, sizeof(path), "game:/data/maps/%s", filename);
+                        path, sizeof(path), "game:/GameData/maps/%s", filename);
                     if (written > 0 && (size_t)written < sizeof(path) &&
                         visitor(path, context)) {
                         found = true;
@@ -1149,7 +1149,7 @@ bool stronghold_platform_visit_gm1(
 
     HANDLE directory = 0u;
     NTSTATUS status = open_nt_path(
-        "game:/data/gm", GENERIC_READ, FILE_DIRECTORY_FILE, &directory);
+        "game:/GameData/gm", GENERIC_READ, FILE_DIRECTORY_FILE, &directory);
     if (!NT_SUCCESS(status))
         return false;
 
@@ -1202,7 +1202,7 @@ bool stronghold_platform_visit_gm1(
                     is_gm1_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
                     const int written = snprintf(
-                        path, sizeof(path), "game:/data/gm/%s", filename);
+                        path, sizeof(path), "game:/GameData/gm/%s", filename);
                     if (written > 0 && (size_t)written < sizeof(path) &&
                         visitor(path, context)) {
                         found = true;
