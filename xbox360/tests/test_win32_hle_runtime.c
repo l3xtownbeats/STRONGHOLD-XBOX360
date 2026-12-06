@@ -267,7 +267,11 @@ static void test_runtime_pe_load_and_import_audit(void)
 {
     size_t file_size = 0u;
     uint8_t *const file = make_test_pe32(&file_size);
-    enum { TEST_PE_RUNTIME_ARENA_BYTES = 0x04000000u };
+    enum {
+        TEST_PE_RUNTIME_ARENA_BYTES = 0x04000000u,
+        TEST_RUNTIME_STACK_LIMIT = 0x01000000u,
+        TEST_RUNTIME_STACK_BASE = 0x01100000u
+    };
     uint8_t *const arena =
         (uint8_t *)calloc(TEST_PE_RUNTIME_ARENA_BYTES, 1u);
     assert(arena != NULL);
@@ -385,24 +389,25 @@ static void test_runtime_pe_load_and_import_audit(void)
     /* Generic CPU attachment leaves stack ownership explicit. Once the caller
      * supplies a verified committed range, both NT_TIB fields are published. */
     assert(tib_stack_base == 0u && tib_stack_limit == 0u);
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x100u;
     assert(stronghold_win32_hle_runtime_set_stack_bounds(
-        &runtime, 0x00020000u, 0x00010000u));
+        &runtime, TEST_RUNTIME_STACK_BASE, TEST_RUNTIME_STACK_LIMIT));
     assert(stronghold_guest_read32(
         &memory, guest_cpu.fs_base + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET,
         &tib_stack_base));
     assert(stronghold_guest_read32(
         &memory, guest_cpu.fs_base + STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET,
         &tib_stack_limit));
-    assert(tib_stack_base == 0x00020000u && tib_stack_limit == 0x00010000u);
+    assert(tib_stack_base == TEST_RUNTIME_STACK_BASE && tib_stack_limit == TEST_RUNTIME_STACK_LIMIT);
     assert(runtime.tib_stack_bounds_initialized);
     assert(runtime.tib_stack_base == tib_stack_base);
     assert(runtime.tib_stack_limit == tib_stack_limit);
     assert(stronghold_win32_hle_runtime_set_stack_bounds(
-        &runtime, 0x00020000u, 0x00010000u));
+        &runtime, TEST_RUNTIME_STACK_BASE, TEST_RUNTIME_STACK_LIMIT));
     assert(!stronghold_win32_hle_runtime_set_stack_bounds(
-        &runtime, 0x00030000u, 0x00020000u));
+        &runtime, 0x01200000u, 0x01100000u));
     assert(!stronghold_win32_hle_runtime_set_stack_bounds(
-        &runtime, 0x00020000u, 0x00020000u));
+        &runtime, TEST_RUNTIME_STACK_BASE, TEST_RUNTIME_STACK_BASE));
     uint32_t fs_chain_value = 0u;
     assert(stronghold_x86_fs_write32(&guest_cpu, 0x00u, 0x00402000u));
     assert(stronghold_x86_fs_read32(&guest_cpu, 0x00u, &fs_chain_value));
@@ -411,7 +416,7 @@ static void test_runtime_pe_load_and_import_audit(void)
         &guest_cpu, 0x00u,
         STRONGHOLD_WIN32_HLE_RUNTIME_TIB_EXCEPTION_CHAIN_END));
 
-    guest_cpu.esp = TEST_PE_BASE + 0x2F00u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x100u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F000u));
     assert(stronghold_guest_write32(&memory, guest_cpu.esp + 4u, 0u));
@@ -420,7 +425,7 @@ static void test_runtime_pe_load_and_import_audit(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(guest_cpu.eax == TEST_PE_BASE);
     assert(guest_cpu.eip == 0x0040F000u);
-    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F08u);
+    assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0F8u);
 
     static const char module_path[] = "C:\\Games\\Stronghold.exe";
     const uint32_t module_path_va = TEST_PE_BASE + 0x2200u;
@@ -428,7 +433,7 @@ static void test_runtime_pe_load_and_import_audit(void)
         assert(stronghold_guest_write8(
             &memory, module_path_va + (uint32_t)i,
             (uint8_t)module_path[i]));
-    guest_cpu.esp = TEST_PE_BASE + 0x2F10u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0F0u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F010u));
     assert(stronghold_guest_write32(
@@ -446,7 +451,7 @@ static void test_runtime_pe_load_and_import_audit(void)
             &memory, gdi_module_name_va + (uint32_t)i,
             (uint8_t)gdi_module_name[i]));
 
-    guest_cpu.esp = TEST_PE_BASE + 0x2F18u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0E8u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F018u));
     assert(stronghold_guest_write32(
@@ -456,11 +461,11 @@ static void test_runtime_pe_load_and_import_audit(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_MODULE_GDI32);
     assert(guest_cpu.eip == 0x0040F018u);
-    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F20u);
+    assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0E0u);
 
     /* LoadLibraryA and FreeLibrary must share the same GDI32 module handle
      * that GetModuleHandleA and GetModuleFileNameA expose. */
-    guest_cpu.esp = TEST_PE_BASE + 0x2F28u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0D8u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F028u));
     assert(stronghold_guest_write32(
@@ -471,9 +476,9 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_MODULE_GDI32);
     assert(runtime.context.builtin_module_refcounts[4] == 2u);
     assert(guest_cpu.eip == 0x0040F028u);
-    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F30u);
+    assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0D0u);
 
-    guest_cpu.esp = TEST_PE_BASE + 0x2F38u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0C8u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F038u));
     assert(stronghold_guest_write32(
@@ -484,10 +489,10 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(guest_cpu.eax == 1u);
     assert(runtime.context.builtin_module_refcounts[4] == 1u);
     assert(guest_cpu.eip == 0x0040F038u);
-    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F40u);
+    assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0C0u);
 
     const uint32_t gdi_module_path_va = TEST_PE_BASE + 0x2300u;
-    guest_cpu.esp = TEST_PE_BASE + 0x2F48u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0B8u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F048u));
     assert(stronghold_guest_write32(
@@ -503,7 +508,7 @@ static void test_runtime_pe_load_and_import_audit(void)
         "C:\\Windows\\System32\\gdi32.dll";
     assert(guest_cpu.eax == sizeof(expected_gdi_module_path) - 1u);
     assert(guest_cpu.eip == 0x0040F048u);
-    assert(guest_cpu.esp == TEST_PE_BASE + 0x2F58u);
+    assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0A8u);
     char actual_gdi_module_path[128] = { 0 };
     for (size_t i = 0u; i < sizeof(actual_gdi_module_path); ++i) {
         uint8_t value = 0u;
@@ -521,7 +526,7 @@ static void test_runtime_pe_load_and_import_audit(void)
         assert(stronghold_guest_write8(
             &memory, unknown_module_va + (uint32_t)i,
             (uint8_t)unknown_module[i]));
-    guest_cpu.esp = TEST_PE_BASE + 0x2F20u;
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0E0u;
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F020u));
     assert(stronghold_guest_write32(
