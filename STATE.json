@@ -526,10 +526,11 @@
       "indirect_call_sites": {
         "total": 619,
         "absolute_iat": 278,
-        "unique_iat_slots": 124,
         "other_memory": 28,
         "register": 309,
-        "other": 4
+        "other": 4,
+        "unique_direct_call_iat_slots": 124,
+        "note": "Unique IAT slots used by absolute CALL [IAT] operands only; total absolute IAT operand references across all instruction kinds are recorded separately as 146."
       },
       "used_iat_hle_coverage": {
         "used_slots": 146,
