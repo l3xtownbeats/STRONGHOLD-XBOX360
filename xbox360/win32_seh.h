@@ -13,7 +13,8 @@ enum {
     STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS = 8u,
 
     /* MSVC x86 EH3/VC8 metadata layout observed in the locked PE32. */
-    STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES = 32u,
+    STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES = 36u,
+    STRONGHOLD_WIN32_MSVC_EH_ESTYPE_LIST_BYTES = 8u,
     STRONGHOLD_WIN32_MSVC_EH_UNWIND_MAP_ENTRY_BYTES = 8u,
     STRONGHOLD_WIN32_MSVC_EH_TRY_BLOCK_ENTRY_BYTES = 20u,
     STRONGHOLD_WIN32_MSVC_EH_HANDLER_TYPE_BYTES = 16u,
@@ -22,6 +23,7 @@ enum {
     STRONGHOLD_WIN32_MSVC_EH_MAX_TRY_BLOCKS = 64u,
     STRONGHOLD_WIN32_MSVC_EH_MAX_CATCHES = 32u,
     STRONGHOLD_WIN32_MSVC_EH_MAX_IP_TO_STATE_ENTRIES = 2048u,
+    STRONGHOLD_WIN32_MSVC_EH_FLAGS_ALLOWED = 0x00000003u,
 
     /* 32-bit Windows x86 ABI sizes/layout. */
     STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES = 0x50u,
@@ -106,6 +108,8 @@ typedef struct {
     uint32_t ip_to_state_map_guest_va;
     uint32_t ip_to_state_count;
     uint32_t estype_list_guest_va;
+    uint32_t estype_list_count;
+    uint32_t eh_flags;
     uint32_t total_catch_handlers;
 } StrongholdWin32SehFuncInfoSummary;
 
