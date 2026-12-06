@@ -107,10 +107,10 @@ static bool run_experimental_full_closure_pe_boot(void)
 {
     size_t pe_bytes = 0u;
     uint8_t *const pe_data = stronghold_platform_read_file(
-        "game:/GameData/Stronghold.exe", 4u * 1024u * 1024u, &pe_bytes);
+        "game:/GameData/Stronghold.exe.bin", 4u * 1024u * 1024u, &pe_bytes);
     if (pe_data == NULL) {
         xsdk_log_write(
-            "FULL_CLOSURE_PE_BOOT=SKIP missing game:/GameData/Stronghold.exe");
+            "FULL_CLOSURE_PE_BOOT=SKIP missing game:/GameData/Stronghold.exe.bin");
         return false;
     }
 
