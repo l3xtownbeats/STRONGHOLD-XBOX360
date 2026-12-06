@@ -127,7 +127,9 @@ if(STRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE)
     message(FATAL_ERROR
       "Experimental full closure requested but STRONGHOLD_FULL_CLOSURE_SOURCE is missing")
   endif()
-  list(APPEND STRONGHOLD_SOURCES "${STRONGHOLD_FULL_CLOSURE_SOURCE}")
+  list(APPEND STRONGHOLD_SOURCES
+    "${STRONGHOLD_FULL_CLOSURE_SOURCE}"
+    stronghold_hd_full_closure_registry.c)
   set(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE TRUE)
 endif()
 
@@ -135,7 +137,8 @@ function(stronghold_enable_experimental_startup_abi target)
   if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE OR STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
     target_include_directories(${target} PRIVATE
       "${CMAKE_CURRENT_LIST_DIR}"
-      "${STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR}")
+      "${STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR}"
+      "${CMAKE_BINARY_DIR}/closure")
   endif()
   if(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
     target_compile_definitions(${target} PRIVATE STRONGHOLD_HAS_GENERATED_FULL_CLOSURE=1)
