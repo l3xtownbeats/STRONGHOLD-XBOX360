@@ -4,54 +4,50 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "76b9c38466689ed3a4c23306c398e1eaed2f6e74",
+    "head_checked": "1358a43a9c001627c8b9f148521b35720357d8a4",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: synchronized state/changelog/gates to live main. MAP host-probe run 47620217171 on source HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6 PASS (strict C17 -fanalyzer; synthetic regression PASS; invalid preview input fail-closed), binary SHA-256 133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180; artifact 15975665129 ZIP SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa. Fast Track 47620217166 on that HEAD was cancelled before evidence; it provides no XEX/Xenia validation. Documentation/state synchronization commits followed; no code change or gate closure.",
+    "head_checked_note": "2026-12-06 MAP preview palette fix: Sourcehold RGB555 bit replication now used instead of lossy <<3; exhaustive 32,768-value host test added and inserted into Fast Track. CI run 47620473228 pending at checkpoint; intermediate push runs cancelled. No XEX build or release-gate evidence yet.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: STATE commit 73edf123518df0b7f841240c90f167c94f3d0f52; CHANGELOG commit 049fa74b57e042265f3c5760957379267e8bbba6; gates commit 76b9c38466689ed3a4c23306c398e1eaed2f6e74. Current main before final STATE sync 76b9c38466689ed3a4c23306c398e1eaed2f6e74. MAP probe PASS; Fast Track 47620217166 cancelled; no release gate closed.",
+    "journal_checkpoint": "2026-12-06 MAP preview palette correction. Changelog commit 92b949390d8847aac22408587a1fc5051138e1eb. Code commits: header 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; Fast Track workflow 1358a43a9c001627c8b9f148521b35720357d8a4. Run 47620473228 pending, no PASS attributed.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: MAP/GM1 rendering-path audit. map_world decodes 10 typed sections with CRC; draw-list and binding resolve section-1002 IDs to six GM1 resources and multipart collections; scene store stores placements only, not GPU draw calls. 415/415 real MAP crosswalk remains PASS; offline visual oracle and runtime rendering remain open. Changelog commit b623136d4ccbc81546aa1a32888ce851983c1db9.",
+    "last_journal_checkpoint": "2026-12-06 MAP preview palette correction. Changelog commit 92b949390d8847aac22408587a1fc5051138e1eb. Code commits: header 589a8b853b0d44b8626e5bea20a9892bb266ba5b; decoder f105ee08afa1877eee71abcf564c0318f5647932; exhaustive test d383a835daf55a8717a30bd4c100e6ea94d26f30; Fast Track workflow 1358a43a9c001627c8b9f148521b35720357d8a4. Run 47620473228 pending, no PASS attributed.",
     "latest_verified_ci": {
-      "workflow": "Stronghold Xbox 360 Fast Track",
-      "run_id": 47619383242,
-      "head_sha": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
-      "status": "completed",
+      "workflow_run_id": 47616976898,
+      "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47616976898",
+      "workflow_status": "completed",
       "conclusion": "success",
-      "jobs": {
-        "host_smoke": "success",
-        "source_archive_lock": "success",
-        "gate_a_host_tests": "success",
-        "gate_a_static_analysis": "success",
-        "gate_a_r101": "success",
-        "gate_a_xsdk_xex2": "success",
-        "gate_b_private_real_map_gm1": "skipped",
-        "g3_independent_512_record_pixel_oracle": "skipped",
-        "xenia_canary": "success_process_survival_and_unverified_two_color_frame",
-        "diagnostic_prerelease": "success",
-        "release_lock": "success_diagnostic_only",
-        "v1_0": "skipped"
+      "code_commit": "8627e217d045ff8445087062e621721716ca9efc",
+      "completed_at": "2026-12-06T06:17:53Z",
+      "build_artifact_id": 15973134106,
+      "build_artifact_zip_sha256": "1cb897a4e0e92be84c999bcb5c5de2f95e6dd8a1be3567782f066ac2dc4e9e1a",
+      "xenia_artifact_id": 15973169227,
+      "xenia_artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
+      "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
+      "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
+      "result": "XEX2 build and 15-second Xenia process survival PASS; visual output diagnostic-only, exactly 2 colors; no game rendering/playability.",
+      "map_probe": {
+        "run_id": 47620217171,
+        "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+        "conclusion": "success",
+        "artifact_id": 15975665129,
+        "artifact_bytes": 12543,
+        "artifact_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
+        "scope": "MAP host probe/report validation only; not XEX build or gameplay"
       },
-      "xex": {
-        "bytes": 815104,
-        "sha256": "87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08",
-        "title_id": "0x53545250",
-        "libraries": 2,
-        "sections": 3
+      "fast_track_pending": {
+        "run_id": 47620217166,
+        "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+        "status": "pending",
+        "jobs_returned": 0,
+        "interpretation": "No build/runtime evidence at audit time."
       },
-      "xenia_artifact": {
-        "artifact_id": 15974877785,
-        "zip_sha256": "701008078dec0814fdaf8903b7cbf611af0ad718b769ff7a119021fe793a1dd8",
-        "resolution": "1280x720",
-        "unique_colors": 2,
-        "visual_status": "NONBLACK_FRAME_UNVERIFIED"
-      },
-      "release_ledger": {
-        "closed_gates": 1,
-        "total_gates": 11,
-        "g1_g9_complete": false,
-        "release_authorized": false
-      },
-      "acceptance_boundary": "XEX2 build and process survival are not gameplay acceptance; no physical console test."
+      "map_preview_palette_test": {
+        "run_id": 47620473228,
+        "head_sha": "1358a43a9c001627c8b9f148521b35720357d8a4",
+        "status": "pending",
+        "conclusion": null,
+        "scope": "Fast Track includes strict C17 compilation and exhaustive 32768 RGB555 conversion test; pending at checkpoint"
+      }
     },
     "followup_ci": {
       "run_id": 47618572662,
@@ -122,7 +118,7 @@
   },
   "active_front": {
     "immediate": "Local owner-source section-1002 crosswalk PASS: 415/415 MAPs (HD179, 2001 63, DE173), 415/415 section-1002 dumps/CRC checks, 999 distinct nonzero global IDs, 0 unmapped. All resolve to six registry ranges and actual HD/2001 GM1 records; all six resource files are byte-identical across those editions. G1 BSS switch-table subgate also CI PASS: four 32-entry arrays, 128/128 CFG alias roots, index 0..31.",
-    "next": "Decode and CRC-check embedded MAP previews; establish the exact preview pixel semantics. Build an offline renderer from the six verified GM1 resources and compare output against original MAP previews; then add a host-tested GM1 tile/object compositor and connect proven geometry/UVs to the Xenos draw backend. Keep PE32 entrypoint wiring gated on G1 and ABI closure.",
+    "next": "Poll Fast Track 47620473228. If exhaustive RGB555 test and host suite pass, inspect build/XEX/Xenia jobs. Then correct the preview-vs-game-world boundary: the 200x200 Sourcehold preview is a palette-indexed thumbnail; do not treat it as 40,000 isometric gameplay tiles. Continue GM1 geometry/compositor only from independently validated projection and atlas semantics.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -130,7 +126,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Live main HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6 audited. MAP probe host run 47620217171 PASS; artifact 15975665129 SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa. Current draw-list/catalog/binding path resolves section-1002 IDs but scene store only persists metadata; no GPU GM1 composition yet."
+    "latest_checkpoint": "MAP preview decoder already feeds RGBA8 to Xenos. Corrected its RGB555 expansion to Sourcehold bit replication; exhaustive test added to Fast Track. CI pending. No new playable XEX."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -2268,6 +2264,23 @@
       "conclusion": "cancelled",
       "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
       "interpretation": "No build, XEX, or Xenia evidence."
+    },
+    "map_preview_palette": {
+      "status": "code_fixed_ci_pending",
+      "format": "512-byte little-endian RGB555 palette + 40,000 indexed pixels",
+      "conversion": "5-bit replication (v<<3)|(v>>2), alpha=255",
+      "exhaustive_values_tested_by_added_test": 32768,
+      "code_commits": [
+        "589a8b853b0d44b8626e5bea20a9892bb266ba5b",
+        "f105ee08afa1877eee71abcf564c0318f5647932"
+      ],
+      "test_commit": "d383a835daf55a8717a30bd4c100e6ea94d26f30",
+      "workflow_commit": "1358a43a9c001627c8b9f148521b35720357d8a4",
+      "workflow_run": 47620473228,
+      "workflow_status": "pending",
+      "gameplay_world_compositor": "not implemented",
+      "original_entrypoint": "not connected",
+      "physical_console_test": false
     }
   },
   "session": {
@@ -2445,7 +2458,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+    "source_code_head_audited": "1358a43a9c001627c8b9f148521b35720357d8a4",
     "gates": {
       "G1": {
         "status": "partial",
@@ -2780,7 +2793,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1 exact-source closure (509 unresolved register-indirect CALL targets, 10 indexed jump-table bases, 3.59% .text gap). In parallel, advance asset rendering: decode embedded MAP previews, validate pixel semantics against the original preview, then implement a host-tested GM1 compositor before Xenos wiring. Do not claim game-loop or release acceptance.",
+    "next_step": "Wait for Fast Track 47620473228 to prove palette test and native XEX build. Next, establish actual game-world tile projection and GM1 compositor from MAP layers + independent GM1 reference; keep diagnostic preview thumbnail separate from gameplay. G1/entrypoint and original game loop remain unclosed.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
