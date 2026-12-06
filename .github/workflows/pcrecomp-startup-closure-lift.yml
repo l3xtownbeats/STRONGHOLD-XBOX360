@@ -1,0 +1,263 @@
+name: Stronghold HD 1.11 — direct-call closure lift coverage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pcrecomp-startup-closure-lift.yml"
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+      - "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json"
+      - "tools/audit_startup_direct_call_closure.py"
+      - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
+      - "xbox360/guest_memory.h"
+      - "xbox360/recomp_cpu.h"
+      - "xbox360/recomp_dispatch.h"
+      - "xbox360/x87.h"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd111-direct-call-closure-lift
+  cancel-in-progress: false
+
+jobs:
+  lift-direct-call-closure:
+    name: "Lift recovered direct-call closure; report unsupported functions"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pinned source and lifter inputs
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE_LOCK.json
+            tools/research/verify_archive_lock.py
+            tools/stronghold_hd_recomp_prepare.py
+            tools/patch_pcrecomp_lifter_for_xenon.py
+            tools/requirements-pcrecomp.txt
+            third_party/pcrecomp
+            tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h
+            docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json
+            xbox360/guest_memory.h
+            xbox360/recomp_cpu.h
+            xbox360/recomp_dispatch.h
+            xbox360/x87.h
+          sparse-checkout-cone-mode: false
+
+      - name: Verify all 44 immutable source archive Git blob identities
+        run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+
+      - name: Extract and verify exact Stronghold HD 1.11 PE32
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+          mkdir -p "${{ runner.temp }}/stronghold-hd-extract" "${{ runner.temp }}/stronghold-hd-pe32"
+          7z x -y -o"${{ runner.temp }}/stronghold-hd-extract" "ARHIVE/Stronghold HD.part01.rar"
+          mapfile -t exe_files < <(find "${{ runner.temp }}/stronghold-hd-extract" -type f -name Stronghold.exe -print)
+          test "${#exe_files[@]}" -eq 1
+          cp "${exe_files[0]}" "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
+          test "$(stat -c %s "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")" = "2787616"
+          test "$(sha256sum "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+
+      - name: Install pinned PCRecomp dependencies and verify Xenon patch
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements-pcrecomp.txt
+
+      - name: Prepare exact PE32 CFG catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
+          python tools/patch_pcrecomp_lifter_for_xenon.py --check
+          python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" --out-dir build/closure/catalog --full
+
+      - name: Compute bounded direct-call closure and lift each function fail-closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/closure
+          python - <<'PY'
+          import hashlib, importlib.util, json, re, sys
+          from collections import Counter
+          from pathlib import Path
+          import pefile
+
+          root = Path.cwd()
+          exe = Path("${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")
+          catalog_path = Path("build/closure/catalog/functions.json")
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          rows = catalog["functions"]
+          by_va = {int(r["address"]): r for r in rows if r.get("entry_kind") == "start"}
+          seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+          missing = [va for va in seeds if va not in by_va]
+          if missing:
+              raise SystemExit("CLOSURE_FAIL: missing seed rows " + repr([hex(x) for x in missing]))
+
+          def bounded_instructions(row):
+              lo, hi = int(row["address"]), int(row["end"])
+              found = {}
+              for block in row.get("blocks", []):
+                  for ins in block.get("instructions", []):
+                      ea = int(ins["address"])
+                      if lo <= ea < hi:
+                          found[ea] = ins
+              return [found[ea] for ea in sorted(found)]
+
+          reachable, pending = set(), list(seeds)
+          indirect = 0
+          direct_refs = 0
+          target_counts = Counter()
+          while pending:
+              va = pending.pop()
+              if va in reachable:
+                  continue
+              row = by_va.get(va)
+              if row is None:
+                  raise SystemExit(f"CLOSURE_FAIL: direct target {va:#010x} absent from start catalog")
+              reachable.add(va)
+              for ins in bounded_instructions(row):
+                  if ins["mnemonic"] != "call":
+                      continue
+                  operand = ins["op_str"].strip()
+                  if re.fullmatch(r"0x[0-9a-fA-F]+", operand):
+                      target = int(operand, 16)
+                      if 0x00401000 <= target < 0x00552000:
+                          direct_refs += 1
+                          target_counts[target] += 1
+                          if target not in reachable:
+                              pending.append(target)
+                  else:
+                      indirect += 1
+
+          if len(reachable) < len(seeds):
+              raise SystemExit("CLOSURE_FAIL: empty direct-call closure")
+          targets = sorted(reachable)
+          target_file = Path("build/closure/targets.txt")
+          target_file.write_text("".join(f"0x{x:08X}\n" for x in targets), encoding="utf-8")
+
+          sys.path.insert(0, str(root / "third_party/pcrecomp/tools/lift"))
+          import lift32_cpu_xenon as lx
+          pe = pefile.PE(str(exe), fast_load=True)
+          lx.IMAGE_BASE = pe.OPTIONAL_HEADER.ImageBase
+          image_size = pe.OPTIONAL_HEADER.SizeOfImage
+          def read_va(va, size):
+              return pe.get_data(va - lx.IMAGE_BASE, size)
+          reloc_vas = set()
+          try:
+              pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_BASERELOC"]])
+              for block in getattr(pe, "DIRECTORY_ENTRY_BASERELOC", []):
+                  for entry in block.entries:
+                      if entry.type == 3:
+                          reloc_vas.add((lx.IMAGE_BASE + entry.rva) & 0xFFFFFFFF)
+          except Exception as exc:
+              raise SystemExit(f"RELOC_PARSE_FAIL: {exc}")
+          lifter = lx.Lifter(None, image_size, read_va)
+          lifter.reloc_vas = reloc_vas
+
+          chunks = ['/* AUTO-GENERATED; direct-call closure only. */',
+                    '#include "recomp_pcrecomp_abi_guestmem.h"', ""]
+          safe, todo, errors = [], [], []
+          todo_mnemonics = Counter()
+          for va in targets:
+              row = by_va[va]
+              size = int(row["size"])
+              raw = read_va(va, size)
+              if len(raw) != size:
+                  errors.append({"va": f"0x{va:08X}", "error": "truncated PE bytes"})
+                  continue
+              try:
+                  body = lifter.lift_function(raw, va)
+              except Exception as exc:
+                  errors.append({"va": f"0x{va:08X}", "error": f"{type(exc).__name__}: {exc}"})
+                  continue
+              markers = re.findall(r'RECOMP_TODO\(0x[0-9A-Fa-f]+u?,\s*"([^"]*)"', body)
+              if markers:
+                  todo.append({"va": f"0x{va:08X}", "todo_count": len(markers), "instructions": markers[:20]})
+                  todo_mnemonics.update(markers)
+                  continue
+              chunks.extend([body, ""])
+              safe.append(va)
+
+          c_path = Path("build/closure/closure_safe.c")
+          c_bytes = "\n".join(chunks).encode("utf-8")
+          c_path.write_bytes(c_bytes)
+          list_path = Path("build/closure/closure_safe_list.h")
+          list_path.write_text(
+              "/* AUTO-GENERATED; only functions with zero RECOMP_TODO. */\n#define LIFTED_FUNCS(X) \\\n" +
+              " \\\n".join(f"    X({va:08X})" for va in safe) + "\n",
+              encoding="utf-8")
+          report = {
+              "schema_version": 1,
+              "source_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
+              "pcrecomp_revision": "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26",
+              "seed_vas": [f"0x{x:08X}" for x in seeds],
+              "closure": {
+                  "reachable_start_rows": len(reachable),
+                  "direct_call_references": direct_refs,
+                  "unique_direct_targets": len(target_counts),
+                  "indirect_call_sites": indirect
+              },
+              "lift": {
+                  "attempted": len(targets),
+                  "zero_todo_functions": len(safe),
+                  "todo_functions": len(todo),
+                  "exception_functions": len(errors),
+                  "generated_c_bytes": len(c_bytes),
+                  "generated_c_sha256": hashlib.sha256(c_bytes).hexdigest(),
+                  "todo_mnemonic_counts": dict(todo_mnemonics),
+                  "todo_examples": todo[:100],
+                  "exception_examples": errors[:100],
+                  "safe_function_vas": [f"0x{x:08X}" for x in safe]
+              },
+              "status": "LIFT_COVERAGE_ONLY_NOT_DIFFERENTIAL_NOT_PRODUCTION_LINKED"
+          }
+          Path("build/closure/closure-lift-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps({k: report[k] for k in ("closure", "lift", "status") if k != "lift"}, indent=2))
+          print("CLOSURE_ROWS", len(reachable))
+          print("LIFT_ZERO_TODO", len(safe))
+          print("LIFT_TODO_FUNCTIONS", len(todo))
+          print("LIFT_EXCEPTION_FUNCTIONS", len(errors))
+          if not safe:
+              raise SystemExit("LIFT_FAIL: no function translated without TODO markers")
+          PY
+
+      - name: Compile only zero-TODO lifted functions as a host object
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O0 -Werror=implicit-function-declaration -Werror=implicit-int \
+            -Ixbox360 -Itools/experimental/pcrecomp_abi \
+            -c build/closure/closure_safe.c -o build/closure/closure_safe.o
+          file build/closure/closure_safe.o
+          sha256sum build/closure/closure_safe.c build/closure/closure_safe.o
+
+      - name: Upload closure and lift coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Direct-Call-Closure-Lift-${{ github.sha }}
+          path: |
+            build/closure/targets.txt
+            build/closure/closure_safe.c
+            build/closure/closure_safe_list.h
+            build/closure/closure-lift-report.json
+            build/closure/closure_safe.o
+            build/closure/catalog/functions.json
+            build/closure/catalog/funcs.txt
+            build/closure/catalog/manifest.json
+          if-no-files-found: warn
+          retention-days: 14
