@@ -1,3 +1,11 @@
+## 2026-12-06 — DE MAP/GM1 drop-in replacement allowed
+
+- User confirmed that DE MAP and GM1 assets should be used to replace HD resources whenever they are easy, low-cost drop-in replacements.
+- Policy refined: use DE directly when the native container/record layout, dimensions, palette/format, atlas geometry, resource IDs, multipart references, CRC/bounds and runtime-loader expectations match. A deterministic low-cost **offline** conversion is also acceptable; preserve source hashes and conversion provenance. Keep HD only for individual missing/incompatible/high-cost resources; Stronghold 2001 remains a secondary fallback/reference.
+- Required per-resource verdicts: `DIRECT_REPLACE`, `OFFLINE_CONVERT`, `HD_FALLBACK`, or `REJECT`, each supported by evidence. Do not claim DE GM1 availability until actual GM1 payloads are located and validated, including possible Unity-bundle extraction.
+- Existing evidence unchanged: 173 DE MAPs / 78 unique payloads / 95 exact HD aliases; 2,075 selected-section decode/CRC checks; 999 section-1002 IDs crosswalked to six HD/2001 GM1 ranges. Full DE mission/object/runtime compatibility remains open.
+- No code/assets changed and no release gate closed in this policy update.
+
 ## 2026-12-06 — DE-first / HD-second resource priority clarified
 
 - User instruction: prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD resources. Adopted strict order: **DE first**, **HD second as compatible baseline/fallback**, and **Stronghold 2001 only as a secondary fallback/reference** when DE/HD lacks a required resource or 2001 compatibility is independently proven.
