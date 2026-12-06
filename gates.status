@@ -923,11 +923,56 @@
     "audio_extraction_errors": 0,
     "audit_artifact_id": 15978999871,
     "audit_artifact_sha256": "521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47",
-    "sprite_crop_export_run_id": 47630649511,
-    "sprite_crop_export_status": "IN_PROGRESS",
+    "sprite_crop_export_run_id": 47630963482,
+    "sprite_crop_export_status": "SUCCESS_2056_OF_2056",
     "builtin_resources_rar": "PINNED_AS_DE_BUILTIN_RESOURCES; RAR5_TEST_AND_EXTRACTION_PASS",
     "runtime_promoted": false,
     "release_promoted": false,
-    "gate_effect": "NONE; no gameplay or release gate closed."
+    "gate_effect": "NONE; no gameplay or release gate closed.",
+    "sprite_crop_export_artifact_id": 15979359637,
+    "sprite_crop_export_artifact_sha256": "29806c0ca6a5a52bac34abe94aa9018e70264c797eada0f52f364de255907821",
+    "sprite_crop_exported": 2056,
+    "sprite_crop_export_errors": 0,
+    "sprite_crop_export_groups": {
+      "tile_land8": {
+        "sprites": 512,
+        "expected_global_range": [
+          0,
+          511
+        ],
+        "status": "INDEX_CANDIDATE_NOT_PROVEN"
+      },
+      "tile_chevrons": {
+        "sprites": 512,
+        "expected_global_range": [
+          512,
+          1023
+        ],
+        "status": "INDEX_CANDIDATE_NOT_PROVEN"
+      },
+      "tile_goods": {
+        "sprites": 1032,
+        "expected_global_range": [
+          6215,
+          7246
+        ],
+        "status": "INDEX_CANDIDATE_NOT_PROVEN"
+      }
+    },
+    "partial_sprite_groups": {
+      "tile_sea8": {
+        "sprites": 1159,
+        "expected_records": 1060
+      },
+      "tile_cliffs": {
+        "sprites": 65,
+        "expected_records": 49
+      },
+      "tile_land3": {
+        "sprites": 195,
+        "expected_records": 315
+      }
+    },
+    "gm1_crosswalk": "PENDING_GEOMETRY_AWARE_PIXEL_AND_MAP_SEMANTIC_VALIDATION"
   }
 }
