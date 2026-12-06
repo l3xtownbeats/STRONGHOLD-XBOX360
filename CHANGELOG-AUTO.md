@@ -589,3 +589,12 @@
 - Fast Track workflow run `47612136477` for this head is `cancelled` and has zero jobs. Therefore neither the patch reproducibility check nor the 1,391-function host compilation ran. No gate closed, no new XEX was built, and no new Xenia smoke is claimed.
 - Sprint blocker: CI execution evidence is absent. Next action is to trigger a fresh CI run on the unchanged source and require `patch_pcrecomp_lifter_for_xenon.py --check` plus compilation of the full 1,391-function zero-TODO batch. The 20 x87/STI/INS* TODO functions remain fail-closed; G3 remains PARTIAL.
 - Existing `StrongholdHD.xex` remains diagnostic-only (823,296 bytes; SHA-256 `656166b0cb27f6c6a490c833fe5bee8582aab8b99bdde7b52e189264c47cc9e0`); its prior Xenia frame is not gameplay proof. No source assets or game code were changed.
+
+
+## 2026-12-06 — indexed indirect-CALL byte report reviewed; CI fixes staged
+
+- Reviewed the exact-source audit artifact `StrongholdHD-PE32-CFG-9cfbbc3706637390703adb73d1480b3dd624281f` / artifact ID `15971209272`. Its `indexed-call-table-byte-audit.json` SHA-256 is `6ad525a237346908f7f2e1c77b587b01edb72801eea20f2e04208b2e71763acd` (81,949 bytes). It reads seven `.data` bases and 16 indexed load-to-call sites from the pinned PE32 (`90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`).
+- Observed prefixes: `0x00566028` — 33 catalog function starts; `0x0061B6FC` — 10; `0x00624F88` — 40; `0x00624FD8` — 20. Three other candidate bases (`0x00567080`, `0x0061B4C0`, `0x0062AAF8`) contain 64/64 catalog function starts with no boundary observed. Same-block preceding index comparisons were not found at any of the 16 loads. These are byte observations only, not proven extents or index bounds; no indirect dispatch is registered.
+- AUTO-FIX target 1: make the PCRecomp string-operation block a single deterministic patch replacement; remove the overlapping standalone LODS replacement so `--check` can reproduce the generated lifter. All MOVS/STOS/LODS/SCAS/CMPS helpers in generated output pass CPU context, including both CMPS reads.
+- AUTO-FIX target 2: add `tools/recon` to the Fast Track Gate-A build sparse-checkout. The test stays mandatory; the previous failure was a missing checked-out file, not a failing media audit.
+- G1 and G3 remain open pending expanded table bounds, closure host compile, and differential/runtime evidence. No XEX rebuild or Xenia gameplay proof is claimed here.

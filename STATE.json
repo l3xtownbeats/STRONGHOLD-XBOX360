@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "599ad1e7c689f60b0230e6df9fb711475e15b65e",
+    "head_checked": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 sprint bootstrap: source AUTO-FIX was present at 599ad1e7c689f60b0230e6df9fb711475e15b65e; validation run 47612136477 was cancelled before job creation (zero jobs). The changelog-only commit now triggers fresh push workflows; no compile/XEX/Xenia result yet.",
-    "last_state_commit": "d79fd3b845b0105cd1c6551840b8790574a78fdc"
+    "head_checked_note": "2026-12-06: CI-proven fixes are being applied: canonical non-overlapping string-op patch in the reproducible PCRecomp lifter patcher, plus tools/recon in Gate-A sparse checkout. Reviewed actual PE indexed-call scan artifact: table candidate evidence now has concrete observed code-pointer prefixes but bounds/index domains remain unproven.",
+    "last_state_commit": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -43,8 +43,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp string-op CPU-context AUTO-FIX is present, but validation run 47612136477 was cancelled with zero jobs; patch --check and 1,391-function host compile remain unverified.",
-    "next": "Inspect fresh push CI for changelog commit d79fd3b845b0105cd1c6551840b8790574a78fdc; require patch --check PASS and host compile of all 1,391 zero-TODO lifted functions. Then isolate 20 x87/STI/INS* TODO functions.",
+    "immediate": "Reviewed actual indexed-call table byte audit: 7 .data bases / 16 load-call sites. Four arrays show prefixes of 33, 10, 40, and 20 function pointers; three arrays continue with 64/64 function pointers, so extend those windows. The scan found no same-block preceding index comparisons; bounds remain open.",
+    "next": "Commit canonical lifter patcher + tools/recon Gate-A checkout fix, then rerun closure-lift and Fast Track; after CI, expand the 3 unbounded tables to 256 entries and recover index domains.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1844,11 +1844,11 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "599ad1e7c689f60b0230e6df9fb711475e15b65e",
+    "source_code_head_audited": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/import inventory closed; CFG and indexed indirect-call byte audit are in progress. Seven indexed table candidate bases have been wired to exact PE-byte scan in PCRecomp CI; report pending.",
+        "note": "PE metadata/import subgate closed. Exact-source PCRecomp CFG workflow 47611761742 succeeded; indexed-call byte audit artifact reviewed. Four candidates show pointer-array prefixes of 33, 10, 40 and 20 entries before non-code data; three candidates retain 64/64 function pointers and need a larger bounded scan. No complete index domains or callable target semantics proven; G1 remains open.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -1861,8 +1861,8 @@
             "limitation": "No memory values or exact PE table extents/entries read; actual indirect target addresses remain unresolved."
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT": {
-            "status": "implemented_pending_ci",
-            "evidence": "Added tools/recon/audit_indexed_call_tables.py and wired it into the exact-source PCRecomp CFG workflow. It verifies source EXE size/SHA-256 and PE32 ImageBase/EntryPoint/.text layout; reads a bounded 64-DWORD observation window at each of seven candidate bases and classifies values against exact CFG start/alias/function extents. It reports 16 indexed callsite records and same-block preceding CMP/TEST hints.",
+            "status": "partial_observations_reviewed",
+            "evidence": "Artifact 15971209272, report SHA-256 6ad525a237346908f7f2e1c77b587b01edb72801eea20f2e04208b2e71763acd, exact PE SHA 90436b1...7b188542be9a0. Seven .data bases / 16 indexed load-to-call sites: 0x566028:33 catalog starts then indices 33-36 contain 0x24232221..0x302F2E2D; 0x61B6FC:10 function starts then zeros/small integers; 0x624F88:40 starts then zeros/small integers; 0x624FD8:20 starts then zeros/small integers; 0x567080, 0x61B4C0, 0x62AAF8 each 64/64 catalog starts with no boundary observed. Same-block bounds comparisons were absent at all 16 loads. Scan limit 64; first-three-noncode is heuristic only. No target dispatch registration permitted yet.",
             "limitation": "No table bounds or index domains are certified by a fixed observation window or first-three-noncode heuristic. Results are pending exact CI run. No dispatch registrations are generated."
           }
         },
@@ -1884,10 +1884,11 @@
           "sse_sse2_candidates": 361
         },
         "remaining": [
-          "Complete exact-source indexed-call byte audit and prove index domains and table extents for seven candidate bases.",
+          "Extend exact PE byte scans for 0x00567080, 0x0061B4C0 and 0x0062AAF8 beyond 64 entries until a bounded non-code transition is observed; verify section bounds.",
+          "Recover index-domain limits from all predecessor CFG blocks/paths for all 16 indexed CALLs.",
           "Resolve 138 partial-path, 4 multi-definition and 3 no-definition register-indirect CALL cases; trace 2 register-copy producers.",
           "Classify 145 base+offset and 174 absolute-memory producers, plus 23 CALL/EAX result producers.",
-          "Verify ten jump-table bases and reconcile 3.59% remaining .text byte coverage."
+          "Verify ten unresolved jump-table bases and reconcile 3.59% remaining .text byte coverage."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -1902,7 +1903,7 @@
       },
       "G3": {
         "status": "partial",
-        "note": "1391/1411 closure functions lift with zero TODO; host compile exposed string-op rd/wr helpers missing CPU context. First AUTO-FIX covered MOVS/STOS/SCAS/CMPS and 32-bit LODS; this follow-up fixes byte/word LODS variants. CI --check and host compilation of the full zero-TODO batch pending.",
+        "note": "1391/1411 startup-closure functions lifted without TODO on prior run; first host compile failed on string helper CPU ABI. The generated lifter already contains correct CPU context for all string widths; patcher is being normalized into one canonical full-block replacement and the extra overlapping LODS rule removed. CI --check and host compile rerun pending.",
         "evidence": {
           "closure_run_id": 47611581095,
           "closure_head": "7443042d3d3883127fd8a2b307be51d2fe282f3d",
@@ -1915,7 +1916,7 @@
           "host_compile": "FAIL due to rd8/16/32 and wr8/16/32 string-op helpers missing CPU* argument",
           "unsupported_classes": "mostly x87 FPU instructions; also STI and INS* I/O string instructions",
           "status": "coverage-only; not differential or production-linked",
-          "string_op_followup": "LODSB/LODSW codegen now passes CPU context to rd8/rd16; fix added as a second exact patch anchor and generated file updated. Pending CI."
+          "string_op_followup": "Canonical block replacement now matches generated output with CPU context for all MOVS/STOS/LODS/SCAS/CMPS reads/writes. CI pending."
         }
       },
       "G4": {
@@ -1955,32 +1956,44 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Rerun the fail-closed closure lift on the fixed lifter. Require patch --check PASS and host compile success for the 1,391 zero-TODO functions; do not production-link or enable PE entry until differential tests and x87/indirect-call gaps are addressed.",
+    "next_step": "Commit canonical lifter patcher + tools/recon Gate-A checkout fix, then rerun closure-lift and Fast Track; after CI, expand the 3 unbounded tables to 256 entries and recover index domains.",
     "session_checkpoint": {
       "date": "2026-12-06",
-      "inspected_main_head": "9cfbbc3706637390703adb73d1480b3dd624281f",
-      "pcrecomp_closure_lift": {
-        "run_id": 47611581095,
-        "reachable_functions": 1411,
-        "zero_todo": 1391,
-        "unsupported_todo": 20,
-        "exceptions": 0,
-        "generated_source_bytes": 17652351,
-        "generated_source_sha256": "87eb9309b16f50132dcef7ac118d7c34c34e9cdeb85f72c809c745e60c7f4e67",
-        "compile_result": "FAIL",
-        "root_cause": "string-op emitter generated rd*/wr* helper calls without the required CPU* argument",
-        "fix_files": [
-          "tools/patch_pcrecomp_lifter_for_xenon.py",
-          "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
-        ],
-        "fix_scope": "REP MOVS/STOS/LODS/SCAS/CMPS helper invocations now pass c"
+      "inspected_main_head": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
+      "g1_indexed_byte_audit": {
+        "run_id": 47611761742,
+        "artifact_id": 15971209272,
+        "artifact_bytes": 26218075,
+        "report_sha256": "6ad525a237346908f7f2e1c77b587b01edb72801eea20f2e04208b2e71763acd",
+        "table_candidates": 7,
+        "indexed_call_sites": 16,
+        "code_pointer_prefix_lengths": {
+          "0x00566028": 33,
+          "0x00567080": ">=64",
+          "0x0061B4C0": ">=64",
+          "0x0061B6FC": 10,
+          "0x00624F88": 40,
+          "0x00624FD8": 20,
+          "0x0062AAF8": ">=64"
+        },
+        "same_block_index_checks_found": 0,
+        "bounds_certified": false
       },
-      "gates_closed_this_checkpoint": [],
-      "xex_for_fix_head_rebuilt": false,
-      "xenia_smoke_for_fix_head": false,
+      "g3_closure_previous": {
+        "run_id": 47611581095,
+        "reachable": 1411,
+        "zero_todo": 1391,
+        "todo": 20,
+        "host_compile": "failed string helper CPU ABI; retry pending"
+      },
+      "fast_track_previous": {
+        "run_id": 47612165858,
+        "host_test": "failed due tools/recon omitted from sparse checkout",
+        "xex_built": false
+      },
+      "no_gate_closed": true,
       "physical_console_test": false,
-      "next": "re-run closure lift and compile; then differential-test before dispatch integration",
-      "string_helper_fix_followup": "The initial patch left byte/word LODS branches missing CPU*. A second deterministic source replacement now covers both; generated lifter no longer contains rfn+'(c->esi)' pattern."
+      "next": "verify canonical patch and recon checkout in fresh CI; expand 3 open-ended table scans"
     }
   },
   "last_sprint": {

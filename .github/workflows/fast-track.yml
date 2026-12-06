@@ -191,6 +191,7 @@ jobs:
             tools/bake
             tools/release
             tools/research
+            tools/recon
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
