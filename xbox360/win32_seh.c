@@ -784,9 +784,12 @@ stronghold_win32_seh_validate_func_info(
         ip_map_count > STRONGHOLD_WIN32_MSVC_EH_MAX_IP_TO_STATE_ENTRIES)
         return STRONGHOLD_WIN32_SEH_FUNC_INFO_BAD_COUNT;
 
+    /* In this VC8 EH3 layout maxState is the UnwindMap entry count,
+     * not the zero-based final entry index. The locked PE confirms this:
+     * maxState=1 has exactly one {toState, action} pair. */
     const uint32_t unwind_count = max_state < 0
         ? 0u
-        : (uint32_t)max_state + 1u;
+        : (uint32_t)max_state;
     if ((unwind_count == 0u && unwind_map_va != 0u) ||
         (unwind_count != 0u &&
          !seh_guest_array_contains(
