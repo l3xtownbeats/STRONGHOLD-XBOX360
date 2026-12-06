@@ -78,9 +78,15 @@ archive_source="$out/tmp/$archive_name"
 test -s "$archive_source"
 
 python3 "$splitter" "$archive_source" "$out"
-python3 "$verifier" "$out" "$archive_name" --output "$out/tmp/reconstructed-$archive_name"
-cmp "$archive_source" "$out/tmp/reconstructed-$archive_name"
-rm -f "$out/tmp/reconstructed-$archive_name"
+split_state_precheck="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1], encoding="utf-8"))["split"]).lower())' "$out/RELEASE_ARCHIVE.json")"
+if [[ "$split_state_precheck" == "true" ]]; then
+  python3 "$verifier" "$out" "$archive_name" --output "$out/tmp/reconstructed-$archive_name"
+  cmp "$archive_source" "$out/tmp/reconstructed-$archive_name"
+  rm -f "$out/tmp/reconstructed-$archive_name"
+else
+  python3 "$verifier" "$out" "$archive_name"
+  cmp "$archive_source" "$out/$archive_name"
+fi
 
 for name in StrongholdHD.xex CHANGELOG.md README_DIAG.md; do
   install -m 0644 "$stage/$name" "$out/$name"
