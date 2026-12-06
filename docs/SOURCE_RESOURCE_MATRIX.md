@@ -18,10 +18,10 @@ All three Library archive SHA-256 values were checked against the existing sourc
 
 ### Intended use
 
-- **HD** is the primary executable and asset edition for the Xbox 360 port.
-- **Stronghold 2001** is the original-edition comparison corpus and donor for compatible resources such as legacy audio. Do not replace the HD executable with the 2001 executable.
-- **DE** is a supplemental high-resolution visual/help/map reference corpus. Do not substitute DE maps or gameplay data for HD without byte-level and semantic validation.
-- GitHub `ARHIVE/` contains 23 multipart HD source volumes, 21 HD VIDEO volumes, and an 8-volume `Assets DE` subset (195,645,322 stored bytes). The DE subset is pinned and fully RAR5-CRC-tested/extracted in CI (19 files / 558,169,577 bytes); UnityPy 1.25.4 found 4 `.assets`, 2 `.resS`, 153 Texture2D, 83,203 Sprite and 765 AudioClip objects. All 83,203 Sprite records and non-null local texture pointers resolve. The set is **not a complete installed DE source**: the primary `resources.assets.resS` (required for BC7 atlas pixels) is absent. The `.pak` file is the Chromium/Vuplex WebView resource pack, and `resources.resource` is an FSB5 audio bank, not a substitute for the texture sidecar. No native GM1/TGX/MAP files are present. Full DE BGM and FMV are separate `StreamingAssets/Music` and `Assets/GUI/Video` source directories. A separate 20-volume `resources.assets.part01.rar` … `part20.rar` candidate (482,761,644 stored bytes) is now pinned as `DE_TEXTURE_STREAM`; the 20-number sequence is contiguous, but RAR5 integrity, extracted filename, sidecar bounds and all 19 primary BC7 pixel decodes are still pending. A separate `Resources.rar` (409,673 bytes) is visible but unclassified and unpinned.
+- **HD** remains the executable/ABI baseline for this port because the lifted PE32 source is the HD binary. Keep HD as the data fallback wherever a DE replacement has not passed per-resource proof.
+- **DE** is the first-choice donor for supplemental or replacement visual resources when its Sprite/MAP semantics match the HD runtime. Use deterministic offline conversion; never carry Unity Runtime or BC7 payloads directly into the Xbox 360 process.
+- **Stronghold 2001** is secondary: use it only when a required compatible resource is absent from both DE and HD, or for original-edition comparison. Do not replace the HD executable with the 2001 executable.
+- GitHub `ARHIVE/` contains 23 HD source volumes, 21 HD VIDEO volumes, 8 DE asset volumes, 20 DE texture-stream volumes, and the separately pinned `Resources.rar`. The DE source set is RAR5-validated and extracted in CI: 4 `.assets`, 3 `.resS`, 153 Texture2D, 83,203 Sprite and 765 AudioClip objects. All 83,203 Sprite records and non-null local texture references resolve. The 20-volume stream extracts the missing `resources.assets.resS` sidecar (1,141,102,800 bytes); all 19 main BC7 texture payloads decode successfully in UnityPy. DE contains no native legacy GM1/TGX/MAP files: its graphics are Unity Texture2D/Sprite atlases. The separate `Resources.rar` contains Unity built-in resources only. Full DE campaign BGM and Russian speech/media are still absent from the supplied DE inputs.
 
 ## 1.1 DE installed-data completeness audit — 2026-12-06
 
@@ -203,3 +203,22 @@ The audit workflow has now been extended to export PNG crops and exact Sprite me
 ### Separate `Resources.rar` candidate
 
 The standalone `ARHIVE/Resources.rar` also passed RAR5 testing and extraction. It contains only `Resources/unity default resources` (4,832,808 bytes) and `Resources/unity_builtin_extra` (419,172 bytes). It remains an unpinned candidate outside the 72-volume source lock; its identity/role must be registered separately before being treated as a locked source input.
+
+
+## 10. Stronghold HD VIDEO source media audit — 2026-12-06
+
+The owner-supplied 21-volume `ARHIVE/Stronghold HD VIDEO.part01.rar` … `part21.rar` set passed full RAR5 CRC testing and extraction in GitHub Actions run [47630859498](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47630859498) (job `146022828223`). The exact source-set identity is pinned in `ARHIVE_LOCK.json`; no media payload was uploaded or committed.
+
+| Metric | Result |
+|---|---:|
+| RAR volumes / stored bytes | 21 / 509,536,128 |
+| Extracted clips / bytes | 174 / 520,665,295 |
+| Total duration | 861.458 s (14.36 min) |
+| Video codec / rate | VP8 / 30 fps (174/174) |
+| Resolutions | 348×348 (33), 368×368 (65), 720×720 (33), 1920×1080 (20), 3840×2160 (18), plus 5 other high-resolution clips |
+| Audio streams | Vorbis (131) + Opus (1); 132 clips with audio, 42 video-only |
+| Probe errors | 0/174 |
+
+The corpus includes 17 building clips, 59 character clips, 16 events, 39 story clips, 20 victory clips, 16 defeat clips and 7 root-level videos. The media audit artifact is metadata-only: artifact ID `15979327796`, 32,516 bytes. All individual file sizes, paths, SHA-256 hashes, durations, codecs, resolutions and stream tags are recorded in the local/source audit report.
+
+**Integration decision:** keep the clips as source inputs, not active runtime files. The current `StrongholdHD.xex` has no VP8/WebM playback path; direct WebM copy is rejected. If these clips are required by the original HD flow, convert them offline to a verified Xbox 360-compatible media format or an appropriate baked animation representation, and test A/V sync and frame pacing before adding them to a release. Do not add a heavy runtime WebM decoder. No clip has been runtime-promoted, and no gameplay/release gate changed.
