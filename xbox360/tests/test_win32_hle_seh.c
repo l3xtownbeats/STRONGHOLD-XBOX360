@@ -1,4 +1,5 @@
 #include "win32_hle.h"
+#include "guest_heap.h"
 #include "win32_seh.h"
 
 #include "guest_memory.h"
@@ -20,6 +21,10 @@ enum {
     ORIGINAL_ESP = 0x005EFF00u,
     FRAME_ONE = 0x005E8000u,
     HANDLER_ONE = 0x00400800u,
+    FILTER_HANDLER = 0x00400810u,
+    PROCESS_HEAP_BASE = 0x00500000u,
+    PROCESS_HEAP_BYTES = 0x00010000u,
+    PROCESS_HEAP_HANDLE = 0xE1000001u,
     RAISE_RETURN = 0x00537037u,
     RAISE_CALL = 0x00537031u,
     UNWIND_RETURN = 0x005371FAu,
@@ -37,14 +42,19 @@ typedef struct {
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry dispatch_storage[1];
+    StrongholdRecompEntry dispatch_storage[2];
     StrongholdRecompDispatch dispatch;
+    StrongholdGuestHeap process_heap;
+    StrongholdGuestHeapBlock heap_blocks[16];
 } TestRuntime;
 
 static uint32_t expected_exception_code;
 static uint32_t expected_exception_flags;
 static uint32_t requested_disposition;
 static bool write_context_eax;
+static uint32_t requested_filter_result;
+static uint32_t expected_filter_record;
+static uint32_t expected_filter_context;
 
 static void test_frame_handler(StrongholdX86CpuState *cpu)
 {
@@ -78,6 +88,35 @@ static void test_frame_handler(StrongholdX86CpuState *cpu)
     assert(stronghold_x86_ret32(cpu, cpu->memory, 0u));
 }
 
+static void test_unhandled_exception_filter(StrongholdX86CpuState *cpu)
+{
+    uint32_t pointers_va = 0u;
+    uint32_t record_va = 0u;
+    uint32_t context_va = 0u;
+    uint32_t exception_code = 0u;
+    uint32_t exception_flags = 0u;
+    uint32_t context_flags = 0u;
+
+    assert(cpu != NULL && cpu->memory != NULL);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 4u, &pointers_va));
+    assert(stronghold_guest_memory_contains(cpu->memory, pointers_va, 8u));
+    assert(stronghold_guest_read32(cpu->memory, pointers_va, &record_va));
+    assert(stronghold_guest_read32(cpu->memory, pointers_va + 4u, &context_va));
+    assert(record_va == expected_filter_record);
+    assert(context_va == expected_filter_context);
+    assert(stronghold_guest_read32(cpu->memory, record_va, &exception_code));
+    assert(stronghold_guest_read32(cpu->memory, record_va + 4u, &exception_flags));
+    assert(stronghold_guest_read32(
+        cpu->memory, context_va + STRONGHOLD_WIN32_X86_CONTEXT_FLAGS_OFFSET,
+        &context_flags));
+    assert(exception_code == expected_exception_code);
+    assert((exception_flags & expected_exception_flags) == expected_exception_flags);
+    assert(context_flags == STRONGHOLD_WIN32_X86_CONTEXT_GUEST_FLAGS);
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = requested_filter_result;
+    assert(stronghold_x86_ret32(cpu, cpu->memory, 4u));
+}
+
 static bool runtime_init(TestRuntime *test)
 {
     memset(test, 0, sizeof(*test));
@@ -86,11 +125,21 @@ static bool runtime_init(TestRuntime *test)
         return false;
     if (!stronghold_guest_memory_init(
             &test->memory, test->arena, GUEST_BASE, GUEST_BYTES) ||
+        !stronghold_guest_heap_init(
+            &test->process_heap, &test->memory, PROCESS_HEAP_BASE,
+            PROCESS_HEAP_BYTES, test->heap_blocks,
+            sizeof(test->heap_blocks) / sizeof(test->heap_blocks[0])) ||
         !stronghold_win32_hle_context_init(&test->context, &test->memory) ||
+        !stronghold_win32_hle_attach_process_heap(
+            &test->context, &test->process_heap, PROCESS_HEAP_HANDLE) ||
         !stronghold_recomp_dispatch_init(
-            &test->dispatch, test->dispatch_storage, 1u) ||
+            &test->dispatch, test->dispatch_storage, 2u) ||
         stronghold_recomp_bind(
             &test->dispatch, HANDLER_ONE, test_frame_handler) !=
+            STRONGHOLD_RECOMP_DISPATCH_OK ||
+        stronghold_recomp_bind(
+            &test->dispatch, FILTER_HANDLER,
+            test_unhandled_exception_filter) !=
             STRONGHOLD_RECOMP_DISPATCH_OK)
         return false;
 
@@ -171,6 +220,69 @@ static void test_raise_exception_continue_execution(void)
     assert(test.cpu.eip == RAISE_RETURN);
     assert(test.cpu.esp == ORIGINAL_ESP + 20u);
     assert(test.cpu.gpr[STRONGHOLD_X86_EAX] == 0x12345678u);
+    runtime_destroy(&test);
+}
+
+static void assert_process_heap_released(const TestRuntime *test)
+{
+    assert(test->process_heap.block_count == 1u);
+    assert(test->process_heap.blocks[0].free);
+    assert(test->process_heap.blocks[0].guest_base == PROCESS_HEAP_BASE);
+    assert(test->process_heap.blocks[0].size == PROCESS_HEAP_BYTES);
+}
+
+static void test_raise_exception_unhandled_filter(void)
+{
+    TestRuntime test;
+    assert(runtime_init(&test));
+    test.context.unhandled_exception_filter_guest_va = FILTER_HANDLER;
+    assert(stronghold_x86_fs_write32(
+        &test.cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
+    expected_exception_code = RAISE_CODE;
+    expected_exception_flags = 0u;
+    expected_filter_record = 0u;
+    expected_filter_context = 0u;
+    requested_filter_result = HLE_FILTER_CONTINUE_EXECUTION;
+    write_context_eax = false;
+    write_raise_call(&test, 0u);
+    stronghold_win32_hle_raise_exception(&test.cpu);
+    /* The callback's exact pointer pair is recorded by the guest filter; the
+     * restored CPU must resume at the verified RaiseException return site. */
+    assert(!test.context.process_exit_requested);
+    assert(test.cpu.exception_code == 0u);
+    assert(test.cpu.eip == RAISE_RETURN);
+    assert(test.cpu.esp == ORIGINAL_ESP + 20u);
+    assert_process_heap_released(&test);
+    runtime_destroy(&test);
+
+    assert(runtime_init(&test));
+    test.context.unhandled_exception_filter_guest_va = FILTER_HANDLER;
+    assert(stronghold_x86_fs_write32(
+        &test.cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
+    expected_exception_code = RAISE_CODE;
+    expected_exception_flags = 0u;
+    requested_filter_result = HLE_FILTER_CONTINUE_SEARCH;
+    write_raise_call(&test, 0u);
+    stronghold_win32_hle_raise_exception(&test.cpu);
+    assert(test.context.process_exit_requested);
+    assert(test.context.process_exit_code == RAISE_CODE);
+    assert(test.cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
+    assert_process_heap_released(&test);
+    runtime_destroy(&test);
+
+    assert(runtime_init(&test));
+    test.context.unhandled_exception_filter_guest_va = FILTER_HANDLER;
+    assert(stronghold_x86_fs_write32(
+        &test.cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
+    expected_exception_code = RAISE_CODE;
+    expected_exception_flags = 1u;
+    requested_filter_result = HLE_FILTER_CONTINUE_EXECUTION;
+    write_raise_call(&test, 1u);
+    stronghold_win32_hle_raise_exception(&test.cpu);
+    assert(test.context.process_exit_requested);
+    assert(test.context.process_exit_code == 0xC0000025u);
+    assert(test.cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
+    assert_process_heap_released(&test);
     runtime_destroy(&test);
 }
 
@@ -310,6 +422,7 @@ static void test_rtl_unwind_exit(void)
 int main(void)
 {
     test_raise_exception_continue_execution();
+    test_raise_exception_unhandled_filter();
     test_raise_exception_unhandled_and_noncontinuable();
     test_rtl_unwind_exit();
     test_rtl_unwind_exception_record_rollback();
