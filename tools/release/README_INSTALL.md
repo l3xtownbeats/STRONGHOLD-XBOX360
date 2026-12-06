@@ -28,6 +28,33 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 6. The release contains exactly one executable, `StrongholdHD.xex`; CI validates XEX2 magic, section/import inventory, retail-import safety and SHA-256.
 
 
+## 2.2 Stage original owner HD audio and Bink files (local only)
+
+The exact owner-supplied 23-volume Stronghold HD archive has a metadata-only audit:
+- 1,933 WAV files under `fx/` (all RIFF/WAVE headers valid);
+- 41 original music `.raw` streams under `fx/music/` (all 41 are referenced by the pinned Stronghold.exe);
+- 95 BIK files under `binks/` (95/95 stream metadata probes pass).
+
+To add these files byte-for-byte to a local deployment, first extract all 23 verified RAR volumes to `$HD_EXTRACT`, generate the metadata audit against the pinned `ARHIVE_LOCK.json`, and run:
+
+```sh
+python3 tools/research/audit_hd_source_media.py \
+  --root "$HD_EXTRACT" \
+  --lock ARHIVE_LOCK.json \
+  --output "$HD_EXTRACT/hd-source-media-audit.json" \
+  --revision "owner-local" \
+  --rar-tested
+
+python3 tools/release/stage_hd_owner_media.py \
+  --source-root "$HD_EXTRACT" \
+  --audit-json "$HD_EXTRACT/hd-source-media-audit.json" \
+  --data-root "$DEPLOYMENT/StrongholdHD/data"
+```
+
+The staging tool copies the verified original files to `data/fx/` and `data/binks/` without re-encoding, checks every SHA-256 before and after copying, refuses conflicting destination files, and writes `HD_MEDIA_SHA256.json` plus `HD_MEDIA_SHA256SUMS.txt`. It records four additional music filenames referenced by the PE but absent from this archive: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw`, and `strhld2_22k.raw`.
+
+**This is local asset staging, not audio/video runtime integration.** The 41 RAW stream format remains unproven; no music playback is claimed. WAV language/event mapping is not proven, so the presence of `fx/speech/` files does not establish Russian voice coverage. The current XEX still has no Bink playback path. Keep the staged payload and resulting installation ZIP in owner-controlled local storage; do not upload them to the public repository or its public CI artifacts. The staging tool does not change G6's open status.
+
 ### Optional 720p front-end background from a legally owned video
 
 The XEX checks for `data\\bake\\frontend-background-720p.shbe` before the original TGX-derived front-end art. This file is a single still frame baked from a user-owned HD MP4/BINK source or HD PNG artwork; it is **not** video playback. Use `--source-video` for BINK/MP4/AVI or `--source-image` for a still PNG/BMP/JPEG. Generate it locally, outside the public repository/release, with:
