@@ -871,3 +871,11 @@
 - Machine report: `stronghold_gate_b_gm1_recheck.json`, 2,423 bytes, SHA-256 `7de482ccacb568498d60d0a950fe8c0cdbfab2d2fc38707ed58015f9b0b2cd96`.
 - G3 remains OPEN: no independent pixel-level MIT/reference oracle was executed. The previously decoded RGBA hash is recorded for traceability, but it is not misrepresented as an independent pixel comparison. The semantic section-1002 value-to-GM1 resource/entry crosswalk and runtime asset consumption remain unproven.
 - No proprietary source or asset was committed. No production XEX or release package was changed.
+
+
+## 2026-12-06 — Fast Track #4320 Xenia artifact inspected
+
+- Downloaded and inspected Xenia Canary artifact `15974213730` from run `47618364615`. Artifact ZIP: 28,952 bytes, SHA-256 `6ad0f9e0df26e6aff926ee20e9f7ebe07d6678eab9a7bcc2e1f863ce9daf9944`.
+- Captured viewport is 1280×720; samples at 7, 9 and 11 seconds each report nonblack viewport ratio 1.0. Visual diagnostic explicitly says `NONBLACK_FRAME_UNVERIFIED` and counts exactly two unique colors. The frame is the diagnostic HUD only: CORE DATA 0/5, MLB/TEX missing, image not found, fallback Russian glyphs, catalog/mission unavailable.
+- Xenia job concluded SUCCESS as a process/render-surface smoke only. It does **not** prove original game rendering, asset loading, menu, map, or gameplay. Diagnostic-only release boundary unchanged.
+- Subsequent Fast Track run `47618572662` (#4331, HEAD `6fc9c3997fca2ac1422587becb91f51616d428c9`) was cancelled before jobs/artifacts were exposed; it provides no new build evidence.
