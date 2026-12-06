@@ -816,7 +816,7 @@
   },
   "updated_at": "2026-12-06",
   "asset_source_audit": {
-    "status": "DE_UNITY_ATLAS_DECODE_PASS_STATISTICAL_ORDER_SIGNAL_GEOMETRY_PROBE_IN_PROGRESS",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_GEOMETRY_PROBE_RERUNNING_AFTER_SHELL_FIX",
     "checked_surfaces": [
       "ChatGPT Library (190 visible entries)",
       "owner Stronghold DE.rar",
@@ -920,10 +920,10 @@
       "gate_effect": "NONE"
     },
     "hd_gm1_geometry_probe": {
-      "status": "IN_PROGRESS_AFTER_FIXES",
-      "full_resource_audit_run_id": 47633366954,
-      "focused_crosswalk_run_id": 47633366904,
-      "runtime_promoted": false,
+      "status": "IN_PROGRESS_AFTER_SHELL_FIX",
+      "full_resource_audit_run_id": 47633795488,
+      "focused_crosswalk_run_id": 47633808743,
+      "no_runtime_promotion": true,
       "gate_effect": "NONE"
     }
   },
@@ -1121,10 +1121,10 @@
       }
     },
     "hd_gm1_geometry_probe": {
-      "status": "IN_PROGRESS_AFTER_FIXES",
+      "status": "IN_PROGRESS_AFTER_SHELL_FIX",
       "source_commit": "60919bd2558ab95a2546a96b76a47baeebf8c5d7",
-      "full_resource_audit_run_id": 47633366954,
-      "focused_crosswalk_run_id": 47633366904,
+      "full_resource_audit_run_id": 47633795488,
+      "focused_crosswalk_run_id": 47633808743,
       "earlier_failed_runs": [
         47633020906,
         47633051336,
@@ -1146,7 +1146,17 @@
         "de-hd-gm1-crosswalk.json"
       ],
       "runtime_promoted": false,
-      "release_promoted": false
+      "release_promoted": false,
+      "failed_shell_command_run_id": 47633366954,
+      "pre_fix_focused_runs": [
+        47633366904,
+        47633111546
+      ],
+      "command_continuation_fix_commits": [
+        "3a9ee27277966e0e029146fc15bbe05be658c395",
+        "539ca91aae184bcd3527191025cdb171e61dd028"
+      ],
+      "latest_failure": "Doubled shell backslashes prevented required arguments reaching compare_de_sprites_to_hd_gm1.py; corrected to single-line invocation."
     }
   }
 }
