@@ -816,7 +816,7 @@
   },
   "updated_at": "2026-12-06",
   "asset_source_audit": {
-    "status": "DE_UNITY_ATLAS_SIDECAR_RECOVERED_AND_19_OF_19_BC7_TEXTURES_DECODED",
+    "status": "DE_UNITY_ATLAS_DECODE_PASS_HD_GM1_PIXEL_CROSSWALK_IN_PROGRESS",
     "checked_surfaces": [
       "ChatGPT Library (190 visible entries)",
       "owner Stronghold DE.rar",
@@ -895,6 +895,12 @@
         "tile_land3": 195
       },
       "crosswalk_status": "CANDIDATE_ONLY_PIXEL_GEOMETRY_COMPARISON_PENDING"
+    },
+    "hd_gm1_pixel_crosswalk": {
+      "workflow_run_id": 47632258767,
+      "status": "IN_PROGRESS",
+      "no_runtime_promotion": true,
+      "no_gate_closure": true
     }
   },
   "asset_source_intake": {
@@ -1016,6 +1022,42 @@
       "max_value": 6421,
       "source_zip_sha256": "5d4bd54ed5e00b43741ea69586ff1555fd7812f99afbbeb08253680c9574e8c6",
       "report_sha256": "89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec"
+    },
+    "hd_gm1_pixel_audit": {
+      "workflow_run_id": 47632258767,
+      "status": "IN_PROGRESS",
+      "first_attempt_run_id": 47632061445,
+      "first_attempt_status": "FAILED_MISSING_NUMPY",
+      "fix_commit": "3c40c2c92cb5b006ebbb309c9e207157d70e2288",
+      "source_files": {
+        "tile_land8": {
+          "bytes": 366384,
+          "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+          "data_type": 3,
+          "records": 512
+        },
+        "tile_chevrons": {
+          "bytes": 509016,
+          "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a",
+          "data_type": 5,
+          "records": 512
+        },
+        "tile_goods": {
+          "bytes": 1053252,
+          "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7",
+          "data_type": 3,
+          "records": 1032
+        }
+      },
+      "scope": [
+        "tile_land8 geometry-aware C decode and index/shuffle comparison",
+        "tile_chevrons type-5 RGBA/alpha and orientation comparison",
+        "tile_goods GM1 source/header validation only; multipart composition pending"
+      ],
+      "artifact_output": "de-sprite-hd-gm1-crosswalk.json",
+      "source_payloads_in_artifact": false,
+      "runtime_promoted": false,
+      "release_promoted": false
     }
   }
 }
