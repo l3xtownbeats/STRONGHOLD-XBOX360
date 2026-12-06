@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "23c3bbdf371206751b3fef00179b5904bf884273",
+    "head_checked": "cdee035188cfe92cb1f89d944bc96e196f465409",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: PCRecomp fix CI passed; direct-call closure 1,411 reachable / 1,394 zero-TODO / 17 fail-closed / 0 exceptions; startup slice research-only. Private resource stage rebuilt and integrated locally: 1,016 payload files / 327,324,799 bytes, all manifest SHA-256 verified; six SHBE CRC checks passed; integrated ZIP 220,542,441 bytes SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. No proprietary assets committed; G6 remains pending.",
-    "last_state_commit": "23c3bbdf371206751b3fef00179b5904bf884273",
+    "last_state_commit": "cdee035188cfe92cb1f89d944bc96e196f465409",
     "journal_checkpoint": "2026-12-06: private HD/DE/2001 resource payload integrated into local Aurora stage; manifest/hash verified; runtime consumption still gated.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 private game-resource integration stage; see CHANGELOG-AUTO.md."
@@ -1096,7 +1096,8 @@
       "blocking": false
     },
     "G6": {
-      "status": "pending"
+      "status": "pending",
+      "note": "Private local Aurora stage created from the owner-supplied HD/DE/2001 archives: 1,016 payload files / 327,324,799 bytes, every file SHA-256 matched the approved manifest; six SHBE v1 RGBA8 resources passed the native header/CRC contract. Integrated package SHA-256 753e38646a1de7b65d3a318f36369bb5a3d316f04a0799eba29f402113a1c8d3. This proves byte-verified staging only. Full native engine data-consumption path, DE/2001 variant selection, and private manifest-locked real-asset CI remain unaccepted; G6 stays pending."
     },
     "G7": {
       "status": "pending"
