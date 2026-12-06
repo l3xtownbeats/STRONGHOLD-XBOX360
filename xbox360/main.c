@@ -1946,7 +1946,9 @@ int main(void)
     bool xenia_first_end_logged = false;
 #endif
     while (running) {
+#if defined(STRONGHOLD_XENIA_PROFILE)
         const uint64_t frame_start_us = runtime_time_us();
+#endif
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
 
