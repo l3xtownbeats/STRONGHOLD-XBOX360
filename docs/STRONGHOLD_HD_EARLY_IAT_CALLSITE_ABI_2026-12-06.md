@@ -44,7 +44,7 @@ These call sites prove the Bink path is not a single optional open/close wrapper
 The PE data extractor resolved the GUIDs exactly:
 
 - CLSID at `0x00559300`: `D1EB6D20-8923-11D0-9D97-00A0C90A43CB` = `CLSID_DirectPlay`.
-- IID at `0x005592F0`: `0AB1C531-4745-11D1-A7A1-0000F803ABFC` = `IID_IDirectPlay4A` (ANSI DirectPlay 4 interface). The GUID identities are independently listed in DirectPlay headers (Wine dplay.h and DirectPlay interface definitions).
+- IID at `0x005592F0`: `0AB1C531-4745-11D1-A7A1-0000F803ABFC` = `IID_IDirectPlay4A` (ANSI DirectPlay 4 interface). The GUID identities are independently listed in DirectPlay headers (Wine dplay.h and DirectPlay interface definitions). The DirectPlayCreate service-provider GUID passed at VA `0x0055933C` is `5E4205C9-2491-2DB7-2C65-D111A7A80000`; its provider identity is not yet resolved, so it must not be assumed to be the standard TCP/IP provider.
 
 Call-site observations:
 
@@ -58,7 +58,25 @@ This is a legacy DirectPlay4A networking path, not a generic COM component. Addi
 
 The offline fallback has further static support: initialization clears the interface field `[this+0x27C]` before activation; when CoCreateInstance fails, the wrapper returns 0 and leaves that field null. Multiple later network/event consumers explicitly compare `[this+0x27C]` against zero and branch around DirectPlay calls (for example callers 0x00473240, 0x004733E0, 0x00473670 and 0x00478B50). Cleanup also tests the pointer before invoking CancelMessage/DestroyPlayer/Close/Release. This makes a class-not-registered no-network path plausible for single-player, but it is still not runtime-proven. Before implementing it, recover the connection descriptor layout and validate all null-interface paths against the actual single-player startup/game loop.
 
-## 4. SHGetFolderPathA — depth 3
+## 4. Winsock and DirectPlayCreate bootstrap — network path, likely optional for single-player
+
+The four WSOCK32 ordinal imports resolve to:
+
+| Ordinal | Export | IAT VA | Import thunk VA |
+|---:|---|---:|---:|
+| 52 | `gethostbyname` | `0x00552230` | `0x00531906` |
+| 57 | `gethostname` | `0x00552234` | `0x0053190C` |
+| 115 | `WSAStartup` | `0x00552238` | `0x00531912` |
+| 116 | `WSACleanup` | `0x0055223C` | `0x00531900` |
+
+- Caller `0x00475D30` first invokes DirectPlay setup helper `0x00472B90`, then calls `WSAStartup(0x0101, &WSADATA)` (Winsock 1.1).
+- If WSAStartup returns nonzero, the code skips hostname lookup. Otherwise it calls `gethostname(buffer, 0x50)`, then `gethostbyname(hostname)`; failures skip the remaining lookup path. It copies up to eight IPv4 addresses into the game object's network-address array, then calls WSACleanup.
+- DPLAYX ordinal 1 at IAT VA `0x00552018` is `DirectPlayCreate`; its import thunk is `0x0053191E`. Caller `0x00472B90` passes provider-GUID pointer `0x0055933C`, an output interface pointer and a null outer unknown. On success it queries `IID_IDirectPlay4A`; on failure it exits the helper. Parent `0x00475D30` does not test the helper's return before continuing.
+- The provider GUID at `0x0055933C` is `5E4205C9-2491-2DB7-2C65-D111A7A80000`; its identity is unresolved and it is not safe to label it TCP/IP based only on the adjacent Winsock calls.
+
+This path strongly indicates optional multiplayer/network-address discovery. WSAStartup/gethostname/gethostbyname failures have explicit skip paths, and DirectPlayCreate failure is not propagated by the immediate parent. A truthful no-network mode may be viable for single-player, but all later consumers and actual game startup still need runtime validation.
+
+## 5. SHGetFolderPathA — depth 3
 
 - Call VA: `0x0046454F`, caller `0x00464520`, parent `0x00464600`.
 - Five stack arguments are visible: path-buffer pointer, two zero values, a CSIDL/flags value with `0x8000` ORed in, and a zero HWND.
@@ -66,7 +84,7 @@ The offline fallback has further static support: initialization clears the inter
 
 The adapter must map the requested CSIDL and produce the expected path in guest memory; simply returning S_OK without filling the output buffer is incorrect.
 
-## 5. RaiseException — depths 5 and 9
+## 6. RaiseException — depths 5 and 9
 
 - Call VAs: `0x00537031` in caller `0x00536FF1`; `0x0054CB5A` in caller `0x0054C938`.
 - Four arguments are pushed at each call site: exception code, exception flags, argument count, and pointer to exception arguments.
@@ -78,7 +96,7 @@ This ties the unresolved RaiseException import directly to the SEH/RtlUnwind wor
 
 1. Miles initialization subset: AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen, AIL_minimum_sample_buffer_size. Preserve the observed 44.1 kHz stereo 16-bit configuration and exact guest stack/return semantics.
 2. Bink frame subset: BinkWait, BinkDoFrame, BinkNextFrame, BinkCopyToBuffer. First recover the handle and destination-buffer structures; then choose a real decoder/renderer integration.
-3. DirectPlay4A: recover the connection descriptor layout and method sequence for InitializeConnection/Open; test the observed CoCreateInstance-failure fallback before implementing an offline path.
+3. DirectPlay4A/Winsock: preserve the observed no-network failure paths; resolve the custom provider GUID and verify null-interface handling before relying on offline fallback.
 4. SHGetFolderPathA: implement CSIDL-to-Xbox save/data path mapping with guest-buffer writes.
 5. RaiseException/RtlUnwind: implement the required SEH chain semantics; do not fake a successful return.
 
