@@ -135,6 +135,13 @@ def _read_words(
     return list(struct.unpack("<" + "I" * count, raw))
 
 
+def _or_fields(rows: list[dict[str, int]], key: str) -> int:
+    value = 0
+    for row in rows:
+        value |= int(row.get(key, 0))
+    return value
+
+
 def _is_text_va(image_base: int, sections: list[Section], va: int) -> bool:
     return _section_for_va(image_base, sections, va, 1, ".text") is not None
 
