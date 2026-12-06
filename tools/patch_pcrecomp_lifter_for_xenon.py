@@ -324,9 +324,16 @@ def build():
     try:
         compile(text, str(OUTPUT), "exec")
     except SyntaxError as exc:
+        source_lines = text.splitlines()
+        first = max(1, (exc.lineno or 1) - 4)
+        last = min(len(source_lines), (exc.lineno or 1) + 4)
+        context = "\\n".join(
+            f"{number}: {source_lines[number - 1]!r}"
+            for number in range(first, last + 1)
+        )
         raise SystemExit(
             f"pcrecomp Xenon lifter generation produced invalid Python: "
-            f"{exc.msg} at line {exc.lineno}"
+            f"{exc.msg} at line {exc.lineno}, offset {exc.offset}\\n{context}"
         ) from exc
     return text
 
