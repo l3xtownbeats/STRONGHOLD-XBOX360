@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Metadata-only CRC/source inventory for owner-provided Stronghold HD VIDEO parts."""
 from __future__ import annotations
-import argparse, collections, hashlib, json, re, struct
+import argparse, collections, hashlib, json, re, struct, shutil, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -61,6 +61,50 @@ def sniff(path: Path) -> dict:
     else: out["container"]="unclassified"
     return out
 
+def summarize_ffprobe(parsed: dict) -> dict:
+    streams=[]
+    for st in parsed.get("streams",[]):
+        row={
+            "index":st.get("index"),
+            "codec_type":st.get("codec_type"),
+            "codec_name":st.get("codec_name"),
+            "profile":st.get("profile"),
+            "width":st.get("width"),
+            "height":st.get("height"),
+            "sample_rate_hz":int(st["sample_rate"]) if st.get("sample_rate","").isdigit() else None,
+            "channels":st.get("channels"),
+            "channel_layout":st.get("channel_layout"),
+            "r_frame_rate":st.get("r_frame_rate"),
+            "avg_frame_rate":st.get("avg_frame_rate"),
+            "duration":st.get("duration"),
+            "bit_rate":st.get("bit_rate"),
+            "language":st.get("tags",{}).get("language"),
+            "title":st.get("tags",{}).get("title"),
+        }
+        streams.append(row)
+    fmt=parsed.get("format",{})
+    return {
+        "status":"PASS",
+        "format_name":fmt.get("format_name"),
+        "duration":fmt.get("duration"),
+        "format_bit_rate":fmt.get("bit_rate"),
+        "streams":streams,
+    }
+
+def ffprobe_info(path: Path) -> dict:
+    executable=shutil.which("ffprobe")
+    if executable is None: return {"status":"FFPROBE_UNAVAILABLE"}
+    try:
+        r=subprocess.run(
+            [executable,"-v","error","-show_streams","-show_format","-of","json",str(path)],
+            text=True,capture_output=True,timeout=30,check=False
+        )
+        if r.returncode!=0:
+            return {"status":"ERROR","returncode":r.returncode,"stderr":r.stderr[-1000:]}
+        return summarize_ffprobe(json.loads(r.stdout))
+    except (OSError,subprocess.TimeoutExpired,json.JSONDecodeError) as exc:
+        return {"status":"ERROR","error":f"{type(exc).__name__}: {exc}"}
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--root",type=Path,required=True)
@@ -90,7 +134,10 @@ def main():
     rows=[]
     for p in files:
         row={"path":p.relative_to(root).as_posix(),"bytes":p.stat().st_size,"extension":p.suffix.lower() or "[none]","sha256":sha256(p)}
-        if p.suffix.lower() in media_ext: row["header"]=sniff(p)
+        if p.suffix.lower() in media_ext:
+            row["header"]=sniff(p)
+            if p.suffix.lower() in {".bik",".bk2",".webm",".mp4",".m4v",".mov"}:
+                row["ffprobe"]=ffprobe_info(p)
         rows.append(row)
     buckets={
       "bink_video":[x for x in rows if x["extension"] in {".bik",".bk2"}],
@@ -101,13 +148,32 @@ def main():
     }
     valid_wav=[x for x in buckets["wav_audio"] if x.get("header",{}).get("valid_riff_wave")]
     wav_formats=collections.Counter(f"{x['header'].get('sample_rate_hz')}Hz/{x['header'].get('channels')}ch/{x['header'].get('bits_per_sample')}bit/tag{x['header'].get('format_tag')}" for x in valid_wav)
+    probed=[x for x in rows if x.get("ffprobe",{}).get("status")=="PASS"]
+    audio_codecs=collections.Counter(st.get("codec_name") for x in probed for st in x["ffprobe"]["streams"] if st.get("codec_type")=="audio")
+    video_codecs=collections.Counter(st.get("codec_name") for x in probed for st in x["ffprobe"]["streams"] if st.get("codec_type")=="video")
+    audio_files={x["path"] for x in probed if any(st.get("codec_type")=="audio" for st in x["ffprobe"]["streams"])}
+    video_files={x["path"] for x in probed if any(st.get("codec_type")=="video" for st in x["ffprobe"]["streams"])}
+    languages=collections.Counter(st.get("language") or "[untagged]" for x in probed for st in x["ffprobe"]["streams"] if st.get("codec_type")=="audio")
+    ffprobe_errors=sum(1 for x in rows if "ffprobe" in x and x["ffprobe"].get("status")!="PASS")
+    stream_audit={
+        "ffprobe_available":shutil.which("ffprobe") is not None,
+        "files_probed":len(probed),
+        "probe_errors":ffprobe_errors,
+        "files_with_audio_stream":len(audio_files),
+        "files_without_audio_stream":max(0,len(probed)-len(audio_files)),
+        "audio_codec_counts":dict(sorted(audio_codecs.items())),
+        "video_codec_counts":dict(sorted(video_codecs.items())),
+        "audio_language_tags":dict(sorted(languages.items())),
+        "audio_file_paths":sorted(audio_files),
+        "video_file_paths":sorted(video_files),
+    }
     report={
       "schema":"stronghold_hd_video_media_audit_v1",
       "created_at_utc":datetime.now(timezone.utc).isoformat(),
       "repository_revision":a.revision,
       "source_set":{"id":"HD_VIDEO","volume_count":len(vrows),"stored_bytes":sum(x["bytes"] for x in vrows),"rar_crc_test":"PASS","extraction":"PASS","volumes":vrows},
       "extraction":{"file_count":len(files),"total_uncompressed_bytes":sum(p.stat().st_size for p in files),"extension_counts":dict(sorted(ext_counts.items())),"files":rows},
-      "media":{"counts":{k:len(v) for k,v in buckets.items()},"valid_wav_count":len(valid_wav),"wav_formats":dict(sorted(wav_formats.items())),"buckets":buckets},
+      "media":{"counts":{k:len(v) for k,v in buckets.items()},"valid_wav_count":len(valid_wav),"wav_formats":dict(sorted(wav_formats.items())),"stream_audit":stream_audit,"buckets":buckets},
       "promotion":{"runtime_promoted":False,"release_included":False,"note":"Inventory/header checks only; media codec, timing, Russian coverage and Xbox runtime compatibility remain unverified."},
       "payload_policy":"Metadata-only CI artifact; extracted media payloads are not uploaded or committed."
     }
