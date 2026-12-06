@@ -47,6 +47,29 @@ bool stronghold_x87_fcom_m64(StrongholdX86CpuState *cpu, uint32_t guest_va,
                              unsigned pop_count, bool quiet);
 bool stronghold_x87_fcompp(StrongholdX86CpuState *cpu, bool quiet);
 void stronghold_x87_fnclex(StrongholdX86CpuState *cpu);
+
+enum {
+    STRONGHOLD_X87_OP_ADD = 0,
+    STRONGHOLD_X87_OP_SUB,
+    STRONGHOLD_X87_OP_SUBR,
+    STRONGHOLD_X87_OP_MUL,
+    STRONGHOLD_X87_OP_DIV,
+    STRONGHOLD_X87_OP_DIVR
+};
+
+bool stronghold_x87_arith_st(
+    StrongholdX86CpuState *cpu, uint32_t index, unsigned op,
+    bool reverse, bool pop);
+bool stronghold_x87_arith_m32(
+    StrongholdX86CpuState *cpu, uint32_t guest_va, unsigned op);
+bool stronghold_x87_arith_m64(
+    StrongholdX86CpuState *cpu, uint32_t guest_va, unsigned op);
+bool stronghold_x87_fsqrt(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fsin(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fcos(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fptan(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fpatan(StrongholdX86CpuState *cpu);
+bool stronghold_x87_fprem1(StrongholdX86CpuState *cpu);
 bool stronghold_x87_fldpi(StrongholdX86CpuState *cpu);
 
 #endif
