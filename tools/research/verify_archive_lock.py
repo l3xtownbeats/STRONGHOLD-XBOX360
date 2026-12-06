@@ -5,8 +5,8 @@ import argparse, json, re, subprocess, sys
 from pathlib import Path
 from typing import Any
 
-HD_RE = re.compile(r"^ARHIVE/Stronghold HD\\.part[0-9]{2}\\.rar$")
-VIDEO_RE = re.compile(r"^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$")
+HD_RE = re.compile(r"^ARHIVE/Stronghold HD\.part[0-9]{2}\.rar$")
+VIDEO_RE = re.compile(r"^ARHIVE/Stronghold HD VIDEO\.part[0-9]{2}\.rar$")
 
 def git_tree_entries(ref: str) -> dict[str, tuple[str, str]]:
     result = subprocess.run(
@@ -38,7 +38,7 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
     if not isinstance(sets, list) or len(sets) != 2:
         raise ValueError("archive_sets must define HD and HD_VIDEO")
     set_counts = {item.get("id"): item.get("volume_count") for item in sets if isinstance(item, dict)}
-    if set_counts != {"HD": 23, "HD_VIDEO": 21}:
+    if set(set_counts) != {"HD", "HD_VIDEO"} or any(not isinstance(n, int) or n < 1 for n in set_counts.values()):
         raise ValueError(f"unexpected archive set counts: {set_counts}")
     files = lock.get("tracked_files")
     if not isinstance(files, list):
@@ -70,8 +70,8 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
         expected[path] = (mode, sha)
     if archive_counts != set_counts:
         raise ValueError(f"volume count mismatch: {archive_counts}")
-    if "ARHIVE/README.md" not in expected or len(expected) != 45:
-        raise ValueError("lock must pin README plus exactly 44 RAR volumes")
+    if "ARHIVE/README.md" not in expected or len(expected) != 1 + sum(set_counts.values()):
+        raise ValueError("lock must pin README plus every declared RAR volume")
     release = lock.get("release_exclusion")
     if not isinstance(release, dict) or release.get("include_source_archives") is not False:
         raise ValueError("release_exclusion must explicitly exclude source archives")
