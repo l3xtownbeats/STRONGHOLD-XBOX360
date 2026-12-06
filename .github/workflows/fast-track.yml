@@ -1555,7 +1555,7 @@ jobs:
           # (StrongholdHD.log). Older XSDK host runs used the explicit
           # StrongholdXbox360.log name, so accept both without relaxing the
           # non-empty guest-log / TITLE_START verifier below.
-          GUEST_LOG="$(find "$HOME" -type f \\( -name StrongholdXbox360.log -o -name StrongholdHD.log \\) -size +0c -print -quit)"
+          GUEST_LOG="$(find "$HOME" -type f \( -name StrongholdXbox360.log -o -name StrongholdHD.log \) -size +0c -print -quit)"
           if [[ -z "$GUEST_LOG" && -s "$GAME_GUEST_LOG" ]]; then
             GUEST_LOG="$GAME_GUEST_LOG"
           fi
