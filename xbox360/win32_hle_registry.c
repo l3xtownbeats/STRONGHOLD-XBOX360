@@ -201,6 +201,13 @@ static const StrongholdWin32HleExport exports[] = {
     { "binkw32.dll", "_BinkCopyToBuffer@28", stronghold_bink_hle_copy_to_buffer },
     { "binkw32.dll", "_BinkNextFrame@4", stronghold_bink_hle_next_frame },
     { "binkw32.dll", "_BinkWait@4", stronghold_bink_hle_wait },
+    { "comdlg32.dll", "GetOpenFileNameA", stronghold_comdlg_hle_get_open_file_name_a },
+    { "comdlg32.dll", "GetSaveFileNameA", stronghold_comdlg_hle_get_save_file_name_a },
+    { "ADVAPI32.dll", "RegOpenKeyExA", stronghold_advapi_hle_reg_open_key_ex_a },
+    { "ADVAPI32.dll", "RegQueryValueExA", stronghold_advapi_hle_reg_query_value_ex_a },
+    { "ADVAPI32.dll", "RegCloseKey", stronghold_advapi_hle_reg_close_key },
+    { "SHELL32.dll", "ShellExecuteA", stronghold_shell_hle_execute_a },
+    { "ole32.dll", "CoUninitialize", stronghold_ole_hle_co_uninitialize },
 };
 
 typedef struct {
