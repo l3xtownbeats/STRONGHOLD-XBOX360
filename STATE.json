@@ -3601,24 +3601,19 @@
   },
   "session_checkpoint": {
     "date": "2026-12-07",
-    "inspected_main_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
-    "latest_fast_track_run": 47669503346,
-    "latest_fast_track_number": 5049,
+    "inspected_main_head": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "latest_fast_track_run": 47691791127,
+    "latest_fast_track_number": 5050,
     "latest_fast_track_conclusion": "SUCCESS",
-    "latest_mission1_build_run": 47669503341,
-    "latest_mission1_build_number": 140,
+    "latest_mission1_build_run": 47691791066,
+    "latest_mission1_build_number": 141,
     "latest_mission1_build_conclusion": "SUCCESS",
     "latest_production_xex": {
       "name": "StrongholdHD.xex",
       "bytes": 851968,
       "title_id": "0x53545250",
       "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-      "xex2_magic": "PASS",
-      "retail_inspection": "PASS",
-      "libraries": 2,
-      "sections": 3,
-      "imports": 84,
-      "r101_xex_count": 1
+      "verified_in_run": 47691791127
     },
     "experimental_startup_slice": {
       "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
@@ -3646,7 +3641,15 @@
     "gates_closed": [],
     "playable": false,
     "original_pe_gameplay_verified": false,
-    "physical_console_test": false
+    "physical_console_test": false,
+    "latest_aurora_package": {
+      "name": "Stronghold360_Aurora_XEX2.zip",
+      "sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
+      "assembled_in_ci": true,
+      "uploaded": false
+    },
+    "new_reverse_engineering_result": "Section 1015 strongly correlates with 1,500 × 0x414-byte runtime object-pool records; the earlier 1,566-byte hypothesis is withdrawn.",
+    "journal_update_commit_pending": true
   },
   "session": {
     "date": "2026-12-06",
@@ -4958,11 +4961,11 @@
     "next": "Run the new bounded MAP preview decoder against the 415 owner MAPs; establish pixel format and preview/GM1 rendering correspondence; trace retail section-1002 consumer."
   },
   "latest_verified_ci": {
-    "run_id": 47669503346,
-    "run_number": 5049,
-    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669503346",
-    "source_commit": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
-    "current_main_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "run_id": 47691791127,
+    "run_number": 5050,
+    "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47691791127",
+    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
+    "current_main_head_at_run": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
     "status": "completed",
     "conclusion": "success",
     "repository_private": false,
@@ -4979,12 +4982,8 @@
         "bytes": 851968,
         "title_id": "0x53545250",
         "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-        "xex2_magic": "PASS",
-        "retail_inspection": "PASS",
         "libraries": 2,
-        "sections": 3,
-        "imports": 84,
-        "r101_xex_count": 1
+        "sections": 3
       },
       "experimental_startup_slice": {
         "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
@@ -6089,9 +6088,9 @@
   },
   "latest_build_evidence": {
     "workflow": "Stronghold Xbox 360 Fast Track",
-    "workflow_run_id": 47669111930,
-    "workflow_run_number": 5047,
-    "source_commit": "57bdb92269de1212998dda1a090eb67f5dc1e7b3",
+    "workflow_run_id": 47691791127,
+    "workflow_run_number": 5050,
+    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
     "conclusion": "SUCCESS",
     "source_archive_lock": "PASS_73_PINNED_ARCHIVES",
     "smoke_first": "PASS",
@@ -6107,9 +6106,7 @@
       "title_id": "0x53545250",
       "import_libraries": 2,
       "pe_sections": 3,
-      "r101_source_files": 254,
-      "r101_xex_files": 1,
-      "r101_imports": 84,
+      "xex_imports": 84,
       "nand": 0,
       "flash": 0
     },
@@ -6124,7 +6121,7 @@
     "release_lock": "SKIPPED_PUBLIC_GUARD",
     "publication": "SKIPPED_PUBLIC_GUARD",
     "artifact_upload": "SKIPPED_PUBLIC_GUARD",
-    "xenia_scan": "29 instructions reported skipped; functions affected are unreliable under Xenia",
+    "artifacts": "NONE",
     "playable": false,
     "physical_console_test": false
   },
@@ -6351,10 +6348,10 @@
     "note": "Latest Fast Track includes the mouse-event coalescing change and full host regression suite. This is guest input-queue infrastructure only; it does not prove original Stronghold menu or gameplay input."
   },
   "latest_mission1_build": {
-    "workflow_run_id": 47669503341,
-    "workflow_run_number": 140,
-    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47669503341",
-    "source_commit": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "workflow_run_id": 47691791066,
+    "workflow_run_number": 141,
+    "workflow_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47691791066",
+    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
     "conclusion": "SUCCESS",
     "xex": {
       "name": "StrongholdHD.xex",
@@ -6362,15 +6359,11 @@
       "title_id": "0x53545250",
       "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
       "xex2_magic": "PASS",
-      "retail_inspection": "PASS",
-      "libraries": 2,
-      "sections": 3,
-      "imports": 84,
-      "r101_xex_count": 1
+      "retail_inspection": "PASS"
     },
     "aurora_package": {
       "name": "Stronghold360_Aurora_XEX2.zip",
-      "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+      "sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
       "assembled_in_ci": true,
       "uploaded": false,
       "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
@@ -6510,37 +6503,39 @@
         "candidate_nonempty_1566B_slots": 151
       }
     },
-    "conclusion": "Section 1015 is an actively registered runtime data section. 1,566,000-byte size divided by the original 1000 bound yields a 1,566-byte fixed-stride candidate. This is only a reverse-engineering hypothesis; independent slot boundaries, fields and object semantics remain unproven.",
+    "conclusion": "SUPERSEDED: the earlier 1,566-byte fixed-stride interpretation is withdrawn. The loader argument 1000 is a selection/upper-bound parameter, not a serialized record stride. New PE cross-references establish a high-confidence 0x414-byte (1,044-byte) runtime object-pool record stride and exact 1,500-slot arithmetic for section 1015. Direct loader-to-pool transfer and field semantics remain unproven.",
     "runtime_promoted": false,
     "release_promoted": false,
-    "gates_changed": false
+    "gates_changed": false,
+    "old_stride_hypothesis_status": "WITHDRAWN",
+    "superseded_by": "map_section_1015_object_pool_audit"
   },
   "latest_mission1_build_followup": {
-    "workflow_run_id": 47669503341,
-    "workflow_run_number": 140,
-    "source_commit": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "workflow_run_id": 47691791066,
+    "workflow_run_number": 141,
+    "source_commit": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
     "status": "SUCCESS",
     "xex_and_zip_pending": false,
     "xex_sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-    "aurora_package_sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+    "aurora_package_sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
     "artifact_upload": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
   },
   "autonomous_sprint_checkpoint": {
     "date": "2026-12-07",
-    "bootstrap_source_head": "d25c7d929e8d4ef4ab60b31ef41947753d8dc086",
+    "bootstrap_source_head": "0c9d8c82226465cd89ce8dc71daad595532f7dd9",
     "workflow_runs": {
       "fast_track": {
-        "run_id": 47669503346,
-        "run_number": 5049,
+        "run_id": 47691791127,
+        "run_number": 5050,
         "conclusion": "SUCCESS"
       },
       "mission1_build": {
-        "run_id": 47669503341,
-        "run_number": 140,
+        "run_id": 47691791066,
+        "run_number": 141,
         "conclusion": "SUCCESS"
       }
     },
-    "work_scope": "Repository state reconciliation and live CI evidence verification; no source-code AUTO-FIX was made in this checkpoint.",
+    "work_scope": "Exact-head CI reconciliation plus metadata-only reverse-engineering audit of MAP section 1015 against the original PE object pool.",
     "verified": {
       "archive_lock": "73/73 pinned source archives PASS",
       "smoke_first": "PASS",
@@ -6548,50 +6543,40 @@
       "static_analysis": "PASS (-fanalyzer)",
       "r101": "PASS",
       "xsdk_xex2_build": "PASS",
-      "retail_xex2_inspection": "PASS",
-      "mission1_aurora_package_assembly": "PASS"
+      "xex2_retail_inspection": "PASS",
+      "mission1_aurora_package_assembly": "PASS",
+      "map_section_1015": "6/6 owner MAP section payloads PKWARE-DCL decoded and inner CRC32 verified; each is exactly 1,500 × 0x414 bytes"
     },
     "artifacts": {
       "production_named_xex": {
         "name": "StrongholdHD.xex",
         "bytes": 851968,
         "title_id": "0x53545250",
-        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67",
-        "xex2_magic": "PASS",
-        "retail_inspection": "PASS",
-        "libraries": 2,
-        "sections": 3,
-        "imports": 84,
-        "r101_xex_count": 1
-      },
-      "experimental_startup_slice": {
-        "status": "COMPILE_ONLY_RESEARCH_ONLY_NOT_PRODUCTION",
-        "bytes": 892928,
-        "sha256": "443fd903e73160009537feb0acf66db79897f8c818628a5bf74f4525537d5145"
+        "sha256": "02f396bd0758daded54ef6a6d6acd3c4c67adeb9fbd4cdcdde7bf291bd84429c67"
       },
       "aurora_package": {
         "name": "Stronghold360_Aurora_XEX2.zip",
-        "sha256": "6565536938b322d26426cb62ec5a6c855ca5de00a32f13ddf02da02561ed4644",
+        "sha256": "226298df00153d5cc26914449b5df9241dff1647e9ba217e5b660a0fc0622206",
         "assembled_in_ci": true,
         "uploaded": false,
-        "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
-        "contains": [
-          "StrongholdHD.xex",
-          "INSTALL_RU.txt",
-          "data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"
-        ],
-        "original_game_assets_included": false
+        "upload_status": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
       },
-      "downloadable_artifacts": "NONE; Actions artifact lists are empty and uploads were skipped by the public-repository guard."
+      "object_pool_audit_markdown": {
+        "path": "docs/MISSION1_MAP_SECTION1015_OBJECT_POOL_AUDIT_2026-12-07.md",
+        "sha256": "ac9efa8efbb7700b2c8506addefc995fcf36dfb8be598d90d50a732d8ca1d185"
+      },
+      "object_pool_audit_json_local": {
+        "path": "/mnt/data/StrongholdHD_MAP_Section1015_ObjectPool_Audit_2026-12-07.json",
+        "bytes": 15984,
+        "sha256": "74df8ebf0b8fcd6451d5b7bf2dc65dc4535b5e581c3ce0b70cd85a6832ca9a2b"
+      }
     },
     "skipped_or_unverified": [
-      "GATE-B real MAP/GM1 spot-check skipped by public-repository guard.",
-      "G3 private 512-record pixel oracle skipped by public-repository guard.",
-      "Xenia Canary skipped by public-repository guard; no Xenia screenshot or runtime log for this head.",
-      "No original PE32 entry/CRT/WinMain dispatch or game-loop evidence.",
-      "No 10-minute Xenia soak or PC-versus-Xenia differential trace.",
-      "No physical Freeboot/RGH/JTAG console acceptance, no Aurora launch evidence.",
-      "No JTAG ZIP release and no GOD/STFS package."
+      "Gate-B and private G3 oracle skipped by public repository guard.",
+      "Xenia Canary skipped; no Xenia screenshot/runtime log for this exact head.",
+      "Original PE32 entry/CRT/WinMain dispatch and 10-minute gameplay soak not proven.",
+      "Physical Freeboot/RGH/JTAG acceptance not performed.",
+      "Section-1015 direct load/copy to 0x00AE7178 is not yet proven; object field semantics and pointer fix-ups remain unknown."
     ],
     "gate_effect": {
       "gates_closed": [],
@@ -6608,15 +6593,134 @@
       "G11": "pending",
       "G12": "pending"
     },
-    "blockers": [
-      "Repository remains public, so private-source oracle, Xenia, binary upload and release paths stay fail-closed.",
-      "G1 RECON remains incomplete: 509 register-indirect calls, 10 unresolved indexed-jump bases and 3.59% .text coverage gap.",
-      "G3 full closure is not differential/production-linked; 627 indirect CALL sites remain in the closure.",
-      "Original entry/CRT/WinMain is not dispatched by the default production XEX.",
-      "Mission 1 runtime has RTS_HOST=NOT_ATTACHED; no production RTS simulation or initial game-state attachment.",
-      "No connected remote workstation or physical console was available to this session for local Xenia or hardware testing."
-    ],
-    "result": "PARTIAL_CHECKPOINT_NO_GATE_CLOSED; not a playable-game or release milestone.",
-    "next_gate": "G1 RECON: attribute unresolved indirect calls, prove remaining indexed table extents/targets, reconcile the remaining .text gap; keep downstream gates blocked until G1 closes."
+    "result": "PARTIAL_RECON_CHECKPOINT_NO_GATE_CLOSED; no playable-game or release milestone.",
+    "next_gate": "G1 RECON: trace section-1015 loading through all writes into 0x00AE7178 while continuing to resolve 509 register-indirect CALLs, 10 indexed-jump bases and the 3.59% .text coverage gap."
+  },
+  "map_section_1015_object_pool_audit": {
+    "date": "2026-12-07",
+    "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "report_path": "/mnt/data/StrongholdHD_MAP_Section1015_ObjectPool_Audit_2026-12-07.json",
+    "report_bytes": 15984,
+    "report_sha256": "74df8ebf0b8fcd6451d5b7bf2dc65dc4535b5e581c3ce0b70cd85a6832ca9a2b",
+    "documentation_path": "docs/MISSION1_MAP_SECTION1015_OBJECT_POOL_AUDIT_2026-12-07.md",
+    "documentation_sha256": "ac9efa8efbb7700b2c8506addefc995fcf36dfb8be598d90d50a732d8ca1d185",
+    "section_id": 1015,
+    "section_uncompressed_bytes": 1566000,
+    "runtime_object_pool_base_va": "0x00AE7178",
+    "runtime_record_stride_bytes": 1044,
+    "runtime_record_stride_hex": "0x414",
+    "runtime_record_slots": 1500,
+    "trailing_bytes_after_1500_slots": 0,
+    "pe_evidence": {
+      "checksum": {
+        "caller_va": "0x0046B8B0",
+        "callee_va": "0x0045C300",
+        "buffer_va": "0x00AE7178",
+        "length_hex": "0x0017E530",
+        "length_bytes": 1566000,
+        "semantics": "checksum/hash reads exactly the object-pool span; not an allocator"
+      },
+      "indexed_record_accesses": [
+        {
+          "site": "0x004700F3-0x00470104",
+          "expression": "base + index*0x414",
+          "helper_record_bytes": 1044
+        },
+        {
+          "site": "0x00470162-0x0047016E",
+          "expression": "base + index*0x414",
+          "helper_record_bytes": 1044
+        },
+        {
+          "site": "0x004DEC40-0x004DECAE",
+          "expression": "base + index*0x414",
+          "observed_word_offsets": [
+            "+0x96",
+            "+0xC4",
+            "+0xC6"
+          ]
+        }
+      ],
+      "descriptor_registry": {
+        "descriptor_stride_bytes": 520,
+        "descriptor_stride_hex": "0x208",
+        "mask_words_per_descriptor": 100,
+        "bits_per_mask_word": 16,
+        "ordinal_mapping": "group*16 + bit",
+        "update_path_va": "0x004E5A20",
+        "consumer_loop_va": "0x004E72C0",
+        "section_1015_callback_va": "0x004E7635",
+        "callback_va": "0x004DEB40",
+        "relationship": "descriptor masks enumerate object ordinals which are then indexed into the 0x414 object pool"
+      },
+      "independent_object_iteration": "0x004DFB8F-0x004DFBA9 advances an object pointer by 0x414"
+    },
+    "sample_maps": {
+      "count": 6,
+      "crc32": "6/6 PASS",
+      "maps": [
+        {
+          "name": "mission0",
+          "map_bytes": 713666,
+          "map_sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4",
+          "section_stored_bytes": 20288,
+          "section_crc32": "bb8156a3",
+          "payload_sha256": "622ebf237eef6b3486fd59f0c97e79f682b03324a80f5997def321074b2dc0d8",
+          "nonzero_0x414_slots": 80
+        },
+        {
+          "name": "mission1",
+          "map_bytes": 685750,
+          "map_sha256": "a8bcd312d6ad8ae2f500a1bab1e0f23d3dd1ae81ebe6495112ac8e3c436d3738",
+          "section_stored_bytes": 13990,
+          "section_crc32": "b84e36c3",
+          "payload_sha256": "8b8caa9740c5746f5de1c7745972972c53ec16dc9e51f3a258e21d0466049ecf",
+          "nonzero_0x414_slots": 26
+        },
+        {
+          "name": "mission2",
+          "map_bytes": 416285,
+          "map_sha256": "79309e9ec0829d8c47a94302bc63ae13268b03817628ae9652428acb82bd78f9",
+          "section_stored_bytes": 17232,
+          "section_crc32": "55308c00",
+          "payload_sha256": "1da5b77a95467cc832214f9562c2b6e1a324908da0e682780a528dc119dbf383",
+          "nonzero_0x414_slots": 55
+        },
+        {
+          "name": "mission3",
+          "map_bytes": 416339,
+          "map_sha256": "b55c8f3a9bb3e4ceef76b0a82983196764525d744ce8bb816c2cbcb8d468eb12",
+          "section_stored_bytes": 15645,
+          "section_crc32": "4f0e4c98",
+          "payload_sha256": "148d25ce50124aa3ae20eec8bf7bb4efeaefa7309e25073a4f4bc7e30314b75c",
+          "nonzero_0x414_slots": 45
+        },
+        {
+          "name": "mission10",
+          "map_bytes": 600819,
+          "map_sha256": "e195954d9d62b3e550b0abacc3da70e60a7c1d94109c582e3098bc83563580b6",
+          "section_stored_bytes": 34736,
+          "section_crc32": "c5ccd91f",
+          "payload_sha256": "642df52b03dd3534d41062f2588acf5f6f919d2d4f402e37e03d87a4caa9cd7a",
+          "nonzero_0x414_slots": 193
+        },
+        {
+          "name": "mission17",
+          "map_bytes": 811665,
+          "map_sha256": "209e27ddd99d807bcdcb03c5ba5ffdd4f96e72745ce138c6a8d530818e6ea5c3",
+          "section_stored_bytes": 36950,
+          "section_crc32": "e72b5438",
+          "payload_sha256": "acc905ec04c9ee423114f5e27e614edc8cb5ec106c5b601c50079c31fbfa396a",
+          "nonzero_0x414_slots": 205
+        }
+      ],
+      "occupancy_semantics": "nonzero byte occupancy only; not a verified count of live gameplay objects"
+    },
+    "old_1566_byte_stride_hypothesis": "WITHDRAWN",
+    "interpretation": "High-confidence correlation: MAP section 1015 is dimensionally aligned with a 1,500-slot runtime object pool of 0x414-byte records. Direct decompressor/loader copy into 0x00AE7178 is not proven. Field meanings, pointer/handle fix-ups and any auxiliary reconstruction pass remain unknown.",
+    "gates_changed": false,
+    "runtime_promoted": false,
+    "release_promoted": false,
+    "next_action": "Trace the complete section-1015 loader path to writes that populate 0x00AE7178; determine direct copy versus reconstructed records before implementing a typed parser."
   }
 }
