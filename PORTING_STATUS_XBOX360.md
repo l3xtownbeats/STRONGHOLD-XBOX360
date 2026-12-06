@@ -6,7 +6,7 @@
 - Primary executable: `StrongholdHD.xex` — XEX2, 811,008 bytes.
 - SHA-256: `30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf`.
 - XEX2 metadata: Title ID `0x53545250`; 2 import libraries; 3 sections; 84 imports; unsigned Freeboot/RGH build.
-- Fast Track run `47588216704`: host tests PASS; GCC `-fanalyzer` PASS; R101 PASS; source archive lock PASS; XEX2 build PASS; PREP-RELEASE PASS; exact-artifact Xenia smoke PASS; release-lock PASS; diagnostic pre-N publication PASS. GATE-B private MAP spot-check and G3 512-record GM1 pixel reference were SKIPPED because the private source mount is not configured. Final v1.0 publication was SKIPPED by the milestone gate.
+- Fast Track run `47588216704`: host tests PASS; GCC `-fanalyzer` PASS; R101 PASS; source archive lock PASS; XEX2 build PASS; PREP-RELEASE PASS; exact-artifact Xenia smoke PASS; release-lock PASS; diagnostic pre-N publication PASS. The packaged archive \`StrongholdHD-XEX2-FreeBoot.zip\` is 352,377 bytes, SHA-256 \`62468085df587bbde0a4e2f8a756ea3b7475953b2341490293519b823a6eb12d\`. GATE-B private MAP spot-check and G3 512-record GM1 pixel reference were SKIPPED because the private source mount is not configured. Final v1.0 publication was SKIPPED by the milestone gate.
 
 ## What Xenia actually proved
 
