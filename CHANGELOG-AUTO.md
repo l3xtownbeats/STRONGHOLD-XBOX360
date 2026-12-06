@@ -138,3 +138,16 @@
 - `gates.status` remains the detailed release-gate authority; `STATE.json` summarizes it and names the active queue.
 - Architecture correction: the source is x86-32 PE32. `XenonRecomp` accepts Xbox 360 PPC guest code and is not the correct lifter for this PC executable. The selected x86-32 CPU-struct path is `PCRecomp` (`lift32_cpu`) with the existing experimental bounded guest-memory adapter; no generated full-game code is yet linked or accepted.
 - The previous CI attempts were cancelled as newer commits superseded them. A fresh Fast Track run on the final state/changelog commit is required; no gate is closed by this bookkeeping change.
+
+
+## 2026-12-06 — Fast Track CI green; diagnostic artifact staged
+
+- Module: pinned Xenon XSDK build, XEX2 inspection, release packaging, Xenia Canary smoke.
+- Main head tested: `ecd703aecb0623af02c9ba4e94525816b5c9a159`; Fast Track run `47592392718` completed with conclusion `success`.
+- Verification: host regression tests PASS; GCC static analysis PASS; R101 PASS; XSDK XEX2 build PASS; XEX2 inspection PASS (Title ID `0x53545250`, 2 import libraries, 3 sections, 84 XEX imports); exact XEX2 remained active in Xenia Canary for 15 seconds at 1280×720; startup screenshot captured and validated as 1280×720 PNG. ccache recorded 74/74 hits.
+- Executable: `StrongholdHD.xex`, 811,008 bytes, SHA-256 `30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf`.
+- Xenia screenshot SHA-256: `bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe`.
+- Distribution staging: `StrongholdHD-XEX2-FreeBoot.zip`, SHA-256 `f96bd45f67c03bab21b715fddb6a1979ecda06e992f7aa0351a844a17c3777f6`; ZIP integrity test passed and the package contains exactly one `StrongholdHD/StrongholdHD.xex`. Artifact is CI staging/pre-N only; it is not a public JTAG game release and contains no original game data.
+- Skipped: private real-asset G3 and GATE-B checks; final release lock and v1.0 publication. No playable game is claimed: original PE32 entrypoint/game loop remain unwired, and menu/gameplay/controller acceptance is absent.
+- Artifact IDs: build `15962718429`; normalized XEX `15962579653`; distribution `15962524842`; Xenia evidence `15963128245` (workflow run `47592392718`).
+- State: updated `STATE.json` in commit `359dcc316b22fb95c700ba31ebd3a4fe184fed69`; release remains unauthorized. Next: reconcile the STATE/gate-ledger schema discrepancy, then continue PE32 recon and PCRecomp integration in tested batches.
