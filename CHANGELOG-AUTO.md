@@ -3771,3 +3771,13 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Commits: `b30e8c2`, `b2e4469`, `9571164`, `543de5f`.
 - CI triggered from initial fix commit: DE full audit `47636612133`, Fast Track `47636612152`, focused DE→HD crosswalk `47636612216`. These runs were in progress/pending at checkpoint and do not test the final helper/test-hardening commits. Exact-HEAD CI confirmation remains outstanding.
 - No resource mapping was accepted, no assets were promoted to runtime, and no gate was closed. This is a research-pipeline reliability fix only.
+
+
+## 2026-12-06 — DE→HD GM1 crosswalk test fixture newline defect fixed
+
+- Inspected failed DE full resource audit run 47636650733 and its job log. The classifier test passed; the HD GM1 comparison test failed before archive extraction or pixel comparison.
+- Root cause: `tools/tests/test_compare_de_sprites_to_hd_gm1.py` wrote literal backslash+n sequences into the temporary CSV instead of newline characters. `csv.DictReader` therefore did not receive the expected `record` header/rows; the normalizer was not at fault.
+- Applied minimal test-only correction: CSV fixture now uses actual Python newline escapes. Production comparison code and runtime sources were not changed.
+- Fix commit: `395c6d2004bac436d094db7bc0d6ede7fcc3af5b`; updated test blob SHA: `de6b155a961fc588da904a1ef96a56c43aa680ec`.
+- Verification boundary: the GitHub connector returned no push workflow runs for this commit at journal time. The corrected test is NOT yet CI-verified; DE archive extraction, sprite export and pixel crosswalk remain unrun after the fix. No gameplay/release gate closed.
+- Next: verify CI on the exact fix commit, then continue with the actual SEH runtime blocker. Do not treat this fixture repair as game progress or a gate closure.
