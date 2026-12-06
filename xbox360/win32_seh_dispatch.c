@@ -60,19 +60,37 @@ stronghold_win32_seh_invoke_guest_handler(
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
     old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
+    enum {
+        HandlerCallFrameBytes = 6u * sizeof(uint32_t),
+        HandlerEstablisherBytes = 0x30u
+    };
+    const uint64_t establisher_start =
+        establisher_frame_guest_va >= sizeof(uint32_t)
+            ? (uint64_t)establisher_frame_guest_va - sizeof(uint32_t)
+            : UINT64_MAX;
+    const uint64_t establisher_end =
+        (uint64_t)establisher_frame_guest_va + 0x2Cu;
     if (stack_limit == 0u || stack_base <= stack_limit ||
         old_sp < stack_limit || old_sp > stack_base ||
-        old_sp < stack_limit + 5u * sizeof(uint32_t))
+        (uint64_t)old_sp < (uint64_t)stack_limit + HandlerCallFrameBytes ||
+        establisher_start < stack_limit || establisher_end > stack_base ||
+        establisher_start > UINT32_MAX ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, (uint32_t)establisher_start,
+            HandlerEstablisherBytes))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
-    call_sp = old_sp - 5u * sizeof(uint32_t);
+    call_sp = old_sp - HandlerCallFrameBytes;
     if (call_sp < stack_limit ||
         !stronghold_guest_memory_contains(
-            cpu->memory, call_sp, 5u * sizeof(uint32_t)))
+            cpu->memory, call_sp, HandlerCallFrameBytes))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
-    /* The dispatch frame is below the caller's current ESP. It never overlaps
-     * the caller frame or the EXCEPTION_RECORD/CONTEXT scratch objects above it. */
+    /*
+     * Four public ABI arguments plus the locked PE's frame-cookie slot.
+     * Handler 0x00549C68 reads [ESP+0x14] and validates [Frame-4] ^ Frame;
+     * provide the same EstablisherFrame there instead of stale caller data.
+     */
     if (!stronghold_guest_write32(cpu->memory, call_sp, return_sentinel) ||
         !stronghold_guest_write32(
             cpu->memory, call_sp + 4u, exception_record_guest_va) ||
@@ -81,7 +99,9 @@ stronghold_win32_seh_invoke_guest_handler(
         !stronghold_guest_write32(
             cpu->memory, call_sp + 12u, context_guest_va) ||
         !stronghold_guest_write32(
-            cpu->memory, call_sp + 16u, dispatcher_context_guest_va))
+            cpu->memory, call_sp + 16u, dispatcher_context_guest_va) ||
+        !stronghold_guest_write32(
+            cpu->memory, call_sp + 20u, establisher_frame_guest_va))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
 
     saved_cpu = *cpu;
@@ -98,6 +118,7 @@ stronghold_win32_seh_invoke_guest_handler(
     const bool returned_to_sentinel = cpu->eip == return_sentinel;
     const bool stack_balanced =
         cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + sizeof(uint32_t) ||
+        cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + 5u * sizeof(uint32_t) ||
         cpu->gpr[STRONGHOLD_X86_ESP] == old_sp;
     const uint32_t exception_code = cpu->exception_code;
 

@@ -63,14 +63,18 @@ static void test_frame_handler(StrongholdX86CpuState *cpu)
     uint32_t dispatcher_va = 0u;
     uint32_t exception_code = 0u;
     uint32_t exception_flags = 0u;
+    uint32_t frame_compatibility_slot = 0u;
 
     assert(cpu != NULL && cpu->memory != NULL);
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 4u, &record_va));
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 8u, &frame_va));
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 12u, &context_va));
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &dispatcher_va));
+    assert(stronghold_guest_read32(
+        cpu->memory, cpu->esp + 20u, &frame_compatibility_slot));
     assert(frame_va == FRAME_ONE);
     assert(dispatcher_va == 0u);
+    assert(frame_compatibility_slot == FRAME_ONE);
     assert(stronghold_guest_read32(cpu->memory, record_va, &exception_code));
     assert(stronghold_guest_read32(cpu->memory, record_va + 4u, &exception_flags));
     assert(exception_code == expected_exception_code);

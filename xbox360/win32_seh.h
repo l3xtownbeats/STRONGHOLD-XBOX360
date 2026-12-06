@@ -335,10 +335,11 @@ typedef struct {
 /*
  * Invoke one translated x86 frame handler using the standard four-argument
  * ABI: EXCEPTION_RECORD*, EstablisherFrame, CONTEXT*, DispatcherContext*.
- * The dispatcher context may be zero. CPU registers/segments/flags and the
- * caller's ESP/EIP are restored after the call; guest memory writes and the
- * handler's return disposition are retained. Only a normal return to the
- * private sentinel with a balanced cdecl/stdcall stack is accepted.
+ * The locked PE also reads EstablisherFrame as a fifth stack slot at
+ * [ESP+0x14] in handler 0x00549C68, so the dispatcher writes that compatibility
+ * slot with the same frame pointer. The complete cookie/metadata range used by
+ * the PE handlers is checked against guest memory and NT_TIB stack bounds.
+ * CPU state is restored afterwards; guest writes and disposition are retained.
  */
 StrongholdWin32SehHandlerCallResult
 stronghold_win32_seh_invoke_guest_handler(

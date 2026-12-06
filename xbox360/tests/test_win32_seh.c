@@ -825,6 +825,9 @@ static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
     assert(value == seh_test_expected_context);
     assert(stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &value));
     assert(value == 0u);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 20u, &value));
+    assert(value == (cpu->eip == 0x00400800u
+        ? 0x00403000u : 0x00403010u));
     cpu->eax = cpu->eip == 0x00400800u
         ? seh_test_disposition_one : seh_test_disposition_two;
     assert(stronghold_x86_ret32(cpu, cpu->memory, seh_test_stack_cleanup));
@@ -902,6 +905,16 @@ static void test_guest_handler_dispatch_and_search(void)
 
     /* The same call contract also accepts a stdcall callee-cleaned stack. */
     seh_test_stack_cleanup = 16u;
+    disposition = UINT32_MAX;
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
+        &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
+    assert(memcmp(&cpu, &before, sizeof(cpu)) == 0);
+
+    /* A five-argument stdcall helper may clean the compatibility slot too. */
+    seh_test_stack_cleanup = 20u;
     disposition = UINT32_MAX;
     assert(stronghold_win32_seh_invoke_guest_handler(
         &cpu, HANDLER_ONE, RECORD_VA, FRAME_ONE, CONTEXT_VA, 0u,
