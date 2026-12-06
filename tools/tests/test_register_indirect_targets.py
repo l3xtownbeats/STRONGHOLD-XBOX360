@@ -75,6 +75,14 @@ class RegisterIndirectTargetTests(unittest.TestCase):
         self.assertEqual(result["kind"], "ABSOLUTE_NON_IAT_LOAD_CANDIDATE")
         self.assertNotIn("symbol", result)
 
+    def test_conditional_or_arithmetic_memory_use_is_not_misclassified_as_iat(self) -> None:
+        imports = {0x00552228: {"module":"winmm.dll","symbol":"timeGetTime","status":"BOUND"}}
+        for mnemonic in ("cmovne", "add", "xor", "movzx"):
+            definition = {"definition_va":0x100,"mnemonic":mnemonic,"op_str":"eax, dword ptr [0x00552228]"}
+            result = classify_definition(definition, imports)
+            self.assertNotEqual(result["kind"], "IAT_IMPORT", mnemonic)
+            self.assertEqual(result["kind"], "MEMORY_BASED_COMPUTATION_CANDIDATE", mnemonic)
+
     def test_indexed_table_and_object_field_remain_candidates(self) -> None:
         indexed = {"definition_va": 0x100, "mnemonic": "mov", "op_str": "edx, dword ptr [ecx*4 + 0x566028]"}
         object_field = {"definition_va": 0x110, "mnemonic": "mov", "op_str": "edx, dword ptr [ecx + 0x64]"}

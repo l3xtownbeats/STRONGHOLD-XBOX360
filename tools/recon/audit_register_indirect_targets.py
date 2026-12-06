@@ -109,9 +109,12 @@ def import_map(path: Path) -> tuple[dict[int, dict[str, Any]], dict[str, Any]]:
 
 def classify_definition(definition: dict[str, Any], imports: dict[int, dict[str, Any]]) -> dict[str, Any]:
     op = definition["op_str"].strip().lower()
+    mnemonic = definition["mnemonic"].strip().lower()
     pieces = op.split(",", 1)
     source = pieces[1].strip() if len(pieces) == 2 else ""
     match = ABSOLUTE_DWORD.fullmatch(source)
+    if match and mnemonic != "mov":
+        return {"kind":"MEMORY_BASED_COMPUTATION_CANDIDATE","mnemonic":mnemonic,"source_operand":source,"note":"Only an unconditional MOV is accepted as an exact IAT pointer load."}
     if match:
         slot = int(match.group(1), 16)
         imported = imports.get(slot)
