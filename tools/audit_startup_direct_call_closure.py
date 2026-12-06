@@ -10,6 +10,21 @@ from collections import Counter, deque
 from pathlib import Path
 
 ROOTS = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+ORDINAL_NAMES = {
+    ("WSOCK32.dll", 52): "gethostbyname",
+    ("WSOCK32.dll", 57): "gethostname",
+    ("WSOCK32.dll", 115): "WSAStartup",
+    ("WSOCK32.dll", 116): "WSACleanup",
+    ("DPLAYX.dll", 1): "DirectPlayCreate",
+}
+
+def import_display(row):
+    if row.get("name"):
+        return row["name"]
+    ordinal = row.get("ordinal")
+    key = (row["module"], int(ordinal)) if ordinal is not None else None
+    known = ORDINAL_NAMES.get(key)
+    return f"ordinal {ordinal} ({known})" if known else f"ordinal {ordinal}"
 
 def bounded_instructions(row):
     start, end = int(row["address"]), int(row["end"])
@@ -130,12 +145,57 @@ def main():
             ],
         }
 
-    used_slots = sorted({slot for _, slot in iat_sites})
+    # Count every absolute IAT operand reference in the direct-call closure, not
+    # only CALL [IAT]. This also catches import thunks (JMP [IAT]) and function
+    # pointers loaded from the IAT and passed/called through registers.
+    all_iat_refs = {}
+    for caller, caller_depth in depth.items():
+        row = by_address.get(caller)
+        if row is None or row.get("entry_kind") != "start":
+            continue
+        for ins in bounded_instructions(row):
+            for match in re.finditer(r"0x([0-9a-fA-F]{6,8})", ins["op_str"]):
+                slot = int(match.group(1), 16)
+                if slot in iat_by_va:
+                    all_iat_refs.setdefault(slot, []).append({
+                        "caller": caller,
+                        "site": int(ins["address"]),
+                        "depth": caller_depth,
+                        "mnemonic": ins["mnemonic"],
+                        "operand": ins["op_str"],
+                    })
+
+    used_slots = sorted(all_iat_refs)
+    direct_call_slots = {
+        slot for slot, refs in all_iat_refs.items()
+        if any(ref["mnemonic"] == "call" and
+               re.fullmatch(r"dword ptr \\[0x[0-9a-fA-F]+\\]", ref["operand"].strip())
+               for ref in refs)
+    }
+    additional_slots = sorted(set(used_slots) - direct_call_slots)
     bound = [iat_by_va[slot] for slot in used_slots if slot not in unresolved_by_iat]
     unbound = [unresolved_by_iat[slot] for slot in used_slots if slot in unresolved_by_iat]
+    direct_bound = [iat_by_va[slot] for slot in direct_call_slots if slot not in unresolved_by_iat]
+    direct_unbound = [unresolved_by_iat[slot] for slot in direct_call_slots if slot in unresolved_by_iat]
+    additional_bound = [iat_by_va[slot] for slot in additional_slots if slot not in unresolved_by_iat]
+    additional_unbound = [unresolved_by_iat[slot] for slot in additional_slots if slot in unresolved_by_iat]
     used_modules = Counter(iat_by_va[slot]["module"] for slot in used_slots)
     bound_modules = Counter(row["module"] for row in bound)
     unbound_modules = Counter(row["module"] for row in unbound)
+    reference_kind_counts = Counter(
+        ref["mnemonic"] for refs in all_iat_refs.values() for ref in refs
+    )
+    unresolved_import_records = []
+    for row in unbound:
+        slot = int(row["iat_va"], 16)
+        unresolved_import_records.append({
+            "module": row["module"],
+            "name": row.get("name"),
+            "ordinal": row.get("ordinal"),
+            "display_name": import_display(row),
+            "iat_va": row["iat_va"],
+            "references": all_iat_refs[slot],
+        })
 
     startup = {}
     if args.startup_c and args.startup_c.exists():
@@ -189,18 +249,23 @@ def main():
             "by_module": unresolved_depth_summary,
         },
         "used_iat_imports": {
-            "unique_slots": len(used_slots),
+            "unique_slots_referenced_anywhere": len(used_slots),
             "bound_by_current_hle_registry": len(bound),
             "unresolved_by_current_hle_registry": len(unbound),
+            "coverage_percent": round(100.0 * len(bound) / len(used_slots), 2) if used_slots else 0.0,
+            "direct_absolute_call_slots": len(direct_call_slots),
+            "direct_call_slots_bound": len(direct_bound),
+            "direct_call_slots_unresolved": len(direct_unbound),
+            "additional_pointer_or_thunk_slots": len(additional_slots),
+            "additional_pointer_or_thunk_bound": len(additional_bound),
+            "additional_pointer_or_thunk_unresolved": len(additional_unbound),
+            "reference_kind_counts": dict(reference_kind_counts),
             "module_counts": dict(used_modules),
             "bound_module_counts": dict(bound_modules),
             "unbound_module_counts": dict(unbound_modules),
-            "unbound_imports": [
-                {"module": row["module"], "name": row["name"], "iat_va": row["iat_va"]}
-                for row in unbound
-            ],
+            "unbound_imports": unresolved_import_records,
             "not_seen_in_direct_closure": len(imports) - len(used_slots),
-            "note": "Static IAT-slot usage and registry-name coverage only; this does not prove ABI or runtime semantics.",
+            "note": "Counts absolute IAT operand references anywhere in the direct-call closure, including CALL [IAT], JMP [IAT] thunks and IAT function-pointer loads. Register-indirect call targets are not fully dataflow-resolved; this remains a lower bound and is not ABI/runtime proof.",
         },
         "generated_startup_slice": startup,
         "limitations": [
@@ -243,9 +308,12 @@ def main():
         "",
         "## IAT/HLE coverage in this closure",
         "",
-        f"- Unique imported IAT slots referenced: {len(used_slots):,}",
+        f"- Unique IAT slots referenced by any operand: {len(used_slots):,}",
         f"- Covered by current HLE registry: {len(bound):,}",
         f"- Unresolved by current HLE registry: {len(unbound):,}",
+        f"- Absolute CALL [IAT] slots: {len(direct_call_slots):,} ({len(direct_bound)} bound / {len(direct_unbound)} unresolved)",
+        f"- Additional pointer-load / JMP-thunk slots: {len(additional_slots):,} ({len(additional_bound)} bound / {len(additional_unbound)} unresolved)",
+        f"- Reference instruction kinds: {dict(reference_kind_counts)}",
         f"- Used import modules: {dict(used_modules)}",
         f"- Bound modules: {dict(bound_modules)}",
         f"- Unbound modules: {dict(unbound_modules)}",
@@ -268,7 +336,7 @@ def main():
         )
     lines.extend(["", "| Unbound module | Import | IAT VA |", "|---|---|---|"])
     for row in unbound:
-        lines.append(f"| {row['module']} | {row['name']} | {row['iat_va']} |")
+        lines.append(f"| {row['module']} | {import_display(row)} | {row['iat_va']} |")
     if startup:
         lines.extend([
             "",
@@ -294,7 +362,9 @@ def main():
         "reachable_start_rows": report["direct_call_closure"]["reachable_start_rows"],
         "direct_call_references": direct_references,
         "indirect_call_sites": len(indirect_sites),
-        "unique_iat_slots": len(used_slots),
+        "unique_iat_slots_referenced_anywhere": len(used_slots),
+        "direct_call_iat_slots": len(direct_call_slots),
+        "additional_pointer_or_thunk_slots": len(additional_slots),
         "bound_iat_slots": len(bound),
         "unresolved_iat_slots": len(unbound),
         "unbound_modules": dict(unbound_modules),
