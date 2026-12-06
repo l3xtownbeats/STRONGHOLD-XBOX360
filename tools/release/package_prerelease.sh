@@ -78,8 +78,9 @@ archive_source="$out/tmp/$archive_name"
 test -s "$archive_source"
 
 python3 "$splitter" "$archive_source" "$out"
-python3 "$verifier" "$out" "$archive_name" --output "$out/$archive_name"
-cmp "$archive_source" "$out/$archive_name"
+python3 "$verifier" "$out" "$archive_name" --output "$out/tmp/reconstructed-$archive_name"
+cmp "$archive_source" "$out/tmp/reconstructed-$archive_name"
+rm -f "$out/tmp/reconstructed-$archive_name"
 
 for name in StrongholdHD.xex CHANGELOG.md README_DIAG.md; do
   install -m 0644 "$stage/$name" "$out/$name"
