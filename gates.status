@@ -148,8 +148,47 @@
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
-            "evidence": "Exact source PE SHA verified; 4/4 sections mapped; 14 descriptors; 185/185 import identities resolved (180 by name + 5 ordinals); relocation directory absent and image base constraint recorded.",
-            "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
+            "evidence": "Exact source PE SHA verified; PE32/i386 metadata, 4/4 sections, 14 import descriptors and 185/185 import identities parsed (180 by name + 5 ordinals). This is import-directory parsing, not proof of HLE binding. Current HLE registry plus separate clock bindings cover 183/185; KERNEL32.RtlUnwind and KERNEL32.RaiseException remain unresolved. Relocation directory absent and image-base constraint recorded.",
+            "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7",
+            "runtime_hle_binding_audit": {
+              "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "pe_imports": {
+                "named": 180,
+                "ordinal": 5,
+                "total": 185,
+                "modules": 14
+              },
+              "hle_registry": {
+                "named_exports": 199,
+                "ordinal_exports": 5
+              },
+              "separate_clock_bindings": 9,
+              "covered_source_imports": 183,
+              "unresolved": [
+                {
+                  "module": "KERNEL32.dll",
+                  "name": "RtlUnwind",
+                  "call_sites": [
+                    "0x00537079",
+                    "0x005428e0"
+                  ]
+                },
+                {
+                  "module": "KERNEL32.dll",
+                  "name": "RaiseException",
+                  "call_sites": [
+                    "0x00536ee8",
+                    "0x0053e61c"
+                  ],
+                  "exception_codes": [
+                    "0xC000000D",
+                    "0xC0000409"
+                  ]
+                }
+              ],
+              "seh_status": "FS:[0] registration-chain snapshot only; no handler dispatch/context construction/unwind",
+              "note": "No no-op HLE bindings permitted; real SEH semantics required before original entrypoint execution."
+            }
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
             "status": "closed",
@@ -392,7 +431,8 @@
           "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
           "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
           "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash.",
-          "Trace the retail MAP section-1002 consumer and compare an offline GM1 renderer against the embedded MAP preview before runtime wiring."
+          "Trace the retail MAP section-1002 consumer and compare an offline GM1 renderer against the embedded MAP preview before runtime wiring.",
+          "Implement and test the two unresolved original-PE HLE imports: KERNEL32.RtlUnwind and KERNEL32.RaiseException; do not treat 185/185 PE import identity parsing as runtime HLE closure."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -449,7 +489,7 @@
       },
       "G4": {
         "status": "pending",
-        "note": "Four-function startup slice host-compiles (run 47613972906, 0 TODO), but production entrypoint remains unwired: dispatch_registered=false, entrypoint_wired=false, execution_ready=false. The earlier CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND blocker was not promoted into production."
+        "note": "Original PE startup chain statically identified: 0x005394d4 entry thunk -> 0x00548079 security-cookie initialization -> 0x005392f4 CRT startup -> 0x00530960 WinMain. Not dispatched by current XEX; 2 imports (RtlUnwind/RaiseException), x86 SEH semantics and full lifted call closure remain open."
       },
       "G5": {
         "status": "pending",
