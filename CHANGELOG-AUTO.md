@@ -3679,5 +3679,5 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 
 - Added `compare_de_sprites_to_hd_gm1.py` and its synthetic geometry test to the DE resource workflow. The workflow now compiles `export_gm1_sprite_probe.c` and exports per-record GM1 metadata/pixels for `tile_land8` (metadata companion), `tile_chevrons` (type-5 RGBA), and `tile_goods` (type-3 per-part overlay RGBA).
 - The existing validated `dump_c_tiles` output remains the `tile_land8` pixel oracle; the new exporter preserves type, dimensions, offsets, part/parts, tile offset, direction, horizontal offset and part width. `tile_goods` is compared as 1,032 individual parts; 258-root composition is still not implemented or accepted.
-- Workflow shell continuation was corrected and verified. Current run: `47633020906`, source commit `55c7c65b9a71ed84c04e7585acd7690144ba7f69`, status IN_PROGRESS at journal time.
+- Workflow shell continuation was corrected and verified. Current run: `47633020906`, source commit `d53a34a3ba35c55eda32347ba2d1a1eed5892d85`, status IN_PROGRESS at journal time.
 - Research-only output will report per-record alpha silhouette IoU, scale/translation fit and colour metrics for all three groups. No automatic DIRECT_REPLACE or runtime promotion is permitted; HD GM1 remains fallback and all gameplay/release gates remain open.
