@@ -3,7 +3,7 @@ name: Build Stronghold Xbox 360 Mission 1
 on:
   push:
     branches:
-      - release/mission1-boot-2026-12-06
+      - main
   pull_request:
 
 permissions:
