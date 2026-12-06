@@ -8,7 +8,7 @@
     "inspected_head_before_bootstrap": "9c1f9f5a2050b3bcbdaf6019c154dea46c0a5586",
     "authoritative_gate_ledger": "gates.status",
     "changelog": "CHANGELOG-AUTO.md",
-    "note": "STATE.json is the session handoff summary; gates.status remains the detailed release-gate ledger."
+    "note": "STATE.json is a handoff summary; gates.status is the detailed authoritative gate ledger. This summary mirrors G1-G10 and M-GOD; do not close a gate from this file alone."
   },
   "platform": {
     "target": "Xbox 360 Xenon PPC / ATI Xenos",
@@ -82,14 +82,15 @@
   },
   "gates": {
     "G1": {
-      "status": "closed_historical_evidence",
-      "run_id": 47077452215
+      "status": "closed",
+      "run_id": 47077452215,
+      "note": "Historical inspection baseline only; not playable-game acceptance."
     },
     "G2": {
       "status": "pending"
     },
     "G3": {
-      "status": "pending_private_source_lock"
+      "status": "pending"
     },
     "G4": {
       "status": "pending"
@@ -98,7 +99,8 @@
       "status": "pending"
     },
     "G5b": {
-      "status": "pending_nonblocking"
+      "status": "pending",
+      "blocking": false
     },
     "G6": {
       "status": "pending"
@@ -112,14 +114,11 @@
     "G9": {
       "status": "pending"
     },
-    "M_GOD": {
-      "status": "pending_real_sample_and_mount_evidence"
-    },
     "G10": {
       "status": "pending"
     },
     "M-GOD": {
-      "status": "pending_real_sample_and_mount_evidence"
+      "status": "pending"
     }
   },
   "release": {
@@ -146,10 +145,10 @@
     }
   },
   "blockers": {
-    "private_asset_ci": "awaiting private repository, immutable commit, manifest SHA-256 and STRONGHOLD_ASSET_READ_TOKEN",
+    "private_asset_ci": "Complete HD/2001/DE archives and SHA-256 manifests are verified locally, but the private Git repository, immutable commit, manifest SHA and STRONGHOLD_ASSET_READ_TOKEN are still missing; real-asset CI remains skipped.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "PCRecomp translation, complete guest ABI/x87/SSE/MMX coverage, entrypoint bootstrap and real game-loop execution remain incomplete; current XEX is a diagnostic/native subsystem scaffold.",
+    "recompilation": "The exact HD target is PE32/i386 v1.11, SHA-256 90436b1c…; the public pc_decomp_strhld GOG 1.41 generated code is not binary-compatible. PCRecomp must lift this exact executable; function map, ABI/endian bridge, x87/SSE/MMX coverage, entrypoint bootstrap and game-loop execution remain incomplete.",
     "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled."
   },
@@ -195,13 +194,13 @@
     }
   },
   "next_queue": [
-    "Reconcile STATE.json and gates.status gate identifiers/status schema; preserve all historical evidence and avoid false closure.",
-    "Inspect PE32 bootstrap and function registry; first original Stronghold.exe function remains unregistered and the real entrypoint is not dispatched.",
-    "Use the hash-pinned PCRecomp disassembler to produce a complete function catalog once the exact Stronghold.exe input is available in the execution environment.",
-    "Extend PE recon with base-relocation records, jump-table candidates, vtable/data-range markers and unresolved CFG coverage; test against synthetic PE fixtures and the pinned executable.",
-    "Lift the first bounded original function batch; run x86 guest-state and memory/endian differential tests before linking.",
-    "Wire original PE AddressOfEntryPoint only after every reachable entry path and required HLE imports are resolved.",
-    "Keep JTAG package unauthorized until real menu/map/gameplay/controller evidence passes."
+    "Create or identify the private asset repository, pin an immutable commit and manifest SHA-256, and configure STRONGHOLD_ASSET_READ_TOKEN.",
+    "After private preservation, perform controlled full-history and branch audit/cleanup; current-tree source policy does not prove history purge.",
+    "Complete PE32 sections/imports/relocations/function-range recon for the exact Stronghold HD 1.11 executable and prepare PCRecomp CPU-struct lifting.",
+    "Integrate bounded lifted functions with guest little-endian memory, Xenon big-endian ABI and x87/SSE/MMX differential tests.",
+    "Mount private HD assets in CI and close real MAP/GM1/TGX gates; keep nine differing HD/DE maps on an explicit validation path.",
+    "Wire the original entrypoint only after required imports/functions are implemented; then validate menu, map, construction, combat, gamepad, Russian text and save/load.",
+    "Do not authorize JTAG/GOD until playable Xenia and physical Freeboot/RGH/Aurora evidence closes the required gates."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
