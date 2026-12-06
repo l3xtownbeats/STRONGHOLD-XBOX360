@@ -246,7 +246,7 @@ static void build_overlay(
         buffer_size,
         "STRONGHOLD / XBOX 360\n"
         "NATIVE XEX2 - FREEBOOT / RGH / JTAG\n"
-        "DATA: %s  FOLDERS: %u/6\n"
+        "CORE DATA: %s  FOLDERS: %u/5\n"
         "MLB: %s (%u entries)\n"
         "TEX: %s (%u strings)\n"
         "IMAGE: %s (%ux%u)\n"

@@ -326,3 +326,10 @@
 - Diagnostic prerelease published: [pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159); `StrongholdHD-DIAG-pre-N.zip`, 351,865 bytes, SHA-256 `0b5e3e6c791c38f8af2bdd610ea49b8b945dbe06b5f381d86f0c61915f92b84d`. Explicitly diagnostic-only; no original game data.
 - G3 private GM1 pixel comparison and GATE-B private MAP/GM1 spot-check were skipped because private payloads are not mounted in CI. Release-lock reports 1/11 gates closed; v1.0 skipped. No JTAG/GOD or playable-game acceptance is claimed.
 - STATE and CHANGELOG synchronized as separate commits; CI result belongs to tested source HEAD above. Next: exact PE32 recursive CFG/PCRecomp lifting and entrypoint integration; do not broaden hand-lift prototypes.
+
+## 2026-12-06 — HD 1.11 real-source layout correction
+- Re-hashed and extracted the user-Library `Stronghold HD.rar` source: 132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`; 918 files / 247,952,164 extracted bytes.
+- Confirmed the real HD 1.11 data layout has five core directories (`gm`, `gfx`, `gfx8`, `maps`, `help`) and no `fx` or `binks` directory.
+- Corrected `asset_probe.c`, the runtime overlay count, and `test_asset_probe.c`: `fx` is no longer incorrectly required for core asset readiness; regression fixture intentionally omits it.
+- Added `docs/HD_1_11_REAL_ASSET_LAYOUT.md` documenting source hashes, inventory, and explicit audio/video non-claims.
+- This is a source-backed false-negative fix only; it does not close private CI asset mounting, audio/video integration, original PE32 entrypoint, gameplay, or physical-console gates.

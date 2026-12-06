@@ -463,8 +463,10 @@ static bool test_map_preview_decoder(void)
 
 int main(void)
 {
+    // The verified HD 1.11 source has no fx directory. Core asset readiness
+    // must not depend on a directory absent from the real installation.
     static const char *const dirs[] = {
-        "gm", "gfx", "gfx8", "fx", "maps", "help"
+        "gm", "gfx", "gfx8", "maps", "help"
     };
 
     if (!make_directory("game:") || !make_directory("game:/data")) {
@@ -490,7 +492,7 @@ int main(void)
     const bool pass =
         probe.data_dir_found &&
         probe.ready &&
-        probe.core_dirs_found == 6 &&
+        probe.core_dirs_found == 5 &&
         probe.mlb_found && probe.mlb_valid &&
         probe.mlb_entries == 1 &&
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
