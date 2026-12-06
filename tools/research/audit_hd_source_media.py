@@ -127,7 +127,7 @@ class _HDPE32:
         if len(data) < 0x100 or data[:2] != b"MZ":
             raise ValueError("Stronghold.exe is not an MZ image")
         peoff = struct.unpack_from("<I", data, 0x3C)[0]
-        if data[peoff:peoff + 4] != b"PE\\0\\0":
+        if data[peoff:peoff + 4] != b"PE\0\0":
             raise ValueError("Stronghold.exe has no PE signature")
         self.machine = struct.unpack_from("<H", data, peoff + 4)[0]
         count = struct.unpack_from("<H", data, peoff + 6)[0]
@@ -177,7 +177,7 @@ class _HDPE32:
             if not any((oft, timestamp, chain, name_rva, first)):
                 break
             name_off = self.rva_offset(name_rva)
-            end = self.data.find(b"\\0", name_off)
+            end = self.data.find(b"\0", name_off)
             dll = self.data[name_off:end].decode("ascii", errors="replace")
             lookup = oft or first
             index = 0
@@ -190,7 +190,7 @@ class _HDPE32:
                     symbol = f"#{thunk & 0xFFFF}"
                 else:
                     hn = self.rva_offset(thunk)
-                    stop = self.data.find(b"\\0", hn + 2)
+                    stop = self.data.find(b"\0", hn + 2)
                     symbol = self.data[hn + 2:stop].decode("ascii", errors="replace")
                 out[self.image_base + first + index * 4] = (dll, symbol)
                 index += 1
@@ -198,7 +198,7 @@ class _HDPE32:
         return out
 
 def _music_paths_from_exe(exe: bytes) -> list:
-    pattern = re.compile(rb"fx\\\\music\\\\([^\\x00]{1,120}?\\.raw)\\x00", re.IGNORECASE)
+    pattern = re.compile(rb"fx\\music\\([^\x00]{1,120}?\.raw)\x00", re.IGNORECASE)
     found = []
     seen = set()
     for match in pattern.finditer(exe):
@@ -245,7 +245,7 @@ def audit_hd_music_streams(root: Path) -> dict:
         key=lambda p: p.name.casefold(),
     )
     file_by_name = {p.name.casefold(): p for p in files}
-    exe_by_name = {Path(n.replace("\\\\", "/")).name.casefold(): n for n in exe_names}
+    exe_by_name = {Path(n.replace("\\", "/")).name.casefold(): n for n in exe_names}
     matched = sorted(set(file_by_name) & set(exe_by_name))
     missing = sorted(set(exe_by_name) - set(file_by_name))
     extra = sorted(set(file_by_name) - set(exe_by_name))
@@ -253,7 +253,7 @@ def audit_hd_music_streams(root: Path) -> dict:
         raise ValueError(f"music RAW set unexpected: extracted={len(files)}, extra={extra}")
     rows = []
     for name in matched:
-        row = {"filename": file_by_name[name].name, "pe_path": "fx\\\\music\\\\" + file_by_name[name].name}
+        row = {"filename": file_by_name[name].name, "pe_path": "fx\\music\\" + file_by_name[name].name}
         row.update(raw_prefix_probe(file_by_name[name]))
         rows.append(row)
     return {
