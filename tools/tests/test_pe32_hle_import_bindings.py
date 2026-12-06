@@ -46,7 +46,7 @@ class ImportCoverageTests(unittest.TestCase):
         self.assertEqual(normalize_module(r"C:\Windows\System32\KERNEL32.DLL"), "kernel32.dll")
 
     def test_registry_parses_name_ordinal_and_clock(self):
-        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK)
+        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK, expected_clock_count=1)
         self.assertEqual(len(mappings), 4)
         self.assertEqual(
             {(m["kind"], m["module"].lower(), m.get("symbol", m.get("ordinal"))) for m in mappings},
@@ -59,7 +59,7 @@ class ImportCoverageTests(unittest.TestCase):
         )
 
     def test_exact_records_bind_across_module_case(self):
-        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK)
+        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK, expected_clock_count=1)
         actual = [
             {"kind": "name", "module": "KERNEL32.DLL", "symbol": "RaiseException", "iat_va": "0x00552000"},
             {"kind": "name", "module": "kernel32.dll", "symbol": "RtlUnwind", "iat_va": "0x00552004"},
@@ -72,7 +72,7 @@ class ImportCoverageTests(unittest.TestCase):
         self.assertEqual(result["status"], "PASS")
 
     def test_unbound_import_is_not_reported_as_pass(self):
-        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK)
+        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK, expected_clock_count=1)
         actual = [
             {"kind": "name", "module": "KERNEL32.dll", "symbol": "CreateProcessA"},
         ]
@@ -94,7 +94,7 @@ class ImportCoverageTests(unittest.TestCase):
             parse_hle_registry(REGISTRY, HEADER.replace("= 2", "= 3", 1), CLOCK)
 
     def test_ordinal_is_not_confused_with_named_symbol(self):
-        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK)
+        mappings = parse_hle_registry(REGISTRY, HEADER, CLOCK, expected_clock_count=1)
         actual = [{"kind": "name", "module": "WSOCK32.dll", "symbol": "52"}]
         result = audit_import_records(actual, mappings)
         self.assertEqual(result["unresolved_import_count"], 1)
