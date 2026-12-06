@@ -12,3 +12,16 @@ assert r["iou"]==1.0 and r["scale"]==0.5 and r["common_opaque_pixels"]==256,r
 empty=np.zeros((64,64,4),dtype=np.uint8);r2=module.compare_pair(empty,hd)
 assert r2["iou"]==0.0,r2
 print("PASS: bounded DE-to-HD silhouette fit and empty-alpha fail-closed")
+
+# Regression: the C tile exporter uses "record", while the GM1 metadata
+# exporter uses "index". Both schemas must remain explicit and fail closed.
+import csv, tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as td:
+    p=Path(td)/"c-manifest.csv"
+    p.write_text("record,width,height,rgba_bytes\\n0,30,17,2040\\n511,30,17,2040\\n",encoding="utf-8")
+    rows=module.rows(p)
+    assert [int(r["record"]) for r in rows]==[0,511]
+    assert [f"c_group_{int(r['record']):04d}.rgba" for r in rows]==["c_group_0000.rgba","c_group_0511.rgba"]
+    assert all("index" not in r for r in rows)
+print("PASS: tile_land8 C-manifest record column and output filename mapping")
