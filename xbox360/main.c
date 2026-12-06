@@ -1005,6 +1005,7 @@ static bool load_map_preview(
     return uploaded;
 }
 
+#if !defined(STRONGHOLD_MISSION1_BOOT)
 static bool try_map_preview_path(const char *path, void *context)
 {
     StrongholdMapPreviewLoadContext *load =
@@ -1014,6 +1015,8 @@ static bool try_map_preview_path(const char *path, void *context)
     return load_map_preview(
         path, load->image, load->world, load->world_storage);
 }
+#endif
+
 
 static bool load_first_map_preview(
     StrongholdImage *image,
