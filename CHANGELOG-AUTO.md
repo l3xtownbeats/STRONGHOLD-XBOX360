@@ -1,5 +1,15 @@
 # CHANGELOG-AUTO
 
+## 2026-12-06 — Repair archive-lock regression and Fast Track sparse checkout
+
+- Module: CI source-archive integrity / Fast Track preflight.
+- Verified that the source-archive lock job matched all 44 owner-authorized RAR Git blob identities against `ARHIVE_LOCK.json` before its synthetic mutation test.
+- Diagnosed two harness defects: the Fast Track GATE-A sparse checkout omitted root `ARHIVE_LOCK.json`; the archive-lock test was stale and invoked the verifier in a disposable Git fixture without generating a matching synthetic lock. The archive-lock workflow also did not need any real archive payload to run this test.
+- Updated the GATE-A sparse checkout to include only the root lock metadata, not to unpack or mutate source RARs.
+- Reworked `test_verify_archive_lock.py` to create two disposable synthetic RAR files, pin their Git blob IDs in a temporary lock, verify the baseline, mutate only the synthetic HD file, and assert that the verifier rejects it.
+- Original owner archives under `ARHIVE/` were not opened for writing, moved, renamed, deleted, or modified. Their 44 Git blob identities remain the immutable baseline.
+- CI rerun is required; this commit does not claim Fast Track or release gates passed.
+
 ## 2026-12-06 — Full private archive extraction and cross-edition comparison
 
 - Module: private source intake / asset provenance / compatibility corpus.

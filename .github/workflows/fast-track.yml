@@ -72,7 +72,7 @@ jobs:
           bash tools/smoke-first.sh format-inputs/tile_land8.gm1 format-inputs/spot-check.map
 
   source-policy:
-    name: "PUBLIC SOURCE POLICY — no game payloads in public Git"
+    name: "OWNER-AUTHORIZED SOURCE ARCHIVE LOCK — 44 volumes pinned, release-excluded"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -88,8 +88,8 @@ jobs:
             tools/release/package_prerelease.sh
             tools/release/package_aurora.sh
           sparse-checkout-cone-mode: false
-      - name: Verify public Git tree contains no game payloads
-        run: python3 tools/research/verify_archive_lock.py --ref HEAD
+      - name: Verify owner-authorized source-volume identities
+        run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
       - name: Verify release packagers stage only StrongholdHD.xex
         run: python3 tools/tests/test_public_asset_exclusion.py
 
@@ -183,6 +183,7 @@ jobs:
           sparse-checkout: |
             .github
             paths.yaml
+            ARHIVE_LOCK.json
             xbox360
             game
             tools/tests

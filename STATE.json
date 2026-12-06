@@ -1,7 +1,41 @@
 {
   "schema_version": 1,
   "project": "StrongholdHD",
-  "repository": "l3xtownbeats/STRONGHOLD-XBOX360",
+  "repository": {
+    "0": "l",
+    "1": "3",
+    "2": "x",
+    "3": "t",
+    "4": "o",
+    "5": "w",
+    "6": "n",
+    "7": "b",
+    "8": "e",
+    "9": "a",
+    "10": "t",
+    "11": "s",
+    "12": "/",
+    "13": "S",
+    "14": "T",
+    "15": "R",
+    "16": "O",
+    "17": "N",
+    "18": "G",
+    "19": "H",
+    "20": "O",
+    "21": "L",
+    "22": "D",
+    "23": "-",
+    "24": "X",
+    "25": "B",
+    "26": "O",
+    "27": "X",
+    "28": "3",
+    "29": "6",
+    "30": "0",
+    "branch": "main",
+    "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012"
+  },
   "branch": "main",
   "state_bootstrap": {
     "status": "created",
@@ -36,8 +70,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Bounded guest PE32 module registry is implemented, linked into the production target, and its synthetic tests passed on final synchronized main in Fast Track run 47595239850. Portable game/*.c regression suite, host tests, static analysis, XSDK XEX2 build/inspection, distribution ZIP validation, and 15-second Xenia process-survival smoke all passed. This remains diagnostic only: the original PE32 entrypoint/game loop is not wired.",
-    "next": "Continue the actual x86-32 PE32 → Xenon translation path: recover recursive CFG/function boundaries for the exact HD 1.11 image, generate and integrate a first bounded PCRecomp lifted batch, then wire only verified entrypoint dependencies. Keep the existing diagnostic asset-probe XEX clearly separated from playable acceptance. In parallel audit Bink/Miles/SHFolder dependency imports and ABI; do not execute guest DLLs until loader, relocation, dependency order, DllMain and semantics are proven.",
+    "immediate": "Restored ARHIVE tree is present on main: 23 Stronghold HD + 21 Stronghold HD VIDEO volumes. The source archive lock identity check passed for all 44 blobs. Latest Fast Track run 47605785127 failed only in the GATE-A preflight because sparse checkout omitted ARHIVE_LOCK.json and the archive-lock synthetic regression fixture was stale; targeted repair is committed and awaits CI rerun. No original archives were modified.",
+    "next": "After the repaired Fast Track passes, resume the real PE32 x86-32 → Xenon translation path: exact-HD-1.11 recursive CFG recovery and a bounded PCRecomp lifted batch, then verify the entrypoint dependency slice. Do not execute guest DLLs or mark game logic connected until ABI, imports, SEH, and differential replay gates pass. Keep the existing XEX diagnostic-only.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -384,16 +418,16 @@
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
-    "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof."
+    "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof.",
+    "fast_track_ci": "Run 47605785127 failed due to sparse-checkout omission of ARHIVE_LOCK.json and stale archive-lock test fixture. Corrected with a synthetic-only test and explicit lock-file checkout; rerun pending.",
+    "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair."
   },
   "ci": {
     "latest_known_failure": {
-      "run_id": 47592054841,
+      "run_id": 47605785127,
       "failed_job": "GATE-A BUILD",
-      "root_cause": "milestone runner required duplicate standalone XEX",
-      "status": "resolved",
-      "resolution_run_id": 47592392718,
-      "resolution_commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159"
+      "root_cause": "Sparse checkout omitted ARHIVE_LOCK.json and synthetic archive-lock test used no disposable lock fixture.",
+      "status": "fix_committed_pending_ci"
     },
     "fixes_commits": [
       "9f934bf4445c03e64f456089074706e2e7af3a7b",
@@ -401,12 +435,17 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47595239850,
-      "commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
+      "run_id": 47605785127,
+      "commit": "1a20a96dead905606e9ebb9f8345ae8978242012",
       "status": "completed",
-      "conclusion": "success",
-      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47595239850",
-      "note": "Final synchronized main tree. GATE-A host tests/static analysis/R101/XSDK build/XEX2 inspection PASS; Xenia 15-second process-survival smoke and screenshot PASS; diagnostic pre-N published. G3 and GATE-B skipped; final milestone runner reports only 1/11 gates closed and v1.0 unauthorized."
+      "conclusion": "failure",
+      "failed_job": "GATE-A BUILD",
+      "root_cause": "Fast Track sparse checkout omitted root ARHIVE_LOCK.json; archive-lock regression test was stale and attempted to run a lock verifier against a fixture with no lock. A separate archive-lock workflow sparse checkout omitted fast-track.yml because the old test imported it.",
+      "archive_lock_run_id": 47605785135,
+      "archive_lock_conclusion": "failure",
+      "source_archive_identity_check": "PASS: all 44 owner-authorized RAR volume Git blob identities matched ARHIVE_LOCK.json before the synthetic mutation test.",
+      "original_archives_modified": false,
+      "note": "Targeted workflow/test correction committed separately; rerun required before claiming Fast Track PASS."
     },
     "latest_successful_fast_track": {
       "run_id": 47595239850,
@@ -437,12 +476,13 @@
     }
   },
   "next_queue": [
-    "Verify Fast Track 47595131534, especially test_pe32_image guest-module registry coverage and XEX2 compile.",
-    "If tests pass, audit exact Bink/Miles/SHFolder import dependencies and add only verified forwarder/dependency semantics; do not execute x86 DLL machine code on Xenon.",
-    "Continue exact HD 1.11 recursive CFG recovery and PCRecomp lift; keep the diagnostic entrypoint dormant until entry/control-flow/ABI gates pass.",
-    "Bind existing gamepad core through approved mandate mapping and real XAM/XDK callbacks; preserve native gameplay callbacks rather than inventing game rules."
+    "Verify the archive-lock test with disposable synthetic RAR fixtures; never mutate owner originals.",
+    "Run Fast Track on the workflow/test repair commit and inspect every job.",
+    "Inspect exact-HD-1.11 PE32 CFG/function recovery inputs and produce the first verified PCRecomp lift batch.",
+    "Resolve HLE semantic coverage for the entrypoint dependency slice; do not infer from import-name matches.",
+    "Integrate the approved gamepad mapping only through verified XAM polling and original engine callbacks."
   ],
-  "updated_at": "2026-12-06T01:57:10Z",
+  "updated_at": "2026-12-06T04:00:15.863Z",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",

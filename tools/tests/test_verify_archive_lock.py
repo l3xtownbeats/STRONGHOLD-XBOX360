@@ -1,32 +1,97 @@
 #!/usr/bin/env python3
-"""Exercise the public code-only policy with synthetic repository trees."""
+"""Verify archive-lock behavior using disposable synthetic files only.
+
+This test never reads, writes, moves, renames, or deletes owner-supplied RARs.
+"""
 from __future__ import annotations
-import subprocess, sys, tempfile
+
+import json
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
-SCRIPT=Path("tools/research/verify_archive_lock.py").resolve()
-WORKFLOW=Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
-assert "PUBLIC SOURCE POLICY" in WORKFLOW
-def git(root:Path,*args:str)->str:
-    r=subprocess.run(["git",*args],cwd=root,capture_output=True,text=True,check=False)
-    assert r.returncode==0,r.stderr
-    return r.stdout.strip()
-def run(root:Path)->subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable,str(SCRIPT),"--ref","HEAD"],cwd=root,capture_output=True,text=True,check=False)
-with tempfile.TemporaryDirectory(prefix="stronghold-public-source-policy-") as temp:
-    root=Path(temp)
-    git(root,"init","-q")
-    git(root,"config","user.name","Public Source Policy Test")
-    git(root,"config","user.email","public-policy@example.invalid")
-    (root/"src").mkdir()
-    (root/"src/main.c").write_text("int main(void) { return 0; }\n",encoding="utf-8")
-    git(root,"add","src/main.c")
-    git(root,"commit","-qm","code-only public tree")
-    clean=run(root)
-    assert clean.returncode==0,clean.stdout+clean.stderr
-    (root/"ARHIVE").mkdir()
-    (root/"ARHIVE/Stronghold HD.part01.rar").write_bytes(b"synthetic proprietary archive")
-    git(root,"add","ARHIVE/Stronghold HD.part01.rar")
-    git(root,"commit","-qm","add forbidden synthetic archive")
-    forbidden=run(root)
-    assert forbidden.returncode==1 and "proprietary game payloads are tracked" in forbidden.stderr,forbidden.stdout+forbidden.stderr
-print("PASS: code-only public tree accepted; synthetic RAR payload rejected")
+
+SCRIPT = Path("tools/research/verify_archive_lock.py").resolve()
+
+
+def git(root: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+def make_lock(root: Path) -> None:
+    archive_dir = root / "ARHIVE"
+    archive_dir.mkdir()
+    payloads = {
+        "ARHIVE/README.md": (b"synthetic archive lock fixture\n", None),
+        "ARHIVE/Stronghold HD.part01.rar": (b"synthetic HD volume only\n", "HD"),
+        "ARHIVE/Stronghold HD VIDEO.part01.rar": (b"synthetic VIDEO volume only\n", "HD_VIDEO"),
+    }
+    tracked = []
+    for relative, (content, source_set) in payloads.items():
+        path = root / relative
+        path.write_bytes(content)
+        entry = {
+            "path": relative,
+            "mode": "100644",
+            "git_blob_sha1": git(root, "hash-object", relative),
+            "size_bytes": len(content),
+        }
+        if source_set:
+            entry["set"] = source_set
+        tracked.append(entry)
+    lock = {
+        "schema": 3,
+        "policy": "OWNER_AUTHORIZED_SOURCE_ARCHIVES_EXCLUDED_FROM_RELEASE",
+        "source_root": "ARHIVE/",
+        "archive_sets": [
+            {"id": "HD", "filename_pattern": r"^ARHIVE/Stronghold HD\\.part[0-9]{2}\\.rar$", "volume_count": 1},
+            {"id": "HD_VIDEO", "filename_pattern": r"^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$", "volume_count": 1},
+        ],
+        "tracked_files": tracked,
+        "release_exclusion": {
+            "include_source_archives": False,
+            "primary_executable": "StrongholdHD.xex",
+        },
+    }
+    (root / "ARHIVE_LOCK.json").write_text(
+        json.dumps(lock, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def verify(root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "--lock", "ARHIVE_LOCK.json", "--ref", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+with tempfile.TemporaryDirectory(prefix="stronghold-archive-lock-synthetic-") as temp:
+    root = Path(temp)
+    git(root, "init", "-q")
+    git(root, "config", "user.name", "Synthetic Archive Lock Test")
+    git(root, "config", "user.email", "archive-lock-test@example.invalid")
+    make_lock(root)
+    git(root, "add", "ARHIVE", "ARHIVE_LOCK.json")
+    git(root, "commit", "-qm", "synthetic immutable archive baseline")
+
+    clean = verify(root)
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+
+    # Mutate only a disposable synthetic RAR fixture and prove the lock detects it.
+    synthetic = root / "ARHIVE/Stronghold HD.part01.rar"
+    synthetic.write_bytes(b"synthetic HD volume changed in test only\n")
+    git(root, "add", "ARHIVE/Stronghold HD.part01.rar")
+    git(root, "commit", "-qm", "synthetic archive mutation")
+    changed = verify(root)
+    assert changed.returncode == 1 and "changed=" in changed.stderr, (
+        changed.stdout + changed.stderr
+    )
+
+print("PASS: synthetic archive baseline accepted; synthetic RAR mutation rejected; owner archives untouched")
