@@ -478,6 +478,50 @@ int main(void)
         assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
     }
 
+
+    /* Bink is intentionally no-video. Every handle-producing open returns
+     * NULL; the game's immediate BinkSetVolume call is safe on that NULL.
+     * Frame APIs never claim to decode or copy a frame. */
+    {
+        const uint32_t sp = 0x00400020u;
+#define RUN_BINK_NULL_HANDLE(handler, argument_bytes, expected_eax, return_va) \
+        do { \
+            cpu.gpr[STRONGHOLD_X86_ESP] = sp; \
+            assert(stronghold_guest_write32(&memory, sp, (return_va))); \
+            for (uint32_t off = 4u; off <= (uint32_t)(argument_bytes); off += 4u) \
+                assert(stronghold_guest_write32(&memory, sp + off, 0u)); \
+            handler(&cpu); \
+            assert(cpu.gpr[STRONGHOLD_X86_EAX] == (expected_eax)); \
+            assert(cpu.eip == (return_va)); \
+            assert(cpu.gpr[STRONGHOLD_X86_ESP] == sp + 4u + (uint32_t)(argument_bytes)); \
+            assert(cpu.exception_code == 0u); \
+        } while (0)
+
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_open, 8u, 0u, 0x00405600u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_open_miles, 4u, 0u, 0x00405610u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_set_sound_system, 8u, 0u, 0x00405620u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_close, 4u, 0u, 0x00405630u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_set_volume, 12u, 0u, 0x00405640u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_do_frame, 4u, UINT32_MAX, 0x00405650u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_pause, 8u, UINT32_MAX, 0x00405660u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_dd_surface_type, 4u, 0u, 0x00405670u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_copy_to_buffer, 28u, UINT32_MAX, 0x00405680u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_next_frame, 4u, 0u, 0x00405690u);
+        RUN_BINK_NULL_HANDLE(
+            stronghold_bink_hle_wait, 4u, 1u, 0x004056A0u);
+#undef RUN_BINK_NULL_HANDLE
+    }
+
     puts("win32_hle: PASS");
     return 0;
 }
