@@ -46,10 +46,11 @@
     "indirect_call_sites": 619,
     "indirect_call_classification": {
       "absolute_iat_sites": 278,
-      "unique_iat_slots": 124,
       "other_memory_indirect_sites": 28,
       "register_indirect_sites": 309,
-      "other_operand_sites": 4
+      "other_operand_sites": 4,
+      "unique_direct_call_iat_slots": 124,
+      "note": "Unique slots referenced by absolute CALL [IAT] operands only; all absolute IAT operand references are counted separately in used_iat_imports."
     },
     "maximum_shortest_path_depth": 14,
     "shortest_path_depth_histogram": {
