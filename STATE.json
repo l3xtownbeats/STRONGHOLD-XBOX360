@@ -4,7 +4,7 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "355f0ee021a0acd96cebdf8836176f7424f566c7",
+    "head_checked": "2f850dd0de408a14ccbd5caec5a157ab157f4dfc",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 User clarified strict asset priority: DE first, HD second/baseline/fallback, Stronghold 2001 only secondary fallback/reference. Archive hashes and counts verified from ReadyAssets manifest. Compatibility gates and resource budgets remain unchanged.",
     "last_state_commit": "pending_commit",
@@ -13,11 +13,10 @@
     "last_journal_checkpoint": "2026-12-06 DE-first quality-based substitution, HD parity, Russian audio and controller UX acceptance policy recorded. Implementation and runtime acceptance remain open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
-      "run_id": 47621641246,
-      "run_number": 4422,
-      "head_sha": "92110cd05274be96fe4f58e3bd58712d82752ca7",
-      "status": "completed",
-      "conclusion": "success",
+      "run_id": 47622039760,
+      "run_number": 4427,
+      "head_sha": "6584bbacb60db312e4695027dd0a3d93581c7039",
+      "status": "in_progress_nonblocking_xenia",
       "jobs": {
         "smoke": "success",
         "source_archive_lock": "success",
@@ -27,6 +26,9 @@
         "gate_a_xsdk_xex2": "success",
         "gate_b_private_real_map_gm1": "skipped_private_asset_configuration",
         "g3_independent_512_record_pixel_oracle": "skipped_private_asset_configuration",
+        "prep_release": "success",
+        "release_lock": "success",
+        "diagnostic_prerelease": "success",
         "xenia_canary": "queued_at_checkpoint"
       },
       "xex": {
@@ -36,17 +38,11 @@
         "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224"
       },
       "build_artifact": {
-        "id": 15976215246,
-        "bytes": 357130,
-        "zip_sha256": "90ff298173b715e0e042aed141c6616ce952e620af6d0493567a9e974285d078"
+        "id": 15975722571,
+        "bytes": 357129,
+        "zip_sha256": "be9a208128e2842b907d7a176052928169069e6f3256cb82d6e2acd86a771370"
       },
-      "distribution": {
-        "prep_release": "success",
-        "release_lock": "success",
-        "diagnostic_prerelease": "success",
-        "v1_release": "skipped_gate_contour_not_closed"
-      },
-      "acceptance_boundary": "Gate-A and XEX2 PASS; Xenia not yet complete at checkpoint; Gate-B/G3 skipped; output remains diagnostic-only, not playable."
+      "acceptance_boundary": "Gate-A and XEX2 PASS; Xenia queued; Gate-B/G3 skipped; output remains diagnostic-only, not playable."
     },
     "followup_ci": {
       "run_id": 47618572662,
@@ -128,10 +124,10 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Fast Track #4422 / run 47621641246 on 92110cd05274be96fe4f58e3bd58712d82752ca7: host tests, static analysis, R101, XSDK/XEX2, prep-release, release-lock and diagnostic pre-release PASS. StrongholdHD.xex 815104 bytes SHA-256 aada7e5e...e3224. Xenia Canary queued at journal checkpoint; Gate-B/G3 skipped due private CI mount. Local DE audit: 173/173 MAPs passed production-probe decode+CRC for sections 1001,1002,1003,1036,1037; 95/95 manifest HD aliases hash+size match; 78 DE-only payloads identified. Section inventory found 97 IDs; full extra-section decode and mission/object semantics remain open.",
+    "latest_checkpoint": "DE corpus full-section audit: 173/173 maps parsed; 15,798/15,798 directory sections decoded to declared lengths; 7,039/7,039 compressed sections passed CRC; 8,759 raw sections passed bounds/length. Section-1002 GM1 crosswalk: 13,909,200 cells, 12,260,804 nonzero, 999 distinct IDs, 0 unmapped. DE-only semantic IDs remain open. Fast Track #4427 run 47622039760: Gate-A/XEX2, prep-release and release-lock PASS; Xenia queued; Gate-B/G3 skipped due private CI mount. XEX 815,104 bytes SHA-256 aada7e5e...e3224. Current result remains diagnostic-only.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
-      "status": "DE_MAP_FIVE_SECTION_PROBE_PASS_ALL_173; FULL_SECTION_AND_RUNTIME_SEMANTICS_OPEN",
+      "status": "DE_MAP_ALL_15_798_SECTIONS_DECODE_CRC_PASS; SECTION1002_GM1_CROSSWALK_PASS; SEMANTIC_AND_RUNTIME_OPEN",
       "evidence": {
         "map_inventory": {
           "HD": 179,
@@ -186,57 +182,113 @@
             "bytes": 166014178,
             "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3"
           },
-          "maps": 173,
-          "sha_unique": 173,
-          "unique_de_payloads": 78,
-          "exact_hd_aliases": 95,
-          "manifest_alias_hash_size_matches": 95,
-          "selected_sections": [
-            "1001",
-            "1002",
-            "1003",
-            "1036",
-            "1037"
-          ],
-          "selected_section_checks": 865,
-          "selected_section_decode_crc_passes": 865,
-          "section_ids": 97,
-          "section_ids_outside_selected_five": 92,
-          "de_only_section_ids": {
-            "1096": 78,
-            "2013": 73,
-            "2015": 73,
-            "2016": 73,
-            "2025": 73,
-            "2099": 73
-          },
-          "section_count_distribution": {
-            "78": 1,
-            "79": 1,
-            "85": 4,
-            "86": 5,
-            "87": 5,
-            "88": 47,
-            "89": 32,
-            "90": 5,
-            "95": 6,
-            "96": 67
-          },
-          "all_sections_decoded": false,
-          "mission_object_semantics_verified": false,
-          "reports": [
-            {
-              "path": "private local artifact DE_MAP_SELECTED_SECTION_AUDIT_2026-12-06.json",
-              "bytes": 188111,
-              "sha256": "f6896055431af1f1dffd8f49220bea6fc4a80b3d00d4e77658f6dd3fc3ba5a6a"
+          "decoder": {
+            "artifact": "map_corpus_probe",
+            "bytes": 26272,
+            "sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+            "production_symbols": {
+              "container_parse_offset": "0x25d0",
+              "directory_decode_section_offset": "0x2360"
             },
-            {
-              "path": "private local artifact DE_MAP_SECTION_INVENTORY_2026-12-06.json",
-              "bytes": 277911,
-              "sha256": "0b4d467fb6ecb19e6738dd5fa6b2e7532140b2915b83a848058492450be7823d"
+            "method": "Invoked the existing compiled production parser/decoder symbols from a private copy of the PIE executable; only the PIE loader flag in that copy was cleared. No decoder code or MAP source bytes were modified."
+          },
+          "corpus": {
+            "maps": 173,
+            "sha_unique": 173,
+            "unique_de_payloads": 78,
+            "exact_hd_aliases": 95,
+            "manifest_alias_hash_size_matches": 95
+          },
+          "sections": {
+            "directory_sections_total": 15798,
+            "decoded_exact_size": 15798,
+            "compressed_sections": 7039,
+            "compressed_decode_crc_pass": 7039,
+            "raw_sections": 8759,
+            "raw_bounds_length_pass": 8759,
+            "parse_failures": 0,
+            "decode_failures": 0,
+            "section_ids": 97,
+            "section_count_distribution": {
+              "78": 1,
+              "79": 1,
+              "85": 4,
+              "86": 5,
+              "87": 5,
+              "88": 47,
+              "89": 32,
+              "90": 5,
+              "95": 6,
+              "96": 67
             }
-          ],
-          "interpretation": "All 173 DE MAPs passed the five production-probe section decompression+CRC checks. The 78 DE-only payloads also carry additional sections beyond the five tested, including DE-only IDs 2013/2015/2016/2025/2099 in 73 maps and 1096 in all 78. They remain fail-closed pending full decode/schema and mission/object semantics."
+          },
+          "section1002_gm1_crosswalk": {
+            "maps": 173,
+            "decoded_cells": 13909200,
+            "zero_cells": 1648396,
+            "nonzero_cells": 12260804,
+            "distinct_nonzero_global_ids": 999,
+            "unmapped_nonzero_cells": 0,
+            "gm1_ranges": [
+              "0..511",
+              "512..1023",
+              "1024..2083",
+              "5717..5765",
+              "5838..6152",
+              "6215..7246"
+            ],
+            "status": "PASS; all nonzero section-1002 IDs resolve to the six validated HD GM1 resource ranges."
+          },
+          "de_specific_section_ids": {
+            "1096": {
+              "maps": 78,
+              "semantic_type": "unknown"
+            },
+            "2013": {
+              "maps": 73,
+              "uncompressed_bytes": 1424000,
+              "unique_payload_hashes": 73,
+              "all_zero_maps": 1,
+              "semantic_type": "unknown"
+            },
+            "2015": {
+              "maps": 73,
+              "uncompressed_bytes": 3132000,
+              "unique_payload_hashes": 73,
+              "semantic_type": "unknown"
+            },
+            "2016": {
+              "maps": 73,
+              "uncompressed_bytes": 1050000,
+              "unique_payload_hashes": 71,
+              "all_zero_maps": 3,
+              "semantic_type": "unknown"
+            },
+            "2025": {
+              "maps": 73,
+              "uncompressed_bytes": 588000,
+              "unique_payload_hashes": 51,
+              "all_zero_maps": 23,
+              "semantic_type": "unknown"
+            },
+            "2099": {
+              "maps": 73,
+              "uncompressed_bytes": 240000,
+              "unique_payload_hashes": 2,
+              "all_ff_maps": 69,
+              "all_zero_maps": 4,
+              "semantic_type": "unknown"
+            }
+          },
+          "all_sections_decoded": true,
+          "mission_object_semantics_verified": false,
+          "runtime_promotion": false,
+          "report": {
+            "path": "private local artifact DE_MAP_FULL_SECTION_AUDIT_2026-12-06.json",
+            "bytes": 49044,
+            "sha256": "2c020e2a9c624c4c94bd80396c2d236680cdf0e4123a751780c9f62518b0f5e0"
+          },
+          "interpretation": "All 15,798 directory sections across 173 DE MAPs pass the production decoder. All 7,039 compressed sections decompressed to their declared lengths and passed embedded CRC32; 8,759 raw sections passed bounded length validation. Section 1002 covers 12,260,804 nonzero tile cells and 999 distinct global GM1 IDs with zero unmapped references. This establishes structural/CRC and GM1-ID compatibility, but not semantics of DE-only sections, mission/object behavior, or Xenos/runtime compatibility."
         }
       },
       "use_rule": "Priority order: (1) verified DE resource for compatible content; (2) verified HD resource/baseline and fallback; (3) Stronghold 2001 only as secondary fallback/reference where DE/HD lacks a required resource or its compatibility is independently demonstrated. DE MAP candidates require validation of every runtime-required section, CRC, dimensions/layout, section-1002 object mapping and mission semantics before exposure. Existing six GM1 ranges are HD/2001 resources and may be reused only for IDs covered by the proven crosswalk. Keep unverified DE objects fail-closed; do not silently replace the HD baseline.",
@@ -255,7 +307,7 @@
         "Do not reuse Unity game code/runtime as Xbox game code.",
         "Firefly's documented old-map-to-DE compatibility is not proof of reverse DE-to-HD runtime compatibility."
       ],
-      "next": "Decode and schema-validate every section in the 78 DE-only MAP payloads, prioritizing DE-only section IDs 1096 and 2013/2015/2016/2025/2099; establish mission/object semantics and complete section-1002→GM1 use. Keep DE variant excluded from default lookup until all runtime-required sections are verified. Preserve HD as compatible baseline/fallback and Stronghold 2001 only as secondary fallback/reference.",
+      "next": "Reverse-engineer the semantics and consumers of DE-only section 1096 and IDs 2013/2015/2016/2025/2099; compare against original Stronghold HD MAP/PC consumer behavior. Validate mission/object structures and visual output with the HD/DE GM1 renderer before assigning DIRECT_REPLACE/OFFLINE_CONVERT/HD_FALLBACK/REJECT. Keep DE variant excluded from default lookup until these semantics and Xenos runtime behavior are proven.",
       "priority_order": [
         "Use DE MAP/GM1 directly in place of corresponding HD resources when verified drop-in compatible or cheaply/offline convertible",
         "Use HD only as per-resource fallback where DE is absent or fails compatibility/resource-cost checks",

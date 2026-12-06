@@ -3427,3 +3427,18 @@ The owner reconfirmed that the Xbox 360 native port must match Stronghold HD com
 - Audio acceptance includes original music, ambience and SFX through the real runtime audio path. Russian voice-over remains an explicit open requirement pending verified Russian voice assets or a separately created/licensed Russian dub; non-Russian WAVs do not satisfy it.
 - Full gamepad UX must be tested end-to-end from boot through campaign, map, construction, commands, camera, dialogs and save/load.
 - Status remains OPEN: this is a locked acceptance policy, not evidence that these features are implemented. The current XEX is still diagnostic-only; no 100% claim is permitted without Xenia and physical Xbox 360 evidence.
+
+
+## 2026-12-06 — DE MAP full-section decode and GM1 crosswalk closed at corpus level
+
+- Used the existing compiled production `map_corpus_probe` binary (SHA-256 `3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1`) to invoke its `stronghold_map_container_parse` and `stronghold_map_directory_decode_section` symbols against every DE MAP. Only a private copy's ELF PIE loader flag was cleared to load the existing symbols; no decoder code or source MAP bytes were changed.
+- Full corpus result: 173/173 MAPs parsed; **15,798/15,798 directory sections** decoded to declared lengths; **7,039/7,039 compressed sections passed embedded CRC32**; 8,759 raw sections passed bounds/length validation; zero parse/decode failures.
+- Section-1002→GM1 crosswalk: 13,909,200 serialized cells, 1,648,396 zero cells, 12,260,804 nonzero cells, 999 distinct nonzero global IDs, **zero unmapped references** across the six validated HD GM1 ranges.
+- The 78 DE-only payloads remain semantically unresolved despite structural integrity. Section 1096 occurs in all 78; IDs 2013, 2015, 2016, 2025 and 2099 occur in 73. These IDs are outside the documented Sourcehold 1000–1136 section catalogue except 1096, which is itself undocumented there. No mission/object interpretation or runtime use is inferred from CRC success.
+- Full private report: `DE_MAP_FULL_SECTION_AUDIT_2026-12-06.json`, 49,044 bytes, SHA-256 `2c020e2a9c624c4c94bd80396c2d236680cdf0e4123a751780c9f62518b0f5e0`. Proprietary MAP data remains private and is not included in the repository.
+- Decision: corpus-level MAP structural/CRC and section-1002 GM1 crosswalk checks are now PASS. DE-only sections remain fail-closed pending semantic reverse engineering, original HD consumer comparison, mission/object validation and Xenos visual/runtime tests. No DE runtime promotion yet; keep HD fallback and 2001 secondary.
+
+## 2026-12-06 — Xenia result for Fast Track #4422
+
+- Exact XEX remained active in Xenia Canary for the required 15-second smoke interval with no fatal marker. The client viewport was nonblack at all three capture samples, but contained exactly **2 colors** across 1280×694 pixels (mean RGB 20.0642/27.9282/35.7921). Status remains `NONBLACK_FRAME_UNVERIFIED`: this is diagnostic HUD/background, not a rendered Stronghold menu, map or gameplay.
+- Screenshot SHA-256 `925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33`; Xenia smoke artifact ID `15975573778`, ZIP SHA-256 `895731d34719df041f88ccf2b151970c9d04f4f34e47985fedaa11fd05e06aa2`.

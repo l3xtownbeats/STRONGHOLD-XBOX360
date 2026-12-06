@@ -139,7 +139,7 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "92110cd05274be96fe4f58e3bd58712d82752ca7",
+    "source_code_head_audited": "2f850dd0de408a14ccbd5caec5a157ab157f4dfc",
     "note": "MAP preview fidelity fix verified by Fast Track 47620616208: host tests PASS; Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia job 145991032523 pending; PREP-RELEASE job 145991032543 in progress. Gate-B/G3 skipped because private asset CI is not configured. This does not close gameplay or release acceptance.",
     "gates": {
       "G1": {
@@ -457,7 +457,7 @@
       },
       "G6": {
         "status": "pending",
-        "note": "Asset readers and staged resources exist; the full engine data-consumption path and manifest lock are not accepted."
+        "note": "All 173 DE MAPs and 15,798 directory sections now pass structural decode/CRC; section-1002 IDs resolve to all six validated HD GM1 banks. DE-only section semantics, mission/object behavior, full asset manifest lock and runtime consumption are not accepted; G6 remains pending."
       },
       "G7": {
         "status": "pending",
@@ -484,17 +484,17 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "journal_checkpoint": "2026-12-06 DE MAP audit: 173/173 pass five production-probe section decode+CRC checks; 95 exact HD aliases hash+size match manifest; 78 DE-only payloads. Inventory: 97 section IDs, 92 beyond selected five; DE-only IDs 1096 in 78/78 and 2013/2015/2016/2025/2099 in 73/78. Full additional-section decode and mission/object semantics remain open; no DE runtime promotion.",
+    "journal_checkpoint": "2026-12-06 DE full-section audit: 173/173 maps; 15,798/15,798 sections decoded; 7,039 compressed CRC PASS; 8,759 raw bounds PASS; section1002 GM1 crosswalk 999 IDs, 0 unmapped. DE-only semantics and runtime use remain open.",
     "next_step": "Audit unique DE MAP payloads first using the production decoder and full required-section/mission/object validation; use HD as second-choice baseline/fallback and Stronghold 2001 only as secondary fallback/reference. Then independently validate any required DE Unity-bundle resources and test the DE/HD-priority MAP/GM1 compositor against a pixel oracle. No runtime promotion before evidence.",
     "de_asset_policy": {
-      "status": "DE_MAP_FIVE_SECTION_PROBE_PASS_ALL_173; FULL_SECTION_AND_RUNTIME_SEMANTICS_OPEN",
+      "status": "DE_MAP_ALL_15_798_SECTIONS_DECODE_CRC_PASS; SECTION1002_GM1_CROSSWALK_PASS; SEMANTIC_AND_RUNTIME_OPEN",
       "preference": "Prefer DE MAP/GM1 resources as direct replacements for HD wherever drop-in compatibility or low-cost deterministic offline conversion is proven.",
       "priority_order": [
         "Use DE MAP/GM1 directly in place of corresponding HD resources when verified drop-in compatible or cheaply/offline convertible",
         "Use HD only as per-resource fallback where DE is absent or fails compatibility/resource-cost checks",
         "Use Stronghold 2001 only as secondary fallback/reference where neither DE nor HD provides a suitable resource"
       ],
-      "evidence": "See mandate_vfinal_max.de_map_corpus_audit. The 78 DE-only maps have unvalidated additional section IDs; do not promote them to default lookup.",
+      "evidence": "See mandate_vfinal_max.de_map_corpus_audit: all 15,798 sections decode; all compressed CRCs pass; all 999 section-1002 IDs resolve. Semantics of DE-only sections and runtime use remain unverified; no default lookup promotion.",
       "guardrails": "Stream maps on demand; deduplicate exact aliases; do not import Unity runtime or bulk high-resolution textures; ≤440 MiB system memory; 10 MiB Xenos eDRAM render-target budget; measure CPU/decode/frame/load/storage before promotion.",
       "acceptance_boundary": "Do not promote DE assets based on extension/name alone. Require native format/record layout, dimensions, palette/format, atlas geometry, IDs, multipart references, CRC/bounds and loader compatibility evidence. Unity-bundle extraction is research only until actual GM1 payloads are validated.",
       "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support.",
@@ -504,7 +504,7 @@
         "HD_FALLBACK",
         "REJECT"
       ],
-      "next_step": "Decode and schema-validate every section in the 78 DE-only MAP payloads, prioritizing DE-only section IDs 1096 and 2013/2015/2016/2025/2099; establish mission/object semantics and complete section-1002→GM1 use. Keep DE variant excluded from default lookup until all runtime-required sections are verified. Preserve HD as compatible baseline/fallback and Stronghold 2001 only as secondary fallback/reference."
+      "next_step": "Reverse-engineer the semantics and consumers of DE-only section 1096 and IDs 2013/2015/2016/2025/2099; compare against original Stronghold HD MAP/PC consumer behavior. Validate mission/object structures and visual output with the HD/DE GM1 renderer before assigning DIRECT_REPLACE/OFFLINE_CONVERT/HD_FALLBACK/REJECT. Keep DE variant excluded from default lookup until these semantics and Xenos runtime behavior are proven."
     },
     "de_map_corpus_audit": {
       "source_archive": {
@@ -512,57 +512,113 @@
         "bytes": 166014178,
         "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3"
       },
-      "maps": 173,
-      "sha_unique": 173,
-      "unique_de_payloads": 78,
-      "exact_hd_aliases": 95,
-      "manifest_alias_hash_size_matches": 95,
-      "selected_sections": [
-        "1001",
-        "1002",
-        "1003",
-        "1036",
-        "1037"
-      ],
-      "selected_section_checks": 865,
-      "selected_section_decode_crc_passes": 865,
-      "section_ids": 97,
-      "section_ids_outside_selected_five": 92,
-      "de_only_section_ids": {
-        "1096": 78,
-        "2013": 73,
-        "2015": 73,
-        "2016": 73,
-        "2025": 73,
-        "2099": 73
-      },
-      "section_count_distribution": {
-        "78": 1,
-        "79": 1,
-        "85": 4,
-        "86": 5,
-        "87": 5,
-        "88": 47,
-        "89": 32,
-        "90": 5,
-        "95": 6,
-        "96": 67
-      },
-      "all_sections_decoded": false,
-      "mission_object_semantics_verified": false,
-      "reports": [
-        {
-          "path": "private local artifact DE_MAP_SELECTED_SECTION_AUDIT_2026-12-06.json",
-          "bytes": 188111,
-          "sha256": "f6896055431af1f1dffd8f49220bea6fc4a80b3d00d4e77658f6dd3fc3ba5a6a"
+      "decoder": {
+        "artifact": "map_corpus_probe",
+        "bytes": 26272,
+        "sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+        "production_symbols": {
+          "container_parse_offset": "0x25d0",
+          "directory_decode_section_offset": "0x2360"
         },
-        {
-          "path": "private local artifact DE_MAP_SECTION_INVENTORY_2026-12-06.json",
-          "bytes": 277911,
-          "sha256": "0b4d467fb6ecb19e6738dd5fa6b2e7532140b2915b83a848058492450be7823d"
+        "method": "Invoked the existing compiled production parser/decoder symbols from a private copy of the PIE executable; only the PIE loader flag in that copy was cleared. No decoder code or MAP source bytes were modified."
+      },
+      "corpus": {
+        "maps": 173,
+        "sha_unique": 173,
+        "unique_de_payloads": 78,
+        "exact_hd_aliases": 95,
+        "manifest_alias_hash_size_matches": 95
+      },
+      "sections": {
+        "directory_sections_total": 15798,
+        "decoded_exact_size": 15798,
+        "compressed_sections": 7039,
+        "compressed_decode_crc_pass": 7039,
+        "raw_sections": 8759,
+        "raw_bounds_length_pass": 8759,
+        "parse_failures": 0,
+        "decode_failures": 0,
+        "section_ids": 97,
+        "section_count_distribution": {
+          "78": 1,
+          "79": 1,
+          "85": 4,
+          "86": 5,
+          "87": 5,
+          "88": 47,
+          "89": 32,
+          "90": 5,
+          "95": 6,
+          "96": 67
         }
-      ],
-      "interpretation": "All 173 DE MAPs passed the five production-probe section decompression+CRC checks. The 78 DE-only payloads also carry additional sections beyond the five tested, including DE-only IDs 2013/2015/2016/2025/2099 in 73 maps and 1096 in all 78. They remain fail-closed pending full decode/schema and mission/object semantics."
+      },
+      "section1002_gm1_crosswalk": {
+        "maps": 173,
+        "decoded_cells": 13909200,
+        "zero_cells": 1648396,
+        "nonzero_cells": 12260804,
+        "distinct_nonzero_global_ids": 999,
+        "unmapped_nonzero_cells": 0,
+        "gm1_ranges": [
+          "0..511",
+          "512..1023",
+          "1024..2083",
+          "5717..5765",
+          "5838..6152",
+          "6215..7246"
+        ],
+        "status": "PASS; all nonzero section-1002 IDs resolve to the six validated HD GM1 resource ranges."
+      },
+      "de_specific_section_ids": {
+        "1096": {
+          "maps": 78,
+          "semantic_type": "unknown"
+        },
+        "2013": {
+          "maps": 73,
+          "uncompressed_bytes": 1424000,
+          "unique_payload_hashes": 73,
+          "all_zero_maps": 1,
+          "semantic_type": "unknown"
+        },
+        "2015": {
+          "maps": 73,
+          "uncompressed_bytes": 3132000,
+          "unique_payload_hashes": 73,
+          "semantic_type": "unknown"
+        },
+        "2016": {
+          "maps": 73,
+          "uncompressed_bytes": 1050000,
+          "unique_payload_hashes": 71,
+          "all_zero_maps": 3,
+          "semantic_type": "unknown"
+        },
+        "2025": {
+          "maps": 73,
+          "uncompressed_bytes": 588000,
+          "unique_payload_hashes": 51,
+          "all_zero_maps": 23,
+          "semantic_type": "unknown"
+        },
+        "2099": {
+          "maps": 73,
+          "uncompressed_bytes": 240000,
+          "unique_payload_hashes": 2,
+          "all_ff_maps": 69,
+          "all_zero_maps": 4,
+          "semantic_type": "unknown"
+        }
+      },
+      "all_sections_decoded": true,
+      "mission_object_semantics_verified": false,
+      "runtime_promotion": false,
+      "report": {
+        "path": "private local artifact DE_MAP_FULL_SECTION_AUDIT_2026-12-06.json",
+        "bytes": 49044,
+        "sha256": "2c020e2a9c624c4c94bd80396c2d236680cdf0e4123a751780c9f62518b0f5e0"
+      },
+      "interpretation": "All 15,798 directory sections across 173 DE MAPs pass the production decoder. All 7,039 compressed sections decompressed to their declared lengths and passed embedded CRC32; 8,759 raw sections passed bounded length validation. Section 1002 covers 12,260,804 nonzero tile cells and 999 distinct global GM1 IDs with zero unmapped references. This establishes structural/CRC and GM1-ID compatibility, but not semantics of DE-only sections, mission/object behavior, or Xenos/runtime compatibility."
     }
   },
   "real_asset_checks": {
