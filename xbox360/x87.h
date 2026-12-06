@@ -58,8 +58,8 @@ enum {
 };
 
 bool stronghold_x87_arith_st(
-    StrongholdX86CpuState *cpu, uint32_t index, unsigned op,
-    bool reverse, bool pop);
+    StrongholdX86CpuState *cpu, uint32_t dest_index, uint32_t src_index,
+    unsigned op, bool pop);
 bool stronghold_x87_arith_m32(
     StrongholdX86CpuState *cpu, uint32_t guest_va, unsigned op);
 bool stronghold_x87_arith_m64(
