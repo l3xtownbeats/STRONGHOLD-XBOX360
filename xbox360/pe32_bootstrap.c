@@ -217,6 +217,36 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_step(
     return STRONGHOLD_PE32_BOOTSTRAP_OK;
 }
 
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_run_steps(
+    StrongholdPe32Bootstrap *bootstrap,
+    uint32_t max_steps,
+    uint32_t *steps_executed)
+{
+    uint32_t executed = 0u;
+    StrongholdPe32BootstrapStatus status =
+        STRONGHOLD_PE32_BOOTSTRAP_OK;
+
+    if (steps_executed != NULL)
+        *steps_executed = 0u;
+    if (bootstrap == NULL || max_steps == 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    while (executed < max_steps) {
+        status = stronghold_pe32_bootstrap_step(bootstrap);
+        if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
+            ++executed;
+            break;
+        }
+        if (status != STRONGHOLD_PE32_BOOTSTRAP_OK)
+            break;
+        ++executed;
+    }
+
+    if (steps_executed != NULL)
+        *steps_executed = executed;
+    return status;
+}
+
 uint32_t stronghold_pe32_bootstrap_entry_point(
     const StrongholdPe32Bootstrap *bootstrap)
 {
