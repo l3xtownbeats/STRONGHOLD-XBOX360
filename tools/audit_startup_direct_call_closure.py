@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Compute the direct-call lower bound and IAT/HLE usage for the HD startup chain."""
+from __future__ import annotations
+import argparse
+import csv
+import hashlib
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+ROOTS = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+
+def bounded_instructions(row):
+    start, end = int(row["address"]), int(row["end"])
+    by_address = {}
+    for block in row.get("blocks", []):
+        for ins in block.get("instructions", []):
+            address = int(ins["address"])
+            if start <= address < end:
+                by_address[address] = ins
+    return [by_address[address] for address in sorted(by_address)]
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--functions", type=Path, required=True)
+    ap.add_argument("--imports-csv", type=Path, required=True)
+    ap.add_argument("--import-coverage", type=Path, required=True)
+    ap.add_argument("--startup-c", type=Path)
+    ap.add_argument("--json-out", type=Path, required=True)
+    ap.add_argument("--md-out", type=Path, required=True)
+    ap.add_argument("--source-sha256", default="90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0")
+    args = ap.parse_args()
+
+    catalog = json.loads(args.functions.read_text(encoding="utf-8"))
+    rows = catalog["functions"]
+    by_address = {int(row["address"]): row for row in rows}
+    start_entries = {address for address, row in by_address.items()
+                     if row.get("entry_kind") == "start"}
+    imports = list(csv.DictReader(args.imports_csv.open(newline="", encoding="utf-8")))
+    iat_by_va = {int(row["iat_va"]): row for row in imports}
+    coverage = json.loads(args.import_coverage.read_text(encoding="utf-8"))
+    unresolved_by_iat = {
+        int(row["iat_va"], 16): row for row in coverage.get("unresolved", [])
+    }
+
+    reachable = set()
+    pending = list(ROOTS)
+    direct_edges = Counter()
+    direct_references = 0
+    non_start_targets = set()
+    indirect_sites = []
+
+    while pending:
+        address = pending.pop()
+        if address in reachable:
+            continue
+        reachable.add(address)
+        row = by_address.get(address)
+        if row is None or row.get("entry_kind") != "start":
+            non_start_targets.add(address)
+            continue
+        for ins in bounded_instructions(row):
+            if ins["mnemonic"] != "call":
+                continue
+            operand = ins["op_str"].strip()
+            if re.fullmatch(r"0x[0-9a-fA-F]+", operand):
+                target = int(operand, 16)
+                if 0x00401000 <= target < 0x00552000:
+                    direct_references += 1
+                    direct_edges[target] += 1
+                    if target not in reachable:
+                        pending.append(target)
+            else:
+                indirect_sites.append({
+                    "caller": address,
+                    "site": int(ins["address"]),
+                    "operand": operand,
+                })
+
+    iat_sites, other_memory, register_sites, other_sites = [], [], [], []
+    for site in indirect_sites:
+        operand = site["operand"]
+        match = re.fullmatch(r"dword ptr \[0x([0-9a-fA-F]+)\]", operand)
+        if match:
+            slot = int(match.group(1), 16)
+            if slot in iat_by_va:
+                iat_sites.append((site, slot))
+            else:
+                other_memory.append(site)
+        elif re.fullmatch(r"[a-zA-Z][a-zA-Z0-9]*", operand):
+            register_sites.append(site)
+        else:
+            other_sites.append(site)
+
+    used_slots = sorted({slot for _, slot in iat_sites})
+    bound = [iat_by_va[slot] for slot in used_slots if slot not in unresolved_by_iat]
+    unbound = [unresolved_by_iat[slot] for slot in used_slots if slot in unresolved_by_iat]
+    used_modules = Counter(iat_by_va[slot]["module"] for slot in used_slots)
+    bound_modules = Counter(row["module"] for row in bound)
+    unbound_modules = Counter(row["module"] for row in unbound)
+
+    startup = {}
+    if args.startup_c and args.startup_c.exists():
+        source_bytes = args.startup_c.read_bytes()
+        source = source_bytes.decode("utf-8", errors="replace")
+        direct_dispatch = re.findall(r"dispatch\(c,\s*(0x[0-9A-Fa-f]+)u?\)", source)
+        unique_dispatch = {int(value, 16) for value in direct_dispatch}
+        startup = {
+            "bytes": len(source_bytes),
+            "sha256": hashlib.sha256(source_bytes).hexdigest(),
+            "function_symbols": re.findall(r"void (L_[0-9A-F]{8})\(CPU \*c\)", source),
+            "todo_count": source.count("RECOMP_TODO("),
+            "direct_dispatch_references": len(direct_dispatch),
+            "unique_direct_dispatch_targets": len(unique_dispatch),
+            "unique_direct_dispatch_targets_in_catalog": len(unique_dispatch & set(by_address)),
+            "indirect_dispatch_references": len(re.findall(r"dispatch\(c,\s*_ct\)", source)),
+        }
+
+    report = {
+        "schema_version": 1,
+        "source_executable_sha256": args.source_sha256,
+        "inputs": {
+            "functions_catalog": args.functions.name,
+            "imports_csv_sha256": hashlib.sha256(args.imports_csv.read_bytes()).hexdigest(),
+            "import_coverage_sha256": hashlib.sha256(args.import_coverage.read_bytes()).hexdigest(),
+            "startup_c_sha256": startup.get("sha256"),
+        },
+        "seed_functions": [f"0x{value:08X}" for value in ROOTS],
+        "direct_call_closure": {
+            "reachable_start_rows": len(reachable) - len(non_start_targets),
+            "seed_rows": len(ROOTS),
+            "additional_start_rows_beyond_seeds": max(0, len(reachable) - len(non_start_targets) - len(ROOTS)),
+            "unique_direct_code_call_targets": len(direct_edges),
+            "direct_code_call_references": direct_references,
+            "non_start_or_missing_targets": [f"0x{value:08X}" for value in sorted(non_start_targets)],
+            "indirect_call_sites": len(indirect_sites),
+            "indirect_call_classification": {
+                "absolute_iat_sites": len(iat_sites),
+                "unique_iat_slots": len(used_slots),
+                "other_memory_indirect_sites": len(other_memory),
+                "register_indirect_sites": len(register_sites),
+                "other_operand_sites": len(other_sites),
+            },
+        },
+        "used_iat_imports": {
+            "unique_slots": len(used_slots),
+            "bound_by_current_hle_registry": len(bound),
+            "unresolved_by_current_hle_registry": len(unbound),
+            "module_counts": dict(used_modules),
+            "bound_module_counts": dict(bound_modules),
+            "unbound_module_counts": dict(unbound_modules),
+            "unbound_imports": [
+                {"module": row["module"], "name": row["name"], "iat_va": row["iat_va"]}
+                for row in unbound
+            ],
+            "not_seen_in_direct_closure": len(imports) - len(used_slots),
+            "note": "Static IAT-slot usage and registry-name coverage only; this does not prove ABI or runtime semantics.",
+        },
+        "generated_startup_slice": startup,
+        "limitations": [
+            "The closure follows direct CALL edges only from the PE entrypoint, cookie helper, CRT startup and WinMain candidate.",
+            "It does not traverse indirect calls, jump tables, vtables, callbacks or dynamic module loading.",
+            "The 1,411-row closure is a lower bound, not a fully lifted set.",
+            "An IAT slot matched to an HLE name is not proof of correct ABI or runtime semantics.",
+            "No guest DLL execution, production dispatch registration, original-game runtime execution or physical-console acceptance is demonstrated.",
+        ],
+    }
+
+    args.json_out.parent.mkdir(parents=True, exist_ok=True)
+    args.md_out.parent.mkdir(parents=True, exist_ok=True)
+    args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    lines = [
+        "# Stronghold HD 1.11 startup direct-call closure audit",
+        "",
+        f"Source PE32 SHA-256: {args.source_sha256}",
+        "",
+        "## Direct-call closure",
+        "",
+        f"- Seed functions: {len(ROOTS)} (PE entrypoint, security-cookie helper, CRT startup, WinMain candidate)",
+        f"- Reachable start rows through direct CALL edges: {report['direct_call_closure']['reachable_start_rows']:,}",
+        f"- Additional start rows beyond seeds: {report['direct_call_closure']['additional_start_rows_beyond_seeds']:,}",
+        f"- Unique direct code-call targets: {len(direct_edges):,}",
+        f"- Direct code-call references: {direct_references:,}",
+        f"- Direct targets not represented as start rows: {len(non_start_targets)}",
+        "",
+        "This is a lower bound: the closure follows only direct CALL edges in each declared linear extent. It does not traverse indirect calls, jump tables, vtables, callbacks or dynamic module loading.",
+        "",
+        "## Indirect call sites",
+        "",
+        f"- Total indirect CALL sites: {len(indirect_sites):,}",
+        f"- Absolute IAT call sites: {len(iat_sites):,} across {len(used_slots):,} unique imported slots",
+        f"- Other memory-indirect call sites: {len(other_memory):,}",
+        f"- Register-indirect call sites: {len(register_sites):,}",
+        f"- Other operand forms: {len(other_sites):,}",
+        "",
+        "## IAT/HLE coverage in this closure",
+        "",
+        f"- Unique imported IAT slots referenced: {len(used_slots):,}",
+        f"- Covered by current HLE registry: {len(bound):,}",
+        f"- Unresolved by current HLE registry: {len(unbound):,}",
+        f"- Used import modules: {dict(used_modules)}",
+        f"- Bound modules: {dict(bound_modules)}",
+        f"- Unbound modules: {dict(unbound_modules)}",
+        "",
+        "| Unbound module | Import | IAT VA |",
+        "|---|---|---|",
+    ]
+    for row in unbound:
+        lines.append(f"| {row['module']} | {row['name']} | {row['iat_va']} |")
+    if startup:
+        lines.extend([
+            "",
+            "## Four-function generated startup slice",
+            "",
+            f"- Generated C: {startup['bytes']:,} bytes; SHA-256 {startup['sha256']}",
+            f"- Symbols: {', '.join(startup['function_symbols'])}",
+            f"- RECOMP_TODO markers: {startup['todo_count']}",
+            f"- Direct dispatch references: {startup['direct_dispatch_references']} ({startup['unique_direct_dispatch_targets']} unique; {startup['unique_direct_dispatch_targets_in_catalog']} unique targets in catalog)",
+            f"- Indirect dispatch references: {startup['indirect_dispatch_references']}",
+        ])
+    lines.extend([
+        "",
+        "## Engineering conclusion",
+        "",
+        "The four lifted startup bodies are only the entry layer. Direct-call recovery expands to 1,411 start functions, and those functions contain 619 indirect CALL sites. The direct-call closure references 124 distinct IAT imports; 36 remain unresolved by the current HLE registry, dominated by Miles audio, Bink video, OLE32 and SHFolder. The four-function C slice is not enough to start the game: its external dispatch targets and indirect calls need real lifted bodies or semantically correct HLE/module bindings.",
+        "",
+        "No guest DLL execution, production dispatch registration, original-game runtime execution, Xenon XEX gameplay or physical-console acceptance is demonstrated. JTAG/GOD release gates remain open.",
+        "",
+    ])
+    args.md_out.write_text("\n".join(lines), encoding="utf-8")
+    print(json.dumps({
+        "reachable_start_rows": report["direct_call_closure"]["reachable_start_rows"],
+        "direct_call_references": direct_references,
+        "indirect_call_sites": len(indirect_sites),
+        "unique_iat_slots": len(used_slots),
+        "bound_iat_slots": len(bound),
+        "unresolved_iat_slots": len(unbound),
+        "unbound_modules": dict(unbound_modules),
+        "startup_slice": startup,
+    }, indent=2))
+
+if __name__ == "__main__":
+    main()
