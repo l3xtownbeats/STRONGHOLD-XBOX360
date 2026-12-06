@@ -1,3 +1,13 @@
+## 2026-12-06 — G1 exact-source indexed function-table byte audit
+
+- Input: owner-supplied `Stronghold HD.rar` (132,672,590 bytes; SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`). Extracted original `Stronghold.exe`: 2,787,616 bytes, PE32/i386, ImageBase `0x00400000`, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Function marker catalogue: 4,168 `entry_kind=start` rows; SHA-256 `f568a7b101ee7a8a2cff84334ddcd4bc895a359aeeb5607299b9fe3348e4fb8d`.
+- Verified **16/16** indexed DWORD MOV → immediately following `CALL reg` instruction pairs in the exact original `.text`. Seven candidate file-backed `.data` tables contain **371 entries**. All **371/371** little-endian pointer values are within `.text` and exactly match a function-start VA in the marker catalogue.
+- Table spans: `0x00566028` (33), `0x00567080` (110), `0x0061B4C0` (108), `0x0061B6FC` (10), `0x00624F88` (20), `0x00624FD8` (20), `0x0062AAF8` (70). The two `0x624F88/0x624FD8` arrays are adjacent and the second has an independent indexed-load xref. Each table's byte SHA-256 is retained in the local report bundle.
+- Reproducibility package: `StrongholdHD_G1_RegisterIndirect_Audit_2026-12-06.zip`, 14,984 bytes, SHA-256 `f760ee8b227e39354c648e88e8028e0388be90eeff5a11b5c83aa40bd2178e38`. Includes the pinned audit script, five host unit tests, JSON report and Markdown summary. Unit tests: **5 PASS / 0 FAIL**. Contains no owner executable, full disassembly or game-asset payload.
+- **G1 remains PARTIAL.** Static pointer targets are validated, but runtime index domains/value ranges have not been proved. The 509-site overall register-indirect inventory remains open, as do ten unresolved indexed jump-table bases and the 3.59% `.text` coverage gap. No gate was closed and G2 was not advanced.
+- No source executable, raw disassembly, game asset or runtime executable was added to the repository. No gameplay code or asset was changed. The previous DE small-texture audit (123/134 decode pass, one large UI-MasterAtlas retry pending) and separate music/Russian speech depot metadata references already recorded in the preceding checkpoint are preserved; no new music/voice payload has been acquired or wired.
+
 ## 2026-12-06 — Targeted decode allowance for embedded UI-MasterAtlas
 
 - Rechecked successful supplementary texture artifact `15977919244` (SHA-256 `0805bf8f476208e8cb2fb5a2660912402e8f7686f0f82c7775a9e4954b792d6a`). 123/134 non-primary Texture2D payloads decode successfully to RGBA (77 inline + 46 using present global/shared sidecars).
