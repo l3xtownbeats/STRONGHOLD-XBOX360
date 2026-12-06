@@ -123,12 +123,12 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "4a388ecb52bb3ea327769de8c6d78d7a8b55b058",
+    "source_code_head_audited": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
     "note": "PCRecomp SSE helper deletion root cause fixed in commit 7f1310b8; CI verification pending. Xenia evidence remains diagnostic HUD only, not original game rendering.",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/import subgate closed. Exact-source CFG run 47612769825 succeeded; catalog 7,434 rows / 2,059,552 instructions / 96.41% reported .text coverage. The 256-DWORD indexed-call scan artifact from run 47613194888 was reviewed: seven candidate bases have contiguous code-pointer prefixes of 33/110/108/10/40/20/70 entries; 16 indexed load-to-call sites map to those bases. Scan prefix lengths are not certified table extents; no index-domain or writer-ownership certification yet. G1 remains open. Latest direct-call closure lift on f3559c6 failed before function analysis: runtime AttributeError `Lifter` has no attribute `is_sse` at translate() line 450. Checked-in generated source contains a textual `def is_sse`, so discrepancy between checked-in module and runtime-imported class/module must be diagnosed. Fresh rerun on c7a9f717 is in progress; G1 remains open. Precise PCRecomp failure root cause identified: patcher x87 replacement boundary at `def sse` deleted six SSE operand/classification helper methods. Fix commit 7f1310b80af13ea3baa172998bc30c7b3d8cc79a moves boundary to `# ---- SSE ----` and restores helpers. Fresh direct-call closure run 47613972889 is pending; do not close this subgate until the new run passes.",
+        "note": "PE metadata/import subgate closed. Six embedded .text switch tables are byte-verified with exact index domains and 20 targets matching CFG basic-block starts (four index 1..3, two index -4..-1). Seven indexed indirect-CALL array byte scans completed (391 entries across 371 unique slots, 289 unique targets, 16 call sites), but prefixes are not certified table extents or index domains. Four runtime-initialized BSS tables remain partial: three dispatch paths use index 0; one uses index 64 despite a known 32-DWORD allocation/initializer. All 128 BSS targets decode in .text but are not CFG block roots. CFG byte coverage remains 96.41%; 509 register-indirect CALL targets remain unresolved. G1 stays open.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -136,10 +136,208 @@
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7"
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
-            "status": "pending",
-            "workflow_run_id": 47613194888,
-            "source_commit": "5b02db7671d3e3fbbc041b035d5191a87aeee3be",
-            "note": "CI scan completed successfully in run 47613194888. 256 DWORDs observed at all seven candidate bases; 16 indexed load-to-call sites. Contiguous catalog-start prefixes: 0x00566028=33, 0x00567080=110, 0x0061B4C0=108, 0x0061B6FC=10, 0x00624F88=40, 0x00624FD8=20, 0x0062AAF8=70. These are byte-scan observations only: not proven allocation extents, complete target sets, or index domains. Need all predecessor paths, signedness/range, xrefs/writers, and every possible target membership."
+            "status": "closed",
+            "evidence": {
+              "workflow_run_id": 47613194888,
+              "artifact_id": 15971997862,
+              "artifact_zip_sha256": "e424d3eda003fa0bc95d7ab8a7722e43de975644d5849585a67c03ff3bbe7f3a",
+              "audit_json_sha256": "446c3799b71f182cc982efc8f81b9ecf19e9f53caf401847ac202b8ea0e4a0c9",
+              "call_sites": 16,
+              "arrays": [
+                {
+                  "base": "0x00566028",
+                  "contiguous_cfg_function_start_prefix": 33,
+                  "unique_targets": 23,
+                  "call_sites": 4
+                },
+                {
+                  "base": "0x00567080",
+                  "contiguous_cfg_function_start_prefix": 110,
+                  "unique_targets": 75,
+                  "call_sites": 1
+                },
+                {
+                  "base": "0x0061B4C0",
+                  "contiguous_cfg_function_start_prefix": 108,
+                  "unique_targets": 100,
+                  "call_sites": 6
+                },
+                {
+                  "base": "0x0061B6FC",
+                  "contiguous_cfg_function_start_prefix": 10,
+                  "unique_targets": 6,
+                  "call_sites": 1
+                },
+                {
+                  "base": "0x00624F88",
+                  "contiguous_cfg_function_start_prefix": 40,
+                  "unique_targets": 23,
+                  "call_sites": 2
+                },
+                {
+                  "base": "0x00624FD8",
+                  "contiguous_cfg_function_start_prefix": 20,
+                  "unique_targets": 17,
+                  "call_sites": 1
+                },
+                {
+                  "base": "0x0062AAF8",
+                  "contiguous_cfg_function_start_prefix": 70,
+                  "unique_targets": 67,
+                  "call_sites": 1
+                }
+              ],
+              "total_entries": 391,
+              "unique_memory_slots": 371,
+              "overlapping_slots": 20,
+              "unique_target_addresses": 289,
+              "all_entries_map_to_catalog_function_start_rows": true,
+              "caveat": "Contiguous pointer prefixes are observations, not certified extents or index domains. 0x00624FD8 starts 20 DWORDs into the 40-entry 0x00624F88 prefix; 20 slots overlap."
+            },
+            "note": "The bounded 256-DWORD scan itself passed. This does not certify extents/index domains."
+          },
+          "G1-EMBEDDED-TEXT-SWITCH-TABLES": {
+            "status": "closed",
+            "evidence": {
+              "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "exact_text_tables": 6,
+              "positive_bias_tables": 4,
+              "negative_bias_tables": 2,
+              "exact_target_count": 20,
+              "dispatches": [
+                {
+                  "base": "0x00536A18",
+                  "dispatch": "0x00536A05",
+                  "index_domain": "1..3",
+                  "targets": [
+                    "0x00536A28",
+                    "0x00536A54",
+                    "0x00536A78"
+                  ]
+                },
+                {
+                  "base": "0x00536B14",
+                  "dispatch": "0x00536A0C",
+                  "index_domain": "-4..-1",
+                  "targets": [
+                    "0x00536B14",
+                    "0x00536B1C",
+                    "0x00536B28",
+                    "0x00536B3C"
+                  ]
+                },
+                {
+                  "base": "0x00536BA4",
+                  "dispatch": "0x00536B99",
+                  "index_domain": "1..3",
+                  "targets": [
+                    "0x00536BB4",
+                    "0x00536BD8",
+                    "0x00536C00"
+                  ]
+                },
+                {
+                  "base": "0x005421F8",
+                  "dispatch": "0x005421E5",
+                  "index_domain": "1..3",
+                  "targets": [
+                    "0x00542208",
+                    "0x00542234",
+                    "0x00542258"
+                  ]
+                },
+                {
+                  "base": "0x005422F4",
+                  "dispatch": "0x005421EC",
+                  "index_domain": "-4..-1",
+                  "targets": [
+                    "0x005422F4",
+                    "0x005422FC",
+                    "0x00542308",
+                    "0x0054231C"
+                  ]
+                },
+                {
+                  "base": "0x00542384",
+                  "dispatch": "0x00542379",
+                  "index_domain": "1..3",
+                  "targets": [
+                    "0x00542394",
+                    "0x005423B8",
+                    "0x005423E0"
+                  ]
+                }
+              ],
+              "all_targets_are_cfg_basic_block_starts": true,
+              "report_path": "conversation artifact /mnt/data/stronghold-intake/G1_JUMP_TABLE_AUDIT_2026-12-06.json",
+              "report_bytes": 9331,
+              "report_sha256": "8c542f2140c4210c6f5b0eb70fb58c1a44db3307e80182c10979cc8eac9e2054"
+            },
+            "note": "Six embedded .text switch-table bases closed only; four runtime-initialized BSS bases remain partial."
+          },
+          "G1-RUNTIME-BSS-SWITCH-TABLES": {
+            "status": "partial",
+            "evidence": {
+              "allocation_function": "0x0043FFF0",
+              "allocator_function": "0x0045F270",
+              "bytes_per_table": 128,
+              "entries_explicitly_initialized_per_table": 32,
+              "total_initialized_pointer_entries": 128,
+              "all_targets_decode_as_text_instruction_boundaries": true,
+              "all_targets_are_cfg_basic_block_starts": false,
+              "tables": [
+                {
+                  "base": "0x0071CC80",
+                  "dispatch": "0x004402D4",
+                  "index": 64,
+                  "status": "range_mismatch",
+                  "note": "ECX=zero_extend(AL), branch taken on AL==0x40; known allocation/initializer covers 32 DWORDs (0..31). Index 64 addresses base+0x100; no matching 65th entry/writer is proven."
+                },
+                {
+                  "base": "0x007EC140",
+                  "dispatch": "0x004402DB",
+                  "index": 0,
+                  "status": "index_in_range"
+                },
+                {
+                  "base": "0x0071CC00",
+                  "dispatch": "0x00442B28",
+                  "index": 0,
+                  "status": "index_in_range"
+                },
+                {
+                  "base": "0x00641F80",
+                  "dispatch": "0x00442B39",
+                  "index": 0,
+                  "status": "index_in_range"
+                }
+              ],
+              "remaining": "Seed all 128 initialized targets as explicit CFG block roots and resolve the 0x0071CC80 index-64 versus 32-DWORD allocation/initializer mismatch."
+            }
+          },
+          "G1-FULL-CFG-BYTE-COVERAGE": {
+            "status": "partial",
+            "evidence": {
+              "cfg_run_id": 47613972839,
+              "catalog_rows": 7434,
+              "start_rows": 4168,
+              "aliases": 3266,
+              "instruction_records": 2059552,
+              "covered_bytes": 1330779,
+              "code_bytes": 1380352,
+              "coverage_pct": 96.41
+            },
+            "note": "3.59% of .text bytes remain unreconciled."
+          },
+          "G1-INDIRECT-CALL-TARGET-ATTRIBUTION": {
+            "status": "open",
+            "evidence": {
+              "global_indirect_call_sites": 1095,
+              "register_indirect_calls_unresolved": 509,
+              "vtable_struct_call_candidates": 11,
+              "closure_reachable_indirect_call_sites": 619
+            },
+            "note": "Continue target/data-flow attribution for all register-indirect calls, vtables and callback/global pointers."
           }
         },
         "evidence": {
@@ -179,25 +377,53 @@
       },
       "G3": {
         "status": "partial",
-        "note": "Direct-call closure lift run 47612769823 succeeded: 1,411 reachable functions, 1,391 with zero RECOMP_TODO compiled into a host ELF64 object; 20 functions remain fail-closed (mostly x87, plus STI and INS*). This is host compilation/coverage evidence only, not Xenon XSDK build, semantic differential or production linkage.",
+        "note": "Corrected deterministic Xenon lifter passes fresh closure workflow. 1,411 reachable functions; 1,394 zero-TODO functions host-compiled; 17 fail-closed; 0 translation exceptions. A four-function PE entry/CRT/WinMain slice host-compiles with 0 TODO. Leaf differential passed 2,007 cases. Research/host evidence only: no Xenon XSDK build, production dispatch integration or game execution.",
         "evidence": {
-          "run_id": 47612769823,
-          "artifact_id": 15972495889,
-          "reachable_functions": 1411,
-          "zero_todo_functions": 1391,
-          "todo_functions": 20,
-          "generated_c_sha256": "2f43dfe5554d0c7778a87573b15851f77233f5a670d8654dccd8724094ed764a",
-          "host_object_sha256": "8534acf4253bd004f1c7da5a35d78affcee85b3d14cf1cc615de21d3cf8e2b0c",
-          "status": "research-only host object; not Xenon or runtime differential"
+          "direct_call_closure": {
+            "run_id": 47613972889,
+            "artifact_id": 15972971687,
+            "artifact_zip_sha256": "802709668d7b8be01c718ab2004c63ff4affcbcb3bc83a779a1d31b0592a3780",
+            "reachable_functions": 1411,
+            "zero_todo_functions": 1394,
+            "todo_functions": 17,
+            "exception_functions": 0,
+            "generated_c_bytes": 17727913,
+            "generated_c_sha256": "e80ef6861aa96d278f36a7b3ebe3df2d7f483e7c87f90ddbd4d35b1dcdbc1c65",
+            "host_object_bytes": 6739144,
+            "host_object_sha256": "19fceaed8721cc14086b083260e93f6c5e5fc9a5a6fd1f74a3384ba5abd73da9",
+            "status": "host object only; 17 TODO functions excluded"
+          },
+          "startup_slice": {
+            "run_id": 47613972906,
+            "artifact_id": 15972083882,
+            "artifact_zip_sha256": "a057ffc572c255414de52440179e7faf92defc8589b927029627d01bd6b688a7",
+            "functions": 4,
+            "todo_count": 0,
+            "source_bytes": 95077,
+            "source_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
+            "object_bytes": 40016,
+            "object_sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
+            "production_linked": false,
+            "dispatch_registered": false,
+            "entrypoint_wired": false,
+            "execution_ready": false
+          },
+          "leaf_differential": {
+            "run_id": 47613972839,
+            "artifact_id": 15972797172,
+            "cases": 2007,
+            "result": "PASS",
+            "artifact_zip_sha256": "0987391d0ff794f5585e319c9c5236686b826238446694cd710c5eedfc8705fd"
+          }
         }
       },
       "G4": {
         "status": "pending",
-        "note": "Startup smoke run 47612769829 failed at production dispatch registration with CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND. No production source was changed; experimental CMake option remains OFF and startup slice remains research-only."
+        "note": "Four-function startup slice host-compiles (run 47613972906, 0 TODO), but production entrypoint remains unwired: dispatch_registered=false, entrypoint_wired=false, execution_ready=false. The earlier CMAKE_STARTUP_INSERT_MARKER_NOT_FOUND blocker was not promoted into production."
       },
       "G5": {
         "status": "pending",
-        "note": "No 10-minute original-game loop or PC-reference differential acceptance."
+        "note": "No 10-minute original-game loop or PC-reference differential acceptance. Diagnostic XEX survived 15 seconds in Xenia, but its client viewport was entirely black."
       },
       "G6": {
         "status": "pending",
@@ -205,7 +431,7 @@
       },
       "G7": {
         "status": "pending",
-        "note": "No integrated original-game menu/map rendering acceptance on Xenos at 720p/55fps."
+        "note": "Latest Xenia smoke (run 47613972862) captured a 1280x694 client viewport with nonblack_pixel_ratio=0.0 (BLACK_FRAME). No original game menu/map or 55fps acceptance."
       },
       "G8": {
         "status": "pending",
@@ -221,7 +447,7 @@
       },
       "G11": {
         "status": "pending",
-        "note": "No JTAG release package acceptance for the mandated one-XEX target."
+        "note": "Fast Track built one diagnostic StrongholdHD.xex (831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1; R101_PASS imports=84,nand=0,flash=0) and Xenia process survived 15 seconds, but viewport was BLACK_FRAME. Package has no original game data and is not the mandated playable JTAG release."
       },
       "G12": {
         "status": "pending",
@@ -229,6 +455,6 @@
       }
     },
     "journal_checkpoint": "2026-12-06 indexed jump-table follow-up is provisional; see CHANGELOG-AUTO.md.",
-    "next_step": "Inspect 256-DWORD indexed-call audit artifact from run 47613194888; prove table extents and index domains; then resolve indirect call targets. Separately correct the startup insertion strategy only after inspecting current CMake structure; keep the experimental option OFF."
+    "next_step": "Continue G1 only: seed the 128 runtime-initialized BSS targets as explicit CFG block roots, resolve the 0x71CC80 index-64/32-DWORD mismatch, prove remaining indirect CALL/vtable target domains, and recover the remaining 3.59% .text bytes. In parallel, reduce the 17 fail-closed x87/STI/INS* functions without guessed semantics; keep entrypoint wiring and XEX integration disabled."
   }
 }
