@@ -174,7 +174,7 @@ def main() -> int:
             "section_1002_sha256": "044683c2ec3e9fbab5ed05fce8e5786cc548e6c4b6edab9415cb8e035991c542",
             "preview_invalid_input": "FAIL_CLOSED",
             "partial_preview_output_written": False
-        }, indent=2) + "\\n", encoding="utf-8")
+        }, indent=2) + "\n", encoding="utf-8")
     print("PASS: MAP probe parses container, decodes five audited raw sections and emits valid typed JSON")
     return 0
 
