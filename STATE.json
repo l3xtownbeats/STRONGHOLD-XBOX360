@@ -10,7 +10,7 @@
     "last_state_commit": "132658c4dd0e78a935dde9400e915494418b5711",
     "journal_checkpoint": "2026-12-06: PCRecomp run 47618899041 closes four BSS arrays (128/128 CFG alias roots, index domains 0..31). Local owner MAP section-1002 dump/crosswalk: 415/415 maps, 999 distinct nonzero IDs, 0 unmapped; all resolve to actual HD/2001 GM1 records. Preview decoding/render comparison and runtime wiring remain open.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: PCRecomp run 47618899041 closes four BSS arrays (128/128 CFG alias roots, index domains 0..31). Local owner MAP section-1002 dump/crosswalk: 415/415 maps, 999 distinct nonzero IDs, 0 unmapped; all resolve to actual HD/2001 GM1 records. Preview decoding/render comparison and runtime wiring remain open.",
+    "last_journal_checkpoint": "2026-12-06: locally re-downloaded and rehashed PCRecomp run 47618899041 artifact; independently inspected bss-switch-table-audit.json and 128 alias seeds. Four BSS tables proven 32 entries each, CL&0x1F index domain 0..31, 128 unique .text targets, CFG alias roots 128/128 PASS. Closed only G1-RUNTIME-BSS-SWITCH-TABLES; G1 remains partial.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47619383242,
@@ -2415,7 +2415,7 @@
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/imports, six embedded .text switch tables, seven indexed-call byte observations, and four runtime-initialized BSS switch tables have evidence. The four BSS tables are now closed: each is 32 DWORDs, dispatch index is CL&0x1F (0..31), and all 128 target aliases are CFG block roots. G1 remains partial: 509 register-indirect CALL targets, 10 unresolved indexed-jump bases and 3.59% .text coverage gap remain.",
+        "note": "G1 remains PARTIAL: exact PE/import metadata, six embedded text switch tables and four runtime-initialized BSS switch tables are closed. Still open: 509 register-indirect CALL targets, 10 unresolved indexed jump-table bases, and 3.59% .text byte coverage gap.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -2579,7 +2579,27 @@
             "missing_rows": 0,
             "wrong_entry_kind": 0,
             "missing_entry_blocks": 0,
-            "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
+            "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F.",
+            "evidence": {
+              "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "workflow_run_id": 47618899041,
+              "workflow_run_number": 25,
+              "source_commit": "946499c473bf10aaf89950b19899dcc256c19fbc",
+              "artifact_id": 15974178332,
+              "artifact_bytes": 26267713,
+              "artifact_sha256": "cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894",
+              "audit_report": "bss-switch-table-audit.json",
+              "tables": 4,
+              "bytes_per_table": 128,
+              "entries_per_table": 32,
+              "total_initialized_entries": 128,
+              "unique_targets": 128,
+              "all_targets_at_decoded_text_instruction_boundaries": true,
+              "dispatch_index": "AND CL, 0x1F; domain 0..31",
+              "cfg_alias_root_check": "128/128 PASS; no missing rows, wrong entry kinds, or missing entry blocks",
+              "local_artifact_recheck": "ZIP SHA-256 verified locally; archive contains 128 unique alias seeds and audit JSON."
+            },
+            "note": "Four zero-filled BSS switch arrays are fully bounded: each allocates 128 bytes, receives exactly 32 explicit DWORD initializers, and dispatches through an independently verified CL & 0x1F index domain (0..31). All 128 unique targets are exact .text instruction boundaries and pass CFG alias-root validation. The apparent index-64 discrepancy was a register-tracking error: a separate high-bit test uses BL; the dispatch index is masked CL. This closes only the four BSS tables, not all indirect CALLs or G1."
           },
           "G1-FULL-CFG-BYTE-COVERAGE": {
             "status": "partial",
@@ -2627,11 +2647,9 @@
           "bss_alias_roots": 128
         },
         "remaining": [
-          "Continue target/data-flow attribution for all 509 unresolved register-indirect CALLs and the 11 vtable/struct candidates.",
           "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
           "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
-          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash.",
-          "Trace the retail MAP section-1002 consumer and compare an offline GM1 renderer against the embedded MAP preview before runtime wiring."
+          "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -2728,7 +2746,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "G1 remains the strict-order blocker: seed the 128 initialized BSS table targets as CFG roots, resolve the 0x0071CC80 index-64/backing-range mismatch, attribute 509 register-indirect CALL targets, and recover the 3.59% .text gap. Parallel G3: implement raw-80 FADD/FSUB/FMUL/FDIV families with exact rounding/status semantics and independent differential tests; do not wire entrypoint before ABI/HLE/SEH closure.",
+    "next_step": "Continue G1 only: attribute remaining register-indirect CALL targets, validate 10 unresolved indexed-jump tables, and recover 3.59% .text byte gap. Keep entrypoint wiring and XEX integration disabled until exact-source closure and differential ABI validation.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
