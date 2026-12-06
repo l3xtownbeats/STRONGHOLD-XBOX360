@@ -4,10 +4,10 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
+    "head_checked": "36c90bbfc8d2d0fba589a98c894548ad3330c093",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: CI-proven fixes are being applied: canonical non-overlapping string-op patch in the reproducible PCRecomp lifter patcher, plus tools/recon in Gate-A sparse checkout. Reviewed actual PE indexed-call scan artifact: table candidate evidence now has concrete observed code-pointer prefixes but bounds/index domains remain unproven.",
-    "last_state_commit": "57e75c1a19cf6110e61c178a66ecf3a6b8e78919",
+    "last_state_commit": "58dfd571f729dd9d3cd7c23e11cdc2869a624c37",
     "journal_checkpoint": "2026-12-06 provisional indexed jump-table follow-up recorded"
   },
   "branch": "main",
@@ -44,8 +44,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Reviewed actual indexed-call table byte audit: 7 .data bases / 16 load-call sites. Four arrays show prefixes of 33, 10, 40, and 20 function pointers; three arrays continue with 64/64 function pointers, so extend those windows. The scan found no same-block preceding index comparisons; bounds remain open.",
-    "next": "Commit canonical lifter patcher + tools/recon Gate-A checkout fix, then rerun closure-lift and Fast Track; after CI, expand the 3 unbounded tables to 256 entries and recover index domains.",
+    "immediate": "Fixed the Gate-A sparse-checkout regression guard: the failed run 47612165858 omitted tools/recon, causing host tests to fail at audit_stronghold_media_assets.py. Current workflow+paths.yaml already include tools/recon; a policy assertion now prevents regression.",
+    "next": "Wait for the Fast Track run on the regression-guard commit. In parallel, validate the PCRecomp Xenon lifter via the direct-call closure workflow; confirm canonical patch --check, closure lift output, host compilation and exact generated helper ABI before any XEX integration.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -1845,7 +1845,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
+    "source_code_head_audited": "36c90bbfc8d2d0fba589a98c894548ad3330c093",
     "gates": {
       "G1": {
         "status": "partial",
@@ -1957,7 +1957,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Commit canonical lifter patcher + tools/recon Gate-A checkout fix, then rerun closure-lift and Fast Track; after CI, expand the 3 unbounded tables to 256 entries and recover index domains.",
+    "next_step": "Wait for the Fast Track run on the regression-guard commit. In parallel, validate the PCRecomp Xenon lifter via the direct-call closure workflow; confirm canonical patch --check, closure lift output, host compilation and exact generated helper ABI before any XEX integration.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "2287d32fcf9393f98c63149da8a7b779d8b8c2f7",
@@ -2000,6 +2000,14 @@
       "changelog_commit": "0c27a3a9d29b3e86dfb3843f975e92c2460bbfa1",
       "gates_commit": "57e75c1a19cf6110e61c178a66ecf3a6b8e78919",
       "note": "Six biased-table interpretations and four suspected zero-fill initialization paths are recorded as provisional only. G1 remains partial/open; no table registrations or gate closure."
+    },
+    "last_journal_entry": {
+      "regression_fix_commit": "36c90bbfc8d2d0fba589a98c894548ad3330c093",
+      "changelog_commit": "58dfd571f729dd9d3cd7c23e11cdc2869a624c37",
+      "failed_run": 47612165858,
+      "failed_job": 145964414616,
+      "failure": "Gate-A sparse checkout omitted tools/recon/audit_stronghold_media_assets.py",
+      "status": "guard_added; awaiting CI rerun"
     }
   },
   "last_sprint": {
