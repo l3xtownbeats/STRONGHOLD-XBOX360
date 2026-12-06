@@ -1,3 +1,24 @@
+
+## 2026-12-07 — Full PCRecomp closure + isolated XEX2 link milestone
+
+- AUTO-FIXed the remaining production link blocker in `xbox360/main.c`: the full-closure input bridge still referenced the removed worker-thread flag `runtime_full_closure_thread_running`. It now gates guest input on the main-thread closure state (`runtime_full_closure_bootstrap_ready`, `faulted==0`, `process_exited==0`).
+- Closure workflow `47695345693` on source commit `c145ad90b4faedb3da6197d40bd52a68dd706e6f` completed **SUCCESS**:
+  - exact PE32 import audit: 185/185;
+  - exact CFG catalog cache: 7,434 functions, 2,059,552 instructions, 96.41% `.text` coverage;
+  - static constant indirect-call resolver: 22 sites / 12 unique proven targets;
+  - full closure: 1,586 reachable start rows;
+  - lift: 1,586/1,586 zero-TODO, 0 TODO functions, 0 translation exceptions;
+  - host object compile PASS;
+  - Xenon PPC compile PASS;
+  - isolated XEX2 link PASS;
+  - XEX: 8,466,432 bytes, Title ID `0x53545250`, SHA-256 `94edee910f16f5f0812834fda7479ad5144babd985ea622d772b6326c1c81869`;
+  - XEX2 retail inspection PASS.
+- Closure metadata artifact: `16006574310` (`StrongholdHD-Direct-Call-Closure-Metadata-c145ad90b4faedb3da6197d40bd52a68dd706e6f`), 21,413 bytes.
+- Fast Track `47695345747` on the same source commit completed **SUCCESS**: 73 archive lock, host tests, `-fanalyzer`, R101, native XEX2 build/inspection and protected in-job Xenia smoke all PASS. Xenia emitted `XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS: 15s`.
+- This is a technical closure/XEX2 milestone, **not** a playable-release acceptance. The full-closure XEX has not yet been run through the original game loop for a 10-minute soak/differential replay; original EntryPoint/CRT/WinMain runtime execution remains unproven.
+- The repository remains public. Private XEX/JTAG/GOD artifact publication is still fail-closed; no downloadable final JTAG ZIP or GOD/STFS package is claimed.
+- No G1-G12 gate is closed. G1, G3, G4 and G5 are materially advanced but remain open/partial; downstream gameplay, save/load, JTAG and GOD gates remain pending.
+
 ## 2026-12-06 — Full 23-volume Stronghold HD source archive: original music, speech, BIK and data inventory
 
 - Source: `ARHIVE/Stronghold HD.part01.rar` … `part23.rar`; all **23/23 RAR5 volumes passed CRC test** and full extraction succeeded. Compressed volume set: **561,339,346 bytes**.
