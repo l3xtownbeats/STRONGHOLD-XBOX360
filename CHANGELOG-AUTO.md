@@ -458,3 +458,13 @@
 - The 36 unresolved IAT imports account for 51 call references across 21 caller functions. By module: MSS32/Miles 32 sites (24 imports, 10 callers, depths 1–4); Bink 14 (8 imports, 6 callers, depths 1–5); OLE32 2 (depths 1–2); SHFOLDER 1 (depth 3); KERNEL32 RaiseException 2 (depths 5–9).
 - Miles initialization calls (AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen, AIL_minimum_sample_buffer_size), Bink frame calls (BinkWait, BinkDoFrame, BinkNextFrame, BinkCopyToBuffer), and CoInitialize are all at direct-call depth 1 from WinMain candidate 0x00530960. CoCreateInstance is at depth 2.
 - Priority decision: implement and ABI-test real Miles, Bink and COM adapters before later SHFolder and RaiseException/SEH paths. No fake-success stubs; no production dispatch or release gate changed.
+
+
+## 2026-12-06 — raw call-site ABI context for early unresolved imports
+
+- Added `docs/STRONGHOLD_HD_EARLY_IAT_CALLSITE_ABI_2026-12-06.md` from the exact caller instruction streams.
+- Miles initialization at depth 1 from WinMain (caller 0x00468F70) calls AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen and AIL_minimum_sample_buffer_size. The WAVEFORMATEX-like structure is stereo, 44.1 kHz, 16-bit PCM, 176,400 bytes/sec, block align 4; AIL_waveOutOpen's return is tested and minimum buffer size is clamped to 64 KiB.
+- Bink frame path at depth 1 from WinMain (callers 0x004084B0/0x004086B0) calls BinkWait, BinkDoFrame, BinkNextFrame and BinkCopyToBuffer; BinkWait's return controls frame-ready branching and CopyToBuffer has seven stack arguments.
+- COM: CoInitialize(NULL) at depth 1; CoCreateInstance at depth 2 with CLSID VA 0x00559300, IID VA 0x005592F0 and CLSCTX 1. Interface/vtable semantics still need decoding.
+- SHGetFolderPathA at depth 3 writes a guest path buffer and its HRESULT is tested. RaiseException appears at depths 5 and 9 with four arguments and requires real SEH/RtlUnwind behavior.
+- These are static call-site observations only. No fake-success adapters were added; all implementations require ABI-aware differential tests.
