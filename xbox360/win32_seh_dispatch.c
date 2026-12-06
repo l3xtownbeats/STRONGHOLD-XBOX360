@@ -201,10 +201,10 @@ stronghold_win32_seh_invoke_guest_handler(
 
     result = cpu->gpr[STRONGHOLD_X86_EAX];
     const bool returned_to_sentinel = cpu->eip == return_sentinel;
+    /* Every locked frame handler ends with plain RET. The caller owns
+     * all five argument DWORDs; only the return-address pop is valid here. */
     const bool stack_balanced =
-        cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + sizeof(uint32_t) ||
-        cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + 5u * sizeof(uint32_t) ||
-        cpu->gpr[STRONGHOLD_X86_ESP] == old_sp;
+        cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + sizeof(uint32_t);
     const uint32_t exception_code = cpu->exception_code;
 
     *cpu = saved_cpu;
