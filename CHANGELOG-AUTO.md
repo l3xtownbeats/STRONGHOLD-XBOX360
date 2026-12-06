@@ -3352,3 +3352,19 @@
 - Cross-checked owner Library ReadyAssets README/manifest: 78 unique DE MAP payloads are staged under the optional `StrongholdDE/maps` variant path; another 95 DE MAPs are exact SHA-256 aliases of HD maps. DE remains optional and excluded from default lookup. This confirms staged provenance/duplicate identity, **not** production MAP decoder/CRC/section-1002 semantic compatibility. No standalone DE GM1 files are listed.
 - The current execution runtime did not contain the extracted DE archive bytes under `/mnt/data`; therefore this session did not run the 173 per-file DE MAP decoder pass and makes no new per-file compatibility claim. Next: restore/materialize owner archive bytes privately, run production decoder and section-1002 crosswalk over all 173 DE MAPs, then continue G3 MIT oracle. Do not add owner assets to the public repository.
 - Port status remains diagnostic-only and non-playable; Xenia visual/gameplay acceptance, G1 full CFG, G2-G12 remain open as recorded in `STATE.json`.
+
+
+## 2026-12-06 — DE MAP corpus production-probe audit and section inventory
+
+- Materialized the owner-authorized `Stronghold DE.rar` privately from the Library and verified its SHA-256: `1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3` (166,014,178 bytes). No proprietary source assets were added to the public repository.
+- Audited all 173 standalone DE MAP files with the existing `map_corpus_probe` production decoder. All 173/173 passed decompression and CRC for sections 1001, 1002, 1003, 1036 and 1037 (865/865 section checks); no parser failures.
+- Cross-checked the ReadyAssets manifest: all 95 claimed DE→HD aliases match by SHA-256 and size; the remaining 78 are DE-only payloads. No duplicate SHA groups were found among the 173 DE files.
+- Independently inventoried each MAP directory table without modifying assets: 97 section IDs occur across the corpus. The 78 DE-only maps contain additional IDs beyond the five decoded sections; section 1096 occurs in all 78, and DE-only IDs 2013, 2015, 2016, 2025 and 2099 occur in 73/78. These additional sections have **not** been decoded or semantically identified. This is a concrete compatibility blocker, not evidence that DE maps are drop-in replacements.
+- Private audit reports: `DE_MAP_SELECTED_SECTION_AUDIT_2026-12-06.json` (188,111 bytes; SHA-256 `f6896055431af1f1dffd8f49220bea6fc4a80b3d00d4e77658f6dd3fc3ba5a6a`) and `DE_MAP_SECTION_INVENTORY_2026-12-06.json` (277,911 bytes; SHA-256 `0b4d467fb6ecb19e6738dd5fa6b2e7532140b2915b83a848058492450be7823d`). Both remain private/local; no game data is published.
+- Decision: keep all DE-only maps out of default runtime lookup. Next gate is decode/schema/semantic validation of every runtime-required section, especially 1096 and 2013/2015/2016/2025/2099, then mission/object validation and complete section-1002→GM1 consumption. Continue using verified HD as baseline/fallback; Stronghold 2001 remains secondary only.
+
+## 2026-12-06 — Fast Track #4422 Gate-A/XEX2 checkpoint
+
+- Fast Track run `47621641246` on commit `92110cd05274be96fe4f58e3bd58712d82752ca7` completed Gate-A successfully: host tests, static analysis, R101, XSDK and XEX2 checks passed. Prep-release, release-lock and diagnostic pre-release packaging also passed; v1.0 release correctly remained skipped.
+- Built `StrongholdHD.xex`: 815,104 bytes; Title ID `0x53545250`; SHA-256 `aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224`. Build artifact ID `15976215246`; artifact ZIP SHA-256 `90ff298173b715e0e042aed141c6616ce952e620af6d0493567a9e974285d078`.
+- Gate-B and G3 were skipped because the private CI asset repository is not configured. Xenia Canary was queued at the time of this journal checkpoint. The XEX remains diagnostic-only; this run does not demonstrate original game loop, menu, map rendering or gameplay.
