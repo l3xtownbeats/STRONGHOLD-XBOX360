@@ -91,6 +91,20 @@ static const StrongholdSehHandlerFrameRange *find_verified_handler_frame_range(
     return NULL;
 }
 
+static bool stronghold_seh_handler_is_registered(
+    const StrongholdX86CpuState *cpu, uint32_t handler_guest_va)
+{
+    if (cpu == NULL || cpu->dispatch == NULL ||
+        cpu->dispatch->entries == NULL)
+        return false;
+    for (size_t i = 0u; i < cpu->dispatch->count; ++i) {
+        if (cpu->dispatch->entries[i].guest_va == handler_guest_va &&
+            cpu->dispatch->entries[i].function != NULL)
+            return true;
+    }
+    return false;
+}
+
 StrongholdWin32SehHandlerCallResult
 stronghold_win32_seh_invoke_guest_handler(
     StrongholdX86CpuState *cpu,
@@ -114,8 +128,9 @@ stronghold_win32_seh_invoke_guest_handler(
     if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
         disposition == NULL || handler_guest_va == 0u ||
         exception_record_guest_va == 0u || establisher_frame_guest_va == 0u ||
-        context_guest_va == 0u || dispatcher_context_guest_va == 0u ||
-        (dispatcher_context_guest_va & 3u) != 0u ||
+        context_guest_va == 0u ||
+        (dispatcher_context_guest_va != 0u &&
+         (dispatcher_context_guest_va & 3u) != 0u) ||
         cpu->exception_code != 0u)
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_INVALID;
 
@@ -127,9 +142,10 @@ stronghold_win32_seh_invoke_guest_handler(
             cpu->memory, establisher_frame_guest_va, 2u * sizeof(uint32_t)) ||
         !stronghold_guest_memory_contains(
             cpu->memory, context_guest_va, STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
-        !stronghold_guest_memory_contains(
+        (dispatcher_context_guest_va != 0u &&
+         !stronghold_guest_memory_contains(
             cpu->memory, dispatcher_context_guest_va,
-            STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES))
+            STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES)))
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_MEMORY;
 
     if (cpu->fs_base == 0u ||
@@ -140,8 +156,19 @@ stronghold_win32_seh_invoke_guest_handler(
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
     frame_range = find_verified_handler_frame_range(handler_guest_va);
-    if (frame_range == NULL)
-        return STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER;
+    StrongholdSehHandlerFrameRange synthetic_range = {
+        handler_guest_va, 0x00, 0x30
+    };
+    if (frame_range == NULL) {
+        /*
+         * Synthetic host regression handlers are accepted only when they are
+         * actually registered in this guest dispatch table. They never inherit
+         * PE cookie metadata; their frame access is bounded to [Frame, Frame+0x30).
+         */
+        if (!stronghold_seh_handler_is_registered(cpu, handler_guest_va))
+            return STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER;
+        frame_range = &synthetic_range;
+    }
 
     old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum {
