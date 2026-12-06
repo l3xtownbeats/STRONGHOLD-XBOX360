@@ -314,3 +314,15 @@
 - Intermediate Fast Track runs for the module-registry commits were cancelled by subsequent rapid source/STATE/CHANGELOG pushes before their GATE-A job could complete.
 - The final source tree includes the registry implementation, production CMake link, synthetic test coverage, and the original `game/*.c` regression loop.
 - A final Fast Track is expected for the synchronized `main` tree. Its run ID and result must be read from Actions after the final metadata push; no module-registry CI pass is claimed in this entry.
+
+
+## 2026-12-06 — final synchronized guest-module registry CI PASS
+
+- Main HEAD tested: `e3e12945c293e4f23e56d7b78f68bb7561e05159`; Fast Track run `47595239850` completed with conclusion `success`.
+- GATE-A: portable host tests PASS, including the bounded guest PE32 module registry synthetic cases and the `game/*.c` regression loop; GCC static analysis PASS; R101 PASS; pinned XSDK build PASS.
+- XEX2: `StrongholdHD.xex`, 819,200 bytes, SHA-256 `2cc304b6b16f624d0f184b9c9352758b7af7e38d66dd13cda512896c9d327a41`; inspection PASS, Title ID `0x53545250`, 2 import libraries, 3 sections, 84 XEX imports. ccache 75/75 hits.
+- Xenia Canary: exact XEX survived the 15-second process-survival smoke at 1280×720; screenshot SHA-256 `bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe`. Xenia reported 19 skipped PPC instructions, and the executable remains the diagnostic asset-probe path; this is not evidence of original Stronghold menu/gameplay execution.
+- Distribution staging: `StrongholdHD-XEX2-FreeBoot.zip`, 356,029 bytes, SHA-256 `2391feb6feaa6da8253227ae81b813e74b98acc92127bb07a690dc0e78da37fb`; ZIP integrity PASS and exactly one embedded `StrongholdHD.xex`. This is a CI staging artifact, not a playable JTAG release.
+- Diagnostic prerelease published: [pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159); `StrongholdHD-DIAG-pre-N.zip`, 351,865 bytes, SHA-256 `0b5e3e6c791c38f8af2bdd610ea49b8b945dbe06b5f381d86f0c61915f92b84d`. Explicitly diagnostic-only; no original game data.
+- G3 private GM1 pixel comparison and GATE-B private MAP/GM1 spot-check were skipped because private payloads are not mounted in CI. Release-lock reports 1/11 gates closed; v1.0 skipped. No JTAG/GOD or playable-game acceptance is claimed.
+- STATE and CHANGELOG synchronized as separate commits; CI result belongs to tested source HEAD above. Next: exact PE32 recursive CFG/PCRecomp lifting and entrypoint integration; do not broaden hand-lift prototypes.
