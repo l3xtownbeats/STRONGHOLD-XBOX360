@@ -52,10 +52,10 @@ jobs:
             third_party/pcrecomp
             tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h
             docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json
-            xbox360/guest_memory.h
-            xbox360/recomp_cpu.h
-            xbox360/recomp_dispatch.h
-            xbox360/x87.h
+            tools/release/patch_xsdk_retail.py
+            tools/release/inspect_xex2.py
+            xbox360/**
+            game/**
           sparse-checkout-cone-mode: false
 
       - name: Verify all 44 immutable source archive Git blob identities
@@ -199,6 +199,25 @@ jobs:
               chunks.extend([body, ""])
               safe.append(va)
 
+          # Keep every zero-TODO function reachable by the isolated closure-link
+          # probe. The anchor only takes function addresses; it never calls guest code.
+          chunks.extend([
+              "",
+              "typedef void (*StrongholdLiftedClosureFunction)(CPU *);",
+              "static StrongholdLiftedClosureFunction volatile stronghold_lifted_closure_functions[] = {",
+          ])
+          for va in safe:
+              chunks.append(f"    L_{va:08X},")
+          chunks.extend([
+              "};",
+              "uint32_t stronghold_hd_full_closure_anchor(void) {",
+              "    volatile uintptr_t checksum = 0u;",
+              "    const size_t count = sizeof(stronghold_lifted_closure_functions) / sizeof(stronghold_lifted_closure_functions[0]);",
+              "    for (size_t i = 0u; i < count; ++i) checksum ^= (uintptr_t)stronghold_lifted_closure_functions[i];",
+              "    return checksum != UINTPTR_MAX ? (uint32_t)count : 0u;",
+              "}",
+              "",
+          ])
           c_path = Path("build/closure/closure_safe.c")
           c_bytes = "\n".join(chunks).encode("utf-8")
           c_path.write_bytes(c_bytes)
@@ -331,6 +350,54 @@ jobs:
             -o build/closure/closure_safe.xenon.o
           file build/closure/closure_safe.xenon.o
           sha256sum build/closure/closure_safe.xenon.o
+
+      - name: Apply pinned XSDK NT-only file logger patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
+          if grep -En '\\b(fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)[[:space:]]*\\(|dbgprint[.]txt|net_log[.]txt' "$HOME/xsdk/src/log.c"; then
+            echo "FAIL: POSIX/UDP/debug logger reference remains in XSDK"
+            exit 1
+          fi
+          grep -q 'NtCreateFile(' "$HOME/xsdk/src/log.c"
+          grep -q 'NtWriteFile(' "$HOME/xsdk/src/log.c"
+
+      - name: Build pinned XSDK libraries and C-only CMake toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$XSDK_PREFIX/bin/powerpc-xsdk-elf-" build/libxsdk.a build/host/libxsc.so
+          sed 's/-lstdc++ //' "$HOME/xsdk/cmake/xsdk.cmake" > "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          test -s "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          test -s "$HOME/xsdk/tools/elf2xex.py"
+
+      - name: Link full zero-TODO closure into an isolated XEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S xbox360 -B build/closure-xex -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE=ON \
+            -DSTRONGHOLD_FULL_CLOSURE_SOURCE="$PWD/build/closure/closure_safe.c"
+          cmake --build build/closure-xex --target StrongholdHD --parallel "$(nproc)" \
+            2>&1 | tee build/closure/closure-xex-link.log
+          python3 tools/release/inspect_xex2.py \
+            build/closure-xex/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build/closure/closure-xex-inspection.json \
+            | tee build/closure/closure-xex-inspection.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          path = Path("build/closure-xex/StrongholdHD.xex")
+          data = path.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit("FULL_CLOSURE_XEX_INVALID")
+          print(f"FULL_CLOSURE_XEX_LINK_PASS bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")
+          PY
 
       - name: Upload closure and lift coverage report
         if: ${{ always() && github.event.repository.private == true }}
