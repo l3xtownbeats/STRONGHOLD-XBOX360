@@ -17,7 +17,7 @@ def run(root:Path)->subprocess.CompletedProcess[str]:
  return subprocess.run([sys.executable,str(SCRIPT),"--lock",str(root/"ARHIVE_LOCK.json"),"--ref","HEAD"],cwd=root,capture_output=True,text=True,check=False)
 with tempfile.TemporaryDirectory(prefix="stronghold-source-archive-lock-") as temp:
  root=Path(temp);git(root,"init","-q");git(root,"config","user.name","Source Archive Lock Test");git(root,"config","user.email","source-lock@example.invalid")
- (root/"ARHIVE").mkdir();(root/"ARHIVE/README.md").write_text("owner-authorized inputs; excluded from release\\n",encoding="utf-8")
+ (root/"ARHIVE").mkdir();(root/"ARHIVE/README.md").write_text("owner-authorized inputs; excluded from release\n",encoding="utf-8")
  (root/"ARHIVE/Stronghold HD.part01.rar").write_bytes(b"synthetic hd volume")
  (root/"ARHIVE/Stronghold HD VIDEO.part01.rar").write_bytes(b"synthetic video volume")
  git(root,"add","ARHIVE")
