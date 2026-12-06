@@ -56,3 +56,12 @@
 - Fix: removed all K1–K4 executable paths from the diagnostic Release upload list; strengthened the workflow policy test to reject their reintroduction; strengthened the split-package test to enumerate every `.xex` member and require exactly `StrongholdHD/StrongholdHD.xex`.
 - Verification: source-level diff and package-test syntax inspected. A new Fast Track run has not yet been returned for these API-created commits; do not mark this change CI-verified until the workflow run completes.
 - Release invariant: the packaged diagnostic ZIP is required to contain exactly one executable, `StrongholdHD.xex`. This does not turn the current diagnostic scaffold into a playable game or a JTAG/GOD release.
+
+## 2026-12-06 — Aurora single-executable release guard
+
+- Module: `tools/release/package_aurora.sh`, `tools/tests/test_public_asset_exclusion.py`.
+- Symptom: the Aurora ZIP packager accepted an input folder containing additional executable files, even though the release contract permits only `StrongholdHD.xex`.
+- Root cause: the packager checked that the canonical XEX existed but did not inventory other executable formats before archiving the folder.
+- Fix: reject any folder whose executable inventory is not exactly one file at `StrongholdHD/StrongholdHD.xex`; reject alternate `.xex`, `.xbe`, `.elf`, `.exe`, `.dll` and `.so` payloads. Added a functional test that accepts the canonical file and rejects `StrongholdK2.xex`, `default.xex`, `legacy.xbe` and `helper.exe`.
+- Verification: source read-back confirms the guard and test are committed. A fresh Fast Track run is required; no passing CI or Aurora release artifact is claimed yet.
+- Release impact: closes an input-validation gap in Aurora packaging; does not establish a playable game or physical-console compatibility.
