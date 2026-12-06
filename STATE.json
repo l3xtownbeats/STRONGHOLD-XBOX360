@@ -8,7 +8,7 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06: Current main includes EH3 FuncInfo validation, 40 byte-verified EH3 frame-handler stubs, 60 unwind actions, 5 catch handlers and 3 tail-jump targets; Fast Track #4805 run 47651839058 completed SUCCESS on this exact HEAD. Gate-A host/analyzer/R101/XSDK XEX2 all PASS. Standard XEX2: 835584 bytes, SHA-256 28d065710a9d29ccbe5c44f78cc32d1e6c4a3f325642496c6053d57e3dc761e2. Public security guard still skips XEX upload, Xenia, release prep and publication; no downloadable artifact exists for this exact HEAD.",
     "last_state_commit": "df53b84d246c857a5b90dffbd299dbc0e4a98af7",
-    "journal_checkpoint": "2026-12-06: Full TYPE_TILE base+overlay exporter and report merger confirmed in audit run 47639740142; artifact 15983697222 SHA 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. tile_goods 1032 records mean IoU 0.947405; group association remains candidate-only; no runtime promotion. Fast Track 47639740090 PASS Gate-A; standard XEX2 819200 bytes SHA f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0; experimental startup slice 860160 bytes SHA 5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e validated then removed. TIB stack bounds and bounded FS:[0] chain checks host-tested. Current main() is still diagnostic asset-probe renderer and does not dispatch original PE bootstrap/WinMain. RaiseException/RtlUnwind and handler dispatch remain unimplemented; G4 and gameplay/release gates open.",
+    "journal_checkpoint": "2026-12-06: AUTO-FIX applied for the final three closure instruction classes: FIMUL m32 uses signed-integer x87 arithmetic, STI/CLI preserve/change IF explicitly, and INSB is an explicit fail-closed unsupported-I/O primitive. Fresh closure run 47655668372 is pending on current workflow commit d64b076d29e92416dd80db999b339f4ceef15618. No gate closed.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
     "last_journal_checkpoint": "2026-12-06: Full TYPE_TILE base+overlay exporter and report merger confirmed in audit run 47639740142; artifact 15983697222 SHA 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. tile_goods 1032 records mean IoU 0.947405; group association remains candidate-only; no runtime promotion. Fast Track 47639740090 PASS Gate-A; standard XEX2 819200 bytes SHA f60edde2ec518de9f3fc1a582eea5f1df3e2691cd36546e740d01f2aa05678a0; experimental startup slice 860160 bytes SHA 5bd404bf7381287bc475e5f4e58a0fd01147639fb8c5af1b12b1f806c8d9508e validated then removed. TIB stack bounds and bounded FS:[0] chain checks host-tested. Current main() is still diagnostic asset-probe renderer and does not dispatch original PE bootstrap/WinMain. RaiseException/RtlUnwind and handler dispatch remain unimplemented; G4 and gameplay/release gates open.",
     "latest_verified_ci": {
@@ -804,8 +804,8 @@
     }
   },
   "active_front": {
-    "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Inspect the corrected per-record geometry probe output. Evaluate alpha silhouette IoU, scale/translation, colour correlation and failure rates for the 512/512/1,032 record families. Validate only supported candidate mappings against DE MAP section-1002 usage; retain HD fallback and keep all runtime gates open.",
+    "immediate": "Close the fresh PCRecomp direct-call closure at 1559/1559 zero-TODO, then diagnose/fix isolated full-closure XEX link and wire the real PE32 entrypoint only after closure evidence passes.",
+    "next": "Poll run 47655668372; require 1559/1559 zero-TODO and zero translation exceptions. If isolated XEX link fails, use the newly published closure link diagnostics artifact. Then continue PE32 entrypoint wiring.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -813,7 +813,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "GM1 C exporters now pass for tile_land8 (512), tile_chevrons (512) and tile_goods (1,032). The geometry probe itself was blocked by doubled shell backslashes; both workflows corrected to one-line invocations. Full run 47633795488 is in progress; focused run 47633808743 pending.",
+    "latest_checkpoint": "2026-12-06: AUTO-FIX applied for the final three closure instruction classes: FIMUL m32 uses signed-integer x87 arithmetic, STI/CLI preserve/change IF explicitly, and INSB is an explicit fail-closed unsupported-I/O primitive. Fresh closure run 47655668372 is pending on current workflow commit d64b076d29e92416dd80db999b339f4ceef15618. No gate closed.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_ATLAS_PIXELS_RECOVERED_TILE_LAND8_AND_CHEVRONS_ORDER_SIGNAL_SUPPORTED_GEOMETRY_AND_MAP_SEMANTICS_PENDING",
@@ -1460,6 +1460,27 @@
       },
       "required_source_files_status": "AVAILABLE_AND_DECODED_FROM_OWNER_ARCHIVE_REPOSITORY",
       "next": "Finish per-record geometry probe; validate supported suffix-to-global-ID candidates against DE MAP section-1002 records and actual scene composition. Then decode tile_goods multipart groups and only then design deterministic offline conversion."
+    },
+    "pcrecomp_hotfix": {
+      "source_head": "f781462afadbd554c408fda3fc363143d291e381",
+      "lifter_blob": "b339e4acd8db675863882060aad4cd946f6c9504",
+      "x87_header_blob": "8f73b04f34c45d0b75edb21e21e323563da7bdb2",
+      "x87_source_blob": "beb845f84f302138cca54a3a6d858154eaa73718",
+      "recomp_cpu_header_blob": "63f3a69e9d90f56567709f2b1b6413f7a1cdd60f",
+      "recomp_cpu_source_blob": "bd39ec4de1915d4aa720f6d650bbd74e060ceca6",
+      "x87_test_blob": "8d3e3e53820a77c564a436c7185ceb9073a02d99",
+      "previous_closure": {
+        "run_id": 47654682254,
+        "reachable_functions": 1559,
+        "zero_todo_functions": 1557,
+        "todo_functions": 2,
+        "unsupported": [
+          "0x004035D0: fimul dword ptr [esp + 0x20]",
+          "0x00536990: sti",
+          "0x00536990: insb byte ptr es:[edi], dx (2 occurrences)"
+        ]
+      },
+      "current_action": "AUTO-FIX applied; closure verification pending"
     }
   },
   "recon": {
