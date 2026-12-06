@@ -904,3 +904,11 @@
 - `StrongholdHD.xex`: 815,104 bytes; SHA-256 `87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08`; Title ID `0x53545250`; 2 libraries / 3 sections.
 - Xenia Canary ran the exact XEX for 15 seconds at 1280×720. The viewport was non-black but contained exactly 2 colors: `NONBLACK_FRAME_UNVERIFIED`, diagnostic HUD only. This is not original game rendering or gameplay.
 - Gate-B and G3 CI jobs were skipped. Release lock remains 1/11 gates closed, G1–G9 incomplete, `release_authorized=false`; v1.0/JTAG release remains blocked. No physical Xbox 360 test has passed.
+
+
+## 2026-12-06 — Independent local GM1 table/pixel cross-check (G3 remains open)
+
+- Ran a separately written Python parser against the freshly extracted owner-source HD `gm/tile_land8.gm1` (366,384 bytes; SHA-256 `b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7`). It independently read the 512-entry offset/size tables, bounded each 512-byte diamond payload, decoded all 30×16 RGB555 pixels per record, and consumed exactly 512 source bytes per diamond.
+- Result: 512/512 records decoded; 245,760 pixels; 983,040 RGBA bytes; output SHA-256 `2aee8c5cbea3c6efaa18f790089fb24d6b898eaba28fd71e6b30453428707aee`, matching the previously recorded RGBA output hash. Private report `stronghold_gm1_independent_python_check.json`, SHA-256 `aa2174dbe4aff94076c40932d7cc9027781598d5bab8171f948c14c2570f9b6b`.
+- Audit discrepancy surfaced: this independent parse found 512 unique table offsets, whereas an earlier checkpoint recorded 368 unique offsets. Do not silently reconcile; the older offset-count statement is now marked for re-audit against the exact table bytes and definition of “unique”. The pixel-output hash match is useful corroboration but is not an independent MIT reference comparison.
+- G3 remains OPEN: the pinned MIT reference exporter has not been run locally (no dotnet/mono runtime installed in this environment), and CI's private-source G3 job was skipped because `STRONGHOLD_PRIVATE_ASSETS_READY` was not enabled. The successful Fast Track run 47619383242 still has G3 and Gate-B CI skipped. No gate closure or playable-build claim.
