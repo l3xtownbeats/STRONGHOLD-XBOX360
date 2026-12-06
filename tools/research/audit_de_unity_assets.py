@@ -83,9 +83,24 @@ def pptr_info(ptr, cache):
         "path_id": path_id,
         "external_name": str(external) if external else None,
     }
+    if file_id == 0 and path_id == 0:
+        result["status"] = "NULL_REFERENCE"
+        cache[key] = dict(result)
+        return result
     try:
-        # UnityPy 1.25.x PPtr exposes deref(), not get_obj().
-        target = ptr.deref() if hasattr(ptr, "deref") else ptr.get_obj()
+        # UnityPy 1.25.x PPtr.deref resolves an ObjectReader. Local file_id=0
+        # references are checked against the owning SerializedFile first.
+        assets_file = safe_get(ptr, "assets_file")
+        objects = safe_get(assets_file, "objects") if assets_file is not None else None
+        result["assets_file_class"] = type(assets_file).__name__ if assets_file is not None else None
+        result["assets_file_name"] = safe_get(assets_file, "name") if assets_file is not None else None
+        if file_id == 0 and objects is not None and hasattr(objects, "get"):
+            target = objects.get(path_id)
+            result["direct_local_lookup"] = "HIT" if target is not None else "MISS"
+            if target is None:
+                target = ptr.deref() if hasattr(ptr, "deref") else ptr.get_obj()
+        else:
+            target = ptr.deref() if hasattr(ptr, "deref") else ptr.get_obj()
         if target is None:
             result["status"] = "UNRESOLVED"
         else:
@@ -94,15 +109,20 @@ def pptr_info(ptr, cache):
             result["status"] = "RESOLVED"
             if kind in {"Texture2D", "SpriteAtlas"}:
                 data = target.read()
-                result["name"] = str(getattr(data, "m_Name", ""))
+                result["name"] = str(safe_get(data, "m_Name", ""))
                 if kind == "Texture2D":
-                    result["width"] = int(getattr(data, "m_Width", 0))
-                    result["height"] = int(getattr(data, "m_Height", 0))
-                    fmt = getattr(data, "m_TextureFormat", "")
+                    result["width"] = int(safe_get(data, "m_Width", 0))
+                    result["height"] = int(safe_get(data, "m_Height", 0))
+                    fmt = safe_get(data, "m_TextureFormat", "")
                     result["texture_format"] = getattr(fmt, "name", str(fmt))
     except Exception as exc:
         result["status"] = "RESOLVE_ERROR"
-        result["error"] = type(exc).__name__
+        result["error_type"] = type(exc).__name__
+        result["error"] = str(exc)[:300]
+        assets_file = safe_get(ptr, "assets_file")
+        objects = safe_get(assets_file, "objects") if assets_file is not None else None
+        result["target_id_present"] = bool(objects is not None and hasattr(objects, "__contains__") and path_id in objects)
+
     cache[key] = dict(result)
     return result
 
@@ -117,6 +137,31 @@ def main() -> int:
     ext_counts = collections.Counter(p.suffix.lower() for p in files)
     total_bytes = sum(p.stat().st_size for p in files)
     file_by_name = {p.name.casefold(): p for p in files}
+    container_probes = []
+    for p in sorted(files, key=lambda x: x.name.casefold()):
+        if p.suffix.lower() not in {".pak", ".resource", ".ress", ".assets"} and p.name.casefold() not in {"level0", "level1", "globalgamemanagers", "resources"}:
+            continue
+        try:
+            with p.open("rb") as stream:
+                head_bytes = stream.read(96)
+            printable = "".join(chr(b) if 32 <= b < 127 else "." for b in head_bytes)
+            signature = "UNKNOWN"
+            for magic, label in ((b"UnityFS", "UNITYFS"), (b"UnityRaw", "UNITYRAW"),
+                                 (b"UnityWeb", "UNITYWEB"), (b"PK\\x03\\x04", "ZIP"),
+                                 (b"Rar!\\x1a\\x07", "RAR"), (b"\\x1f\\x8b", "GZIP")):
+                if head_bytes.startswith(magic):
+                    signature = label
+                    break
+            container_probes.append({
+                "path": p.relative_to(root).as_posix(),
+                "bytes": p.stat().st_size,
+                "sha256": sha256(p),
+                "first_96_hex": head_bytes.hex(),
+                "first_96_ascii": printable,
+                "signature": signature,
+            })
+        except OSError as exc:
+            container_probes.append({"path": p.relative_to(root).as_posix(), "error": str(exc)[:200]})
     watched = []
     for p in files:
         ext = p.suffix.lower()
@@ -507,6 +552,7 @@ def main() -> int:
         "extension_counts": dict(sorted(ext_counts.items())),
         "unity": unity_summary,
         "gm1_tgx_map_counts": {"gm1": len(gm1), "tgx": ext_counts[".tgx"], "map": ext_counts[".map"]},
+        "container_probes": container_probes,
         "watched_files": sorted(watched, key=lambda x: x["path"].casefold())[:500],
         "limitations": [
             "RAR test proves container/entry integrity only",

@@ -1,3 +1,11 @@
+## 2026-12-06 — All DE Sprite→Texture2D references resolved
+
+- Fixed the DE Sprite audit to use the UnityPy 1.25.x `PPtr.deref()` API. The earlier AttributeError came from using an older `get_obj()` method; it did not indicate malformed Sprite data. Audit run `47627609280`, artifact `15978009328` (ZIP SHA-256 `ea506b570d26dc8a01723af124cc683f0ec34c4eed190dc7c87f4231592dd3d4`), now parses all **83,203/83,203 Sprite records** and resolves their local nonzero texture pointers.
+- Confirmed Sprite→Texture2D reference counts: `AllTileSprites` 13,782; `body1Sprites` 14,444; `body2Sprites` 12,058; `body8Sprites` 10,799; `body13Sprites` 10,183; `body5Sprites` 10,031; `body7Sprites` 5,729; `anims1Sprites` 3,519; `body4Sprites` 1,970; `treeSprites` 668. The UnitySplash/UI texture references resolve as well. Null `file_id=0,path_id=0` alpha/atlas pointers are classified as empty, not failures.
+- Sprite metadata now has actual atlas name, local Texture2D path ID, texture size/format, texture rect, pivots, offsets and UV transforms. This is enough to create reliable per-atlas sprite metadata tables; it is not by itself proof of global MAP/GM1 ID mapping.
+- Primary atlas pixels still cannot be decoded because UnityPy expects `resources.assets.resS` but that sidecar file is absent. The 13.7 MB `resources.resource` is fully consumed by the 765 AudioClip ranges, so it is not a substitute. Added per-container file signatures and SHA fingerprints (including `resources.pak`, `resources.resource`, `.assets` and `.resS`) to the next audit to investigate whether the texture stream is repacked or the source install is incomplete.
+- No assets are runtime-promoted; no XEX/gameplay gates changed.
+
 ## 2026-12-06 — DE Unity audio archive decoded; Sprite pointer resolver corrected; security and runtime blockers recorded
 
 - Current source head before this journal update: `817dde501b39ad9b2cfa880ff593905a5236c627`. Audit script is `tools/research/audit_de_unity_assets.py`.

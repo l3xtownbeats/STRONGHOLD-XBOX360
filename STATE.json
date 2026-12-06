@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "817dde501b39ad9b2cfa880ff593905a5236c627",
+    "head_checked": "f8636dcf6126b0883c807a5f859d215f626f8dc2",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: UnityPy PPtr resolver corrected to use PPtr.deref() (UnityPy 1.25.x); re-audit run 47627609280 pending. Previous DE audit run 47627429133: RAR PASS, 83,203 Sprite objects parsed with 0 Sprite read errors; pointer resolver itself failed with AttributeError; 19 main atlases blocked by missing resources.assets.resS. Audio: 765/765 WAV extracted in memory with exact resources.resource range coverage.",
-    "last_state_commit": "2fe3f13866c3f77d81ea48682a2183b769fd987c",
-    "journal_checkpoint": "DE Unity archive: 765 AudioClip source ranges validated with zero gaps/overlaps; 765/765 WAV exports successful (76,130,512 aggregate bytes); Sprite objects 83,203/83,203 parse, but pointer linking was blocked by calling nonexistent PPtr.get_obj(). Fixed to deref() in commit 817dde5; verification run 47627609280 pending. No payload assets committed.",
+    "head_checked_note": "2026-12-06 DE PPtr fix: all 83,203 Sprite->Texture2D local references resolved, atlas groups identified. Null pointers identified correctly. Atlas pixel extraction remains blocked by missing resources.assets.resS; new audit fingerprints resources.pak/resources.resource and related containers.",
+    "last_state_commit": "pending_commit",
+    "journal_checkpoint": "2026-12-06: UnityPy Sprite PPtr fix succeeded: 83,203/83,203 Sprite rows decoded; all nonzero local texture pointers resolve to actual Texture2D. Main atlas names matched by Sprite records (AllTileSprites 13,782 references; body1 14,444; body2 12,058; body8 10,799; body13 10,183; body5 10,031; body7 5,729; anims1 3,519; body4 1,970; trees 668). Empty PPtrs are null. Main BC7 atlas pixel stream remains missing at resources.assets.resS; investigating resources.pak/container headers.",
     "note": "Repository visibility is PUBLIC although mandate requires private. Latest audit artifacts contain metadata/hashes/logs only; no WAV or extracted texture payload was committed. Existing source RAR files and public diagnostic pre-release are still reachable publicly. Connected GitHub tools expose no repository-visibility or release-deletion mutation action; security blocker remains open.",
-    "last_journal_checkpoint": "2026-12-06: DE source RAR5 verified/extracted. UnityPy AudioClip audit passed 765/765: 1,119.35 sec, 76.13 MB WAV, source resources.resource exact coverage 13,723,104 bytes with zero gaps/overlaps. Looks like SFX/voice/ambience, not full long-form campaign OST. Sprite errors instrumented to isolate failing property.",
+    "last_journal_checkpoint": "2026-12-06: UnityPy Sprite PPtr fix succeeded: 83,203/83,203 Sprite rows decoded; all nonzero local texture pointers resolve to actual Texture2D. Main atlas names matched by Sprite records (AllTileSprites 13,782 references; body1 14,444; body2 12,058; body8 10,799; body13 10,183; body5 10,031; body7 5,729; anims1 3,519; body4 1,970; trees 668). Empty PPtrs are null. Main BC7 atlas pixel stream remains missing at resources.assets.resS; investigating resources.pak/container headers.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -75,7 +75,7 @@
     },
     "updated_at": "2026-12-06",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
-    "last_changelog_commit": "b523af145a6837e74ce9dcd734046c7decfd29d5",
+    "last_changelog_commit": "pending_commit",
     "pe32_entry_import_audit": {
       "report_path": "/mnt/data/stronghold_hd_pe32_import_entry_audit.json",
       "report_sha256": "d248580573021779d97beec1b5400e928be31886da35b99d72979e1b598cb7fa",
@@ -279,7 +279,31 @@
       "audio_runtime_wired": false,
       "gates_changed": false
     },
-    "journal_sync_note": "CHANGELOG-AUTO.md commit b523af145a6837e74ce9dcd734046c7decfd29d5 records STATE checkpoint commit 2fe3f13866c3f77d81ea48682a2183b769fd987c. This final STATE synchronization records both commit IDs; current STATE content is the next commit."
+    "journal_sync_note": "CHANGELOG-AUTO.md commit b523af145a6837e74ce9dcd734046c7decfd29d5 records STATE checkpoint commit 2fe3f13866c3f77d81ea48682a2183b769fd987c. This final STATE synchronization records both commit IDs; current STATE content is the next commit.",
+    "de_assets_sprite_audit": {
+      "workflow_run_id": 47627609280,
+      "artifact_id": 15978009328,
+      "artifact_sha256": "ea506b570d26dc8a01723af124cc683f0ec34c4eed190dc7c87f4231592dd3d4",
+      "sprite_count": 83203,
+      "parsed_without_errors": 83203,
+      "texture_pointer_resolution": "ALL_LOCAL_NONZERO_TEXTURE_PPTR_RESOLVED",
+      "resolved_atlas_texture_counts": {
+        "AllTileSprites": 13782,
+        "body1Sprites": 14444,
+        "body2Sprites": 12058,
+        "body8Sprites": 10799,
+        "body13Sprites": 10183,
+        "body5Sprites": 10031,
+        "body7Sprites": 5729,
+        "anims1Sprites": 3519,
+        "body4Sprites": 1970,
+        "treeSprites": 668
+      },
+      "empty_pointer_classification": "file_id=0 and path_id=0 marked NULL_REFERENCE",
+      "atlas_pixel_decode": "BLOCKED_MISSING_resources.assets.resS",
+      "tile_suffix_ranges": "Verified per-group distributions; suffix ranges are not yet global MAP-ID or GM1 index crosswalk.",
+      "runtime_promoted": false
+    }
   },
   "branch": "main",
   "state_bootstrap": {
