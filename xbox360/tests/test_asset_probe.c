@@ -420,8 +420,11 @@ static bool test_map_preview_decoder(void)
     memcpy(map_file + 20, compressed.bytes, compressed_bytes);
 
     StrongholdMapPreview preview = { 0 };
-    if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
+    if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview)) {
+        fprintf(stderr, "MAP_FIXTURE_DECODE_FAIL compressed=%zu uncompressed=%u\\n",
+                compressed_bytes, (unsigned)UNCOMPRESSED_BYTES);
         return false;
+    }
 
     static const uint8_t expected[] = {
         255, 0, 0, 255,
@@ -436,18 +439,34 @@ static bool test_map_preview_decoder(void)
         preview.crc_matches && preview.actual_crc32 == crc &&
         preview.rgba_bytes == sizeof(expected) &&
         memcmp(preview.rgba, expected, sizeof(expected)) == 0;
+    if (!decoded_ok) {
+        fprintf(stderr,
+                "MAP_FIXTURE_OUTPUT_FAIL dimensions=%ux%u bytes=%zu compressed=%u uncompressed=%u crc=%u expected_crc=%08X actual_crc=%08X rgba_match=%u\\n",
+                (unsigned)preview.width, (unsigned)preview.height,
+                preview.rgba_bytes, (unsigned)preview.compressed_bytes,
+                (unsigned)preview.uncompressed_bytes,
+                (unsigned)preview.crc_matches,
+                (unsigned)preview.expected_crc32,
+                (unsigned)preview.actual_crc32,
+                (unsigned)(preview.rgba_bytes == sizeof(expected) &&
+                    memcmp(preview.rgba, expected, sizeof(expected)) == 0));
+    }
     stronghold_map_preview_free(&preview);
     if (!decoded_ok)
         return false;
 
     // A CRC mismatch is diagnostic, as in Sourcehold; malformed length/magic is rejected.
     set_u32_le(map_file + 16, crc ^ 1u);
-    if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
+    if (!stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview)) {
+        fputs("MAP_FIXTURE_CRC_MISMATCH_REJECTED_UNEXPECTEDLY\\n", stderr);
         return false;
+    }
     const bool mismatch_reported = !preview.crc_matches;
     stronghold_map_preview_free(&preview);
-    if (!mismatch_reported)
+    if (!mismatch_reported) {
+        fputs("MAP_FIXTURE_CRC_MISMATCH_NOT_REPORTED\\n", stderr);
         return false;
+    }
 
     map_file[0] = 0;
     if (stronghold_map_decode_preview(map_file, 20 + compressed_bytes, &preview))
