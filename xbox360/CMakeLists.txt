@@ -82,6 +82,7 @@ set(STRONGHOLD_SOURCES
   unit_movement.c
   unit_selection.c
   xenia_headless_present.c
+  title_data_path.c
   platform_file.c
   third_party/zlib_blast/blast.c
 )
