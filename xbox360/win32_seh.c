@@ -26,10 +26,10 @@ StrongholdWin32SehWalkResult stronghold_win32_seh_walk_registration_chain(
 
     if (!stronghold_x86_fs_read32(cpu, 0u, &frame_va) ||
         !stronghold_x86_fs_read32(
-            cpu, STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET,
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
             &stack_base) ||
         !stronghold_x86_fs_read32(
-            cpu, STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET,
+            cpu, STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
             &stack_limit))
         return STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION;
 
