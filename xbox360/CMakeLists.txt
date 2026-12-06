@@ -112,11 +112,32 @@ if(STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE)
   set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE TRUE)
 endif()
 
+# The full zero-TODO direct-call closure is generated in a private CI workspace
+# and supplied as an external source file. It is linked only into an explicitly
+# requested closure-probe XEX; normal production builds remain unchanged.
+option(STRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE
+  "Link the full generated zero-TODO guest-function closure (not runtime-enabled)" OFF)
+set(STRONGHOLD_FULL_CLOSURE_SOURCE "" CACHE FILEPATH
+  "Absolute path to the generated closure_safe.c source")
+set(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE FALSE)
+if(STRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE)
+  if(NOT STRONGHOLD_FULL_CLOSURE_SOURCE OR
+     NOT EXISTS "${STRONGHOLD_FULL_CLOSURE_SOURCE}")
+    message(FATAL_ERROR
+      "Experimental full closure requested but STRONGHOLD_FULL_CLOSURE_SOURCE is missing")
+  endif()
+  list(APPEND STRONGHOLD_SOURCES "${STRONGHOLD_FULL_CLOSURE_SOURCE}")
+  set(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE TRUE)
+endif()
+
 function(stronghold_enable_experimental_startup_abi target)
-  if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
+  if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE OR STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
     target_include_directories(${target} PRIVATE
       "${CMAKE_CURRENT_LIST_DIR}"
       "${STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR}")
+  endif()
+  if(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    target_compile_definitions(${target} PRIVATE STRONGHOLD_HAS_GENERATED_FULL_CLOSURE=1)
   endif()
 endfunction()
 
