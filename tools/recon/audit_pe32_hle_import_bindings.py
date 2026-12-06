@@ -43,7 +43,7 @@ def initializer_body(source: str, declaration: str) -> str:
 
 
 def parse_declared_count(header: str, symbol: str) -> int:
-    match = re.search(r"\\b" + re.escape(symbol) + r"\\s*=\\s*(\\d+)u?\\b", header)
+    match = re.search(r"\b" + re.escape(symbol) + r"\s*=\s*(\d+)u?\b", header)
     if not match:
         raise AuditError(f"header count not found: {symbol}")
     return int(match.group(1))
@@ -71,7 +71,7 @@ def parse_hle_registry(
         {"kind": "name", "module": module, "symbol": symbol, "handler": handler,
          "source": "win32_hle_registry.c"}
         for module, symbol, handler in re.findall(
-            r'\\{\\s*"([^"]+)"\\s*,\\s*"([^"]+)"\\s*,\\s*(stronghold_[A-Za-z0-9_]+)\\s*\\}',
+            r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(stronghold_[A-Za-z0-9_]+)\s*\}',
             named_body,
         )
     ]
@@ -79,7 +79,7 @@ def parse_hle_registry(
         {"kind": "ordinal", "module": module, "ordinal": int(number),
          "handler": handler, "source": "win32_hle_registry.c"}
         for module, number, handler in re.findall(
-            r'\\{\\s*"([^"]+)"\\s*,\\s*(\\d+)u?\\s*,\\s*(stronghold_[A-Za-z0-9_]+)\\s*\\}',
+            r'\{\s*"([^"]+)"\s*,\s*(\d+)u?\s*,\s*(stronghold_[A-Za-z0-9_]+)\s*\}',
             ordinal_body,
         )
     ]
@@ -87,7 +87,7 @@ def parse_hle_registry(
         {"kind": "name", "module": module, "symbol": symbol, "handler": handler,
          "source": "clock_hle.c"}
         for module, symbol, handler in re.findall(
-            r'\\{\\s*"([^"]+)"\\s*,\\s*"([^"]+)"\\s*,[^{}]*?,\\s*(stronghold_clock_hle_[A-Za-z0-9_]+)\\s*\\}',
+            r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,[^{}]*?,\s*(stronghold_clock_hle_[A-Za-z0-9_]+)\s*\}',
             clock_body,
         )
     ]
