@@ -120,7 +120,7 @@ def eh3_handler_stub_from_xref(data: bytes, pe: dict[str, Any],
                 prior_jump_va = file_offset_to_va(pe, k + 5)
                 if prior_jump_va is not None:
                     prior_disp = struct.unpack_from("<i", data, k + 6)[0]
-                    if prior_jump_va + 5 + prior_disp == 0x00537223 and prior_func_info != func_info_va:
+                    if prior_jump_va + 5 + prior_disp == 0x00537223:
                         prior_handler_stub = True
                         break
         if prior_handler_stub:
