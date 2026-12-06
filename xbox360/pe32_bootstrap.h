@@ -71,6 +71,13 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_register_function(
 StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_step(
     StrongholdPe32Bootstrap *bootstrap);
 
+/* Dispatches at most max_steps guest functions and returns the number executed.
+ * STRONGHOLD_PE32_BOOTSTRAP_OK means the budget was consumed without a guest fault. */
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_run_steps(
+    StrongholdPe32Bootstrap *bootstrap,
+    uint32_t max_steps,
+    uint32_t *steps_executed);
+
 uint32_t stronghold_pe32_bootstrap_entry_point(
     const StrongholdPe32Bootstrap *bootstrap);
 
