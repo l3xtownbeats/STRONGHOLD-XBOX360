@@ -3623,3 +3623,18 @@ The owner reconfirmed that the Xbox 360 native port must match Stronghold HD com
 - `ARHIVE/Resources.rar` was also RAR5-tested and extracted (Unity built-in resource files). It is now registered as `DE_BUILTIN_RESOURCES`; source-lock run `47630717353` passed. The 72 multipart source volumes plus this one-file archive are source inputs only and remain excluded from release packages.
 - Added deterministic Sprite crop export to `audit_de_unity_assets.py` for `tile_land8`, `tile_chevrons`, `tile_goods`, `tile_sea8`, `tile_cliffs` and `tile_land3`. Follow-up run `47630649511` is processing the PNG crop/metadata artifact for visual and pixel/geometry crosswalk work.
 - No DE art was promoted into the runtime. No gameplay/release gate was closed. The earlier "missing resources.assets.resS" checkpoint is superseded by this verified extraction/decode result.
+
+
+## 11. DE Sprite crop export and index-candidate audit — 2026-12-06
+
+The follow-up DE Unity audit completed successfully in GitHub Actions run `47630963482` (job `146023157709`, source commit `e00c18154e7f1ffa300d3a696a1bd1a0765b9a48`). The classifier unit test, all three RAR5 integrity checks, extraction, UnityPy scan, primary BC7 decode, Sprite/GM1 candidate report and artifact upload all passed.
+
+- Exported **2,056/2,056 Sprite PNG crops**, zero errors: `tile_land8` 512, `tile_chevrons` 512, `tile_goods` 1,032. Total PNG payload: 17,364,048 bytes. Crops are research artifacts only and are not committed to the source repository or runtime.
+- Artifact ID `15979359637`, 25,480,116 bytes, SHA-256 `29806c0ca6a5a52bac34abe94aa9018e70264c797eada0f52f364de255907821`. Included report JSON (135,163,145 bytes; SHA-256 `65c5c8f85c55e5422943a689c8c7776f4114cf91b6184d4e0bfda36825c7fa8e`), candidate index JSON (9,241 bytes; SHA-256 `a5850b8bcb82dcbfd1221526916631e70238c82afcf3af6e50a9f313b0e6a354`) and Sprite crop manifest (2,064,977 bytes; SHA-256 `ebb690af60fddb5e530f87b01b72647a0c32028e76f83e9d5c94490bced85ba3`).
+- The numeric classifier confirms exact contiguous 1-based suffix coverage for three groups: `tile_land8` 512/512 → candidate GM1 range 0–511; `tile_chevrons` 512/512 → 512–1023; `tile_goods` 1,032/1,032 → 6215–7246. All remain `INDEX_CANDIDATE_NOT_PROVEN`; suffix count equality is not proof of per-record mapping.
+- Partial/expanded groups remain non-direct: `tile_sea8` 1,159 sprites vs 1,060 legacy records (705 expected suffixes missing; 804 outside the expected range); `tile_cliffs` 65 vs 49 (1 missing; 17 outside); `tile_land3` 195 vs 315 (120 missing).
+- The selected crops include exact Unity Sprite rect, pivot, offset, atlas rect offset, UV transform, Texture2D name, PNG dimensions and RGBA hashes. This metadata is required to derive the correct geometry transform; no SpriteAtlas pointer or alpha-texture pointer is assumed where Unity metadata reports null.
+- Preliminary same-index nearest-neighbor/crop probing against the existing 512-record HD `tile_land8.gm1` oracle did **not** validate direct pixel identity. This limited probe is not a semantic rejection: the DE Sprite crops are 64×37–41 with their own pivots/offsets, while the HD GM1 oracle images are 30×16–18 with tile offsets. A proper geometry-aware per-record crosswalk is still required.
+- HD GM1 remains the runtime fallback. DE Sprite groups are `OFFLINE_CONVERT_CANDIDATE_PENDING_GEOMETRY_AWARE_PIXEL_AND_MAP_SEMANTIC_CROSSWALK`; no DE art has been promoted. G2/G3/G6 and all gameplay/release gates remain open.
+
+The earlier crop-export follow-up reference to run `47630649511` is superseded: that attempt failed on a YAML folded-command invocation; the corrected workflow run `47630963482` is the successful artifact-producing run.
