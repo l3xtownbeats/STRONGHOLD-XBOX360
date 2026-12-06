@@ -31,6 +31,7 @@ def make_lock(root: Path) -> None:
         "ARHIVE/Stronghold HD VIDEO.part01.rar": (b"synthetic VIDEO volume only\n", "HD_VIDEO"),
         "ARHIVE/Assets DE.part01.rar": (b"synthetic DE assets volume only\n", "DE_ASSETS"),
         "ARHIVE/resources.assets.part01.rar": (b"synthetic DE texture stream volume only\n", "DE_TEXTURE_STREAM"),
+        "ARHIVE/Resources.rar": (b"synthetic DE builtin resources only\n", "DE_BUILTIN_RESOURCES"),
     }
     tracked = []
     for relative, (content, source_set) in payloads.items():
@@ -54,6 +55,7 @@ def make_lock(root: Path) -> None:
             {"id": "HD_VIDEO", "filename_pattern": r"^ARHIVE/Stronghold HD VIDEO\\.part[0-9]{2}\\.rar$", "volume_count": 1},
             {"id": "DE_ASSETS", "filename_pattern": r"^ARHIVE/Assets DE\\.part[0-9]{2}\\.rar$", "volume_count": 1},
             {"id": "DE_TEXTURE_STREAM", "filename_pattern": r"^ARHIVE/resources\\.assets\\.part[0-9]{2}\\.rar$", "volume_count": 1},
+            {"id": "DE_BUILTIN_RESOURCES", "filename_pattern": r"^ARHIVE/Resources\\.rar$", "volume_count": 1},
         ],
         "tracked_files": tracked,
         "release_exclusion": {
@@ -91,9 +93,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-archive-lock-synthetic-") as
     # New owner-uploaded DE resource candidates are surfaced for later pinning.
     candidate = root / "ARHIVE/resources.assets.part21.rar"
     candidate.write_bytes(b"synthetic pending DE resource candidate\\n")
-    extra = root / "ARHIVE/Resources.rar"
-    extra.write_bytes(b"synthetic pending separate resource archive\\n")
-    git(root, "add", "ARHIVE/resources.assets.part21.rar", "ARHIVE/Resources.rar")
+    git(root, "add", "ARHIVE/resources.assets.part21.rar")
     git(root, "commit", "-qm", "synthetic unpinned resource candidate upload")
     pending = verify(root)
     assert pending.returncode == 0 and "SOURCE_ARCHIVE_PENDING_CANDIDATES" in pending.stdout, pending.stdout + pending.stderr

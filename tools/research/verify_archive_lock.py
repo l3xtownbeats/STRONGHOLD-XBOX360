@@ -39,16 +39,16 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
     if lock.get("source_root") != "ARHIVE/":
         raise ValueError("source_root must be ARHIVE/")
     sets = lock.get("archive_sets")
-    if not isinstance(sets, list) or len(sets) != 4:
-        raise ValueError("archive_sets must define HD, HD_VIDEO, DE_ASSETS and DE_TEXTURE_STREAM")
+    if not isinstance(sets, list) or len(sets) != 5:
+        raise ValueError("archive_sets must define HD, HD_VIDEO, DE_ASSETS, DE_TEXTURE_STREAM and DE_BUILTIN_RESOURCES")
     set_counts = {item.get("id"): item.get("volume_count") for item in sets if isinstance(item, dict)}
-    if set(set_counts) != {"HD", "HD_VIDEO", "DE_ASSETS", "DE_TEXTURE_STREAM"} or any(not isinstance(n, int) or n < 1 for n in set_counts.values()):
+    if set(set_counts) != {"HD", "HD_VIDEO", "DE_ASSETS", "DE_TEXTURE_STREAM", "DE_BUILTIN_RESOURCES"} or any(not isinstance(n, int) or n < 1 for n in set_counts.values()):
         raise ValueError(f"unexpected archive set counts: {set_counts}")
     files = lock.get("tracked_files")
     if not isinstance(files, list):
         raise ValueError("tracked_files missing")
     expected: dict[str, tuple[str, str]] = {}
-    archive_counts = {"HD": 0, "HD_VIDEO": 0, "DE_ASSETS": 0, "DE_TEXTURE_STREAM": 0}
+    archive_counts = {"HD": 0, "HD_VIDEO": 0, "DE_ASSETS": 0, "DE_TEXTURE_STREAM": 0, "DE_BUILTIN_RESOURCES": 0}
     for item in files:
         if not isinstance(item, dict):
             raise ValueError("tracked_files entry must be an object")
@@ -74,6 +74,9 @@ def validate_lock(lock: dict[str, Any]) -> dict[str, tuple[str, str]]:
         elif DE_TEXTURE_STREAM_RE.fullmatch(path):
             archive_counts["DE_TEXTURE_STREAM"] += 1
             if item.get("set") != "DE_TEXTURE_STREAM": raise ValueError(f"wrong source set for {path}")
+        elif DE_EXTRA_RE.fullmatch(path):
+            archive_counts["DE_BUILTIN_RESOURCES"] += 1
+            if item.get("set") != "DE_BUILTIN_RESOURCES": raise ValueError(f"wrong source set for {path}")
         else:
             raise ValueError(f"unapproved source archive path: {path}")
         if path in expected: raise ValueError(f"duplicate lock path: {path}")

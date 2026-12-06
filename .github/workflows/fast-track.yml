@@ -72,7 +72,7 @@ jobs:
           bash tools/smoke-first.sh format-inputs/tile_land8.gm1 format-inputs/spot-check.map
 
   source-policy:
-    name: "OWNER-AUTHORIZED SOURCE ARCHIVE LOCK — 72 volumes pinned, release-excluded"
+    name: "OWNER-AUTHORIZED SOURCE ARCHIVE LOCK — 73 RAR archives pinned, release-excluded"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
