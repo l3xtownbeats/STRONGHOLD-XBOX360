@@ -158,7 +158,8 @@ static const StrongholdWin32HleExport exports[] = {
 
 size_t stronghold_win32_hle_implemented_export_count(void)
 {
-    return sizeof(exports) / sizeof(exports[0]);
+    return (sizeof(exports) / sizeof(exports[0])) +
+           (sizeof(ordinal_exports) / sizeof(ordinal_exports[0]));
 }
 
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
@@ -168,7 +169,10 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
     uint32_t guest_stub_stride,
     size_t *registered_count)
 {
-    const size_t export_count = sizeof(exports) / sizeof(exports[0]);
+    const size_t named_export_count = sizeof(exports) / sizeof(exports[0]);
+    const size_t ordinal_export_count =
+        sizeof(ordinal_exports) / sizeof(ordinal_exports[0]);
+    const size_t export_count = named_export_count + ordinal_export_count;
 
     if (registered_count != NULL)
         *registered_count = 0u;
@@ -186,7 +190,7 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
         (uint64_t)(export_count - 1u) * guest_stub_stride > UINT32_MAX)
         return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
 
-    for (size_t i = 0u; i < export_count; ++i) {
+    for (size_t i = 0u; i < named_export_count; ++i) {
         const uint32_t stub_va =
             guest_stub_base + (uint32_t)(i * guest_stub_stride);
         if (stronghold_win32_import_bind_name(
@@ -195,6 +199,19 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
             return STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED;
         if (stronghold_recomp_bind(
                 dispatch, stub_va, exports[i].function) !=
+                STRONGHOLD_RECOMP_DISPATCH_OK)
+            return STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED;
+    }
+    for (size_t i = 0u; i < ordinal_export_count; ++i) {
+        const uint32_t stub_va = guest_stub_base +
+            (uint32_t)((named_export_count + i) * guest_stub_stride);
+        if (stronghold_win32_import_bind_ordinal(
+                imports, ordinal_exports[i].module,
+                ordinal_exports[i].ordinal, stub_va) !=
+                STRONGHOLD_WIN32_IMPORT_OK)
+            return STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED;
+        if (stronghold_recomp_bind(
+                dispatch, stub_va, ordinal_exports[i].function) !=
                 STRONGHOLD_RECOMP_DISPATCH_OK)
             return STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED;
     }
