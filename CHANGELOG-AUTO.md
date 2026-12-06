@@ -1,3 +1,13 @@
+## 2026-12-06 — Xenia artifact audit and STATE reconciliation (run 47616976898)
+
+- Audited the completed Fast Track run on code commit `8627e217d045ff8445087062e621721716ca9efc`; workflow conclusion SUCCESS (run 47616976898). Gate-A/XSDK/XEX2, host tests, GCC `-fanalyzer`, R101, 44-volume source lock, host GM1/MAP fixtures and Aurora packager smoke passed.
+- Build artifact 15973134106: ZIP 367,000 bytes, SHA-256 `1cb897a4e0e92be84c999bcb5c5de2f95e6dd8a1be3567782f066ac2dc4e9e1a`. Contains exactly one executable `build-xbox360/StrongholdHD.xex` (831,488 bytes). XEX SHA-256 `3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1`; Title ID `0x53545250`; XEX2 retail structural check PASS. ccache: 75/75 hits, 0 misses.
+- Xenia artifact 15973169227: ZIP 28,552 bytes, SHA-256 `8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d`. Exact XEX boot survived 15 seconds; no fatal crash marker. Screenshot SHA-256 `925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33`; host log SHA-256 `d9e449bdf2264fdbcf105561abf6efebbde3abff13039b723a1d2a0b2de15d1b`.
+- Visual audit: 1280×720 capture, 1280×694 viewport, nonblack ratio 100%, **exactly 2 unique colors**. Screenshot displays only diagnostic HUD: `CORE DATA 0/5`, MLB/TEX missing, image not found, fallback Russian text `ЯЯ`, menu catalog and mission text unavailable. Workflow marks this Xenia job SUCCESS because the process survived the 15-second smoke; it is **not** graphics/gameplay acceptance and does not close G5 or G7.
+- Gate-B private MAP/full-GM1 spot-check and G3 private 512-record GM1 pixel comparison were skipped because the private source corpus is not mounted in CI. v1.0 publication was skipped by RELEASE-LOCK. Release ledger: 1/11 closed; final release unauthorized. Existing diagnostic pre-N is not a playable JTAG release; GOD remains blocked.
+- Corrected stale STATE session data from the earlier bootstrap checkpoint and recorded final job outcomes, artifact hashes, screenshot/log hashes, gate states and next queue. No mandate gate was newly closed. Overall G1 remains partial (CFG 96.41%, 128 BSS targets and 509 register-indirect CALL targets unresolved); G4-G12 remain open.
+- Next: continue G1 exact CFG recovery and resolve BSS roots/indirect calls; restore private source mounting for Gate-B/G3. No claim of original entrypoint or playable game.
+
 ## 2026-12-06 — vFINAL Fast Track completion and Xenia evidence (run 47616976898)
 
 - Reconciled the run against code head `8627e217d045ff8445087062e621721716ca9efc`; workflow conclusion SUCCESS.
