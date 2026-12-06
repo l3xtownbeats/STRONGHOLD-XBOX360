@@ -63,3 +63,10 @@ assert "default.xex" not in cmake_text.lower(), "the canonical CMake build must 
 assert "StrongholdXbox360.xex" not in cmake_text, "legacy executable identity must not return"
 assert workflow.count("release-out/StrongholdHD.xex") == 1
 assert not any(f"release-out/StrongholdK{i}.xex" in workflow for i in range(1, 5))
+
+assert "CCACHE_DIR: ${{ github.workspace }}/.cache/ccache" in workflow
+assert "CCACHE_COMPILERCHECK: content" in workflow
+assert "ccache" in workflow.split("Install XSDK build dependencies", 1)[1].split("Build required XSDK libraries", 1)[0]
+assert "-DCMAKE_C_COMPILER_LAUNCHER=ccache" in workflow
+assert "actions/cache/restore@v4" in workflow and "stronghold-ccache-" in workflow
+assert "ccache --show-stats" in workflow
