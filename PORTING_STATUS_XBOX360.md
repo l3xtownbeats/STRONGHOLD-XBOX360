@@ -78,7 +78,7 @@ The 30×16 rectangular canvas has 480 positions; the diamond mask has 256 visibl
 
 ### Packaging invariant
 
-`default.xex` is intentionally copied byte-for-byte from `StrongholdXbox360.xex` as the DashLaunch Default target. This is now documented in the root README. It is not a separate executable variant.
+The historical dual-executable packaging rule is retired. Current and future deployment folders and packages must contain exactly one executable: `StrongholdHD.xex`.
 
 ### Current gates
 
@@ -175,7 +175,7 @@ The repository head remains `b6066512551525c9bd1191d692ee1ca60009e87a`; latest v
 
 ### PREP-RELEASE invariants
 
-- BUILD now runs `cmp build-xbox360/StrongholdXbox360.xex build-xbox360/default.xex` on every successful XEX build.
+The historical dual-executable packaging rule is retired. Current and future deployment folders and packages must contain exactly one executable: `StrongholdHD.xex`.
 - PREP-RELEASE downloads the build artifact, finds both XEX files at any directory depth, normalizes them into a known root, and repeats `cmp`. It uploads only this normalized pair for publication.
 - Both pre-N and final packaging use the same tested `package_aurora.sh` tool. Pre-N publication still requires successful BUILD (A), SPOT-CHECK (B), SMOKE and PREP-RELEASE jobs; final v1.0 remains locked behind G1-G9 and the milestone runner.
 - The smoke job is a prerequisite of BUILD, SPOT-CHECK, PREP-RELEASE and full G3. A red smoke prevents the expensive jobs from starting.
@@ -247,7 +247,7 @@ G2 requires a reproducible SH1-specific correlation using known ground-truth ter
 - F-1 is the only supported package format while M-GOD is pending. The pinned XSDK tools/elf2xex.py is the XEX2 packaging tool invoked by xsdk_add_xex.
 - The project TitleID has one SSOT definition: xbox360/title-id.cmake (0x53545250). CMake uses this constant and the XEX2 inspection gate verifies the execution-info TitleID against it.
 - A pinned-source patch removes the optional DbgPrint call from XSDK's log path. File/UDP logging remains available; this prevents the title from importing the debug-only kernel DbgPrint export.
-- tools/release/inspect_xex2.py expands the XEX2 image, enumerates PE sections, decodes imported kernel/XAM ordinals against the pinned XSDK catalogue, and rejects unexpected import libraries and debug/devkit imports. JSON inventories for both hello-xenos.xex and StrongholdXbox360.xex are uploaded with the build artifact.
+- `tools/release/inspect_xex2.py` expands the XEX2 image, enumerates PE sections, decodes imported kernel/XAM ordinals against the pinned XSDK catalogue, and rejects unexpected import libraries and debug/devkit imports. Current CI inventories only the canonical `StrongholdHD.xex` release binary.
 - Fast Track builds and checks hello-xenos.xex **before** building the game XEX. The console-side hello-xenos launch remains a manual first-boot acceptance item; CI does not claim that it booted on a physical Xbox.
 - The XEX2 is unsigned by design for FreeBoot/RGH/JTAG. This is expected for the target; no retail signature is claimed.
 - Folder-launch checks for Aurora, XeXMenu, and DashLaunch Default are listed in FIRST_BOOT_ACCEPTANCE.md; they are not marked PASS until observed on hardware.
@@ -261,13 +261,13 @@ G2 requires a reproducible SH1-specific correlation using known ground-truth ter
 
 ### Release archive composition and legal asset boundary
 
-The F-1 archive builder tools/release/package_distribution.sh creates Stronghold360-XEX2-FreeBoot.zip containing only:
-- StrongholdXbox360.xex and byte-identical default.xex (cmp=0);
+The F-1 archive builder `tools/release/package_distribution.sh` creates the canonical `StrongholdHD-XEX2-FreeBoot.zip`, containing exactly one executable, `StrongholdHD.xex`, plus documentation and integrity manifests.
+The historical dual-executable packaging rule is retired. Current and future deployment folders and packages must contain exactly one executable: `StrongholdHD.xex`.
 - installation README.md;
 - CHANGELOG.md;
 - internal SHA256SUMS.txt.
 
-The Release also attaches the two XEX files, the ZIP, CHANGELOG and checksum inventories. The README documents the FreeBoot path Hdd1:\Games\Stronghold360\, requirements, current capabilities and known unimplemented systems, legal asset handling, and the M-GOD condition. No Aurora plugin is included; the project does not own it.
+The Release attaches the single primary XEX2, its ZIP distribution, CHANGELOG and checksum inventories. The README documents the FreeBoot path `Hdd1:\\Games\\StrongholdHD\\`, requirements, current capabilities and known unimplemented systems, legal asset handling, and the M-GOD condition. No Aurora plugin is included; the project does not own it.
 
 **Excluded from every release archive:** the original game's data\ directory and gm\, gfx\, gfx8\, fx\, maps\, help\, binks\, stronghold.mlb, and sh.tex. Users copy these only from their own legal installation. Ripped/proprietary assets are not added to the release package.
 
@@ -275,7 +275,7 @@ The Release also attaches the two XEX files, the ZIP, CHANGELOG and checksum inv
 
 FIRST_BOOT_ACCEPTANCE.md records manual hardware checks:
 - hello-xenos.xex is the first XEX to be run before the Stronghold game XEX;
-- deployment from Hdd1:\Games\Stronghold360\ must launch;
+- deployment from `Hdd1:\\Games\\StrongholdHD\\` using `StrongholdHD.xex` must launch;
 - after M-GOD closes, the GOD package must mount and launch as a normal game tile, and its extracted XEX must match F-1 byte-for-byte.
 
 No console check is marked complete solely because CI built or inspected an XEX.
