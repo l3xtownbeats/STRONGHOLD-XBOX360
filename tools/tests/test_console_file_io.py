@@ -14,7 +14,14 @@ for required in ("NtCreateFile(", "NtQueryInformationFile(", "NtReadFile(", "NtQ
 
 assert "platform_file.c" in cmake
 assert "stronghold_platform_read_file(" in main
-assert "stronghold_platform_visit_maps(" in main
+# The normal boot path must resolve the verified mission-1 filename directly.
+# A directory scan would make the selected MAP depend on filesystem ordering
+# and could silently preview mission0/custom content instead.
+assert '"game:/data/maps/mission1.map"' in main
+assert "load_mission_one_map_preview(" in main
+assert "MISSION1_MAP_ROUTE=" in main
+assert "BOOT_SCENE=MISSION1_MAP_PREVIEW_ONLY" in main
+assert "stronghold_platform_visit_maps(" not in main
 assert "static bool utf16_ascii_name(\n    const char *source" in platform
 assert "const uint16_t low = (uint8_t)source[byte_offset]" in platform
 assert re.search(
