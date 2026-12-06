@@ -1,6 +1,6 @@
 {
-  "schema": "stronghold-hd-bink-miles-export-match-v1",
-  "audit_date": "2026-12-05",
+  "schema": "stronghold-hd-bink-miles-shfolder-export-match-v2",
+  "audit_date": "2026-12-06",
   "executable": {
     "filename": "Stronghold.exe",
     "bytes": 2787616,
@@ -26,7 +26,16 @@
         "_BinkCopyToBuffer@28",
         "_BinkNextFrame@4",
         "_BinkWait@4"
-      ]
+      ],
+      "image_base": "0x30000000",
+      "entry_rva": "0x0002DAC5",
+      "size_of_image": "0x0006D000",
+      "import_count": 107,
+      "relocation_entries": 10234,
+      "relocation_types": {
+        "HIGHLOW": 10202,
+        "ABSOLUTE": 32
+      }
     },
     "Mss32.dll": {
       "bytes": 348160,
@@ -70,17 +79,47 @@
         "_AIL_sample_status@4",
         "_AIL_end_sample@4",
         "_AIL_set_sample_adpcm_block_size@8"
-      ]
+      ],
+      "image_base": "0x21100000",
+      "entry_rva": "0x0002F6B5",
+      "size_of_image": "0x0005E000",
+      "import_count": 132,
+      "relocation_entries": 10504,
+      "relocation_types": {
+        "HIGHLOW": 10468,
+        "ABSOLUTE": 36
+      }
+    },
+    "shfolder.dll": {
+      "bytes": 22800,
+      "sha256": "fd3f175e7d31a16e116616ab29c1b672ae4ed08d397fac014d1279b969af3b68",
+      "named_exports": 2,
+      "exe_named_imports": 1,
+      "matched_imports": 1,
+      "missing": [],
+      "imports": [
+        "SHGetFolderPathA"
+      ],
+      "image_base": "0x71300000",
+      "entry_rva": "0x000027F6",
+      "size_of_image": "0x00008000",
+      "import_count": 47,
+      "relocation_entries": 162,
+      "relocation_types": {
+        "HIGHLOW": 161,
+        "ABSOLUTE": 1
+      }
     }
   },
   "total": {
-    "named_imports": 45,
-    "matched": 45,
+    "named_imports": 46,
+    "matched": 46,
     "missing": 0
   },
   "limitations": [
     "Static names/export cross-check only",
     "No function signatures or runtime behavior certified",
     "No Xenon-native Bink/Miles implementation"
-  ]
+  ],
+  "coverage_note": "Static name matches only; runtime module loading and dependency binding are not implemented."
 }

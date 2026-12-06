@@ -36,8 +36,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Fresh libarchive extraction and SHA-256 inventories passed for HD, Stronghold 2001, DE and Streaming Assets. HD/2001 source comparisons and HD/DE MAP comparison reproduced the existing audit. HD RU V3 resources and gamepad V5 host tests are verified.",
-    "next": "Continue PCRecomp recursive CFG and exact-PE function marking; keep controller V5 as a tested candidate pending approved mapping adaptation and real engine callback binding.",
+    "immediate": "Fresh libarchive extraction and SHA-256 inventories passed for HD, Stronghold 2001, DE and Streaming Assets. HD/2001 source comparisons and HD/DE MAP comparison reproduced the existing audit. HD RU V3 resources and gamepad V5 host tests are verified. Exact bundled PE32 DLLs were audited: 46/62 HLE-unbound imports have matching exports in Bink, Miles or SHFolder; candidate only, not runtime-bound.",
+    "next": "Add a bounded guest DLL export resolver/module registry for the exact Bink, Miles and SHFolder binaries; keep PCRecomp recursive CFG and controller callback binding as independent open fronts.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -151,7 +151,10 @@
         "binkw32.dll": 11,
         "mss32.dll": 34
       },
-      "note": "Static registry-name coverage only; does not prove semantic correctness or dynamic call coverage."
+      "note": "Static registry-name coverage only; does not prove semantic correctness or dynamic call coverage. Separately, an exact same-archive export audit found 46/62 HLE-unbound names in bundled Bink/Miles/SHFolder DLLs. These are candidates only; current runtime bindings remain at 123/185 until the guest DLL loader/export resolver is implemented and semantically validated.",
+      "bundled_dll_export_name_matches": 46,
+      "unbound_with_no_bundled_export_candidate": 16,
+      "potential_name_coverage_after_guest_module_loader": "169/185 (91.35%)"
     },
     "existing_hand_lifts": {
       "stronghold_hd_lifts_c": 20,
@@ -160,6 +163,113 @@
       "registered_in_production_dispatch": false,
       "status": "research_prototypes_only_not_production_game_logic",
       "note": "These manual translations are not PCRecomp output and are not compiled into the current production XEX; no profile evidence was found to justify expanding this path."
+    },
+    "bundled_dll_export_audit": {
+      "status": "EXACT_NAME_MATCHES_STATIC_ONLY_NOT_RUNTIME_BOUND",
+      "audit_date": "2026-12-06",
+      "main_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "report_markdown": "docs/STRONGHOLD_HD_BINK_MILES_EXPORT_MATCH_2026-12-05.md",
+      "report_json": "docs/stronghold_hd_bink_miles_export_match.json",
+      "exact_name_matches": 46,
+      "matches_by_module": {
+        "binkw32.dll": "11/11",
+        "Mss32.dll": "34/34",
+        "shfolder.dll": "1/1"
+      },
+      "unresolved_hle_imports": 62,
+      "matched_by_bundled_exports": 46,
+      "no_bundled_export_candidate": 16,
+      "potential_static_name_coverage_if_guest_modules_are_loaded": "169/185 (91.35%)",
+      "runtime_bindings_added": 0,
+      "modules": {
+        "binkw32.dll": {
+          "bytes": 310835,
+          "sha256": "ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48",
+          "image_base": "0x30000000",
+          "entry_rva": "0x0002DAC5",
+          "size_of_image": "0x0006D000",
+          "imports": 107,
+          "named_exports": 84,
+          "relocation_directory": {
+            "rva": "0x00067000",
+            "size": "0x0000523C",
+            "entries": 10234,
+            "types": {
+              "HIGHLOW": 10202,
+              "ABSOLUTE": 32
+            }
+          }
+        },
+        "Mss32.dll": {
+          "bytes": 348160,
+          "sha256": "2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd",
+          "image_base": "0x21100000",
+          "entry_rva": "0x0002F6B5",
+          "size_of_image": "0x0005E000",
+          "imports": 132,
+          "named_exports": 351,
+          "relocation_directory": {
+            "rva": "0x00058000",
+            "size": "0x00005448",
+            "entries": 10504,
+            "types": {
+              "HIGHLOW": 10468,
+              "ABSOLUTE": 36
+            }
+          }
+        },
+        "shfolder.dll": {
+          "bytes": 22800,
+          "sha256": "fd3f175e7d31a16e116616ab29c1b672ae4ed08d397fac014d1279b969af3b68",
+          "image_base": "0x71300000",
+          "entry_rva": "0x000027F6",
+          "size_of_image": "0x00008000",
+          "imports": 47,
+          "named_exports": 2,
+          "relocation_directory": {
+            "rva": "0x00007000",
+            "size": "0x00000154",
+            "entries": 162,
+            "types": {
+              "HIGHLOW": 161,
+              "ABSOLUTE": 1
+            }
+          }
+        },
+        "unicows.dll": {
+          "bytes": 258352,
+          "sha256": "f06f36fa03a5db4980c9d1120ada1d9e558515be73eff5b7cd34c48c0d9afd35",
+          "image_base": "0x7F2D0000",
+          "entry_rva": "0x0000E8F4",
+          "size_of_image": "0x00041000",
+          "imports": 863,
+          "import_modules": 14,
+          "named_exports": 507,
+          "directly_imported_by_main_exe": false,
+          "note": "Kept outside the initial load set until dynamic LoadLibrary evidence exists."
+        }
+      },
+      "residual_unmatched_imports": [
+        "WSOCK32 ordinals 52,57,115,116",
+        "DPLAYX ordinal 1",
+        "KERNEL32 RaiseException",
+        "KERNEL32 RtlUnwind",
+        "COMDLG32 GetSaveFileNameA",
+        "COMDLG32 GetOpenFileNameA",
+        "ADVAPI32 RegQueryValueExA",
+        "ADVAPI32 RegCloseKey",
+        "ADVAPI32 RegOpenKeyExA",
+        "SHELL32 ShellExecuteA",
+        "OLE32 CoCreateInstance",
+        "OLE32 CoUninitialize",
+        "OLE32 CoInitialize"
+      ],
+      "limitations": [
+        "The 46 records are exact import-name/export-name matches only; no DLL has been loaded or executed by the Xbox runtime.",
+        "The PE mapper currently loads one image and applies HIGHLOW relocations; multi-module dependency loading, export-directory resolution, forwarded exports, DLL entrypoint initialization and dynamic LoadLibrary are not implemented.",
+        "Bink and Miles bring 239 additional Win32 dependency imports (107 and 132 respectively); they must also be resolved semantically.",
+        "Export presence does not verify ABI, structure layouts, callback behavior, threading, file lifetime, audio/video timing or Xbox host equivalence."
+      ]
     }
   },
   "endian": {
@@ -235,8 +345,9 @@
     "recompilation": "PCRecomp recursive CFG recovery and lifting remain incomplete. The exact PE32 is now locally available and hash-verified; current execution environment lacks capstone/pefile/unicorn packages and has no network access to install them. GNU objdump preflight is not a substitute for PCRecomp/Ghidra validation.",
     "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
-    "hle_imports": "62/185 original PE imports remain unbound: SHFOLDER(1), WSOCK32(4), DPLAYX ordinal(1), KERNEL32 RaiseException/RtlUnwind(2), COMDLG32(2), ADVAPI32(3), SHELL32(1), OLE32(3), BINKW32(11), MSS32(34). BINK/MSS are required for video/audio paths; no placeholder stubs accepted.",
-    "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed."
+    "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
+    "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
+    "guest_dll_loading": "PE32 mapping and HIGHLOW relocation are implemented for one image, and export-name matches are now audited, but there is no guest module registry, export-directory lookup, dependency-order loader, DllMain initialization or dynamic LoadLibrary/FreeLibrary lifecycle. Bundled Bink/Miles also import 239 Win32 APIs (107 + 132), which require a semantic dependency audit."
   },
   "ci": {
     "latest_known_failure": {
@@ -253,11 +364,12 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47593188090,
-      "commit": "bd153de64914c71b1107b3f2be2ffeb6c2c5ff37",
-      "status": "pending_at_last_check",
+      "run_id": 47593661036,
+      "commit": "31ff3891101e680e497a55d407b25f3544271a21",
+      "status": "in_progress",
       "conclusion": null,
-      "note": "Fast Track for the current PE32 recon changelog commit; latest jobs endpoint returned no jobs while run remained pending."
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47593661036",
+      "note": "Fast Track for the exact main HEAD observed during the bundled DLL export audit; status is live CI metadata, not a local test result."
     },
     "latest_successful_fast_track": {
       "run_id": 47592392718,
@@ -281,7 +393,8 @@
     }
   },
   "next_queue": [
-    "Resolve the 62 missing original PE imports with semantically correct HLE adapters; no fake success stubs.",
+    "Implement and test a bounded PE32 export-directory reader (name and ordinal lookup, bounds checks, zero-function rejection, forwarded-export fail-closed) and a guest module registry for shfolder.dll, binkw32.dll and Mss32.dll; do not mark imports resolved until dependency binding and initialization work.",
+    "Resolve the 16 remaining original PE imports without bundled export candidates using semantically correct HLE adapters; no fake stubs.",
     "Provision Capstone/pefile for PCRecomp on an execution runner with access to the exact private Stronghold.exe; produce recursive CFG/function catalog and classify jump tables/vtables.",
     "Do not extend the 25 unlinked manual-lift prototypes; migrate hot, profiled logic through PCRecomp-generated C with x87/SSE/MMX and guest-memory differential tests.",
     "Link the PE32 bootstrap only after 185/185 imports, SEH, entrypoint and reachable CFG coverage are verified.",
@@ -542,6 +655,26 @@
         "file": "Stronghold.exe",
         "bytes": 2787616,
         "sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+      },
+      {
+        "file": "binkw32.dll",
+        "bytes": 310835,
+        "sha256": "ee68dcf51e8e3b482f9fb5ef617f44a2d9e970d03f3ed21fe26d40cd63c57a48"
+      },
+      {
+        "file": "Mss32.dll",
+        "bytes": 348160,
+        "sha256": "2a515199cc7a2e1ccd8d756efdaab07cedd5c3052309ef1c7499c2560e2097bd"
+      },
+      {
+        "file": "shfolder.dll",
+        "bytes": 22800,
+        "sha256": "fd3f175e7d31a16e116616ab29c1b672ae4ed08d397fac014d1279b969af3b68"
+      },
+      {
+        "file": "unicows.dll",
+        "bytes": 258352,
+        "sha256": "f06f36fa03a5db4980c9d1120ada1d9e558515be73eff5b7cd34c48c0d9afd35"
       }
     ],
     "duplicate_input": {
@@ -562,6 +695,14 @@
       "Stronghold_HD_RU_Runtime_Text_V3.zip": "verified; exact sh.tex and HD-layout stronghold.mlb selected",
       "Stronghold_Gamepad_Control_Core_v5_ActionCommit.zip": "host Release/ASan/UBSan tests all 7/7 PASS; integration pending",
       "Stronghold_Native_Integration_V1.zip": "source package reviewed; not yet integrated"
+    },
+    "bundled_dll_audit": {
+      "status": "EXTRACTED_AND_SHA256_VERIFIED_LOCALLY",
+      "archive": "Stronghold HD.rar",
+      "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "exact_export_matches": 46,
+      "static_only": true,
+      "runtime_load_tested": false
     }
   },
   "gamepad_candidate": {
