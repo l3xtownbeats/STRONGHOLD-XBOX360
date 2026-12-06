@@ -6,6 +6,7 @@
 
 #include "xsdk/kernel.h"
 #include "win32_hle.h"
+#include "title_data_path.h"
 
 enum {
     STRONGHOLD_DIRECTORY_BUFFER_BYTES = 4096,
@@ -25,18 +26,8 @@ static bool xdk_io_length_valid(size_t length)
 
 static bool make_nt_path(const char *source, char destination[STRONGHOLD_PLATFORM_PATH_BYTES])
 {
-    if (source == NULL)
-        return false;
-
-    const size_t length = strlen(source);
-    if (length == 0u || length >= STRONGHOLD_PLATFORM_PATH_BYTES)
-        return false;
-
-    for (size_t i = 0u; i <= length; ++i) {
-        const char ch = source[i];
-        destination[i] = ch == '/' ? '\\' : ch;
-    }
-    return true;
+    return stronghold_platform_normalize_title_path(
+        source, destination, STRONGHOLD_PLATFORM_PATH_BYTES);
 }
 
 static NTSTATUS open_nt_path(
