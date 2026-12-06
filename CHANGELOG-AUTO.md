@@ -116,3 +116,11 @@
 - Root cause: the rule was applied to every ZIP handled by the generic split verifier, not only StrongholdHD release archives.
 - Fix: require exactly `StrongholdHD/StrongholdHD.xex` only for the two named StrongholdHD folder-package archives; preserve generic ZIP reconstruction tests for unrelated fixtures.
 - Verification: the next Fast Track run must pass both generic split-volume tests and the StrongholdHD package-specific single-XEX tests.
+
+## 2026-12-06 — release validator aligned to archive-only XEX contract
+
+- Finding: Fast Track run `47592054841` failed two milestone-runner tests because `validate_distribution()` still required a standalone staged `StrongholdHD.xex` and compared that duplicate with the ZIP payload. This contradicted the single-executable release contract: the canonical XEX belongs only at `StrongholdHD/StrongholdHD.xex` inside the F-1 ZIP.
+- Fix: remove the standalone XEX from the required release-asset/checksum inventory; validate XEX2 magic on the embedded ZIP member; update the regression test to assert that no top-level XEX is staged and that a corrupted embedded XEX is rejected.
+- Commits: `9f934bf4445c03e64f456089074706e2e7af3a7b` (validator), `f1415930cbf76bb9ef6614983bbea33a9ab0a8c9` (tests).
+- Verification: Fast Track runs `47592173946` and `47592182167` were triggered; CI result is pending at this changelog entry. Do not mark the fix verified until the test and build jobs complete.
+- Port status unchanged: the current XEX2 is a diagnostic native scaffold; original PC Stronghold game logic is not yet executing.
