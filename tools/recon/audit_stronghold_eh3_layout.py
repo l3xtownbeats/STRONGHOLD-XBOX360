@@ -79,25 +79,55 @@ def read_dwords(data: bytes, off: int, count: int) -> list[int]:
 
 def eh3_handler_stub_from_xref(data: bytes, pe: dict[str, Any],
                               func_info_va: int, immediate_va: int) -> int | None:
-    """Recognize the compiler-generated EAX=FuncInfo; JMP __CxxFrameHandler3 stub.
+    """Recognize a generated EH3 handler stub using its actual control-flow bytes.
 
-    The FuncInfo immediate is at stub+18. Recognition is byte-based and checks
-    the cookie prologue, MOV EAX, imm32 and tail JMP opcode, not just proximity.
+    The compiler varies frame-relative LEA/MOV displacements and may emit
+    multiple GS-cookie checks. We therefore locate the first stack-argument
+    load, require a call to the pinned security-cookie helper, then verify the
+    exact MOV EAX, FuncInfo immediate and tail JMP to the common EH3 handler.
     """
-    stub_va = immediate_va - 18
-    off = va_to_file_offset(pe, stub_va, 27, len(data))
-    if off is None:
+    mov_off = va_to_file_offset(pe, immediate_va - 1, 10, len(data))
+    if mov_off is None:
         return None
-    raw = data[off:off+27]
-    if (raw[:4] != bytes.fromhex("8b542408") or
-        raw[4:6] != bytes.fromhex("8d42") or
-        raw[7:9] != bytes.fromhex("8b4a") or
-        raw[10:12] != bytes.fromhex("33c8") or
-        raw[12] != 0xE8 or raw[17] != 0xB8 or
-        struct.unpack_from("<I", raw, 18)[0] != func_info_va or
-        raw[22] != 0xE9):
+    if data[mov_off] != 0xB8 or struct.unpack_from("<I", data, mov_off + 1)[0] != func_info_va:
         return None
-    return stub_va
+    if data[mov_off + 5] != 0xE9:
+        return None
+    jmp_va = immediate_va + 4
+    jmp_disp = struct.unpack_from("<i", data, mov_off + 6)[0]
+    if jmp_va + 5 + jmp_disp != 0x00537223:
+        return None
+
+    window_start = max(0, mov_off - 0x100)
+    stack_arg_pattern = bytes.fromhex("8b542408")
+    starts = []
+    pos = data.find(stack_arg_pattern, window_start, mov_off)
+    while pos >= 0:
+        starts.append(pos)
+        pos = data.find(stack_arg_pattern, pos + 1, mov_off)
+    verified = []
+    for stub_off in starts:
+        stub_va = file_offset_to_va(pe, stub_off)
+        if stub_va is None:
+            continue
+        cookie_calls = []
+        q = data.find(b"\xE8", stub_off + 4, mov_off)
+        while q >= 0:
+            call_va = file_offset_to_va(pe, q)
+            if call_va is not None and q + 5 <= mov_off:
+                rel = struct.unpack_from("<i", data, q + 1)[0]
+                if call_va + 5 + rel == 0x00534095:
+                    cookie_calls.append(q)
+            q = data.find(b"\xE8", q + 1, mov_off)
+        if cookie_calls:
+            verified.append((stub_va, stub_off))
+    if not verified:
+        return None
+    # The nearest preceding argument-load that owns a checked cookie call is
+    # the compiler-generated handler entry; older candidates may belong to a
+    # preceding neighbouring funclet body.
+    verified.sort(key=lambda row: row[1])
+    return verified[-1][0]
 
 def inspect_func_info(data: bytes, pe: dict[str, Any], va: int) -> dict[str, Any]:
     off = va_to_file_offset(pe, va, 36, len(data))
