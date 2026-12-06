@@ -1,0 +1,68 @@
+name: Stronghold HD VIDEO source media audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ARHIVE/Stronghold HD VIDEO.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/audit_hd_video_media.py"
+      - ".github/workflows/hd-video-media-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-hd-video:
+    name: "HD_VIDEO — RAR CRC + BIK/WAV/RAW inventory"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pinned media volumes and audit code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            ARHIVE/Stronghold HD VIDEO.part*.rar
+            ARHIVE_LOCK.json
+            tools/research/audit_hd_video_media.py
+          sparse-checkout-cone-mode: false
+      - name: Install 7-Zip
+        run: |
+          set -euo pipefail
+          if ! command -v 7z >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y p7zip-full
+          fi
+      - name: Test complete multivolume RAR5 archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          7z t "ARHIVE/Stronghold HD VIDEO.part01.rar" -y -bb1 2>&1 | tee audit-hd-video-rar-test.log
+      - name: Extract source media to ephemeral runner storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hd-video"
+          7z x "ARHIVE/Stronghold HD VIDEO.part01.rar" "-o$RUNNER_TEMP/hd-video" -y -bb1 2>&1 | tee audit-hd-video-extract.log
+      - name: Inventory BIK, WAV, RAW and media headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/audit_hd_video_media.py \
+            --root "$RUNNER_TEMP/hd-video" \
+            --lock ARHIVE_LOCK.json \
+            --output audit/hd-video-media-audit.json \
+            --revision "$GITHUB_SHA" \
+            --rar-tested
+      - name: Upload metadata-only report and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: stronghold-hd-video-media-audit
+          path: |
+            audit/hd-video-media-audit.json
+            audit-hd-video-rar-test.log
+            audit-hd-video-extract.log
+          if-no-files-found: error
+          retention-days: 14
