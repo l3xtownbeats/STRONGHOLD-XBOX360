@@ -450,3 +450,11 @@
 - Fast Track 47607631262 PASS: Gate-A host tests/XEX2 build passed; G3 and Gate-B were skipped because the private GM1/MAP reference evidence was unavailable. Xenia diagnostic reports NONBLACK_FRAME_UNVERIFIED at 1280x720; the scan warns that Xenia skips 19 instructions, so this is not gameplay/render acceptance.
 - Diagnostic pre-release published: [DIAG] pre-N tag `pre-4129-f4b888f461b324742aabfeba8ba3e99e73d0115d`. Staging XEX is 819,200 bytes, SHA-256 `1930f94e5889c17a69d50eb0d24147ac4b455acdf50e19b0c0f6c2d5e8d10a11`; distribution ZIP is 356,022 bytes, SHA-256 `e6c5745e07b091e0b984c0ab8d04e99c26df676a37ea1b08b97d6c03ab1f404c`. Release notes explicitly state no original game data are bundled and the package is not a complete playable game. v1.0 publication was skipped by RELEASE-LOCK; GOD remains pending.
 - No generated function has been registered in production dispatch. No original-game gameplay, controller, audio/video, save/load, 60 Hz or physical-console acceptance is claimed.
+
+
+## 2026-12-06 — shortest-path prioritization of unresolved IAT calls
+
+- Extended the startup closure audit with breadth-first shortest direct-CALL depth and parent-function evidence. The 1,411-row direct-call closure reaches maximum shortest-path depth 14; depth histogram is recorded in the machine-readable report.
+- The 36 unresolved IAT imports account for 51 call references across 21 caller functions. By module: MSS32/Miles 32 sites (24 imports, 10 callers, depths 1–4); Bink 14 (8 imports, 6 callers, depths 1–5); OLE32 2 (depths 1–2); SHFOLDER 1 (depth 3); KERNEL32 RaiseException 2 (depths 5–9).
+- Miles initialization calls (AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen, AIL_minimum_sample_buffer_size), Bink frame calls (BinkWait, BinkDoFrame, BinkNextFrame, BinkCopyToBuffer), and CoInitialize are all at direct-call depth 1 from WinMain candidate 0x00530960. CoCreateInstance is at depth 2.
+- Priority decision: implement and ABI-test real Miles, Bink and COM adapters before later SHFolder and RaiseException/SEH paths. No fake-success stubs; no production dispatch or release gate changed.
