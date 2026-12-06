@@ -4325,7 +4325,8 @@ void stronghold_win32_hle_raise_exception(StrongholdX86CpuState *cpu)
     const StrongholdWin32SehSearchResult search_result =
         stronghold_win32_seh_dispatch_search(
             cpu, request.frame.exception_record_guest_va,
-            request.frame.context_guest_va, &search);
+            request.frame.context_guest_va,
+            request.frame.dispatcher_context_guest_va, &search);
     if (search_result != STRONGHOLD_WIN32_SEH_SEARCH_OK) {
         (void)release_seh_frame_preserving_exception(
             cpu, &request.frame);
@@ -4500,7 +4501,8 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
             stronghold_win32_seh_invoke_guest_handler(
                 cpu, plan.frames[i].handler_guest_va,
                 exception_record_va, plan.frames[i].guest_va,
-                scratch_frame.context_guest_va, 0u, &disposition);
+                scratch_frame.context_guest_va,
+                scratch_frame.dispatcher_context_guest_va, &disposition);
         if (call_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK ||
             disposition !=
                 STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH) {
