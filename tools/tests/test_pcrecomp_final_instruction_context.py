@@ -32,7 +32,7 @@ def synthetic_pe32() -> bytes:
 
 
 def test_coff_optional_header_size_is_read_from_offset_16() -> None:
-    base, rows = MODULE.sections(synthetic_pe32())
+    base, rows = (lambda parsed: (parsed[0], parsed[1]))(MODULE.parse_pe(synthetic_pe32()))
     assert base == 0x00400000
     assert len(rows) == 1
     assert rows[0] == {
@@ -48,7 +48,7 @@ def test_truncated_section_table_fails_closed() -> None:
     image = bytearray(synthetic_pe32())
     struct.pack_into("<H", image, 0x84 + 2, 2)
     try:
-        MODULE.sections(bytes(image[:0x190]))
+        MODULE.parse_pe(bytes(image[:0x190]))
     except SystemExit as exc:
         assert "TRUNCATED_SECTION_TABLE" in str(exc)
     else:
@@ -56,7 +56,7 @@ def test_truncated_section_table_fails_closed() -> None:
 
 
 def test_target_rva_is_file_backed() -> None:
-    base, rows = MODULE.sections(synthetic_pe32())
+    base, rows = (lambda parsed: (parsed[0], parsed[1]))(MODULE.parse_pe(synthetic_pe32()))
     target = 0x00401020
     rva = target - base
     section = rows[0]
