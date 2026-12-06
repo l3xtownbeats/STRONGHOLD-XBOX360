@@ -98,7 +98,7 @@ static void test_signed_integer_arithmetic(
      * valid operand so this probes the out-of-range guest-memory path. */
     assert(stronghold_x87_fld1(cpu));
     assert(!stronghold_x87_fiarith_m32(
-        cpu, GUEST_BASE + GUEST_SIZE - 2u, STRONGHOLD_X87_OP_MUL));
+        cpu, UINT32_C(0xFFFFFFFF), STRONGHOLD_X87_OP_MUL));
     assert(cpu->exception_code == UINT32_C(0xC0000005));
 }
 
