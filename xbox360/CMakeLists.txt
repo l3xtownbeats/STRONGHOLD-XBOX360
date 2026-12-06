@@ -115,6 +115,7 @@ endif()
 function(stronghold_enable_experimental_startup_abi target)
   if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
     target_include_directories(${target} PRIVATE
+      "${CMAKE_CURRENT_LIST_DIR}"
       "${STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR}")
   endif()
 endfunction()
