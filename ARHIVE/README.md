@@ -1,12 +1,7 @@
-# Owner-authorized Stronghold source archives
+# Private Stronghold source assets
 
-This folder intentionally retains 44 original source RAR volumes supplied by the project owner:
+No original game archives or extracted game payloads are stored in this public repository.
 
-- `Stronghold HD.part01.rar` … `Stronghold HD.part23.rar` — 23 HD source volumes.
-- `Stronghold HD VIDEO.part01.rar` … `Stronghold HD VIDEO.part21.rar` — 21 HD video volumes.
+The source archives supplied by the project owner remain private inputs. CI may consume them only from a separately configured private repository pinned to an immutable commit and a SHA-256 manifest. The required GitHub Actions configuration is documented in `SOURCE_LOCK.json` and `.github/workflows/fast-track.yml`.
 
-The exact Git blob SHA-1, file mode and byte size of every volume are pinned in the root `ARHIVE_LOCK.json`. CI verifies this inventory without downloading or unpacking the RAR payloads.
-
-These files are source inputs for local inspection, reverse engineering and asset extraction. **They are not release assets** and must never be copied into JTAG, GOD/STFS, Aurora or XEX distribution packages. Extracted game assets are only staged into a release when explicitly selected and validated by the asset manifest.
-
-The single-file Stronghold HD, Stronghold 2001 and Stronghold DE archives are also available in the user's ChatGPT Library folder `/Stronghold HD/`. See `docs/SOURCE_RESOURCE_MATRIX.md` for hashes, inventories, cross-edition comparisons and the Russian V3 runtime text resources.
+Do not commit RAR/7z archives, executable payloads, MAP/GM1/TGX assets, audio, video, or extracted game data here.

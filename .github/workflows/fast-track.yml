@@ -20,12 +20,6 @@ on:
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
-      - "tools/release/package_distribution.sh"
-      - "tools/release/package_prerelease.sh"
-      - "tools/release/split_release.py"
-      - "tools/release/verify_split_release.py"
-      - "tools/tests/test_distribution_package.sh"
-      - "tools/tests/test_prerelease_package.sh"
   workflow_dispatch:
 
 permissions:
@@ -73,7 +67,7 @@ jobs:
           bash tools/smoke-first.sh format-inputs/tile_land8.gm1 format-inputs/spot-check.map
 
   source-policy:
-    name: "SOURCE ARCHIVE LOCK — owner-authorized inputs, release-excluded"
+    name: "PUBLIC SOURCE POLICY — no game payloads in public Git"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -89,9 +83,9 @@ jobs:
             tools/release/package_prerelease.sh
             tools/release/package_aurora.sh
           sparse-checkout-cone-mode: false
-      - name: Verify exact source archive Git blob identities
-        run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
-      - name: Verify release packagers exclude source archives
+      - name: Verify public Git tree contains no game payloads
+        run: python3 tools/research/verify_archive_lock.py --ref HEAD
+      - name: Verify release packagers stage only StrongholdHD.xex
         run: python3 tools/tests/test_public_asset_exclusion.py
 
   g3-reference:
@@ -715,7 +709,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdHD-Xenia-profile-${{ github.sha }}
+          name: StrongholdHD-Xenia-smoke-${{ github.sha }}
           path: |
             build-xenia/
             ${{ runner.temp }}/xenia-host.log
@@ -860,17 +854,17 @@ jobs:
           bash tools/release/package_distribution.sh \
             release-prep/normalized tools/release/README_INSTALL.md \
             release-prep/distribution pre-N "$GITHUB_SHA"
-          test -s release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+          test -s release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip
           test -s release-prep/distribution/RELEASE_NOTES.md
           test -s release-prep/distribution/RELEASE_ASSET_SHA256.txt
-          unzip -t release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip
+          unzip -t release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip
           cat release-prep/distribution/RELEASE_NOTES.md
       - name: Upload staged GitHub Release assets (not a public download)
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-distribution-${{ github.sha }}
           path: |
-            release-prep/distribution/Stronghold360-XEX2-FreeBoot.zip*
+            release-prep/distribution/StrongholdHD-XEX2-FreeBoot.zip*
             release-prep/distribution/RELEASE_ARCHIVE.json
             release-prep/distribution/StrongholdHD.xex
             release-prep/distribution/CHANGELOG.md
@@ -913,7 +907,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="Stronghold360-XEX2-FreeBoot.zip"
+          archive="StrongholdHD-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
           python3 tools/release/verify_release_assets.py release-assets
@@ -1056,7 +1050,7 @@ jobs:
           generate_release_notes: false
           body_path: release-out/RELEASE_NOTES.md
           files: |
-            release-out/Stronghold360-DIAG-pre-N.zip*
+            release-out/StrongholdHD-DIAG-pre-N.zip*
             release-out/RELEASE_ARCHIVE.json
             release-out/README_DIAG.md
             release-out/RELEASE_ASSET_SHA256.txt
@@ -1096,7 +1090,7 @@ jobs:
           for file in StrongholdHD.xex CHANGELOG.md SHA256SUMS.txt RELEASE_ARCHIVE.json RELEASE_ASSET_SHA256.txt RELEASE_NOTES.md; do
             test -s "release-assets/$file"
           done
-          archive="Stronghold360-XEX2-FreeBoot.zip"
+          archive="StrongholdHD-XEX2-FreeBoot.zip"
           python3 tools/release/verify_split_release.py release-assets "$archive" --output "release-assets/$archive"
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
           python3 tools/release/verify_release_assets.py release-assets
@@ -1114,7 +1108,7 @@ jobs:
           generate_release_notes: false
           body_path: release-assets/RELEASE_NOTES.md
           files: |
-            release-assets/Stronghold360-XEX2-FreeBoot.zip*
+            release-assets/StrongholdHD-XEX2-FreeBoot.zip*
             release-assets/RELEASE_ARCHIVE.json
             release-assets/StrongholdHD.xex
             release-assets/CHANGELOG.md

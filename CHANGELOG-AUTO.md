@@ -10,3 +10,12 @@
 - Commits on `main`: `5b850258cda56d72a711447350be4a746d21d733`, `9aa66255a15b19beda1684d687af92da830de419`.
 - Verification: the earlier CI run `47588664505` confirmed source-policy and smoke jobs pass, and isolated the host-test failure to this checksum step. The new commits have not yet produced a fresh CI run; fix is committed but not CI-verified.
 - Release impact: no XEX2 artifact or playable release is claimed from this change.
+
+## 2026-12-06 — FIX-CI / public asset exposure containment
+
+- Module: public source policy, ARHIVE inventory, CI policy tests.
+- Symptom: 44 original Stronghold HD and HD VIDEO RAR volumes were tracked in the public Git tree; CI explicitly allowed them under ARHIVE.
+- Root cause: `test_public_asset_exclusion.py` and `ARHIVE_LOCK.json` encoded a public-archive exception, contrary to the code-only repository requirement.
+- Fix: remove all 44 RAR payloads from the current public tree; replace the allow-list with a deny-all public payload policy; update CI checks and ARHIVE documentation. Source archives remain in the user's Library and are not deleted there.
+- Verification: Fast Track CI triggered by this commit.
+- Limitation: this GitHub integration cannot rewrite repository history or create/configure a new private repository. Historical blobs remain reachable until an authorized Git remote credential and private destination are available.
