@@ -19,7 +19,7 @@ import csv, tempfile
 from pathlib import Path
 with tempfile.TemporaryDirectory() as td:
     p=Path(td)/"c-manifest.csv"
-    p.write_text("record,width,height,rgba_bytes\\n0,30,17,2040\\n511,30,17,2040\\n",encoding="utf-8")
+    p.write_text("record,width,height,rgba_bytes\n0,30,17,2040\n511,30,17,2040\n",encoding="utf-8")
     rows=module.rows(p)
     normalized=module.normalize_tile_land8_manifest(rows)
     assert [r["file"] for r in normalized]==["c_group_0000.rgba","c_group_0511.rgba"]
