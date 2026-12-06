@@ -41,8 +41,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp CFG recovery and corrected extent audit are verified. The exact HD 1.11 catalog has 7,434 rows (4,168 start / 3,266 alias), 2,059,552 instruction records and 96.41% code-byte recovery. All start extents are positive, disjoint, size=end-address and entry-aligned; the PE entrypoint, pre-CRT helper, CRT startup and WinMain candidate have complete bounded-byte coverage. The 96.41% metric is static recovery coverage, not proof of semantic correctness or execution.",
-    "next": "Run and inspect the new PCRecomp-generated leaf differential gate (0x0054AAC5) from the pinned HD 1.11 executable: fail on RECOMP_TODO, compile generated C against the bounded Xenon guest-memory ABI, compare full CPU/memory effects against the isolated host oracle over the deterministic corpus, and retain the generated source/result artifact. Then complete the separate entrypoint/CRT/WinMain startup-lift smoke. Do not wire original entrypoint into production until the generated code and startup dependency slice pass differential, imports, SEH and indirect-dispatch gates.",
+    "immediate": "PCRecomp generated the PE entrypoint, cookie helper, CRT startup and WinMain bodies from the exact HD 1.11 EXE: 4 functions, 67,536-byte C file, zero RECOMP_TODO. The first startup-smoke run stopped in its own verification script because the TODO regex was over-escaped; the generated code itself was produced. Regex fix is committed and corrected rerun 47607105824 is pending. The separate 53-byte leaf differential gate (2,007 cases) is queued.",
+    "next": "Complete the corrected startup-slice host object compile and the 2,007-case generated-leaf differential run. Investigate any memory-fault semantic mismatch, then build alias/indirect-dispatch closure. Do not register generated startup code or connect it to the production XEX until dispatch, memory fault/SEH, import and ABI coverage are proven.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -441,14 +441,23 @@
     "pcrecomp_startup_lift_smoke": {
       "workflow_run_id": 47607066747,
       "workflow_head": "99fee69680c2dcc3b1b21698d7277e75214ee60f",
-      "status": "in_progress",
-      "scope": [
-        "0x005394D4",
-        "0x00548079",
-        "0x005392F4",
-        "0x00530960"
+      "status": "generated_four_functions_zero_todo; gate_failed_due_to_regex_bug",
+      "artifact_id": 15969816193,
+      "artifact_zip_sha256": "540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62",
+      "generated_c_sha256": "691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1",
+      "generated_c_bytes": 67536,
+      "generated_functions": [
+        "L_005394D4",
+        "L_00548079",
+        "L_005392F4",
+        "L_00530960"
       ],
-      "test_scope": "fail-closed TODO scan and host object compilation only; not differential runtime or Xenon XEX integration"
+      "generated_todo_count": 0,
+      "failure": "Workflow verification script used an over-escaped RECOMP_TODO regex and raised re.error before host object compilation. Lift generation itself completed successfully.",
+      "corrected_rerun_id": 47607105824,
+      "corrected_rerun_head": "ee98c891b9ae16863c643e25c1cfb1aaadfe77fc",
+      "corrected_rerun_status": "pending",
+      "test_scope": "TODO/symbol scan and host object compilation only; not differential runtime or Xenon XEX integration"
     }
   },
   "endian": {
@@ -523,7 +532,7 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "Exact HD 1.11 PE32 identity and 7,434-row PCRecomp CFG catalog are verified. Corrected bounds audit passes. PCRecomp-generated leaf differential workflow is queued/pending on run 47607215600 (commit f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f); separate startup-lift smoke run 47607066747 remains in progress at catalog recovery on the earlier commit with a regex fix in the later workflow revision. Fixed startup rerun 47607105824 is pending. No generated game code is accepted into production, and no original entrypoint/game loop is running. Remaining: differential semantics, x87/SSE support or proven call-slice avoidance, indirect dispatch closure, imports/SEH and runtime entrypoint execution.",
+    "recompilation": "Four startup functions were generated with zero RECOMP_TODO, but the first smoke run failed in the verification script due to a regex escaping bug before host object compilation. Corrected rerun is pending. The first integer-leaf differential test is also queued; no generated C has been accepted or production-linked. Alias/indirect dispatch, memory-fault/SEH semantics, imports, Xenon ABI and runtime execution remain open.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
