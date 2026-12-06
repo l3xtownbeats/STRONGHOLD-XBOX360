@@ -25,6 +25,8 @@ jobs:
             ARHIVE/resources.assets.part*.rar
             ARHIVE/Resources.rar
             tools/research/audit_de_unity_assets.py
+            tools/research/audit_de_sprite_gm1_candidates.py
+            tools/tests/test_de_sprite_gm1_candidates.py
           sparse-checkout-cone-mode: false
       - name: Install 7-Zip and UnityPy
         run: |
@@ -35,6 +37,8 @@ jobs:
           python3 -m pip install --user --break-system-packages UnityPy
           7z
           python3 -c "import UnityPy; print('UnityPy', getattr(UnityPy, '__version__', 'unknown'))"
+      - name: Test DE Sprite/GM1 candidate classifier
+        run: python3 tools/tests/test_de_sprite_gm1_candidates.py
       - name: Test all RAR sets before extracting
         shell: bash
         run: |
@@ -59,14 +63,19 @@ jobs:
             --root "$RUNNER_TEMP/de-unity" \
             --output "$RUNNER_TEMP/de-full-resource-audit.json" \
             --rar-tested \
-            --export-sprite-groups tile_land8,tile_chevrons,tile_goods,tile_sea8,tile_cliffs,tile_land3 \
+            --export-sprite-groups tile_land8,tile_chevrons,tile_goods \
             --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
-      - name: Upload metadata-only report and logs
+      - name: Build DE Sprite/GM1 candidate index report
+        run: python3 tools/research/audit_de_sprite_gm1_candidates.py \\
+            --input "$RUNNER_TEMP/de-full-resource-audit.json" \\
+            --output "$RUNNER_TEMP/de-sprite-gm1-candidates.json"
+      - name: Upload selected DE Sprite crops, metadata and audit logs
         uses: actions/upload-artifact@v4
         with:
-          name: stronghold-de-full-resource-audit-and-sprite-crops
+          name: stronghold-de-selected-gm1-sprite-candidates
           path: |
             ${{ runner.temp }}/de-full-resource-audit.json
+            ${{ runner.temp }}/de-sprite-gm1-candidates.json
             ${{ runner.temp }}/de-assets-rar-test.log
             ${{ runner.temp }}/de-resource-rar-test.log
             ${{ runner.temp }}/de-extra-rar-test.log
