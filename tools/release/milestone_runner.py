@@ -199,7 +199,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
     except ValueError:
         return ["distribution directory escapes repository root"]
 
-    archive_name = "Stronghold360-XEX2-FreeBoot.zip"
+    archive_name = "StrongholdHD-XEX2-FreeBoot.zip"
     required = (
         "StrongholdHD.xex", "CHANGELOG.md",
         "SHA256SUMS.txt", "RELEASE_ASSET_SHA256.txt",
@@ -321,19 +321,19 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
         try:
             with zipfile.ZipFile(assembled_path) as archive:
                 expected_members = {
-                    "Stronghold360/",
-                    "Stronghold360/StrongholdHD.xex",
-                    "Stronghold360/README.md",
-                    "Stronghold360/CHANGELOG.md",
-                    "Stronghold360/SHA256SUMS.txt",
+                    "StrongholdHD/",
+                    "StrongholdHD/StrongholdHD.xex",
+                    "StrongholdHD/README.md",
+                    "StrongholdHD/CHANGELOG.md",
+                    "StrongholdHD/SHA256SUMS.txt",
                 }
                 if set(archive.namelist()) != expected_members:
                     errors.append("ZIP contents do not match the legal XEX2-only package contract")
                 if archive.testzip() is not None:
                     errors.append("distribution ZIP has a CRC failure")
-                if archive.read("Stronghold360/StrongholdHD.xex") != main_xex.read_bytes():
+                if archive.read("StrongholdHD/StrongholdHD.xex") != main_xex.read_bytes():
                     errors.append("archive payload differs from staged StrongholdHD.xex")
-                rows = archive.read("Stronghold360/SHA256SUMS.txt").decode("utf-8").splitlines()
+                rows = archive.read("StrongholdHD/SHA256SUMS.txt").decode("utf-8").splitlines()
                 expected_inner = {
                     "StrongholdHD.xex", "README.md", "CHANGELOG.md"
                 }
@@ -348,7 +348,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
                         errors.append(f"archive SHA256SUMS.txt:{number}: unexpected/duplicate path {name}")
                         continue
                     actual_inner.add(name)
-                    payload = archive.read("Stronghold360/" + name)
+                    payload = archive.read("StrongholdHD/" + name)
                     if hashlib.sha256(payload).hexdigest().lower() != fields[0].lower():
                         errors.append(f"archive internal SHA-256 mismatch: {name}")
                 if actual_inner != expected_inner:
