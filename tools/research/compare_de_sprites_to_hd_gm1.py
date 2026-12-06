@@ -9,9 +9,9 @@ import numpy as np
 from PIL import Image
 
 BANKS={"tile_land8":512,"tile_chevrons":512,"tile_goods":1032}
-SCALES=tuple(round(x/64.0,6) for x in range(24,43))
+SCALES=(0.4375,0.453125,0.46875,0.484375,0.5)
 THRESHOLDS=(0,64,128)
-SHIFTS=range(-4,5)
+SHIFTS=range(-3,4)
 
 def sha(p:Path)->str:
     h=hashlib.sha256()
