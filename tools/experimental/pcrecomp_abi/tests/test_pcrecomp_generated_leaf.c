@@ -74,7 +74,8 @@ static void compare_case(const uint16_t *left, size_t left_count,
     assert(manual.cpu.of == generated.cpu.of);
     assert(manual.cpu.pf == generated.cpu.pf);
     assert(manual.cpu.af == generated.cpu.af);
-    assert(manual.cpu.eflags == generated.cpu.eflags);
+    assert(stronghold_x86_eflags_pack(&manual.cpu) ==
+           stronghold_x86_eflags_pack(&generated.cpu));
     assert(manual.cpu.exception_code == generated.cpu.exception_code);
     assert(memcmp(manual.arena, generated.arena, sizeof(manual.arena)) == 0);
 }
