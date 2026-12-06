@@ -169,7 +169,7 @@ def main():
     direct_call_slots = {
         slot for slot, refs in all_iat_refs.items()
         if any(ref["mnemonic"] == "call" and
-               re.fullmatch(r"dword ptr \\[0x[0-9a-fA-F]+\\]", ref["operand"].strip())
+               re.fullmatch(r"dword ptr \[0x[0-9a-fA-F]+\]", ref["operand"].strip())
                for ref in refs)
     }
     additional_slots = sorted(set(used_slots) - direct_call_slots)
