@@ -606,3 +606,10 @@
 - Four remaining candidates lie in PE zero-fill/.bss storage. A suspected initialization path appears to reserve/clear 0x80 bytes and subsequently write handler pointers. Exact 32-DWORD contents, writer-function ownership, initialization ordering, and all four dispatch index domains remain to be independently verified.
 - No switch-table registration, runtime dispatch, or G1 closure is authorized by these observations. Keep G1 open until exact PE-byte evidence, writer xrefs, complete index-domain proof and every target's membership in the exact-source CFG start set are recorded in an artifact and CI log.
 - Existing conservative indexed-call audit remains authoritative until the follow-up is reproduced: 7 .data bases / 16 indexed load-to-call sites, three scans capped at 64 entries with no boundary observed, and no certified index domains.
+
+## 2026-12-06 — Fast Track sparse-checkout regression fix
+
+- Inspected failed Fast Track run 47612165858, job 145964414616. All fast regression checks and PE32 image tests passed; the Gate-A host-test step then failed with `[Errno 2] No such file or directory: 'tools/recon/audit_stronghold_media_assets.py'`. The workflow log proved the job's sparse checkout omitted `tools/recon`.
+- Current main already contains `tools/recon` in the Gate-A sparse-checkout block and in `paths.yaml`; the failed run was on earlier commit 997af8797ae92fe5385b693fc1148d8724362a8c. Added an explicit assertion to `tools/tests/test_workflow_policy.py` so future changes cannot silently drop this required directory.
+- Regression-fix commit: `36c90bbfc8d2d0fba589a98c894548ad3330c093`; test-policy blob: `adc02fb20bbf743edcc8c554a1d876384270297f`. Fast Track will run on this push. No XEX was built in the failed run because host tests stopped before XSDK provisioning.
+- The canonical PCRecomp Xenon patch remains `tools/patch_pcrecomp_lifter_for_xenon.py`; the closure workflow already invokes its deterministic `--check`. The next CI evidence must confirm the generated lifter and CPU-context string helpers compile; no production linkage is authorized yet.
