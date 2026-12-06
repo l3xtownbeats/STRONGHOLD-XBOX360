@@ -2,9 +2,9 @@
 
 Date: 2026-12-06  
 Exact PE32 SHA-256: `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`  
-CFG source: PCRecomp workflow run `47606372714`, artifact `15969636206`, ZIP SHA-256 `ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15`  
-Startup C source: workflow run `47607066747`, artifact `15969816193`, ZIP SHA-256 `540fa98e8da151e67bbcc88ffd7aeaf95048ba327fb63e8d06aa8f9b01215a62`  
-Generated startup C SHA-256: `691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1` (67,536 bytes; zero `RECOMP_TODO`).
+CFG source: PCRecomp workflow run `47607603461`, artifact `15970540485`, ZIP SHA-256 `9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd`  
+Startup C source: workflow run `47607573521`, artifact `15969624472`, ZIP SHA-256 `be22a87c6573e855b41139721257ba502a3bdd3c745f6dba544d58f5278ba29f`  
+Generated startup C SHA-256: `8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005` (95,077 bytes; zero `RECOMP_TODO`; per-instruction exception guards included). Host object SHA-256: `dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee` (40,016 bytes, ELF64 x86-64 relocatable).
 
 ## Direct-call closure
 
@@ -31,7 +31,7 @@ This is a lower bound. The analysis follows direct CALL edges only, and filters 
 | Register-indirect calls | 309 |
 | Other operand forms | 4 |
 
-The four-function generated startup C contains 113 direct dispatch references (89 unique targets; all 89 are in the recovered catalog) and 29 indirect dispatch references. The four generated bodies are therefore only the entry layer, not a complete startup runtime.
+The four-function generated startup C contains 113 direct dispatch references (89 unique targets; all 89 are in the recovered catalog) and 29 indirect dispatch references. It now compiles to a host object with the fault-guarded Xenon ABI patch. The four generated bodies are still only the entry layer, not a complete startup runtime.
 
 ## IAT/HLE coverage in this closure
 
@@ -105,3 +105,12 @@ The next translation stage should use the recovered direct-call closure as a pri
 - No original-game runtime, gameplay, Xenia render acceptance or physical-console test is demonstrated.
 
 JTAG/GOD release gates remain open.
+
+
+## Generated-code acceptance evidence
+
+- PCRecomp workflow run `47607603461` passed the catalog bounds audit and the generated leaf differential gate.
+- Leaf function `0x0054AAC5`: 53-byte body; generated C SHA-256 `aae2cb1da08ed864f41b0742be81f19079577d4f1f102c4ae94379765f456556`; 28 per-instruction exception guards; zero `RECOMP_TODO`.
+- Differential result: `pcrecomp-generated Stronghold leaf differential: PASS (2007 cases)`. Compared GPRs, EIP, architectural flags, packed EFLAGS, full 8 KiB guest memory and guest-memory fault behavior against the manual host reference.
+- Startup-lift workflow run `47607573521` passed: all four expected symbols present, zero TODO markers, and host object compilation succeeded. The object is ELF64 x86-64 and is only a host syntax/object artifact, not a Xenon executable.
+- These are bounded translation tests only. They do not prove the 1,411-function startup closure, 619 indirect calls, 36 unresolved IAT imports, full guest ABI, audio/video module behavior, SEH or gameplay.
