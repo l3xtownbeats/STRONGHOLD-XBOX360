@@ -113,18 +113,6 @@ static volatile uint32_t runtime_full_closure_process_exited;
 static volatile uint32_t runtime_full_closure_faulted;
 static volatile uint32_t runtime_full_closure_dispatch_count;
 
-static bool start_experimental_full_closure_guest_thread(void)
-{
-    if (!runtime_full_closure_bootstrap_ready)
-        return false;
-    __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);
-    __atomic_store_n(&runtime_full_closure_faulted, 0u, __ATOMIC_RELEASE);
-    __atomic_store_n(&runtime_full_closure_dispatch_count, 0u, __ATOMIC_RELEASE);
-    xsdk_log_write(
-        "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED logic_thread=main dispatch_quantum=1");
-    return true;
-}
-
 static bool run_experimental_full_closure_pe_boot(void)
 {
     size_t pe_bytes = 0u;
@@ -161,6 +149,9 @@ static bool run_experimental_full_closure_pe_boot(void)
     }
 
     runtime_full_closure_bootstrap_ready = true;
+    __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_faulted, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_dispatch_count, 0u, __ATOMIC_RELEASE);
     xsdk_log_write(
         "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u thread=main",
         (unsigned)stronghold_pe32_bootstrap_entry_point(
@@ -168,6 +159,8 @@ static bool run_experimental_full_closure_pe_boot(void)
         (unsigned)stronghold_pe32_bootstrap_stack_pointer(
             &runtime_full_closure_bootstrap),
         (unsigned)stronghold_hd_full_closure_function_count());
+    xsdk_log_write(
+        "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED logic_thread=main dispatch_quantum=1");
     return true;
 }
 
@@ -2177,8 +2170,7 @@ int main(void)
     bool running = true;
     bool runtime_fault = false;
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-    if (!run_experimental_full_closure_pe_boot() ||
-        !start_experimental_full_closure_guest_thread()) {
+    if (!run_experimental_full_closure_pe_boot()) {
         xsdk_log_write(
             "FATAL: full-closure PE guest thread could not be initialized; diagnostic fallback disabled");
         runtime_fault = true;
