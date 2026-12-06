@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "d524e2e448549c9a5bb777921cd11a70fd570df0",
+    "head_checked": "54c91e98379648462c927f90d8337be5d38bb97a",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 MAP preview fidelity correction verified by Fast Track run 47620616208: host tests PASS, Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia Canary job 145991032523 and PREP-RELEASE job 145991032543 were still pending/in progress at checkpoint. Gate-B/G3 skipped because private asset CI is not configured.",
+    "head_checked_note": "2026-12-06 User's DE asset reuse preference recorded. Existing audited evidence reconciled: 173 DE MAPs among 415 maps; 2075 selected-section decode/CRC checks pass; 999 section-1002 IDs map to six HD/2001 GM1 ranges; 78 unique DE MAP payloads + 95 exact HD aliases; no standalone DE GM1 files. No code/assets changed.",
     "last_state_commit": "90737cff888bd41d4031d277ba6fa60d20238c03",
-    "journal_checkpoint": "2026-12-06: Fast Track 47620616208 fully completed. Gate-A/XSDK/XEX2 PASS; Xenia exact-XEX process survival 15s PASS, but viewport has exactly 2 colors and is NONBLACK_FRAME_UNVERIFIED, not gameplay. Gate-B/G3 skipped. DE ReadyAssets manifest confirms 78 unique MAP payloads staged as optional variants and 95 SHA-identical aliases to HD; compatibility/crosswalk not yet certified.",
+    "journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06 Gate-A/XEX2/Xenia smoke completed; DE ReadyAssets staging evidence reconciled. Changelog commit d524e2e; state checkpoint commit 90737cff. Xenia is process-survival only with two-color viewport; DE MAP decoder/crosswalk and G3 remain open.",
+    "last_journal_checkpoint": "2026-12-06 DE reuse policy recorded. Corpus evidence: 173 DE MAPs / 415 total; 2,075 selected section decompression+CRC checks pass; all 999 nonzero section-1002 IDs map to existing six HD/2001 GM1 resource ranges; 78 unique DE MAP payloads and 95 exact SHA aliases; zero standalone DE GM1 files. DE maps are optional candidates, runtime semantics remain open. Resource guardrails: ≤440 MiB system memory, 10 MiB Xenos eDRAM render-target budget, streaming, deduplication, offline conversion and measured CPU/frame/load costs. CHANGELOG commit 80e5bb76c4078f0c8ecf3fa4a8b5dd262d8e97b1.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47620551214,
@@ -161,19 +161,51 @@
     },
     "latest_checkpoint": "Fast Track 47620616208 completed: Gate-A host tests/static analysis/R101/XSDK/XEX2 PASS; StrongholdHD.xex 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia exact-XEX process survived 15 seconds; 1280x694 viewport has 2 colors only, visual acceptance NOT passed. Gate-B/G3 skipped. ReadyAssets manifest has 78 unique DE MAP variants + 95 SHA aliases; compatibility remains unverified.",
     "de_asset_policy": {
-      "preference": "Reuse Stronghold DE MAP/GM1 assets whenever technically compatible and beneficial; verify formats, dimensions, section semantics, tile IDs and resource mappings before use.",
-      "initial_audit": "Original extracted DE inventory: 173 MAP files, zero standalone GM1. ReadyAssets manifest independently shows 78 unique payloads and 95 exact SHA aliases to HD. This establishes variant staging and duplicate identity only, not MAP section decode/CRC or semantic tile compatibility.",
-      "status": "DE_MAP_VARIANTS_STAGED_BUT_COMPATIBILITY_UNVERIFIED",
-      "rule": "Do not substitute DE maps into the current runtime corpus until all required sections decode and CRC-check, dimensions/layout match, and every section-1002 tile ID resolves against a verified GM1 registry. Do not infer GM1 availability from Unity bundles without a separate asset extraction and format audit.",
-      "ready_assets_manifest": {
-        "evidence": "StrongholdHD_ReadyAssets_README_RU.txt and StrongholdHD_ReadyAssets_MANIFEST.json in owner Library",
-        "unique_de_map_payloads": 78,
-        "exact_sha256_aliases_to_hd": 95,
-        "standalone_gm1_files": 0,
-        "staging_scope": "optional variant only; not active default lookup",
-        "validation_status": "manifest provenance/alias staging confirmed; production decoder + CRC + section-1002/GM1 crosswalk still required",
-        "runtime_access_note": "Extracted source archive bytes were not mounted in the current execution runtime; no new per-file decode is claimed."
-      }
+      "preference": "Reuse Stronghold: Definitive Edition assets/source data when verified compatible and materially beneficial, provided CPU, memory, bandwidth, storage and load-time costs remain low. Prefer original code/assets and reuse over reimplementation.",
+      "status": "DE_MAP_CORPUS_FORMAT_AND_SECTION1002_CROSSWALK_PASS_RUNTIME_SEMANTICS_OPEN",
+      "evidence": {
+        "map_inventory": {
+          "HD": 179,
+          "Stronghold_2001": 63,
+          "DE": 173,
+          "total": 415
+        },
+        "selected_section_decompression_crc": {
+          "passed": 2075,
+          "total": 2075,
+          "scope": "five selected typed sections per MAP; not every section or full runtime semantics"
+        },
+        "section1002": {
+          "distinct_nonzero_global_ids": 999,
+          "unmapped": 0,
+          "mapped_cells": 28217613,
+          "crc_pass": 415,
+          "crc_fail": 0
+        },
+        "ready_assets": {
+          "unique_de_map_payloads": 78,
+          "exact_sha256_aliases_to_hd": 95,
+          "standalone_gm1_files": 0
+        },
+        "gm1_reuse": "Six verified HD/2001 GM1 resource ranges cover all observed section-1002 IDs; hashes match between HD and Stronghold 2001."
+      },
+      "use_rule": "DE MAPs may be used as optional additional map content after validating each candidate's required sections, CRC, dimensions/layout and mission/object semantics. Use existing HD/2001 GM1 resources only where the crosswalk proves the mapping. Preserve HD fallback. Do not silently replace the default corpus or assume all DE-only objects/buildings are represented.",
+      "resource_cost_guardrails": {
+        "memory_target_mib": 440,
+        "xenos_edram_mib": 10,
+        "loading": "On-demand/stream one map at a time; no always-resident 173-map corpus.",
+        "deduplication": "Deduplicate exact SHA-256 aliases; avoid duplicate payload copies.",
+        "cpu": "Measure decode time and frame-time impact; prefer offline conversion over runtime-heavy conversion.",
+        "graphics": "Do not bulk-load high-resolution Unity textures or add costly runtime resampling; validate dimensions/format and Xenos upload cost.",
+        "storage": "Add only unique assets that provide clear content/quality value.",
+        "acceptance": "Reject promotion if memory/CPU/frame/load-time budget regresses materially without measurable benefit."
+      },
+      "forbidden_assumptions": [
+        "DE archive currently contains no standalone GM1 files; do not claim DE GM1 reuse until Unity bundles are separately extracted and independently format-validated.",
+        "Do not reuse Unity game code/runtime as Xbox game code.",
+        "Firefly's documented old-map-to-DE compatibility is not proof of reverse DE-to-HD runtime compatibility."
+      ],
+      "next": "Use the proven 78 unique DE MAP payloads as optional test corpus, retain 95 SHA aliases without duplicate copies, and validate remaining mission/object semantics. Investigate Unity bundles only if a concrete missing asset can justify extraction cost."
     }
   },
   "recon": {
