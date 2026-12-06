@@ -3761,3 +3761,13 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - TIB `StackBase`/`StackLimit` remain zero deliberately because the runtime has not established verified guest stack ownership. This is a real existing infrastructure capability, not a complete SEH implementation.
 - `RaiseException` and `RtlUnwind` remain unresolved. The registration walker remains read-only; handler search, disposition execution, MSVC scope-table interpretation, exception/context construction, unwind restoration, nested-frame semantics, and exact-PE runtime tests remain open.
 - No XEX artifact was uploaded; no playable release was published; G4 remains OPEN.
+
+## 2026-12-06 — DE→HD GM1 geometry-audit crash fixed
+
+- Inspected failed runs `47633795488` and `47633808743`. Both reached geometry comparison and failed because the tile-land8 branch expected CSV field `index`.
+- Actual `dump_c_tiles` output header is `record,width,height,rgba_bytes`; filenames are `c_group_0000.rgba` through `c_group_0511.rgba`. This was a schema mismatch, not a GM1 decode or sprite-pixel failure.
+- Added `normalize_tile_land8_manifest`: requires `record`, validates numeric sequential order from 0, maps each record to `c_group_%04d.rgba`, and fails closed on schema/order drift.
+- Added regression coverage for valid first/last record mapping and rejection of out-of-order records.
+- Commits: `b30e8c2`, `b2e4469`, `9571164`, `543de5f`.
+- CI triggered from initial fix commit: DE full audit `47636612133`, Fast Track `47636612152`, focused DE→HD crosswalk `47636612216`. These runs were in progress/pending at checkpoint and do not test the final helper/test-hardening commits. Exact-HEAD CI confirmation remains outstanding.
+- No resource mapping was accepted, no assets were promoted to runtime, and no gate was closed. This is a research-pipeline reliability fix only.
