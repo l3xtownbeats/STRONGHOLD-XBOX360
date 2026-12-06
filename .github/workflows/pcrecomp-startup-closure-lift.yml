@@ -388,10 +388,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -x /usr/bin/glslangValidator
           cmake -S xbox360 -B build/closure-xex -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DXSDK_GLSLANG=/usr/bin/glslangValidator \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG" \
             -DSTRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE=ON \
             -DSTRONGHOLD_FULL_CLOSURE_SOURCE="$PWD/build/closure/closure_safe.c"
           cmake --build build/closure-xex --target StrongholdHD --parallel "$(nproc)" \
