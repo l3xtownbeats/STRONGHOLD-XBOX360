@@ -1,51 +1,49 @@
-# Stronghold HD 1.11 PCRecomp catalog quality audit
+# Stronghold HD 1.11 PCRecomp catalog bounds audit
 
 Date: 2026-12-06  
 Source: exact HD 1.11 PE32 SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`  
 PCRecomp: `sp00nznet/pcrecomp` revision `904ac3129d0c9d05efbeec19a1dce6abbe7f5d26`  
 CFG artifact: workflow run `47606372714`, artifact `15969636206`, ZIP SHA-256 `ef39509d2ee97cd3b438369d61d8539699d5081d75de132d4c9621be692cfb15`.
 
-## Result
+## Corrected result
 
-**NOT_READY_FOR_FUNCTION_LIFTING**
+**BOUNDS_CONSISTENT_START_EXTENTS**  
+**LIFT STATUS: CATALOG_ONLY_REQUIRES_FAIL_CLOSED_LIFT_AND_DIFFERENTIAL_TESTS**
 
-The recursive-descent recovery completed and produced 7,434 catalog rows, 2,059,552 recorded instructions and a reported 96.41% code-byte coverage. However, the JSON CFG is not a self-contained per-function control-flow representation for a material subset of rows. This is a quality gate, not a disassembler crash.
+The first pass of this audit incorrectly treated every CFG block outside a row's declared `[address,end)` range as an invalid function boundary. That interpretation was wrong. PCRecomp's recursive descent follows direct branches and tail jumps, so a function's CFG intentionally includes reachable blocks outside its linear lift extent. The PE entrypoint's jump into CRT startup is a direct example. `clamp_extents()` separately bounds the byte range consumed by the lifter.
 
-| Entry kind | Rows | Rows with blocks outside declared extent | Out-of-range block records | Rows with out-of-range instruction addresses | Out-of-range instruction records |
-|---|---:|---:|---:|---:|---:|
-| start | 4,168 | 569 (13.65%) | 22,812 | 569 | 118,963 |
-| alias | 3,266 | 2,089 (63.96%) | 239,786 | 2,089 | 1,199,741 |
+The correct structural checks are positive ranges, `size == end - address`, disjoint extents for rows marked `start`, and instruction-boundary evidence at each declared entry.
 
-Additional catalog structure:
-- 67,940 unique basic-block start addresses.
-- 21,527 block-start addresses are owned by more than one catalog row.
-- One block-start address is referenced by as many as 139 catalog rows.
-- 3,232,120 bytes are the sum of all declared row sizes, including overlapping aliases; this must not be interpreted as unique code coverage.
+## Catalog totals
 
-## Startup-chain boundary audit
+- Catalog rows: 7,434 (4,168 `start`, 3,266 `alias`).
+- Recovered instructions: 2,059,552.
+- Reported code-byte coverage: 1,330,779 / 1,380,352 (96.41%). This is a recovery metric, not semantic or runtime proof.
+- All 4,168 `start` extents are positive.
+- All 4,168 have `size == end - address`.
+- No two `start` extents overlap.
+- Every `start` row has an instruction record at its declared entry VA.
+- CFG block sharing/overlap is expected for shared epilogues, tail jumps and aliases; it is not itself a function-boundary failure.
 
-| VA | Candidate | Kind | Declared bytes | CFG blocks | CFG instructions | Blocks outside extent | Instructions outside extent |
-|---|---|---|---:|---:|---:|---:|---:|
-| `0x005394D4` | PE AddressOfEntryPoint | start | 10 | 28 | 135 | 27 | 133 |
-| `0x005392F4` | CRT startup candidate | start | 397 | 27 | 133 | 3 | 6 |
-| `0x00530960` | WinMain candidate | start | 2,032 | 83 | 523 | 5 | 36 |
-| `0x00548079` | security-cookie startup candidate | start | 148 | 9 | 52 | 0 | 0 |
+## Startup chain byte audit
 
-The PE entrypoint row is the clearest defect: its declared range is only `[0x005394D4, 0x005394DE)`, but its CFG begins at `0x005392F4` and includes 133 instructions outside that range. The workflow's initial check only verified that the entrypoint address existed in the catalog; that was insufficient to establish a valid function body.
+| VA | Candidate | Kind | Declared bytes | CFG blocks | External CFG blocks | Bounded instructions | Bounded bytes | Byte gaps |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| `0x005394D4` | PE AddressOfEntryPoint | start | 10 | 28 | 27 | 2 | 10/10 | 0 |
+| `0x005392F4` | CRT startup candidate | start | 397 | 27 | 3 | 127 | 397/397 | 0 |
+| `0x00530960` | WinMain candidate | start | 2,032 | 83 | 5 | 487 | 2,032/2,032 | 0 |
+| `0x00548079` | security-cookie startup candidate | start | 148 | 9 | 0 | 52 | 148/148 | 0 |
 
-The disassembler intentionally records overlapping `alias` entries for shared epilogues, switch arms and exception funclets. Those are not automatically defects. The finding here is that out-of-range CFG data also appears in rows labelled `start`, including all three startup candidates.
+The PE entrypoint row is correctly bounded to 10 bytes: two instructions fully cover those bytes, including the call to the security-cookie helper and the tail jump to CRT startup. Its 27 external CFG blocks describe downstream control flow and are not bytes that the lifter reads as part of this 10-byte body.
 
 ## Engineering decision
 
-1. Keep the recovered artifact as a candidate map and instruction-byte index only.
-2. Do not use the raw catalog rows as a production function-dispatch manifest.
-3. Before generating C, normalize each candidate to its declared `[address,end)` range and independently reconstruct its basic blocks from raw PE bytes.
-4. Resolve overlapping `start` candidates and `alias` entries; retain alias dispatch only where a real branch target requires it.
-5. Re-derive the entrypoint → CRT startup → WinMain chain from raw bytes and verify all direct and indirect control-flow edges.
-6. Run the CPU-struct lifter only on bounded, reviewed functions; fail the batch on any unsupported instruction or generated `RECOMP_TODO`.
-
-The new `tools/audit_pcrecomp_catalog.py` reproduces these structural metrics and is now part of the PCRecomp Actions workflow. The workflow uploads the quality report alongside the raw catalog.
+1. Retain the raw catalog as the current function/alias candidate map.
+2. Keep the new bounds audit in the PCRecomp Actions workflow so future source/tool changes cannot silently break start extents.
+3. Before registering any translated function, run the CPU-struct lifter on an explicitly reviewed function and fail the batch on any exception or generated `RECOMP_TODO`.
+4. Differentially test register/flag/guest-memory/stack effects against an independent x86 reference before dispatch registration.
+5. Treat alias entries and indirect branch targets as a separate dispatch-closure problem; the current catalog does not prove all runtime indirect targets are covered.
 
 ## Scope
 
-No generated C was compiled or executed by this audit. No function was registered in production dispatch. No original-game entrypoint, menu, map or gameplay was executed. No JTAG/GOD release gate is closed.
+The PCRecomp CFG workflow succeeded and uploaded the candidate catalog. This audit validates the declared start extents and selected startup byte coverage only. No generated C was compiled or executed, no function was registered in production dispatch, and no original-game menu/gameplay or physical-console acceptance is claimed. JTAG/GOD release gates remain open.
