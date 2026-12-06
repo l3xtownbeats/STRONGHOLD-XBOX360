@@ -742,12 +742,33 @@ jobs:
             XENIA_PID=$!
             sleep 7
             python3 - <<PY
+          import json, time
+          from pathlib import Path
           from PIL import ImageGrab
-          frame = ImageGrab.grab()
-          if frame.size != (1280, 720):
-              raise SystemExit(f"unexpected Xvfb screenshot size: {frame.size}")
-          frame.save("build-xenia/xenia-primary-start.png")
-          print(f"XENIA_SCREENSHOT_PASS: {frame.size[0]}x{frame.size[1]}")
+
+          samples = []
+          for sample_index in range(3):
+              if sample_index:
+                  time.sleep(2)
+              frame = ImageGrab.grab()
+              if frame.size != (1280, 720):
+                  raise SystemExit(f"unexpected Xvfb screenshot size: {frame.size}")
+              viewport = frame.crop((0, 26, frame.width, frame.height)).convert("RGB")
+              histogram = viewport.convert("L").histogram()
+              ratio = sum(histogram[9:]) / (viewport.width * viewport.height)
+              samples.append((ratio, sample_index, frame))
+          best_ratio, best_index, best_frame = max(samples, key=lambda item: item[0])
+          best_frame.save("build-xenia/xenia-primary-start.png")
+          sample_report = {
+              "sample_times_seconds_after_launch": [7, 9, 11],
+              "nonblack_viewport_ratios": [round(item[0], 8) for item in samples],
+              "selected_sample_index": best_index,
+              "selected_nonblack_viewport_ratio": round(best_ratio, 8)
+          }
+          Path("build-xenia/xenia-capture-samples.json").write_text(
+              json.dumps(sample_report, indent=2) + "\\n", encoding="utf-8"
+          )
+          print(f"XENIA_SCREENSHOT_PASS: 1280x720; selected_sample={best_index}; viewport_nonblack={best_ratio:.4%}")
           PY
             set +e
             wait "$XENIA_PID"

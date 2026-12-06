@@ -35,6 +35,9 @@ assert "python3 tools/release/scan_console_safety.py" in workflow
 assert "python3 tools/release/inspect_xex2.py" in workflow
 assert "Boot the exact StrongholdHD.xex in Xenia Canary" in workflow
 assert "XENIA_PRIMARY_BOOT_SURVIVAL_PASS" in workflow
+assert "for sample_index in range(3)" in workflow and "xenia-capture-samples.json" in workflow, (
+    "Xenia visual diagnostic must sample the viewport repeatedly during the live boot window"
+)
 assert "viewport_top = 26" in workflow and "viewport = image.crop" in workflow, (
     "Xenia visual diagnostics must exclude the pinned window title/menu chrome"
 )
