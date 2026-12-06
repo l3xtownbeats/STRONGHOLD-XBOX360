@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Regression tests for PE32 section-table parsing in the final-context probe."""
+from __future__ import annotations
+
+import importlib.util
+import struct
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "research" / "pcrecomp_final_instruction_context.py"
+SPEC = importlib.util.spec_from_file_location("pcrecomp_context_probe", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def synthetic_pe32() -> bytes:
+    image = bytearray(0x600)
+    image[0:2] = b"MZ"
+    struct.pack_into("<I", image, 0x3C, 0x80)
+    image[0x80:0x84] = b"PE\0\0"
+    coff = 0x84
+    struct.pack_into("<H", image, coff + 0, 0x014C)  # IMAGE_FILE_MACHINE_I386
+    struct.pack_into("<H", image, coff + 2, 1)       # NumberOfSections
+    struct.pack_into("<H", image, coff + 16, 0xE0)   # SizeOfOptionalHeader
+    opt = coff + 20
+    struct.pack_into("<H", image, opt + 0, 0x010B)   # PE32
+    struct.pack_into("<I", image, opt + 28, 0x00400000)
+    section = opt + 0xE0
+    image[section:section + 8] = b".text\0\0\0"
+    struct.pack_into("<IIII", image, section + 8, 0x180, 0x1000, 0x200, 0x200)
+    return bytes(image)
+
+
+def test_coff_optional_header_size_is_read_from_offset_16() -> None:
+    base, rows = MODULE.sections(synthetic_pe32())
+    assert base == 0x00400000
+    assert len(rows) == 1
+    assert rows[0] == {
+        "name": ".text",
+        "rva": 0x1000,
+        "vsize": 0x180,
+        "raw_size": 0x200,
+        "raw_offset": 0x200,
+    }
+
+
+def test_truncated_section_table_fails_closed() -> None:
+    image = bytearray(synthetic_pe32())
+    struct.pack_into("<H", image, 0x84 + 2, 2)
+    try:
+        MODULE.sections(bytes(image[:0x190]))
+    except SystemExit as exc:
+        assert "TRUNCATED_SECTION_TABLE" in str(exc)
+    else:
+        raise AssertionError("truncated section table must fail closed")
+
+
+def test_target_rva_is_file_backed() -> None:
+    base, rows = MODULE.sections(synthetic_pe32())
+    target = 0x00401020
+    rva = target - base
+    section = rows[0]
+    assert section["rva"] <= rva < section["rva"] + section["raw_size"]
+    assert section["raw_offset"] + rva - section["rva"] == 0x220
+
+
+if __name__ == "__main__":
+    test_coff_optional_header_size_is_read_from_offset_16()
+    test_truncated_section_table_fails_closed()
+    test_target_rva_is_file_backed()
+    print("PASS: PE32 COFF/optional-header and section mapping")
