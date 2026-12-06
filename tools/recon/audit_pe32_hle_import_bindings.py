@@ -229,6 +229,23 @@ def audit_import_records(
     }
 
 
+def pe_import_record(
+    module: str,
+    name: bytes | None,
+    ordinal: int | None,
+    address: int,
+) -> dict[str, Any]:
+    """Preserve ordinal-import identity even when a parser resolves its export name."""
+    record = {"module": module, "iat_va": f"0x{int(address):08X}"}
+    if ordinal is not None:
+        record.update({"kind": "ordinal", "ordinal": int(ordinal)})
+        return record
+    if name is None:
+        raise AuditError(f"PE import has neither name nor ordinal at IAT 0x{int(address):08X}")
+    record.update({"kind": "name", "symbol": name.decode("ascii")})
+    return record
+
+
 def read_pe_imports(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     try:
         import pefile
@@ -249,17 +266,14 @@ def read_pe_imports(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     for descriptor in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
         module = descriptor.dll.decode("ascii")
         for entry in descriptor.imports:
-            if entry.name is None:
-                imports.append({
-                    "kind": "ordinal", "module": module,
-                    "ordinal": int(entry.ordinal), "iat_va": f"0x{int(entry.address):08X}",
-                })
-            else:
-                imports.append({
-                    "kind": "name", "module": module,
-                    "symbol": entry.name.decode("ascii"),
-                    "iat_va": f"0x{int(entry.address):08X}",
-                })
+            imports.append(
+                pe_import_record(
+                    module,
+                    entry.name,
+                    getattr(entry, "ordinal", None),
+                    entry.address,
+                )
+            )
     metadata = {
         "exe": path.name,
         "bytes": len(data),
