@@ -26,18 +26,18 @@
   "last_known_artifact": {
     "status": "diagnostic_scaffold_not_playable",
     "executable": "StrongholdHD.xex",
-    "bytes": 811008,
-    "sha256": "30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf",
-    "last_verified_commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159",
-    "evidence_run_id": 47592392718,
-    "xenia_smoke": "15-second process survival at 1280x720 with validated startup screenshot; diagnostic overlay only, no menu/gameplay or physical-console acceptance.",
+    "bytes": 819200,
+    "sha256": "2cc304b6b16f624d0f184b9c9352758b7af7e38d66dd13cda512896c9d327a41",
+    "last_verified_commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
+    "evidence_run_id": 47595239850,
+    "xenia_smoke": "15-second Xenia Canary process-survival smoke at 1280x720; screenshot captured. Diagnostic overlay/asset-probe only; no original-game menu, gameplay, or physical-console acceptance. Xenia reported 19 skipped PPC instructions, so results through affected functions are unreliable.",
     "xenia_screenshot_sha256": "bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe",
-    "distribution_zip_sha256": "f96bd45f67c03bab21b715fddb6a1979ecda06e992f7aa0351a844a17c3777f6",
+    "distribution_zip_sha256": "2391feb6feaa6da8253227ae81b813e74b98acc92127bb07a690dc0e78da37fb",
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "A bounded guest PE32 module registry is now implemented and linked into the production target. It reuses the existing PE32 export-name/ordinal resolver and falls back to the existing HLE import table only for modules not registered as guest images. Synthetic tests cover case-insensitive module lookup, name/ordinal binding, missing exports, forwarded-export fail-closed behavior, and HLE fallback; current Fast Track is pending. Original-game portable game/*.c test suite passed GATE-A on run 47594970761.",
-    "next": "Validate the new module registry on the current Fast Track run; then extend it with verified forwarder resolution and dependency-order loading only after auditing exact Bink/Miles/SHFolder dependency imports. Keep DLL mapping/entrypoint execution disabled until dependency imports, ABI and DllMain semantics are proven. In parallel continue recursive CFG/PCRecomp recovery for the exact HD 1.11 PE32.",
+    "immediate": "Bounded guest PE32 module registry is implemented, linked into the production target, and its synthetic tests passed on final synchronized main in Fast Track run 47595239850. Portable game/*.c regression suite, host tests, static analysis, XSDK XEX2 build/inspection, distribution ZIP validation, and 15-second Xenia process-survival smoke all passed. This remains diagnostic only: the original PE32 entrypoint/game loop is not wired.",
+    "next": "Continue the actual x86-32 PE32 → Xenon translation path: recover recursive CFG/function boundaries for the exact HD 1.11 image, generate and integrate a first bounded PCRecomp lifted batch, then wire only verified entrypoint dependencies. Keep the existing diagnostic asset-probe XEX clearly separated from playable acceptance. In parallel audit Bink/Miles/SHFolder dependency imports and ABI; do not execute guest DLLs until loader, relocation, dependency order, DllMain and semantics are proven.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -272,7 +272,7 @@
       ]
     },
     "guest_module_registry": {
-      "status": "IMPLEMENTED_BOUNDED_REGISTRY_STATIC_BINDING_TEST_PENDING",
+      "status": "IMPLEMENTED_STATIC_BINDING_TESTS_PASS",
       "source_files": [
         "xbox360/guest_module_registry.h",
         "xbox360/guest_module_registry.c"
@@ -304,9 +304,9 @@
         "resolve forwarded exports",
         "prove Bink/Miles ABI or runtime behavior"
       ],
-      "current_fast_track_commit": "post-metadata-sync-main",
-      "current_fast_track_run_id": null,
-      "current_fast_track_status": "queued_for_final_synchronized_tree"
+      "current_fast_track_commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
+      "current_fast_track_run_id": 47595239850,
+      "current_fast_track_status": "success"
     }
   },
   "endian": {
@@ -365,14 +365,14 @@
       "No GOD/STFS without a source-locked real sample and physical mount evidence"
     ],
     "diagnostic_prerelease": {
-      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4036-ecd703aecb0623af02c9ba4e94525816b5c9a159",
-      "tag": "pre-4036-ecd703aecb0623af02c9ba4e94525816b5c9a159",
-      "run_id": 47592392718,
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159",
+      "tag": "pre-4081-e3e12945c293e4f23e56d7b78f68bb7561e05159",
+      "run_id": 47595239850,
       "archive": "StrongholdHD-DIAG-pre-N.zip",
-      "bytes": 348207,
-      "sha256": "1c65b800f27a8464b57b54b28a690801627350966f9255ab7a4f08b6a3848714",
+      "bytes": 351865,
+      "sha256": "0b5e3e6c791c38f8af2bdd610ea49b8b945dbe06b5f381d86f0c61915f92b84d",
       "status": "published_diagnostic_prerelease_not_jtag_game_release",
-      "note": "Contains the diagnostic XEX2 and documentation only; no original game data. Does not meet playable JTAG acceptance."
+      "note": "Contains diagnostic XEX2 and documentation only; not a playable game, no original game data. Does not meet JTAG acceptance."
     }
   },
   "blockers": {
@@ -380,11 +380,11 @@
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
     "recompilation": "PCRecomp recursive CFG recovery and lifting remain incomplete. The exact PE32 is now locally available and hash-verified; current execution environment lacks capstone/pefile/unicorn packages and has no network access to install them. GNU objdump preflight is not a substitute for PCRecomp/Ghidra validation.",
-    "jtag_release": "No playable menu-to-map/gameplay/controller evidence; CI pre-N ZIP is not a JTAG game release.",
+    "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
-    "guest_dll_loading": "Bounded registry and import binder now exist for already-mapped guest images and reuse the existing PE32 export resolver. The current patch does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. The new synthetic test suite is awaiting Fast Track run 47595131534. Bink/Miles still import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof."
+    "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof."
   },
   "ci": {
     "latest_known_failure": {
@@ -401,32 +401,33 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": null,
-      "commit": "post-metadata-sync-main",
-      "status": "queued_or_pending",
-      "conclusion": null,
-      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions",
-      "note": "Rapid sequential metadata commits cancelled intermediate Fast Track runs. Query Actions for the run associated with the final synchronized main HEAD; do not infer a test result from the cancelled runs."
+      "run_id": 47595239850,
+      "commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47595239850",
+      "note": "Final synchronized main tree. GATE-A host tests/static analysis/R101/XSDK build/XEX2 inspection PASS; Xenia 15-second process-survival smoke and screenshot PASS; diagnostic pre-N published. G3 and GATE-B skipped; final milestone runner reports only 1/11 gates closed and v1.0 unauthorized."
     },
     "latest_successful_fast_track": {
-      "run_id": 47592392718,
-      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47592392718",
-      "commit": "ecd703aecb0623af02c9ba4e94525816b5c9a159",
+      "run_id": 47595239850,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47595239850",
+      "commit": "e3e12945c293e4f23e56d7b78f68bb7561e05159",
       "conclusion": "success",
       "evidence": {
-        "host_tests": "PASS",
+        "host_tests": "PASS, including guest_module_registry synthetic tests and game/*.c portable module regression loop",
         "static_analysis": "PASS",
         "xdk_xex2_build": "PASS",
-        "xex2_inspection": "PASS; Title ID 0x53545250; 2 libraries; 3 sections; 84 imports",
-        "xex_bytes": 811008,
-        "xex_sha256": "30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf",
-        "cache": "ccache 74/74 hits",
-        "xenia": "exact XEX survived 15 seconds at 1280x720; screenshot captured",
+        "xex2_inspection": "PASS; Title ID 0x53545250; 2 import libraries; 3 sections; 84 XEX imports",
+        "xex_bytes": 819200,
+        "xex_sha256": "2cc304b6b16f624d0f184b9c9352758b7af7e38d66dd13cda512896c9d327a41",
+        "cache": "ccache 75/75 hits",
+        "xenia": "exact XEX survived 15 seconds at 1280x720; screenshot captured and validated; 19 PPC instructions were skipped by Xenia, so execution results are not a game-playability proof",
         "xenia_screenshot_sha256": "bfe761235baead1d9cdadf7155b449aa540f776394d98160e5eb318c6af5ffbe",
-        "distribution_zip_sha256": "f96bd45f67c03bab21b715fddb6a1979ecda06e992f7aa0351a844a17c3777f6",
-        "distribution_package": "StrongholdHD-XEX2-FreeBoot.zip; exactly one embedded StrongholdHD/StrongholdHD.xex; no original game data; CI staging only"
+        "distribution_zip_bytes": 356029,
+        "distribution_zip_sha256": "2391feb6feaa6da8253227ae81b813e74b98acc92127bb07a690dc0e78da37fb",
+        "distribution_package": "StrongholdHD-XEX2-FreeBoot.zip; ZIP integrity PASS; exactly one embedded StrongholdHD.xex; CI artifact/staging only, not a playable JTAG game release"
       },
-      "skipped": "Private real-asset G3 and GATE-B checks skipped; final release lock and v1.0 publication skipped."
+      "skipped": "G3 private GM1 pixel comparison and GATE-B private real MAP/full GM1 spot-check skipped. Release lock: 1/11 gates closed; v1.0 skipped. Physical console acceptance absent."
     },
     "reuse_game_module_tests": {
       "run_id": 47594970761,
@@ -441,7 +442,7 @@
     "Continue exact HD 1.11 recursive CFG recovery and PCRecomp lift; keep the diagnostic entrypoint dormant until entry/control-flow/ABI gates pass.",
     "Bind existing gamepad core through approved mandate mapping and real XAM/XDK callbacks; preserve native gameplay callbacks rather than inventing game rules."
   ],
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-06T01:57:10Z",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
