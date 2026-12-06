@@ -65,6 +65,25 @@ def compare_pair(de,hd):
     best.update({"colour_mae_0_255":mae,"colour_correlation":corr,"common_opaque_pixels":int(ov.sum())})
     best.pop("xy",None);return best
 
+def normalize_tile_land8_manifest(manifest):
+    """Adapt dump_c_tiles' record-based manifest to the common GM1 row shape."""
+    normalized=[]
+    for expected_record, row in enumerate(manifest):
+        if "record" not in row:
+            raise ValueError("tile_land8 c-manifest.csv missing required 'record' column")
+        try:
+            record=int(row["record"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError("tile_land8 c-manifest.csv has invalid record value") from exc
+        if record != expected_record:
+            raise ValueError(
+                f"tile_land8 c-manifest.csv record order mismatch: {record} != {expected_record}")
+        item=dict(row)
+        item["status"]="PASS"
+        item["file"]=f"c_group_{record:04d}.rgba"
+        normalized.append(item)
+    return normalized
+
 def build_bank(name,de_root,hd_root,sprite_meta):
     count=BANKS[name];de_bank=de_root/name;hd_dir=hd_root/name
     manifest=rows(hd_dir/("c-manifest.csv" if name=="tile_land8" else "manifest.csv"))
@@ -72,14 +91,7 @@ def build_bank(name,de_root,hd_root,sprite_meta):
     if len(metadata_rows)!=count:raise ValueError(f"{name}: metadata manifest count {len(metadata_rows)} != {count}")
     if len(manifest)!=count:raise ValueError(f"{name}: GM1 rows {len(manifest)} != {count}")
     if name=="tile_land8":
-        for r in manifest:
-            # dump_c_tiles emits the CSV key "record" (not "index").
-            # Fail closed if its schema changes rather than silently remapping.
-            record_key = "record" if "record" in r else None
-            if record_key is None:
-                raise ValueError("tile_land8 c-manifest.csv missing required 'record' column")
-            r["status"] = "PASS"
-            r["file"] = f"c_group_{int(r[record_key]):04d}.rgba"
+        manifest=normalize_tile_land8_manifest(manifest)
     results=[];exact_dims=0
     for i,row in enumerate(manifest):
         de_path=de_bank/f"{i+1:04d}.png"
