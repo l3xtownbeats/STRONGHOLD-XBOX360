@@ -41,8 +41,11 @@ int main(void)
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
     cpu.fs_base = TIB_VA;
+    cpu.esp = 0x00403FF0u;
+    assert(stronghold_guest_write32(&memory, TIB_VA + 0x04u, 0x00404000u));
+    assert(stronghold_guest_write32(&memory, TIB_VA + 0x08u, 0x00402000u));
 
-    /* A fresh NT_TIB has the documented empty-chain sentinel. */
+    /* A fresh NT_TIB has the documented empty-chain sentinel and stack bounds. */
     assert(stronghold_x86_fs_write32(
         &cpu, 0u, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
     assert(stronghold_win32_seh_walk_registration_chain(
@@ -78,6 +81,29 @@ int main(void)
            STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END);
     assert(records[1].handler_guest_va == HANDLER_TWO);
     assert(cpu.exception_code == 0u);
+
+    /* Validly mapped memory outside [StackLimit, StackBase) is not a stack
+     * registration record and must fail closed before it is dereferenced. */
+    const uint32_t outside_frame = 0x00401F00u;
+    put_record(&memory, outside_frame,
+        STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END, HANDLER_ONE);
+    assert(stronghold_x86_fs_write32(&cpu, 0u, outside_frame));
+    assert(stronghold_win32_seh_walk_registration_chain(
+        &cpu, records, 2u, &record_count) ==
+        STRONGHOLD_WIN32_SEH_WALK_FRAME_OUTSIDE_STACK);
+
+    /* Missing or malformed NT_TIB stack bounds prevent any chain walk. */
+    assert(stronghold_guest_write32(&memory, TIB_VA + 0x04u, 0u));
+    assert(stronghold_x86_fs_write32(&cpu, 0u, FRAME_ONE));
+    assert(stronghold_win32_seh_walk_registration_chain(
+        &cpu, records, 2u, &record_count) ==
+        STRONGHOLD_WIN32_SEH_WALK_STACK_BOUNDS_UNAVAILABLE);
+    assert(stronghold_guest_write32(&memory, TIB_VA + 0x04u, 0x00404000u));
+    cpu.esp = 0x00401FF0u;
+    assert(stronghold_win32_seh_walk_registration_chain(
+        &cpu, records, 2u, &record_count) ==
+        STRONGHOLD_WIN32_SEH_WALK_STACK_BOUNDS_UNAVAILABLE);
+    cpu.esp = 0x00403FF0u;
 
     /* Self-links, backward links and cycles cannot be mistaken for a valid
      * downward-growing x86 stack registration chain. */
