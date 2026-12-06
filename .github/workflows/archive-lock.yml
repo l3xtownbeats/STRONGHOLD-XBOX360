@@ -1,4 +1,4 @@
-name: Public source metadata lock
+name: Owner-authorized source archive lock
 on:
   push:
     branches: [main]
@@ -20,26 +20,25 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: public-source-metadata-lock
+  group: source-archive-lock
   cancel-in-progress: false
 jobs:
-  public-source-lock:
+  source-archive-lock:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
-    name: "Verify metadata-only public source tree"
+    name: "SOURCE ARCHIVE LOCK — 44 volumes pinned, not packaged"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout metadata and validator only
+      - name: Checkout tree metadata only (do not download RAR payloads)
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ARHIVE
+            ARHIVE/README.md
             ARHIVE_LOCK.json
-            .github/workflows/archive-lock.yml
             tools/research/verify_archive_lock.py
             tools/tests/test_verify_archive_lock.py
           sparse-checkout-cone-mode: false
-      - name: Reject public proprietary payloads
+      - name: Verify exact source-volume Git blob identities
         run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
-      - name: Test deny-list against RAR and GM1 fixtures
+      - name: Test source lock with synthetic RAR mutation
         run: python3 tools/tests/test_verify_archive_lock.py
