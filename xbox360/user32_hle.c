@@ -165,6 +165,30 @@ static bool queue_message(
     if (context == NULL)
         return false;
     lock_user32_messages(context);
+    /* Windows coalesces queued WM_MOUSEMOVE messages. Keep only the newest
+     * pointer position so a host cursor sampled at 60 Hz cannot fill the
+     * bounded guest queue while the PE thread is busy rendering a frame. */
+    if (message == UINT32_C(0x0200)) {
+        for (uint32_t i = 0u; i < context->user32_message_count; ++i) {
+            const uint32_t pending_index =
+                (context->user32_message_head + i) %
+                STRONGHOLD_WIN32_USER32_MAX_MESSAGES;
+            StrongholdWin32User32Message *const pending =
+                &context->user32_messages[pending_index];
+            if (pending->valid && pending->hwnd == hwnd &&
+                pending->message == message) {
+                pending->wparam = wparam;
+                pending->lparam = lparam;
+                pending->time = 0u;
+                pending->x = __atomic_load_n(
+                    &context->user32_cursor_x, __ATOMIC_RELAXED);
+                pending->y = __atomic_load_n(
+                    &context->user32_cursor_y, __ATOMIC_RELAXED);
+                unlock_user32_messages(context);
+                return true;
+            }
+        }
+    }
     if (context->user32_message_count >= STRONGHOLD_WIN32_USER32_MAX_MESSAGES) {
         unlock_user32_messages(context);
         return false;

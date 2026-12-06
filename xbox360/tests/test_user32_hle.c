@@ -163,6 +163,18 @@ static void inject_key_on_yield(void *user)
     assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
     assert(host_msg == 0x0202u);
 
+    /* A burst of host pointer samples coalesces to the latest WM_MOUSEMOVE. */
+    for (uint32_t i = 0u; i < 160u; ++i)
+        stronghold_user32_hle_set_host_mouse_state(
+            &context, 200 + (int32_t)i, 300 + (int32_t)i, 0u);
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409011u, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 12u, &host_lparam));
+    assert(host_msg == 0x0200u);
+    assert(host_lparam == ((459u << 16) | 359u));
+
     /* GetMessageA yields while idle; host input can wake it with a new key event. */
     stronghold_win32_hle_set_yield(&context, inject_key_on_yield, &context);
     const uint32_t host_get[] = { MSG, 0u, 0u, 0u };
