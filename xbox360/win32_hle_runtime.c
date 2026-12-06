@@ -429,6 +429,62 @@ StrongholdRecompDispatchResult stronghold_win32_hle_runtime_register_guest_funct
     return stronghold_recomp_bind(&runtime->dispatch, guest_va, function);
 }
 
+bool stronghold_win32_hle_runtime_set_stack_bounds(
+    StrongholdWin32HleRuntime *runtime,
+    uint32_t stack_base,
+    uint32_t stack_limit)
+{
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL || stack_limit == 0u ||
+        stack_base <= stack_limit ||
+        (stack_base & 0xFFFu) != 0u ||
+        (stack_limit & 0xFFFu) != 0u)
+        return false;
+
+    if (!stronghold_win32_hle_runtime_attach_tib(runtime, NULL))
+        return false;
+
+    if (runtime->tib_stack_bounds_initialized) {
+        return runtime->tib_stack_base == stack_base &&
+            runtime->tib_stack_limit == stack_limit;
+    }
+
+    const uint64_t stack_bytes64 =
+        (uint64_t)stack_base - (uint64_t)stack_limit;
+    if (stack_bytes64 == 0u || stack_bytes64 > SIZE_MAX ||
+        !stronghold_guest_memory_contains(
+            runtime->context.memory, stack_limit, (size_t)stack_bytes64))
+        return false;
+
+    const uint64_t tib_base = runtime->tib_guest_va;
+    const uint64_t stack_base_field = tib_base +
+        STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_BASE_OFFSET;
+    const uint64_t stack_limit_field = tib_base +
+        STRONGHOLD_WIN32_HLE_RUNTIME_TIB_STACK_LIMIT_OFFSET;
+    if (stack_base_field > UINT32_MAX || stack_limit_field > UINT32_MAX ||
+        !stronghold_guest_memory_contains(
+            runtime->context.memory, (uint32_t)stack_base_field, 4u) ||
+        !stronghold_guest_memory_contains(
+            runtime->context.memory, (uint32_t)stack_limit_field, 4u))
+        return false;
+
+    if (!stronghold_guest_write32(
+            runtime->context.memory, (uint32_t)stack_base_field, stack_base) ||
+        !stronghold_guest_write32(
+            runtime->context.memory, (uint32_t)stack_limit_field, stack_limit)) {
+        (void)stronghold_guest_write32(
+            runtime->context.memory, (uint32_t)stack_base_field, 0u);
+        (void)stronghold_guest_write32(
+            runtime->context.memory, (uint32_t)stack_limit_field, 0u);
+        return false;
+    }
+
+    runtime->tib_stack_base = stack_base;
+    runtime->tib_stack_limit = stack_limit;
+    runtime->tib_stack_bounds_initialized = true;
+    return true;
+}
+
 bool stronghold_win32_hle_runtime_attach_cpu(
     StrongholdWin32HleRuntime *runtime,
     StrongholdX86CpuState *cpu)
