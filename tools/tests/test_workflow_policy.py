@@ -43,3 +43,4 @@ assert "-c tools/research/map_section_stats.c -o /tmp/map_section_stats.o" in wo
 assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o" in workflow_text
 
 assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
+assert 'cmake --build build-xbox360 --target StrongholdXeniaProfile --parallel "$(nproc)"' in workflow
