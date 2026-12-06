@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "132658c4dd0e78a935dde9400e915494418b5711",
+    "head_checked": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Journal checkpoint based on main HEAD 132658c4dd0e78a935dde9400e915494418b5711. Latest validated Fast Track remains run 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1 (Gate-A/XEX2 success; Xenia diagnostic HUD only). PCRecomp CFG run 47618899041 closes all four 32-entry BSS switch tables and validates 128/128 alias CFG roots. Local section-1002 crosswalk covers 415 owner MAPs and 999/999 nonzero IDs against actual HD/2001 GM1 records. MAP preview decode utility was merged at d02c724 but still needs a fresh host build and real-map test.",
-    "last_state_commit": "132658c4dd0e78a935dde9400e915494418b5711",
-    "journal_checkpoint": "2026-12-06: PCRecomp run 47618899041 closes four BSS arrays (128/128 CFG alias roots, index domains 0..31). Local owner MAP section-1002 dump/crosswalk: 415/415 maps, 999 distinct nonzero IDs, 0 unmapped; all resolve to actual HD/2001 GM1 records. Preview decoding/render comparison and runtime wiring remain open.",
+    "head_checked_note": "Reconciled against live main HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6. MAP host probe run 47620217171 SUCCESS (artifact 15975665129, 12,543 bytes, SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa). Fast Track 47620217166 pending at audit time, no jobs returned; no new XEX evidence. Last completed verified Fast Track remains 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1; diagnostic-only.",
+    "last_state_commit": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+    "journal_checkpoint": "2026-12-06: MAP/GM1 rendering-path audit. map_world decodes 10 typed sections with CRC; draw-list and binding resolve section-1002 IDs to six GM1 resources and multipart collections; scene store stores placements only, not GPU draw calls. 415/415 real MAP crosswalk remains PASS; offline visual oracle and runtime rendering remain open. Changelog commit b623136d4ccbc81546aa1a32888ce851983c1db9.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: locally re-downloaded and rehashed PCRecomp run 47618899041 artifact; independently inspected bss-switch-table-audit.json and 128 alias seeds. Four BSS tables proven 32 entries each, CL&0x1F index domain 0..31, 128 unique .text targets, CFG alias roots 128/128 PASS. Closed only G1-RUNTIME-BSS-SWITCH-TABLES; G1 remains partial.",
+    "last_journal_checkpoint": "2026-12-06: MAP/GM1 rendering-path audit. map_world decodes 10 typed sections with CRC; draw-list and binding resolve section-1002 IDs to six GM1 resources and multipart collections; scene store stores placements only, not GPU draw calls. 415/415 real MAP crosswalk remains PASS; offline visual oracle and runtime rendering remain open. Changelog commit b623136d4ccbc81546aa1a32888ce851983c1db9.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47619383242,
@@ -122,7 +122,7 @@
   },
   "active_front": {
     "immediate": "Local owner-source section-1002 crosswalk PASS: 415/415 MAPs (HD179, 2001 63, DE173), 415/415 section-1002 dumps/CRC checks, 999 distinct nonzero global IDs, 0 unmapped. All resolve to six registry ranges and actual HD/2001 GM1 records; all six resource files are byte-identical across those editions. G1 BSS switch-table subgate also CI PASS: four 32-entry arrays, 128/128 CFG alias roots, index 0..31.",
-    "next": "Decode and CRC-check embedded MAP previews; trace the retail section-1002 consumer; implement an offline renderer from the six verified GM1 resources and compare it with the original preview. Then wire only proven map layers into the persistent GM1 scene and Xenos renderer. Do not equate local crosswalk or host utility validation with runtime acceptance.",
+    "next": "Decode and CRC-check embedded MAP previews; establish the exact preview pixel semantics. Build an offline renderer from the six verified GM1 resources and compare output against original MAP previews; then add a host-tested GM1 tile/object compositor and connect proven geometry/UVs to the Xenos draw backend. Keep PE32 entrypoint wiring gated on G1 and ABI closure.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -130,7 +130,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Local section-1002 → GM1 crosswalk verified for all 415 owner MAPs and 999 distinct nonzero IDs against actual HD/2001 records. BSS CFG alias-root subgate CI PASS (128/128). No offline render comparison or Xbox runtime loading yet."
+    "latest_checkpoint": "Live main HEAD 8d1481867fca814a2f77345b9cb13b5f9b93f9d6 audited. MAP probe host run 47620217171 PASS; artifact 15975665129 SHA-256 0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa. Current draw-list/catalog/binding path resolves section-1002 IDs but scene store only persists metadata; no GPU GM1 composition yet."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -2214,7 +2214,7 @@
       "G1_RUNTIME_BSS_SWITCH_TABLES"
     ],
     "release_decision": "BLOCKED; no playable release; runtime loading, original map rendering and physical-console gameplay remain unverified.",
-    "next": "Decode and CRC-check embedded MAP previews with the new host probe, determine the preview pixel format, trace the retail section-1002 consumer, build an offline renderer from actual GM1 records and compare against the original preview. Only then wire proven layers into the persistent GM1 scene and Xenos renderer. Continue G1 indirect-call and .text recovery in parallel.",
+    "next": "Decode embedded MAP previews, define pixel semantics and build host-side visual oracle; in parallel continue G1 indirect CALL/table/byte-coverage closure.",
     "section1002_crosswalk": {
       "status": "LOCAL_PASS",
       "distinct_nonzero_global_ids": 999,
@@ -2234,7 +2234,20 @@
       "alias_roots": 128,
       "index_domain": "0..31",
       "tables": 4
-    }
+    },
+    "inspected_main_head": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+    "map_gm1_render_audit": {
+      "status": "metadata_path_audited",
+      "map_host_run": 47620217171,
+      "map_probe_artifact": 15975665129,
+      "map_probe_artifact_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
+      "real_map_crosswalk": "415/415; 999 IDs; 0 unmapped",
+      "scene_store": "validated placement metadata only; no GPU draw submission",
+      "offline_preview_oracle": "not yet run",
+      "xenos_compositor": "not yet implemented"
+    },
+    "no_gate_closed_in_this_checkpoint": true,
+    "physical_console_test": false
   },
   "session": {
     "date": "2026-12-06",
@@ -2411,7 +2424,7 @@
   "mandate_vfinal_max": {
     "version": "MANDATE vFINAL-MAX",
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "7f1310b80af13ea3baa172998bc30c7b3d8cc79a",
+    "source_code_head_audited": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
     "gates": {
       "G1": {
         "status": "partial",
@@ -2746,7 +2759,7 @@
         "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
       }
     },
-    "next_step": "Continue G1 only: attribute remaining register-indirect CALL targets, validate 10 unresolved indexed-jump tables, and recover 3.59% .text byte gap. Keep entrypoint wiring and XEX integration disabled until exact-source closure and differential ABI validation.",
+    "next_step": "Continue G1 exact-source closure (509 unresolved register-indirect CALL targets, 10 indexed jump-table bases, 3.59% .text gap). In parallel, advance asset rendering: decode embedded MAP previews, validate pixel semantics against the original preview, then implement a host-tested GM1 compositor before Xenos wiring. Do not claim game-loop or release acceptance.",
     "session_checkpoint": {
       "date": "2026-12-06",
       "inspected_main_head": "c5d3b9357955864b38be20af3fbb273eaf3e7194",
@@ -2928,7 +2941,23 @@
     "xenia_artifact_zip_sha256": "8d99ad8fa6c8355c964a4c2891318447a7fdb00945527f912332ccb650b7033d",
     "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
     "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
-    "result": "XEX2 build and 15-second Xenia process survival PASS; visual output diagnostic-only, exactly 2 colors; no game rendering/playability."
+    "result": "XEX2 build and 15-second Xenia process survival PASS; visual output diagnostic-only, exactly 2 colors; no game rendering/playability.",
+    "map_probe": {
+      "run_id": 47620217171,
+      "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+      "conclusion": "success",
+      "artifact_id": 15975665129,
+      "artifact_bytes": 12543,
+      "artifact_sha256": "0abef29611d42b2e935c91907a13f9954c3df57f3440c1a1a41d176002b563aa",
+      "scope": "MAP host probe/report validation only; not XEX build or gameplay"
+    },
+    "fast_track_pending": {
+      "run_id": 47620217166,
+      "head_sha": "8d1481867fca814a2f77345b9cb13b5f9b93f9d6",
+      "status": "pending",
+      "jobs_returned": 0,
+      "interpretation": "No build/runtime evidence at audit time."
+    }
   },
   "real_asset_checks": {
     "updated_at": "2026-12-06",
