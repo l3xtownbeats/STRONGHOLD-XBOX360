@@ -5,35 +5,35 @@
 - Repository: `l3xtownbeats/STRONGHOLD-XBOX360`, branch `main`.
 - Fast Track run **4998** (`47659687669`), source commit `f76287d51ba0bc076c2301c26a6533c9a39c4831`: host tests PASS, GCC static analysis PASS, R101 PASS, source archive lock PASS, XSDK build and XEX2 inspection PASS.
 - Standard `StrongholdHD.xex`: **851,968 bytes**, SHA-256 `7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c`. XEX2: Title ID `0x53545250`, two import libraries, three sections.
-- Host tests include the new sorted guest-address dispatch test, stress-binding and invoking all **1,559** direct-closure target addresses across game-code and import-stub ranges. The test passes.
-- This standard XEX is still the native asset-probe / SHBE-MAP renderer. It is not the completed PC game and does not prove that the original `WinMain` or Stronghold game loop runs.
+- Host tests include a sorted guest-address dispatch stress test that binds and invokes all **1,559** target addresses across game-code and import-stub ranges. The test passes.
+- This standard XEX remains the native asset-probe / SHBE-MAP renderer. It is not a playable PC-game port. Xenia/runtime/physical-console validation for this exact build was skipped.
 
 ## PCRecomp full direct-call closure — compile/link milestone
 
-- Exact owner-supplied PE32 source: `Stronghold.exe`, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
-- Full-closure workflow run **94** (`47658371053`), source commit `a235b08f76bd85c45ec1e800d46e090a7868b150`: **1,559 reachable function entries**, 5,170 direct-call references, 1,446 unique direct targets and 627 indirect-call sites.
+- Exact PE32 source: `Stronghold.exe`, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Full-closure workflow run **97** (`47659482710`), source commit `1597277d0e2ae65dbd571d7731ca5bd7102e23c5`: **1,559 reachable function entries**, 5,170 direct-call references, 1,446 unique direct targets and 627 indirect-call sites.
 - Lifter gate: 1,559 attempted; 1,559 zero-TODO functions; 0 TODO; 0 translation exceptions. Generated C was 18,471,519 bytes (SHA-256 `edaf312f70cf284900c3fb9c7033b7d7a2a0f4bbfed5f83dcb162de0b761da50`).
 - EH3 static audit and seed closure passed for 109 audited EH3 targets (105 aliases + 4 true function starts). This is metadata validation, not proof of correct exception-handler execution.
-- Xenon PPC compilation and isolated XEX2 link passed. Experimental full-closure XEX: **8,404,992 bytes**, SHA-256 `6fb275d2f5541e0ea46ef0eca7f3e2efe69f0cf149bef7714ad2c0d80f1f706d`. XEX2 retail inspection passed for Title ID `0x53545250`, two libraries and three sections.
-- Acceptance boundary: the closure report itself is marked `LIFT_COVERAGE_ONLY_NOT_DIFFERENTIAL_NOT_PRODUCTION_LINKED`. This is a compilation/link result only. It does not show successful original-game runtime execution, DirectDraw presentation, campaign gameplay, Xenia rendering or physical-console operation.
-- The build's metadata-only artifact was uploaded as artifact `15991173365` (ZIP digest `b8f7d6b1758a69dd23ffe3640e54680e337cb3e58ab61f2abda1f6edb7250ea3`). The actual closure payload/XEX upload step was skipped by the private-repository guard. **There is no downloadable closure XEX from that run.**
-- A subsequent closure run against the fail-closed boot policy and sorted dispatcher is in progress; it must pass its own host/Xenon/link gates before replacing the above evidence.
+- Xenon PPC compilation and isolated XEX2 link passed. Experimental full-closure XEX: **8,392,704 bytes**, SHA-256 `92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933`. The build log confirms both `main.c` and the sorted `recomp_dispatch.c` were compiled into the isolated target.
+- XEX2 retail inspection passed for Title ID `0x53545250`, two import libraries and three sections. The link log notes three instructions that Xenia skips, so results through those functions are unreliable.
+- Acceptance boundary: the closure report remains marked `LIFT_COVERAGE_ONLY_NOT_DIFFERENTIAL_NOT_PRODUCTION_LINKED`. This is a compilation/link result only. It does not show successful original-game runtime execution, DirectDraw presentation, campaign gameplay, Xenia rendering or physical-console operation.
+- The metadata-only artifact is `15991174787` (ZIP digest `7b858ed7ec0856f44bb9f089fba04e6fd62ded5a05dc147a2797966c3ab3d262`). The actual closure payload/XEX upload step was skipped by the private-repository guard. **There is no downloadable closure XEX from this run.**
 
 ## JTAG package wiring
 
-- `.github/workflows/strongholdhd-jtag-release.yml` now listens to the successful full-closure workflow and downloads `StrongholdHD-Direct-Call-Closure-Lift-<commit>`, not the diagnostic Fast Track XEX.
-- The packager stages the exact original PE32 as `GameData/Stronghold.exe.bin`, retains the original GameData payload, strips desktop Windows DLL/EXE files and enforces exactly one console executable: `StrongholdHD.xex`.
-- The package workflow has an unchanged hard gate requiring a private repository. The repository is public, so JTAG package generation and binary artifact upload are intentionally skipped. No JTAG ZIP is available for download.
+- `.github/workflows/strongholdhd-jtag-release.yml` now consumes the successful full-closure artifact `StrongholdHD-Direct-Call-Closure-Lift-<commit>`, not the diagnostic Fast Track XEX.
+- The packager stages the exact original PE32 as `GameData/Stronghold.exe.bin`, retains original GameData, strips desktop Windows DLL/EXE files and enforces exactly one console executable: `StrongholdHD.xex`.
+- JTAG workflow run **35** (`47660049037`) was skipped by the unchanged private-repository guard. The repository is public; no JTAG ZIP is available.
 
 ## Critical remaining port work
 
-- Resolve the **627 indirect-call sites**: dataflow through IAT pointers, function pointers, vtables, callbacks and jump tables; direct-call coverage alone is not the complete execution graph.
-- Validate the HLE import implementations against the exact PE's ABI and runtime behavior, especially audio/video, DirectDraw and window/message integration. Static import-name binding is not runtime compatibility.
-- Connect the PE guest execution loop to the Xenos presentation path and controller/event input. Existing DirectDraw surface emulation and presentation hooks are not yet evidence of a complete visible game.
+- Resolve the **627 indirect-call sites**: dataflow through IAT pointers, function pointers, vtables, callbacks and jump tables; direct-call coverage alone is not a complete execution graph.
+- Validate HLE import implementations against the exact PE's ABI and runtime behavior, especially audio/video, DirectDraw and window/message integration. Static import-name binding is not runtime compatibility.
+- Connect the PE guest execution loop to Xenos presentation and controller/event input. Existing DirectDraw surface emulation and presentation hooks are not yet evidence of a complete visible game.
 - Integrate and verify the actual campaign start state, terrain/object semantics, construction, economy, units, pathfinding, combat, AI, save/load, music, speech and complete UI.
 - Test the full-closure XEX in Xenia with visual/runtime evidence, then on physical Freeboot/RGH/JTAG hardware. Sustained performance, 1080p, Aurora launch, controller operation and soak remain unverified.
 
-**Status:** standard diagnostic XEX2 build PASS; full 1,559-entry direct-call closure Xenon compile/link PASS on an isolated experimental target; **100% PC-to-Xbox 360 port and playable release NOT ACHIEVED**. No downloadable new XEX/JTAG package is currently available because binary publication is disabled for this public repository.
+**Status:** standard diagnostic XEX2 build PASS; full 1,559-entry direct-call closure Xenon compile/link PASS on an isolated experimental target; **100% PC-to-Xbox 360 port and playable release NOT ACHIEVED**. No new downloadable XEX/JTAG package is currently available because binary publication is disabled for this public repository.
 
 ---
 
