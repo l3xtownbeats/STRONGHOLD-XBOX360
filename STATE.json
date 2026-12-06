@@ -41,8 +41,8 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "PCRecomp leaf differential (2,007 cases) and four-function startup host object compile PASS. Static closure: 1,411 direct-call functions, 619 indirect calls, 36 unresolved IAT imports. Early dependency triage identifies Miles audio, Bink video and DirectPlay4A at the WinMain edge; COM GUIDs and vtable calls are decoded. DirectPlay class-activation failure may be tolerated by this path, but no offline behavior is yet runtime-proven. Diagnostic XEX only; G3/Gate-B skipped; Xenia frame unverified; v1.0/GOD locked.",
-    "next": "Implement/test real Miles and Bink adapters first; then validate the DirectPlay4A no-network fallback and method sequence (InitializeConnection/Open/Close/Release), followed by SHFolder and RaiseException/RtlUnwind. Extend differential coverage and close indirect calls; no fake-success adapters.",
+    "immediate": "PCRecomp leaf differential and startup host-object gates PASS. DirectPlay4A now identified: InitializeConnection/Open/Receive/SendEx/CancelMessage/DestroyPlayer vtable use mapped; class activation failure returns 0 and later consumers often guard the null interface, making single-player offline fallback plausible but untested. Main blockers remain Miles audio and Bink video (depth 1 from WinMain), plus 619 indirect calls and 36 unresolved IAT imports. Diagnostic XEX only; no v1.0/GOD.",
+    "next": "Prioritize actual Miles/Bink adapters and validate DirectPlay4A class-not-registered offline fallback through a bounded runtime test; then SHFolder/RaiseException/SEH. Extend differential coverage and close indirect calls; no fake-success stubs.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -747,10 +747,39 @@
                   "offset": "0x08",
                   "slot": 2,
                   "method": "Release"
+                },
+                {
+                  "offset": "0x64",
+                  "slot": 25,
+                  "method": "Receive",
+                  "callers": [
+                    "0x00478B50"
+                  ]
+                },
+                {
+                  "offset": "0xC4",
+                  "slot": 49,
+                  "method": "SendEx",
+                  "callers": [
+                    "0x004733E0",
+                    "0x00473830"
+                  ]
+                },
+                {
+                  "offset": "0xCC",
+                  "slot": 51,
+                  "method": "CancelMessage",
+                  "caller": "0x0046ACC0"
+                },
+                {
+                  "offset": "0x24",
+                  "slot": 9,
+                  "method": "DestroyPlayer",
+                  "caller": "0x0046ACC0"
                 }
               ],
               "fallback": "A negative CoCreateInstance HRESULT branches to an epilogue returning 0; caller checks only negative. Later InitializeConnection/Open failures propagate negative HRESULTs.",
-              "offline_path": "Potentially tolerable if DirectPlay class activation is unavailable, but not runtime-validated."
+              "offline_path": "Plausible static fallback: initialization clears [this+0x27C]; CoCreateInstance failure leaves it null and wrapper returns 0; multiple later network consumers check this field and branch around DirectPlay calls; cleanup checks before release. Not runtime-validated."
             }
           },
           "shfolder": {
