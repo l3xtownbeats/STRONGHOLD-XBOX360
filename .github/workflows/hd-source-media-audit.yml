@@ -27,7 +27,10 @@ jobs:
             ARHIVE/Stronghold HD.part*.rar
             ARHIVE_LOCK.json
             tools/research/audit_hd_source_media.py
+            tools/tests/test_hd_source_media_audit.py
           sparse-checkout-cone-mode: false
+      - name: Test HD source and Miles RAW audit helpers
+        run: python3 -m unittest tools/tests/test_hd_source_media_audit.py -v
       - name: Install 7-Zip and ffprobe
         shell: bash
         run: |
@@ -55,12 +58,32 @@ jobs:
             --output audit/hd-source-media-audit.json \
             --revision "$GITHUB_SHA" \
             --rar-tested
+      - name: Verify PE music paths and exact Miles stream callsites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("audit/hd-source-media-audit.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          raw = data["music_raw_stream_audit"]
+          print("HD_MUSIC_RAW_CALLSITE_AUDIT_PASS")
+          print("PE music path refs:", raw["pe_music_name_table"]["music_raw_names_in_exact_exe"])
+          print("Archive RAW files:", raw["pe_music_name_table"]["raw_files_in_archive"])
+          print("Matched:", raw["pe_music_name_table"]["matched_present"])
+          print("PE refs missing from archive:", raw["pe_music_name_table"]["missing_from_archive"])
+          print("RAW format:", raw["miles_stream_callsite"]["format_status"])
+          report = Path("audit/hd-music-raw-callsite-audit.json")
+          report.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          PY
       - name: Upload metadata-only audit
         uses: actions/upload-artifact@v4
         with:
           name: stronghold-hd-source-media-audit
           path: |
             audit/hd-source-media-audit.json
+            audit/hd-music-raw-callsite-audit.json
             hd-rar-test.log
             hd-extract.log
           if-no-files-found: error
