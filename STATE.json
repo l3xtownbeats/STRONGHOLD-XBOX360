@@ -8,7 +8,7 @@
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
     "head_checked_note": "2026-12-06 MAP preview fidelity correction verified by Fast Track run 47620616208: host tests PASS, Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia Canary job 145991032523 and PREP-RELEASE job 145991032543 were still pending/in progress at checkpoint. Gate-B/G3 skipped because private asset CI is not configured.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06 MAP preview fidelity fix and CI result. Source-code HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track run 47620616208: host tests PASS; XSDK XEX2 PASS; XEX 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224; artifact 15975666114 ZIP 357209 bytes. Xenia job 145991032523 pending; PREP-RELEASE 145991032543 in progress; Gate-B/G3 skipped. Current main docs head at audit 5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d.",
+    "journal_checkpoint": "2026-12-06: Six-resource GM1 audit PASS: 3,480 registry records across six files; counts/types and bounds valid; HD/2001 byte-identical. MAP preview Gate-A failure run 47620551214 is being isolated. Test instrumentation committed 2fea8d2e; no follow-up workflow run is currently returned. No XEX2 or runtime acceptance.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
     "last_journal_checkpoint": "2026-12-06 MAP preview fidelity fix and CI result. Source-code HEAD c8f23f063d1e1aed569fbc6dd4c9ed4c7659fdb7. Fast Track run 47620616208: host tests PASS; XSDK XEX2 PASS; XEX 815104 bytes SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224; artifact 15975666114 ZIP 357209 bytes. Xenia job 145991032523 pending; PREP-RELEASE 145991032543 in progress; Gate-B/G3 skipped. Current main docs head at audit 5f8ea8fcebd3d4114eb1b8008e7bd7e2b507739d.",
     "latest_verified_ci": {
@@ -65,7 +65,8 @@
       "artifacts": "none returned",
       "interpretation": "No build or runtime evidence."
     },
-    "updated_at": "2026-12-06"
+    "updated_at": "2026-12-06",
+    "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293"
   },
   "branch": "main",
   "state_bootstrap": {
@@ -125,8 +126,8 @@
     }
   },
   "active_front": {
-    "immediate": "Obtain a non-cancelled Fast Track run to collect the new MAP_FIXTURE_* diagnostic. Isolate the exact decoder branch, apply one minimal correction, and rerun the complete Gate-A host suite.",
-    "next": "Poll Xenia Canary job 145991032523 and PREP-RELEASE 145991032543 for run 47620616208. If Xenia confirms process survival, retain diagnostic-only status. Next engineering milestone: implement real MAP/GM1 gameplay world compositor from validated MAP layer semantics and GM1 geometry; then integrate original PE32 entrypoint only after G1/ABI closure.",
+    "immediate": "Collect a new Fast Track run for diagnostic instrumentation commit 2fea8d2e; isolate exact failing branch in test_asset_probe::test_map_preview_decoder, then fix the actual cause without weakening assertions.",
+    "next": "After Gate-A passes, rerun full Fast Track to XEX2; then continue private-source G3 MIT oracle and Gate-B real MAP/GM1 crosswalk. Keep all private source assets out of public repository.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
