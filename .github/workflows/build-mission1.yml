@@ -59,6 +59,16 @@ jobs:
           git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
           test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
 
+      - name: Apply pinned XSDK retail runtime and XAM exception-import patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/patch_xsdk_retail.py "$HOME/xsdk"
+          grep -qx 'xam.xex 0x7D4 SetUnhandledExceptionFilter' "$HOME/xsdk/imports/imports.txt"
+          grep -q 'STRONGHOLD_XENIA_CACHE_LUT_FALLBACK_V1' "$HOME/xsdk/src/display.c"
+          grep -q 'STRONGHOLD_NT_LOGGER' "$HOME/xsdk/src/log.c"
+          echo "PASS: pinned XSDK NT logger, cache display fallback and XAM ordinal 0x7D4"
+
       - name: Build Xenon cross-toolchain (cache miss only)
         if: steps.xsdk-cache.outputs.cache-hit != 'true'
         shell: bash
