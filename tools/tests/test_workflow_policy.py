@@ -56,3 +56,10 @@ assert "XENIA Canary — primary XEX smoke (non-blocking)" in workflow
 assert "continue-on-error: true" in workflow
 assert "StrongholdHD-distribution-${{ github.sha }}" in workflow
 assert "Stronghold360-distribution-${{ github.sha }}" not in workflow
+
+cmake_text = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "add_executable(StrongholdHD ${STRONGHOLD_SOURCES})" in cmake_text
+assert "default.xex" not in cmake_text.lower(), "the canonical CMake build must never emit default.xex"
+assert "StrongholdXbox360.xex" not in cmake_text, "legacy executable identity must not return"
+assert workflow.count("release-out/StrongholdHD.xex") == 1
+assert not any(f"release-out/StrongholdK{i}.xex" in workflow for i in range(1, 5))
