@@ -966,7 +966,7 @@ static void test_guest_handler_dispatch_and_search(void)
     seh_test_disposition_two =
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION;
     assert(stronghold_win32_seh_dispatch_search(
-        &cpu, RECORD_VA, CONTEXT_VA, &summary) ==
+        &cpu, RECORD_VA, CONTEXT_VA, DISPATCHER_VA, &summary) ==
         STRONGHOLD_WIN32_SEH_SEARCH_OK);
     assert(summary.frames_examined == 2u);
     assert(summary.disposition ==
