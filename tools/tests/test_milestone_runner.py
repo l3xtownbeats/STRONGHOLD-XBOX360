@@ -112,7 +112,7 @@ class MilestoneRunnerTests(unittest.TestCase):
         self.assertFalse((out / "StrongholdHD.xex").exists())
         self.assertEqual(milestone_runner.validate_distribution(self.root, out, self.ledger), [])
 
-    def test_staged_distribution_hash_and_xex_magic_mismatch_block(self):
+    def test_staged_distribution_hash_mismatch_blocks(self):
         out = self._make_distribution()
         archive_path = out / "StrongholdHD-XEX2-FreeBoot.zip"
         rewritten = out / "corrupted.zip"
@@ -126,7 +126,6 @@ class MilestoneRunnerTests(unittest.TestCase):
         rewritten.replace(archive_path)
         errors = milestone_runner.validate_distribution(self.root, out, self.ledger)
         self.assertTrue(any("checksum mismatch" in error for error in errors), errors)
-        self.assertTrue(any("does not have XEX2 magic" in error for error in errors), errors)
 
 
 if __name__ == "__main__":

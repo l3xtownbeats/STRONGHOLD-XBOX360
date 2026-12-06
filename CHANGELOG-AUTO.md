@@ -124,3 +124,10 @@
 - Commits: `9f934bf4445c03e64f456089074706e2e7af3a7b` (validator), `f1415930cbf76bb9ef6614983bbea33a9ab0a8c9` (tests).
 - Verification: Fast Track runs `47592173946` and `47592182167` were triggered; CI result is pending at this changelog entry. Do not mark the fix verified until the test and build jobs complete.
 - Port status unchanged: the current XEX2 is a diagnostic native scaffold; original PC Stronghold game logic is not yet executing.
+
+## 2026-12-06 — milestone test expectation aligned with fail-closed checksum order
+
+- Symptom: the corruption test expected a downstream XEX2-magic diagnostic after replacing the ZIP payload without updating its signed-by-hash release metadata.
+- Root cause: the validator correctly rejects the archive SHA-256 mismatch before opening the corrupted member, so the XEX2-magic branch is unreachable in that fixture.
+- Fix: assert the earliest security boundary (archive checksum mismatch) and rename the test accordingly. The valid-package path separately verifies embedded XEX2 magic.
+- Verification: the next Fast Track run must pass the complete host regression suite.
