@@ -496,7 +496,8 @@
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
     "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof.",
     "fast_track_ci": "Fast Track run 47606172379 on commit 864d3cf passed GATE-A; Xenia Canary and final release-lock jobs were still running at last poll. GATE-B/G3 remain skipped because the private source repository/CI mount and STRONGHOLD_ASSET_READ_TOKEN are not configured.",
-    "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair."
+    "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair.",
+    "de_visual_assets": "DE artwork is locally baked and the primary startup loader now prefers the campaign backdrop, but the private SHBE payload is not in public CI/release packaging and has not been rendered in Xenia or on physical Xbox. Siege/victory/portrait/credits assets await matching original UI-state and sprite metadata."
   },
   "ci": {
     "latest_known_failure": {
@@ -556,7 +557,7 @@
     "Differential-test lifted startup functions before registering any guest VA in production dispatch.",
     "Resolve semantic HLE dependencies for CRT startup and the original game loop; retain no-stub fail-closed behavior."
   ],
-  "updated_at": "2026-12-06T04:04:11.675Z",
+  "updated_at": "2026-12-06T04:11:51.717Z",
   "asset_intake": {
     "status": "verified_locally_not_ci_mounted",
     "HD_archive_sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82",
@@ -876,5 +877,56 @@
       "The V5 control routing differs from the current user-approved mandate mapping (notably Y enters squad, D-pad/RT build routing); do not merge unchanged."
     ],
     "next": "Adapt the tested router to the approved Xbox mapping and bind only source-verified Stronghold callbacks."
+  },
+  "visual_assets": {
+    "status": "DE_source_audited_and_five_720p_SHBE_assets_baked_locally; campaign_backdrop_path_added_to_primary_startup_search; runtime_artifact_not_publicly_staged",
+    "source_archive": "Stronghold DE.rar",
+    "source_archive_bytes": 166014178,
+    "source_archive_sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3",
+    "extracted_file_count": 794,
+    "extracted_bytes": 223897650,
+    "source_manifest_sha256": "c70e71cd69dca69206e1783cec7fe8472ab518e542579f6905a1d5c71596b08a",
+    "runtime_resolution": "1280x720 RGBA8 SHBE v1; 3,686,424 bytes each; FFmpeg 7.1.5; aspect-preserving Lanczos",
+    "startup_preferred_asset": "game:/data/bake/de-campaign-map-720p.shbe",
+    "fallback": "Original Stronghold 1 startup SHBE search order retained when DE file is absent.",
+    "ready_assets": [
+      {
+        "source": "Images/CampaignMap.png",
+        "path": "data/bake/de-campaign-map-720p.shbe",
+        "sha256": "fe8ddfe8e982eb0d470972766497296f120f5c7bb4774c19ac133650f2a09c3d"
+      },
+      {
+        "source": "Images/SiegeTrailMap.png",
+        "path": "data/bake/de-siege-trail-map-720p.shbe",
+        "sha256": "85a298f13c4a3aa3d5f17a4b7f0948e0c98b364a986bb0a6d1bc3ca3bbff470b"
+      },
+      {
+        "source": "Images/SiegeTrailMap2.png",
+        "path": "data/bake/de-siege-trail-map-2-720p.shbe",
+        "sha256": "97bf0a348ed4c39e5d27e4ded64839f55c238c5fafd47debbbed937c8c753e89"
+      },
+      {
+        "source": "Images/victory_banquet.png",
+        "path": "data/bake/de-victory-banquet-720p.shbe",
+        "sha256": "424b7ac0e2b15c66b876ac169e5698f97d3af3ec2220576b9fd1369b685530e4"
+      },
+      {
+        "source": "Images/victory_military_small.png",
+        "path": "data/bake/de-victory-military-720p.shbe",
+        "sha256": "7bde5694b1eb09db3f68e356a254713fb219e7bae5149842982828902d88bd99"
+      }
+    ],
+    "pack_zip": "StrongholdDE_Xbox360_VisualPack.zip",
+    "pack_zip_bytes": 48559529,
+    "pack_zip_sha256": "55f222732b9ea0504660c5d127f91e1e37ed4f5cea92d9d9e2d2118d23061515",
+    "source_archive_immutable": true,
+    "limitations": [
+      "Only the campaign backdrop has been added to the primary startup search order; visual appearance on Xenia/console is not yet verified.",
+      "Siege and victory SHBE assets are staged for future screen-state integration, not currently loaded by the primary target.",
+      "DE credits sprite sheets lack verified sprite/frame metadata and remain reference-only.",
+      "DE MAPs are not mixed into original HD campaign progression.",
+      "Public CI/release package intentionally excludes proprietary DE artwork; local private staging is required."
+    ],
+    "next": "Stage data/bake/de-campaign-map-720p.shbe into the private JTAG data tree, then capture Xenia screenshot and verify Xenos texture budget; wire siege/victory backgrounds only after corresponding original UI states are recovered."
   }
 }

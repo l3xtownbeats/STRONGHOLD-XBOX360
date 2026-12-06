@@ -199,6 +199,9 @@ static const XsdkVertexElement vertex_layout[] = {
 };
 
 static const char *const startup_baked_images[] = {
+    /* Optional owner-supplied Stronghold DE campaign artwork; if absent,
+     * retain the verified original Stronghold 1 fallback chain below. */
+    "game:/data/bake/de-campaign-map-720p.shbe",
     "game:/data/bake/sh1-background-720p.shbe",
     "game:/data/bake/startup-screen-hd.shbe",
     "game:/data/bake/frontend-background-720p.shbe",

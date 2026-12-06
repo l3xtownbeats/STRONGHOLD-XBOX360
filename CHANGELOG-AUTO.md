@@ -1,3 +1,14 @@
+## 2026-12-06 — Add Stronghold DE high-resolution visual assets to the Xbox 360 bake path
+
+- Audited the owner-supplied Stronghold DE archive: 166,014,178 bytes, SHA-256 1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3; 794 extracted files / 223,897,650 bytes.
+- Selected five full-screen artworks: CampaignMap, SiegeTrailMap, SiegeTrailMap2, victory_banquet and victory_military_small.
+- Downscaled each from 3840x2160 to 1280x720 with FFmpeg 7.1.5, Lanczos, preserved aspect ratio, encoded to existing SHBE v1 RGBA8, and checked dimensions, payload size and CRC. Each runtime image is 3,686,424 bytes, below the 8 MiB SHBE loader cap.
+- Added optional `game:/data/bake/de-campaign-map-720p.shbe` as the first primary startup image candidate. Existing Stronghold 1 images remain unchanged fallbacks if the private DE file is not staged.
+- Prepared four additional SHBE images for future siege/campaign transition and victory screens. They are not claimed active until those original UI state transitions are connected.
+- Retained DE logos, four 800x1200 portraits, eight credits sprite-like sheets and 94 unique Help illustrations as reference/source PNGs. Credits sheets are not wired as sprites because frame rectangles, animation metadata and semantic bindings have not been verified.
+- Built local private package `StrongholdDE_Xbox360_VisualPack.zip` (48,559,529 bytes; SHA-256 55f222732b9ea0504660c5d127f91e1e37ed4f5cea92d9d9e2d2118d23061515); ZIP CRC and per-entry SHA-256 cross-check PASS.
+- No proprietary image payload or original archive was committed to public Git. No original archive was modified. Visual rendering remains unverified until the private SHBE is staged and Xenia/console screenshot evidence is captured.
+
 ## 2026-12-06 — Live-main baseline reconciliation and PCRecomp lift safety audit
 
 - Re-read `STATE.json`, `gates.status`, `xbox360/CMakeLists.txt`, `main.c`, `pe32_bootstrap.c` and the current Fast Track workflow from `main`.

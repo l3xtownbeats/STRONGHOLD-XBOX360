@@ -113,3 +113,12 @@ assert "ARHIVE/" not in host_probe_workflow and "Stronghold.part01.rar" not in h
 main_controller_source = Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "stronghold_pad_commands_will_consume_left_y" not in main_controller_source
 assert "stronghold_pad_commands_will_consume_right_y" in main_controller_source
+
+# Owner-supplied Stronghold DE campaign artwork is optional and must precede
+# the byte-verified Stronghold 1 fallback without becoming a gameplay texture.
+startup_images = main_controller_source.split(
+    "static const char *const startup_baked_images[] = {", 1
+)[1].split("};", 1)[0]
+assert startup_images.index("de-campaign-map-720p.shbe") < startup_images.index("sh1-background-720p.shbe")
+assert "game:/data/bake/de-campaign-map-720p.shbe" in startup_images
+
