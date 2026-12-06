@@ -3397,3 +3397,21 @@
 5. Отдельно интегрировать русский текст, шрифты и русскую озвучку, музыку/эффекты.
 6. Завершить UX геймпада, сейвы, длительные Xenia и физические консольные тесты, затем JTAG/GOD.
 
+## 2026-12-06 — 100% Stronghold HD fidelity acceptance requirements locked
+
+The owner explicitly requires the native Xbox 360 port to match original Stronghold HD 100% in gameplay and presentation, boot reliably, reproduce original music/audio, provide complete Russian text and Russian voice-over wherever the source edition contains/required it, and offer simple, comfortable, intuitive full-controller RTS operation.
+
+Recorded a traceable release-acceptance contract in `STATE.json` covering:
+- original campaign/gameplay systems and progression;
+- original graphics, menus, HUD, maps, units, effects and frame pacing;
+- music, ambience, UI/gameplay SFX and correct audio triggers;
+- Russian UI/help/tooltips/mission text/glyph coverage;
+- Russian voice assets and synchronization where such source assets exist (no invented availability);
+- complete controller-only UX including menus, map, building, unit commands, camera, zoom, dialogs and save/load;
+- save/load, storage behavior and PC save import;
+- stability, <=440 MiB target, 720p performance gate and physical-console verification;
+- single-XEX JTAG/GOD packaging and Aurora installation.
+
+Acceptance policy: no 100% or full-release claim without reproducible test evidence for each area on Xenia and physical Xbox 360 hardware. Diagnostic HUD, process survival, static resource audits and skipped CI jobs are not acceptance evidence.
+
+Status: requirements locked; implementation and full runtime/hardware acceptance remain OPEN. Existing diagnostic XEX is not a playable release. DE-first/HD-fallback/2001-secondary asset policy remains in force, with compatibility proven per resource before use.
