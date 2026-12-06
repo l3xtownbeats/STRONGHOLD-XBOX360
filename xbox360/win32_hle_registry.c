@@ -154,6 +154,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "FindClose", stronghold_win32_hle_find_close },
     { "KERNEL32.dll", "LoadLibraryA", stronghold_win32_hle_load_library_a },
     { "KERNEL32.dll", "FreeLibrary", stronghold_win32_hle_free_library },
+    { "ole32.dll", "CoInitialize", stronghold_win32_hle_co_initialize },
+    { "ole32.dll", "CoCreateInstance", stronghold_win32_hle_co_create_instance },
 };
 
 size_t stronghold_win32_hle_implemented_export_count(void)
