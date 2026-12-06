@@ -4947,7 +4947,7 @@ void stronghold_bink_hle_set_sound_system(StrongholdX86CpuState *cpu)
 STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_close, 4u, 0u)
 void stronghold_bink_hle_open(StrongholdX86CpuState *cpu)
 {
-    /* HBINK BinkOpen(file_handle, flags): NULL means the BIK is unavailable. */
+    /* HBINK BinkOpen(name, flags): NULL skips playback when the BIK is absent. */
     finish_offline_bink_stdcall(cpu, 8u, 0u, false);
 }
 STRONGHOLD_DEFINE_BINK_NO_VIDEO_HLE(stronghold_bink_hle_set_volume, 12u, 0u)
