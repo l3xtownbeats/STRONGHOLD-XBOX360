@@ -9,7 +9,9 @@ fi
 input_dir="$(realpath "$1")"
 output_zip="$(realpath -m "$2")"
 test -d "$input_dir"
-test -s "$input_dir/StrongholdHD.xex"
+primary="$input_dir/StrongholdHD.xex"
+test -f "$primary" && test ! -L "$primary" && test -s "$primary"
+test "$(head -c 4 "$primary")" = "XEX2"
 
 # The Aurora folder is a release boundary: exactly one executable is allowed.
 # Reject alternate XEX names and other executable formats before archiving.
@@ -21,6 +23,13 @@ if [[ "${#executable_files[@]}" -ne 1 || "${executable_files[0]}" != "$input_dir
     "$input_dir/StrongholdHD.xex" >&2
   exit 1
 fi
+
+case "$output_zip" in
+  "$input_dir"/*)
+    echo "FAIL: output ZIP must be outside the input directory" >&2
+    exit 2
+    ;;
+esac
 
 mkdir -p "$(dirname "$output_zip")"
 rm -f "$output_zip"
