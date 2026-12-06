@@ -6,7 +6,7 @@ import csv
 import hashlib
 import json
 import re
-from collections import Counter
+from collections import Counter, deque
 from pathlib import Path
 
 ROOTS = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
@@ -45,7 +45,7 @@ def main():
     }
 
     reachable = set()
-    pending = list(ROOTS)
+    pending = deque(ROOTS)
     depth = {root: 0 for root in ROOTS}
     direct_edges = Counter()
     direct_references = 0
@@ -53,7 +53,7 @@ def main():
     indirect_sites = []
 
     while pending:
-        address = pending.pop()
+        address = pending.popleft()
         if address in reachable:
             continue
         reachable.add(address)
