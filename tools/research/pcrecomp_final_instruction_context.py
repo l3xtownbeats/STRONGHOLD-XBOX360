@@ -18,7 +18,7 @@ def parse_pe(pe: bytes):
     nt_off=struct.unpack_from("<I",pe,0x3C)[0]
     if nt_off > len(pe) or len(pe)-nt_off < 4+20:
         raise SystemExit("TRUNCATED_NT_HEADERS")
-    if pe[nt_off:nt_off+4] != b"PE\\0\\0":
+    if pe[nt_off:nt_off+4] != b"PE\0\0":
         raise SystemExit("BAD_PE")
     coff=nt_off+4
     machine, nsec, _, _, _, opt_size, _ = struct.unpack_from("<HHIIIHH",pe,coff)
@@ -36,7 +36,7 @@ def parse_pe(pe: bytes):
     secs=[]
     for i in range(nsec):
         p=sec_table+i*40
-        name=pe[p:p+8].rstrip(b"\\0").decode("ascii","replace")
+        name=pe[p:p+8].rstrip(b"\0").decode("ascii","replace")
         vsize,vaddr,rsize,roff=struct.unpack_from("<IIII",pe,p+8)
         secs.append({
             "name":name,"rva":vaddr,"vsize":vsize,"raw_size":rsize,
@@ -50,13 +50,18 @@ def map_target(pe: bytes, image_base: int, secs: list[dict], target: int):
         if sec["va_start"] <= target < sec["va_end"]:
             rel=target-sec["va_start"]
             raw=sec["raw_offset"]+rel
-            return sec, raw
+            if rel < sec["raw_size"] and raw < len(pe):
+                return sec, raw
+            return None, None
     # diagnostic alternate: target interpreted as RVA rather than VA
     rva=target
     for sec in secs:
         if sec["rva"] <= rva < sec["rva"]+max(sec["vsize"],sec["raw_size"]):
             rel=rva-sec["rva"]
-            return sec, sec["raw_offset"]+rel
+            raw=sec["raw_offset"]+rel
+            if rel < sec["raw_size"] and raw < len(pe):
+                return sec, raw
+            return None, None
     return None, None
 
 def main():
