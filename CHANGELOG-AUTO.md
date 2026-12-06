@@ -3280,3 +3280,17 @@
 - Workflow compiled a generic host probe without proprietary inputs. It does **not** prove the 415 real MAP corpus ran in CI, nor that MAP/GM1 data is consumed by XEX or drawn by Xenos.
 - Fast Track `47620217166` on this HEAD was pending at journal time. Previous STATE latest-CI fields predate this HEAD and must not be presented as validation of it.
 - Next: collect current Fast Track result; then prioritize verified MAP preview/GM1 correspondence and an actual Xenos draw path. Persistent GM1 scene storage remains ownership/retention only, not rendering or gameplay.
+
+
+## 2026-12-06 — Six-resource GM1 registry and edition identity audit
+
+- Audited the six resources declared by the executable-derived MAP/GM1 registry against the actual private Stronghold HD and Stronghold 2001 source trees: `tile_land8` (512/type 3), `tile_chevrons` (512/type 5), `tile_sea8` (1,060/type 3), `tile_cliffs` (49/type 5), `tile_land3` (315/type 3), and `tile_goods` (1,032/type 3). Total registry span: 3,480 records.
+- All six HD files have exact expected header record counts and types; all entry payload ranges are in-bounds and nonzero; all dimensions are nonzero; all offsets are unique within each file. No malformed table entries found.
+- Stronghold 2001 copies of all six files are byte-for-byte identical to the HD copies (same size and SHA-256 for each). This strongly supports reusing these exact six data resources across the two editions, but does not establish full runtime semantics by itself.
+- Report: `stronghold_hd_six_gm1_registry_audit.json`, 4,274 bytes, SHA-256 `7eefd290dae5a086e5d3b3e15f398f5df03929b57001d05ecac17f413c9c06f8`.
+- Acceptance limit: header/table/payload-bound audit only. Not a complete pixel decode of all 3,480 records, not an independent MAP section-1002 value crosswalk, and not a runtime draw/load test. G3, Gate-B CI, G6 and G7 remain open.
+
+## 2026-12-06 — Gate-A regression triage checkpoint
+
+- Inspected Fast Track run `47620551214` on commit `7233aadcb15742d76c618b4e89ed07e5d43079ef`. Source archive lock and smoke/packager jobs passed; Gate-A stopped in `test_asset_probe` with `FAIL: MAP PKWARE-DCL decompression, palette preview, CRC, or bounds validation`. Static analysis, R101, XSDK/XEX2, G3, Gate-B and Xenia were skipped.
+- Host log did not contain a branch-specific MAP fixture diagnostic, so the exact failing assertion is not yet isolated. Do not weaken the test or treat the commit as build-validated. Immediate engineering priority is instrumenting the fixture failure path and resolving the actual MAP preview regression before another XEX2 attempt.
