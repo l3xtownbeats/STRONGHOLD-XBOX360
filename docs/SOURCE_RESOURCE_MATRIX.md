@@ -240,3 +240,25 @@ GitHub Actions run `47630963482` exported 2,056/2,056 selected DE Sprite PNG cro
 A simple same-index nearest-neighbor/crop comparison against the existing 512-record HD `tile_land8.gm1` reference did not validate direct pixel identity. This is not a final semantic rejection: Unity sprites are 64×37–41 and carry individual pivot/offset metadata, while the HD GM1 tile objects are 30×16–18 with a separate vertical tile offset. The correct comparison must reconstruct geometry and use the recorded Unity metadata; suffix arithmetic alone is insufficient.
 
 **Disposition:** retain HD GM1 as the active runtime fallback. DE atlases remain offline-conversion candidates pending a geometry-aware per-record pixel crosswalk and MAP global-ID semantic validation. No DE art is runtime-promoted; no G2/G3/G6 or gameplay/release gate changed.
+
+
+## 13. DE MAP section 1002 — six-domain GM1 global-ID crosswalk PASS
+
+The 173 DE MAP payloads from `Stronghold_DE_MAPs_only.zip` (92,868,364 bytes; SHA-256 `5d4bd54ed5e00b43741ea69586ff1555fd7812f99afbbeb08253680c9574e8c6`) were independently run through the repository's MAP container/section decoder. Every file passed section-1002 decompression and CRC validation; each section contained 80,400 little-endian uint16 values (160,800 bytes).
+
+- Maps: **173/173 PASS**; cells: **13,909,200**; unique values: **1,000** (including zero); minimum 0; maximum 6,421; unmapped unique values: **0**.
+- Every unique value falls into one of the six executable-derived HD GM1 global record domains. Aggregate use:
+
+| HD GM1 resource domain | Global ID range | Unique IDs used | Cells | Unused records in range |
+|---|---:|---:|---:|---:|
+| `tile_land8.gm1` | 0–511 | 62 | 4,908,086 | 450 |
+| `tile_chevrons.gm1` | 512–1023 | 512 | 3,487,652 | 0 |
+| `tile_sea8.gm1` | 1024–2083 | 349 | 821,206 | 711 |
+| `tile_cliffs.gm1` | 5717–5765 | 31 | 4,587,938 | 18 |
+| `tile_land3.gm1` | 5838–6152 | 15 | 20 | 300 |
+| `tile_goods.gm1` | 6215–7246 | 31 | 104,298 | 1,001 |
+
+- Tool provenance: `map_corpus_probe` binary SHA-256 `133d7e39b1774b26dcded459da232603fe872aab664378510d83e933343e6180`, artifact ID `15975665129`, source commit `8d1481867fca814a2f77345b9cb13b5f9b93f9d6`; its synthetic regression test passed. The probe validates section size, decompression and CRC before counting values.
+- Full per-map counts are in the local report `de_map_section1002_crosswalk.json` (88,191 bytes; SHA-256 `89ff11ac1829fe84911b52ab20e60abc5e3e9033d691e6d58e356692e5cdd8ec`).
+
+**Interpretation:** this confirms the DE MAP section-1002 global-ID domains and the six legacy HD GM1 resource ranges. It does **not** prove that Unity Sprite suffix `n` equals GM1 local record `n-1`. The Sprite numeric groups remain index candidates only; their pivots, offsets, atlas geometry and actual pixels must be crosswalked before DE assets are substituted. HD GM1 remains the active runtime fallback. No gate closed.
