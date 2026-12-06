@@ -4,12 +4,12 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "c7321b67212dcbd89383256ad1906f7899687675",
+    "head_checked": "817dde501b39ad9b2cfa880ff593905a5236c627",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 DE asset audit #6: AudioClip inventory/export PASS (765/765 WAV; 1,119.35 sec; resource.resource ranges complete). Sprite metadata read still failed by AttributeError; audit now instrumented per-stage with safe field introspection to identify exact failing version/property.",
+    "head_checked_note": "2026-12-06: UnityPy PPtr resolver corrected to use PPtr.deref() (UnityPy 1.25.x); re-audit run 47627609280 pending. Previous DE audit run 47627429133: RAR PASS, 83,203 Sprite objects parsed with 0 Sprite read errors; pointer resolver itself failed with AttributeError; 19 main atlases blocked by missing resources.assets.resS. Audio: 765/765 WAV extracted in memory with exact resources.resource range coverage.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE source RAR5 verified/extracted. UnityPy AudioClip audit passed 765/765: 1,119.35 sec, 76.13 MB WAV, source resources.resource exact coverage 13,723,104 bytes with zero gaps/overlaps. Looks like SFX/voice/ambience, not full long-form campaign OST. Sprite errors instrumented to isolate failing property.",
-    "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
+    "journal_checkpoint": "DE Unity archive: 765 AudioClip source ranges validated with zero gaps/overlaps; 765/765 WAV exports successful (76,130,512 aggregate bytes); Sprite objects 83,203/83,203 parse, but pointer linking was blocked by calling nonexistent PPtr.get_obj(). Fixed to deref() in commit 817dde5; verification run 47627609280 pending. No payload assets committed.",
+    "note": "Repository visibility is PUBLIC although mandate requires private. Latest audit artifacts contain metadata/hashes/logs only; no WAV or extracted texture payload was committed. Existing source RAR files and public diagnostic pre-release are still reachable publicly. Connected GitHub tools expose no repository-visibility or release-deletion mutation action; security blocker remains open.",
     "last_journal_checkpoint": "2026-12-06: DE source RAR5 verified/extracted. UnityPy AudioClip audit passed 765/765: 1,119.35 sec, 76.13 MB WAV, source resources.resource exact coverage 13,723,104 bytes with zero gaps/overlaps. Looks like SFX/voice/ambience, not full long-form campaign OST. Sprite errors instrumented to isolate failing property.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
@@ -2021,7 +2021,9 @@
     "fast_track_ci": "Latest verified Fast Track run 47614374317 on b928b1d5a1fcb31dbe72dd0717777127e9c6b175: archive lock, host tests, x87_raw80 regression, XSDK build and XEX2 inspection PASS. Xenia process survives 15 seconds but shows only diagnostic HUD (0/5 core data; missing MLB/TEX/image). Gate-B and private GM1 reference skipped; v1.0 release skipped.",
     "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair.",
     "de_visual_assets": "Stronghold DE 720p SHBE pack and hashes are audited, and CampaignMap path is in startup preference. Private SHBE is not staged in public CI/JTAG package; no Xenia or physical-console rendering proof. Siege/victory/portraits/credits await real UI-state and sprite metadata.",
-    "pcrecomp_startup_lift": "Startup slice run 47614374328 passed four-function zero-TODO host lift/object compile. Valid JSON report confirms research-only; no production dispatch, entrypoint or execution."
+    "pcrecomp_startup_lift": "Startup slice run 47614374328 passed four-function zero-TODO host lift/object compile. Valid JSON report confirms research-only; no production dispatch, entrypoint or execution.",
+    "repository_visibility": "CRITICAL: repository l3xtownbeats/STRONGHOLD-XBOX360 reports visibility=public (private=false) despite mandate requiring private. Admin permission is present, but the connected GitHub action surface has no repository visibility update action; not changed in this session. Source archives already present in the public repo remain exposed.",
+    "public_diagnostic_prerelease": "Public GitHub diagnostic pre-release pre-4459-c7321b67212dcbd89383256ad1906f7899687675 exists; asset StrongholdHD-DIAG-pre-N.zip (344101 bytes, SHA-256 432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad). Diagnostic only, not a playable game, but public binary publication conflicts with the mandate's tools-only public distribution rule. The available GitHub tool surface has no release-delete or visibility mutation action."
   },
   "ci": {
     "latest_known_failure": {
@@ -2121,12 +2123,12 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Decode and CRC-check embedded MAP previews for the owner corpus; record per-map preview hashes and infer/verify the exact pixel format.",
-    "Trace the original PE32 section-1002 consumer and prove how global record IDs select GM1 resource/entry and how offsets/parts affect placement.",
-    "Build an independent offline renderer from the verified GM1 resources; compare output against the embedded MAP preview before wiring into Xenos.",
-    "Continue 509 register-indirect CALL attribution, 10 unresolved indexed-jump bases and the 3.59% .text gap.",
-    "Implement remaining x87 raw-80 semantics; keep STI/INSB fail-closed until guest I/O contract is proven.",
-    "Integrate guest ABI/SEH/HLE dependencies and only then validate original PE32 entrypoint on Xenon."
+    "Verify PPtr.deref() fix and Sprite->Texture2D/atlas linkage for all 83,203 DE Sprite records.",
+    "Acquire and SHA-256-lock the complete licensed resources.assets.resS; decode 19 main atlases, recover Sprite rect/pivot/packing metadata and classify each candidate for Xenos.",
+    "Build deterministic offline DE audio manifest from the 765 WAV extractions; audit names/semantic groups, then map only verified SFX/voice events to the audio runtime. Locate complete original BGM and Russian voice-over sources separately.",
+    "Continue exact PE32 KERNEL32.RaiseException/RtlUnwind semantic implementation and four call-site tests; keep startup dispatch blocked until real SEH is proven.",
+    "Continue 509 unresolved register-indirect CALLs, 10 indexed-table extents and 3.59% .text gap; G1 remains partial.",
+    "Compare DE MAP-only section ids and same-name variants with HD; verify mission/object semantics before any DE runtime promotion."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -2770,7 +2772,7 @@
       "SECTION1002_GLOBAL_TO_GM1_CROSSWALK",
       "G1_RUNTIME_BSS_SWITCH_TABLES"
     ],
-    "release_decision": "BLOCKED; no playable release; runtime loading, original map rendering and physical-console gameplay remain unverified.",
+    "release_decision": "BLOCKED; XEX2 and Xenia 15-second process survival are diagnostic only; screenshot has 2 colors; G3/Gate-B skipped; no original gameplay, full renderer, audio runtime, controller, save/load or physical-console acceptance.",
     "next": "Decode embedded MAP previews, define pixel semantics and build host-side visual oracle; in parallel continue G1 indirect CALL/table/byte-coverage closure.",
     "section1002_crosswalk": {
       "status": "LOCAL_PASS",
@@ -2855,18 +2857,150 @@
       "xenia": "pending",
       "private_gate_b": "skipped",
       "g3": "skipped"
-    }
+    },
+    "latest_fast_track": {
+      "run_id": 47627143955,
+      "commit": "c7321b67212dcbd89383256ad1906f7899687675",
+      "conclusion": "success",
+      "host_smoke": "PASS",
+      "owner_archive_lock": "PASS; 52 volume identities pinned; excluded from release payload",
+      "gate_a": "PASS; host tests, -fanalyzer, R101, XSDK XEX2 build",
+      "xex": {
+        "name": "StrongholdHD.xex",
+        "bytes": 815104,
+        "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+        "title_id": "0x53545250"
+      },
+      "build_artifact": {
+        "id": 15977488716,
+        "zip_bytes": 357280,
+        "zip_sha256": "f325524a6af8dde13b3e4bbb85b159d47716f26b15ae0eb0a5ea402851d42cb7"
+      },
+      "normalized_artifact": {
+        "id": 15978093386,
+        "zip_bytes": 347186,
+        "zip_sha256": "7097e8c4ff8ddea9e9af2ae0435d239fe588d3f7ccb75ffaca8d9820bac63ee5"
+      },
+      "distribution_artifact": {
+        "id": 15977789502,
+        "zip_bytes": 350805,
+        "zip_sha256": "96cccc6610152f3270da7b1c24355ed285ad0b5482a3b0586304856ec9669407"
+      },
+      "xenia": {
+        "status": "PROCESS_SURVIVAL_PASS_DIAGNOSTIC_FRAME_ONLY",
+        "run_artifact_id": 15977569808,
+        "zip_sha256": "f80d96306da43cfc73053122cecb39fd0c2095ba040a4b0eccb31c07bf737f87",
+        "survival_seconds": 15,
+        "resolution": "1280x720",
+        "viewport_nonblack_percent": 100,
+        "unique_colors": 2,
+        "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33"
+      },
+      "skipped": [
+        "G3 private 512-record GM1 pixel comparison",
+        "GATE-B private real MAP + full GM1 spot-check"
+      ],
+      "release_lock": "PASS; only 1/11 gates closed; final v1.0 skipped; diagnostic pre-N published",
+      "playable": false,
+      "gates_closed": []
+    },
+    "latest_de_unity_audit": {
+      "run_id": 47627429133,
+      "commit": "72dfe6e1a1f2a429c62d0f19fc437b0b3297fbdd",
+      "conclusion": "success",
+      "artifact_id": 15978416421,
+      "artifact_zip_bytes": 7278248,
+      "artifact_zip_sha256": "12321249b1dd8afde4d3d2c169960eb4d208868a8583de6974617d8128f14845",
+      "report_json_bytes": 125366356,
+      "report_json_sha256": "a7081f409b87d8315f9c48894edd11326e0624e7fe3ff2f8afaf8d2c1adab245",
+      "rar": "PASS; 8 RAR5 volumes; 19 files; 558169577 extracted bytes",
+      "unitypy": "1.25.4; 4 .assets; 2 .resS; 153 Texture2D; 83203 Sprite; 765 AudioClip; 0 GM1/TGX/MAP",
+      "sprite_parse": {
+        "records": 83203,
+        "read_errors": 0,
+        "pointer_resolution": "RESOLVE_ERROR: PPtr.get_obj() does not exist in UnityPy 1.25.x; fixed to PPtr.deref() in 817dde501b39ad9b2cfa880ff593905a5236c627"
+      },
+      "main_atlas_decode": {
+        "passed": 0,
+        "failed": 19,
+        "reason": "resources.assets.resS missing from supplied 8-volume subset"
+      },
+      "audio": {
+        "clips": 765,
+        "range_valid": 765,
+        "source_file": "resources.resource",
+        "source_bytes": 13723104,
+        "gap_bytes": 0,
+        "overlap_bytes": 0,
+        "total_duration_seconds": 1119.345785,
+        "wav_exports": 765,
+        "wav_errors": 0,
+        "wav_total_bytes": 76130512,
+        "output": "WAV",
+        "runtime_wired": false
+      },
+      "payload_policy": "Metadata-only artifact. Extracted WAV bytes were generated in ephemeral CI memory and not uploaded/committed; only hashes and metadata retained.",
+      "runtime_promoted": false,
+      "gates_changed": false
+    },
+    "latest_de_pointer_fix": {
+      "commit": "817dde501b39ad9b2cfa880ff593905a5236c627",
+      "file": "tools/research/audit_de_unity_assets.py",
+      "change": "Use PPtr.deref() instead of nonexistent PPtr.get_obj() in UnityPy 1.25.x.",
+      "verification_run_id": 47627609280,
+      "verification_status": "queued",
+      "runtime_promoted": false
+    },
+    "repository_visibility": "PUBLIC; private required; no visibility mutation available through connected GitHub actions."
   },
   "session": {
     "date": "2026-12-06",
     "inspected_main_head": "aef3830d3b0665d7ce645ba2d42fd3a3bbefb03a",
     "latest_fast_track": {
-      "run_id": 47607766167,
-      "status": "in_progress",
-      "head": "3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
-      "gate_a": "success",
-      "prep_release": "in_progress",
-      "xenia": "queued"
+      "run_id": 47627143955,
+      "commit": "c7321b67212dcbd89383256ad1906f7899687675",
+      "conclusion": "success",
+      "host_smoke": "PASS",
+      "owner_archive_lock": "PASS; 52 volume identities pinned; excluded from release payload",
+      "gate_a": "PASS; host tests, -fanalyzer, R101, XSDK XEX2 build",
+      "xex": {
+        "name": "StrongholdHD.xex",
+        "bytes": 815104,
+        "sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+        "title_id": "0x53545250"
+      },
+      "build_artifact": {
+        "id": 15977488716,
+        "zip_bytes": 357280,
+        "zip_sha256": "f325524a6af8dde13b3e4bbb85b159d47716f26b15ae0eb0a5ea402851d42cb7"
+      },
+      "normalized_artifact": {
+        "id": 15978093386,
+        "zip_bytes": 347186,
+        "zip_sha256": "7097e8c4ff8ddea9e9af2ae0435d239fe588d3f7ccb75ffaca8d9820bac63ee5"
+      },
+      "distribution_artifact": {
+        "id": 15977789502,
+        "zip_bytes": 350805,
+        "zip_sha256": "96cccc6610152f3270da7b1c24355ed285ad0b5482a3b0586304856ec9669407"
+      },
+      "xenia": {
+        "status": "PROCESS_SURVIVAL_PASS_DIAGNOSTIC_FRAME_ONLY",
+        "run_artifact_id": 15977569808,
+        "zip_sha256": "f80d96306da43cfc73053122cecb39fd0c2095ba040a4b0eccb31c07bf737f87",
+        "survival_seconds": 15,
+        "resolution": "1280x720",
+        "viewport_nonblack_percent": 100,
+        "unique_colors": 2,
+        "screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33"
+      },
+      "skipped": [
+        "G3 private 512-record GM1 pixel comparison",
+        "GATE-B private real MAP + full GM1 spot-check"
+      ],
+      "release_lock": "PASS; only 1/11 gates closed; final v1.0 skipped; diagnostic pre-N published",
+      "playable": false,
+      "gates_closed": []
     },
     "latest_pcrecomp": {
       "run_id": 47607603461,
@@ -2914,6 +3048,64 @@
       "prep_release": "success",
       "release_lock": "success",
       "v1_release": "skipped"
+    },
+    "latest_de_unity_audit": {
+      "run_id": 47627429133,
+      "commit": "72dfe6e1a1f2a429c62d0f19fc437b0b3297fbdd",
+      "conclusion": "success",
+      "artifact_id": 15978416421,
+      "artifact_zip_bytes": 7278248,
+      "artifact_zip_sha256": "12321249b1dd8afde4d3d2c169960eb4d208868a8583de6974617d8128f14845",
+      "report_json_bytes": 125366356,
+      "report_json_sha256": "a7081f409b87d8315f9c48894edd11326e0624e7fe3ff2f8afaf8d2c1adab245",
+      "rar": "PASS; 8 RAR5 volumes; 19 files; 558169577 extracted bytes",
+      "unitypy": "1.25.4; 4 .assets; 2 .resS; 153 Texture2D; 83203 Sprite; 765 AudioClip; 0 GM1/TGX/MAP",
+      "sprite_parse": {
+        "records": 83203,
+        "read_errors": 0,
+        "pointer_resolution": "RESOLVE_ERROR: PPtr.get_obj() does not exist in UnityPy 1.25.x; fixed to PPtr.deref() in 817dde501b39ad9b2cfa880ff593905a5236c627"
+      },
+      "main_atlas_decode": {
+        "passed": 0,
+        "failed": 19,
+        "reason": "resources.assets.resS missing from supplied 8-volume subset"
+      },
+      "audio": {
+        "clips": 765,
+        "range_valid": 765,
+        "source_file": "resources.resource",
+        "source_bytes": 13723104,
+        "gap_bytes": 0,
+        "overlap_bytes": 0,
+        "total_duration_seconds": 1119.345785,
+        "wav_exports": 765,
+        "wav_errors": 0,
+        "wav_total_bytes": 76130512,
+        "output": "WAV",
+        "runtime_wired": false
+      },
+      "payload_policy": "Metadata-only artifact. Extracted WAV bytes were generated in ephemeral CI memory and not uploaded/committed; only hashes and metadata retained.",
+      "runtime_promoted": false,
+      "gates_changed": false
+    },
+    "latest_pcrecomp_audit": {
+      "run_id": 47626215988,
+      "conclusion": "success",
+      "cfg_catalog_rows": 7434,
+      "instruction_records": 2059552,
+      "text_coverage_percent": 96.41,
+      "bss_dispatch_alias_roots": 128,
+      "unresolved_register_indirect_calls": 509,
+      "unresolved_indexed_jump_table_bases": 10,
+      "note": "G1 remains partial; host/research evidence only."
+    },
+    "latest_de_pointer_fix": {
+      "commit": "817dde501b39ad9b2cfa880ff593905a5236c627",
+      "file": "tools/research/audit_de_unity_assets.py",
+      "change": "Use PPtr.deref() instead of nonexistent PPtr.get_obj() in UnityPy 1.25.x.",
+      "verification_run_id": 47627609280,
+      "verification_status": "queued",
+      "runtime_promoted": false
     }
   },
   "recon_latest": {
@@ -3486,6 +3678,53 @@
         "text_switch_tables_closed": 6,
         "bss_tables_partial": 4
       }
+    },
+    "repository_security": {
+      "visibility": "public",
+      "required_visibility": "private",
+      "checked_at": "2026-12-06",
+      "admin_permission": true,
+      "mutation_available": false,
+      "blocker": "Connected GitHub action surface has no repository visibility update or release-delete operation. Source archives already in public main and public diagnostic pre-release remain exposed."
+    },
+    "de_assets_unity_sprite_audit": {
+      "latest_run_id": 47627429133,
+      "latest_run_commit": "72dfe6e1a1f2a429c62d0f19fc437b0b3297fbdd",
+      "result": "RAR_PASS; UNITY_METADATA_PASS; SPRITE_RECORD_READ_PASS; POINTER_LINK_FAIL; ATLAS_PIXEL_DECODE_FAIL_MISSING_RES_STREAM",
+      "texture2d": 153,
+      "sprites": 83203,
+      "sprite_read_errors": 0,
+      "sprite_pointer_resolution_errors": 83203,
+      "main_atlases": 19,
+      "main_atlases_decoded": 0,
+      "missing_sidecar": "resources.assets.resS",
+      "fix_commit": "817dde501b39ad9b2cfa880ff593905a5236c627",
+      "fix_description": "Replace nonexistent PPtr.get_obj() with UnityPy 1.25.x PPtr.deref()",
+      "verification_run_id": 47627609280,
+      "verification_status": "queued",
+      "artifact_policy": "metadata-only; no proprietary textures or WAVs uploaded",
+      "runtime_promoted": false,
+      "gates_changed": false
+    },
+    "latest_fast_track": {
+      "run_id": 47627143955,
+      "head_sha": "c7321b67212dcbd89383256ad1906f7899687675",
+      "conclusion": "success",
+      "xex_bytes": 815104,
+      "xex_sha256": "aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224",
+      "xenia_process_survival_seconds": 15,
+      "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
+      "xenia_viewport_unique_colors": 2,
+      "xenia_status": "PROCESS_SURVIVAL_PASS; GRAPHICS_UNVERIFIED_DIAGNOSTIC_HUD",
+      "gate_b": "SKIPPED_PRIVATE_ASSET_CI_NOT_CONFIGURED",
+      "g3": "SKIPPED_PRIVATE_ASSET_CI_NOT_CONFIGURED",
+      "release_lock": "PASS; 1/11 closed; v1.0 SKIPPED",
+      "diagnostic_prerelease": {
+        "tag": "pre-4459-c7321b67212dcbd89383256ad1906f7899687675",
+        "asset_bytes": 344101,
+        "asset_sha256": "432d1fca5bd5eb4964044f867ca9bb05460263a51aa68c997507ce790b2f4aad"
+      },
+      "gates_closed": []
     }
   },
   "last_sprint": {
@@ -3854,7 +4093,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Repair or identify why Fast Track 47620217166 was cancelled; rerun the Fast Track on the synchronized HEAD. In parallel continue the MAP preview decoder against actual local 415-map corpus and implement only evidence-backed renderer stages; do not wire unverified geometry into Xenos.",
+  "next_step": "Verify DE Sprite PPtr.deref() audit run 47627609280, resolve the missing resources.assets.resS source and re-run main atlas pixel decode. Keep offline WAV extraction metadata-only until a deterministic audio manifest/event mapping and XAudio2 test path exist. In parallel continue the PE32 SEH (RaiseException/RtlUnwind) closure; no original entrypoint dispatch before ABI/differential proof. Address public repository visibility and public diagnostic pre-release exposure as critical security blockers. Do not promote DE assets or authorize JTAG/GOD.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -4050,6 +4289,35 @@
     },
     "duration_seconds_approx": 69.695714,
     "inventory_report_sha256": "00dcb4329f99723af1b462aeb9ff53c8290f48e5adcb3451c4bd7bb8a692a142",
-    "conclusion": "The 2001 files are SCA effects/cues, not verified main Stronghold HD campaign music or Russian voice-over. No target audio playback runtime is currently wired. Audio integration remains open."
+    "conclusion": "DE Unity archive adds 765 validated AudioClip sources and a successful offline WAV extraction path; these appear to be SFX/voice/ambience, not a complete campaign soundtrack. Stronghold 2001 loose files remain SCA-only. No XAudio2 runtime, game-event binding, full original music library or verified Russian voice-over is wired. Audio integration remains open.",
+    "DE_Unity_audio": {
+      "workflow_run_id": 47627429133,
+      "artifact_id": 15978416421,
+      "artifact_zip_sha256": "12321249b1dd8afde4d3d2c169960eb4d208868a8583de6974617d8128f14845",
+      "clip_count": 765,
+      "extracted_wav_count": 765,
+      "extraction_errors": 0,
+      "wav_aggregate_bytes": 76130512,
+      "total_clip_duration_seconds": 1119.345785,
+      "source_resource_bytes": 13723104,
+      "source_ranges": {
+        "valid": 765,
+        "gaps": 0,
+        "overlaps": 0,
+        "out_of_bounds": 0
+      },
+      "sample_rates_hz": {
+        "22050": 687,
+        "44100": 78
+      },
+      "channels": {
+        "mono": 567,
+        "stereo": 198
+      },
+      "compression_format": "Unity Vorbis (id 1)",
+      "interpretation": "Validated DE SFX/voice/ambience clip library and offline WAV conversion; not a complete music soundtrack or confirmed Russian voice-over.",
+      "runtime_wired": false,
+      "payload_committed": false
+    }
   }
 }
