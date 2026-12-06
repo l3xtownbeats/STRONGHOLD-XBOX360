@@ -201,7 +201,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
 
     archive_name = "StrongholdHD-XEX2-FreeBoot.zip"
     required = (
-        "StrongholdHD.xex", "CHANGELOG.md",
+        "CHANGELOG.md",
         "SHA256SUMS.txt", "RELEASE_ASSET_SHA256.txt",
         "RELEASE_ARCHIVE.json", "RELEASE_NOTES.md",
     )
@@ -227,8 +227,7 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
 
     part_names = {item.get("name") for item in parts if isinstance(item, dict)}
     expected_asset_inventory = {
-        "StrongholdHD.xex", "CHANGELOG.md",
-        "SHA256SUMS.txt", "RELEASE_ARCHIVE.json",
+        "CHANGELOG.md", "SHA256SUMS.txt", "RELEASE_ARCHIVE.json",
     }
     if split:
         if not parts or len(part_names) != len(parts):
@@ -244,10 +243,6 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
             errors.append("single-ZIP Release archive is missing")
     if errors:
         return errors
-
-    main_xex = dist / "StrongholdHD.xex"
-    if main_xex.read_bytes()[:4] != b"XEX2":
-        errors.append("staged StrongholdHD.xex does not have XEX2 magic")
 
     inventory = dist / "RELEASE_ASSET_SHA256.txt"
     actual_inventory: set[str] = set()
@@ -331,8 +326,9 @@ def validate_distribution(root: Path, distribution_dir: Path, ledger: dict[str, 
                     errors.append("ZIP contents do not match the legal XEX2-only package contract")
                 if archive.testzip() is not None:
                     errors.append("distribution ZIP has a CRC failure")
-                if archive.read("StrongholdHD/StrongholdHD.xex") != main_xex.read_bytes():
-                    errors.append("archive payload differs from staged StrongholdHD.xex")
+                inner_xex = archive.read("StrongholdHD/StrongholdHD.xex")
+                if inner_xex[:4] != b"XEX2":
+                    errors.append("packaged StrongholdHD/StrongholdHD.xex does not have XEX2 magic")
                 rows = archive.read("StrongholdHD/SHA256SUMS.txt").decode("utf-8").splitlines()
                 expected_inner = {
                     "StrongholdHD.xex", "README.md", "CHANGELOG.md"
