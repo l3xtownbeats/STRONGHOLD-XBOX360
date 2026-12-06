@@ -1,3 +1,10 @@
+## 2026-12-06 — Supplemental DE embedded/available-sidecar texture decode probe added
+
+- The main DE atlas source gap is now proven: all 19 primary BC7 atlases reference absent `resources.assets.resS`; the remaining available `.resS` files are for globalgamemanagers/sharedassets0. No renaming or substitution is permitted.
+- Added a second texture-decode pass to the existing audit for non-primary-atlas Texture2D objects only. It decodes only inline or sidecar-backed textures when the referenced file exists and its stream range passes bounds checks; images estimated above 64 MiB RGBA are skipped. The missing main sidecar is never attempted.
+- The audit records dimensions, format, external stream provenance and SHA-256 of decoded RGBA pixels, but uploads no image or game data. This may salvage small UI/interface textures from the supplied partial DE set while the main atlases remain blocked.
+- Result pending in the next DE audit workflow run. No runtime asset promotion or XEX changes.
+
 ## 2026-12-06 — DE source completeness established against installed depot inventory
 
 - Reconciled the actual 8-volume `Assets DE` RAR5 extraction with its Unity object references and the public DE depot metadata. The supplied set is a partial installed-data subset, not the full DE installation.

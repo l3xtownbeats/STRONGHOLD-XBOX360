@@ -196,6 +196,7 @@ def main() -> int:
         "tile_sprite_group_coverage": {},
         "sprite_schema": {},
         "atlas_pixel_decode": [],
+        "supplemental_texture_pixel_decode": [],
     }
     try:
         import UnityPy
@@ -537,6 +538,72 @@ def main() -> int:
                 except Exception as exc:
                     outcome.update({"status": "DECODE_FAIL", "error_type": type(exc).__name__, "error": str(exc)[:350]})
                 unity_summary["atlas_pixel_decode"].append(outcome)
+
+            # Decode only Texture2D payloads whose external sidecars are present,
+            # plus modest inline images. Never attempt the absent 1.06 GiB
+            # resources.assets.resS payload and never upload pixel data.
+            decoded_main_names = DECODE_ATLAS_NAMES
+            for obj, data, row in texture_objects:
+                name_key = row["name"].casefold()
+                if name_key in decoded_main_names:
+                    continue
+                width = int(row["width"])
+                height = int(row["height"])
+                rgba_estimate = width * height * 4
+                stream = row.get("stream")
+                outcome = {
+                    "name": row["name"],
+                    "path_id": row["path_id"],
+                    "width": width,
+                    "height": height,
+                    "texture_format": row["texture_format"],
+                    "complete_image_size": row["complete_image_size"],
+                    "stream": stream,
+                }
+                if width <= 0 or height <= 0:
+                    outcome.update({"status": "SKIP_INVALID_DIMENSIONS"})
+                elif rgba_estimate > 64 * 1024 * 1024:
+                    outcome.update({"status": "SKIP_RGBA_LIMIT", "estimated_rgba_bytes": rgba_estimate})
+                elif stream and stream.get("path"):
+                    if not stream.get("disk_file_found"):
+                        outcome.update({"status": "SKIP_MISSING_EXTERNAL_STREAM"})
+                    elif not stream.get("bounds_pass"):
+                        outcome.update({"status": "SKIP_STREAM_BOUNDS_FAIL"})
+                    else:
+                        try:
+                            image = data.image
+                            rgba = image.convert("RGBA")
+                            raw = rgba.tobytes()
+                            outcome.update({
+                                "status": "DECODE_PASS",
+                                "decoded_width": rgba.width,
+                                "decoded_height": rgba.height,
+                                "rgba_bytes": len(raw),
+                                "rgba_sha256": hashlib.sha256(raw).hexdigest(),
+                                "alpha_extrema": list(rgba.getchannel("A").getextrema()),
+                            })
+                            rgba.close()
+                            image.close()
+                        except Exception as exc:
+                            outcome.update({"status": "DECODE_FAIL", "error_type": type(exc).__name__, "error": str(exc)[:250]})
+                else:
+                    try:
+                        image = data.image
+                        rgba = image.convert("RGBA")
+                        raw = rgba.tobytes()
+                        outcome.update({
+                            "status": "DECODE_PASS_INLINE",
+                            "decoded_width": rgba.width,
+                            "decoded_height": rgba.height,
+                            "rgba_bytes": len(raw),
+                            "rgba_sha256": hashlib.sha256(raw).hexdigest(),
+                            "alpha_extrema": list(rgba.getchannel("A").getextrema()),
+                        })
+                        rgba.close()
+                        image.close()
+                    except Exception as exc:
+                        outcome.update({"status": "DECODE_FAIL_INLINE", "error_type": type(exc).__name__, "error": str(exc)[:250]})
+                unity_summary["supplemental_texture_pixel_decode"].append(outcome)
         else:
             unity_summary["unitypy"]["status"] = "NO_UNITY_CONTAINERS_FOUND"
     except Exception as exc:
@@ -580,6 +647,17 @@ def main() -> int:
                 {"name": x["name"], "status": x["status"], "error": x.get("error")}
                 for x in unity_summary["atlas_pixel_decode"]
             ],
+            "supplemental_texture_pixel_decode": {
+                "total": len(unity_summary["supplemental_texture_pixel_decode"]),
+                "status_counts": dict(sorted(collections.Counter(
+                    x["status"] for x in unity_summary["supplemental_texture_pixel_decode"]
+                ).items())),
+                "decoded_examples": [
+                    {"name": x["name"], "width": x.get("width"), "height": x.get("height"),
+                     "status": x["status"], "rgba_sha256": x.get("rgba_sha256")}
+                    for x in unity_summary["supplemental_texture_pixel_decode"] if "DECODE_PASS" in x["status"]
+                ][:30],
+            },
             "tile_sprite_groups": {
                 k: {"sprites": v["sprites"], "unique": v["unique_suffix_ids"],
                     "min": v["min_suffix"], "max": v["max_suffix"],

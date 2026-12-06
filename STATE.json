@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "dafb187645db9e0a4cac1cea7656ccfe49b486ee",
+    "head_checked": "0b952835d73853e2eacb14769d6240184ca8a086",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: reconciled Assets DE extraction against public base and Russian depot metadata. Missing resources.assets.resS 1.06 GiB; 41 Music WAV 576.14 MiB, 173 WebM 255.42 MiB; Russian depot 2140028 includes speech folders/1,310 WAV. resources.pak matches Vuplex WebView Chromium asset. Fast Track #4469 pending; no asset promotion.",
+    "head_checked_note": "2026-12-06: DE archive inventory established; next probe decodes only small Texture2D payloads backed by present inline data or existing global/shared sidecars, skipping absent resources.assets.resS and images >64 MiB RGBA. Pixel hashes only; no image payloads uploaded.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE source RAR5 CRC/extraction PASS; 83,203 Sprite refs resolve, 765 FSB5 AudioClips export. Full DE base depot comparison reveals absent resources.assets.resS (1.06GiB, needed by all 19 main BC7 atlases), 41 music WAV and 173 WebM; resources.pak is Vuplex Chromium. Separate Russian language depot metadata identifies Speech WAV/WEBM candidates; not owner-supplied in this subset. No runtime asset promotion.",
+    "journal_checkpoint": "2026-12-06: complete DE source gap documented. Current subset lacks 1.06 GiB resources.assets.resS, separate 41-track Music and 173 WebM base-depot sets; Russian depot separately lists Speech WAV/WebM. Next audit decodes only modest non-main Texture2D payloads with present storage, no pixels exported/uploaded.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: DE source RAR5 CRC/extraction PASS; 83,203 Sprite refs resolve, 765 FSB5 AudioClips export. Full DE base depot comparison reveals absent resources.assets.resS (1.06GiB, needed by all 19 main BC7 atlases), 41 music WAV and 173 WebM; resources.pak is Vuplex Chromium. Separate Russian language depot metadata identifies Speech WAV/WEBM candidates; not owner-supplied in this subset. No runtime asset promotion.",
+    "last_journal_checkpoint": "2026-12-06: complete DE source gap documented. Current subset lacks 1.06 GiB resources.assets.resS, separate 41-track Music and 173 WebM base-depot sets; Russian depot separately lists Speech WAV/WebM. Next audit decodes only modest non-main Texture2D payloads with present storage, no pixels exported/uploaded.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -284,7 +284,9 @@
         "pixel_decode": "BLOCKED_FILE_NOT_FOUND_resources.assets.resS"
       },
       "runtime_promoted": false,
-      "gates_changed": false
+      "gates_changed": false,
+      "next_task": "Attempt small/non-main Texture2D pixel decode for embedded payloads and already-present globalgamemanagers/sharedassets0 sidecars; skip missing resources.assets.resS and any RGBA estimate over 64MiB. Record hashes and dimensions only.",
+      "small_texture_decode_status": "PENDING"
     },
     "de_assets_audio_audit": {
       "workflow_run_id": 47627143866,
