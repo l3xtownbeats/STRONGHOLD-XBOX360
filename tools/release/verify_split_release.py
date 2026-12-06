@@ -40,21 +40,22 @@ def suffix_for(index: int):
         raise ValueError("more than 676 release volumes are not supported")
     return chr(ord("a") + index // 26) + chr(ord("a") + index % 26)
 
-def test_zip(path: Path):
+def test_zip(path: Path, require_title_xex: bool = False):
     try:
         with zipfile.ZipFile(path, "r") as archive:
             corrupt = archive.testzip()
             if corrupt is not None:
                 raise ValueError(f"ZIP CRC failure in member {corrupt}")
-            xex_entries = [
-                item.filename for item in archive.infolist()
-                if item.filename.lower().endswith(".xex")
-            ]
-            if xex_entries != ["StrongholdHD/StrongholdHD.xex"]:
-                raise ValueError(
-                    "F-1 ZIP must contain exactly one executable at "
-                    "StrongholdHD/StrongholdHD.xex; found " + repr(xex_entries)
-                )
+            if require_title_xex:
+                xex_entries = [
+                    item.filename for item in archive.infolist()
+                    if item.filename.lower().endswith(".xex")
+                ]
+                if xex_entries != ["StrongholdHD/StrongholdHD.xex"]:
+                    raise ValueError(
+                        "F-1 ZIP must contain exactly one executable at "
+                        "StrongholdHD/StrongholdHD.xex; found " + repr(xex_entries)
+                    )
     except (OSError, zipfile.BadZipFile) as error:
         raise ValueError(f"invalid reconstructed ZIP: {error}") from error
 
@@ -72,6 +73,10 @@ def verify(directory: Path, archive_name: str, manifest_name: str, metadata_name
         raise ValueError("whole-archive SHA-256 differs between metadata and SHA256SUMS.txt")
     if not isinstance(expected_size, int) or expected_size < 0:
         raise ValueError("invalid archive size")
+    require_title_xex = archive_name in {
+        "StrongholdHD-XEX2-FreeBoot.zip",
+        "StrongholdHD-DIAG-pre-N.zip",
+    }
     records = metadata.get("parts")
     if not isinstance(records, list):
         raise ValueError("RELEASE_ARCHIVE.json parts must be an array")
@@ -83,7 +88,7 @@ def verify(directory: Path, archive_name: str, manifest_name: str, metadata_name
         actual_sha, actual_size = hash_file(archive_path)
         if actual_sha != expected_whole or actual_size != expected_size:
             raise ValueError("single ZIP size or SHA-256 mismatch")
-        test_zip(archive_path)
+        test_zip(archive_path, require_title_xex=require_title_xex)
         print(f"SPLIT_VERIFY_PASS mode=single archive={archive_name} sha256={actual_sha}")
         return
 
@@ -150,7 +155,7 @@ def verify(directory: Path, archive_name: str, manifest_name: str, metadata_name
             raise ValueError("reconstructed archive SHA-256 mismatch")
         if assembled.stat().st_size != expected_size:
             raise ValueError("reconstructed archive size mismatch")
-        test_zip(assembled)
+        test_zip(assembled, require_title_xex=require_title_xex)
         print(f"SPLIT_VERIFY_PASS mode=reconstructed parts={len(declared)} archive={archive_name} sha256={actual_whole}")
     finally:
         if temporary_directory is not None:

@@ -109,3 +109,10 @@
 - Module: distribution split-package regression test and release-asset verifier test.
 - Fix: rewrote the distribution test as a clean end-to-end split/restore test; added explicit rejection of top-level executable assets; corrected the release-asset verifier fixture to accept a ZIP and reject a standalone XEX; removed the final-release preflight's obsolete standalone-XEX requirement.
 - Verification: the next Fast Track run is authoritative for both packagers, ZIP reconstruction and the single-embedded-XEX invariant.
+
+## 2026-12-06 — split verifier scope correction
+
+- Symptom: the new single-XEX rule rejected the generic `fixture.zip` used by the split-volume unit test.
+- Root cause: the rule was applied to every ZIP handled by the generic split verifier, not only StrongholdHD release archives.
+- Fix: require exactly `StrongholdHD/StrongholdHD.xex` only for the two named StrongholdHD folder-package archives; preserve generic ZIP reconstruction tests for unrelated fixtures.
+- Verification: the next Fast Track run must pass both generic split-volume tests and the StrongholdHD package-specific single-XEX tests.
