@@ -412,3 +412,12 @@
 - Integrated the lift/compile/differential step into the exact-source PCRecomp workflow and added path filters for all test/runtime dependencies. Latest run 47607215600 on commit f25ed1388b3b74142ea7fc4fc947a7d3a487fb0f is queued; no PASS is claimed yet.
 - Separate startup-slice smoke run 47607066747 is in progress for the PE entrypoint, cookie helper, CRT startup and WinMain candidate. Its current gate is TODO scan plus host object compilation, not differential runtime or Xenon execution.
 - Neither workflow changes production dispatch or XEX output. No gameplay or release gate is closed.
+
+
+## 2026-12-06 — generated startup slice produced; verifier regex corrected
+
+- Startup-lift workflow run 47607066747 successfully extracted the exact pinned HD 1.11 executable, recovered the 7,434-row catalog and generated four CPU-struct function bodies: PE entrypoint 0x005394D4, security-cookie helper 0x00548079, CRT startup 0x005392F4 and WinMain candidate 0x00530960.
+- Generated source: 67,536 bytes, SHA-256 691fc614dfb50b80ab8ce8e90981bb3adad365182cb6aea6489e4e10ec4cfcf1; all four expected symbols are present and a direct scan found zero RECOMP_TODO markers.
+- The first workflow attempt failed in the gate script, not the lifter: an over-escaped RECOMP_TODO regular expression raised a Python re.error before the host object compilation step. Corrected regex/newline escaping is committed in ee98c891b9ae16863c643e25c1cfb1aaadfe77fc; corrected rerun 47607105824 is pending.
+- The generated startup code uses external dispatch calls for the downstream CRT/WinMain call graph. It is not production-linked, and this result does not prove indirect-target closure, guest-memory fault propagation, HLE import resolution, SEH, or Xenon runtime behavior.
+- The independent 53-byte leaf differential gate remains queued as run 47607215600; no generated C has been accepted yet.
