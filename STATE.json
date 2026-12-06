@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "b98f014c701fae0fbe50bf44a47e29b7a3deb7d1",
+    "head_checked": "132658c4dd0e78a935dde9400e915494418b5711",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "Fast Track 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1 SUCCESS. Gate-A host suite, -fanalyzer, R101 and XEX2 build pass with 34 Miles + 11 Bink + seven optional Win32/OLE + SHGetFolderPathA bindings. XEX 815,104 bytes SHA-256 87c61b524212d0fccc0c354029157e57c01b18304929ecb2838857cf2223be08. Xenia 15 sec at 1280x720, 2 colors: NONBLACK_FRAME_UNVERIFIED diagnostic HUD only. G3 and Gate-B CI jobs skipped; release lock 1/11, release unauthorized. Newer commit d02c7247 is MAP-preview research only and was not part of this Fast Track run.",
-    "last_state_commit": "pending",
-    "journal_checkpoint": "2026-12-06: Independent Python GM1 tile_land8 parse 512/512 records, 245,760 pixels; RGBA SHA matches prior. Corrected unique offset/payload count to 512 (earlier 368 figure was erroneous). MIT oracle and CI private asset gates remain open.",
+    "head_checked_note": "Journal checkpoint based on main HEAD 132658c4dd0e78a935dde9400e915494418b5711. Latest validated Fast Track remains run 47619383242 on b98f014c701fae0fbe50bf44a47e29b7a3deb7d1 (Gate-A/XEX2 success; Xenia diagnostic HUD only). PCRecomp CFG run 47618899041 closes all four 32-entry BSS switch tables and validates 128/128 alias CFG roots. Local section-1002 crosswalk covers 415 owner MAPs and 999/999 nonzero IDs against actual HD/2001 GM1 records. MAP preview decode utility was merged at d02c724 but still needs a fresh host build and real-map test.",
+    "last_state_commit": "132658c4dd0e78a935dde9400e915494418b5711",
+    "journal_checkpoint": "2026-12-06: PCRecomp run 47618899041 closes four BSS arrays (128/128 CFG alias roots, index domains 0..31). Local owner MAP section-1002 dump/crosswalk: 415/415 maps, 999 distinct nonzero IDs, 0 unmapped; all resolve to actual HD/2001 GM1 records. Preview decoding/render comparison and runtime wiring remain open.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: Fast Track 47619383242 Gate-A/XEX2 success with SHGetFolderPathA title-local Game mount policy; 183/185 imports bound. PCRecomp run 47618899041 verified four 32-entry BSS switch tables and 128 CFG aliases; closure lift 1394 zero-TODO/17 TODO; startup slice 4 functions/0 TODO host object only. G3 pixel oracle and physical-console gameplay remain open.",
+    "last_journal_checkpoint": "2026-12-06: PCRecomp run 47618899041 closes four BSS arrays (128/128 CFG alias roots, index domains 0..31). Local owner MAP section-1002 dump/crosswalk: 415/415 maps, 999 distinct nonzero IDs, 0 unmapped; all resolve to actual HD/2001 GM1 records. Preview decoding/render comparison and runtime wiring remain open.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47619383242,
@@ -121,8 +121,8 @@
     }
   },
   "active_front": {
-    "immediate": "Local real-source Gate-B recheck: MAP probe 415/415 pass (HD179, DE173, 2001 63); required sections 1001/1002/1003/1036/1037 2075/2075 decode+CRC pass. Independent Python GM1 structural bounds check 512/512. G3 pixel oracle not run; semantic MAP1002→GM1 mapping still open.",
-    "next": "Reconcile GM1 offset-table unique-count discrepancy, then execute the pinned MIT reference exporter and exact 512-record pixel comparison (CI private-source job or equivalent local .NET 8 environment). Keep MAP section-1002→GM1 semantic crosswalk separate; do not close G3 from the Python cross-check.",
+    "immediate": "Local owner-source section-1002 crosswalk PASS: 415/415 MAPs (HD179, 2001 63, DE173), 415/415 section-1002 dumps/CRC checks, 999 distinct nonzero global IDs, 0 unmapped. All resolve to six registry ranges and actual HD/2001 GM1 records; all six resource files are byte-identical across those editions. G1 BSS switch-table subgate also CI PASS: four 32-entry arrays, 128/128 CFG alias roots, index 0..31.",
+    "next": "Decode and CRC-check embedded MAP previews; trace the retail section-1002 consumer; implement an offline renderer from the six verified GM1 resources and compare it with the original preview. Then wire only proven map layers into the persistent GM1 scene and Xenos renderer. Do not equate local crosswalk or host utility validation with runtime acceptance.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -130,7 +130,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "2026-12-06: Independent Python GM1 parser decoded 512/512 tile_land8 diamonds (245,760 pixels); output SHA matches prior reconstruction. Follow-up recount: 512 unique offsets and 512 unique 512-byte payloads; earlier 368 figure corrected as erroneous. MIT oracle and CI private asset gates remain open."
+    "latest_checkpoint": "Local section-1002 → GM1 crosswalk verified for all 415 owner MAPs and 999 distinct nonzero IDs against actual HD/2001 records. BSS CFG alias-root subgate CI PASS (128/128). No offline render comparison or Xbox runtime loading yet."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -1579,11 +1579,12 @@
     "latest_real_source_validation_push_run_head": "382e4471afecd85b181a8c573a2cbdd2833de393"
   },
   "next_queue": [
-    "Implement and test raw-80 x87 arithmetic (FADD/FSUB/FMUL/FDIV, pop/reverse and memory forms) without host-double shortcuts.",
-    "Implement or formally gate remaining x87 transcendental operations; keep STI/INSB unsupported until a valid guest I/O contract is proven.",
-    "Resolve 619 indirect CALL sites, including 509 register-indirect sites; prove all-path index domains and table extents for the 16 indexed load-to-call sites.",
-    "Reconcile the remaining 3.59% .text byte coverage gap and the ten unresolved indexed jump-table bases.",
-    "Integrate guest ABI/SEH/HLE dependencies and only then validate the original PE32 entrypoint on Xenon; keep diagnostic XEX separate from playable release."
+    "Decode and CRC-check embedded MAP previews for the owner corpus; record per-map preview hashes and infer/verify the exact pixel format.",
+    "Trace the original PE32 section-1002 consumer and prove how global record IDs select GM1 resource/entry and how offsets/parts affect placement.",
+    "Build an independent offline renderer from the verified GM1 resources; compare output against the embedded MAP preview before wiring into Xenos.",
+    "Continue 509 register-indirect CALL attribution, 10 unresolved indexed-jump bases and the 3.59% .text gap.",
+    "Implement remaining x87 raw-80 semantics; keep STI/INSB fail-closed until guest I/O contract is proven.",
+    "Integrate guest ABI/SEH/HLE dependencies and only then validate original PE32 entrypoint on Xenon."
   ],
   "updated_at": "2026-12-06",
   "asset_intake": {
@@ -2193,7 +2194,12 @@
       "failed": 0,
       "section_decodes": 2075,
       "crc_pass": 2075,
-      "crc_fail": 0
+      "crc_fail": 0,
+      "section1002_raw_dumps": 415,
+      "section1002_crc_pass": 415,
+      "section1002_bytes_per_map": 160800,
+      "section1002_total_bytes": 66732000,
+      "probe_binary_sha256": "cd681f958dfe26be555942c0fc00e62e4daf38d10f775c0e964d9bd6f9e841be"
     },
     "gm1_tile_land8": {
       "records": 512,
@@ -2203,10 +2209,32 @@
     "xenia_visual_status": "UNCHANGED_DIAGNOSTIC_HUD_ONLY; no fresh Xenia runtime with game data mounted.",
     "gates_closed_this_session": [
       "LOCAL_REAL_SOURCE_MAP_CORPUS_AUDIT",
-      "LOCAL_GM1_TILE_LAND8_BASE_DECODE"
+      "LOCAL_GM1_TILE_LAND8_BASE_DECODE",
+      "SECTION1002_GLOBAL_TO_GM1_CROSSWALK",
+      "G1_RUNTIME_BSS_SWITCH_TABLES"
     ],
-    "release_decision": "BLOCKED; no playable release; G6/G3/G7 remain open.",
-    "next": "Implement/test section-1002 global-record to GM1 resource/entry crosswalk from actual HD registry and validated mission MAP section 1002, then wire selected map layers into existing persistent GM1 scene and Xenos renderer. Restore private CI source mount for independent G3 oracle."
+    "release_decision": "BLOCKED; no playable release; runtime loading, original map rendering and physical-console gameplay remain unverified.",
+    "next": "Decode and CRC-check embedded MAP previews with the new host probe, determine the preview pixel format, trace the retail section-1002 consumer, build an offline renderer from actual GM1 records and compare against the original preview. Only then wire proven layers into the persistent GM1 scene and Xenos renderer. Continue G1 indirect-call and .text recovery in parallel.",
+    "section1002_crosswalk": {
+      "status": "LOCAL_PASS",
+      "distinct_nonzero_global_ids": 999,
+      "mapped": 999,
+      "unmapped": 0,
+      "zero_id_valid": true,
+      "actual_gm1_editions": [
+        "HD",
+        "2001"
+      ],
+      "report_sha256": "d50290a3298547d96a71082ee4fb7c45649c85f4f92c103a87e146029e854825"
+    },
+    "bss_switch_tables": {
+      "status": "CI_PASS",
+      "workflow_run_id": 47618899041,
+      "artifact_id": 15974178332,
+      "alias_roots": 128,
+      "index_domain": "0..31",
+      "tables": 4
+    }
   },
   "session": {
     "date": "2026-12-06",
@@ -2387,7 +2415,7 @@
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "Exact-source PE32 CFG and 256-DWORD indexed-call observation audit passed. Seven candidate bases and 16 indexed load-to-call sites were inspected. Initial contiguous pointer prefixes are 33, 110, 108, 10, 40, 20 and 70 entries. No same-block index comparisons were found; scan transitions are not table bounds or index-domain proof. 509 register-indirect CALL targets, 10 unresolved indexed jump-table bases and 3.59% .text byte coverage gap remain.",
+        "note": "PE metadata/imports, six embedded .text switch tables, seven indexed-call byte observations, and four runtime-initialized BSS switch tables have evidence. The four BSS tables are now closed: each is 32 DWORDs, dispatch index is CL&0x1F (0..31), and all 128 target aliases are CFG block roots. G1 remains partial: 509 register-indirect CALL targets, 10 unresolved indexed-jump bases and 3.59% .text coverage gap remain.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -2503,53 +2531,64 @@
             "note": "Six embedded .text switch-table bases closed only; four runtime-initialized BSS bases remain partial."
           },
           "G1-RUNTIME-BSS-SWITCH-TABLES": {
-            "status": "partial",
-            "evidence": {
-              "allocation_function": "0x0043FFF0",
-              "allocator_function": "0x0045F270",
-              "bytes_per_table": 128,
-              "entries_explicitly_initialized_per_table": 32,
-              "total_initialized_pointer_entries": 128,
-              "all_targets_decode_as_text_instruction_boundaries": true,
-              "all_targets_are_cfg_basic_block_starts": false,
-              "tables": [
-                {
-                  "base": "0x0071CC80",
-                  "dispatch": "0x004402D4",
-                  "index": 64,
-                  "status": "range_mismatch",
-                  "note": "ECX=zero_extend(AL), branch taken on AL==0x40; known allocation/initializer covers 32 DWORDs (0..31). Index 64 addresses base+0x100; no matching 65th entry/writer is proven."
-                },
-                {
-                  "base": "0x007EC140",
-                  "dispatch": "0x004402DB",
-                  "index": 0,
-                  "status": "index_in_range"
-                },
-                {
-                  "base": "0x0071CC00",
-                  "dispatch": "0x00442B28",
-                  "index": 0,
-                  "status": "index_in_range"
-                },
-                {
-                  "base": "0x00641F80",
-                  "dispatch": "0x00442B39",
-                  "index": 0,
-                  "status": "index_in_range"
-                }
-              ],
-              "remaining": "Seed all 128 initialized targets as explicit CFG block roots and resolve the 0x0071CC80 index-64 versus 32-DWORD allocation/initializer mismatch."
-            }
+            "status": "closed",
+            "workflow_run_id": 47618899041,
+            "source_commit": "946499c473bf10aaf89950b19899dcc256c19fbc",
+            "artifact_id": 15974178332,
+            "artifact_zip_sha256": "cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894",
+            "audit_json_sha256": "945cef68ff044d4bf24450495de7b509158dad1434240106c3505912aefec275",
+            "alias_seed_json_sha256": "80ab00fe09663d974f6adcdff35538cc02dd6f1e9792570df3399350ef316a85",
+            "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+            "allocation_function": "0x0043FFF0",
+            "allocator_function": "0x0045F270",
+            "bytes_per_table": 128,
+            "entries_per_table": 32,
+            "total_entries": 128,
+            "tables": [
+              {
+                "base": "0x0071CC80",
+                "dispatch": "0x004402D4",
+                "index_domain": "0..31",
+                "entries": 32,
+                "unique_targets": 32
+              },
+              {
+                "base": "0x007EC140",
+                "dispatch": "0x004402DB",
+                "index_domain": "0..31",
+                "entries": 32,
+                "unique_targets": 32
+              },
+              {
+                "base": "0x0071CC00",
+                "dispatch": "0x00442B28",
+                "index_domain": "0..31",
+                "entries": 32,
+                "unique_targets": 32
+              },
+              {
+                "base": "0x00641F80",
+                "dispatch": "0x00442B39",
+                "index_domain": "0..31",
+                "entries": 32,
+                "unique_targets": 32
+              }
+            ],
+            "alias_roots_verified": 128,
+            "all_targets_are_cfg_basic_block_starts": true,
+            "missing_rows": 0,
+            "wrong_entry_kind": 0,
+            "missing_entry_blocks": 0,
+            "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
           },
           "G1-FULL-CFG-BYTE-COVERAGE": {
             "status": "partial",
             "evidence": {
-              "cfg_run_id": 47613972839,
-              "catalog_rows": 7434,
+              "cfg_run_id": 47618899041,
+              "catalog_rows": 7557,
               "start_rows": 4168,
-              "aliases": 3266,
-              "instruction_records": 2059552,
+              "aliases": 3389,
+              "instruction_records": 2066943,
               "covered_bytes": 1330779,
               "code_bytes": 1380352,
               "coverage_pct": 96.41
@@ -2571,8 +2610,8 @@
           "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
           "section_map": "4/4",
           "imports": "185/185; 84 belongs to previous diagnostic XEX2, not original PE32",
-          "pcrecomp_catalog_run": 47607603461,
-          "marker_rows": 7434,
+          "pcrecomp_catalog_run": 47618899041,
+          "marker_rows": 7557,
           "cfg_byte_coverage_pct": 96.41,
           "indexed_switch_dispatch_sites": 499,
           "unique_switch_table_bases": 481,
@@ -2582,14 +2621,17 @@
           "register_indirect_calls_unresolved": 509,
           "vtable_struct_call_candidates": 11,
           "x87_sites": 809,
-          "sse_sse2_candidates": 361
+          "sse_sse2_candidates": 361,
+          "instruction_records": 2066943,
+          "bss_switch_tables_run": 47618899041,
+          "bss_alias_roots": 128
         },
         "remaining": [
+          "Continue target/data-flow attribution for all 509 unresolved register-indirect CALLs and the 11 vtable/struct candidates.",
           "Resolve/data-flow 509 register-indirect CALL targets and distinguish vtables, callbacks and ordinary function pointers.",
           "Validate the 10 unresolved indexed-jump table bases; prove table extents and all targets.",
           "Recover and reconcile the remaining 3.59% of .text bytes, then close G1 only against the exact source hash.",
-          "Reproduce six biased-table interpretations against exact PE bytes and predecessor CFG index domains.",
-          "Verify four zero-fill 32-DWORD arrays, exact initializer/writer functions and dispatch domains."
+          "Trace the retail MAP section-1002 consumer and compare an offline GM1 renderer against the embedded MAP preview before runtime wiring."
         ],
         "artifact": {
           "filename": "StrongholdHD_PE32_RECON_GATEA_2026-12-06.zip",
@@ -2809,7 +2851,7 @@
   },
   "last_sprint": {
     "date": "2026-12-06",
-    "base_head": "8627e217d045ff8445087062e621721716ca9efc",
+    "base_head": "132658c4dd0e78a935dde9400e915494418b5711",
     "fast_track_run_id": 47616976898,
     "conclusion": "success",
     "artifacts": {
@@ -2848,12 +2890,12 @@
     },
     "gates_closed": [],
     "blockers": [
-      "G1 remains partial: 128 BSS CFG roots, four BSS tables and 509 register-indirect CALL sites unresolved; 3.59% .text coverage gap.",
-      "G3 remains partial: 17 unsupported x87/STI/INS* functions; host object is not Xenon production link.",
-      "G4/G5 and all downstream runtime gates remain open.",
-      "Private owner source corpus is not mounted in CI; G3 reference and Gate-B spot-check skipped."
+      "G1 remains partial: 509 register-indirect CALL targets, 10 unresolved indexed jump-table bases and 3.59% .text coverage gap.",
+      "G3 PCRecomp lift remains partial: 17 unsupported x87/STI/INS* functions; host object is not Xenon production link.",
+      "MAP section-1002 crosswalk is local-data PASS only; embedded preview decoding, retail consumer trace and renderer comparison are not complete.",
+      "G4/G5 and downstream runtime gates remain open; no physical console test."
     ],
-    "next": "G1: recover and validate the 128 BSS targets and table index domains, then seed those targets into bounded CFG analysis; parallel G3 raw-80 arithmetic with independent differential testing."
+    "next": "Run the new bounded MAP preview decoder against the 415 owner MAPs; establish pixel format and preview/GM1 rendering correspondence; trace retail section-1002 consumer."
   },
   "latest_verified_ci": {
     "workflow_run_id": 47616976898,
@@ -2928,6 +2970,233 @@
         "mismatches": 0
       }
     },
-    "qualification": "Both requested technical checks passed in historical CI run 47194590881 and were locally rechecked from retained artifacts. That workflow's overall conclusion was FAILURE because its separate Gate-A job failed. Fast Track #4300 later skipped the optional jobs because the current immutable private-source CI mount is not configured. R93 remains open; these results do not prove current-HEAD CI reproducibility or runtime asset loading."
+    "qualification": "Both requested technical checks passed in historical CI run 47194590881 and were locally rechecked from retained artifacts. That workflow's overall conclusion was FAILURE because its separate Gate-A job failed. Fast Track #4300 later skipped the optional jobs because the current immutable private-source CI mount is not configured. R93 remains open; these results do not prove current-HEAD CI reproducibility or runtime asset loading.",
+    "section1002_crosswalk": {
+      "status": "LOCAL_PASS",
+      "source_archives": {
+        "Stronghold HD.rar": {
+          "bytes": 132672590,
+          "sha256": "6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82"
+        },
+        "Stronghold 2001.rar": {
+          "bytes": 91185404,
+          "sha256": "8ab2debb2a967be4c2f642c4554eae498e98d1a6d2ac4a5471dfb24a287a6e95"
+        },
+        "Stronghold DE.rar": {
+          "bytes": 166014178,
+          "sha256": "1cf900a24d4e9ad3f7dbe2551ba8e378bde58db593e8632c125d26dc5c38e5a3"
+        }
+      },
+      "probe": {
+        "workflow_run_id": 47618533466,
+        "source_commit": "f9a8c4aa620aaf3101d1d71b6964e31243dd44c6",
+        "artifact_id": 15974029455,
+        "artifact_zip_sha256": "66eefc7caed80c330c7f2d3d2770293674d9b87b038803f521122f4e43a071d5",
+        "binary_sha256": "cd681f958dfe26be555942c0fc00e62e4daf38d10f775c0e964d9bd6f9e841be"
+      },
+      "maps": {
+        "HD": 179,
+        "Stronghold_2001": 63,
+        "DE": 173,
+        "total": 415,
+        "passed": 415,
+        "failed": 0
+      },
+      "section1002": {
+        "bytes_per_map": 160800,
+        "uint16_elements_per_map": 80400,
+        "total_bytes": 66732000,
+        "crc_pass": 415,
+        "crc_fail": 0,
+        "distinct_nonzero_global_ids": 999,
+        "min_global_id": 1,
+        "max_global_id": 6421,
+        "unmapped_unique_ids": 0,
+        "mapped_cells": 28217613,
+        "zero_cells": 5344387,
+        "zero_global_id_resolves_to": "tile_land8 local record 0"
+      },
+      "registry_ranges": [
+        {
+          "slot": 1,
+          "resource": "tile_land8",
+          "type": 3,
+          "global_base": 0,
+          "global_last": 511,
+          "records": 512,
+          "referenced_unique_ids": 61,
+          "cells": 7110989
+        },
+        {
+          "slot": 2,
+          "resource": "tile_chevrons",
+          "type": 5,
+          "global_base": 512,
+          "global_last": 1023,
+          "records": 512,
+          "referenced_unique_ids": 512,
+          "cells": 8052643
+        },
+        {
+          "slot": 4,
+          "resource": "tile_sea8",
+          "type": 3,
+          "global_base": 1024,
+          "global_last": 2083,
+          "records": 1060,
+          "referenced_unique_ids": 349,
+          "cells": 3488088,
+          "referenced_records_with_nonzero_part": 87
+        },
+        {
+          "slot": 8,
+          "resource": "tile_cliffs",
+          "type": 5,
+          "global_base": 5717,
+          "global_last": 5765,
+          "records": 49,
+          "referenced_unique_ids": 31,
+          "cells": 9156515
+        },
+        {
+          "slot": 11,
+          "resource": "tile_land3",
+          "type": 3,
+          "global_base": 5838,
+          "global_last": 6152,
+          "records": 315,
+          "referenced_unique_ids": 15,
+          "cells": 65
+        },
+        {
+          "slot": 14,
+          "resource": "tile_goods",
+          "type": 3,
+          "global_base": 6215,
+          "global_last": 7246,
+          "records": 1032,
+          "referenced_unique_ids": 31,
+          "cells": 409313,
+          "referenced_records_with_nonzero_part": 23
+        }
+      ],
+      "actual_gm1_files": {
+        "tile_land8": {
+          "bytes": 366384,
+          "records": 512,
+          "type": 3,
+          "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7"
+        },
+        "tile_chevrons": {
+          "bytes": 509016,
+          "records": 512,
+          "type": 5,
+          "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a"
+        },
+        "tile_sea8": {
+          "bytes": 662276,
+          "records": 1060,
+          "type": 3,
+          "sha256": "383689979c4b3cdb036d6370a0c900257a83047e47df8ea71022fb53f3cc6dad"
+        },
+        "tile_cliffs": {
+          "bytes": 468144,
+          "records": 49,
+          "type": 5,
+          "sha256": "0da3756a637e6c032648d241e0712204529d8014559116745aab94fbe0f7d63a"
+        },
+        "tile_land3": {
+          "bytes": 334244,
+          "records": 315,
+          "type": 3,
+          "sha256": "a35f3385045ff20af9e2cd9ecc9a0477e085bb45c4c8109051bbeb5e186a969d"
+        },
+        "tile_goods": {
+          "bytes": 1053252,
+          "records": 1032,
+          "type": 3,
+          "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7"
+        }
+      },
+      "validation": {
+        "all_999_nonzero_ids_resolve_to_actual_hd_and_2001_records": true,
+        "all_referenced_entry_headers_and_payload_bounds_valid": true,
+        "type5_payload_size_formula_pass": true,
+        "all_six_resource_sha256_equal_between_hd_and_2001": true
+      },
+      "report_files": {
+        "corpus_json": {
+          "path": "/mnt/data/stronghold-intake/section1002_dumps/SECTION1002_CORPUS_AUDIT.json",
+          "bytes": 512198,
+          "sha256": "880442ecdd94fb0a2ab12d2bd39e2394c382d79bb4c71a55b7c05a8345c28433"
+        },
+        "crosswalk_json": {
+          "path": "/mnt/data/stronghold-intake/section1002_dumps/SECTION1002_GM1_CROSSWALK_AUDIT.json",
+          "bytes": 890753,
+          "sha256": "d50290a3298547d96a71082ee4fb7c45649c85f4f92c103a87e146029e854825"
+        },
+        "crosswalk_csv": {
+          "path": "/mnt/data/stronghold-intake/section1002_dumps/SECTION1002_GM1_CROSSWALK.csv",
+          "bytes": 72619,
+          "sha256": "18f198c311a90e23499a8788a8d3cd3018d4022a372cf1633148467a0eee32da"
+        },
+        "markdown": {
+          "path": "/mnt/data/stronghold-intake/SECTION1002_GM1_CROSSWALK_AUDIT_2026-12-06.md",
+          "sha256": "6e8211e9c3b30e5018c8aa97b4dd875d7c838d5bc2b4171f8fdf20b6042b9caa"
+        }
+      },
+      "acceptance_limit": "Crosswalk and GM1 entry metadata/bounds only. Not a complete pixel decode of all referenced records, MAP preview comparison, retail consumer trace, or Xbox runtime loading."
+    },
+    "bss_switch_tables": {
+      "status": "closed",
+      "workflow_run_id": 47618899041,
+      "source_commit": "946499c473bf10aaf89950b19899dcc256c19fbc",
+      "artifact_id": 15974178332,
+      "artifact_zip_sha256": "cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894",
+      "audit_json_sha256": "945cef68ff044d4bf24450495de7b509158dad1434240106c3505912aefec275",
+      "alias_seed_json_sha256": "80ab00fe09663d974f6adcdff35538cc02dd6f1e9792570df3399350ef316a85",
+      "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+      "allocation_function": "0x0043FFF0",
+      "allocator_function": "0x0045F270",
+      "bytes_per_table": 128,
+      "entries_per_table": 32,
+      "total_entries": 128,
+      "tables": [
+        {
+          "base": "0x0071CC80",
+          "dispatch": "0x004402D4",
+          "index_domain": "0..31",
+          "entries": 32,
+          "unique_targets": 32
+        },
+        {
+          "base": "0x007EC140",
+          "dispatch": "0x004402DB",
+          "index_domain": "0..31",
+          "entries": 32,
+          "unique_targets": 32
+        },
+        {
+          "base": "0x0071CC00",
+          "dispatch": "0x00442B28",
+          "index_domain": "0..31",
+          "entries": 32,
+          "unique_targets": 32
+        },
+        {
+          "base": "0x00641F80",
+          "dispatch": "0x00442B39",
+          "index_domain": "0..31",
+          "entries": 32,
+          "unique_targets": 32
+        }
+      ],
+      "alias_roots_verified": 128,
+      "all_targets_are_cfg_basic_block_starts": true,
+      "missing_rows": 0,
+      "wrong_entry_kind": 0,
+      "missing_entry_blocks": 0,
+      "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
+    }
   }
 }

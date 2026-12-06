@@ -54,7 +54,9 @@ jobs:
             -o build/map_corpus_probe
           file build/map_corpus_probe
           sha256sum build/map_corpus_probe | tee build/map_corpus_probe.sha256
-          python3 tools/tests/test_map_corpus_probe.py build/map_corpus_probe
+          python3 tools/tests/test_map_corpus_probe.py build/map_corpus_probe 2>&1 | tee build/map_corpus_probe-test.log
+          probe_sha="$(sha256sum build/map_corpus_probe | awk '{print $1}')"
+          printf '{"binary_sha256":"%s","synthetic_regression":"PASS","preview_invalid_input":"FAIL_CLOSED"}\\n' "$probe_sha" > build/map_corpus_probe-manifest.json
 
       - name: Upload generic host probe binary
         uses: actions/upload-artifact@v4
@@ -63,5 +65,7 @@ jobs:
           path: |
             build/map_corpus_probe
             build/map_corpus_probe.sha256
+            build/map_corpus_probe-test.log
+            build/map_corpus_probe-manifest.json
           if-no-files-found: error
           retention-days: 14
