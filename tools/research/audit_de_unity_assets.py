@@ -550,6 +550,9 @@ def main() -> int:
                 width = int(row["width"])
                 height = int(row["height"])
                 rgba_estimate = width * height * 4
+                # Single-object exception: the embedded UI-MasterAtlas is 128 MiB RGBA.
+                # All other Texture2D objects retain the conservative 64 MiB cap.
+                pixel_limit = 160 * 1024 * 1024 if name_key == "ui-masteratlas" else 64 * 1024 * 1024
                 stream = row.get("stream")
                 outcome = {
                     "name": row["name"],
@@ -562,8 +565,12 @@ def main() -> int:
                 }
                 if width <= 0 or height <= 0:
                     outcome.update({"status": "SKIP_INVALID_DIMENSIONS"})
-                elif rgba_estimate > 64 * 1024 * 1024:
-                    outcome.update({"status": "SKIP_RGBA_LIMIT", "estimated_rgba_bytes": rgba_estimate})
+                elif rgba_estimate > pixel_limit:
+                    outcome.update({
+                        "status": "SKIP_RGBA_LIMIT",
+                        "estimated_rgba_bytes": rgba_estimate,
+                        "pixel_limit_bytes": pixel_limit,
+                    })
                 elif stream and stream.get("path"):
                     if not stream.get("disk_file_found"):
                         outcome.update({"status": "SKIP_MISSING_EXTERNAL_STREAM"})

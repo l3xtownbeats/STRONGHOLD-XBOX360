@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "0b952835d73853e2eacb14769d6240184ca8a086",
+    "head_checked": "a97b759d10c5ebdcb0ff6ea09267e9a9b7543a11",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: DE archive inventory established; next probe decodes only small Texture2D payloads backed by present inline data or existing global/shared sidecars, skipping absent resources.assets.resS and images >64 MiB RGBA. Pixel hashes only; no image payloads uploaded.",
+    "head_checked_note": "2026-12-06: DE supplemental texture audit decoded 123/134 payloads; one embedded UI-MasterAtlas (8192x4096, 128MiB RGBA) skipped only by generic 64MiB cap. Targeted 160MiB one-texture exception added; all other textures capped at 64MiB. New audit pending.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: complete DE source gap documented. Current subset lacks 1.06 GiB resources.assets.resS, separate 41-track Music and 173 WebM base-depot sets; Russian depot separately lists Speech WAV/WebM. Next audit decodes only modest non-main Texture2D payloads with present storage, no pixels exported/uploaded.",
+    "journal_checkpoint": "2026-12-06: DE small texture audit decoded 123/134 supplementary Texture2D pixel payloads (77 inline, 46 from present sidecars). UI-CandleAtlas, UI-ROL, logo, campaign/story/briefing backgrounds, UI cursors/icons, etc. all decode; UI-MasterAtlas 8192x4096/128MiB was skipped by general 64MiB limit only. Added 160MiB one-object exception; all other textures remain 64MiB capped.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: complete DE source gap documented. Current subset lacks 1.06 GiB resources.assets.resS, separate 41-track Music and 173 WebM base-depot sets; Russian depot separately lists Speech WAV/WebM. Next audit decodes only modest non-main Texture2D payloads with present storage, no pixels exported/uploaded.",
+    "last_journal_checkpoint": "2026-12-06: DE small texture audit decoded 123/134 supplementary Texture2D pixel payloads (77 inline, 46 from present sidecars). UI-CandleAtlas, UI-ROL, logo, campaign/story/briefing backgrounds, UI cursors/icons, etc. all decode; UI-MasterAtlas 8192x4096/128MiB was skipped by general 64MiB limit only. Added 160MiB one-object exception; all other textures remain 64MiB capped.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -286,7 +286,31 @@
       "runtime_promoted": false,
       "gates_changed": false,
       "next_task": "Attempt small/non-main Texture2D pixel decode for embedded payloads and already-present globalgamemanagers/sharedassets0 sidecars; skip missing resources.assets.resS and any RGBA estimate over 64MiB. Record hashes and dimensions only.",
-      "small_texture_decode_status": "PENDING"
+      "small_texture_decode_status": "PENDING",
+      "supplemental_texture_audit": {
+        "workflow_run_id": 47628574132,
+        "artifact_id": 15977919244,
+        "artifact_sha256": "0805bf8f476208e8cb2fb5a2660912402e8f7686f0f82c7775a9e4954b792d6a",
+        "inspected_texture_count": 134,
+        "pixel_decode_pass": 123,
+        "status_counts": {
+          "DECODE_PASS_INLINE": 77,
+          "DECODE_PASS": 46,
+          "SKIP_MISSING_EXTERNAL_STREAM": 8,
+          "SKIP_INVALID_DIMENSIONS": 2,
+          "SKIP_RGBA_LIMIT": 1
+        },
+        "skipped_large_texture": {
+          "name": "UI-MasterAtlas",
+          "width": 8192,
+          "height": 4096,
+          "texture_format": 4,
+          "estimated_rgba_bytes": 134217728
+        },
+        "targeted_retry": "ENABLED_160MIB_LIMIT_FOR_UI_MASTER_ATLAS_ONLY",
+        "rgba_payload_uploaded": false,
+        "runtime_promoted": false
+      }
     },
     "de_assets_audio_audit": {
       "workflow_run_id": 47627143866,

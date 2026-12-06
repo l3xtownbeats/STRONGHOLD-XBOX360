@@ -1,3 +1,10 @@
+## 2026-12-06 — Targeted decode allowance for embedded UI-MasterAtlas
+
+- Rechecked successful supplementary texture artifact `15977919244` (SHA-256 `0805bf8f476208e8cb2fb5a2660912402e8f7686f0f82c7775a9e4954b792d6a`). 123/134 non-primary Texture2D payloads decode successfully to RGBA (77 inline + 46 using present global/shared sidecars).
+- One embedded texture, `UI-MasterAtlas`, measures 8192×4096, TextureFormat ID 4, and requires exactly 134,217,728 decoded RGBA bytes (128 MiB). It was skipped only by the general 64 MiB guard; it is not blocked by the absent main-atlas sidecar.
+- Audit cap now permits up to 160 MiB for exactly `UI-MasterAtlas`; all other images remain capped at 64 MiB. Only pixel SHA-256/dimensions/status are recorded; no pixels are uploaded.
+- New audit result pending. No runtime asset promotion or XEX change.
+
 ## 2026-12-06 — Supplemental DE embedded/available-sidecar texture decode probe added
 
 - The main DE atlas source gap is now proven: all 19 primary BC7 atlases reference absent `resources.assets.resS`; the remaining available `.resS` files are for globalgamemanagers/sharedassets0. No renaming or substitution is permitted.
