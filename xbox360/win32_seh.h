@@ -105,7 +105,7 @@ typedef struct {
     uint32_t try_block_count;
     uint32_t ip_to_state_map_guest_va;
     uint32_t ip_to_state_count;
-    int32_t unwind_help_displacement;
+    uint32_t estype_list_guest_va;
     uint32_t total_catch_handlers;
 } StrongholdWin32SehFuncInfoSummary;
 
