@@ -39,12 +39,22 @@ Callers: `0x004084B0` (508 bytes) and `0x004086B0`; both are direct children of 
 
 These call sites prove the Bink path is not a single optional open/close wrapper: the WinMain direct-call neighborhood reaches wait/decode/next-frame/copy operations. A real adapter needs handle state, frame readiness, decode progression and destination-buffer layout. A no-op returning success would be semantically unsafe.
 
-## 3. COM — initialization at depth 1, object creation at depth 2
+## 3. DirectPlay4A COM networking — initialization at depth 1, object creation at depth 2
+
+The PE data extractor resolved the GUIDs exactly:
+
+- CLSID at `0x00559300`: `D1EB6D20-8923-11D0-9D97-00A0C90A43CB` = `CLSID_DirectPlay`.
+- IID at `0x005592F0`: `0AB1C531-4745-11D1-A7A1-0000F803ABFC` = `IID_IDirectPlay4A` (ANSI DirectPlay 4 interface). The GUID identities are independently listed in the DirectPlay headers. citeturn174379search0turn918455search7
+
+Call-site observations:
 
 - `CoInitialize` at `0x0045D704`, caller `0x0045D6E0`, direct parent WinMain `0x00530960`. It pushes a single null argument and calls CoInitialize(NULL).
-- `CoCreateInstance` at `0x0046A5B4`, caller `0x0046A4F0`, direct parent `0x00479310`. Five arguments are pushed: CLSID pointer `0x00559300`, null outer unknown, CLSCTX value 1, IID pointer `0x005592F0`, and an output-interface pointer into the caller's stack frame. HRESULT is compared against zero and a negative result branches to an error path.
+- `CoCreateInstance` at `0x0046A5B4`, caller `0x0046A4F0`, direct parent `0x00479310`. Five arguments are pushed: CLSID pointer `0x00559300`, null outer unknown, CLSCTX value 1, IID pointer `0x005592F0`, and an output-interface pointer into the caller's stack frame.
+- The returned interface is called through the IDirectPlay4A vtable. From the DirectPlay4 method order, offset `0x98` (slot 38) is `InitializeConnection`; offset `0x60` (slot 24) is `Open`; offset `0x10` (slot 4) is `Close`; offset `0x08` (slot 2) is `Release`. citeturn575433view0
+- `InitializeConnection` receives a connection descriptor pointer and flags 0. `Open` is called with a session descriptor and flags 1 or 2. On a negative HRESULT from InitializeConnection/Open, the code closes/releases the interface and propagates the negative result.
+- Important fallback detail: a negative HRESULT from CoCreateInstance itself branches to a local epilogue that returns 0; the parent caller tests only for a negative result. Thus absence of the DirectPlay class may be tolerated by this specific initialization path, but later DirectPlay method failures are propagated. This is a static observation, not proof that the full game safely runs offline.
 
-The CLSID/IID structures and the actual interface vtable contract must be decoded before implementing this COM object. CoInitialize alone is not sufficient.
+This is a legacy DirectPlay4A networking path, not a generic COM component. Before implementing it, recover the connection descriptor layout and the subsequent IDirectPlay4A method call sequence. An offline/no-network fallback may be feasible, but must be validated against the caller's null-interface handling and single-player path.
 
 ## 4. SHGetFolderPathA — depth 3
 
@@ -66,7 +76,7 @@ This ties the unresolved RaiseException import directly to the SEH/RtlUnwind wor
 
 1. Miles initialization subset: AIL_set_redist_directory, AIL_startup, AIL_waveOutOpen, AIL_minimum_sample_buffer_size. Preserve the observed 44.1 kHz stereo 16-bit configuration and exact guest stack/return semantics.
 2. Bink frame subset: BinkWait, BinkDoFrame, BinkNextFrame, BinkCopyToBuffer. First recover the handle and destination-buffer structures; then choose a real decoder/renderer integration.
-3. COM: identify the CLSID/IID at 0x00559300 / 0x005592F0 and the requested interface before implementing CoCreateInstance.
+3. DirectPlay4A: recover the connection descriptor layout and method sequence for InitializeConnection/Open; test the observed CoCreateInstance-failure fallback before implementing an offline path.
 4. SHGetFolderPathA: implement CSIDL-to-Xbox save/data path mapping with guest-buffer writes.
 5. RaiseException/RtlUnwind: implement the required SEH chain semantics; do not fake a successful return.
 
