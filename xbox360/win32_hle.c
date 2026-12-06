@@ -4276,12 +4276,13 @@ static void seh_request_process_exit(
 }
 
 /*
- * RaiseException performs a real guest FS:[0] frame search. The only accepted
- * continuation is a translated handler returning
- * ExceptionContinueExecution with a valid, mapped x86 CONTEXT. If the chain
- * ends, an unhandled top-level filter is retained for a later stage but is
- * not invoked here yet; the runtime follows the default unhandled-exception
- * path rather than silently resuming.
+ * RaiseException performs a real guest FS:[0] frame search. A translated
+ * frame handler may resume only with ExceptionContinueExecution and a valid,
+ * mapped x86 CONTEXT. When every frame returns ExceptionContinueSearch, the
+ * installed top-level unhandled-exception filter is invoked through the same
+ * guest dispatcher. Its ExceptionContinueExecution result may resume only a
+ * continuable exception with a valid CONTEXT; all other dispositions fail
+ * closed through the process-exit path rather than silently resuming.
  */
 void stronghold_win32_hle_raise_exception(StrongholdX86CpuState *cpu)
 {
