@@ -108,8 +108,8 @@
     }
   },
   "active_front": {
-    "immediate": "Fast Track 47617440157 SUCCESS: Gate-A host tests, -fanalyzer and XEX2 build pass. Added 34 explicit fail-closed Mss32 adapters selecting the original no-audio branch; HLE and registry ABI tests pass. Static original-PE import coverage rises to 164/185 (88.65%); startup-closure IAT coverage to 134/146 (91.78%). New XEX: 831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1. Xenia survives 15 sec but diagnostic frame has only 2 colors; no gameplay. Bink and SHFolder remain unbound; media absent.",
-    "next": "Advance G1 with the exact-source unresolved register-indirect CALL attribution and 10 indexed jump-table bases; separately prove the 0x0071CC80 index-64 discrepancy against allocation/initializer/writers. Keep guest SEH imports unresolved until the handler ABI and search/unwind semantics are implemented. Do not equate static Bink/Miles export matches with callable ABI.",
+    "immediate": "Bink no-video adapter is now added with 11 exact decorated imports. It returns NULL from BinkOpen, safely handles the immediate BinkSetVolume(NULL) call, rejects non-null frame handles, and never claims to decode frames. Host ABI/registry tests are queued in Fast Track 47618338658. Static import binding estimate rises to 175/185 (94.59%); startup IAT closure to 144/146 (98.63%). BinkDDSurfaceType and actual no-video startup remain unvalidated.",
+    "next": "Validate the Bink no-video HLE in Gate-A. If it passes, implement SHGetFolderPathA only after defining the real Xbox HDD/USB path contract and directory creation semantics; implement RaiseException/RtlUnwind only with a real SEH dispatcher. Then run the original PCRecomp startup slice under the guest-memory ABI and replace asset-probe main only after entrypoint/runtime acceptance.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -206,24 +206,23 @@
     },
     "import_coverage": {
       "pe_imports": 185,
-      "registry_exports": 185,
-      "named_registry_exports": 180,
+      "registry_exports": 196,
+      "named_registry_exports": 191,
       "ordinal_registry_exports": 5,
       "clock_exports": 9,
-      "hle_implemented_exports": 194,
-      "currently_resolved_import_names": 164,
-      "unresolved_imports": 21,
-      "coverage_percent": 88.65,
+      "hle_implemented_exports": 205,
+      "currently_resolved_import_names": 175,
+      "unresolved_imports": 10,
+      "coverage_percent": 94.59,
       "unresolved_by_module": {
         "KERNEL32.dll": 2,
         "comdlg32.dll": 2,
         "ADVAPI32.dll": 3,
         "SHELL32.dll": 1,
         "ole32.dll": 1,
-        "binkw32.dll": 11,
         "SHFOLDER.dll": 1
       },
-      "note": "Recomputed after binding all 34 original Mss32.dll imports to explicit offline-only Miles handlers. 164/185 is static name/ordinal binding coverage, not runtime semantic compatibility. Remaining 21 names are listed by module. The 34 Miles handlers intentionally select the PE32 audio-disabled path; they do not play audio.",
+      "note": "After explicit fail-closed no-audio Miles (34) and no-video Bink (11) bindings, static name/ordinal import coverage is 175/185 (94.59%). Remaining ten imports: RaiseException/RtlUnwind, GetSaveFileNameA/GetOpenFileNameA, three ADVAPI32 registry APIs, ShellExecuteA, CoUninitialize and SHGetFolderPathA. Static binding does not prove semantic compatibility.",
       "bundled_dll_export_name_matches": 46,
       "unbound_with_no_bundled_export_candidate": 9,
       "potential_name_coverage_after_guest_module_loader": "176/185 (95.14%); name-resolution potential only, not semantic compatibility"
@@ -601,9 +600,9 @@
       },
       "used_iat_hle_coverage": {
         "used_slots": 146,
-        "bound": 134,
-        "unresolved": 12,
-        "coverage_percent": 91.78,
+        "bound": 144,
+        "unresolved": 2,
+        "coverage_percent": 98.63,
         "module_counts": {
           "KERNEL32.dll": 70,
           "mss32.dll": 27,
@@ -628,23 +627,22 @@
           "GDI32.dll": 1
         },
         "unbound_modules": {
-          "binkw32.dll": 10,
           "KERNEL32.dll": 1,
           "SHFOLDER.dll": 1
         },
         "direct_call_subset": {
           "slots": 124,
-          "bound": 114,
-          "unresolved": 10,
-          "coverage_percent": 91.94
+          "bound": 122,
+          "unresolved": 2,
+          "coverage_percent": 98.39
         },
         "additional_pointer_or_thunk_subset": {
           "slots": 22,
-          "bound": 20,
-          "unresolved": 2,
-          "coverage_percent": 90.91
+          "bound": 22,
+          "unresolved": 0,
+          "coverage_percent": 100
         },
-        "note": "Updated after the 34-name Mss32 no-audio binding: 27 MSS IAT slots in the startup closure are now HLE-bound. Twelve closure references remain unresolved (10 Bink, one KERNEL32 RaiseException path, one SHGetFolderPathA). Static IAT coverage only; 619 indirect calls remain incompletely resolved and no original-game startup has run."
+        "note": "Updated after binding all 11 Bink imports. The startup direct-call closure now has 144/146 absolute IAT operand references statically bound; the two remaining references are one RaiseException and one SHGetFolderPathA. This is static name binding only. 619 indirect calls remain incompletely resolved; no original-game startup is executed."
       },
       "startup_slice": {
         "artifact_id": 15969624472,
@@ -1163,6 +1161,51 @@
         "No runtime execution of the original PE32 entrypoint.",
         "No XAudio2 integration.",
         "All source archive WAV/RAW/BIK media remain absent."
+      ]
+    },
+    "offline_video_hle": {
+      "status": "IMPLEMENTED_PENDING_CI_VALIDATION",
+      "exports_bound": 11,
+      "behavior": {
+        "BinkOpen": "always returns NULL in no-video mode; source package has zero BIK files",
+        "BinkOpenMiles": "returns NULL because no audio driver is available",
+        "BinkSetSoundSystem": "returns failure (zero)",
+        "BinkSetVolume": "null-safe no-op; non-null handle faults closed",
+        "BinkWait": "returns not-ready for NULL; non-null handle faults closed",
+        "BinkDoFrame_BinkPause_BinkCopyToBuffer": "return failure for NULL; non-null handle faults closed",
+        "BinkClose_BinkNextFrame": "no-op for NULL; non-null handle faults closed",
+        "BinkDDSurfaceType": "returns zero; renderer interaction remains unvalidated"
+      },
+      "static_evidence": {
+        "bink_open_and_set_volume_callers": [
+          "0x004083C0"
+        ],
+        "bink_open_calls": [
+          "0x00408411",
+          "0x0040842D"
+        ],
+        "immediate_set_volume_call": "0x0040843A",
+        "frame_loop": "0x004084B0",
+        "null_handle_guard": "[ESI+0x10] checked before frame operations",
+        "close_guard": "0x00408320",
+        "renderer_surface_type_calls": [
+          "0x0045D4DA",
+          "0x0045D595"
+        ],
+        "audio_driver_failure_branch": "0x00468FF7 -> 0x00469136 skips sample/stream initialization"
+      },
+      "tests": {
+        "registry_test": "all 11 decorated Bink imports",
+        "abi_test": "all 11 Bink handlers, NULL open, immediate NULL SetVolume, stdcall cleanup",
+        "workflow_run_id": 47618338658,
+        "status": "queued_at_checkpoint"
+      },
+      "limitations": [
+        "No Bink decoder or video rendering",
+        "No BIK media files in supplied source archive",
+        "BinkDDSurfaceType return-zero interaction unverified",
+        "Non-null Bink handles intentionally fault closed",
+        "No gameplay or physical-console validation"
       ]
     }
   },
