@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "d12764d5e741707a96e6a888cba344fdc8a9f179",
+    "head_checked": "02282cae75d88a0946e83c61cbce606c40e87d46",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06 source lock passed for 52 volumes; DE archive extraction verified; fixed Fast Track public asset exclusion test's stale hard-coded count=44 after observing its failure.",
+    "head_checked_note": "2026-12-06 successful DE asset audit artifact run 47626547554: RAR+extract PASS, 153 Texture2D, 83,203 Sprite, atlas inventory uploaded; deeper Sprite→Texture2D linkage and pixel decode audit added next.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE source archive validated (RAR5 8/8, 19 files/558 MB, 153 Texture2D, 83,203 Sprite, 10 target atlases). Archive lock CI PASS 52 volumes. Fixed Fast Track exclusion test from hard-coded 44 to dynamic lock count. DE runtime conversion pending.",
+    "journal_checkpoint": "2026-12-06: DE Assets archive RAR5 CRC+extract PASS; metadata-only artifact 15977647030 sha256 f92bf...6c88c. UnityPy 1.25.4: 4 .assets, 2 .resS, 153 Texture2D, 83,203 Sprite, ten target atlases; no GM1/TGX/MAP. Added Sprite->Texture2D, atlas-rect/UV, resource-bounds and BC7 pixel-decode probe.",
     "note": "Original Stronghold.exe and owner assets remain excluded from public repository. Current public CI pre-N package is diagnostic-only and explicitly contains no original game data.",
-    "last_journal_checkpoint": "2026-12-06: DE source archive validated (RAR5 8/8, 19 files/558 MB, 153 Texture2D, 83,203 Sprite, 10 target atlases). Archive lock CI PASS 52 volumes. Fixed Fast Track exclusion test from hard-coded 44 to dynamic lock count. DE runtime conversion pending.",
+    "last_journal_checkpoint": "2026-12-06: DE Assets archive RAR5 CRC+extract PASS; metadata-only artifact 15977647030 sha256 f92bf...6c88c. UnityPy 1.25.4: 4 .assets, 2 .resS, 153 Texture2D, 83,203 Sprite, ten target atlases; no GM1/TGX/MAP. Added Sprite->Texture2D, atlas-rect/UV, resource-bounds and BC7 pixel-decode probe.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -203,27 +203,23 @@
       }
     },
     "de_assets_archive_audit": {
-      "workflow_run_id": 47626402861,
-      "source": {
-        "total_compressed_bytes": 195645322,
-        "volumes": 8,
-        "format": "RAR5",
-        "encrypted": false,
-        "solid": false,
-        "volume_count_reported": 8
-      },
-      "rar_test": "PASS_EVERYTHING_IS_OK",
+      "workflow_run_id": 47626547554,
+      "artifact_id": 15977647030,
+      "artifact_sha256": "f92bf6770f4bf5961d2c1b6b36135e24410ebf8c65564b58eb1e269f0ec6c88c",
       "extraction": {
         "status": "PASS",
+        "format": "RAR5",
+        "volumes": 8,
         "files": 19,
         "bytes": 558169577
       },
-      "inventory": {
-        "assets_files": 4,
-        "ress_files": 2,
-        "texture2d_objects": 153,
-        "sprite_objects": 83203,
-        "known_atlases_found": [
+      "unity": {
+        "version": "1.25.4",
+        "assets": 4,
+        "ress": 2,
+        "texture2d": 153,
+        "sprites": 83203,
+        "known_atlas_hits": [
           "AllTileSprites",
           "anims1Sprites",
           "body1Sprites",
@@ -235,13 +231,11 @@
           "body13Sprites",
           "treeSprites"
         ],
-        "gm1_files": 0,
-        "tgx_files": 0,
-        "map_files": 0,
-        "unitypy_version": "1.25.4"
+        "gm1": 0,
+        "tgx": 0,
+        "map": 0
       },
-      "workflow_status": "RAR_TEST_AND_EXTRACTION_PASS; INVENTORY_STEP_SUMMARY_PASS_BUT_LOG_COPY_POSTPROCESS_FAILED; RERUN_PENDING",
-      "artifact_uploaded": false,
+      "interpretation": "DE installed data confirmed. Unity Sprite/Texture2D graphics; no native legacy GM1. Per-sprite texture pointers, atlas rects/UVs, sidecar bounds and BC7 pixel decode are the next audit.",
       "runtime_promoted": false,
       "gates_changed": false
     }

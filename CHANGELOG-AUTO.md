@@ -1,3 +1,11 @@
+## 2026-12-06 — DE Unity report rechecked; Sprite-to-atlas and pixel decode probe expanded
+
+- Re-downloaded and inspected successful audit artifact `15977647030` (ZIP SHA-256 `f92bf6770f4bf5961d2c1b6b36135e24410ebf8c65564b58eb1e269f0ec6c88c`). Its JSON independently confirms RAR PASS, 19 files/558,169,577 bytes, 153 Texture2D objects and 83,203 Sprite objects with no Sprite parse errors.
+- Primary gameplay atlases in `resources.assets` include 8192×8192 and 4096×8192 textures stored as Unity `TextureFormat=25`. The Unity C# reference enum maps value 25 to BC7; this format needs offline transcode for Xenos, whose texture formats include DXT1/DXT3/DXT5. This is a conversion requirement, not a runtime compatibility pass.
+- Sprite naming inventory shows candidate legacy groups `tile_land8` 512, `tile_chevrons` 512, `tile_goods` 1,032, plus `tile_sea8` 1,159, `tile_cliffs` 65 and `tile_land3` 195. Numeric suffix patterns suggest useful index candidates, but no global MAP-ID crosswalk is accepted yet.
+- Expanded the UnityPy audit to resolve SpriteRenderData texture pointers and SpriteAtlas pointers, record atlas tags, texture rectangles/offsets/UV transforms/settings, check .resS stream bounds against actual extracted files, classify tile-name suffix ranges, and attempt BC7/atlas pixel decoding. Results pending from the next run.
+- No asset promotion or XEX/runtime change. DE source files remain excluded from public release artifacts; audit output remains metadata and logs only.
+
 ## 2026-12-06 — Fast Track source exclusion policy extended to 52-volume lock
 
 - The new DE source archive was accepted by `verify_archive_lock.py` (52/52 pinned blobs), but Fast Track's separate `test_public_asset_exclusion.py` still hard-coded a count of 44. Updated that test to compare the tracked source payload list with the actual lock entries rather than a stale volume count; updated the Fast Track job label to 52.

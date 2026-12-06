@@ -1,16 +1,30 @@
 #!/usr/bin/env python3
-"""Inventory a fully CRC-tested Stronghold DE multipart RAR extraction."""
+"""Inventory and semantically link Stronghold DE Unity Texture2D/Sprite assets."""
 from __future__ import annotations
 import argparse
 import collections
 import hashlib
 import json
+import re
 from pathlib import Path
 
 WATCH_EXTENSIONS = {
-    ".assets", ".ress", ".bundle", ".assetbundle", ".gm1", ".tgx",
-    ".map", ".png", ".wav", ".ogg", ".mp3", ".bank", ".wem", ".bik",
-    ".mp4", ".ttf", ".otf", ".resource", ".pak"
+    ".assets", ".ress", ".resource", ".pak", ".bundle", ".assetbundle",
+    ".gm1", ".tgx", ".map", ".png", ".wav", ".ogg", ".mp3", ".bank",
+    ".wem", ".bik", ".mp4", ".ttf", ".otf"
+}
+KNOWN_ATLASES = (
+    "alltilesprites", "anims1sprites", "body1sprites", "body2sprites",
+    "body4sprites", "body5sprites", "body7sprites", "body8sprites",
+    "body13sprites", "treesprites",
+)
+DECODE_ATLAS_NAMES = {
+    "alltilesprites", "anims1sprites", "anims1sprites_m",
+    "treeSprites".casefold(), "treesprites_m",
+    "body1sprites", "body1sprites_m", "body2sprites", "body2sprites_m",
+    "body4sprites", "body4sprites_m", "body5sprites", "body5sprites_m",
+    "body7sprites", "body7sprites_m", "body8sprites", "body8sprites_m",
+    "body13sprites", "body13sprites_m",
 }
 
 def sha256(path: Path) -> str:
@@ -19,6 +33,58 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: f.read(1024 * 1024), b""):
             h.update(block)
     return h.hexdigest()
+
+def rect_value(value):
+    if value is None:
+        return None
+    return {
+        key: float(getattr(value, key, 0))
+        for key in ("x", "y", "width", "height")
+    }
+
+def vector_value(value, keys):
+    if value is None:
+        return None
+    return [float(getattr(value, key, 0)) for key in keys]
+
+def pptr_info(ptr, cache):
+    if ptr is None:
+        return None
+    try:
+        file_id = int(getattr(ptr, "file_id", 0))
+        path_id = int(getattr(ptr, "path_id", 0))
+        external = getattr(ptr, "external_name", None)
+        key = (file_id, path_id, str(external or ""))
+    except Exception:
+        return {"status": "INVALID_PPTR", "error": type(ptr).__name__}
+    if key in cache:
+        return dict(cache[key])
+    result = {
+        "file_id": file_id,
+        "path_id": path_id,
+        "external_name": str(external) if external else None,
+    }
+    try:
+        target = ptr.get_obj()
+        if target is None:
+            result["status"] = "UNRESOLVED"
+        else:
+            kind = getattr(getattr(target, "type", None), "name", "UNKNOWN")
+            result["target_type"] = kind
+            result["status"] = "RESOLVED"
+            if kind in {"Texture2D", "SpriteAtlas"}:
+                data = target.read()
+                result["name"] = str(getattr(data, "m_Name", ""))
+                if kind == "Texture2D":
+                    result["width"] = int(getattr(data, "m_Width", 0))
+                    result["height"] = int(getattr(data, "m_Height", 0))
+                    fmt = getattr(data, "m_TextureFormat", "")
+                    result["texture_format"] = getattr(fmt, "name", str(fmt))
+    except Exception as exc:
+        result["status"] = "RESOLVE_ERROR"
+        result["error"] = type(exc).__name__
+    cache[key] = dict(result)
+    return result
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -30,6 +96,7 @@ def main() -> int:
     files = [p for p in root.rglob("*") if p.is_file()]
     ext_counts = collections.Counter(p.suffix.lower() for p in files)
     total_bytes = sum(p.stat().st_size for p in files)
+    file_by_name = {p.name.casefold(): p for p in files}
     watched = []
     for p in files:
         ext = p.suffix.lower()
@@ -39,32 +106,28 @@ def main() -> int:
                 "path": p.relative_to(root).as_posix(),
                 "bytes": p.stat().st_size,
                 "extension": ext,
-                "sha256": sha256(p) if ext in {".assets", ".ress", ".bundle", ".assetbundle", ".gm1", ".tgx", ".bik", ".bank", ".wem"} else None,
+                "sha256": sha256(p) if ext in WATCH_EXTENSIONS else None,
             })
     assets = [p for p in files if p.suffix.lower() == ".assets"]
     ress = [p for p in files if p.suffix.lower() == ".ress"]
     gm1 = [p for p in files if p.suffix.lower() == ".gm1"]
-    resource_containers = [
-        p for p in files
-        if p.suffix.lower() in {".assets", ".ress", ".resource", ".pak"}
-        or p.name.casefold() in {"level0", "level1", "globalgamemanagers"}
-    ]
-    file_index = {p.name.casefold(): p for p in files}
     unity_summary = {
         "assets_files": len(assets),
         "ress_files": len(ress),
-        "resource_files": sum(p.suffix.lower() == ".resource" for p in files),
-        "pak_files": sum(p.suffix.lower() == ".pak" for p in files),
+        "resource_files": ext_counts[".resource"],
+        "pak_files": ext_counts[".pak"],
         "bundle_files": sum(ext_counts[e] for e in (".bundle", ".assetbundle")),
         "gm1_files": len(gm1),
         "unitypy": {"status": "NOT_RUN"},
         "object_types": {},
         "texture2d": [],
         "sprite": [],
-        "audio_clips": [],
-        "audio_summary": {},
-        "texture_stream_validation": {},
         "known_atlas_name_hits": [],
+        "sprite_ref_summary": {},
+        "sprite_atlas_tag_counts": {},
+        "tile_sprite_group_coverage": {},
+        "sprite_schema": {},
+        "atlas_pixel_decode": [],
     }
     try:
         import UnityPy
@@ -72,149 +135,170 @@ def main() -> int:
         if assets or ress or ext_counts[".bundle"] or ext_counts[".assetbundle"]:
             env = UnityPy.load(str(root))
             type_counts = collections.Counter()
-            stream_status = collections.Counter()
-            audio_compression = collections.Counter()
-            audio_channels = collections.Counter()
-            audio_frequency = collections.Counter()
-            audio_embedded_bytes = 0
-            audio_streamed_bytes = 0
+            texture_cache = {}
+            texture_ref_counts = collections.Counter()
+            texture_ref_samples = collections.defaultdict(list)
+            atlas_tag_counts = collections.Counter()
+            tile_group_ids = collections.defaultdict(list)
+            texture_dims = {}
+            texture_objects = []
+            sprite_decode_schema = None
+
             for obj in env.objects:
                 kind = getattr(getattr(obj, "type", None), "name", "UNKNOWN")
                 type_counts[kind] += 1
-                if kind not in {"Texture2D", "Sprite", "AudioClip"}:
+                if kind == "Texture2D":
+                    try:
+                        data = obj.read()
+                        name = str(getattr(data, "m_Name", ""))
+                        fmt = getattr(data, "m_TextureFormat", "")
+                        stream = getattr(data, "m_StreamData", None)
+                        stream_row = None
+                        if stream is not None:
+                            stream_path = str(getattr(stream, "path", ""))
+                            stream_row = {
+                                "path": stream_path,
+                                "offset": int(getattr(stream, "offset", 0)),
+                                "size": int(getattr(stream, "size", 0)),
+                            }
+                            disk_target = file_by_name.get(Path(stream_path).name.casefold()) if stream_path else None
+                            stream_row["disk_file_found"] = bool(disk_target)
+                            if disk_target:
+                                stream_row["disk_file_bytes"] = disk_target.stat().st_size
+                                stream_row["bounds_pass"] = (
+                                    stream_row["offset"] >= 0
+                                    and stream_row["size"] >= 0
+                                    and stream_row["offset"] + stream_row["size"] <= disk_target.stat().st_size
+                                )
+                            else:
+                                stream_row["bounds_pass"] = None
+                        row = {
+                            "name": name,
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "width": int(getattr(data, "m_Width", 0)),
+                            "height": int(getattr(data, "m_Height", 0)),
+                            "texture_format": getattr(fmt, "name", str(fmt)),
+                            "mip_count": int(getattr(data, "m_MipCount", 1)),
+                            "complete_image_size": int(getattr(data, "m_CompleteImageSize", 0)),
+                            "stream": stream_row,
+                        }
+                        unity_summary["texture2d"].append(row)
+                        texture_dims[(0, int(getattr(obj, "path_id", 0)))] = {
+                            "name": name, "width": row["width"], "height": row["height"],
+                            "format": row["texture_format"]
+                        }
+                        texture_objects.append((obj, data, row))
+                    except Exception as exc:
+                        unity_summary["texture2d"].append({
+                            "name": str(getattr(obj, "path_id", "unknown")),
+                            "error": type(exc).__name__
+                        })
+                    continue
+
+                if kind != "Sprite":
                     continue
                 try:
                     data = obj.read()
                     name = str(getattr(data, "m_Name", ""))
-                    row = {"name": name, "path_id": int(getattr(obj, "path_id", 0))}
-                    if kind == "Texture2D":
-                        width = int(getattr(data, "m_Width", 0))
-                        height = int(getattr(data, "m_Height", 0))
-                        try:
-                            texture_format = int(getattr(data, "m_TextureFormat", -1))
-                        except (TypeError, ValueError):
-                            texture_format = -1
-                        row.update({
-                            "width": width,
-                            "height": height,
-                            "texture_format": str(texture_format),
-                            "texture_format_name": {
-                                4: "RGBA32", 10: "DXT1", 25: "BC7"
-                            }.get(texture_format, "UNKNOWN"),
-                        })
-                        stream = getattr(data, "m_StreamData", None)
-                        if stream is not None:
-                            stream_path = str(getattr(stream, "path", "") or "")
-                            stream_offset = int(getattr(stream, "offset", 0) or 0)
-                            stream_size = int(getattr(stream, "size", 0) or 0)
-                            stream_row = {
-                                "path": stream_path,
-                                "offset": stream_offset,
-                                "size": stream_size,
-                            }
-                            if not stream_path:
-                                status = "INLINE_OR_EMPTY_PATH"
-                            else:
-                                candidate = file_index.get(Path(stream_path.replace("\\", "/")).name.casefold())
-                                if candidate is None:
-                                    status = "MISSING_FILE"
-                                elif stream_offset < 0 or stream_size < 0:
-                                    status = "INVALID_RANGE"
-                                elif stream_offset > candidate.stat().st_size or stream_size > candidate.stat().st_size - stream_offset:
-                                    status = "OUT_OF_BOUNDS"
-                                else:
-                                    status = "RANGE_VALID"
-                            stream_row["validation"] = status
-                            stream_status[status] += 1
-                            row["stream"] = stream_row
-                        unity_summary["texture2d"].append(row)
-                    elif kind == "Sprite":
-                        rect = getattr(data, "m_Rect", None)
-                        pivot = getattr(data, "m_Pivot", None)
-                        row["rect"] = {
-                            "x": float(getattr(rect, "x", 0)),
-                            "y": float(getattr(rect, "y", 0)),
-                            "width": float(getattr(rect, "width", 0)),
-                            "height": float(getattr(rect, "height", 0)),
-                        } if rect is not None else None
-                        row["pivot"] = {
-                            "x": float(getattr(pivot, "x", 0)),
-                            "y": float(getattr(pivot, "y", 0)),
-                        } if pivot is not None else None
-                        render_data = getattr(data, "m_RD", None)
-                        texture_ptr = getattr(render_data, "texture", None) if render_data is not None else None
-                        alpha_ptr = getattr(render_data, "alphaTexture", None) if render_data is not None else None
-                        row["texture_path_id"] = int(getattr(texture_ptr, "path_id", 0)) if texture_ptr is not None else 0
-                        row["alpha_texture_path_id"] = int(getattr(alpha_ptr, "path_id", 0)) if alpha_ptr is not None else 0
-                        unity_summary["sprite"].append(row)
-                    else:
-                        resource = getattr(data, "m_Resource", None)
-                        source = str(getattr(resource, "m_Source", "") or "") if resource is not None else ""
-                        offset = int(getattr(resource, "m_Offset", 0) or 0) if resource is not None else 0
-                        size = int(getattr(resource, "m_Size", 0) or 0) if resource is not None else 0
-                        audio_data = getattr(data, "m_AudioData", None)
-                        try:
-                            embedded_size = len(audio_data) if audio_data is not None else 0
-                            magic = bytes(audio_data[:12]).hex() if embedded_size else ""
-                        except Exception:
-                            embedded_size, magic = 0, ""
-                        compression = getattr(data, "m_CompressionFormat", None)
-                        channels = getattr(data, "m_Channels", None)
-                        frequency = getattr(data, "m_Frequency", None)
-                        try:
-                            compression_key = str(int(compression))
-                        except (TypeError, ValueError):
-                            compression_key = str(compression)
-                        audio_compression[compression_key] += 1
-                        if channels is not None:
-                            audio_channels[str(channels)] += 1
-                        if frequency is not None:
-                            audio_frequency[str(frequency)] += 1
-                        audio_embedded_bytes += embedded_size
-                        audio_streamed_bytes += size
-                        row.update({
-                            "length_seconds": float(getattr(data, "m_Length", 0.0) or 0.0),
-                            "channels": int(channels) if channels is not None else None,
-                            "frequency_hz": int(frequency) if frequency is not None else None,
-                            "bits_per_sample": int(getattr(data, "m_BitsPerSample", 0) or 0),
-                            "load_type": str(getattr(data, "m_LoadType", "")),
-                            "compression_format": compression_key,
-                            "embedded_audio_bytes": embedded_size,
-                            "embedded_magic_hex": magic,
-                            "resource": {
-                                "source": source,
-                                "offset": offset,
-                                "size": size,
-                            },
-                        })
-                        unity_summary["audio_clips"].append(row)
+                    rd = getattr(data, "m_RD", None)
+                    main_texture = pptr_info(getattr(rd, "texture", None), texture_cache) if rd is not None else None
+                    alpha_texture = pptr_info(getattr(rd, "alphaTexture", None), texture_cache) if rd is not None else None
+                    atlas_ptr = pptr_info(getattr(data, "m_SpriteAtlas", None), texture_cache)
+                    atlas_tags = [str(x) for x in (getattr(data, "m_AtlasTags", []) or [])]
+                    for tag in atlas_tags:
+                        atlas_tag_counts[tag] += 1
+                    texture_name = (main_texture or {}).get("name", "<unresolved>")
+                    texture_ref_counts[texture_name] += 1
+                    if len(texture_ref_samples[texture_name]) < 8:
+                        texture_ref_samples[texture_name].append(name)
+                    gm = re.fullmatch(r"(tile_[A-Za-z0-9_]+)\s+(\d+)", name)
+                    if gm:
+                        tile_group_ids[gm.group(1)].append(int(gm.group(2)))
+                    row = {
+                        "name": name,
+                        "path_id": int(getattr(obj, "path_id", 0)),
+                        "rect": rect_value(getattr(data, "m_Rect", None)),
+                        "pivot": vector_value(getattr(data, "m_Pivot", None), ("x", "y")),
+                        "offset": vector_value(getattr(data, "m_Offset", None), ("x", "y")),
+                        "atlas_tags": atlas_tags,
+                        "render_data_key": (
+                            [data.m_RenderDataKey[0].hex(), int(data.m_RenderDataKey[1])]
+                            if getattr(data, "m_RenderDataKey", None) else None
+                        ),
+                        "sprite_atlas": atlas_ptr,
+                        "texture": main_texture,
+                        "alpha_texture": alpha_texture,
+                        "texture_rect": rect_value(getattr(rd, "textureRect", None)) if rd is not None else None,
+                        "texture_rect_offset": vector_value(getattr(rd, "textureRectOffset", None), ("x", "y")) if rd is not None else None,
+                        "atlas_rect_offset": vector_value(getattr(rd, "atlasRectOffset", None), ("x", "y")) if rd is not None else None,
+                        "uv_transform": vector_value(getattr(rd, "uvTransform", None), ("x", "y", "z", "w")) if rd is not None else None,
+                        "settings_raw": int(getattr(rd, "settingsRaw", 0)) if rd is not None else None,
+                    }
+                    if sprite_decode_schema is None:
+                        sprite_decode_schema = {
+                            "sprite_fields": sorted(x for x in dir(data) if not x.startswith("_") and not callable(getattr(data, x, None))),
+                            "render_data_fields": sorted(x for x in dir(rd) if not x.startswith("_") and not callable(getattr(rd, x, None))) if rd is not None else [],
+                        }
+                    unity_summary["sprite"].append(row)
                 except Exception as exc:
-                    row = {"name": str(getattr(obj, "path_id", "unknown")), "error": f"{type(exc).__name__}: {exc}"}
-                    target = {
-                        "Texture2D": unity_summary["texture2d"],
-                        "Sprite": unity_summary["sprite"],
-                        "AudioClip": unity_summary["audio_clips"],
-                    }[kind]
-                    target.append(row)
-            unity_summary["texture_stream_validation"] = dict(sorted(stream_status.items()))
-            unity_summary["audio_summary"] = {
-                "clip_count": len(unity_summary["audio_clips"]),
-                "embedded_bytes": audio_embedded_bytes,
-                "streamed_bytes": audio_streamed_bytes,
-                "compression_formats": dict(sorted(audio_compression.items())),
-                "channel_counts": dict(sorted(audio_channels.items())),
-                "frequency_hz_counts": dict(sorted(audio_frequency.items())),
-                "read_errors": sum("error" in row for row in unity_summary["audio_clips"]),
-            }
+                    unity_summary["sprite"].append({
+                        "name": str(getattr(obj, "path_id", "unknown")),
+                        "error": type(exc).__name__
+                    })
+
             unity_summary["object_types"] = dict(sorted(type_counts.items()))
             unity_summary["unitypy"]["status"] = "PASS_METADATA_SCAN"
-            known = ("alltilesprites", "anims1sprites", "body1sprites", "body2sprites",
-                     "body4sprites", "body5sprites", "body7sprites", "body8sprites",
-                     "body13sprites", "treesprites")
+            unity_summary["sprite_schema"] = sprite_decode_schema or {}
+            unity_summary["sprite_ref_summary"] = {
+                name: {"count": count, "samples": texture_ref_samples[name]}
+                for name, count in sorted(texture_ref_counts.items(), key=lambda x: (-x[1], x[0]))
+            }
+            unity_summary["sprite_atlas_tag_counts"] = dict(sorted(atlas_tag_counts.items()))
+            for group, raw_ids in sorted(tile_group_ids.items()):
+                ids = sorted(set(raw_ids))
+                unity_summary["tile_sprite_group_coverage"][group] = {
+                    "sprites": len(raw_ids),
+                    "unique_suffix_ids": len(ids),
+                    "min_suffix": min(ids) if ids else None,
+                    "max_suffix": max(ids) if ids else None,
+                    "missing_suffixes_inside_range": (
+                        len([n for n in range(min(ids), max(ids) + 1) if n not in set(ids)])
+                        if ids else 0
+                    ),
+                    "contiguous_1_based": bool(ids) and ids == list(range(1, len(ids) + 1)),
+                }
             names = {x.get("name", "").casefold() for x in unity_summary["texture2d"] + unity_summary["sprite"]}
             unity_summary["known_atlas_name_hits"] = sorted(
-                n for n in known if any(n in found for found in names)
+                n for n in KNOWN_ATLASES if any(n in found for found in names)
             )
+
+            # Test whether UnityPy can resolve the external BC7 atlas payloads without exporting them.
+            for obj, data, row in texture_objects:
+                key = row["name"].casefold()
+                if key not in DECODE_ATLAS_NAMES:
+                    continue
+                outcome = {
+                    "name": row["name"], "width": row["width"], "height": row["height"],
+                    "texture_format": row["texture_format"],
+                    "stream": row["stream"],
+                }
+                try:
+                    image = data.image
+                    rgba = image.convert("RGBA")
+                    raw = rgba.tobytes()
+                    outcome.update({
+                        "status": "DECODE_PASS",
+                        "decoded_width": rgba.width,
+                        "decoded_height": rgba.height,
+                        "rgba_bytes": len(raw),
+                        "rgba_sha256": hashlib.sha256(raw).hexdigest(),
+                        "alpha_extrema": list(rgba.getchannel("A").getextrema()),
+                    })
+                    rgba.close()
+                    image.close()
+                except Exception as exc:
+                    outcome.update({"status": "DECODE_FAIL", "error_type": type(exc).__name__, "error": str(exc)[:350]})
+                unity_summary["atlas_pixel_decode"].append(outcome)
         else:
             unity_summary["unitypy"]["status"] = "NO_UNITY_CONTAINERS_FOUND"
     except Exception as exc:
@@ -222,8 +306,8 @@ def main() -> int:
         unity_summary["unitypy"]["error"] = f"{type(exc).__name__}: {exc}"
 
     report = {
-        "schema": 1,
-        "purpose": "DE source extraction inventory; no runtime promotion",
+        "schema": 2,
+        "purpose": "DE source extraction, Texture2D/Sprite linkage and pixel-decode audit; no runtime promotion",
         "rar_test": "PASS" if args.rar_tested else "NOT_CLAIMED",
         "extracted_files": len(files),
         "extracted_bytes": total_bytes,
@@ -231,17 +315,10 @@ def main() -> int:
         "unity": unity_summary,
         "gm1_tgx_map_counts": {"gm1": len(gm1), "tgx": ext_counts[".tgx"], "map": ext_counts[".map"]},
         "watched_files": sorted(watched, key=lambda x: x["path"].casefold())[:500],
-        "resource_container_files": [
-            {
-                "path": p.relative_to(root).as_posix(),
-                "bytes": p.stat().st_size,
-                "sha256": sha256(p),
-            }
-            for p in sorted(resource_containers, key=lambda x: x.as_posix().casefold())
-        ],
         "limitations": [
             "RAR test proves container/entry integrity only",
-            "Unity object metadata does not prove visual compatibility or Xbox 360 runtime fitness",
+            "Unity object metadata and pixel decode do not prove Xenos rendering or gameplay compatibility",
+            "Sprite names and suffix ranges are candidate identity evidence, not an approved GM1 index crosswalk",
             "No assets are promoted into the runtime by this audit"
         ],
     }
@@ -257,12 +334,22 @@ def main() -> int:
             "ress": unity_summary["ress_files"],
             "texture2d": len(unity_summary["texture2d"]),
             "sprite": len(unity_summary["sprite"]),
+            "texture_refs": unity_summary["sprite_ref_summary"],
+            "atlas_tags": unity_summary["sprite_atlas_tag_counts"],
+            "atlas_pixel_decode": [
+                {"name": x["name"], "status": x["status"], "error": x.get("error")}
+                for x in unity_summary["atlas_pixel_decode"]
+            ],
+            "tile_sprite_groups": {
+                k: {"sprites": v["sprites"], "unique": v["unique_suffix_ids"],
+                    "min": v["min_suffix"], "max": v["max_suffix"],
+                    "gaps": v["missing_suffixes_inside_range"], "contiguous_1_based": v["contiguous_1_based"]}
+                for k, v in unity_summary["tile_sprite_group_coverage"].items()
+            },
             "known_atlas_hits": unity_summary["known_atlas_name_hits"],
             "scan_status": unity_summary["unitypy"]["status"],
         },
-        "gm1": len(gm1),
-        "tgx": ext_counts[".tgx"],
-        "maps": ext_counts[".map"],
+        "gm1": len(gm1), "tgx": ext_counts[".tgx"], "maps": ext_counts[".map"],
     }, ensure_ascii=False))
     return 0
 
