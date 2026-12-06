@@ -709,7 +709,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdHD-Xenia-profile-${{ github.sha }}
+          name: StrongholdHD-Xenia-smoke-${{ github.sha }}
           path: |
             build-xenia/
             ${{ runner.temp }}/xenia-host.log

@@ -2,14 +2,17 @@
 
 Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
 
-## Current build state
+## Current build state — verified 2026-12-06
 
-- XEX2 build: no current release-grade XEX2 artifact has yet been verified from the active Fast Track run. The project remains an incomplete native-port scaffold, not a complete playable game.
-- Xenia Canary offscreen Xenos diagnostic: PASS on build `39101325e42774037ec326ab7fb9530d8ad72b63`; the current CI run used the explicitly labelled generated checkerboard because no original MAP tree was mounted. These metrics are not gameplay, map, or physical-console acceptance.
-- The Xenia profile now attempts a CRC-valid original MAP preview first and reports full profile PASS only after its diamond mesh is submitted; the checkerboard fallback is reported as DIAGNOSTIC_PASS.
-- Current deployment target: `Hdd1:\\Games\\StrongholdHD\\`.
-- HD, Stronghold 2001 and DE source archives have been extracted and audited; the exact HD executable is pinned to the project-specific pcrecomp profile, and Russian V3 text plus the corrected SHBE atlas are verified. Original guest-code execution and physical-console boot remain unconfirmed.
+- **Primary XEX2 build: PASS.** `StrongholdHD.xex` is 811,008 bytes; SHA-256 `30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf`. XEX2 inspection and retail-import policy pass (Title ID `0x53545250`, 2 import libraries, 3 sections, 84 imports). It is unsigned for the RGH/Freeboot target.
+- **Exact-artifact Xenia Canary smoke: PASS.** The same `StrongholdHD.xex` hash remained active in Xenia for 15 seconds; the host log had no crash/exception marker. This is an emulator process-survival smoke, not proof of correct graphics or gameplay. The log still contains unknown Xenos register writes and an unresolved `SetUnhandledExceptionFilter` extern warning.
+- Host regression tests, GCC static analysis, R101 NAND/flash source gate, public source-archive lock, XEX2 build, release staging and release-lock ledger all pass on the verified Fast Track run. The diagnostic pre-N package was published; the v1.0 release job correctly remains skipped.
+- **This is not yet a playable Stronghold port.** `xbox360/main.c` still starts the native asset probe / first SHBE-MAP renderer. The PE32 loader and HLE components exist, but the original PC `Stronghold.exe` entrypoint and game loop are not yet wired into the production XEX. No campaign, construction, combat, AI, save/load or complete controller adapter has been proven in-game.
+- **Localization and controls:** Russian V3 text/SHBE atlas assets and portable gamepad-control tests are validated; complete in-game Russian coverage and actual engine callback integration remain unverified.
+- **Performance/display:** 1080p output and sustained 60 FPS have not been measured. Xenia's 15-second smoke is not a frame-rate benchmark; physical Xenos/Freeboot timing and long-session stability remain open.
+- **Hardware:** no physical Xbox 360 RGH/JTAG boot, Aurora launch, USB/HDD relocation test, XBDM/PIX session or controller playtest has been recorded.
 
+Current deployment target: `Hdd1:\\Games\\StrongholdHD\\`. The only primary launch filename is `StrongholdHD.xex`; this verified XEX is an incremental diagnostic build, not the final game release.
 ## Verified source corpus
 
 The user's Library contains the single-file Stronghold HD, Stronghold 2001 and Stronghold DE archives. The public GitHub `ARHIVE/` folder retains the 23-volume HD archive and 21-volume HD VIDEO archive as owner-authorized source inputs. Their identities, inventories, cross-edition comparisons, Russian V3 text overlays and SHBE atlas are recorded in [the source resource matrix](docs/SOURCE_RESOURCE_MATRIX.md).

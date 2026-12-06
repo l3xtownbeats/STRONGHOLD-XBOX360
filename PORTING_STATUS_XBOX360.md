@@ -1,3 +1,29 @@
+# Current status — 2026-12-06 (supersedes earlier REV sections)
+
+## Verified artifact
+
+- Repository: `l3xtownbeats/STRONGHOLD-XBOX360`, branch `main`.
+- Primary executable: `StrongholdHD.xex` — XEX2, 811,008 bytes.
+- SHA-256: `30450351316650e75238c87cfb9a066e9bed0a29671fa5908fe3cf7f069285cf`.
+- XEX2 metadata: Title ID `0x53545250`; 2 import libraries; 3 sections; 84 imports; unsigned Freeboot/RGH build.
+- Fast Track run `47588216704`: host tests PASS; GCC `-fanalyzer` PASS; R101 PASS; source archive lock PASS; XEX2 build PASS; PREP-RELEASE PASS; exact-artifact Xenia smoke PASS; release-lock PASS; diagnostic pre-N publication PASS. GATE-B private MAP spot-check and G3 512-record GM1 pixel reference were SKIPPED because the private source mount is not configured. Final v1.0 publication was SKIPPED by the milestone gate.
+
+## What Xenia actually proved
+
+The exact primary `StrongholdHD.xex` artifact (same SHA-256 above) remained active in Xenia Canary for 15 seconds and emitted no fatal/exception marker. This is only a process-survival smoke. The host log still contains unknown Xenos GPU-register writes and an unresolved `SetUnhandledExceptionFilter` extern warning. No screenshot-based rendering acceptance, game-loop acceptance or FPS measurement was performed.
+
+## Critical remaining port work
+
+- `xbox360/main.c` still launches the native asset probe and first SHBE/MAP renderer; it does not load and execute the original PC `Stronghold.exe` entrypoint.
+- PE32 loader, relocation, import-binding, HLE and bootstrap components are present, but the bootstrap is not connected to the production entrypoint. Guest code execution, SEH behavior and the full original game loop remain open.
+- The full game systems are not yet integrated: campaign state, construction validation/queues, pathfinding, combat, AI, save/load, complete UI and controller adapters.
+- Russian V3 strings and SHBE atlas resources are audited; complete in-game localization remains unverified.
+- 1080p output, sustained 60 FPS, physical Xenos performance, Freeboot/RGH boot, Aurora launch, USB/HDD path independence, controller playtest and console soak remain unverified.
+
+**Status:** valid diagnostic XEX2 and Xenia process-survival smoke achieved; **not a complete or playable Stronghold HD release**. Earlier REV.11/REV.12 entries below are historical evidence and must not override this current status.
+
+---
+
 
 
 ## REV.11 cross-check — CI and corrected SSOT boundaries (2026-12-03)
