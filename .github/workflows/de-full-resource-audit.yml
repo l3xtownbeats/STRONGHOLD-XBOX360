@@ -59,19 +59,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/research/audit_de_unity_assets.py \
-            --root "$RUNNER_TEMP/de-unity" \
-            --output "$RUNNER_TEMP/de-full-resource-audit.json" \
-            --rar-tested \
-            --export-sprite-groups tile_land8,tile_chevrons,tile_goods \
-            --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
+          python3 tools/research/audit_de_unity_assets.py --root "$RUNNER_TEMP/de-unity" --output "$RUNNER_TEMP/de-full-resource-audit.json" --rar-tested --export-sprite-groups tile_land8,tile_chevrons,tile_sea8,tile_cliffs,tile_land3,tile_goods --sprite-output-dir "$RUNNER_TEMP/de-sprite-candidates"
+          cp "$RUNNER_TEMP/de-sprite-candidates/sprite-export-manifest.json" "$RUNNER_TEMP/de-sprite-export-manifest.json"
+          python3 -c 'import collections,json,pathlib,sys; p=pathlib.Path(sys.argv[1]); rows=json.loads(p.read_text()); counts=collections.Counter(x.get("status") for x in rows); print("DE_SPRITE_EXPORT",json.dumps({"records":len(rows),"status_counts":dict(counts),"groups":dict(collections.Counter(x.get("group") for x in rows))},sort_keys=True)); assert len(rows)==3475 and counts.get("EXPORTED",0)==3475 and sum(counts.values())==3475' "$RUNNER_TEMP/de-sprite-export-manifest.json"
       - name: Build DE Sprite/GM1 candidate index report
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/research/audit_de_sprite_gm1_candidates.py \
-            --input "$RUNNER_TEMP/de-full-resource-audit.json" \
-            --output "$RUNNER_TEMP/de-sprite-gm1-candidates.json"
+          python3 tools/research/audit_de_sprite_gm1_candidates.py --input "$RUNNER_TEMP/de-full-resource-audit.json" --output "$RUNNER_TEMP/de-sprite-gm1-candidates.json"
       - name: Remove extracted DE Sprite crops before artifact upload
         run: rm -rf "$RUNNER_TEMP/de-sprite-candidates"
       - name: Upload metadata-only Sprite index, pixel hashes and RAR logs
@@ -81,6 +76,7 @@ jobs:
           path: |
             ${{ runner.temp }}/de-full-resource-audit.json
             ${{ runner.temp }}/de-sprite-gm1-candidates.json
+            ${{ runner.temp }}/de-sprite-export-manifest.json
             ${{ runner.temp }}/de-assets-rar-test.log
             ${{ runner.temp }}/de-resource-rar-test.log
             ${{ runner.temp }}/de-extra-rar-test.log
