@@ -28,7 +28,8 @@ enum {
     STATUS_UNWIND = 0xC0000027u,
     EXCEPTION_UNWINDING = 0x00000002u,
     EXCEPTION_EXIT_UNWIND = 0x00000004u,
-    RAISE_CODE = 0xE06D7363u
+    RAISE_CODE = 0xE06D7363u,
+    RECORD_VA = 0x005E1000u
 };
 
 typedef struct {
@@ -204,6 +205,58 @@ static void test_raise_exception_unhandled_and_noncontinuable(void)
     runtime_destroy(&test);
 }
 
+static void test_rtl_unwind_exception_record_rollback(void)
+{
+    TestRuntime test;
+    static const uint8_t thunk_bytes[6] = {
+        0xFFu, 0x25u, 0x14u, 0x21u, 0x55u, 0x00u
+    };
+    const uint32_t displacement = UNWIND_THUNK - UNWIND_RETURN;
+    const uint8_t call_bytes[5] = {
+        0xE8u, (uint8_t)(displacement & 0xFFu),
+        (uint8_t)((displacement >> 8) & 0xFFu),
+        (uint8_t)((displacement >> 16) & 0xFFu),
+        (uint8_t)((displacement >> 24) & 0xFFu)
+    };
+    uint32_t flags = 0u;
+    uint32_t chain_head = 0u;
+
+    assert(runtime_init(&test));
+    assert(stronghold_guest_write_bytes(
+        &test.memory, UNWIND_CALL, call_bytes, sizeof(call_bytes)));
+    assert(stronghold_guest_write_bytes(
+        &test.memory, UNWIND_THUNK, thunk_bytes, sizeof(thunk_bytes)));
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP, UNWIND_RETURN));
+    assert(stronghold_guest_write32(&test.memory, ORIGINAL_ESP + 4u, 0u));
+    assert(stronghold_guest_write32(&test.memory, ORIGINAL_ESP + 8u, 0u));
+    assert(stronghold_guest_write32(
+        &test.memory, ORIGINAL_ESP + 12u, RECORD_VA));
+    assert(stronghold_guest_write32(&test.memory, ORIGINAL_ESP + 16u, 0x1234u));
+    assert(stronghold_guest_write32(&test.memory, RECORD_VA, RAISE_CODE));
+    assert(stronghold_guest_write32(&test.memory, RECORD_VA + 4u, 0x10u));
+
+    expected_exception_code = RAISE_CODE;
+    expected_exception_flags = EXCEPTION_UNWINDING | EXCEPTION_EXIT_UNWIND;
+    requested_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_NESTED_EXCEPTION;
+    write_context_eax = false;
+    test.cpu.esp = ORIGINAL_ESP;
+    test.cpu.eip = UNWIND_THUNK;
+    test.cpu.exception_code = 0u;
+
+    stronghold_win32_hle_rtl_unwind(&test.cpu);
+
+    assert(test.context.process_exit_requested);
+    assert(test.cpu.exception_code == STRONGHOLD_WIN32_STATUS_PROCESS_EXIT);
+    assert(stronghold_guest_read32(
+        &test.memory, RECORD_VA + 4u, &flags));
+    assert(flags == 0x10u);
+    assert(stronghold_guest_read32(&test.memory, TIB_VA, &chain_head));
+    assert(chain_head == FRAME_ONE);
+    runtime_destroy(&test);
+}
+
 static void test_rtl_unwind_exit(void)
 {
     TestRuntime test;
@@ -259,6 +312,7 @@ int main(void)
     test_raise_exception_continue_execution();
     test_raise_exception_unhandled_and_noncontinuable();
     test_rtl_unwind_exit();
+    test_rtl_unwind_exception_record_rollback();
     puts("win32_hle_seh: PASS");
     return 0;
 }
