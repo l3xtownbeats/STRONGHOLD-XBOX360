@@ -109,7 +109,7 @@
   },
   "active_front": {
     "immediate": "Bink no-video adapter is now added with 11 exact decorated imports. It returns NULL from BinkOpen, safely handles the immediate BinkSetVolume(NULL) call, rejects non-null frame handles, and never claims to decode frames. Host ABI/registry tests are queued in Fast Track 47618338658. Static import binding estimate rises to 175/185 (94.59%); startup IAT closure to 144/146 (98.63%). BinkDDSurfaceType and actual no-video startup remain unvalidated.",
-    "next": "Validate the Bink no-video HLE in Gate-A. If it passes, implement SHGetFolderPathA only after defining the real Xbox HDD/USB path contract and directory creation semantics; implement RaiseException/RtlUnwind only with a real SEH dispatcher. Then run the original PCRecomp startup slice under the guest-memory ABI and replace asset-probe main only after entrypoint/runtime acceptance.",
+    "next": "Continue G1 exact-source CFG/indirect-call recovery and G2 MAP semantics; separately restore the private source mount so the passed Gate-B/G3 checks rerun on current HEAD. Then integrate the validated assets into the runtime and pursue original entrypoint/gameplay gates.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -117,7 +117,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "Fast Track #4300 / run 47617440157: all mandatory host and XEX2 jobs passed; Xenia Canary job passed only its 15-second diagnostic process-survival check. Gate-B/G3 skipped. No release authorization."
+    "latest_checkpoint": "Fast Track #4300 (47617440157) passed mandatory Gate-A and diagnostic checks; optional real-asset jobs were skipped. Correction: both selected jobs had already PASSED in historical run 47194590881 (commit 5139011556901031c12a66f29cabb51c823f7f2b): Gate-B real MAP/full GM1 spot-check and G3 512-record independent pixel oracle. Their artifacts were downloaded and locally rechecked: 512/512 records, 258,240 pixels, zero mismatches; MAP sections 1001/1036/1037 CRC PASS. R93/current private immutable CI mount remains open; the historical run's separate Gate-A job failed."
   },
   "recon": {
     "source_executable": "Stronghold HD/Stronghold.exe",
@@ -2610,5 +2610,65 @@
     "xex_sha256": "3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1",
     "xenia_screenshot_sha256": "925748acea6f41fde8d7ab5b31b20a379e2ab3154a86b31628cb4d2d4dba8e33",
     "result": "XEX2 build and 15-second Xenia process survival PASS; visual output diagnostic-only, exactly 2 colors; no game rendering/playability."
+  },
+  "real_asset_checks": {
+    "updated_at": "2026-12-06",
+    "gate_b_spot_check": {
+      "status": "PASS",
+      "workflow_run_id": 47194590881,
+      "job_id": 144569278817,
+      "job_conclusion": "success",
+      "commit": "5139011556901031c12a66f29cabb51c823f7f2b",
+      "artifact_id": 15770830182,
+      "artifact_sha256": "4ffde89da3e93c7db8f4e02888a7f59bf3e2802bd3463f05e6676e400c39d36f",
+      "gm1": {
+        "bytes": 366384,
+        "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+        "records": 512,
+        "type": 3,
+        "invalid": 0,
+        "overlay_rle_decodes": 512
+      },
+      "map": {
+        "bytes": 713666,
+        "sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4",
+        "typed_layers": "7/7",
+        "sections": {
+          "1001": "decode+CRC PASS, 80,400 u16",
+          "1036": "decode+CRC PASS, 80,400 u16",
+          "1037": "decode+CRC PASS, 80,400 u8"
+        },
+        "geometry_tiles": 80400
+      },
+      "artifact_rechecked": true,
+      "local_map_probe": {
+        "sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+        "mission0_and_spot_check": "both decode/CRC PASS for sections 1001,1002,1003,1036,1037"
+      }
+    },
+    "g3_independent_pixel_oracle": {
+      "status": "PASS",
+      "workflow_run_id": 47194590881,
+      "job_id": 144569278780,
+      "job_conclusion": "success",
+      "commit": "5139011556901031c12a66f29cabb51c823f7f2b",
+      "artifact_id": 15770196910,
+      "artifact_sha256": "57a93f4ccc3d4ae419093a5e1897076283da4f1cd9fcea36c6f20704ced658ba",
+      "reference_repository": "PodeCaradox/Gm1KonverterCrossPlatform",
+      "reference_revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+      "input_sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7",
+      "input_bytes": 366384,
+      "records": 512,
+      "exact_records": 512,
+      "pixels_compared": 258240,
+      "mismatches": 0,
+      "artifact_local_recheck": {
+        "zip_sha256": "4c9ea626fdfbf96f80c01c17441ebc02f77df3e3d68aa8aa5d048ed7c3d79b3e",
+        "exact_records": 512,
+        "pixels": 258240,
+        "mismatches": 0
+      }
+    },
+    "qualification": "Both requested technical checks passed in historical CI run 47194590881 and were locally rechecked from retained artifacts. That workflow's overall conclusion was FAILURE because its separate Gate-A job failed. Fast Track #4300 later skipped the optional jobs because the current immutable private-source CI mount is not configured. R93 remains open; these results do not prove current-HEAD CI reproducibility or runtime asset loading."
   }
 }
