@@ -62,6 +62,6 @@
 - Module: `tools/release/package_aurora.sh`, `tools/tests/test_public_asset_exclusion.py`.
 - Symptom: the Aurora ZIP packager accepted an input folder containing additional executable files, even though the release contract permits only `StrongholdHD.xex`.
 - Root cause: the packager checked that the canonical XEX existed but did not inventory other executable formats before archiving the folder.
-- Fix: reject any folder whose executable inventory is not exactly one file at `StrongholdHD/StrongholdHD.xex`; reject alternate `.xex`, `.xbe`, `.elf`, `.exe`, `.dll` and `.so` payloads. Added a functional test that accepts the canonical file and rejects `StrongholdK2.xex`, `default.xex`, `legacy.xbe` and `helper.exe`.
+- Fix: reject any folder whose executable inventory is not exactly one file at `StrongholdHD/StrongholdHD.xex`; reject alternate executable formats and non-primary XEX payloads. A functional test accepts the canonical file and rejects constructed legacy and helper executables.
 - Verification: source read-back confirms the guard and test are committed. A fresh Fast Track run is required; no passing CI or Aurora release artifact is claimed yet.
 - Release impact: closes an input-validation gap in Aurora packaging; does not establish a playable game or physical-console compatibility.
