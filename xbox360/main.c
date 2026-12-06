@@ -19,6 +19,7 @@
 #include "StrongholdHD_shaders.h"
 #endif
 #include "asset_probe.h"
+#include "../game/campaign_text.h"
 #include "../game/locale_runtime.h"
 #include "../game/main_menu_text.h"
 #include "../game/mission_text_runtime.h"
@@ -94,7 +95,7 @@ static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
 static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
-static char runtime_ru_mission_line[128] = "МИССИЯ: текст недоступен";
+static char runtime_ru_mission_line[384] = "МИССИЯ 1: брифинг недоступен";
 
 static bool load_russian_text_runtime(void)
 {
@@ -151,19 +152,30 @@ static bool load_russian_text_runtime(void)
                            "РУССКОЕ МЕНЮ: ключи не найдены");
     }
 
-    uint32_t mission_index = 0u;
-    if (runtime_ru_missions.open &&
-        stronghold_mission_text_first_nonempty_record(
-            &runtime_ru_missions, &mission_index)) {
-        char preview[96];
-        if (stronghold_mission_text_get_utf8(
-                &runtime_ru_missions, mission_index,
-                preview, sizeof(preview), NULL)) {
-            (void)snprintf(runtime_ru_mission_line,
-                           sizeof(runtime_ru_mission_line),
-                           "МИССИЯ: %s", preview);
+    const uint32_t mission_brief_records =
+        stronghold_campaign_text_count(
+            &runtime_ru_locale,
+            STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+            STRONGHOLD_CAMPAIGN_TEXT_BRIEF);
+    bool mission_brief_ready = false;
+    if (runtime_ru_locale.open && mission_brief_records != 0u) {
+        char brief[320];
+        if (stronghold_campaign_text_get_utf8(
+                &runtime_ru_locale,
+                STRONGHOLD_CAMPAIGN_MILITARY, 1u,
+                STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u,
+                brief, sizeof(brief), NULL)) {
+            const int written = snprintf(
+                runtime_ru_mission_line, sizeof(runtime_ru_mission_line),
+                "МИССИЯ 1: %s", brief);
+            mission_brief_ready = written > 0 &&
+                (size_t)written < sizeof(runtime_ru_mission_line);
         }
     }
+    if (!mission_brief_ready)
+        (void)snprintf(runtime_ru_mission_line,
+                       sizeof(runtime_ru_mission_line),
+                       "МИССИЯ 1: брифинг недоступен");
 
     xsdk_log_write(
         "RU_TEX_RUNTIME=%s records=%u cyrillic=%u menu_keys=%u/5",
@@ -172,11 +184,14 @@ static bool load_russian_text_runtime(void)
         (unsigned)stronghold_locale_cyrillic_record_count(&runtime_ru_locale),
         (unsigned)menu_bound);
     xsdk_log_write(
-        "RU_MLB_RUNTIME=%s records=%u cyrillic=%u sample=%s",
+        "RU_MLB_RUNTIME=%s records=%u cyrillic=%u",
         runtime_ru_missions.open ? "READY" : "UNAVAILABLE",
         (unsigned)stronghold_mission_text_record_count(&runtime_ru_missions),
-        (unsigned)stronghold_mission_text_cyrillic_record_count(&runtime_ru_missions),
-        runtime_ru_mission_line);
+        (unsigned)stronghold_mission_text_cyrillic_record_count(&runtime_ru_missions));
+    xsdk_log_write(
+        "RU_CAMPAIGN_M1_BRIEF=%s section_records=%u preview=%s",
+        mission_brief_ready ? "READY" : "UNAVAILABLE",
+        (unsigned)mission_brief_records, runtime_ru_mission_line);
     return runtime_ru_locale.open || runtime_ru_missions.open;
 }
 
