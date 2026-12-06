@@ -7,7 +7,12 @@
     "audit_artifact_id": 15987991292,
     "handler_stub_audit_workflow_run": 47650866383,
     "handler_stub_audit_artifact_id": 15988083243,
-    "handler_stub_audit_artifact_sha256": "PENDING_COMPUTE"
+    "handler_stub_audit_artifact_sha256": "d8dad6414beedd3e26e35f13ebbea7146055ca198c7bebbcf8249a1f3d0d17ee",
+    "handler_stub_audit_report_sha256": "a3db20322f3774d0bed4d42019fc24bb8c776f2d91f45af0fdb39a6fb9843258",
+    "valid_func_info_count": 40,
+    "verified_handler_stub_count": 40,
+    "unwind_action_count": 60,
+    "catch_handler_count": 5
   },
   "counts": {
     "common_handler": 1,
