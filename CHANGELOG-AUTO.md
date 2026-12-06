@@ -3894,3 +3894,18 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The generator's prior STI/CLI insertion depended on an upstream `prefetch` text anchor. This was replaced by a deterministic unique `# control flow` anchor applied after all structural rewrites, followed by final 4-pattern self-validation before file write.
 - Required generated patterns are now checked inside the generator and again by CI: FIMUL helper, STI IF-set, CLI IF-clear, INSB fail-closed helper.
 - Fresh closure run `47656912676` is pending on generator commit `ffa1b935b0e49fe0f669e4409adabf0102872e0c`. No G3/G4 gate is closed until the complete closure and isolated XEX evidence passes.
+
+
+## 2026-12-06 — Xenon PPC closure link and exact-call dispatch coverage
+
+- Ledger synchronized to main HEAD `d1d4796a6652c6f0c5faa543a6acd26a8e2c3651`; last successful code Fast Track `47659909561` on `89b2d8fbeee9da8a99945a1c04342246fac4aa95`. Later commits are documentation/status-only.
+- Gate-A passed: Smoke First, 73-volume owner lock, host tests, static analysis, R101 and XSDK/XEX2. Sorted-dispatch 1,559-target stress and full-closure fail-closed policy tests passed.
+- Standard `StrongholdHD.xex`: 851,968 bytes, Title ID `0x53545250`, SHA-256 `7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c`.
+- Four-function PE entry/CRT/WinMain candidate slice: XSDK compile-only, 892,928 bytes, SHA-256 `faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2`; research only.
+- Direct-call closure run `47659482710`: 1,559/1,559 lifted, zero TODO, zero exceptions; host object SHA `50767739e2d88a652a350e03095f4c4d68119b4e062d6968372928d749efbfd8`; Xenon PPC object SHA `a8e2471e2030a35563610d38102a2885fbc74b83ac0347d2ae2372ffe2034f67`; isolated XEX2 link 8,392,704 bytes, SHA `92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933`.
+- Closure is coverage-only, not differential or production-linked; 627 indirect CALL sites remain. CFG coverage 96.41%, 10 indexed jump bases and 3.59% .text gap remain.
+- Metadata-only closure artifact `15991174787` rechecked: 12,429 bytes; report, EH audit, catalog manifest and XEX link/inspection logs only. No binary or lifted C included.
+- Default XEX remains the diagnostic asset-probe build. Isolated full-closure XEX has not run in Xenia or hardware.
+- Repository public: Gate-B/G3 pixel oracle, Xenia, JTAG, release prep and v1.0 publication skipped. JTAG run `47660049037` skipped; no JTAG ZIP or GOD/STFS package.
+- `RaiseException` and `RtlUnwind` have explicit KERNEL32 registry entries/tests; old 183/185 audit must be rerun. DLL loading, forwarders and DllMain remain open.
+- Release lock FALSE; no playable game, 10-minute Xenia soak, full controller flow, full Russian UI, saves, physical Freeboot/RGH launch or GOD mount is claimed.

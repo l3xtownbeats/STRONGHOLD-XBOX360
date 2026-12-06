@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "updated_by": "autonomous StrongholdHD engineering session",
+  "updated_by": "ChatGPT release-engineering state sync",
   "gates": {
     "G1": {
-      "status": "closed",
+      "status": "partial",
       "run_id": 47077452215,
       "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47077452215",
-      "note": "Historical successful inspection run; G1 closure baseline recorded in project history."
+      "note": "CFG coverage 96.41% .text; 509 register-indirect sites, 10 indexed jump bases and 3.59% .text gap remain unresolved."
     },
     "G2": {
       "status": "pending",
@@ -15,21 +15,22 @@
       "note": "WAITING-EVIDENCE: C1/C2/C3 machine scans pass on the source-locked 63-map corpus. Additional local parser probe: 415/415 MAPs across HD 179, 2001 63 and DE 173; selected sections 1001/1002/1003/1036/1037 2075/2075 decode+CRC pass. Section-1002 was additionally exported for all 415 maps (415/415 CRC pass): 999 distinct nonzero global IDs, all mapped to six registry ranges and actual HD/2001 GM1 records, zero unmapped. G2 remains pending until required editor MAP pairs/screenshots, three CSV reports, held-out evidence and per-map verdict bundle are generated and independently verified."
     },
     "G3": {
-      "status": "pending",
-      "run_id": null,
-      "run_url": null,
-      "note": "Await fresh generator-backed direct-call closure. Prior 1557/2 report is obsolete as production evidence because the generator overwrote final-instruction fixes."
+      "status": "partial",
+      "run_id": 47659482710,
+      "run_url": "https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47659482710",
+      "note": "Direct-call closure 1,559/1,559 zero-TODO, zero exceptions; host and Xenon PPC compile and isolated XEX2 link PASS. Coverage-only, not differential or production-linked; 627 indirect CALL sites remain."
     },
     "G4": {
       "status": "pending",
       "run_id": null,
       "run_url": null,
-      "note": "SEH runtime is present; original PE entrypoint remains unwired. Advance only after fresh 1559/1559 closure and isolated XEX proof."
+      "note": "Entry/CRT/WinMain candidate slice is research-only; default production XEX does not run original PE. No runtime proof of WinMain."
     },
     "G5": {
       "status": "pending",
       "run_id": null,
-      "run_url": null
+      "run_url": null,
+      "note": "No Xenia original-game soak or differential replay; canary skipped by public guard."
     },
     "G5b": {
       "status": "pending",
@@ -61,6 +62,14 @@
       "status": "pending",
       "run_id": null,
       "run_url": null
+    },
+    "G11": {
+      "status": "pending",
+      "note": "JTAG run 47660049037 skipped by public guard; no downloadable playable JTAG ZIP."
+    },
+    "G12": {
+      "status": "pending",
+      "note": "No GOD/STFS package or physical Aurora install/launch evidence."
     }
   },
   "release_lock": {
@@ -140,12 +149,12 @@
   },
   "mandate_vfinal_max": {
     "updated_at": "2026-12-06",
-    "source_code_head_audited": "c720cc6b1f0736cba6bdd398b4d86a63c9c26cf2",
+    "source_code_head_audited": "d1d4796a6652c6f0c5faa543a6acd26a8e2c3651",
     "note": "MAP preview fidelity fix verified by Fast Track 47620616208: host tests PASS; Gate-A XSDK/XEX2 PASS; XEX 815104 bytes, Title ID 0x53545250, SHA-256 aada7e5e6286b50f6b348d1c9b5aacddfef9247308f8601e8fb00b1a126e3224. Xenia job 145991032523 pending; PREP-RELEASE job 145991032543 in progress. Gate-B/G3 skipped because private asset CI is not configured. This does not close gameplay or release acceptance.",
     "gates": {
       "G1": {
         "status": "partial",
-        "note": "PE metadata/imports, six embedded .text switch tables, seven indexed-call byte observations, and four runtime-initialized BSS switch tables have evidence. The four BSS tables are now closed: each is 32 DWORDs, dispatch index is CL&0x1F (0..31), and all 128 target aliases are CFG block roots. G1 remains partial: 509 register-indirect CALL targets, 10 unresolved indexed-jump bases and 3.59% .text coverage gap remain.",
+        "note": "CFG coverage 96.41% .text; 509 register-indirect sites, 10 indexed jump bases and 3.59% .text gap remain unresolved.",
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
@@ -448,53 +457,60 @@
       },
       "G3": {
         "status": "partial",
-        "note": "Corrected deterministic Xenon lifter passes fresh closure workflow. 1,411 reachable functions; 1,394 zero-TODO functions host-compiled; 17 fail-closed; 0 translation exceptions. A four-function PE entry/CRT/WinMain slice host-compiles with 0 TODO. Leaf differential passed 2,007 cases. Research/host evidence only: no Xenon XSDK build, production dispatch integration or game execution.",
+        "note": "Direct-call closure 1,559/1,559 zero-TODO, zero exceptions; host and Xenon PPC compile and isolated XEX2 link PASS. Coverage-only, not differential or production-linked; 627 indirect CALL sites remain.",
         "evidence": {
-          "direct_call_closure": {
-            "run_id": 47613972889,
-            "artifact_id": 15972971687,
-            "artifact_zip_sha256": "802709668d7b8be01c718ab2004c63ff4affcbcb3bc83a779a1d31b0592a3780",
-            "reachable_functions": 1411,
-            "zero_todo_functions": 1394,
-            "todo_functions": 17,
-            "exception_functions": 0,
-            "generated_c_bytes": 17727913,
-            "generated_c_sha256": "e80ef6861aa96d278f36a7b3ebe3df2d7f483e7c87f90ddbd4d35b1dcdbc1c65",
-            "host_object_bytes": 6739144,
-            "host_object_sha256": "19fceaed8721cc14086b083260e93f6c5e5fc9a5a6fd1f74a3384ba5abd73da9",
-            "status": "host object only; 17 TODO functions excluded"
+          "run_id": 47659482710,
+          "source_commit": "1597277d0e2ae65dbd571d7731ca5bd7102e23c5",
+          "status": "SUCCESS",
+          "exact_source_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+          "reachable_functions": 1559,
+          "direct_call_references": 5170,
+          "unique_direct_targets": 1446,
+          "indirect_call_sites": 627,
+          "lifted_functions": 1559,
+          "zero_todo_functions": 1559,
+          "todo_count": 0,
+          "translation_exceptions": 0,
+          "eh3_seed_targets": 109,
+          "generated_c_bytes": 18471519,
+          "generated_c_sha256": "edaf312f70cf284900c3fb9c7033b7d7a2a0f4bbfed5f83dcb162de0b761da50",
+          "host_object_sha256": "50767739e2d88a652a350e03095f4c4d68119b4e062d6968372928d749efbfd8",
+          "xenon_ppc_compile": "PASS",
+          "xenon_ppc_object_sha256": "a8e2471e2030a35563610d38102a2885fbc74b83ac0347d2ae2372ffe2034f67",
+          "isolated_xex2": {
+            "status": "PASS",
+            "bytes": 8392704,
+            "sha256": "92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933",
+            "title_id": "0x53545250"
           },
-          "startup_slice": {
-            "run_id": 47613972906,
-            "artifact_id": 15972083882,
-            "artifact_zip_sha256": "a057ffc572c255414de52440179e7faf92defc8589b927029627d01bd6b688a7",
-            "functions": 4,
-            "todo_count": 0,
-            "source_bytes": 95077,
-            "source_sha256": "8b95eb29ee3a81b7ec6aa8aedb703b27a56ebf23be7aedd1796748a34161f005",
-            "object_bytes": 40016,
-            "object_sha256": "dd6904fb4d62c927d2c1f198cdd7c91560dbc8fdc1b77400eac8cd59cf2099ee",
-            "production_linked": false,
-            "dispatch_registered": false,
-            "entrypoint_wired": false,
-            "execution_ready": false
+          "metadata_artifact": {
+            "id": 15991174787,
+            "bytes": 12429,
+            "metadata_only": true
           },
-          "leaf_differential": {
-            "run_id": 47613972839,
-            "artifact_id": 15972797172,
-            "cases": 2007,
-            "result": "PASS",
-            "artifact_zip_sha256": "0987391d0ff794f5585e319c9c5236686b826238446694cd710c5eedfc8705fd"
-          }
+          "status_boundary": "LIFT_COVERAGE_ONLY_NOT_DIFFERENTIAL_NOT_PRODUCTION_LINKED",
+          "unresolved": [
+            "627 indirect calls",
+            "96.41% .text coverage, 10 indexed jump bases and 3.59% gap",
+            "No independent differential replay",
+            "No Xenia or hardware execution",
+            "3 Xenia-skipped instructions"
+          ]
+        },
+        "dispatcher": {
+          "sorted_binary_search_index": "PASS",
+          "stress_test": "PASS_1559_OF_1559",
+          "capacity": 4096,
+          "limitation": "Only registered closure/HLE targets are dispatchable; indirect target attribution is not complete."
         }
       },
       "G4": {
         "status": "pending",
-        "note": "Original PE startup chain statically identified: 0x005394d4 entry thunk -> 0x00548079 security-cookie initialization -> 0x005392f4 CRT startup -> 0x00530960 WinMain. Not dispatched by current XEX; 2 imports (RtlUnwind/RaiseException), x86 SEH semantics and full lifted call closure remain open."
+        "note": "Entry/CRT/WinMain candidate slice is research-only; default production XEX does not run original PE. No runtime proof of WinMain."
       },
       "G5": {
         "status": "pending",
-        "note": "No 10-minute original-game loop or PC-reference differential acceptance. Diagnostic XEX survived 15 seconds in Xenia, but its client viewport was entirely black."
+        "note": "No Xenia original-game soak or differential replay; canary skipped by public guard."
       },
       "G6": {
         "status": "pending",
@@ -518,15 +534,15 @@
       },
       "G11": {
         "status": "pending",
-        "note": "Fast Track built one diagnostic StrongholdHD.xex (831,488 bytes, SHA-256 3fdacabaf25601472200ce0aeb29f2346ba48aa0bd45b2cc69748b8c6a9c19d1; R101_PASS imports=84,nand=0,flash=0) and Xenia process survived 15 seconds, but viewport was BLACK_FRAME. Package has no original game data and is not the mandated playable JTAG release."
+        "note": "JTAG run 47660049037 skipped by public guard; no downloadable playable JTAG ZIP."
       },
       "G12": {
         "status": "pending",
-        "note": "No source-locked valid GOD/STFS sample or physical NXE/Aurora mount-and-launch proof."
+        "note": "No GOD/STFS package or physical Aurora install/launch evidence."
       }
     },
-    "journal_checkpoint": "2026-12-06 HD/DE MAP corpus comparison: DE 173 maps/15,798 sections; HD 179 maps/15,774 sections; all compressed CRC and raw bounds pass. Both corpora map all 999 section-1002 global IDs to the same six GM1 ranges. DE adds seven section IDs absent from HD; nine same-name pairs contain differences in critical layers. DE semantics/runtime use open.",
-    "next_step": "Audit unique DE MAP payloads first using the production decoder and full required-section/mission/object validation; use HD as second-choice baseline/fallback and Stronghold 2001 only as secondary fallback/reference. Then independently validate any required DE Unity-bundle resources and test the DE/HD-priority MAP/GM1 compositor against a pixel oracle. No runtime promotion before evidence.",
+    "journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.",
+    "next_step": "Attribute 627 indirect CALL sites to verified targets, validate 10 indexed jump bases and close the 3.59% .text gap. Then run differential replay, a fresh exact 185-import audit and DLL-loader semantic tests. Only after that prove original PE execution in Xenia and wire persistent gameplay.",
     "de_asset_policy": {
       "status": "DE_HD_ALL_MAP_SECTIONS_DECODE_AND_GM1_CROSSWALK_PASS; DE_ONLY_SEMANTICS_AND_RUNTIME_OPEN",
       "preference": "Prefer DE MAP/GM1 resources as direct replacements for HD wherever drop-in compatibility or low-cost deterministic offline conversion is proven.",
@@ -1160,7 +1176,7 @@
       "latest_failure": "Doubled shell backslashes prevented required arguments reaching compare_de_sprites_to_hd_gm1.py; corrected to single-line invocation."
     }
   },
-  "journal_checkpoint": "2026-12-06: Gate-A Fast Track run 47639740090 SUCCESS; host tests, static analysis, R101, XEX2 and experimental startup-slice XSDK compile pass. Standard XEX remains diagnostic asset-probe main(), not original PE execution. DE full audit 47639740142 SUCCESS; tile_goods component report merged, artifact 15983697222, hash 95be2862258a6d37335c9a61807adf48dd709d9a7e5996c2f23b1cb3d25f9bb2. Runtime TIB StackBase/Limit + bounded SEH chain inspection pass host tests; handler dispatch/unwind and RaiseException/RtlUnwind remain open. No gameplay or release gate closed.",
+  "journal_checkpoint": "2026-12-06: main HEAD d1d4796a6652c6f0c5faa543a6acd26a8e2c3651; most recent code Fast Track 47659909561 on 89b2d8fbeee9da8a99945a1c04342246fac4aa95; following main commits are README/PORTING_STATUS documentation only.\n2026-12-06: Direct-call PCRecomp closure run 47659482710 passed: 1,559/1,559, zero TODO, zero exceptions; host object and Xenon PPC compile; isolated XEX2 link PASS (8,392,704 bytes, SHA-256 92854df3caac9e7c39ca6fe7e85c8606c45cdc6a6403c8ac0c9e9d0ce80b2933). Coverage-only, not differential or production-linked; 627 indirect calls remain.\n2026-12-06: Mandatory sorted guest-VA dispatcher stress (1,559 targets) and fail-closed PE boot policy tests passed in Fast Track 47659909561.\n2026-12-06: Standard StrongholdHD.xex 851,968 bytes, Title ID 0x53545250, SHA-256 7931fceb342cee7d792e1c3e6b0600759d8181d9bba2fcccd70029784145992c. Experimental startup slice compile-only: 892,928 bytes, SHA-256 faf14a3fcf6694386d471e7995f169721e33b60e0208a7809a68dcc0882a04d2.\n2026-12-06: Public repository guards skip Xenia, private MAP/GM1 oracle, JTAG packaging and release publication. No playable JTAG ZIP or GOD/STFS package.\n2026-12-06: RaiseException/RtlUnwind now have named KERNEL32 HLE registry entries and registry tests; previous 183/185 import audit is stale, exact audit still due.",
   "pcrecomp_hotfix": {
     "status": "APPLIED_CI_PENDING",
     "closure_run_id": 47655668372,
