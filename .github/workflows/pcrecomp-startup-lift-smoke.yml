@@ -91,7 +91,24 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
+          # Generate the canonical file in the clean runner before checking it.
+          # A checkout-only --check compares against a possibly stale artifact.
+          python tools/patch_pcrecomp_lifter_for_xenon.py
           python tools/patch_pcrecomp_lifter_for_xenon.py --check
+          python - <<'PY'
+          from pathlib import Path
+          generated = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
+          required = {
+              "fimul": "stronghold_x87_fimul_m32",
+              "sti": "c->eflags |= STRONGHOLD_X86_IF",
+              "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
+              "insb": "stronghold_x86_insb",
+          }
+          for name, needle in required.items():
+              if needle not in generated:
+                  raise SystemExit(f"STARTUP_LIFTER_PATTERN_FAIL:{name}:{needle}")
+              print(f"STARTUP_LIFTER_PATTERN_{name.upper()}=PASS")
+          PY
 
       - name: Recover exact bounded function catalog
         shell: bash
