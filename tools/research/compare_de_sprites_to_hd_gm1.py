@@ -72,7 +72,14 @@ def build_bank(name,de_root,hd_root,sprite_meta):
     if len(metadata_rows)!=count:raise ValueError(f"{name}: metadata manifest count {len(metadata_rows)} != {count}")
     if len(manifest)!=count:raise ValueError(f"{name}: GM1 rows {len(manifest)} != {count}")
     if name=="tile_land8":
-        for r in manifest:r["status"]="PASS";r["file"]=f"c_group_{int(r['index']):04d}.rgba"
+        for r in manifest:
+            # dump_c_tiles emits the CSV key "record" (not "index").
+            # Fail closed if its schema changes rather than silently remapping.
+            record_key = "record" if "record" in r else None
+            if record_key is None:
+                raise ValueError("tile_land8 c-manifest.csv missing required 'record' column")
+            r["status"] = "PASS"
+            r["file"] = f"c_group_{int(r[record_key]):04d}.rgba"
     results=[];exact_dims=0
     for i,row in enumerate(manifest):
         de_path=de_bank/f"{i+1:04d}.png"
