@@ -14,6 +14,7 @@ set(STRONGHOLD_SOURCES
   ddraw_hle.c
   pe32_image.c
   pe32_loader.c
+  guest_module_registry.c
   recomp_cpu.c
   recomp_call.c
   recomp_dispatch.c
