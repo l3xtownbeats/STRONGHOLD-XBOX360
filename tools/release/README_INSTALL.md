@@ -21,9 +21,9 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\StrongholdHD\\data\\`.
 4. The resulting directory must contain:
    - `StrongholdHD.xex`
-   - `data\\stronghold.mlb`
-   - `data\\sh.tex`
-   - `data\\gm\\`, `data\\gfx\\`, `data\\gfx8\\`, `data\\fx\\`, `data\\maps\\`, `data\\help\\`, and, for the complete original file set, `data\\binks\\`.
+   - `GameData\\stronghold.mlb`
+   - `GameData\\sh.tex`
+   - `GameData\\gm\\`, `GameData\\gfx\\`, `GameData\\gfx8\\`, `GameData\\fx\\`, `GameData\\maps\\`, `GameData\\help\\`, and, for the complete original file set, `GameData\\binks\\`.
 5. In Aurora, add `Hdd1:\\Games\\StrongholdHD\\` as a scan path or launch `StrongholdHD.xex` from the file manager. In XeXMenu, browse to the same folder and launch `StrongholdHD.xex`.
 6. The release contains exactly one executable, `StrongholdHD.xex`; CI validates XEX2 magic, section/import inventory, retail-import safety and SHA-256.
 
@@ -57,7 +57,7 @@ The staging tool copies the verified original files to `GameData/fx/` and `GameD
 
 ### Optional 720p front-end background from a legally owned video
 
-The XEX checks for `data\\bake\\frontend-background-720p.shbe` before the original TGX-derived front-end art. This file is a single still frame baked from a user-owned HD MP4/BINK source or HD PNG artwork; it is **not** video playback. Use `--source-video` for BINK/MP4/AVI or `--source-image` for a still PNG/BMP/JPEG. Generate it locally, outside the public repository/release, with:
+The XEX checks for `GameData\\bake\\frontend-background-720p.shbe` before the original TGX-derived front-end art. This file is a single still frame baked from a user-owned HD MP4/BINK source or HD PNG artwork; it is **not** video playback. Use `--source-video` for BINK/MP4/AVI or `--source-image` for a still PNG/BMP/JPEG. Generate it locally, outside the public repository/release, with:
 
 ```sh
 python3 tools/bake/video_frame_to_shbe.py \\
@@ -101,7 +101,7 @@ python3 tools/bake/hybrid_visual_sources.py \\
   --output "$PRIVATE_ASSET_ROOT/hybrid-visual-selection.json" \\
   --bake \\
   --tgx-reference-dir "$PRIVATE_ASSET_ROOT/reference/SH1_Back" \\
-  --bake-dir "$DEPLOYMENT_DIR/data/bake"
+  --bake-dir "$DEPLOYMENT_DIR/GameData/bake"
 ```
 
 Add `--bake-optional-ed` only when separately preparing ED CampaignMap/SiegeTrailMap files for screens with their own renderer. The selector verifies each source hash and dimensions; a replacement is accepted only if it is at least 1280×720 and contains at least 1.5× the original pixel count. The tool records each decision. HD sources are downscaled with Lanczos to 1280×720; aspect ratio is preserved with letterboxing and no upscaling. The selected HD splash is loaded before the original frontend fallback. Victory and credits SHBE files are prepared separately and are not falsely represented as already wired to unfinished game screens.
