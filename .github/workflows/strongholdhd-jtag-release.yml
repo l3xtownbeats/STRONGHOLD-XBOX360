@@ -73,7 +73,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_run' && steps.artifact_probe.outputs.found == 'yes' }}
         uses: actions/download-artifact@v4
         with:
-          name: StrongholdHD-build-${{ github.event.workflow_run.head_sha }}
+          name: StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.workflow_run.head_sha }}
           path: build-artifact
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
