@@ -10,6 +10,7 @@ on:
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/audit_pcrecomp_catalog.py"
       - "tools/recon/audit_indexed_call_tables.py"
+      - "tools/recon/audit_bss_switch_tables.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
@@ -46,6 +47,7 @@ jobs:
             tools/stronghold_hd_recomp_prepare.py
             tools/audit_pcrecomp_catalog.py
             tools/recon/audit_indexed_call_tables.py
+            tools/recon/audit_bss_switch_tables.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
             third_party/pcrecomp
@@ -120,12 +122,23 @@ jobs:
       - name: Verify reproducible Xenon-safe PCRecomp lifter patch
         run: python tools/patch_pcrecomp_lifter_for_xenon.py --check
 
+      - name: Audit four BSS switch arrays and emit alias CFG roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/recon/audit_bss_switch_tables.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --json-out build/stronghold-hd-recomp/bss-switch-table-audit.json \
+            --md-out build/stronghold-hd-recomp/bss-switch-table-audit.md \
+            --seed-json-out build/stronghold-hd-recomp/bss-switch-alias-seeds.json
+
       - name: Recover PE32 functions and basic-block control flow
         shell: bash
         run: |
           set -euo pipefail
           python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
-            --out-dir build/stronghold-hd-recomp --full
+            --out-dir build/stronghold-hd-recomp --full \
+            --seed-aliases build/stronghold-hd-recomp/bss-switch-alias-seeds.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -151,6 +164,17 @@ jobs:
           manifest=json.loads(Path("build/stronghold-hd-recomp/manifest.json").read_text(encoding="utf-8"))
           print("PCRECOMP_MANIFEST_STATUS=",manifest.get("status"),sep="")
           PY
+
+      - name: Verify all 128 BSS dispatch labels are explicit CFG alias roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/recon/audit_bss_switch_tables.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --json-out build/stronghold-hd-recomp/bss-switch-table-audit.json \
+            --md-out build/stronghold-hd-recomp/bss-switch-table-audit.md \
+            --seed-json-out build/stronghold-hd-recomp/bss-switch-alias-seeds.json \
+            --catalog build/stronghold-hd-recomp/functions.json
 
       - name: Audit catalog row extents and startup entry bounds
         run: |
@@ -210,6 +234,9 @@ jobs:
             build/stronghold-hd-recomp/catalog-quality-audit.md
             build/stronghold-hd-recomp/indexed-call-table-byte-audit.json
             build/stronghold-hd-recomp/indexed-call-table-byte-audit.md
+            build/stronghold-hd-recomp/bss-switch-table-audit.json
+            build/stronghold-hd-recomp/bss-switch-table-audit.md
+            build/stronghold-hd-recomp/bss-switch-alias-seeds.json
             build/stronghold-hd-recomp/leaf_0054AAC5.c
             build/stronghold-hd-recomp/leaf-differential-result.txt
           if-no-files-found: error

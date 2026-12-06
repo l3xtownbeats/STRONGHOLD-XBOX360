@@ -39,6 +39,8 @@ def main() -> int:
                     help="include recovered basic blocks and instruction bytes in JSON")
     ap.add_argument("--seed-functions", type=Path,
                     help="optional JSON list of additional verified function VAs")
+    ap.add_argument("--seed-aliases", type=Path,
+                    help="optional JSON list of verified indirect-dispatch labels inside existing functions")
     args = ap.parse_args()
 
     exe = args.exe.resolve()
@@ -68,6 +70,8 @@ def main() -> int:
     ]
     if args.seed_functions:
         cmd.extend(["--seed-functions", str(args.seed_functions.resolve())])
+    if args.seed_aliases:
+        cmd.extend(["--seed-aliases", str(args.seed_aliases.resolve())])
     if args.full:
         cmd.append("--full")
     print("Running pinned pcrecomp recursive-descent disassembler:")

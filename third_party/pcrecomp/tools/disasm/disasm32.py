@@ -745,7 +745,7 @@ class Disassembler:
         return found
 
     def find_functions(self, code_start: int, code_end: int, iat_map: dict = None,
-                       seeds=(), release_operands: bool = False) -> dict:
+                       seeds=(), release_operands: bool = False, alias_seeds=()) -> dict:
         """
         Find all functions in the code section.
         Uses call target analysis + common prologue patterns.
@@ -778,7 +778,8 @@ class Disassembler:
         slots = {a for lo, hi in tables for a in range(lo, hi, 5)}
         if tables:
             print(f"[*] {len(slots)} thunk-table slots in {len(tables)} table(s)")
-        seeds = set(seeds) | slots
+        alias_seeds = set(alias_seeds)
+        seeds = set(seeds) | slots | alias_seeds
 
         # Merge targets
         all_targets = call_targets | prologue_targets | set(seeds)
@@ -796,7 +797,7 @@ class Disassembler:
         covered = set()          # every instruction start address across all funcs
         interior = bytearray(max(0, code_end - code_start))   # ...and every byte within one
         owner = {}               # instruction address -> the function that decoded it
-        alias_entries = set()    # entry points inside another function's body
+        alias_entries = set(alias_seeds)  # verified indirect-dispatch labels inside existing bodies
         weak = set()             # entries only a pointer-shaped value vouches for
         queue = list(all_targets)
         queued = set(all_targets)
@@ -1892,10 +1893,9 @@ def main(argv=None):
     ap.add_argument("--min-size", type=int, default=0,
                     help="Drop recovered functions smaller than N bytes from the catalog")
     ap.add_argument("--seed-functions", metavar="FILE",
-                    help="JSON list of addresses that are functions whether or "
-                         "not the scans find them. Produced by seed_from_log.py "
-                         "from a run's unresolved dispatches; also fine to "
-                         "hand-write.")
+                    help="JSON list of additional verified function-start VAs.")
+    ap.add_argument("--seed-aliases", metavar="FILE",
+                    help="JSON list of verified indirect-dispatch labels inside existing function bodies.")
     args = ap.parse_args(argv)
 
     # This pass takes hours on a multi-megabyte image and prints its progress as
@@ -1951,14 +1951,25 @@ def main(argv=None):
             if isinstance(e, dict):
                 e = e.get("address", e.get("address_hex"))
             seeds.add(int(e, 0) if isinstance(e, str) else e)
-        print(f"[*] {len(doc)} seeds from {args.seed_functions}")
+        print(f"[*] {len(doc)} function seeds from {args.seed_functions}")
+
+    alias_seeds = set()
+    if args.seed_aliases:
+        with open(args.seed_aliases) as f:
+            doc = json.load(f)
+        for e in doc:
+            if isinstance(e, dict):
+                e = e.get("address", e.get("address_hex"))
+            alias_seeds.add(int(e, 0) if isinstance(e, str) else e)
+        print(f"[*] {len(alias_seeds)} explicit alias seeds from {args.seed_aliases}")
 
     dis = Disassembler(pe_data, info.image_base, info.sections)
     # This CLI exports a catalog and never lifts, so it is the caller that can
     # afford to let the operand lists go -- which is where the memory went on a
     # multi-megabyte image.
     functions = dis.find_functions(info.code_start, info.code_end, iat,
-                                   seeds=seeds, release_operands=True)
+                                   seeds=seeds, release_operands=True,
+                                   alias_seeds=alias_seeds)
 
     funcs = [f for f in functions.values() if f.size >= args.min_size]
     funcs.sort(key=lambda x: x.address)
