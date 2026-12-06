@@ -65,3 +65,11 @@
 - Fix: reject any folder whose executable inventory is not exactly one file at `StrongholdHD/StrongholdHD.xex`; reject alternate executable formats and non-primary XEX payloads. A functional test accepts the canonical file and rejects constructed legacy and helper executables.
 - Verification: source read-back confirms the guard and test are committed. A fresh Fast Track run is required; no passing CI or Aurora release artifact is claimed yet.
 - Release impact: closes an input-validation gap in Aurora packaging; does not establish a playable game or physical-console compatibility.
+
+## 2026-12-06 — Fast Loop: add incremental Xenon object cache
+
+- Module: XSDK/Xenon compiler pipeline.
+- Symptom: the pinned XSDK compiler toolchain was cached, but project C object compilation had no persistent compiler cache between commits.
+- Root cause: CMake invoked the cross-compiler directly without a compiler launcher.
+- Fix: install ccache in the XSDK dependency step; cache `.cache/ccache` keyed by runner, pinned XSDK revision and commit with a stable restore prefix; configure CMake with `CMAKE_C_COMPILER_LAUNCHER=ccache`; record per-build cache statistics.
+- Verification: workflow and policy-test changes are committed. The next Fast Track run must verify the compiler launcher and cache restore/save path before calling this optimization validated.
