@@ -167,7 +167,7 @@ static bool load_russian_text_runtime(void)
                 brief, sizeof(brief), NULL)) {
             const int written = snprintf(
                 runtime_ru_mission_line, sizeof(runtime_ru_mission_line),
-                "МИССИЯ 1: %s", brief);
+                "МИССИЯ 1 — БРИФИНГ (ПРЕВЬЮ): %s", brief);
             mission_brief_ready = written > 0 &&
                 (size_t)written < sizeof(runtime_ru_mission_line);
         }
@@ -175,7 +175,7 @@ static bool load_russian_text_runtime(void)
     if (!mission_brief_ready)
         (void)snprintf(runtime_ru_mission_line,
                        sizeof(runtime_ru_mission_line),
-                       "МИССИЯ 1: брифинг недоступен");
+                       "МИССИЯ 1 — БРИФИНГ (ПРЕВЬЮ) НЕДОСТУПЕН");
 
     xsdk_log_write(
         "RU_TEX_RUNTIME=%s records=%u cyrillic=%u menu_keys=%u/5",
@@ -278,10 +278,10 @@ static void build_overlay(
         "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #else
-        "V6 INPUT: LS CAMERA  RS FOCUS\n"
-        "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
-        "D-PAD CATEGORY  LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK\n"
-        "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED",
+        "ТЕСТ: ПРОСМОТР КАРТЫ МИССИИ 1 — СИМУЛЯЦИИ НЕТ\n"
+        "LS CAMERA  RS FOCUS  A CONFIRM  B CANCEL\n"
+        "X TEMPLATE  Y BUILD/SQUAD  D-PAD CATEGORY\n"
+        "LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK  BACK: EXIT",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
@@ -899,14 +899,17 @@ static bool load_mission_one_map_preview(
         return false;
 
     /*
-     * Explicit test target: mission1.map is a real numeric MAP payload in
-     * the original HD installation and its inventory identity is verified
-     * (685,750 bytes; SHA-256
-     * a8bcd312d6ad8ae2f500a1bab1e0f23d3dd1ae81ebe6495112ac8e3c436d3738).
-     * This deterministic MAP-preview route is NOT proof that the original
-     * campaign selector joins campaign slot 1 to this filename, and it does
-     * NOT start the PC game loop. Do not select an arbitrary MAP based on
-     * directory enumeration; missing mission1.map fails this route closed.
+     * PE32 source-derived map selection:
+     *   0x0061BC70[1] -> 0x0055A0F0 -> "mission1.map".
+     *   0x0049F770 resolves that pointer-table entry; caller 0x004A94DA
+     *   initializes map-index global 0x0129CFC8 to 1 when <= 0, then calls
+     *   the resolver. The native test route mirrors this index-1 selection.
+     *
+     * The selected original HD MAP is 685,750 bytes, SHA-256
+     * a8bcd312d6ad8ae2f500a1bab1e0f23d3dd1ae81ebe6495112ac8e3c436d3738.
+     * This is still a MAP/briefing preview only: it does NOT dispatch the PC
+     * entrypoint or simulation. Missing mission1.map fails closed; never
+     * substitute an arbitrary map from directory enumeration.
      */
     const bool loaded = load_map_preview(
         mission_one_map, image, world, world_storage);
