@@ -899,11 +899,14 @@ static bool load_mission_one_map_preview(
         return false;
 
     /*
-     * Mission selection is source-backed: Stronghold.exe contains the
-     * mission-index path table at VA 0x0061BC70 and entry 1 resolves to
-     * "mission1.map". Do not select whichever MAP the filesystem returns
-     * first. A missing mission1.map fails this route closed instead of
-     * silently starting an unrelated standalone/custom map.
+     * Explicit test target: mission1.map is a real numeric MAP payload in
+     * the original HD installation and its inventory identity is verified
+     * (685,750 bytes; SHA-256
+     * a8bcd312d6ad8ae2f500a1bab1e0f23d3dd1ae81ebe6495112ac8e3c436d3738).
+     * This deterministic MAP-preview route is NOT proof that the original
+     * campaign selector joins campaign slot 1 to this filename, and it does
+     * NOT start the PC game loop. Do not select an arbitrary MAP based on
+     * directory enumeration; missing mission1.map fails this route closed.
      */
     const bool loaded = load_map_preview(
         mission_one_map, image, world, world_storage);
