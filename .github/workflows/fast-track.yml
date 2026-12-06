@@ -667,6 +667,44 @@ jobs:
             --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
           ccache --show-stats | tee build/logs/ccache-stats.log
 
+      - name: Xenia Canary smoke on in-job XEX (no artifact publication)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth curl python3-pil
+          mkdir -p emulator build-xenia-inline
+          XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
+          XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
+          curl --fail --location --retry 3 --retry-all-errors "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
+          printf '%s  %s\n' "$XENIA_SHA" emulator/xenia_canary_linux.AppImage | sha256sum --check
+          chmod 0755 emulator/xenia_canary_linux.AppImage
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          export HOME="$RUNNER_TEMP/xenia-inline-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-inline-config"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          sha256sum build-xbox360/StrongholdHD.xex | tee build-xenia-inline/primary-xex.sha256
+          HOST_LOG="$RUNNER_TEMP/xenia-inline.log"
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
+            set -euo pipefail
+            timeout --signal=INT --kill-after=10s 15s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
+            pid=$!
+            sleep 7
+            kill -0 "$pid"
+            wait "$pid"
+          ' bash build-xbox360/StrongholdHD.xex "$HOST_LOG"
+          status=$?
+          set -e
+          cp "$HOST_LOG" build-xenia-inline/xenia-host.log
+          test "$status" -eq 124 || { tail -n 160 "$HOST_LOG"; exit 1; }
+          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
+            tail -n 160 "$HOST_LOG"
+            exit 1
+          fi
+          echo "XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS: 15s"
       - name: Compile experimental four-function startup slice with Xenon XSDK (not a release build)
         shell: bash
         run: |
