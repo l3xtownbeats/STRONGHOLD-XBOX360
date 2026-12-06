@@ -36,7 +36,7 @@ def run(
 ) -> subprocess.CompletedProcess[str]:
     log_path = root / "xenia.log"
     log_path.write_text(profile_header + log, encoding="utf-8")
-    xex = root / "StrongholdXbox360.xex"
+    xex = root / "StrongholdXeniaProfile.xex"
     xex.write_bytes(b"XEX2-fixture")
     return subprocess.run([
         sys.executable, str(SCRIPT), "--log", str(log_path),
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     run(root, (WINDOW * 3) + MEMORY)
     diagnostic_required = subprocess.run([
         sys.executable, str(SCRIPT), "--log", str(root / "xenia.log"),
-        "--xex", str(root / "StrongholdXbox360.xex"), "--xenia-revision", "60622f4",
+        "--xex", str(root / "StrongholdXeniaProfile.xex"), "--xenia-revision", "60622f4",
         "--output", str(root / "profile-required.json"), "--require-original-map",
     ], cwd=Path.cwd(), capture_output=True, text=True, check=False)
     assert diagnostic_required.returncode == 1
@@ -147,4 +147,8 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     crashed = run(root, (WINDOW * 3) + MEMORY + "STRONGHOLD FATAL operation=test status=0xC0000005\n")
     assert crashed.returncode == 1 and "fatal fault/crash" in crashed.stderr
 
-print("PASS: Xenia profile validates FPS, freezes, stable title memory, heap and Xenos texture budgets")
+workflow = Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
+assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=ON" in workflow
+assert "build-xbox360/StrongholdXeniaProfile.xex" in workflow
+assert "find build-artifact -type f -name StrongholdXeniaProfile.xex" in workflow
+print("PASS: Xenia profile validates FPS, freezes, memory budgets and is built as a CI-only XEX")
