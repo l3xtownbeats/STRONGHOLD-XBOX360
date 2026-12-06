@@ -15,20 +15,23 @@ print("PASS: bounded DE-to-HD silhouette fit and empty-alpha fail-closed")
 
 # Regression: the C tile exporter uses "record", while the GM1 metadata
 # exporter uses "index". Both schemas must remain explicit and fail closed.
-import csv, tempfile
-from pathlib import Path
+import tempfile
 with tempfile.TemporaryDirectory() as td:
     p=Path(td)/"c-manifest.csv"
-    p.write_text("record,width,height,rgba_bytes\n0,30,17,2040\n511,30,17,2040\n",encoding="utf-8")
+    manifest="record,width,height,rgba_bytes\\n"+"".join(
+        f"{i},30,17,2040\\n" for i in range(512))
+    p.write_text(manifest,encoding="utf-8")
     rows=module.rows(p)
     normalized=module.normalize_tile_land8_manifest(rows)
-    assert [r["file"] for r in normalized]==["c_group_0000.rgba","c_group_0511.rgba"]
-    assert [r["status"] for r in normalized]==["PASS","PASS"]
-    assert [r["record"] for r in normalized]==["0","511"]
+    assert len(normalized)==512
+    assert [normalized[0]["file"],normalized[-1]["file"]]==[
+        "c_group_0000.rgba","c_group_0511.rgba"]
+    assert [normalized[0]["status"],normalized[-1]["status"]]==["PASS","PASS"]
+    assert [normalized[0]["record"],normalized[-1]["record"]]==["0","511"]
     try:
         module.normalize_tile_land8_manifest([{"record":"1","width":"30","height":"17","rgba_bytes":"2040"}])
     except ValueError as exc:
         assert "record order mismatch" in str(exc)
     else:
         raise AssertionError("out-of-order C manifest must fail closed")
-print("PASS: tile_land8 C-manifest record column and output filename mapping")
+print("PASS: tile_land8 C-manifest contiguous record order and output filename mapping")
