@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "61b69b934bdb2e78e5d38cac03094c3e66a024e0",
+    "head_checked": "e00c18154e7f1ffa300d3a696a1bd1a0765b9a48",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: DE resources.assets.resS recovered from 20-part RAR5 set; full RAR CRC/extraction PASS; UnityPy 1.25.4 decoded all 19 main BC7 atlas payloads; 83,203 Sprite records parsed and local texture references resolved. DE Sprite suffix groups remain candidates pending exported-crop pixel/geometry crosswalk; no runtime promotion.",
+    "head_checked_note": "2026-12-06: DE sidecar recovered; 19/19 BC7 atlases decoded; 2,056 selected Sprite crops exported. Numeric suffix candidates are not yet accepted as GM1 record mapping; geometry-aware pixel/semantic crosswalk pending.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: DE main atlas sidecar resources.assets.resS verified: 1,141,102,800 bytes, SHA-256 b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69. Audit run 47630127213 SUCCESS; 19/19 BC7 atlases decode; 83,203 Sprite records parse. Sprite crop export follow-up run 47630649511 is pending. No asset promotion or gate closure.",
+    "journal_checkpoint": "2026-12-06: DE Sprite crop export run 47630963482 SUCCESS; artifact 15979359637 (25,480,116 bytes; SHA-256 29806c0c...). 2,056/2,056 crops exported. tile_land8/tile_chevrons/tile_goods suffix domains match candidate GM1 counts but remain unproven. Simple same-index pixel probe did not validate direct identity. No runtime promotion or gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: DE main atlas sidecar resources.assets.resS verified: 1,141,102,800 bytes, SHA-256 b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69. Audit run 47630127213 SUCCESS; 19/19 BC7 atlases decode; 83,203 Sprite records parse. Sprite crop export follow-up run 47630649511 is pending. No asset promotion or gate closure.",
+    "last_journal_checkpoint": "2026-12-06: DE Sprite crop export run 47630963482 SUCCESS; artifact 15979359637 (25,480,116 bytes; SHA-256 29806c0c...). 2,056/2,056 crops exported. tile_land8/tile_chevrons/tile_goods suffix domains match candidate GM1 counts but remain unproven. Simple same-index pixel probe did not validate direct identity. No runtime promotion or gate closure.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Finish the Sprite crop export artifact for tile_land8, tile_chevrons, tile_goods, tile_sea8, tile_cliffs and tile_land3; compare each crop's pixels, dimensions, pivot and offsets to the corresponding HD GM1 records and MAP global-ID domains. Promote only exact or deterministic offline-convertible matches, then validate DE MAP-only section semantics. Keep all gates open until Xenos/runtime evidence.",
+    "next": "Derive a geometry-aware DE Sprite↔HD GM1 per-record crosswalk using exported crops and exact Sprite rect/pivot/offset/UV metadata. Do not accept suffix arithmetic alone; preserve HD GM1 fallback. After the crosswalk, validate DE MAP section semantics and only then consider offline conversion.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,7 +717,7 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "DE Unity resource sidecar recovered and validated: 20-part RAR5 CRC/extraction PASS; resources.assets.resS 1,141,102,800 bytes (SHA-256 b1be1f22...); 19/19 main BC7 atlas pixel decodes PASS; 83,203 Sprite records parsed and references resolved. Follow-up Sprite crop export/GM1 crosswalk is running; no assets promoted.",
+    "latest_checkpoint": "DE Unity sidecar and all 19 primary BC7 atlases decode successfully. Follow-up exported 2,056/2,056 PNG crops for tile_land8/tile_chevrons/tile_goods; 512/512, 512/512 and 1,032/1,032 numeric suffixes are index candidates only. Preliminary simple pixel transform did not validate direct identity; geometry-aware crosswalk remains open. No runtime promotion.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
       "status": "DE_MAPS_PRESENT_NATIVE_DE_GM1_ABSENT_UNITY_ATLAS_PIXELS_RECOVERED_SPRITE_CROSSWALK_PENDING",
@@ -5141,7 +5141,7 @@
     }
   },
   "asset_source_audit": {
-    "status": "DE_MAIN_BC7_ATLAS_SIDE_CAR_RECOVERED_AND_PIXEL_DECODE_PASS_SPRITE_CROSSWALK_PENDING",
+    "status": "DE_ATLAS_PIXEL_DECODE_PASS_SPRITE_CROP_EXPORT_PASS_GEOMETRY_AWARE_GM1_CROSSWALK_PENDING",
     "checked_surfaces": [
       "GitHub ARHIVE/ 20-volume DE_TEXTURE_STREAM set",
       "GitHub Actions RAR5 integrity and extraction audit"
@@ -5225,18 +5225,84 @@
         "metadata_json_sha256": "5d4adbbebf193a170b38e38ca73f81ae2e7eb99cb0ff0d40e030c4b63845a16e"
       },
       "sprite_crop_export_followup": {
-        "workflow_run_id": 47630649511,
-        "source_commit": "a3d07c6599fe71be78993bdb08a3b57d2b56ae27",
-        "status": "IN_PROGRESS",
-        "groups": [
+        "workflow_run_id": 47630963482,
+        "job_id": 146023157709,
+        "source_commit": "e00c18154e7f1ffa300d3a696a1bd1a0765b9a48",
+        "status": "SUCCESS",
+        "artifact_id": 15979359637,
+        "artifact_bytes": 25480116,
+        "artifact_sha256": "29806c0ca6a5a52bac34abe94aa9018e70264c797eada0f52f364de255907821",
+        "report_json_bytes": 135163145,
+        "report_json_sha256": "65c5c8f85c55e5422943a689c8c7776f4114cf91b6184d4e0bfda36825c7fa8e",
+        "candidate_index_json_bytes": 9241,
+        "candidate_index_json_sha256": "a5850b8bcb82dcbfd1221526916631e70238c82afcf3af6e50a9f313b0e6a354",
+        "sprite_manifest_bytes": 2064977,
+        "sprite_manifest_sha256": "ebb690af60fddb5e530f87b01b72647a0c32028e76f83e9d5c94490bced85ba3",
+        "requested_groups": [
           "tile_land8",
           "tile_chevrons",
-          "tile_goods",
-          "tile_sea8",
-          "tile_cliffs",
-          "tile_land3"
+          "tile_goods"
         ],
-        "runtime_promoted": false
+        "records": 2056,
+        "exported": 2056,
+        "errors": 0,
+        "png_payload_bytes": 17364048,
+        "exact_index_candidates": {
+          "tile_land8": {
+            "count": 512,
+            "suffix_min": 1,
+            "suffix_max": 512,
+            "expected_global_range": [
+              0,
+              511
+            ],
+            "verdict": "INDEX_CANDIDATE_NOT_PROVEN"
+          },
+          "tile_chevrons": {
+            "count": 512,
+            "suffix_min": 1,
+            "suffix_max": 512,
+            "expected_global_range": [
+              512,
+              1023
+            ],
+            "verdict": "INDEX_CANDIDATE_NOT_PROVEN"
+          },
+          "tile_goods": {
+            "count": 1032,
+            "suffix_min": 1,
+            "suffix_max": 1032,
+            "expected_global_range": [
+              6215,
+              7246
+            ],
+            "verdict": "INDEX_CANDIDATE_NOT_PROVEN"
+          }
+        },
+        "partial_or_expanded_groups": {
+          "tile_sea8": {
+            "sprites": 1159,
+            "expected_records": 1060,
+            "expected_suffixes_missing": 705,
+            "suffixes_outside_expected_range": 804
+          },
+          "tile_cliffs": {
+            "sprites": 65,
+            "expected_records": 49,
+            "expected_suffixes_missing": 1,
+            "suffixes_outside_expected_range": 17
+          },
+          "tile_land3": {
+            "sprites": 195,
+            "expected_records": 315,
+            "expected_suffixes_missing": 120,
+            "suffixes_outside_expected_range": 0
+          }
+        },
+        "preliminary_same_index_pixel_probe": "NO_DIRECT_PIXEL_IDENTITY_VALIDATED_BY_SIMPLE_NEAREST_NEIGHBOR_CROP; NOT A SEMANTIC REJECTION",
+        "runtime_promoted": false,
+        "release_promoted": false,
+        "next": "Derive geometry-aware mapping using Sprite rect/pivot/offset/UV metadata and HD GM1 record group metadata; then validate against MAP global-ID domains."
       }
     }
   }
