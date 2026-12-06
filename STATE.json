@@ -4,13 +4,13 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "f620c5cdf7441263523a38c418e191109c67d8fe",
+    "head_checked": "61b69b934bdb2e78e5d38cac03094c3e66a024e0",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012",
-    "head_checked_note": "2026-12-06: DE Sprite numeric suffixes compared with six legacy GM1 global-ID ranges. Exact 1-based count matches for tile_land8, tile_chevrons and tile_goods; sea8/cliffs/land3 partial/expanded. Candidate only; no pixel/semantic proof.",
+    "head_checked_note": "2026-12-06: DE resources.assets.resS recovered from 20-part RAR5 set; full RAR CRC/extraction PASS; UnityPy 1.25.4 decoded all 19 main BC7 atlas payloads; 83,203 Sprite records parsed and local texture references resolved. DE Sprite suffix groups remain candidates pending exported-crop pixel/geometry crosswalk; no runtime promotion.",
     "last_state_commit": "pending_commit",
-    "journal_checkpoint": "2026-12-06: ARHIVE now has 20/20 contiguous resources.assets candidate volumes (482,761,644 bytes), SHA-pinned by DE_TEXTURE_STREAM lock; separate Resources.rar (409,673 bytes) is still an unpinned candidate. Archive-lock CI run 47630170264 and synthetic pending-candidate tests PASS. Full RAR5/UnityPy audit run 47630127213 is still in progress; no RAR or atlas pixel PASS claimed, no runtime promotion or gate changes.",
+    "journal_checkpoint": "2026-12-06: DE main atlas sidecar resources.assets.resS verified: 1,141,102,800 bytes, SHA-256 b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69. Audit run 47630127213 SUCCESS; 19/19 BC7 atlases decode; 83,203 Sprite records parse. Sprite crop export follow-up run 47630649511 is pending. No asset promotion or gate closure.",
     "note": "Repository still public. Commit c920162 adds CI guard preventing both diagnostic and final XEX release publication unless github.event.repository.private == true. GitHub API mutation tool for repository visibility or release deletion is not available; existing source archive exposure and prior diagnostic pre-release remain. The CI run triggered by workflow-guard commit c920162 was cancelled before any jobs started after subsequent rapid journal commits; the guard conditions are source-verified but runtime skip remains unverified.",
-    "last_journal_checkpoint": "2026-12-06: ARHIVE now has 20/20 contiguous resources.assets candidate volumes (482,761,644 bytes), SHA-pinned by DE_TEXTURE_STREAM lock; separate Resources.rar (409,673 bytes) is still an unpinned candidate. Archive-lock CI run 47630170264 and synthetic pending-candidate tests PASS. Full RAR5/UnityPy audit run 47630127213 is still in progress; no RAR or atlas pixel PASS claimed, no runtime promotion or gate changes.",
+    "last_journal_checkpoint": "2026-12-06: DE main atlas sidecar resources.assets.resS verified: 1,141,102,800 bytes, SHA-256 b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69. Audit run 47630127213 SUCCESS; 19/19 BC7 atlases decode; 83,203 Sprite records parse. Sprite crop export follow-up run 47630649511 is pending. No asset promotion or gate closure.",
     "latest_verified_ci": {
       "workflow": "Stronghold Xbox 360 Fast Track",
       "run_id": 47622039760,
@@ -709,7 +709,7 @@
   },
   "active_front": {
     "immediate": "Implement real x86 SEH exception dispatch and unwind for the two missing source imports (KERNEL32.RaiseException and KERNEL32.RtlUnwind), with guest FS:[0] chain handling, exception/context records and cleanup semantics. Then rerun the exact 185-import audit and enable CRT startup -> WinMain only after differential tests and call closure pass.",
-    "next": "Trace the four actual RaiseException/RtlUnwind call sites and their stack arguments/handlers; build host tests for handled/unhandled exceptions and unwind termination handlers. In parallel preserve MAP/GM1 work: the 415-map ID-range corpus is clean, but semantic layer interpretation and real Xenos world rendering are still open.",
+    "next": "Finish the Sprite crop export artifact for tile_land8, tile_chevrons, tile_goods, tile_sea8, tile_cliffs and tile_land3; compare each crop's pixels, dimensions, pivot and offsets to the corresponding HD GM1 records and MAP global-ID domains. Promote only exact or deterministic offline-convertible matches, then validate DE MAP-only section semantics. Keep all gates open until Xenos/runtime evidence.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
@@ -717,10 +717,10 @@
       "status": "PCRecomp startup four-function slice generated as a research artifact; excluded from default production build because its guest-memory ABI header/runtime is not yet integrated. Bootstrap execution remains gated; host/XSDK/Xenia runtime acceptance pending.",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     },
-    "latest_checkpoint": "DE source search 2026-12-06: owner DE RAR contains 173 MAP/212 PNG/405 HTML and no native GM1 or Unity assets; no full Unity installation assets exist in Library. DE's installed game uses Unity resources.assets/resources.assets.resS and Texture2D/Sprite atlases (AllTileSprites, anims1Sprites, body*, treeSprites). 173 MAP files separately extracted to Stronghold_DE_MAPs_only.zip (SHA 5d4bd54e...). No runtime promotion; G2/G3/G6 unchanged.",
+    "latest_checkpoint": "DE Unity resource sidecar recovered and validated: 20-part RAR5 CRC/extraction PASS; resources.assets.resS 1,141,102,800 bytes (SHA-256 b1be1f22...); 19/19 main BC7 atlas pixel decodes PASS; 83,203 Sprite records parsed and references resolved. Follow-up Sprite crop export/GM1 crosswalk is running; no assets promoted.",
     "de_asset_policy": {
       "preference": "Prioritize original Stronghold: Definitive Edition (DE) and Stronghold HD assets/source data first. Select DE when its format, object/mission semantics and runtime use are verified; use HD as the primary compatible baseline and fallback. Use Stronghold 2001 only as a secondary compatibility source when a required resource is missing from DE/HD or its reuse is independently proven. Prefer reuse of original game logic/assets over reimplementation, subject to measured CPU, memory, bandwidth, storage and load-time budgets.",
-      "status": "DE_MAP_CORPUS_PRESENT_NATIVE_DE_GM1_ABSENT_UNITY_ATLAS_EXTRACTION_AWAITING_INSTALLED_ASSETS",
+      "status": "DE_MAPS_PRESENT_NATIVE_DE_GM1_ABSENT_UNITY_ATLAS_PIXELS_RECOVERED_SPRITE_CROSSWALK_PENDING",
       "evidence": {
         "map_inventory": {
           "HD": 179,
@@ -962,6 +962,80 @@
             "bytes": 12588,
             "sha256": "082278f4b847007670506071166a029bac03fb932caf3856e9b792bb18923448"
           }
+        },
+        "de_unity_atlas_audit": {
+          "workflow_run_id": 47630127213,
+          "workflow_job_id": 146020511859,
+          "source_commit": "0c647c1904f5eeb9f830decae3b1ca56569b8f50",
+          "conclusion": "SUCCESS",
+          "artifact_id": 15978999871,
+          "artifact_bytes": 7474211,
+          "artifact_zip_sha256": "521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47",
+          "metadata_json_sha256": "5d4adbbebf193a170b38e38ca73f81ae2e7eb99cb0ff0d40e030c4b63845a16e",
+          "sidecar": {
+            "path": "resources.assets.resS",
+            "bytes": 1141102800,
+            "sha256": "b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69"
+          },
+          "unitypy": {
+            "version": "1.25.4",
+            "assets_files": 4,
+            "ress_files": 3,
+            "texture2d": 153,
+            "sprites": 83203,
+            "sprite_parse_errors": 0,
+            "non_null_local_texture_ptrs_resolved": 83203,
+            "audio_clips": 765
+          },
+          "bc7_atlases": {
+            "expected": 19,
+            "decoded": 19,
+            "decode_failures": 0,
+            "referenced_payload_bytes": 1140850688,
+            "highest_stream_end": 1141102800,
+            "gap_bytes": 252112,
+            "overlap_bytes": 0,
+            "format_id": 25,
+            "dimensions": "4Kx8K or 8Kx8K"
+          },
+          "sprite_index_candidates": {
+            "tile_land8": {
+              "count": 512,
+              "suffixes": "1..512"
+            },
+            "tile_chevrons": {
+              "count": 512,
+              "suffixes": "1..512"
+            },
+            "tile_goods": {
+              "count": 1032,
+              "suffixes": "1..1032"
+            }
+          },
+          "sprite_partial_groups": {
+            "tile_sea8": {
+              "count": 1159,
+              "legacy_records": 1060
+            },
+            "tile_cliffs": {
+              "count": 65,
+              "legacy_records": 49
+            },
+            "tile_land3": {
+              "count": 195,
+              "legacy_records": 315
+            }
+          },
+          "audio": {
+            "clips": 765,
+            "wav_exports": 765,
+            "errors": 0,
+            "output_bytes": 76130512,
+            "duration_seconds": 1119.345785
+          },
+          "runtime_promoted": false,
+          "release_promoted": false,
+          "gate_effect": "NONE"
         }
       },
       "use_rule": "Priority order: (1) verified DE resource for compatible content; (2) verified HD resource/baseline and fallback; (3) Stronghold 2001 only as secondary fallback/reference where DE/HD lacks a required resource or its compatibility is independently demonstrated. DE MAP candidates require validation of every runtime-required section, CRC, dimensions/layout, section-1002 object mapping and mission semantics before exposure. Existing six GM1 ranges are HD/2001 resources and may be reused only for IDs covered by the proven crosswalk. Keep unverified DE objects fail-closed; do not silently replace the HD baseline.",
@@ -986,7 +1060,8 @@
         "Use HD only as per-resource fallback where DE is absent or fails compatibility/resource-cost checks",
         "Use Stronghold 2001 only as secondary fallback/reference where neither DE nor HD provides a suitable resource"
       ],
-      "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support."
+      "drop_in_replacement": "DE MAP and GM1 resources may directly replace corresponding HD resources whenever they are demonstrably drop-in compatible: same native container/record layout or a deterministic low-cost offline conversion, matching dimensions/atlas geometry/palette/format, all referenced IDs and multipart records resolve, all required CRCs and bounds pass, and the runtime loader can consume them without a new expensive subsystem. Prefer DE replacement over HD in such cases. Keep HD only for individual resources that fail these checks or are missing. If conversion is required, prefer offline conversion and preserve original source plus hashes; reject runtime-heavy conversion or material CPU/memory/frame/load regressions. Do not infer GM1 availability: locate and validate actual DE GM1 payloads (including possible Unity-bundle extraction) before claiming replacement support.",
+      "release_gates_changed": false
     },
     "de_map_gm1_source_audit": {
       "status": "DE_MAPS_FOUND_NATIVE_GM1_NOT_PRESENT_UNITY_TEXTURE_EXTRACTION_BLOCKED_ON_FULL_INSTALL_ASSETS",
@@ -1041,7 +1116,81 @@
       ],
       "extraction_policy": "Use UnityPy/AssetRipper offline to extract Texture2D plus Sprite rect/pivot/packing metadata and source Texture2D references; do not import Unity runtime or code into Xbox 360. Verify atlas hash and known reference frames before conversion.",
       "release_gates_changed": false,
-      "evidence_boundary": "Public Steam depot inventory and public Unity extraction references identify the installed-data format; the owner's current Library does not contain those installed Unity asset files."
+      "evidence_boundary": "Public Steam depot inventory and public Unity extraction references identify the installed-data format; the owner's current Library does not contain those installed Unity asset files.",
+      "de_unity_atlas_audit": {
+        "workflow_run_id": 47630127213,
+        "workflow_job_id": 146020511859,
+        "source_commit": "0c647c1904f5eeb9f830decae3b1ca56569b8f50",
+        "conclusion": "SUCCESS",
+        "artifact_id": 15978999871,
+        "artifact_bytes": 7474211,
+        "artifact_zip_sha256": "521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47",
+        "metadata_json_sha256": "5d4adbbebf193a170b38e38ca73f81ae2e7eb99cb0ff0d40e030c4b63845a16e",
+        "sidecar": {
+          "path": "resources.assets.resS",
+          "bytes": 1141102800,
+          "sha256": "b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69"
+        },
+        "unitypy": {
+          "version": "1.25.4",
+          "assets_files": 4,
+          "ress_files": 3,
+          "texture2d": 153,
+          "sprites": 83203,
+          "sprite_parse_errors": 0,
+          "non_null_local_texture_ptrs_resolved": 83203,
+          "audio_clips": 765
+        },
+        "bc7_atlases": {
+          "expected": 19,
+          "decoded": 19,
+          "decode_failures": 0,
+          "referenced_payload_bytes": 1140850688,
+          "highest_stream_end": 1141102800,
+          "gap_bytes": 252112,
+          "overlap_bytes": 0,
+          "format_id": 25,
+          "dimensions": "4Kx8K or 8Kx8K"
+        },
+        "sprite_index_candidates": {
+          "tile_land8": {
+            "count": 512,
+            "suffixes": "1..512"
+          },
+          "tile_chevrons": {
+            "count": 512,
+            "suffixes": "1..512"
+          },
+          "tile_goods": {
+            "count": 1032,
+            "suffixes": "1..1032"
+          }
+        },
+        "sprite_partial_groups": {
+          "tile_sea8": {
+            "count": 1159,
+            "legacy_records": 1060
+          },
+          "tile_cliffs": {
+            "count": 65,
+            "legacy_records": 49
+          },
+          "tile_land3": {
+            "count": 195,
+            "legacy_records": 315
+          }
+        },
+        "audio": {
+          "clips": 765,
+          "wav_exports": 765,
+          "errors": 0,
+          "output_bytes": 76130512,
+          "duration_seconds": 1119.345785
+        },
+        "runtime_promoted": false,
+        "release_promoted": false,
+        "gate_effect": "NONE"
+      }
     }
   },
   "recon": {
@@ -4992,7 +5141,7 @@
     }
   },
   "asset_source_audit": {
-    "status": "DE_TEXTURE_STREAM_RAR_CRC_PASS_EXTRACTION_PASS_UNITYPY_SCAN_IN_PROGRESS",
+    "status": "DE_MAIN_BC7_ATLAS_SIDE_CAR_RECOVERED_AND_PIXEL_DECODE_PASS_SPRITE_CROSSWALK_PENDING",
     "checked_surfaces": [
       "GitHub ARHIVE/ 20-volume DE_TEXTURE_STREAM set",
       "GitHub Actions RAR5 integrity and extraction audit"
@@ -5002,14 +5151,10 @@
       "volume_count": 20,
       "stored_bytes": 482761644,
       "all_part_numbers_present": true,
-      "source_lock_commit": "ffb6dc38915315fc226c2d8a893d4cffe77b5e8d",
-      "source_lock_run_id": 47630170264,
+      "source_lock_commit": "a67f6c0fa6b0af591198aae06a04f5bb2b86ca85",
+      "source_lock_run_id": 47630717353,
       "source_lock_status": "PASS",
-      "source_lock_pending_candidate": {
-        "path": "ARHIVE/Resources.rar",
-        "git_blob_sha1": "2cb492fe7be919409d83cc2fbcfbfff7399d15d3",
-        "disposition": "UNPINNED_CANDIDATE_ROLE_UNIDENTIFIED"
-      },
+      "source_lock_pending_candidate": null,
       "full_resource_audit_run_id": 47630127213,
       "full_resource_audit_job_id": 146020511859,
       "audit_source_commit": "0c647c1904f5eeb9f830decae3b1ca56569b8f50",
@@ -5024,10 +5169,75 @@
         "resources_rar_candidate": "PASS",
         "destination": "ephemeral GitHub Actions runner storage"
       },
-      "unitypy_inventory_and_bc7_decode": "IN_PROGRESS",
+      "unitypy_inventory_and_bc7_decode": "PASS_METADATA_SCAN_19_OF_19_MAIN_BC7_ATLASES_DECODED",
       "runtime_promoted": false,
       "release_promoted": false,
-      "gate_effect": "NONE"
+      "gate_effect": "NONE",
+      "builtin_resources": {
+        "path": "ARHIVE/Resources.rar",
+        "bytes": 409673,
+        "git_blob_sha1": "2cb492fe7be919409d83cc2fbcfbfff7399d15d3",
+        "set": "DE_BUILTIN_RESOURCES",
+        "rar5_crc": "PASS",
+        "extracted_files": 2,
+        "extracted_bytes": 5251980,
+        "files": [
+          {
+            "path": "Resources/unity default resources",
+            "bytes": 4832808
+          },
+          {
+            "path": "Resources/unity_builtin_extra",
+            "bytes": 419172
+          }
+        ]
+      },
+      "sidecar": {
+        "path": "resources.assets.resS",
+        "bytes": 1141102800,
+        "sha256": "b1be1f22cf61a5a1e0a8b7c33d41ad0ab57dba5c5e54f8b1d29581dc3bec9b69"
+      },
+      "atlas_pixel_decode": {
+        "expected": 19,
+        "decoded": 19,
+        "decode_failures": 0,
+        "referenced_payload_bytes": 1140850688,
+        "highest_stream_end": 1141102800,
+        "gap_bytes": 252112,
+        "overlap_bytes": 0,
+        "format_id": 25,
+        "dimensions": "4Kx8K or 8Kx8K"
+      },
+      "unitypy_inventory": {
+        "version": "1.25.4",
+        "assets_files": 4,
+        "ress_files": 3,
+        "texture2d": 153,
+        "sprites": 83203,
+        "sprite_parse_errors": 0,
+        "non_null_local_texture_ptrs_resolved": 83203,
+        "audio_clips": 765
+      },
+      "audit_artifact": {
+        "id": 15978999871,
+        "bytes": 7474211,
+        "zip_sha256": "521944bd58b931725ad94b42b831b04c3c16675471dc6439c7b4748a78c58f47",
+        "metadata_json_sha256": "5d4adbbebf193a170b38e38ca73f81ae2e7eb99cb0ff0d40e030c4b63845a16e"
+      },
+      "sprite_crop_export_followup": {
+        "workflow_run_id": 47630649511,
+        "source_commit": "a3d07c6599fe71be78993bdb08a3b57d2b56ae27",
+        "status": "IN_PROGRESS",
+        "groups": [
+          "tile_land8",
+          "tile_chevrons",
+          "tile_goods",
+          "tile_sea8",
+          "tile_cliffs",
+          "tile_land3"
+        ],
+        "runtime_promoted": false
+      }
     }
   }
 }
