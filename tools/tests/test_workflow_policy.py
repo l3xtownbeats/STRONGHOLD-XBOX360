@@ -620,7 +620,12 @@ def compile_command_before_source(
     output_start = workflow_text.index(output_path, source_start)
     if output_start <= command_start:
         raise AssertionError(f"invalid output boundary for {source_path}")
-    return workflow_text[command_start:output_start]
+    command = workflow_text[command_start:output_start]
+    if source_path not in command:
+        raise AssertionError(f"{source_path} is not in the selected compile command")
+    # Callers use "\\n".join(...) for policy assertions, so return lines,
+    # matching the former splitlines-based extraction contract.
+    return command.splitlines()
 
 
 audio_fast_run_start = workflow.index("run: |")
