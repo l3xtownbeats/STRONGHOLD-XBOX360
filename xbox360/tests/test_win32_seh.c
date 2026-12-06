@@ -658,7 +658,7 @@ static void test_msvc_eh3_func_info_validation(void)
     assert(summary.try_block_count == 1u);
     assert(summary.ip_to_state_map_guest_va == 0u);
     assert(summary.ip_to_state_count == 0u);
-    assert(summary.unwind_help_displacement == 0);
+    assert(summary.estype_list_guest_va == 0u);
     assert(summary.total_catch_handlers == 1u);
 
     /* An unsupported magic or oversized state count fails without publishing. */
