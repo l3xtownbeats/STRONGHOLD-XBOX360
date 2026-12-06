@@ -1176,14 +1176,15 @@
     "no_gate_closed": true
   },
   "pcrecomp_pipeline_fix": {
-    "status": "GENERATOR_FIXED_CI_PENDING",
-    "current_closure_run_id": 47656512069,
+    "status": "GENERATOR_FINAL_ANCHOR_FIX_CI_PENDING",
+    "current_closure_run_id": 47656912676,
     "expected": {
       "reachable": 1559,
       "zero_todo": 1559,
       "todo": 0,
       "exceptions": 0
     },
-    "no_gate_closed": true
+    "no_gate_closed": true,
+    "generator_commit": "ffa1b935b0e49fe0f669e4409adabf0102872e0c"
   }
 }
