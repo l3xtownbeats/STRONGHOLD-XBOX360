@@ -4,7 +4,7 @@
   "repository": {
     "full_name": "l3xtownbeats/STRONGHOLD-XBOX360",
     "branch": "main",
-    "head_checked": "f4b888f461b324742aabfeba8ba3e99e73d0115d",
+    "head_checked": "3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
     "head_before_ci_fix": "1a20a96dead905606e9ebb9f8345ae8978242012"
   },
   "branch": "main",
@@ -41,13 +41,13 @@
     "embedded_executable_count": 1
   },
   "active_front": {
-    "immediate": "Exact-HEAD Fast Track 47607631262 is active: archive-lock and smoke/packager checks passed; host tests are running. PCRecomp catalog run 47607603461 and corrected startup-lift smoke 47607573521 are active. No generated lift has passed differential acceptance or been linked to production. Keep the DE CampaignMap optional until the private SHBE is staged and rendered; no Xenia/console render evidence yet.",
-    "next": "Inspect completion and logs for Fast Track 47607631262, PCRecomp 47607603461 and startup lift 47607573521. If the leaf differential passes, expand generated-code differential coverage and close startup call/ABI dependencies; do not wire entrypoint before semantic/runtime gates.",
+    "immediate": "Exact-HEAD Fast Track 47607766167: owner-authorized 44-volume archive lock PASS; host GM1/MAP fixture + Aurora packager smoke PASS; Gate-A host tests/static analysis/R101/XSDK build/native StrongholdHD.xex XEX2 build PASS. PREP-RELEASE is in progress; Xenia Canary queued. G3 and Gate-B skipped because private HD reference assets are not mounted. Separately, PCRecomp CFG catalog + reviewed integer-leaf differential run 47607603461 PASS; startup lift run 47607573521 PASS including four-function fail-closed lift and host-object compile. These are analysis/smoke artifacts, not production-linked game execution.",
+    "next": "Finish exact-HEAD run 47607766167: inspect PREP-RELEASE, Xenia logs and final package metadata; capture XEX SHA-256 and one-XEX ZIP audit. Then expand generated-code differential coverage and close guest ABI/SEH/import/DLL-loader dependencies. Do not wire PE entrypoint until semantic/runtime dependencies are proven; do not label diagnostic build playable.",
     "primary_recompilation_path": {
       "guest": "x86-32 PE32",
       "target": "Xenon PowerPC",
       "lifter": "PCRecomp x86-32 CPU-struct lifter",
-      "status": "leaf_differential_and_startup_lift_ci_pending_not_integrated",
+      "status": "CFG_catalog_and_integer_leaf_differential_PASS; startup_four_function_lift_and_host_object_compile_PASS; not_production_integrated",
       "rationale": "XenonRecomp/UnleashedRecomp are PPC-to-C recompiler approaches, not x86-32 PE32 lifters. PCRecomp is the guest-code translation stage; Xenon integration remains gated on semantic differential tests and runtime ABI closure."
     }
   },
@@ -541,16 +541,16 @@
     "private_asset_ci": "Full Stronghold HD RAR extracted and locally SHA-256 manifested (918 files), but private source repository/immutable commit/manifest CI mount and STRONGHOLD_ASSET_READ_TOKEN are still absent.",
     "git_history_cleanup": "historical blobs still require controlled filter-repo and force-push",
     "physical_console": "no recorded RGH/JTAG/Aurora/controller/soak acceptance",
-    "recompilation": "Startup code generation produced four functions with zero TODO markers, but host object compile has not passed yet. The initial workflow verifier and audit invocation each had scripting/escaping defects, now corrected in pending runs. The first integer-leaf differential is pending. No generated code is production-linked; alias/indirect dispatch, memory fault/SEH, imports, Xenon ABI and gameplay remain open.",
+    "recompilation": "CFG catalog and reviewed integer-only leaf differential now PASS in run 47607603461. Four-function startup slice (PE entrypoint, pre-CRT helper, CRT startup, WinMain candidate) generated with zero TODO/missing-symbols and compiled as host object in run 47607573521. This is not Xenon XDK compilation, semantic equivalence of startup, or production integration. Alias/indirect dispatch, memory fault/SEH, guest ABI, x87/SSE, HLE imports, guest DLL loading and gameplay remain open.",
     "jtag_release": "No original-game entrypoint/game-loop execution, playable menu-to-map/gameplay/controller evidence, or physical-console acceptance. Current pre-N ZIP is diagnostic only and is not a JTAG game release.",
     "gate_ledger_reconciliation": "STATE.json summarizes G1-G9 and M_GOD, while gates.status currently contains G1-G10 plus map/GM1 evidence and a different release-lock schema. Treat no cross-ledger closure as implied until the two ledgers are reconciled.",
     "hle_imports": "62/185 original PE imports remain unbound by the current HLE registry. Exact same-archive export-name matches exist for 46 of these in binkw32.dll (11), Mss32.dll (34) and shfolder.dll (1), but no guest DLL module loader/export resolver currently maps or executes them. The 16 without bundled export candidates are WSOCK32 ordinals 52/57/115/116, DPLAYX ordinal 1, KERNEL32 RaiseException/RtlUnwind, COMDLG32 GetSaveFileNameA/GetOpenFileNameA, ADVAPI32 RegQueryValueExA/RegCloseKey/RegOpenKeyExA, SHELL32 ShellExecuteA and OLE32 CoCreateInstance/CoUninitialize/CoInitialize. No empty or generic success stubs.",
     "game_logic": "CMake explicitly excludes the 20 stronghold_hd_lifts.c and 5 resource-lift prototypes; main.c only runs the asset probe. native_gameplay_bridge.c has abstract callback slots but no original engine callback host. The PE32 bootstrap remains dormant and the real entrypoint/game loop is not executed.",
     "guest_dll_loading": "Bounded registry/import binder and synthetic tests are implemented and passed Fast Track run 47595239850. Still does not load DLL files, order dependencies, execute DllMain, implement dynamic LoadLibrary/FreeLibrary, or follow forwarded exports. Bink/Miles import 239 Win32 APIs requiring semantic dependency audit; exact-name matches are not ABI/runtime proof.",
-    "fast_track_ci": "Exact current HEAD Fast Track 47607631262 is in progress; only archive-lock and smoke/packager substeps have passed. Host tests and XSDK/XEX2/Xenia stages have not completed.",
+    "fast_track_ci": "Exact HEAD Fast Track 47607766167: archive lock, host smoke/packager, Gate-A host tests/static analysis/R101, XSDK toolchain and native StrongholdHD.xex XEX2 build passed. PREP-RELEASE still in progress; Xenia Canary queued. G3/Gate-B skipped because private real MAP/GM1 assets are not CI-mounted.",
     "archive_immutability": "44 owner-supplied RAR volumes remain pinned by Git blob SHA-1 in ARHIVE_LOCK.json. No original archive bytes, names, paths, or modes were modified by this repair.",
     "de_visual_assets": "Stronghold DE 720p SHBE pack and hashes are audited, and CampaignMap path is in startup preference. Private SHBE is not staged in public CI/JTAG package; no Xenia or physical-console rendering proof. Siege/victory/portraits/credits await real UI-state and sprite metadata.",
-    "pcrecomp_startup_lift": "Corrected PCRecomp CFG run 47607603461 and startup lift smoke 47607573521 are still in progress. No differential or startup object-compile PASS yet."
+    "pcrecomp_startup_lift": "Resolved for analysis stage: CFG catalog + integer-leaf differential PASS (47607603461); four-function startup lift, no-TODO/missing-symbol gate and host object compilation PASS (47607573521). Not linked into production and not proof of runtime ABI/semantic closure."
   },
   "ci": {
     "latest_known_failure": {
@@ -565,15 +565,25 @@
     ],
     "verification": "Archive-only XEX packaging passed Fast Track run 47592392718: one embedded executable, no standalone XEX Release asset, XEX2 build/inspection PASS, Xenia smoke and screenshot PASS, ccache 74/74 hits. v1.0 remains skipped.",
     "latest_observed_run": {
-      "run_id": 47607631262,
-      "commit": "f4b888f461b324742aabfeba8ba3e99e73d0115d",
+      "run_id": 47607766167,
+      "workflow": "Stronghold Xbox 360 Fast Track",
+      "head": "3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
       "status": "in_progress",
-      "conclusion": null,
-      "gate_a": "host tests in progress after archive-lock PASS and smoke/packager PASS",
-      "xenia": "pending",
-      "gate_b": "SKIPPED_private_assets_not_mounted",
-      "g3": "SKIPPED_private_assets_not_mounted",
-      "note": "Exact current HEAD at session inspection. Previous successful Fast Track 47607474284 was on 11cae2e51b0ab3ed8bd064e4c1e0269ff2992d52, not current HEAD."
+      "jobs": {
+        "archive_lock": "success",
+        "smoke_and_aurora_packager": "success",
+        "gate_a_host_tests_static_analysis_r101_xsdk_xex2_build": "success",
+        "g3_private_gm1": "skipped_private_assets_unavailable",
+        "gate_b_real_map_full_gm1": "skipped_private_assets_unavailable",
+        "prep_release": "in_progress",
+        "xenia_canary": "queued"
+      },
+      "artifact": {
+        "id": 15970455504,
+        "name": "StrongholdHD-build-3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
+        "bytes": 365280,
+        "sha256": "not_yet_extracted"
+      }
     },
     "latest_successful_fast_track": {
       "run_id": 47595239850,
@@ -610,9 +620,29 @@
     },
     "latest_startup_lift_run": {
       "run_id": 47607573521,
-      "commit": "9f753b76c124023c50a7fee4394750230e7d4632",
-      "status": "in_progress",
-      "job": "PE32 entrypoint + CRT + WinMain fail-closed PCRecomp lift"
+      "head": "9f753b76c124023c50a7fee4394750230e7d4632",
+      "status": "success",
+      "artifact_id": 15969624472,
+      "artifact_name": "StrongholdHD-Startup-Lift-Smoke-9f753b76c124023c50a7fee4394750230e7d4632",
+      "artifact_bytes": 77411,
+      "checks": [
+        "PE entrypoint/pre-CRT/CRT/WinMain four-function lift PASS",
+        "zero TODO/missing-symbol fail-closed gate PASS",
+        "host object compilation PASS"
+      ]
+    },
+    "latest_pcrecomp_run": {
+      "run_id": 47607603461,
+      "head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
+      "status": "success",
+      "artifact_id": 15970540485,
+      "artifact_name": "StrongholdHD-PE32-CFG-b5708e3d09cb3d7ba576719ed75886d83f5990e1",
+      "artifact_bytes": 26210922,
+      "checks": [
+        "exact HD 1.11 PE32 identity PASS",
+        "recursive CFG catalog and extent audit PASS",
+        "reviewed integer-only leaf differential PASS"
+      ]
     }
   },
   "next_queue": [
@@ -1040,21 +1070,26 @@
   },
   "session": {
     "date": "2026-12-06",
-    "inspected_main_head": "f4b888f461b324742aabfeba8ba3e99e73d0115d",
+    "inspected_main_head": "3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
     "latest_fast_track": {
-      "run_id": 47607631262,
+      "run_id": 47607766167,
       "status": "in_progress",
-      "head": "f4b888f461b324742aabfeba8ba3e99e73d0115d"
+      "head": "3b178bf3e785c5c4c61a6c26550e2590d4eed9fa",
+      "gate_a": "success",
+      "prep_release": "in_progress",
+      "xenia": "queued"
     },
     "latest_pcrecomp": {
       "run_id": 47607603461,
-      "status": "in_progress",
-      "head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1"
+      "status": "success",
+      "head": "b5708e3d09cb3d7ba576719ed75886d83f5990e1",
+      "integer_leaf_differential": "pass"
     },
     "latest_startup_lift": {
       "run_id": 47607573521,
-      "status": "in_progress",
-      "head": "9f753b76c124023c50a7fee4394750230e7d4632"
+      "status": "success",
+      "head": "9f753b76c124023c50a7fee4394750230e7d4632",
+      "host_object_compile": "pass"
     },
     "release": {
       "playable": false,
