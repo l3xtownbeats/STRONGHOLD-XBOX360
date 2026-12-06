@@ -132,16 +132,15 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           from pathlib import Path
-          import re
           p=Path("build/stronghold-hd-startup-lift/startup_slice.c")
           code=p.read_text(encoding="utf-8")
           symbols=("L_005394D4","L_00548079","L_005392F4","L_00530960")
-          missing=[s for s in symbols if not re.search(r"void\s+"+s+r"\s*\(CPU \*c\)",code)]
-          todos=re.findall(r"RECOMP_TODO\(",code)
+          missing=[s for s in symbols if f"void {s}(CPU *c)" not in code]
+          todo_count=code.count("RECOMP_TODO(")
           if missing:
               raise SystemExit("STARTUP_LIFT_FAIL: missing symbols "+", ".join(missing))
-          if todos:
-              raise SystemExit(f"STARTUP_LIFT_FAIL: {len(todos)} unsupported instruction(s); first occurrences: "+repr([x for x in code.splitlines() if "RECOMP_TODO(" in x][:12]))
+          if todo_count:
+              raise SystemExit(f"STARTUP_LIFT_FAIL: {todo_count} unsupported instruction(s); first occurrences: "+repr([x for x in code.splitlines() if "RECOMP_TODO(" in x][:12]))
           Path("build/stronghold-hd-startup-lift/lift-report.json").write_text(
               __import__("json").dumps({
                   "status":"generated-no-todo",
