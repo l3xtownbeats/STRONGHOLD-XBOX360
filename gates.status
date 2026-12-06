@@ -457,5 +457,78 @@
     },
     "journal_checkpoint": "2026-12-06 indexed jump-table follow-up is provisional; see CHANGELOG-AUTO.md.",
     "next_step": "Continue G1 only: seed the 128 runtime-initialized BSS targets as explicit CFG block roots, resolve the 0x71CC80 index-64/32-DWORD mismatch, prove remaining indirect CALL/vtable target domains, and recover the remaining 3.59% .text bytes. In parallel, reduce the 17 fail-closed x87/STI/INS* functions without guessed semantics; keep entrypoint wiring and XEX integration disabled."
+  },
+  "real_asset_checks": {
+    "updated_at": "2026-12-06",
+    "note": "These are successful historical real-input validation jobs, distinct from Fast Track #4300 where the corresponding optional jobs were skipped. Their artifacts and job logs were retrieved and rechecked locally. Current private immutable CI mount/R93 remains a separate source-policy blocker.",
+    "workflow_run": {
+      "id": 47194590881,
+      "commit": "5139011556901031c12a66f29cabb51c823f7f2b",
+      "overall_conclusion": "failure",
+      "scope_note": "The selected GATE-B and G3 jobs both concluded success. GATE-A failed in the same workflow run; this is not a full pipeline pass."
+    },
+    "gate_b_spot_check": {
+      "status": "closed",
+      "job_id": 144569278817,
+      "conclusion": "success",
+      "artifact_id": 15770830182,
+      "artifact_zip_sha256": "4ffde89da3e93c7db8f4e02888a7f59bf3e2802bd3463f05e6676e400c39d36f",
+      "report_files": {
+        "gm1.csv": "91,877 bytes; 512 TYPE_TILE records; 0 invalid; exact 366,384-byte layout; 512/512 overlay RLE decodes",
+        "map.txt": "12,897 bytes; 7/7 typed layers present; section 1001, 1036 and 1037 decoded and CRC valid; 80,400 tile geometry"
+      },
+      "inputs": {
+        "data/gm/tile_land8.gm1": {
+          "bytes": 366384,
+          "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7"
+        },
+        "data/maps/spot-check.map": {
+          "bytes": 713666,
+          "sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4"
+        },
+        "data/maps/mission0.map": {
+          "bytes": 713666,
+          "sha256": "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4"
+        }
+      },
+      "local_recheck": {
+        "map_probe_sha256": "3d832e7db638d9eb83f659d0032dd2d8845b68ad9eb039a4e5bbcbb69a32bef1",
+        "mission0_and_spot_check": "both independently parsed; sections 1001,1002,1003,1036,1037 decode and CRC PASS"
+      }
+    },
+    "g3_512_record_pixel_oracle": {
+      "status": "closed",
+      "job_id": 144569278780,
+      "conclusion": "success",
+      "artifact_id": 15770196910,
+      "artifact_zip_sha256": "57a93f4ccc3d4ae419093a5e1897076283da4f1cd9fcea36c6f20704ced658ba",
+      "reference": {
+        "repository": "PodeCaradox/Gm1KonverterCrossPlatform",
+        "revision": "8402c8ddd232739052ef1de059a031a7b59fdc90",
+        "license": "MIT"
+      },
+      "input": {
+        "path": "format-inputs/tile_land8.gm1",
+        "bytes": 366384,
+        "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7"
+      },
+      "comparison": {
+        "oracle_records": 512,
+        "c_records": 512,
+        "matched_records": 512,
+        "pixels_compared": 258240,
+        "mismatched_records": 0,
+        "status": "FULL_SINGLE_PART_TILE_OBJECT_PIXEL_COMPARISON",
+        "g3_closed": true
+      },
+      "local_artifact_recheck": {
+        "zip_sha256": "4c9ea626fdfbf96f80c01c17441ebc02f77df3e3d68aa8aa5d048ed7c3d79b3e",
+        "records_rechecked": 512,
+        "records_pixel_exact": 512,
+        "pixels_rechecked": 258240,
+        "mismatches": 0
+      }
+    },
+    "current_ci_note": "Fast Track #4300 (run 47617440157) skipped these optional jobs because STRONGHOLD_PRIVATE_ASSETS_READY/private repository mount is not configured. The older successful run above remains valid technical evidence, but does not close R93 or prove current CI reproducibility on the latest HEAD."
   }
 }
