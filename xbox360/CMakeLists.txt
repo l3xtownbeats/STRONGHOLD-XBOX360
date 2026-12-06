@@ -91,23 +91,36 @@ set(STRONGHOLD_SOURCES
 option(STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE
   "Compile the experimental PCRecomp startup slice (not production-ready)" OFF)
 set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE FALSE)
+set(STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR
+  "${CMAKE_CURRENT_LIST_DIR}/../tools/experimental/pcrecomp_abi")
 if(STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE)
   foreach(required_file
       stronghold_hd_startup_slice.c
-      stronghold_hd_startup_registry.c
-      recomp_pcrecomp_abi_guestmem.h)
+      stronghold_hd_startup_registry.c)
     if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/${required_file}")
       message(FATAL_ERROR
         "Experimental startup slice requested but ${required_file} is missing")
     endif()
   endforeach()
+  if(NOT EXISTS "${STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR}/recomp_pcrecomp_abi_guestmem.h")
+    message(FATAL_ERROR
+      "Experimental startup slice requested but the pinned PCRecomp guest-memory ABI header is missing")
+  endif()
   list(APPEND STRONGHOLD_SOURCES
     stronghold_hd_startup_slice.c
     stronghold_hd_startup_registry.c)
   set(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE TRUE)
 endif()
 
+function(stronghold_enable_experimental_startup_abi target)
+  if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
+    target_include_directories(${target} PRIVATE
+      "${STRONGHOLD_EXPERIMENTAL_PCRECOMP_ABI_DIR}")
+  endif()
+endfunction()
+
 add_executable(StrongholdHD ${STRONGHOLD_SOURCES})
+stronghold_enable_experimental_startup_abi(StrongholdHD)
 set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD" C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_XSDK_TARGET=1)
 if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
@@ -137,6 +150,7 @@ xsdk_add_xex(
 option(STRONGHOLD_BUILD_XENIA_PROFILE "Build the isolated offscreen Xenia telemetry title" OFF)
 if(STRONGHOLD_BUILD_XENIA_PROFILE)
   add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES})
+  stronghold_enable_experimental_startup_abi(StrongholdXeniaProfile)
   set_target_properties(StrongholdXeniaProfile PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdXeniaProfile PRIVATE -Wall -Wextra -Werror)
   target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1 STRONGHOLD_DIAGNOSTIC_INPUT=1)
@@ -155,6 +169,7 @@ endif()
 option(STRONGHOLD_BUILD_K2 "Build the standalone K2 pre-baked GM1 atlas viewer" OFF)
 if(STRONGHOLD_BUILD_K2)
   add_executable(StrongholdK2 ${STRONGHOLD_SOURCES})
+  stronghold_enable_experimental_startup_abi(StrongholdK2)
   set_target_properties(StrongholdK2 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdK2 PRIVATE -Wall -Wextra -Werror)
   target_compile_definitions(StrongholdK2 PRIVATE STRONGHOLD_K2_DEMO_ONLY=1)
@@ -172,6 +187,7 @@ endif()
 option(STRONGHOLD_BUILD_K3 "Build the standalone K3 MAP preview diagnostic" OFF)
 if(STRONGHOLD_BUILD_K3)
   add_executable(StrongholdK3 ${STRONGHOLD_SOURCES})
+  stronghold_enable_experimental_startup_abi(StrongholdK3)
   set_target_properties(StrongholdK3 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdK3 PRIVATE -Wall -Wextra -Werror)
   target_compile_definitions(StrongholdK3 PRIVATE STRONGHOLD_K3_MAP_ONLY=1)
