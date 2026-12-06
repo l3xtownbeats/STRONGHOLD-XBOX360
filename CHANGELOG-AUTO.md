@@ -929,3 +929,11 @@
 - PCRecomp CFG run 47618899041 (artifact 15974178332, SHA-256 cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894) passed: four 128-byte BSS arrays, exactly 32 DWORD entries each; dispatch index CL&0x1F (0..31); 128/128 target aliases are CFG block roots. The apparent index-64 mismatch was a register-tracking error: the branch tests BL, the index is separately masked CL. BSS switch-table subgate closed; G1 remains partial due 509 register-indirect CALLs, 10 unresolved indexed-jump bases and 3.59% .text coverage gap.
 - Embedded MAP preview decoder and CLI were added in main commit d02c7247, with bounded PKWARE-DCL decode and CRC validation. The new path still needs a fresh host CI build and positive test against real owner MAP previews.
 - Next: decode/CRC-check embedded previews, trace the retail section-1002 consumer, build an offline renderer from verified GM1 records, compare it with original previews, then integrate only proven layers into the persistent GM1 scene/Xenos renderer. No original-game runtime or physical Xbox 360 gameplay is claimed.
+
+
+## 2026-12-06 — Independent recheck of runtime BSS switch-table closure
+
+- Downloaded the exact PCRecomp artifact from workflow run `47618899041` (run #25, source commit `946499c473bf10aaf89950b19899dcc256c19fbc`). ZIP: 26,267,713 bytes; SHA-256 `cb60e12a983991956b56dbc4b7eda7481d0ba5c0da8e9fdfc9ada1034dd17894`.
+- Independently inspected `bss-switch-table-audit.json` and `bss-switch-alias-seeds.json`: four BSS tables, 32 entries each, 128 unique initialized targets; every target is an exact decoded .text instruction boundary; CFG alias-root check reports 128 targets, zero missing rows, zero wrong entry kinds and zero missing entry blocks.
+- Dispatch domain is proven by `AND CL, 0x1F` (0..31). The earlier apparent index-64/32-entry mismatch was caused by conflating the separate BL high-bit test with the CL dispatch index.
+- Updated `STATE.json` to close only `G1-RUNTIME-BSS-SWITCH-TABLES`. G1 overall remains PARTIAL: 509 register-indirect CALL targets, 10 unresolved indexed-jump-table bases and 3.59% .text coverage gap remain. No production dispatch registration or runtime claim is made.
