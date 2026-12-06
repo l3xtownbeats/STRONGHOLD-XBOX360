@@ -698,8 +698,9 @@ jobs:
           path: .cache/ccache
           key: ${{ runner.os }}-stronghold-ccache-${{ env.XSDK_REV }}-${{ github.sha }}
 
+      # Game-derived XEX binaries stay out of public Actions artifacts.
       - name: Upload XEX2 and concise logs
-        if: ${{ success() }}
+        if: ${{ success() && github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-build-${{ github.sha }}
@@ -714,7 +715,7 @@ jobs:
     name: "XENIA Canary — primary XEX smoke (non-blocking)"
     continue-on-error: true
     needs: [build]
-    if: ${{ needs.build.result == 'success' }}
+    if: ${{ needs.build.result == 'success' && github.event.repository.private == true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
