@@ -83,6 +83,19 @@ static inline uint32_t atomic_xchg32(CPU*c,uint32_t a,uint32_t v){uint32_t old=0
 static inline uint32_t eflags_pack(CPU*c){return stronghold_x86_eflags_pack(c);}
 static inline void eflags_unpack(CPU*c,uint32_t v){stronghold_x86_eflags_unpack(c,v);}
 
+/* SAHF restores the arithmetic flags encoded in AH. Bit 1 is architecturally
+ * fixed to one and is not represented in StrongholdX86CpuState. */
+static inline void do_sahf(CPU*c,uint8_t ah)
+{
+    if (!c)
+        return;
+    c->sf = (ah >> 7) & 1u;
+    c->zf = (ah >> 6) & 1u;
+    c->af = (ah >> 4) & 1u;
+    c->pf = (ah >> 2) & 1u;
+    c->cf = ah & 1u;
+}
+
 #ifndef STACK_BASE
 #define STACK_BASE(c) 0u
 #endif
