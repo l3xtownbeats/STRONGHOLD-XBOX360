@@ -398,8 +398,15 @@ int main(void)
         stronghold_win32_hle_message_box_a(&cpu);
         assert(cpu.exception_code == 0u);
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
-        assert(context.last_error == 120u);
         assert(cpu.gpr[STRONGHOLD_X86_ESP] == ESP + 20u);
+
+        /* Last-error is per guest thread, not the legacy context fallback.
+         * Verify the Win32 contract through GetLastError on this same thread. */
+        init_cpu(&cpu, &context, &memory, ESP);
+        put_stack(&memory, ESP, 0x00409064u, NULL, 0u);
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 120u);
     }
 
     assert(atom != 0u);

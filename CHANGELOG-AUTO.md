@@ -4382,3 +4382,10 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Fast Track #5182 (`47929021877`) confirmed C17 compilation and earlier HLE groups pass, then failed at `test_user32_hle.c:147`: the host-pointer assertion assumed the USER32 queue was empty after the earlier PostMessageA scenario.
 - The test now explicitly clears its synthetic message queue before entering the independent host mouse/click scenario. This preserves the production queue implementation and makes the asserted WM_MOUSEMOVE/WM_LBUTTONDOWN sequence deterministic.
 - Runtime input and adapter code are unchanged. A new exact-head Gate-A run is required; no release/gameplay gate is claimed closed.
+
+## 2026-12-08 — AUTO-FIX: validate per-thread MessageBoxA last-error
+
+- Fast Track #5183 (`47929419945`) passed policy checks, PE ordinal parsing, dispatcher stress and earlier HLE groups, then `test_user32_hle.c` failed at the MessageBoxA assertion `context.last_error == 120`.
+- The implementation uses Win32 per-thread last-error storage via the guest TLS thread record. The test read only the legacy context-level fallback and therefore used the wrong oracle.
+- Updated the test to call `GetLastError` on the same guest CPU/thread after `MessageBoxA` and assert EAX=120. Runtime HLE code is unchanged.
+- Exact-head Gate-A validation is required before promotion; no port or release gate is claimed closed.
