@@ -166,6 +166,78 @@ static bool run_experimental_full_closure_pe_boot(void)
     return true;
 }
 
+static void log_full_closure_guest_ascii(
+    const char *label,
+    const StrongholdGuestMemory *memory,
+    uint32_t guest_va)
+{
+    char sample[65];
+    size_t used = 0u;
+    bool readable = guest_va != 0u && memory != NULL;
+    while (readable && used + 1u < sizeof(sample)) {
+        const uint64_t address = (uint64_t)guest_va + used;
+        uint8_t value = 0u;
+        if (address > UINT32_MAX ||
+            !stronghold_guest_read8(memory, (uint32_t)address, &value)) {
+            readable = false;
+            break;
+        }
+        if (value == 0u)
+            break;
+        if (value < 0x20u || value > 0x7Eu) {
+            readable = false;
+            break;
+        }
+        sample[used++] = (char)value;
+    }
+    sample[used] = '\0';
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_STRING label=%s va=0x%08X readable=%u bytes=%u text=\"%s\"",
+        label, (unsigned)guest_va, (unsigned)readable,
+        (unsigned)used, sample);
+}
+
+static void log_full_closure_guest_fault_context(
+    const StrongholdPe32Bootstrap *bootstrap)
+{
+    if (bootstrap == NULL)
+        return;
+    const StrongholdX86CpuState *const cpu = &bootstrap->cpu;
+    const StrongholdGuestMemory *const memory = &bootstrap->memory;
+    const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    uint32_t stack[5] = {0u};
+    bool stack_readable[5] = {false};
+    for (size_t i = 0u; i < 5u; ++i) {
+        const uint64_t address = (uint64_t)esp + (uint64_t)i * 4u;
+        stack_readable[i] = address <= UINT32_MAX - 3u &&
+            stronghold_guest_read32(
+                memory, (uint32_t)address, &stack[i]);
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_CONTEXT eip=0x%08X esp=0x%08X eax=0x%08X "
+        "ebx=0x%08X ecx=0x%08X edx=0x%08X esi=0x%08X edi=0x%08X ebp=0x%08X",
+        (unsigned)cpu->eip, (unsigned)esp,
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EAX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EBX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_ECX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EDX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_STACK eipret=0x%08X/%u hwnd=0x%08X/%u "
+        "text=0x%08X/%u caption=0x%08X/%u type=0x%08X/%u",
+        (unsigned)stack[0], (unsigned)stack_readable[0],
+        (unsigned)stack[1], (unsigned)stack_readable[1],
+        (unsigned)stack[2], (unsigned)stack_readable[2],
+        (unsigned)stack[3], (unsigned)stack_readable[3],
+        (unsigned)stack[4], (unsigned)stack_readable[4]);
+    if (cpu->eip == UINT32_C(0x018181D0)) {
+        log_full_closure_guest_ascii("MessageBoxA.lpText", memory, stack[2]);
+        log_full_closure_guest_ascii("MessageBoxA.lpCaption", memory, stack[3]);
+    }
+}
+
 static bool pump_experimental_full_closure_pe_boot(void)
 {
     if (!runtime_full_closure_bootstrap_ready ||
@@ -195,6 +267,7 @@ static bool pump_experimental_full_closure_pe_boot(void)
     }
     if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
         __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        log_full_closure_guest_fault_context(&runtime_full_closure_bootstrap);
         xsdk_log_write(
             "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
             "esp=0x%08X exc=0x%08X",
