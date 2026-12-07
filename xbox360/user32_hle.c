@@ -1329,6 +1329,28 @@ void stronghold_user32_hle_set_host_mouse_state(
 }
 
 
+void stronghold_user32_hle_release_host_input(
+    StrongholdWin32HleContext *context)
+{
+    if (context == NULL)
+        return;
+
+    /* These are exactly the virtual keys driven by the console controller:
+     * Escape, Enter, Space, Tab and the four arrow keys. Do not clear unrelated
+     * guest keyboard state. The mouse helper emits normal WM_*BUTTONUP events. */
+    static const uint8_t host_keys[] = {
+        0x1Bu, 0x0Du, 0x20u, 0x09u, 0x25u, 0x26u, 0x27u, 0x28u
+    };
+    for (size_t i = 0u; i < sizeof(host_keys) / sizeof(host_keys[0]); ++i)
+        stronghold_win32_hle_set_user32_key_state(context, host_keys[i], 0);
+
+    const int32_t x = __atomic_load_n(
+        &context->user32_cursor_x, __ATOMIC_RELAXED);
+    const int32_t y = __atomic_load_n(
+        &context->user32_cursor_y, __ATOMIC_RELAXED);
+    stronghold_user32_hle_set_host_mouse_state(context, x, y, 0u);
+}
+
 void stronghold_user32_hle_set_host_mouse_wheel(
     StrongholdWin32HleContext *context,
     int32_t x,

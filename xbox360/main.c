@@ -2449,6 +2449,9 @@ int main(void)
 #endif
     /* Start XAM's Guide/dialog notifications before the first input frame. */
     bool system_ui_open = xsdk_system_ui_open();
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    bool guest_host_input_active = false;
+#endif
     xsdk_log_write("XAM_SYSTEM_UI_LISTENER_READY open=%u", (unsigned)system_ui_open);
     bool running = true;
     bool runtime_fault = false;
@@ -2492,7 +2495,10 @@ int main(void)
 
         /* XAM owns Guide/dialog navigation; never route those frames into RTS commands. */
         system_ui_open = xsdk_system_ui_open();
-        if (!system_ui_open && XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
+        const bool controller_sample_available =
+            !system_ui_open &&
+            XamInputGetState(0, 0, &input) == ERROR_SUCCESS;
+        if (controller_sample_available) {
             input_seen = true;
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
             /* Convert the physical XAM/XInput sample once; every contextual
@@ -2619,6 +2625,7 @@ int main(void)
                     v6_gamepad.cursor_x_fp >> 16,
                     v6_gamepad.cursor_y_fp >> 16,
                     mouse_buttons);
+                guest_host_input_active = true;
             }
 #endif
             stronghold_pad_commands_update(
@@ -2855,6 +2862,17 @@ int main(void)
                 }
             }
         }
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+        else if (guest_host_input_active &&
+                 runtime_full_closure_bootstrap_ready) {
+            stronghold_user32_hle_release_host_input(
+                &runtime_full_closure_bootstrap.runtime.context);
+            guest_host_input_active = false;
+            xsdk_log_write(
+                "XAM_INPUT_NEUTRALIZED reason=%s",
+                system_ui_open ? "system_ui_open" : "controller_unavailable");
+        }
+#endif
 
         if (!running)
             break;

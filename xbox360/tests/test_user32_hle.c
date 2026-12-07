@@ -311,6 +311,45 @@ static void inject_key_on_yield(void *user)
     stronghold_user32_hle_get_async_key_state(&cpu);
     assert((cpu.gpr[STRONGHOLD_X86_EAX] & 0x8000u) != 0u);
 
+    /* A lost XAM sample or an opened Guide overlay must not leave the guest
+     * with held Escape/Enter or mouse buttons. Only host-mapped keys are reset. */
+    stronghold_win32_hle_set_user32_key_state(
+        &context, 0x1Bu, (int16_t)0x8000);
+    stronghold_win32_hle_set_user32_key_state(
+        &context, 0x0Du, (int16_t)0x8000);
+    stronghold_user32_hle_set_host_mouse_state(&context, 123, 234, 3u);
+    stronghold_user32_hle_release_host_input(&context);
+    assert(((uint16_t)context.user32_key_state[0x1Bu] & 0x8000u) == 0u);
+    assert(((uint16_t)context.user32_key_state[0x0Du] & 0x8000u) == 0u);
+    assert(context.user32_mouse_buttons == 0u);
+    assert(((uint16_t)context.user32_key_state[0x41u] & 0x8000u) != 0u);
+
+    bool saw_escape_up = false;
+    bool saw_enter_up = false;
+    bool saw_left_up = false;
+    bool saw_right_up = false;
+    for (uint32_t attempts = 0u;
+         context.user32_message_count != 0u && attempts < 16u;
+         ++attempts) {
+        init_cpu(&cpu, &context, &memory, ESP);
+        put_stack(&memory, ESP, 0x00409023u + attempts * 4u,
+                  host_peek, 4u);
+        stronghold_user32_hle_peek_message_a(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
+        assert(stronghold_guest_read32(&memory, MSG + 8u, &host_wparam));
+        if (host_msg == 0x0101u && host_wparam == 0x1Bu)
+            saw_escape_up = true;
+        if (host_msg == 0x0101u && host_wparam == 0x0Du)
+            saw_enter_up = true;
+        if (host_msg == 0x0202u)
+            saw_left_up = true;
+        if (host_msg == 0x0205u)
+            saw_right_up = true;
+    }
+    assert(context.user32_message_count == 0u);
+    assert(saw_escape_up && saw_enter_up && saw_left_up && saw_right_up);
+
     const uint32_t post_quit[] = { 7u };
     init_cpu(&cpu, &context, &memory, ESP);
     put_stack(&memory, ESP, 0x00409024u, post_quit, 1u);

@@ -486,6 +486,10 @@ void stronghold_user32_hle_set_host_mouse_state(
     int32_t x,
     int32_t y,
     uint32_t buttons);
+/* Release only the keyboard keys and mouse buttons injected by the XAM host
+ * mapping; this is called when Guide/system UI opens or XAM polling is lost. */
+void stronghold_user32_hle_release_host_input(
+    StrongholdWin32HleContext *context);
 void stronghold_user32_hle_set_host_mouse_wheel(
     StrongholdWin32HleContext *context,
     int32_t x,
