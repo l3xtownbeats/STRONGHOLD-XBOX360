@@ -39,6 +39,7 @@ on:
       - "xbox360/win32_hle_registry.c"
       - "xbox360/win32_hle_registry.h"
       - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_user32_hle.c"
       - "xbox360/tests/test_win32_hle_file.c"
       - "xbox360/gamepad_win32_adapter.c"
       - "xbox360/gamepad_win32_adapter.h"
