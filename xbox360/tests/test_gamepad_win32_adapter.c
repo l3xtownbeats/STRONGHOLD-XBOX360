@@ -1,0 +1,112 @@
+#include "gamepad_win32_adapter.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static bool has_wheel_message(const StrongholdWin32HleContext *guest, int16_t delta)
+{
+    for (uint32_t i = 0u; i < guest->user32_message_count; ++i) {
+        const uint32_t index =
+            (guest->user32_message_head + i) % STRONGHOLD_WIN32_USER32_MAX_MESSAGES;
+        const StrongholdWin32User32Message *const message =
+            &guest->user32_messages[index];
+        if (message->valid && message->message == 0x020Au &&
+            (int16_t)(message->wparam >> 16) == delta)
+            return true;
+    }
+    return false;
+}
+
+static void test_full_xam_sample_maps_to_guest_win32_input(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext guest;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&guest, &memory));
+
+    StrongholdGamepadSample sample = {
+        .left_x = 0,
+        .left_y = 0,
+        .right_x = 12000,
+        .right_y = -12000,
+        .buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_B |
+            STRONGHOLD_PAD_X | STRONGHOLD_PAD_Y | STRONGHOLD_PAD_START |
+            STRONGHOLD_PAD_BACK | STRONGHOLD_PAD_DPAD_UP |
+            STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_DPAD_LEFT,
+        .left_trigger = 0u,
+        .right_trigger = 255u
+    };
+    StrongholdGamepadState state = {
+        .cursor_x_fp = 321 * 65536,
+        .cursor_y_fp = 654 * 65536
+    };
+    StrongholdPadCommandOutput commands = {
+        .actions = STRONGHOLD_ACTION_ZOOM_CYCLE | STRONGHOLD_ACTION_ZOOM_FINE,
+        .zoom_axis_q1000 = 500
+    };
+
+    assert(stronghold_gamepad_win32_apply(
+        &guest, &sample, &state, &commands));
+
+    const uint8_t mapped_keys[] = {
+        0x1Bu, 0x0Du, 0x20u, 0x09u, 0x25u, 0x26u, 0x27u, 0x28u
+    };
+    for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
+        assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) != 0u);
+
+    assert(guest.user32_mouse_buttons == 3u);
+    assert(guest.user32_cursor_x == 321);
+    assert(guest.user32_cursor_y == 654);
+    assert(has_wheel_message(&guest, 180));
+}
+
+static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext guest;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&guest, &memory));
+
+    const StrongholdGamepadSample held = {
+        .buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_B |
+            STRONGHOLD_PAD_START | STRONGHOLD_PAD_X | STRONGHOLD_PAD_Y |
+            STRONGHOLD_PAD_DPAD_UP,
+        .right_trigger = 255u
+    };
+    const StrongholdGamepadState state = {
+        .cursor_x_fp = 80 * 65536,
+        .cursor_y_fp = 90 * 65536
+    };
+    const StrongholdPadCommandOutput commands = {0};
+    assert(stronghold_gamepad_win32_apply(&guest, &held, &state, &commands));
+    assert(stronghold_gamepad_win32_release(&guest));
+
+    const uint8_t mapped_keys[] = {0x1Bu,0x0Du,0x20u,0x09u,0x26u};
+    for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
+        assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) == 0u);
+    assert(guest.user32_mouse_buttons == 0u);
+}
+
+static void test_invalid_arguments_fail_closed(void)
+{
+    StrongholdGamepadSample sample = {0};
+    StrongholdGamepadState state = {0};
+    StrongholdPadCommandOutput commands = {0};
+    assert(!stronghold_gamepad_win32_apply(NULL, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_release(NULL));
+}
+
+int main(void)
+{
+    test_full_xam_sample_maps_to_guest_win32_input();
+    test_disconnect_releases_host_keys_and_mouse_buttons();
+    test_invalid_arguments_fail_closed();
+    puts("PASS: XAM gamepad to Win32 keyboard/mouse/wheel adapter");
+    return 0;
+}

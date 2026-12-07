@@ -70,6 +70,7 @@ set(STRONGHOLD_SOURCES
   resource_budget.c
   camera.c
   gamepad_state.c
+  gamepad_win32_adapter.c
   rts_input.c
   rts_simulation.c
   pad_commands.c

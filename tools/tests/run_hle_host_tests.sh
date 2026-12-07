@@ -74,6 +74,18 @@ cc "${COMMON[@]}" \
   -Wl,--gc-sections -o /tmp/test_user32_hle_offline
 /tmp/test_user32_hle_offline
 
+# Verify XAM gamepad samples become explicit Win32 keyboard/mouse/wheel events.
+cc "${COMMON[@]}" \
+  xbox360/user32_hle.c \
+  xbox360/ddraw_hle.c \
+  xbox360/win32_hle_registry.c \
+  xbox360/clock_hle.c \
+  xbox360/monotonic_clock.c \
+  xbox360/gamepad_win32_adapter.c \
+  xbox360/tests/test_gamepad_win32_adapter.c \
+  -Wl,--gc-sections -o /tmp/test_gamepad_win32_adapter_offline
+/tmp/test_gamepad_win32_adapter_offline
+
 echo "PASS: offline COM/Winsock/DirectPlay HLE ABI and registry tests"
 
 cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \

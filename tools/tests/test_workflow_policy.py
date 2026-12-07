@@ -188,3 +188,10 @@ assert "cancel-in-progress: false" in closure_workflow, (
 )
 print("PASS: full-closure lift workflow preserves active runs across pushes")
 
+
+# The PE compatibility path must use the separately host-tested XAM -> USER32
+# adapter; keep input mapping out of the main loop and out of unverified RTS stubs.
+assert "gamepad_win32_adapter.c" in Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+assert "stronghold_gamepad_win32_apply(" in Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "test_gamepad_win32_adapter.c" in Path("tools/tests/run_hle_host_tests.sh").read_text(encoding="utf-8")
+print("PASS: XAM-to-Win32 input adapter is linked, invoked and host-tested")

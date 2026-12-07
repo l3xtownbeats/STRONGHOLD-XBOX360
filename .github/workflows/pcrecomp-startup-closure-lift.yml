@@ -40,6 +40,10 @@ on:
       - "xbox360/win32_hle_registry.h"
       - "xbox360/tests/test_win32_hle.c"
       - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/gamepad_win32_adapter.c"
+      - "xbox360/gamepad_win32_adapter.h"
+      - "xbox360/tests/test_gamepad_win32_adapter.c"
+      - "tools/tests/run_hle_host_tests.sh"
       - "xbox360/tests/test_win32_hle_registry.c"
   workflow_dispatch:
 
