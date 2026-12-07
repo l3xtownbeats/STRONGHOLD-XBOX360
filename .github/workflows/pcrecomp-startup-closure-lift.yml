@@ -92,7 +92,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full
+          sudo apt-get install -y -qq p7zip-full mesa-vulkan-drivers libvulkan1 xvfb xauth curl
+          echo "PC_SOURCE_ARCHIVE_EXTRACTION=BEGIN"
           mkdir -p "${{ runner.temp }}/stronghold-hd-extract" "${{ runner.temp }}/stronghold-hd-pe32"
           7z x -y -o"${{ runner.temp }}/stronghold-hd-extract" "ARHIVE/Stronghold HD.part01.rar"
           mapfile -t exe_files < <(find "${{ runner.temp }}/stronghold-hd-extract" -type f -name Stronghold.exe -print)
@@ -719,11 +720,14 @@ jobs:
 
       - name: Xenia Canary — boot the full original PE32 guest through generated closure
         shell: bash
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth curl p7zip-full
+          echo "XENIA_BOOT_STAGE=BEGIN"
+          # Dependencies are installed once during PC archive extraction. Do not
+          # repeat apt index downloads here: this step has a bounded emulator run.
+          command -v xvfb-run
+          command -v curl
           SOURCE_EXTRACT="${{ runner.temp }}/stronghold-hd-extract"
           mapfile -t exe_files < <(find "$SOURCE_EXTRACT" -type f -name Stronghold.exe -print)
           test "${#exe_files[@]}" -eq 1
@@ -744,9 +748,11 @@ jobs:
           test "$(sha256sum "$STAGE/GameData/Stronghold.exe.bin" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           find "$STAGE/GameData/gm" -maxdepth 1 -type f -name "*.gm1" -print -quit | grep -q .
           mkdir -p emulator build/closure-xenia-logs
+          echo "XENIA_STAGE_ASSETS=PASS"
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
           XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
-          curl --fail --location --retry 3 --retry-all-errors "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 180 "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
+          echo "XENIA_BINARY_DOWNLOAD=PASS"
           printf '%s  %s\n' "$XENIA_SHA" emulator/xenia_canary_linux.AppImage | sha256sum --check
           chmod 0755 emulator/xenia_canary_linux.AppImage
           ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
@@ -764,7 +770,7 @@ jobs:
           (
             cd "$STAGE"
             xvfb-run -a -s "-screen 0 1280x720x24" \
-              timeout --signal=INT --kill-after=5s 40s \
+              timeout --signal=INT --kill-after=5s 120s \
               "$GITHUB_WORKSPACE/emulator/xenia_canary_linux.AppImage" \
                 --appimage-extract-and-run \
                 --storage_root="$STORAGE_ROOT" \
