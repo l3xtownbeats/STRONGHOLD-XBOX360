@@ -204,11 +204,11 @@ int main(void)
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(raise_exception_va ==
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 4u) *
+        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 5u) *
             STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(rtl_unwind_va ==
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 3u) *
+        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 4u) *
             STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_tick_count_va == clock_stubs.get_tick_count);
     assert(qpc_va == clock_stubs.query_performance_counter);
