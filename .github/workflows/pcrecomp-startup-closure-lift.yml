@@ -752,40 +752,53 @@ jobs:
           export VK_ICD_FILENAMES="$ICD"
           export HOME="$RUNNER_TEMP/xenia-full-closure-home"
           export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-full-closure-config"
-          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          STORAGE_ROOT="$RUNNER_TEMP/xenia-full-closure-storage"
+          CACHE_ROOT="$RUNNER_TEMP/xenia-full-closure-cache-root"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$STORAGE_ROOT" "$CACHE_ROOT"
           sha256sum "$STAGE/StrongholdHD.xex" | tee build/closure-xenia-logs/full-closure-xex.sha256
           HOST_LOG="$RUNNER_TEMP/xenia-full-closure.log"
           set +e
           xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
             set -euo pipefail
             timeout --signal=INT --kill-after=10s 40s emulator/xenia_canary_linux.AppImage \
-              --appimage-extract-and-run --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
+            timeout --signal=INT --kill-after=10s 40s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --storage_root="$3" --cache_root="$4" --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
             pid=$!
             sleep 7
             kill -0 "$pid"
             wait "$pid"
-          ' bash "$STAGE/StrongholdHD.xex" "$HOST_LOG"
+          \' bash "$STAGE/StrongholdHD.xex" "$HOST_LOG" "$STORAGE_ROOT" "$CACHE_ROOT"
           status=$?
           set -e
           cp "$HOST_LOG" build/closure-xenia-logs/xenia-full-closure.log
+          TITLE_LOG="$CACHE_ROOT/StrongholdHD.log"
+          if test -f "$TITLE_LOG"; then
+            cp "$TITLE_LOG" build/closure-xenia-logs/StrongholdHD.log
+          fi
           if test "$status" -ne 124; then
             tail -n 200 "$HOST_LOG"
+            test ! -f "$TITLE_LOG" || tail -n 200 "$TITLE_LOG"
             echo "FULL_CLOSURE_XENIA_DID_NOT_SURVIVE_40S status=$status"
             exit 1
           fi
-          grep -Fq "FULL_CLOSURE_PE_BOOT=READY" "$HOST_LOG"
-          grep -Fq "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" "$HOST_LOG"
-          if grep -Fq "FULL_CLOSURE_GUEST=FAULT" "$HOST_LOG"; then
-            tail -n 200 "$HOST_LOG"
+          test -s "$TITLE_LOG"
+          grep -Fq "FULL_CLOSURE_PE_BOOT=READY" "$TITLE_LOG"
+          grep -Fq "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" "$TITLE_LOG"
+          if grep -Fq "FULL_CLOSURE_GUEST=FAULT" "$TITLE_LOG"; then
+            tail -n 200 "$TITLE_LOG"
             echo "FULL_CLOSURE_GUEST_DISPATCH_FAULT"
             exit 1
           fi
-          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
+          if ! grep -Eq 'FULL_CLOSURE_GUEST=STOPPED .*dispatches=[1-9][0-9]*' "$TITLE_LOG"; then
+            tail -n 200 "$TITLE_LOG"
+            echo "FULL_CLOSURE_GUEST_DISPATCH_COUNT_MISSING"
+            exit 1
+          fi
+          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error|Access violation|==== CRASH DUMP ====' "$HOST_LOG"; then
             tail -n 200 "$HOST_LOG"
             echo "FULL_CLOSURE_XENIA_CRASH_SIGNATURE"
             exit 1
           fi
-          echo "FULL_CLOSURE_XENIA_GUEST_BOOT_SURVIVED_40S=PASS"
+          echo "FULL_CLOSURE_XENIA_GUEST_BOOT_AND_DISPATCH_40S=PASS"
 
       - name: Upload full-closure Xenia runtime log (no game assets)
         if: ${{ always() }}
@@ -795,6 +808,7 @@ jobs:
           path: |
             build/closure-xenia-logs/full-closure-xex.sha256
             build/closure-xenia-logs/xenia-full-closure.log
+            build/closure-xenia-logs/StrongholdHD.log
           if-no-files-found: warn
           retention-days: 14
 
