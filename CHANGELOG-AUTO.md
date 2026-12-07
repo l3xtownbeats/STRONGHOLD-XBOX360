@@ -1,4 +1,12 @@
 
+## 2026-12-07 — MultiByteToWideChar Windows-1251 HLE support
+
+- Extended the existing `MultiByteToWideChar` HLE implementation to accept code page 1251 alongside UTF-8. The CP1251 decoder maps the single-byte table to Unicode, including the Cyrillic alphabet and punctuation; byte 0x98 is mapped to U+0098.
+- Added host regression coverage for CP1251 `Привет` → UTF-16, output-size query semantics, and rejection of `MB_ERR_INVALID_CHARS` for CP1251. Existing UTF-8 tests remain in place.
+- Updated the dynamic API inventory and STATE next step. This does not prove the original game's custom resolver reaches the function; synthetic guest PE export images and `GetProcAddress` are still the first loader blocker. Full Windows edge-case parity is not claimed.
+- Pending exact-head CI validation. No gate closed and no release artifact published.
+
+
 
 ## 2026-12-07 — Dynamic API inventory cross-audit correction
 

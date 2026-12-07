@@ -310,6 +310,55 @@ int main(void)
         assert(stronghold_guest_write32(&memory,sp,0x00405385u));
         stronghold_win32_hle_get_last_error(&cpu);
         assert(cpu.gpr[STRONGHOLD_X86_EAX]==122u);
+
+        /* Windows-1251 Cyrillic must decode to the expected UTF-16 code units. */
+        {
+            const uint8_t cp1251[]={0xCFu,0xF0u,0xE8u,0xE2u,0xE5u,0xF2u};
+            const uint16_t expected[]={0x041Fu,0x0440u,0x0438u,0x0432u,0x0435u,0x0442u};
+            assert(stronghold_guest_write_bytes(&memory,src,cp1251,sizeof(cp1251)));
+            cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+            assert(stronghold_guest_write32(&memory,sp,0x00405386u));
+            assert(stronghold_guest_write32(&memory,sp+4u,1251u));
+            assert(stronghold_guest_write32(&memory,sp+8u,0u));
+            assert(stronghold_guest_write32(&memory,sp+12u,src));
+            assert(stronghold_guest_write32(&memory,sp+16u,(uint32_t)sizeof(cp1251)));
+            assert(stronghold_guest_write32(&memory,sp+20u,dst));
+            assert(stronghold_guest_write32(&memory,sp+24u,6u));
+            stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX]==6u);
+            for(uint32_t i=0u;i<6u;++i){
+                uint16_t actual=0u;
+                assert(stronghold_guest_read16(&memory,dst+i*2u,&actual));
+                assert(actual==expected[i]);
+            }
+
+            /* The sizing query returns the required UTF-16 code-unit count. */
+            cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+            assert(stronghold_guest_write32(&memory,sp,0x00405387u));
+            assert(stronghold_guest_write32(&memory,sp+4u,1251u));
+            assert(stronghold_guest_write32(&memory,sp+8u,0u));
+            assert(stronghold_guest_write32(&memory,sp+12u,src));
+            assert(stronghold_guest_write32(&memory,sp+16u,(uint32_t)sizeof(cp1251)));
+            assert(stronghold_guest_write32(&memory,sp+20u,0u));
+            assert(stronghold_guest_write32(&memory,sp+24u,0u));
+            stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX]==6u);
+
+            /* MB_ERR_INVALID_CHARS is not accepted for this single-byte page. */
+            cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+            assert(stronghold_guest_write32(&memory,sp,0x00405388u));
+            assert(stronghold_guest_write32(&memory,sp+4u,1251u));
+            assert(stronghold_guest_write32(&memory,sp+8u,8u));
+            assert(stronghold_guest_write32(&memory,sp+12u,src));
+            assert(stronghold_guest_write32(&memory,sp+16u,(uint32_t)sizeof(cp1251)));
+            assert(stronghold_guest_write32(&memory,sp+20u,dst));
+            assert(stronghold_guest_write32(&memory,sp+24u,6u));
+            stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+            cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+            assert(stronghold_guest_write32(&memory,sp,0x00405389u));
+            stronghold_win32_hle_get_last_error(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX]==87u);
+        }
     }
 
 
