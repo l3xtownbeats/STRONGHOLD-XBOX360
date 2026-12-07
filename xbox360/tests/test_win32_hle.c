@@ -1240,11 +1240,11 @@ int main(void)
 
     /* Unicode NLS APIs: Russian locale data, mapping, CTYPE1 and comparison. */
     {
-        const stack = 0x00400020u;
-        const ret = 0x00405400u;
-        const source = 0x00400600u;
-        const destination = 0x00400700u;
-        const type_destination = 0x00400800u;
+        const uint32_t stack = 0x00400020u;
+        const uint32_t ret = 0x00405400u;
+        const uint32_t source = 0x00400600u;
+        const uint32_t destination = 0x00400700u;
+        const uint32_t type_destination = 0x00400800u;
         uint16_t value = 0u;
         uint32_t number = 0u;
 

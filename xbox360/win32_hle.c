@@ -2895,7 +2895,7 @@ static bool read_guest_file_path_w(
             return false;
         }
         if (value == 0u) {
-            source[i] = '\\0';
+            source[i] = '\0';
             if (!normalize_guest_file_path(
                     context, source, destination, capacity)) {
                 set_thread_last_error_value(context, cpu, 5u);
