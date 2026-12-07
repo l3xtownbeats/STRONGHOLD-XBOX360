@@ -64,7 +64,7 @@
       "conclusion": "success",
       "note": "Fast Track #5049 verified Gate-A on exact bootstrap head; downstream private-asset/Xenia/release jobs were skipped by public guard."
     },
-    "updated_at": "2026-12-07",
+    "updated_at": "2026-12-08",
     "test_instrumentation_commit": "2fea8d2e59af99a98c0098ab7c9d93cfb2e78293",
     "last_changelog_commit": "ee83968e7f1b83da96ff41ce2e3ec9c739168144",
     "pe32_entry_import_audit": {
@@ -755,6 +755,55 @@
       "original_pe_bootstrap_called": false,
       "original_entry_or_winmain_dispatched": false,
       "gate_g4": "OPEN"
+    },
+    "latest_runtime_attempt": {
+      "run_id": 47929752978,
+      "run_number": 171,
+      "source_head": "1cac8e46329e7ba3a7047b5b28190564b42f4b99",
+      "status": "completed",
+      "conclusion": "failure",
+      "host_tests": "PASS",
+      "host_static_analysis": "PASS",
+      "zero_todo_direct_call_lift": "PASS",
+      "xenon_ppc_compile": "PASS",
+      "isolated_xex2_link": "PASS",
+      "isolated_xex2_bytes": 8507392,
+      "isolated_xex2_sha256": "dc9065144006c0174d1e8acee780cdd62212a707308b7d65f34455e42e6fa7d4",
+      "xenia": "FAIL_ORIGINAL_PE_CRT_TLS_RECURSION",
+      "xenia_log_artifact_id": 16110715001,
+      "xenia_log_artifact_sha256": "a060770af2110cb28599598bad3d4f5cf82e88d00e57c23aa06569fca25c3fc8",
+      "observed": {
+        "original_pe_entry": "0x005394D4",
+        "guest_main_thread_started": true,
+        "dispatch_fault_target": "0xF0000000",
+        "dispatch_depth": 1024,
+        "private_heap_blocks": "512/512",
+        "private_heap_free_bytes": 50280,
+        "failed_heap_alloc_bytes": 24,
+        "tls_alloc_calls": 1,
+        "tls_alloc_result": 0,
+        "tls_get_calls": 28,
+        "tls_set_last_index": "0xFFFFFFFF",
+        "ptd_index_global": "0xFFFFFFFF",
+        "api_cache_index": 0,
+        "last_error": 0,
+        "exception": "0xC00000FD"
+      },
+      "interpretation": "Heap metadata saturation recurs downstream of CRT PTD/TLS recursion. TLSAlloc returns index 0 and TLSGetValue(0) succeeds, but a later TlsSetValue receives 0xFFFFFFFF. Trace the original PE dataflow that should publish the PTD/FLS index; do not enlarge heap tables blindly."
+    },
+    "fast_track_5175": {
+      "run_id": 47927912139,
+      "run_number": 5175,
+      "source_commit": "99833599c272e90db13221058ad97f0770169a36",
+      "status": "completed",
+      "conclusion": "success",
+      "smoke_first": "PASS",
+      "host_tests": "PASS",
+      "fanalyzer": "PASS",
+      "r101": "PASS",
+      "xsdk_xex2": "PASS",
+      "xenia": "SKIPPED_PUBLIC_REPOSITORY_GUARD",
+      "release": "SKIPPED_PUBLIC_REPOSITORY_GUARD"
     }
   },
   "branch": "main",
@@ -2799,11 +2848,11 @@
     },
     "G4": {
       "status": "partial",
-      "note": "EH3 FuncInfo validation, bounded SEH search/unwind dispatch and named RaiseException/RtlUnwind bindings are present; exact original PE startup/CRT/WinMain execution and guest DLL lifecycle remain unproven. Standard XEX still uses the native diagnostic/asset renderer."
+      "note": "PE bootstrap reaches original PE entrypoint 0x005394D4 and starts the guest logic thread, but CRT TLS/PTD recursion faults before WinMain/game initialization; G4 remains partial/open."
     },
     "G5": {
       "status": "pending",
-      "note": "No original Stronghold menu/map/gameplay Xenia soak or differential replay; Xenia remains skipped by public repository guard."
+      "note": "Full-closure Xenia attempt #171 fails at CRT PTD/TLS recursion (dispatch depth 1024, 0xC00000FD); no menu/map/gameplay soak or diff replay."
     },
     "G5b": {
       "status": "pending",
