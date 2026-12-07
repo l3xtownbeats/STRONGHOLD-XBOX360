@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Verify the integrated synthetic-module bootstrap with Fast Track and Mission 1 CI; inspect XEX2 and Xenia Canary evidence. Then audit the original executable's custom PE export-walker callsites and execute the original entrypoint under a bounded diagnostic harness. G1/G4 remain open until the original export walker demonstrably reads the synthetic Kernel32/User32/WinMM/DDraw/GDI32 images and dispatches dynamically resolved functions.",
+  "next_step": "Run exact-head Fast Track and Mission 1 CI after adding the observed ntdll.dll!LdrUnloadDll probe export. Then resolve the remaining dynamic module-table names and 11 missing Kernel32 APIs from actual original resolver callsites. G1/G4 stay open until the original custom resolver and entrypoint execute.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6752,11 +6752,11 @@
       "SetWindowLongA": "IMPLEMENTED_AND_REGISTERED"
     },
     "ntdll_dynamic_exports": {
-      "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
+      "LdrUnloadDll": "IMPLEMENTED_AND_REGISTERED; resident synthetic NTDLL image; stdcall NTSTATUS handler preserves process-lifetime image and consumes one outstanding dynamic reference; runtime host tests verify export lookup, invocation and STATUS_SUCCESS."
     },
     "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; CP1251 MB_ERR_INVALID_CHARS and undefined-byte 0x98 handling covered; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
-    "caveat": "Synthetic module images and real base handles are installed by PE bootstrap before original entrypoint exposure. This removes the source-level opaque-handle blocker, but does not prove the original custom resolver executes or the game reaches WinMain.",
-    "gate_effect": "G1 remains partial; G4 remains open until original entrypoint and dynamic export walker execute on runtime.",
-    "get_proc_address": "IMPLEMENTED_AND_REGISTERED; host tests cover parser/name/ordinal/forwarder paths and runtime installation registers synthetic Kernel32/User32/WinMM/DDraw/GDI32 PE32 export images at guest bases with actual HMODULE return values; original game's custom PE walker execution remains unverified."
+    "caveat": "Synthetic NTDLL and LdrUnloadDll now cover the documented early probe path at source/unit-test level. Actual original-game resolver execution and WinMain remain unverified; other 12 dynamic module-table entries and 11 Kernel32 APIs remain incomplete.",
+    "gate_effect": "G1 remains partial; G4 remains open until original loader and original entrypoint execute.",
+    "get_proc_address": "IMPLEMENTED_AND_REGISTERED; six synthetic Kernel32/User32/WinMM/DDraw/GDI32/NTDLL guest PE images installed before original entrypoint exposure; original custom resolver execution still unverified."
   }
 }

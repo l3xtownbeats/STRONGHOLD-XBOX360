@@ -315,7 +315,8 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_install_builtin_mod
 {
     static const char *const module_names[
         STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT] = {
-        "kernel32.dll", "user32.dll", "winmm.dll", "ddraw.dll", "gdi32.dll"
+        "kernel32.dll", "user32.dll", "winmm.dll", "ddraw.dll", "gdi32.dll",
+        "ntdll.dll"
     };
     if (runtime == NULL || !runtime->initialized ||
         runtime->context.memory == NULL || address_space == NULL)

@@ -232,7 +232,8 @@ static const StrongholdWin32HleExport clock_exports[] = {
     { "WINMM.dll", "timeEndPeriod", stronghold_clock_hle_time_end_period },
     { "WINMM.dll", "timeGetDevCaps", stronghold_clock_hle_time_get_dev_caps },
     { "WINMM.dll", "timeSetEvent", stronghold_clock_hle_time_set_event },
-    { "WINMM.dll", "timeKillEvent", stronghold_clock_hle_time_kill_event }
+    { "WINMM.dll", "timeKillEvent", stronghold_clock_hle_time_kill_event },
+    { "NTDLL.dll", "LdrUnloadDll", stronghold_win32_hle_ldr_unload_dll }
 };
 
 

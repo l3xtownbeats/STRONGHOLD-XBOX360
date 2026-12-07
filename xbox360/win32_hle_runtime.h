@@ -25,7 +25,7 @@ enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS = 256,
     /* Full zero-TODO closure contains >1500 lifted entry points plus HLE. */
     STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES = 4096,
-    STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT = 5u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT = 6u,
     STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE = 0x01800000u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE = 0x02000000u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE = 16u * 1024u * 1024u,
@@ -45,7 +45,7 @@ typedef struct {
     StrongholdWin32ImportBinding import_storage[
         STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS];
     StrongholdWin32ImportTable imports;
-    StrongholdGuestModule modules[8];
+    StrongholdGuestModule modules[STRONGHOLD_GUEST_MODULE_MAX_COUNT];
     StrongholdGuestModuleRegistry module_registry;
     StrongholdPe32Image builtin_module_images[
         STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT];

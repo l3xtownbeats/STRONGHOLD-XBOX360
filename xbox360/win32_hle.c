@@ -237,7 +237,9 @@ static const StrongholdWin32HleBuiltinModule builtin_modules[
     { "ddraw", "ddraw.dll", "C:\\Windows\\System32\\ddraw.dll",
       STRONGHOLD_WIN32_HLE_MODULE_DDRAW },
     { "gdi32", "gdi32.dll", "C:\\Windows\\System32\\gdi32.dll",
-      STRONGHOLD_WIN32_HLE_MODULE_GDI32 }
+      STRONGHOLD_WIN32_HLE_MODULE_GDI32 },
+    { "ntdll", "ntdll.dll", "C:\\Windows\\System32\\ntdll.dll",
+      STRONGHOLD_WIN32_HLE_MODULE_NTDLL }
 };
 
 static int builtin_module_index_from_name(const char *name)
@@ -2763,6 +2765,36 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
     else
         set_thread_last_error_value(context, cpu, 127u); /* ERROR_PROC_NOT_FOUND */
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
+
+/* The synthetic NTDLL image is resident for process lifetime. This implements
+ * the LdrUnloadDll NTSTATUS/stdcall contract and consumes only dynamic refs. */
+void stronghold_win32_hle_ldr_unload_dll(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    const int module_index = builtin_module_index_from_handle(context, args[0]);
+    if (module_index < 0) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_C(0xC0000135); /* STATUS_DLL_NOT_FOUND */
+        return;
+    }
+    lock_metadata(&guest_tls_metadata_lock, context);
+    uint32_t *const references =
+        &context->builtin_module_refcounts[(size_t)module_index];
+    if (*references > 1u)
+        --*references;
+    unlock_metadata(&guest_tls_metadata_lock);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u; /* STATUS_SUCCESS */
 }
 
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)

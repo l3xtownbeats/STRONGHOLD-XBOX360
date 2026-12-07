@@ -15,6 +15,7 @@
 #define STRONGHOLD_WIN32_HLE_MODULE_WINMM    UINT32_C(0xE4000008)
 #define STRONGHOLD_WIN32_HLE_MODULE_DDRAW    UINT32_C(0xE400000C)
 #define STRONGHOLD_WIN32_HLE_MODULE_GDI32    UINT32_C(0xE4000010)
+#define STRONGHOLD_WIN32_HLE_MODULE_NTDLL    UINT32_C(0xE4000014)
 
 enum {
     STRONGHOLD_WINMM_MAX_TIMERS = 8,
@@ -23,7 +24,7 @@ enum {
     STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS = 64,
     STRONGHOLD_WIN32_HLE_STANDARD_HANDLE_COUNT = 3,
     STRONGHOLD_WIN32_HLE_MAX_MODULE_PATH = 260,
-    STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT = 5,
+    STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT = 6,
     STRONGHOLD_WIN32_HLE_MAX_FILE_HANDLES = 64,
     STRONGHOLD_WIN32_HLE_MAX_FIND_HANDLES = 32,
     STRONGHOLD_WIN32_HLE_MAX_FILE_PATH = 512,
@@ -459,6 +460,7 @@ void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_ldr_unload_dll(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_file_name_a(StrongholdX86CpuState *cpu);

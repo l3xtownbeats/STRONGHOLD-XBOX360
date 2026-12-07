@@ -786,7 +786,7 @@ int main(void)
         enum {
             SYNTHETIC_BASE = 0x01800000u,
             SYNTHETIC_MEMORY_SIZE =
-                STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE * 3u,
+                STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE * 4u,
             SYNTHETIC_DISPATCH_CAPACITY = 512u
         };
         uint8_t synthetic_arena[SYNTHETIC_MEMORY_SIZE] = {0};
@@ -899,6 +899,14 @@ int main(void)
             &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
         assert(stronghold_pe32_find_export_by_name(
             &synthetic_memory,&synthetic_image,"timeSetEvent",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+
+        assert(stronghold_win32_hle_build_synthetic_module(
+            &synthetic_memory,&synthetic_dispatch,"ntdll.dll",
+            SYNTHETIC_BASE+3u*STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE,
+            &synthetic_image)==STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"LdrUnloadDll",
             &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
     }
 

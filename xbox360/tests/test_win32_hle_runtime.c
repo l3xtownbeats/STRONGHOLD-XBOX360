@@ -345,13 +345,14 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(stronghold_win32_hle_runtime_install_builtin_modules(
         &runtime, &address_space) == STRONGHOLD_WIN32_HLE_RUNTIME_OK);
     assert(runtime.builtin_modules_installed);
-    assert(address_space.count == 7u);
-    assert(runtime.module_registry.count == 6u);
+    assert(address_space.count == 8u);
+    assert(runtime.module_registry.count == 7u);
     assert(stronghold_guest_module_find(&runtime.module_registry,"KERNEL32.dll") != NULL);
     assert(stronghold_guest_module_find(&runtime.module_registry,"USER32.dll") != NULL);
     assert(stronghold_guest_module_find(&runtime.module_registry,"WINMM.dll") != NULL);
     assert(stronghold_guest_module_find(&runtime.module_registry,"DDRAW.dll") != NULL);
     assert(stronghold_guest_module_find(&runtime.module_registry,"GDI32.dll") != NULL);
+    assert(stronghold_guest_module_find(&runtime.module_registry,"NTDLL.dll") != NULL);
 
     /* The PE loader publishes the main-module base/name to GetModuleHandleA. */
     StrongholdPe32Import get_module_handle = { 0 };
@@ -578,6 +579,49 @@ static void test_runtime_pe_load_and_import_audit(void)
         }
     }
     assert(get_device_caps_is_bound);
+
+
+    /* The early ntdll.dll!LdrUnloadDll probe resolves from a guest-readable
+     * PE export table and executes with the NTSTATUS/stdcall ABI. */
+    static const char ntdll_name[] = "ntdll.dll";
+    static const char ldr_unload_name[] = "LdrUnloadDll";
+    const uint32_t ntdll_name_va = TEST_PE_BASE + 0x23C0u;
+    const uint32_t ldr_unload_name_va = TEST_PE_BASE + 0x2400u;
+    assert(stronghold_guest_write_bytes(
+        &memory, ntdll_name_va, ntdll_name, sizeof(ntdll_name)));
+    assert(stronghold_guest_write_bytes(
+        &memory, ldr_unload_name_va, ldr_unload_name, sizeof(ldr_unload_name)));
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x090u;
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp, 0x0040F060u));
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp + 4u, ntdll_name_va));
+    guest_cpu.eip = get_module_handle_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    const uint32_t ntdll_base = STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+        5u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE;
+    assert(guest_cpu.eax == ntdll_base);
+
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x088u;
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp, 0x0040F068u));
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp + 4u, ntdll_base));
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp + 8u, ldr_unload_name_va));
+    guest_cpu.eip = get_proc_address_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    const uint32_t ldr_unload_va = guest_cpu.eax;
+    assert(ldr_unload_va >= ntdll_base + STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA);
+    assert(ldr_unload_va < ntdll_base + STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE);
+
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x080u;
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp, 0x0040F070u));
+    assert(stronghold_guest_write32(&memory, guest_cpu.esp + 4u, ntdll_base));
+    guest_cpu.eip = ldr_unload_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.eax == 0u); /* STATUS_SUCCESS */
+    assert(guest_cpu.eip == 0x0040F070u);
+    assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x078u);
+    assert(runtime.context.builtin_module_refcounts[5] == 1u);
 
     static const char unknown_module[] = "other.dll";
     const uint32_t unknown_module_va = TEST_PE_BASE + 0x2240u;

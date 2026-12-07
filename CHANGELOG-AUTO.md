@@ -1,3 +1,11 @@
+## 2026-12-07 — Synthetic NTDLL and LdrUnloadDll probe
+
+- Added a sixth resident synthetic PE32 image, `ntdll.dll`, to the pre-entrypoint installer at guest base `0x01850000`; the runtime registry now holds the main PE plus six built-ins.
+- Added `NTDLL.dll!LdrUnloadDll` and a stdcall HLE entry returning NTSTATUS. The resident image remains mapped for process lifetime; one outstanding LoadLibrary reference is consumed when present, while unknown handles return `STATUS_DLL_NOT_FOUND`.
+- Added host coverage for the NTDLL export directory and the runtime path: GetModuleHandleA → GetProcAddress("LdrUnloadDll") → dispatch invocation → STATUS_SUCCESS with correct EIP/ESP and stable base reference.
+- This implements the documented early probe symbol and HLE call path, but does not prove the original executable's custom resolver has invoked it. Twelve other dynamic module names and eleven Kernel32 dynamic exports remain incomplete. G1/G4 stay open.
+- Exact-head CI pending; no release artifact published.
+
 ## 2026-12-07 — Synthetic Win32 module images integrated into bootstrap
 
 - Extended the synthetic PE export builder with the nine clock APIs already handled by clock HLE: Kernel32 `GetTickCount`, `QueryPerformanceCounter`, `QueryPerformanceFrequency`, plus WinMM `timeGetTime` and its timer/caps/event exports.
