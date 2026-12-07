@@ -47,6 +47,7 @@
 #include "map_tiles.h"
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 #include "pe32_bootstrap.h"
+#include "guest_heap.h"
 #include "stronghold_hd_full_closure_registry.h"
 #endif
 #include "platform_file.h"
@@ -197,6 +198,44 @@ static void log_full_closure_guest_ascii(
         (unsigned)used, sample);
 }
 
+static void log_full_closure_heap_state(
+    const char *label,
+    uint32_t handle,
+    const StrongholdGuestHeap *heap)
+{
+    if (heap == NULL || heap->blocks == NULL) {
+        xsdk_log_write(
+            "FULL_CLOSURE_HEAP_STATE label=%s handle=0x%08X valid=0",
+            label, (unsigned)handle);
+        return;
+    }
+
+    uint32_t free_blocks = 0u;
+    uint32_t used_blocks = 0u;
+    uint32_t total_free = 0u;
+    uint32_t largest_free = 0u;
+    for (size_t i = 0u; i < heap->block_count; ++i) {
+        const StrongholdGuestHeapBlock *const block = &heap->blocks[i];
+        if (block->free) {
+            ++free_blocks;
+            total_free += block->size;
+            if (block->size > largest_free)
+                largest_free = block->size;
+        } else {
+            ++used_blocks;
+        }
+    }
+
+    xsdk_log_write(
+        "FULL_CLOSURE_HEAP_STATE label=%s handle=0x%08X base=0x%08X size=%u "
+        "blocks=%u/%u free=%u used=%u total_free=%u largest_free=%u",
+        label, (unsigned)handle, (unsigned)heap->guest_base,
+        (unsigned)heap->size, (unsigned)heap->block_count,
+        (unsigned)heap->block_capacity, (unsigned)free_blocks,
+        (unsigned)used_blocks, (unsigned)total_free,
+        (unsigned)largest_free);
+}
+
 static void log_full_closure_guest_fault_context(
     const StrongholdPe32Bootstrap *bootstrap)
 {
@@ -278,6 +317,42 @@ static void log_full_closure_guest_fault_context(
         (unsigned)heap_diag->alloc_heap_size,
         (unsigned)heap_diag->alloc_heap_blocks,
         (unsigned)heap_diag->alloc_heap_capacity);
+    const StrongholdWin32HleContext *const hle = &bootstrap->runtime.context;
+    xsdk_log_write(
+        "FULL_CLOSURE_HLE_STATE thread_id=%u last_error_global=%u "
+        "process_heap_handle=0x%08X",
+        (unsigned)(cpu->thread_id == 0u ? 1u : cpu->thread_id),
+        (unsigned)hle->last_error, (unsigned)hle->process_heap_handle);
+    log_full_closure_heap_state(
+        "process", hle->process_heap_handle, hle->process_heap);
+    uint32_t tls_allocated = 0u;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_SLOTS; ++i) {
+        if (hle->tls_used[i])
+            ++tls_allocated;
+    }
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_THREADS; ++i) {
+        const StrongholdWin32HleTlsThread *const thread = &hle->tls_threads[i];
+        if (thread->active &&
+            thread->thread_id == (cpu->thread_id == 0u ? 1u : cpu->thread_id)) {
+            xsdk_log_write(
+                "FULL_CLOSURE_TLS_THREAD id=%u last_error=%u",
+                (unsigned)thread->thread_id, (unsigned)thread->last_error);
+        }
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_TLS_STATE allocated_slots=%u",
+        (unsigned)tls_allocated);
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
+        const StrongholdWin32HlePrivateHeap *const slot = &hle->private_heaps[i];
+        xsdk_log_write(
+            "FULL_CLOSURE_PRIVATE_HEAP slot=%u active=%u handle=0x%08X "
+            "arena=0x%08X size=%u",
+            (unsigned)i, (unsigned)slot->active, (unsigned)slot->handle,
+            (unsigned)slot->arena_address, (unsigned)slot->arena_size);
+        if (slot->active)
+            log_full_closure_heap_state(
+                "private", slot->handle, &slot->heap);
+    }
     xsdk_log_write(
         "FULL_CLOSURE_FAULT_CONTEXT eip=0x%08X esp=0x%08X eax=0x%08X "
         "ebx=0x%08X ecx=0x%08X edx=0x%08X esi=0x%08X edi=0x%08X ebp=0x%08X",
@@ -290,8 +365,9 @@ static void log_full_closure_guest_fault_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
     xsdk_log_write(
-        "FULL_CLOSURE_FAULT_STACK eipret=0x%08X/%u hwnd=0x%08X/%u "
-        "text=0x%08X/%u caption=0x%08X/%u type=0x%08X/%u",
+        "FULL_CLOSURE_FAULT_STACK eipret=0x%08X/%u "
+        "stack_word1=0x%08X/%u stack_word2=0x%08X/%u "
+        "stack_word3=0x%08X/%u stack_word4=0x%08X/%u",
         (unsigned)stack[0], (unsigned)stack_readable[0],
         (unsigned)stack[1], (unsigned)stack_readable[1],
         (unsigned)stack[2], (unsigned)stack_readable[2],
