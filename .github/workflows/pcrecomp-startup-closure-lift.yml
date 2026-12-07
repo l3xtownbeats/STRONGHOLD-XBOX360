@@ -621,10 +621,29 @@ jobs:
             -DXSDK_GLSLANG=/usr/bin/glslangValidator \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-Map,$PWD/build/closure/closure-xex.map" \
             -DSTRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE=ON \
             -DSTRONGHOLD_FULL_CLOSURE_SOURCE="$PWD/build/closure/closure_safe.c"
           cmake --build build/closure-xex --target StrongholdHD --parallel "$(nproc)" \
             2>&1 | tee build/closure/closure-xex-link.log
+          ELF="$(find build/closure-xex -type f \\( -name 'StrongholdHD.elf' -o -name 'StrongholdHD' \\) -print -quit)"
+          if test -n "$ELF"; then
+            printf 'FULL_CLOSURE_ELF=%s\\n' "$ELF" | tee build/closure/closure-xex-symbols.txt
+            ADDR2LINE="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*addr2line' -print -quit)"
+            NM="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*nm' -print -quit)"
+            if test -n "$ADDR2LINE"; then
+              "$ADDR2LINE" -e "$ELF" -f -C -a 0x820668D0 0x820609B8 \\
+                | tee build/closure/closure-xex-crash-addr2line.txt
+            fi
+            if test -n "$NM"; then
+              "$NM" -n "$ELF" > build/closure/closure-xex-symbol-table.txt
+            fi
+          else
+            echo "FULL_CLOSURE_ELF_NOT_FOUND" | tee build/closure/closure-xex-symbols.txt
+            find build/closure-xex -maxdepth 5 -type f -printf '%p %s bytes\\n' \\
+              | tee -a build/closure/closure-xex-symbols.txt
+          fi
+
           python3 tools/release/inspect_xex2.py \
             build/closure-xex/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -780,6 +799,10 @@ jobs:
             build/closure/closure-xex-link.log
             build/closure/closure-xex-inspection.json
             build/closure/closure-xex-inspection.log
+            build/closure/closure-xex.map
+            build/closure/closure-xex-symbols.txt
+            build/closure/closure-xex-crash-addr2line.txt
+            build/closure/closure-xex-symbol-table.txt
           if-no-files-found: warn
           retention-days: 14
 
