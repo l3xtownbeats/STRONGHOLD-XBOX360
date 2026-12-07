@@ -342,6 +342,65 @@ static void log_full_closure_guest_fault_context(
     xsdk_log_write(
         "FULL_CLOSURE_TLS_STATE allocated_slots=%u",
         (unsigned)tls_allocated);
+    const StrongholdWin32HleTlsDiagnostics *const tls_diag =
+        &hle->tls_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_TLS_API alloc_calls=%u alloc_result=0x%08X "
+        "get_calls=%u get_index=%u get_valid=%u get_value=0x%08X get_error=%u "
+        "set_calls=%u set_index=%u set_value=0x%08X set_result=%u",
+        (unsigned)tls_diag->alloc_calls,
+        (unsigned)tls_diag->alloc_last_result,
+        (unsigned)tls_diag->get_calls,
+        (unsigned)tls_diag->get_last_index,
+        (unsigned)tls_diag->get_last_valid,
+        (unsigned)tls_diag->get_last_value,
+        (unsigned)tls_diag->get_last_error,
+        (unsigned)tls_diag->set_calls,
+        (unsigned)tls_diag->set_last_index,
+        (unsigned)tls_diag->set_last_value,
+        (unsigned)tls_diag->set_last_result);
+    const StrongholdWin32HleProcAddressDiagnostics *const proc_diag =
+        &hle->proc_address_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_GETPROC calls=%u module=0x%08X by_ordinal=%u "
+        "ordinal=%u symbol=%s result=0x%08X",
+        (unsigned)proc_diag->calls, (unsigned)proc_diag->module_handle,
+        (unsigned)proc_diag->by_ordinal, (unsigned)proc_diag->ordinal,
+        proc_diag->symbol, (unsigned)proc_diag->result);
+    uint32_t ptd_tls_index = UINT32_MAX;
+    uint32_t api_tls_index = UINT32_MAX;
+    const bool ptd_tls_index_read =
+        stronghold_guest_read32(memory, UINT32_C(0x0063F2E0), &ptd_tls_index);
+    const bool api_tls_index_read =
+        stronghold_guest_read32(memory, UINT32_C(0x0063F2E4), &api_tls_index);
+    xsdk_log_write(
+        "FULL_CLOSURE_TLS_GUEST_GLOBAL ptd_index=0x%08X readable=%u "
+        "api_cache_index=0x%08X readable=%u",
+        (unsigned)ptd_tls_index, (unsigned)ptd_tls_index_read,
+        (unsigned)api_tls_index, (unsigned)api_tls_index_read);
+    const uint32_t fault_thread_id =
+        cpu->thread_id == 0u ? 1u : cpu->thread_id;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_SLOTS && i < 16u; ++i) {
+        if (!hle->tls_used[i])
+            continue;
+        uint32_t value = 0u;
+        uint32_t last_error = 0u;
+        bool thread_found = false;
+        for (size_t j = 0u; j < STRONGHOLD_WIN32_HLE_TLS_THREADS; ++j) {
+            const StrongholdWin32HleTlsThread *const thread = &hle->tls_threads[j];
+            if (thread->active && thread->thread_id == fault_thread_id) {
+                value = thread->values[i];
+                last_error = thread->last_error;
+                thread_found = true;
+                break;
+            }
+        }
+        xsdk_log_write(
+            "FULL_CLOSURE_TLS_SLOT index=%u used=1 thread_found=%u "
+            "value=0x%08X thread_last_error=%u",
+            (unsigned)i, (unsigned)thread_found, (unsigned)value,
+            (unsigned)last_error);
+    }
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
         const StrongholdWin32HlePrivateHeap *const slot = &hle->private_heaps[i];
         xsdk_log_write(
