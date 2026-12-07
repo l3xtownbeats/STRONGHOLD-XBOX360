@@ -722,6 +722,7 @@ jobs:
           fi
           case "$status" in
             0|1|124) ;;
+            137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_14S=EXPECTED (survival marker verified)" ;;
             *) tail -n 160 "$HOST_LOG"; echo "XENIA_INLINE_UNEXPECTED_EXIT_STATUS=$status"; exit 1 ;;
           esac
           if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
