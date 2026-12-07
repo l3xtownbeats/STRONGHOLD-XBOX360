@@ -758,15 +758,14 @@ jobs:
           sha256sum "$STAGE/StrongholdHD.xex" | tee build/closure-xenia-logs/full-closure-xex.sha256
           HOST_LOG="$RUNNER_TEMP/xenia-full-closure.log"
           set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
-            set -euo pipefail
-            timeout --signal=INT --kill-after=10s 40s emulator/xenia_canary_linux.AppImage \
-            timeout --signal=INT --kill-after=10s 40s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --storage_root="$3" --cache_root="$4" --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
-            pid=$!
-            sleep 7
-            kill -0 "$pid"
-            wait "$pid"
-          \' bash "$STAGE/StrongholdHD.xex" "$HOST_LOG" "$STORAGE_ROOT" "$CACHE_ROOT"
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout --signal=INT --kill-after=5s 40s \
+            emulator/xenia_canary_linux.AppImage \
+              --appimage-extract-and-run \
+              --storage_root="$STORAGE_ROOT" \
+              --cache_root="$CACHE_ROOT" \
+              --log_file=stdout --log_level=3 \
+              "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
           status=$?
           set -e
           cp "$HOST_LOG" build/closure-xenia-logs/xenia-full-closure.log
@@ -774,10 +773,14 @@ jobs:
           if test -f "$TITLE_LOG"; then
             cp "$TITLE_LOG" build/closure-xenia-logs/StrongholdHD.log
           fi
-          if test "$status" -ne 124; then
+
+          # timeout returns 124 if SIGINT is handled, or 137 if Xenia ignores
+          # it and is killed after the grace window. Both are acceptable only
+          # when the actual guest title log proves boot + continuing dispatch.
+          if test "$status" -ne 124 && test "$status" -ne 137; then
             tail -n 200 "$HOST_LOG"
             test ! -f "$TITLE_LOG" || tail -n 200 "$TITLE_LOG"
-            echo "FULL_CLOSURE_XENIA_DID_NOT_SURVIVE_40S status=$status"
+            echo "FULL_CLOSURE_XENIA_UNEXPECTED_EXIT status=$status"
             exit 1
           fi
           test -s "$TITLE_LOG"
