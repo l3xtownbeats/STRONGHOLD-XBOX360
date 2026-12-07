@@ -4326,3 +4326,10 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Increased per-private-heap block metadata capacity from 64 to 256 entries (b687e04bb7ed7c99b0a2643b5f70daacc61d2ae5).
 - Added a regression to `test_win32_hle_heap.c`: create a private heap, perform 128 allocations of 16 bytes, assert the block table advances beyond 64 entries, then free all allocations in reverse order (adef37643691db37799281e9e1e1e29a20e996f2).
 - Wired that previously unexecuted heap test into the mandatory `tools/tests/run_hle_host_tests.sh` suite (1ee6a8e6c81d2d1846008ebdb3ddbeb946cd37a3). On Fast Track #5142, the host-test and static-analysis steps passed; XEX build and the new full-closure/Xenia check were still running at the last inspection. The 256-entry fix is not yet a verified PC-PE boot and no Xbox release gate is claimed.
+
+## 2026-12-08 — Instrument CRT TLS bootstrap rather than enlarging the heap blindly
+
+- The 256-entry heap-table change passed its 128-allocation host regression, but full PC PE Xenia run #147 still filled the table (256/256) with 56,424 guest bytes free and hit dispatch depth 1024. This proves metadata capacity alone is not the root fix; further blind increases are stopped.
+- Disassembled the original PC CFG around CRT startup: 0x005392F4 calls TLS initialisation at 0x0053F15C; the per-thread-data path includes 0x0053EFAC, TLS resolver helpers 0x0053EE7E/0x0053EE07, PTD allocation 0x00539E75 (0x214 = 532 bytes), and the CRT heap path at 0x00548306. Run #147's fault snapshot recorded one allocated TLS slot and last error 87.
+- Added HLE fault-time diagnostics for TlsAlloc/TlsGetValue/TlsSetValue arguments/results, TLS slot values, dynamic GetProcAddress module/name/result, and the original guest TLS globals 0x0063F2E0/0x0063F2E4. Added host regressions for successful TLS allocation/get/set and invalid-index behavior. Capturing GetProcAddress even on invalid module handles is included.
+- Full-closure Xenia rerun #152 (47914655995) is running with these diagnostics. No gameplay, physical console, JTAG/GOD, or release gate is claimed.
