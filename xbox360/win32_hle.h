@@ -230,6 +230,29 @@ typedef struct {
     uint32_t alloc_heap_capacity;
 } StrongholdWin32HleHeapDiagnostics;
 
+typedef struct {
+    uint32_t alloc_calls;
+    uint32_t alloc_last_result;
+    uint32_t get_calls;
+    uint32_t get_last_index;
+    uint32_t get_last_value;
+    uint32_t get_last_valid;
+    uint32_t get_last_error;
+    uint32_t set_calls;
+    uint32_t set_last_index;
+    uint32_t set_last_value;
+    uint32_t set_last_result;
+} StrongholdWin32HleTlsDiagnostics;
+
+typedef struct {
+    uint32_t calls;
+    uint32_t module_handle;
+    uint32_t by_ordinal;
+    uint32_t ordinal;
+    uint32_t result;
+    char symbol[64];
+} StrongholdWin32HleProcAddressDiagnostics;
+
 typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     StrongholdGuestModuleRegistry *module_registry;
@@ -254,6 +277,8 @@ typedef struct StrongholdWin32HleContext {
     StrongholdGuestHeap *process_heap;
     uint32_t process_heap_handle;
     StrongholdWin32HleHeapDiagnostics heap_diagnostics;
+    StrongholdWin32HleTlsDiagnostics tls_diagnostics;
+    StrongholdWin32HleProcAddressDiagnostics proc_address_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
