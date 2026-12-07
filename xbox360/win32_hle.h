@@ -251,7 +251,22 @@ typedef struct {
     uint32_t ordinal;
     uint32_t result;
     char symbol[64];
+    uint32_t initialize_critical_section_and_spin_count_calls;
+    uint32_t initialize_critical_section_and_spin_count_found;
 } StrongholdWin32HleProcAddressDiagnostics;
+
+typedef struct {
+    uint32_t initialize_calls;
+    uint32_t initialize_successes;
+    uint32_t initialize_failures;
+    uint32_t initialize_plain_calls;
+    uint32_t initialize_spin_count_calls;
+    uint32_t last_guest_address;
+    uint32_t last_spin_count;
+    uint32_t last_failure_reason;
+    uint32_t active_slots;
+    uint32_t peak_active_slots;
+} StrongholdWin32HleCriticalSectionDiagnostics;
 
 typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
@@ -279,6 +294,7 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleHeapDiagnostics heap_diagnostics;
     StrongholdWin32HleTlsDiagnostics tls_diagnostics;
     StrongholdWin32HleProcAddressDiagnostics proc_address_diagnostics;
+    StrongholdWin32HleCriticalSectionDiagnostics critical_section_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];

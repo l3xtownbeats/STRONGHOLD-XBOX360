@@ -368,6 +368,26 @@ static void log_full_closure_guest_fault_context(
         (unsigned)proc_diag->calls, (unsigned)proc_diag->module_handle,
         (unsigned)proc_diag->by_ordinal, (unsigned)proc_diag->ordinal,
         proc_diag->symbol, (unsigned)proc_diag->result);
+    const StrongholdWin32HleCriticalSectionDiagnostics *const cs_diag =
+        &hle->critical_section_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_CS_INIT calls=%u successes=%u failures=%u "
+        "plain_calls=%u spin_calls=%u last_address=0x%08X last_spin=%u "
+        "last_failure_reason=%u active=%u peak=%u",
+        (unsigned)cs_diag->initialize_calls,
+        (unsigned)cs_diag->initialize_successes,
+        (unsigned)cs_diag->initialize_failures,
+        (unsigned)cs_diag->initialize_plain_calls,
+        (unsigned)cs_diag->initialize_spin_count_calls,
+        (unsigned)cs_diag->last_guest_address,
+        (unsigned)cs_diag->last_spin_count,
+        (unsigned)cs_diag->last_failure_reason,
+        (unsigned)cs_diag->active_slots,
+        (unsigned)cs_diag->peak_active_slots);
+    xsdk_log_write(
+        "FULL_CLOSURE_GETPROC_CS_API calls=%u found=%u",
+        (unsigned)proc_diag->initialize_critical_section_and_spin_count_calls,
+        (unsigned)proc_diag->initialize_critical_section_and_spin_count_found);
     uint32_t ptd_tls_index = UINT32_MAX;
     uint32_t api_tls_index = UINT32_MAX;
     const bool ptd_tls_index_read =

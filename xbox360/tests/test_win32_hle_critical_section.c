@@ -96,6 +96,10 @@ int main(void)
     assert(read32(&memory, cs + 4u) == UINT32_MAX);
     assert(read32(&memory, cs + 8u) == 0u);
     assert(read32(&memory, cs + 12u) == 0u);
+    assert(context.critical_section_diagnostics.initialize_calls == 1u);
+    assert(context.critical_section_diagnostics.initialize_successes == 1u);
+    assert(context.critical_section_diagnostics.initialize_failures == 0u);
+    assert(context.critical_section_diagnostics.active_slots == 1u);
 
     invoke(&cpu, &memory, &dispatch, 0x00400014u, stack, ret, args, 1u);
     for (uint32_t offset = 0u; offset < 24u; offset += 4u)

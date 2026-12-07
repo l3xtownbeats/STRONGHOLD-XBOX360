@@ -3583,6 +3583,14 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
             context->memory, module, requested, &function_va);
     context->proc_address_diagnostics.result =
         lookup == STRONGHOLD_PE32_EXPORT_FOUND ? function_va : 0u;
+    if (!by_ordinal &&
+        strcmp(requested, "InitializeCriticalSectionAndSpinCount") == 0) {
+        ++context->proc_address_diagnostics
+            .initialize_critical_section_and_spin_count_calls;
+        if (lookup == STRONGHOLD_PE32_EXPORT_FOUND)
+            ++context->proc_address_diagnostics
+                .initialize_critical_section_and_spin_count_found;
+    }
     if (lookup == STRONGHOLD_PE32_EXPORT_FOUND) {
         cpu->gpr[STRONGHOLD_X86_EAX] = function_va;
         return;
@@ -6512,19 +6520,51 @@ static bool write_critical_section_state(
                                  owner_thread_id);
 }
 
+static uint32_t count_active_critical_sections(
+    const StrongholdWin32HleContext *context)
+{
+    uint32_t count = 0u;
+    if (context == NULL)
+        return 0u;
+    for (size_t i = 0u; i < 64u; ++i) {
+        if (context->critical_sections[i].active)
+            ++count;
+    }
+    return count;
+}
+
+/* Failure reasons: 1=invalid context/address, 2=table capacity,
+ * 3=section currently owned, 4=guest structure write failed. */
 static bool initialize_guest_critical_section(
     StrongholdWin32HleContext *context,
     uint32_t address)
 {
+    StrongholdWin32HleCriticalSectionDiagnostics *diag =
+        context != NULL ? &context->critical_section_diagnostics : NULL;
+    if (diag != NULL) {
+        ++diag->initialize_calls;
+        diag->last_guest_address = address;
+        diag->last_failure_reason = 0u;
+    }
     if (context == NULL || context->memory == NULL || address == 0u ||
         (address & 3u) != 0u ||
-        (uint64_t)address + 24u > UINT64_C(0x100000000))
+        (uint64_t)address + 24u > UINT64_C(0x100000000)) {
+        if (diag != NULL) {
+            ++diag->initialize_failures;
+            diag->last_failure_reason = 1u;
+        }
         return false;
+    }
 
     lock_guest_cs_table();
     StrongholdWin32HleCriticalSection *const slot =
         find_critical_section(context, address, true);
     if (slot == NULL || slot->owner_thread_id != 0u) {
+        if (diag != NULL) {
+            ++diag->initialize_failures;
+            diag->last_failure_reason = slot == NULL ? 2u : 3u;
+            diag->active_slots = count_active_critical_sections(context);
+        }
         unlock_guest_cs_table();
         return false;
     }
@@ -6535,8 +6575,20 @@ static bool initialize_guest_critical_section(
         write_critical_section_state(context, address, 0u, 0u) &&
         stronghold_guest_write32(context->memory, address + 16u, 0u) &&
         stronghold_guest_write32(context->memory, address + 20u, 0u);
-    if (!initialized)
+    if (!initialized) {
         slot->active = false;
+        if (diag != NULL) {
+            ++diag->initialize_failures;
+            diag->last_failure_reason = 4u;
+        }
+    } else if (diag != NULL) {
+        ++diag->initialize_successes;
+    }
+    if (diag != NULL) {
+        diag->active_slots = count_active_critical_sections(context);
+        if (diag->active_slots > diag->peak_active_slots)
+            diag->peak_active_slots = diag->active_slots;
+    }
     unlock_guest_cs_table();
     return initialized;
 }
@@ -6554,6 +6606,8 @@ void stronghold_win32_hle_initialize_critical_section(
     }
     if (!finish_stdcall(cpu, context, 4u))
         return;
+    if (context != NULL)
+        ++context->critical_section_diagnostics.initialize_plain_calls;
     if (!initialize_guest_critical_section(context, args[0]))
         raise_guest_access_violation(cpu);
 }
@@ -6574,6 +6628,10 @@ void stronghold_win32_hle_initialize_critical_section_and_spin_count(
     }
     if (!finish_stdcall(cpu, context, 8u))
         return;
+    if (context != NULL) {
+        ++context->critical_section_diagnostics.initialize_spin_count_calls;
+        context->critical_section_diagnostics.last_spin_count = args[1];
+    }
     const bool initialized =
         initialize_guest_critical_section(context, args[0]);
     set_thread_last_error_value(context, cpu, initialized ? 0u : 8u);
