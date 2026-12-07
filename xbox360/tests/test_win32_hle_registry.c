@@ -864,6 +864,18 @@ int main(void)
         assert(stronghold_pe32_find_export_by_name(
             &synthetic_memory,&synthetic_image,"FreeEnvironmentStringsW",
             &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetLocaleInfoW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"LCMapStringW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetStringTypeW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"CompareStringW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
         assert(stronghold_pe32_find_export_by_ordinal(
             &synthetic_memory,&synthetic_image,1u,&first_va)==
             STRONGHOLD_PE32_EXPORT_FOUND);

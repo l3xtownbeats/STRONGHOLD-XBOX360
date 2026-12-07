@@ -4831,6 +4831,471 @@ void stronghold_win32_hle_lcmap_string_a(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)source_count;
 }
 
+
+static bool read_guest_wide_span(
+    const StrongholdWin32HleContext *context,
+    uint32_t guest_va,
+    int32_t count,
+    bool include_nul,
+    uint16_t *destination,
+    size_t capacity,
+    size_t *written)
+{
+    if (written != NULL)
+        *written = 0u;
+    if (context == NULL || context->memory == NULL || guest_va == 0u ||
+        destination == NULL || capacity == 0u || written == NULL)
+        return false;
+
+    if (count < 0) {
+        for (size_t i = 0u; i < capacity; ++i) {
+            const uint64_t address = (uint64_t)guest_va + i * 2u;
+            uint16_t value = 0u;
+            if (address > UINT32_MAX - 1u ||
+                !stronghold_guest_read16(
+                    context->memory, (uint32_t)address, &value))
+                return false;
+            if (value == 0u) {
+                if (include_nul) {
+                    destination[i] = 0u;
+                    *written = i + 1u;
+                } else {
+                    *written = i;
+                }
+                return true;
+            }
+            destination[i] = value;
+        }
+        return false;
+    }
+
+    if (count == 0 || (size_t)count > capacity)
+        return false;
+    if (!stronghold_guest_memory_contains(
+            context->memory, guest_va, (size_t)count * sizeof(uint16_t)))
+        return false;
+    for (size_t i = 0u; i < (size_t)count; ++i) {
+        if (!stronghold_guest_read16(
+                context->memory, guest_va + (uint32_t)(i * 2u),
+                &destination[i]))
+            return false;
+    }
+    *written = (size_t)count;
+    return true;
+}
+
+static uint16_t unicode_simple_upper(uint16_t value)
+{
+    if (value >= (uint16_t)'a' && value <= (uint16_t)'z')
+        return (uint16_t)(value - 0x20u);
+    if ((value >= 0x0430u && value <= 0x044Fu) ||
+        (value >= 0x0450u && value <= 0x045Fu))
+        return (uint16_t)(value - 0x20u);
+    if (value == 0x0451u)
+        return 0x0401u;
+    if ((value >= 0x00E0u && value <= 0x00F6u) ||
+        (value >= 0x00F8u && value <= 0x00FEu))
+        return (uint16_t)(value - 0x20u);
+    if ((value >= 0x03B1u && value <= 0x03C1u) ||
+        (value >= 0x03C3u && value <= 0x03CBu))
+        return (uint16_t)(value - 0x20u);
+    if (value == 0x03C2u)
+        return 0x03A3u;
+    if (value == 0x00FFu)
+        return 0x0178u;
+    if (value == 0x0131u)
+        return 0x0049u;
+    return value;
+}
+
+static uint16_t unicode_simple_lower(uint16_t value)
+{
+    if (value >= (uint16_t)'A' && value <= (uint16_t)'Z')
+        return (uint16_t)(value + 0x20u);
+    if ((value >= 0x0410u && value <= 0x042Fu) ||
+        (value >= 0x0400u && value <= 0x040Fu))
+        return (uint16_t)(value + 0x20u);
+    if (value == 0x0401u)
+        return 0x0451u;
+    if ((value >= 0x00C0u && value <= 0x00D6u) ||
+        (value >= 0x00D8u && value <= 0x00DEu))
+        return (uint16_t)(value + 0x20u);
+    if ((value >= 0x0391u && value <= 0x03A1u) ||
+        (value >= 0x03A3u && value <= 0x03ABu))
+        return (uint16_t)(value + 0x20u);
+    if (value == 0x0178u)
+        return 0x00FFu;
+    return value;
+}
+
+static uint16_t unicode_ctype1(uint16_t value)
+{
+    if (value == 0u || value < 0x20u ||
+        (value >= 0x7Fu && value <= 0x9Fu))
+        return WIN32_C1_CNTRL;
+
+    if (value == 0x20u || value == 0x09u)
+        return WIN32_C1_SPACE | WIN32_C1_BLANK;
+    if (value == 0x0Au || value == 0x0Bu ||
+        value == 0x0Cu || value == 0x0Du ||
+        value == 0x85u || value == 0x00A0u ||
+        (value >= 0x2000u && value <= 0x200Au) ||
+        value == 0x2028u || value == 0x2029u ||
+        value == 0x202Fu || value == 0x205Fu || value == 0x3000u)
+        return WIN32_C1_SPACE;
+
+    if ((value >= (uint16_t)'0' && value <= (uint16_t)'9') ||
+        (value >= 0x0660u && value <= 0x0669u) ||
+        (value >= 0x06F0u && value <= 0x06F9u) ||
+        (value >= 0xFF10u && value <= 0xFF19u)) {
+        uint16_t result = WIN32_C1_DIGIT;
+        if ((value >= (uint16_t)'0' && value <= (uint16_t)'9'))
+            result |= WIN32_C1_XDIGIT;
+        return result;
+    }
+
+    if ((value >= (uint16_t)'A' && value <= (uint16_t)'Z') ||
+        (value >= 0x0410u && value <= 0x042Fu) ||
+        (value >= 0x0400u && value <= 0x040Fu) ||
+        (value >= 0x00C0u && value <= 0x00D6u) ||
+        (value >= 0x00D8u && value <= 0x00DEu) ||
+        (value >= 0x0391u && value <= 0x03A1u) ||
+        (value >= 0x03A3u && value <= 0x03ABu) ||
+        value == 0x0178u || value == 0x0401u) {
+        uint16_t result = WIN32_C1_ALPHA | WIN32_C1_UPPER;
+        if ((value >= (uint16_t)'A' && value <= (uint16_t)'F'))
+            result |= WIN32_C1_XDIGIT;
+        return result;
+    }
+
+    if ((value >= (uint16_t)'a' && value <= (uint16_t)'z') ||
+        (value >= 0x0430u && value <= 0x044Fu) ||
+        (value >= 0x0450u && value <= 0x045Fu) ||
+        (value >= 0x00DFu && value <= 0x00F6u) ||
+        (value >= 0x00F8u && value <= 0x00FFu) ||
+        (value >= 0x03B1u && value <= 0x03C1u) ||
+        (value >= 0x03C3u && value <= 0x03CBu) ||
+        value == 0x0131u) {
+        uint16_t result = WIN32_C1_ALPHA | WIN32_C1_LOWER;
+        if ((value >= (uint16_t)'a' && value <= (uint16_t)'f'))
+            result |= WIN32_C1_XDIGIT;
+        return result;
+    }
+
+    if ((value >= 0x21u && value <= 0x2Fu) ||
+        (value >= 0x3Au && value <= 0x40u) ||
+        (value >= 0x5Bu && value <= 0x60u) ||
+        (value >= 0x7Bu && value <= 0x7Eu) ||
+        (value >= 0x2000u && value <= 0x206Fu))
+        return WIN32_C1_PUNCT;
+
+    if (value >= 0xD800u && value <= 0xDFFFu)
+        return 0u;
+    return 0x0200u; /* C1_DEFINED */
+}
+
+void stronghold_win32_hle_get_locale_info_w(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[4];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 4u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 16u))
+        return;
+
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    const uint32_t flags = args[1] & 0xA0000000u;
+    const uint32_t type = args[1] & 0x00FFFFFFu;
+    if (!locale_lcid_supported(lcid) ||
+        (args[1] & ~(0xA0000000u | 0x00FFFFFFu)) != 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+
+    const uint8_t *text = NULL;
+    size_t text_bytes = 0u;
+    uint32_t numeric = 0u;
+    bool is_numeric = false;
+    if (!locale_value(
+            lcid, type, &text, &text_bytes, &numeric, &is_numeric)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+
+    if ((flags & WIN32_LOCALE_RETURN_NUMBER) != 0u) {
+        if (!is_numeric) {
+            locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+            return;
+        }
+        if (args[3] == 0u) {
+            set_thread_last_error_value(context, cpu, 0u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 2u;
+            return;
+        }
+        if (args[2] == 0u) {
+            locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+            return;
+        }
+        if (args[3] < 2u) {
+            locale_api_error(context, cpu, WIN32_ERROR_INSUFFICIENT_BUFFER);
+            return;
+        }
+        if (!stronghold_guest_write32(context->memory, args[2], numeric)) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 2u;
+        return;
+    }
+
+    if (text == NULL || text_bytes == 0u || text_bytes > 4096u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    const uint32_t required = (uint32_t)text_bytes;
+    if (args[3] == 0u) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = required;
+        return;
+    }
+    if (args[2] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if (args[3] < required) {
+        locale_api_error(context, cpu, WIN32_ERROR_INSUFFICIENT_BUFFER);
+        return;
+    }
+    if (!stronghold_guest_memory_contains(
+            context->memory, args[2], (size_t)required * 2u)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    for (uint32_t i = 0u; i < required; ++i) {
+        uint32_t value = 0u, used = 0u;
+        bool invalid = false;
+        if (!stronghold_multibyte_next(
+                context, 1251u, (uint32_t)(uintptr_t)text,
+                required, i, &value, &used, &invalid)) {
+            /* The locale table is host-owned, not a guest VA. */
+            break;
+        }
+    }
+
+    /* Locale tables are host-owned byte strings. Convert their CP1251 bytes
+     * directly using the same fixed map as MultiByteToWideChar. */
+    for (uint32_t i = 0u; i < required; ++i) {
+        uint32_t value = 0u;
+        bool mapped = false;
+        if (text[i] < 0x80u) {
+            value = text[i];
+            mapped = true;
+        } else {
+            static const uint16_t cp1251_map[128] = {
+                0x0402u,0x0403u,0x201Au,0x0453u,0x201Eu,0x2026u,0x2020u,0x2021u,
+                0x20ACu,0x2030u,0x0409u,0x2039u,0x040Au,0x040Cu,0x040Bu,0x040Fu,
+                0x0452u,0x2018u,0x2019u,0x201Cu,0x201Du,0x2022u,0x2013u,0x2014u,
+                0xFFFDu,0x2122u,0x0459u,0x203Au,0x045Au,0x045Cu,0x045Bu,0x045Fu,
+                0x00A0u,0x040Eu,0x045Eu,0x0408u,0x00A4u,0x0490u,0x00A6u,0x00A7u,
+                0x0401u,0x00A9u,0x0404u,0x00ABu,0x00ACu,0x00ADu,0x00AEu,0x0407u,
+                0x00B0u,0x00B1u,0x0406u,0x0456u,0x0491u,0x00B5u,0x00B6u,0x00B7u,
+                0x0451u,0x2116u,0x0454u,0x00BBu,0x0458u,0x0405u,0x0455u,0x0457u,
+                0x0410u,0x0411u,0x0412u,0x0413u,0x0414u,0x0415u,0x0416u,0x0417u,
+                0x0418u,0x0419u,0x041Au,0x041Bu,0x041Cu,0x041Du,0x041Eu,0x041Fu,
+                0x0420u,0x0421u,0x0422u,0x0423u,0x0424u,0x0425u,0x0426u,0x0427u,
+                0x0428u,0x0429u,0x042Au,0x042Bu,0x042Cu,0x042Du,0x042Eu,0x042Fu,
+                0x0430u,0x0431u,0x0432u,0x0433u,0x0434u,0x0435u,0x0436u,0x0437u,
+                0x0438u,0x0439u,0x043Au,0x043Bu,0x043Cu,0x043Du,0x043Eu,0x043Fu,
+                0x0440u,0x0441u,0x0442u,0x0443u,0x0444u,0x0445u,0x0446u,0x0447u,
+                0x0448u,0x0449u,0x044Au,0x044Bu,0x044Cu,0x044Du,0x044Eu,0x044Fu
+            };
+            const uint16_t mapped_value = cp1251_map[text[i] - 0x80u];
+            value = mapped_value == 0xFFFDu ? 0xFFFDu : mapped_value;
+            mapped = true;
+        }
+        if (!mapped || !stronghold_guest_write16(
+                context->memory, args[2] + i * 2u, (uint16_t)value)) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+    }
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = required;
+}
+
+void stronghold_win32_hle_lcmap_string_w(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[6];
+    uint16_t source[4096], mapped[4096];
+    size_t source_count = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 6u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 24u))
+        return;
+
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    const uint32_t flags = args[1];
+    if (!locale_lcid_supported(lcid) ||
+        (flags != 0u && flags != WIN32_LCMAP_LOWERCASE &&
+         flags != WIN32_LCMAP_UPPERCASE)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (!read_guest_wide_span(
+            context, args[2], (int32_t)args[3], true,
+            source, sizeof(source) / sizeof(source[0]), &source_count)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+
+    for (size_t i = 0u; i < source_count; ++i)
+        mapped[i] = flags == WIN32_LCMAP_LOWERCASE
+            ? unicode_simple_lower(source[i])
+            : (flags == WIN32_LCMAP_UPPERCASE
+                ? unicode_simple_upper(source[i]) : source[i]);
+
+    if (args[5] == 0u) {
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)source_count;
+        return;
+    }
+    if (args[4] == 0u) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if ((size_t)args[5] < source_count) {
+        locale_api_error(context, cpu, WIN32_ERROR_INSUFFICIENT_BUFFER);
+        return;
+    }
+    if (!stronghold_guest_memory_contains(
+            context->memory, args[4], source_count * sizeof(uint16_t))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    for (size_t i = 0u; i < source_count; ++i) {
+        if (!stronghold_guest_write16(
+                context->memory, args[4] + (uint32_t)(i * 2u), mapped[i])) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = (uint32_t)source_count;
+}
+
+void stronghold_win32_hle_get_string_type_w(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[4];
+    uint16_t source[4096];
+    size_t source_count = 0u;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 4u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 16u))
+        return;
+    if (args[0] != WIN32_CTYPE1) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (!read_guest_wide_span(
+            context, args[1], (int32_t)args[2], true,
+            source, sizeof(source) / sizeof(source[0]), &source_count) ||
+        args[3] == 0u ||
+        source_count > UINT32_MAX / sizeof(uint16_t)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+    if (!stronghold_guest_memory_contains(
+            context->memory, args[3], source_count * sizeof(uint16_t))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    for (size_t i = 0u; i < source_count; ++i) {
+        if (!stronghold_guest_write16(
+                context->memory, args[3] + (uint32_t)(i * 2u),
+                unicode_ctype1(source[i]))) {
+            raise_guest_access_violation(cpu);
+            return;
+        }
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_compare_string_w(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[6];
+    uint16_t left[4096], right[4096];
+    size_t left_count = 0u, right_count = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 6u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 24u))
+        return;
+
+    const uint32_t lcid = args[0] == 0u ? 0x0419u : args[0];
+    if (!locale_lcid_supported(lcid) ||
+        (args[1] != 0u && args[1] != WIN32_NORM_IGNORECASE)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_FLAGS);
+        return;
+    }
+    if (!read_guest_wide_span(
+            context, args[2], (int32_t)args[3], false,
+            left, sizeof(left) / sizeof(left[0]), &left_count) ||
+        !read_guest_wide_span(
+            context, args[4], (int32_t)args[5], false,
+            right, sizeof(right) / sizeof(right[0]), &right_count)) {
+        locale_api_error(context, cpu, WIN32_ERROR_INVALID_PARAMETER);
+        return;
+    }
+
+    const size_t common = left_count < right_count
+        ? left_count : right_count;
+    for (size_t i = 0u; i < common; ++i) {
+        const uint16_t a = (args[1] & WIN32_NORM_IGNORECASE) != 0u
+            ? unicode_simple_upper(left[i]) : left[i];
+        const uint16_t b = (args[1] & WIN32_NORM_IGNORECASE) != 0u
+            ? unicode_simple_upper(right[i]) : right[i];
+        if (a < b) {
+            set_thread_last_error_value(context, cpu, 0u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = WIN32_CSTR_LESS_THAN;
+            return;
+        }
+        if (a > b) {
+            set_thread_last_error_value(context, cpu, 0u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = WIN32_CSTR_GREATER_THAN;
+            return;
+        }
+    }
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        left_count < right_count ? WIN32_CSTR_LESS_THAN :
+        (left_count > right_count ? WIN32_CSTR_GREATER_THAN :
+            WIN32_CSTR_EQUAL);
+}
+
 void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu)
 {
     finish_noarg_u32(cpu, 0u);

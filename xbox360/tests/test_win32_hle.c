@@ -66,6 +66,23 @@ static void invoke_wide_char_to_multi_byte(
     stronghold_win32_hle_wide_char_to_multi_byte(cpu);
 }
 
+
+static void prepare_stdcall(
+    StrongholdGuestMemory *memory,
+    StrongholdX86CpuState *cpu,
+    uint32_t stack,
+    uint32_t return_address,
+    const uint32_t *arguments,
+    size_t argument_count)
+{
+    assert(memory != NULL && cpu != NULL && arguments != NULL);
+    cpu->gpr[STRONGHOLD_X86_ESP] = stack;
+    assert(stronghold_guest_write32(memory, stack, return_address));
+    for (size_t i = 0u; i < argument_count; ++i)
+        assert(stronghold_guest_write32(
+            memory, stack + 4u + (uint32_t)(i * 4u), arguments[i]));
+}
+
 int main(void)
 {
     uint8_t arena[0x5000] = { 0 };
@@ -1218,6 +1235,110 @@ int main(void)
             &env_memory, env_stack, env_return));
         stronghold_win32_hle_get_last_error(&env_cpu);
         assert(env_cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+    }
+
+
+    /* Unicode NLS APIs: Russian locale data, mapping, CTYPE1 and comparison. */
+    {
+        const stack = 0x00400020u;
+        const ret = 0x00405400u;
+        const source = 0x00400600u;
+        const destination = 0x00400700u;
+        const type_destination = 0x00400800u;
+        uint16_t value = 0u;
+        uint32_t number = 0u;
+
+        /* GetLocaleInfoW returns UTF-16 code units (including NUL). */
+        const uint32_t locale_size_args[] = {0x0419u, 0x0004u, 0u, 0u};
+        prepare_stdcall(&memory,&cpu,stack,ret,locale_size_args,4u);
+        stronghold_win32_hle_get_locale_info_w(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 8u);
+        const uint32_t locale_data_args[] = {
+            0x0419u, 0x0004u, destination, 8u
+        };
+        prepare_stdcall(&memory,&cpu,stack,ret,locale_data_args,4u);
+        stronghold_win32_hle_get_locale_info_w(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 8u);
+        assert(stronghold_guest_read16(&memory,destination,&value));
+        assert(value == 0x0440u);
+        assert(stronghold_guest_read16(&memory,destination+12u,&value));
+        assert(value == 0x0439u);
+        assert(stronghold_guest_read16(&memory,destination+14u,&value));
+        assert(value == 0u);
+
+        /* LOCALE_RETURN_NUMBER reports a 2-WCHAR-sized DWORD buffer. */
+        const uint32_t numeric_args[] = {
+            0x0419u, 0x20000009u, destination, 2u
+        };
+        prepare_stdcall(&memory,&cpu,stack,ret,numeric_args,4u);
+        stronghold_win32_hle_get_locale_info_w(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u);
+        assert(stronghold_guest_read32(&memory,destination,&number));
+        assert(number == 0x0419u);
+
+        /* LCMapStringW lowercases Russian Cyrillic, preserving character count. */
+        const uint16_t upper[] = {
+            0x041Fu,0x0420u,0x0418u,0x0412u,0x0415u,0x0422u
+        };
+        for(size_t i=0u;i<sizeof(upper)/sizeof(upper[0]);++i)
+            assert(stronghold_guest_write16(&memory,source+(uint32_t)i*2u,upper[i]));
+        const uint32_t map_size_args[] = {
+            0x0419u,0x00000100u,source,6u,0u,0u
+        };
+        prepare_stdcall(&memory,&cpu,stack,ret,map_size_args,6u);
+        stronghold_win32_hle_lcmap_string_w(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+        const uint32_t map_args[] = {
+            0x0419u,0x00000100u,source,6u,destination,6u
+        };
+        prepare_stdcall(&memory,&cpu,stack,ret,map_args,6u);
+        stronghold_win32_hle_lcmap_string_w(&cpu);
+        const uint16_t lower[] = {
+            0x043Fu,0x0440u,0x0438u,0x0432u,0x0435u,0x0442u
+        };
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
+        for(size_t i=0u;i<sizeof(lower)/sizeof(lower[0]);++i){
+            assert(stronghold_guest_read16(&memory,destination+(uint32_t)i*2u,&value));
+            assert(value == lower[i]);
+        }
+
+        /* GetStringTypeW emits one C1 word for each WCHAR, including NUL. */
+        const uint16_t ctype_source[] = {
+            0x0410u,0x0430u,(uint16_t)'5',(uint16_t)'!',(uint16_t)' ',0u
+        };
+        for(size_t i=0u;i<sizeof(ctype_source)/sizeof(ctype_source[0]);++i)
+            assert(stronghold_guest_write16(
+                &memory,source+(uint32_t)i*2u,ctype_source[i]));
+        const uint32_t ctype_args[] = {
+            1u,source,UINT32_MAX,type_destination
+        };
+        prepare_stdcall(&memory,&cpu,stack,ret,ctype_args,4u);
+        stronghold_win32_hle_get_string_type_w(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read16(&memory,type_destination,&value));
+        assert(value == 0x0101u);
+        assert(stronghold_guest_read16(&memory,type_destination+2u,&value));
+        assert(value == 0x0102u);
+        assert(stronghold_guest_read16(&memory,type_destination+4u,&value));
+        assert(value == 0x0084u);
+        assert(stronghold_guest_read16(&memory,type_destination+6u,&value));
+        assert(value == 0x0010u);
+        assert(stronghold_guest_read16(&memory,type_destination+8u,&value));
+        assert(value == 0x0048u);
+        assert(stronghold_guest_read16(&memory,type_destination+10u,&value));
+        assert(value == 0x0020u);
+
+        /* CompareStringW uses a Unicode-aware simple case fold for Russian. */
+        assert(stronghold_guest_write16(&memory,source,0x041Fu));
+        assert(stronghold_guest_write16(&memory,source+2u,0x0440u));
+        assert(stronghold_guest_write16(&memory,source+8u,0x043Fu));
+        assert(stronghold_guest_write16(&memory,source+10u,0x0440u));
+        const uint32_t compare_args[] = {
+            0x0419u,1u,source,2u,source+8u,2u
+        };
+        prepare_stdcall(&memory,&cpu,stack,ret,compare_args,6u);
+        stronghold_win32_hle_compare_string_w(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 2u);
     }
 
     puts("win32_hle: PASS");

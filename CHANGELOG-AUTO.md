@@ -4229,3 +4229,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added separate W-block ownership state and reference counting. A foreign or stale pointer is rejected; the final matching free releases the guest allocation.
 - Added host tests for UTF-16 contents, double-NUL termination, repeated acquisition, reference decrement, final release and invalid-pointer rejection; added synthetic Kernel32 export assertions.
 - Validation boundary: exact-head CI is required. The source does not prove execution through the original resolver, and six recovered Kernel32 dynamic exports remain incomplete.
+
+
+## 2026-12-07 — Unicode NLS compatibility subset
+
+- Added \`GetLocaleInfoW\`, \`LCMapStringW\`, \`GetStringTypeW\` and \`CompareStringW\` Kernel32 exports.
+- Implemented wide-character guest-memory readers, Russian/English locale text conversion to UTF-16, Unicode numeric locale values, basic Latin/Cyrillic case mapping, CTYPE1 flags, and simple case-insensitive UTF-16 comparison.
+- Added host coverage for Russian native locale text, LOCALE_RETURN_NUMBER, Cyrillic lowercasing, CTYPE1 class output and Russian case-insensitive comparison; added synthetic export assertions.
+- Scope is intentionally explicit: full Windows linguistic collation/sort keys, complex multi-codepoint case mappings, CTYPE2/CTYPE3 and complete NLS database parity remain out of scope.
+- Exact-head CI is required; this source state is not a game-startup or release proof. Only CreateFileW and WriteConsoleW remain from the recovered dynamic Kernel32 API list.
