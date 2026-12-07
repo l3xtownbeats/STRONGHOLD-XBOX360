@@ -20,6 +20,13 @@ on:
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
+      - "xbox360/win32_hle.c"
+      - "xbox360/win32_hle.h"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "tools/tests/run_hle_host_tests.sh"
   workflow_dispatch:
 
 permissions:
