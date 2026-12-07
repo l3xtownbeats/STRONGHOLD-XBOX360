@@ -177,7 +177,7 @@ static bool pump_experimental_full_closure_pe_boot(void)
         stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
     const uint32_t dispatches = __atomic_add_fetch(
         &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
-    if ((dispatches & UINT32_C(0xFFFF)) == 0u) {
+    if ((dispatches & UINT32_C(0xFF)) == 0u) {
         __atomic_store_n(
             &runtime_full_closure_last_heartbeat, dispatches, __ATOMIC_RELEASE);
         xsdk_log_write(
