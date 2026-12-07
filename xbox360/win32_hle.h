@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "guest_memory.h"
+#include "guest_module_registry.h"
 #include "guest_heap.h"
 #include "recomp_cpu.h"
 
@@ -192,6 +193,7 @@ typedef struct {
 
 typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
+    StrongholdGuestModuleRegistry *module_registry;
     uint32_t last_error;
     uint32_t com_init_count;
     uint32_t main_module_base;
@@ -451,6 +453,7 @@ void stronghold_win32_hle_get_startup_info_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_file_name_a(StrongholdX86CpuState *cpu);

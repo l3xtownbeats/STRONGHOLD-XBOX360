@@ -1,6 +1,7 @@
 #include "win32_hle.h"
 #include "win32_imports.h"
 #include "recomp_dispatch.h"
+#include "guest_module_registry.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -38,7 +39,7 @@ static bool test_create_directory(
 
 int main(void)
 {
-    uint8_t arena[512] = { 0 };
+    uint8_t arena[0x5000] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
@@ -392,6 +393,107 @@ int main(void)
         }
     }
 
+
+    /* GetProcAddress resolves mapped guest PE exports by module base,
+     * exact symbol name or low-word ordinal; forwarders fail closed. */
+    {
+        const uint32_t module_base = 0x00401000u;
+        const uint32_t sp = 0x00400020u;
+        const uint32_t name_va = 0x00400080u;
+        StrongholdPe32Image image = { 0 };
+        StrongholdGuestModule module_storage[1] = { 0 };
+        StrongholdGuestModuleRegistry registry = { 0 };
+        const char module_name[] = "fixture.dll";
+        const char export_name[] = "FixtureExport";
+
+        image.machine = STRONGHOLD_PE32_MACHINE_I386;
+        image.image_base = module_base;
+        image.size_of_image = 0x1000u;
+        image.export_directory_rva = 0x200u;
+        image.export_directory_size = 0x100u;
+        image.section_count = 1u;
+        image.sections[0].virtual_address = 0u;
+        image.sections[0].mapped_size = 0x1000u;
+        image.sections[0].virtual_size = 0x1000u;
+
+        assert(stronghold_guest_write32(&memory,module_base+0x20Cu,0x320u));
+        assert(stronghold_guest_write32(&memory,module_base+0x210u,5u));
+        assert(stronghold_guest_write32(&memory,module_base+0x214u,1u));
+        assert(stronghold_guest_write32(&memory,module_base+0x218u,1u));
+        assert(stronghold_guest_write32(&memory,module_base+0x21Cu,0x300u));
+        assert(stronghold_guest_write32(&memory,module_base+0x220u,0x304u));
+        assert(stronghold_guest_write32(&memory,module_base+0x224u,0x308u));
+        assert(stronghold_guest_write32(&memory,module_base+0x300u,0x500u));
+        assert(stronghold_guest_write32(&memory,module_base+0x304u,0x310u));
+        assert(stronghold_guest_write16(&memory,module_base+0x308u,0u));
+        assert(stronghold_guest_write_bytes(&memory,module_base+0x310u,
+                                            export_name,sizeof(export_name)));
+        assert(stronghold_guest_write_bytes(&memory,module_base+0x320u,
+                                            module_name,sizeof(module_name)));
+        assert(stronghold_guest_module_registry_init(&registry,module_storage,1u));
+        assert(stronghold_guest_module_register(&registry,module_name,&image)==
+               STRONGHOLD_GUEST_MODULE_OK);
+        context.module_registry=&registry;
+
+        stronghold_x86_cpu_reset(&cpu);
+        cpu.host_context=&context;
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405390u));
+        assert(stronghold_guest_write32(&memory,sp+4u,module_base));
+        assert(stronghold_guest_write_bytes(&memory,name_va,
+                                            export_name,sizeof(export_name)));
+        assert(stronghold_guest_write32(&memory,sp+8u,name_va));
+        stronghold_win32_hle_get_proc_address(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==module_base+0x500u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP]==sp+12u);
+        assert(cpu.eip==0x00405390u);
+
+        /* Ordinal 5 resolves to the same entry and is passed as a pointer value. */
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405391u));
+        assert(stronghold_guest_write32(&memory,sp+4u,module_base));
+        assert(stronghold_guest_write32(&memory,sp+8u,5u));
+        stronghold_win32_hle_get_proc_address(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==module_base+0x500u);
+
+        /* Export names remain case-sensitive. */
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405392u));
+        assert(stronghold_guest_write_bytes(&memory,name_va,"fixtureexport",14u));
+        assert(stronghold_guest_write32(&memory,sp+4u,module_base));
+        assert(stronghold_guest_write32(&memory,sp+8u,name_va));
+        stronghold_win32_hle_get_proc_address(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==0u);
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405393u));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==127u);
+
+        /* Unknown module bases and forwarders never produce fake function VAs. */
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405394u));
+        assert(stronghold_guest_write32(&memory,sp+4u,module_base+0x2000u));
+        assert(stronghold_guest_write32(&memory,sp+8u,5u));
+        stronghold_win32_hle_get_proc_address(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==0u);
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405395u));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==6u);
+
+        assert(stronghold_guest_write32(&memory,module_base+0x300u,0x240u));
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405396u));
+        assert(stronghold_guest_write32(&memory,sp+4u,module_base));
+        assert(stronghold_guest_write32(&memory,sp+8u,5u));
+        stronghold_win32_hle_get_proc_address(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==0u);
+        cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+        assert(stronghold_guest_write32(&memory,sp,0x00405397u));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX]==127u);
+        context.module_registry=NULL;
+    }
 
     /* Offline-only networking is explicit failure, never fake success. */
     {

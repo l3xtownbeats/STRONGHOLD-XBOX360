@@ -49,6 +49,21 @@ const StrongholdPe32Image *stronghold_guest_module_find(
     const StrongholdGuestModuleRegistry *registry,
     const char *module_name);
 
+static inline const StrongholdPe32Image *stronghold_guest_module_find_by_base(
+    const StrongholdGuestModuleRegistry *registry,
+    uint32_t module_base)
+{
+    if (registry == NULL || module_base == 0u ||
+        registry->count > registry->capacity ||
+        (registry->capacity != 0u && registry->modules == NULL))
+        return NULL;
+    for (size_t i = 0u; i < registry->count; ++i) {
+        if (registry->modules[i].image.image_base == module_base)
+            return &registry->modules[i].image;
+    }
+    return NULL;
+}
+
 /* Resolve imports from already-registered guest modules first, then fall back
  * to explicit native HLE bindings for modules not present in the registry.
  * The IAT is not modified unless every import resolves and every slot validates.

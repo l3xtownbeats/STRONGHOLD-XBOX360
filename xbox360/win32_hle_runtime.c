@@ -188,6 +188,9 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
         !stronghold_win32_import_table_init(
             &runtime->imports, runtime->import_storage,
             STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS) ||
+        !stronghold_guest_module_registry_init(
+            &runtime->module_registry, runtime->modules,
+            sizeof(runtime->modules) / sizeof(runtime->modules[0])) ||
         stronghold_recomp_dispatch_init(
             &runtime->dispatch, runtime->dispatch_storage,
             STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES) == 0)
@@ -199,6 +202,8 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
             STRONGHOLD_WIN32_HLE_REGISTRY_OK ||
         registered != implemented_exports)
         return STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR;
+
+    runtime->context.module_registry = &runtime->module_registry;
 
     const uint32_t clock_base = guest_stub_base +
         (uint32_t)(registered * guest_stub_stride);
@@ -303,6 +308,20 @@ bool stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
     return true;
 }
 
+StrongholdGuestModuleResult stronghold_win32_hle_runtime_register_module(
+    StrongholdWin32HleRuntime *runtime,
+    const char *module_name,
+    const StrongholdPe32Image *image)
+{
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL || module_name == NULL || image == NULL ||
+        !stronghold_guest_memory_contains(
+            runtime->context.memory, image->image_base, image->size_of_image))
+        return STRONGHOLD_GUEST_MODULE_INVALID;
+    return stronghold_guest_module_register(
+        &runtime->module_registry, module_name, image);
+}
+
 StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
     StrongholdWin32HleRuntime *runtime,
     const uint8_t *file_data,
@@ -325,6 +344,9 @@ StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
         result == STRONGHOLD_PE32_LOAD_IMPORTS_FAILED) {
         if (!stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
                 runtime, image))
+            return STRONGHOLD_PE32_LOAD_MAP_FAILED;
+        if (stronghold_win32_hle_runtime_register_module(
+                runtime, "Stronghold.exe", image) != STRONGHOLD_GUEST_MODULE_OK)
             return STRONGHOLD_PE32_LOAD_MAP_FAILED;
         if (image->machine == STRONGHOLD_PE32_MACHINE_I386 &&
             image->image_base != 0u)

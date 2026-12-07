@@ -217,6 +217,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "WSOCK32.dll", "WSACleanup", stronghold_win32_hle_wsa_cleanup },
     { "KERNEL32.dll", "RaiseException", stronghold_win32_hle_raise_exception },
     { "KERNEL32.dll", "RtlUnwind", stronghold_win32_hle_rtl_unwind },
+    { "KERNEL32.dll", "GetProcAddress", stronghold_win32_hle_get_proc_address },
 };
 
 typedef struct {

@@ -301,6 +301,7 @@ bool stronghold_win32_hle_context_init(
     if (context == NULL || memory == NULL || memory->bytes == NULL)
         return false;
     context->memory = memory;
+    context->module_registry = NULL;
     context->last_error = 0u;
     context->com_init_count = 0u;
     context->main_module_base = 0u;
@@ -2672,6 +2673,61 @@ void stronghold_win32_hle_multi_byte_to_wide_char(StrongholdX86CpuState *cpu)
     }
     if(!finish_stdcall(cpu,context,24u))return;
     cpu->gpr[STRONGHOLD_X86_EAX]=required;
+}
+
+void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    char requested[STRONGHOLD_PE32_SYMBOL_NAME_BYTES];
+    const StrongholdPe32Image *module = NULL;
+    StrongholdPe32ExportResult lookup = STRONGHOLD_PE32_EXPORT_INVALID;
+    uint32_t function_va = 0u;
+    bool by_ordinal = false;
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    /* MAKEINTRESOURCE-style ordinals have a zero high word. Names are
+     * case-sensitive export strings and must be readable in guest memory. */
+    by_ordinal = (args[1] & UINT32_C(0xFFFF0000)) == 0u;
+    if (!by_ordinal &&
+        !read_guest_ascii_string(
+            context, args[1], requested, sizeof(requested))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+
+    if (context->module_registry != NULL)
+        module = stronghold_guest_module_find_by_base(
+            context->module_registry, args[0]);
+    if (module == NULL) {
+        set_thread_last_error_value(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    lookup = by_ordinal
+        ? stronghold_pe32_find_export_by_ordinal(
+            context->memory, module, args[1] & 0xFFFFu, &function_va)
+        : stronghold_pe32_find_export_by_name(
+            context->memory, module, requested, &function_va);
+    if (lookup == STRONGHOLD_PE32_EXPORT_FOUND) {
+        cpu->gpr[STRONGHOLD_X86_EAX] = function_va;
+        return;
+    }
+
+    if (lookup == STRONGHOLD_PE32_EXPORT_INVALID)
+        set_thread_last_error_value(context, cpu, 87u); /* ERROR_INVALID_PARAMETER */
+    else
+        set_thread_last_error_value(context, cpu, 127u); /* ERROR_PROC_NOT_FOUND */
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
 
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)

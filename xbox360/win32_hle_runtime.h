@@ -8,6 +8,7 @@
 #include "win32_hle_registry.h"
 #include "clock_hle.h"
 #include "pe32_loader.h"
+#include "guest_module_registry.h"
 
 typedef enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_OK = 0,
@@ -42,6 +43,8 @@ typedef struct {
     StrongholdWin32ImportBinding import_storage[
         STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS];
     StrongholdWin32ImportTable imports;
+    StrongholdGuestModule modules[8];
+    StrongholdGuestModuleRegistry module_registry;
     StrongholdRecompEntry dispatch_storage[
         STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES];
     StrongholdRecompDispatch dispatch;
@@ -69,6 +72,11 @@ StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_init(
 /* Map a PE32 image into the caller's guest address space and bind its imports
  * using this runtime's explicit export registry. On unresolved imports the
  * PE mapping/reservation is retained so the caller can audit and retry. */
+StrongholdGuestModuleResult stronghold_win32_hle_runtime_register_module(
+    StrongholdWin32HleRuntime *runtime,
+    const char *module_name,
+    const StrongholdPe32Image *image);
+
 StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
     StrongholdWin32HleRuntime *runtime,
     const uint8_t *file_data,
