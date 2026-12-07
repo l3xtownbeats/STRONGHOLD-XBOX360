@@ -134,6 +134,13 @@ int main(void)
     stronghold_user32_hle_set_focus(&cpu);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == hwnd);
 
+    /* The earlier PostMessageA test deliberately leaves the USER32 queue
+     * independent of this host-input scenario. Isolate the queue so this
+     * section checks only host-generated mouse events, not earlier messages. */
+    memset(context.user32_messages, 0, sizeof(context.user32_messages));
+    context.user32_message_head = 0u;
+    context.user32_message_count = 0u;
+
     /* Host pointer and A/LB mouse buttons become ordinary Win32 queue events. */
     stronghold_user32_hle_set_host_mouse_state(&context, 100, 200, 1u);
     const uint32_t host_peek[] = { MSG, 0u, 0u, 1u };

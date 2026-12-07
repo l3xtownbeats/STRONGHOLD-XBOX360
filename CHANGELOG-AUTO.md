@@ -4376,3 +4376,9 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The extracted XAM-to-Win32 adapter test checks queued `WM_MOUSEWHEEL` delivery. USER32 intentionally drops mouse messages when `user32_focus_hwnd == 0`; the original fixture initialized no focused target and therefore tested an invalid window state.
 - Updated both adapter fixtures with distinct nonzero synthetic focused/active HWND values. This makes the test exercise the real queue contract without inventing a game window or gameplay callback.
 - Runtime adapter code and controller mapping are unchanged. The updated host test is queued for Fast Track validation; no gamepad gameplay gate is claimed closed.
+
+## 2026-12-08 — AUTO-FIX: isolate USER32 host-mouse queue regression
+
+- Fast Track #5182 (`47929021877`) confirmed C17 compilation and earlier HLE groups pass, then failed at `test_user32_hle.c:147`: the host-pointer assertion assumed the USER32 queue was empty after the earlier PostMessageA scenario.
+- The test now explicitly clears its synthetic message queue before entering the independent host mouse/click scenario. This preserves the production queue implementation and makes the asserted WM_MOUSEMOVE/WM_LBUTTONDOWN sequence deterministic.
+- Runtime input and adapter code are unchanged. A new exact-head Gate-A run is required; no release/gameplay gate is claimed closed.
