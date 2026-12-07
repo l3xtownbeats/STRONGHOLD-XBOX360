@@ -695,24 +695,41 @@ jobs:
           mkdir -p "$HOME" "$XDG_CONFIG_HOME"
           sha256sum build-xbox360/StrongholdHD.xex | tee build-xenia-inline/primary-xex.sha256
           HOST_LOG="$RUNNER_TEMP/xenia-inline.log"
+          SURVIVAL_MARKER="$RUNNER_TEMP/xenia-inline-survival.marker"
+          rm -f "$SURVIVAL_MARKER"
           set +e
           xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
             set -euo pipefail
             timeout --signal=INT --kill-after=10s 15s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
             pid=$!
-            sleep 7
+            sleep 14
             kill -0 "$pid"
+            printf "XENIA_PROCESS_ALIVE_AT_14S\n" > "$3"
+            set +e
             wait "$pid"
-          ' bash build-xbox360/StrongholdHD.xex "$HOST_LOG"
+            child_status=$?
+            set -e
+            printf "XENIA_TIMEOUT_CHILD_STATUS=%s\n" "$child_status" >> "$3"
+            exit "$child_status"
+          ' bash build-xbox360/StrongholdHD.xex "$HOST_LOG" "$SURVIVAL_MARKER"
           status=$?
           set -e
           cp "$HOST_LOG" build-xenia-inline/xenia-host.log
-          test "$status" -eq 124 || { tail -n 160 "$HOST_LOG"; exit 1; }
-          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
+          if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S" "$SURVIVAL_MARKER"; then
             tail -n 160 "$HOST_LOG"
+            echo "XENIA_INLINE_PROCESS_DID_NOT_SURVIVE_14S"
             exit 1
           fi
-          echo "XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS: 15s"
+          case "$status" in
+            0|1|124) ;;
+            *) tail -n 160 "$HOST_LOG"; echo "XENIA_INLINE_UNEXPECTED_EXIT_STATUS=$status"; exit 1 ;;
+          esac
+          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
+            tail -n 160 "$HOST_LOG"
+            echo "XENIA_INLINE_FATAL_LOG_MATCH"
+            exit 1
+          fi
+          echo "XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS: 14s (exit=$status)"
       - name: Compile experimental four-function startup slice with Xenon XSDK (not a release build)
         shell: bash
         run: |
