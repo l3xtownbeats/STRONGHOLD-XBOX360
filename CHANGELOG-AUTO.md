@@ -1,4 +1,13 @@
 
+## 2026-12-07 — Dynamic API implementation gap audited
+
+- Cross-audited the original binary's dynamic lookup names against current `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c`.
+- Kernel32 dynamic names: `GetProcAddress`, `GetCPInfo`, `IsValidCodePage`, `MultiByteToWideChar`, `WideCharToMultiByte`, `LCMapStringW`, `GetStringTypeW`, `GetLocaleInfoW`, `CompareStringW`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `CreateFileW`, `WriteConsoleW`. User32: `SetWindowLongA`. Special Ntdll probe: `LdrUnloadDll` (or accurately supported Unicows fallback).
+- Current HLE has no GetProcAddress implementation/registry export and no implementations/registry exports for the 11 Kernel32 Unicode/code-page/environment/file APIs or Ntdll LdrUnloadDll. SetWindowLongA exists, but dynamic lookup still fails without a valid User32 PE export image.
+- Existing PE export parser supports name and ordinal lookup and rejects forwarded exports, but no synthetic module image registry exists. This narrows the next code work to the guest module-image builder, resolver HLE, and real Windows-compatible Unicode semantics (especially CP1251).
+- Full inventory, ABI constraints and test matrix: `xbox360/DYNAMIC_API_INVENTORY.md`. Documentation-only commit; no code or runtime behavior changed, and no startup gate closed.
+
+
 ## 2026-12-07 — Original dynamic PE loader blocker pinned to exact VAs
 
 - Extracted the exact owner-supplied `Stronghold.exe` from the 127 MiB Library archive and reverified SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
