@@ -4370,3 +4370,9 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Extended that policy test to assert the host neutralization branch for Guide/system UI and controller-unavailable frames.
 - The standalone HLE runner previously compiled USER32 registry coverage but not `test_user32_hle.c`. Added the USER32 HLE test executable to the mandatory host suite so the new key-up/mouse-up regression is actually compiled and run.
 - Fast Track #5175 (`47927912139`) is in progress; this exact additional test-runner change will trigger a fresh validation run. No gameplay or release gate is claimed closed.
+
+## 2026-12-08 — AUTO-FIX: provide focused HWND in gamepad adapter tests
+
+- The extracted XAM-to-Win32 adapter test checks queued `WM_MOUSEWHEEL` delivery. USER32 intentionally drops mouse messages when `user32_focus_hwnd == 0`; the original fixture initialized no focused target and therefore tested an invalid window state.
+- Updated both adapter fixtures with distinct nonzero synthetic focused/active HWND values. This makes the test exercise the real queue contract without inventing a game window or gameplay callback.
+- Runtime adapter code and controller mapping are unchanged. The updated host test is queued for Fast Track validation; no gamepad gameplay gate is claimed closed.

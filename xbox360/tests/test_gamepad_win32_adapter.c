@@ -27,6 +27,10 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
+    /* USER32 wheel/mouse messages require a focused guest window. This
+     * synthetic focus target isolates adapter routing from window creation. */
+    guest.user32_focus_hwnd = UINT32_C(0x70000001);
+    guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
     StrongholdGamepadSample sample = {
         .left_x = 0,
@@ -72,6 +76,8 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
+    guest.user32_focus_hwnd = UINT32_C(0x70000002);
+    guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
     const StrongholdGamepadSample held = {
         .buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_B |
