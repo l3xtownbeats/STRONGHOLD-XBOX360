@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Implement guest-readable synthetic PE export images and a real GetProcAddress resolver over the mapped guest module registry; preserve case-sensitive names, ordinal semantics and forwarded-export rejection. CP1251 MultiByteToWideChar support now has host regression coverage, including MB_ERR_INVALID_CHARS and undefined byte 0x98 handling; runtime resolver reachability and full Windows edge-case parity remain open. Then add the remaining dynamic APIs one by one with tests; no placeholder successes. G1 and G4 remain open.",
+  "next_step": "Build guest-readable synthetic PE export images for HLE Kernel32/User32 modules and register them before original-code execution so the original custom PE walker can discover the HLE dispatch stubs. The GetProcAddress handler now resolves names and ordinals from registered guest PE images and is host-tested for case sensitivity, missing exports, invalid handles and forwarders. The primary mapped PE is registered as Stronghold.exe. CP1251 MultiByteToWideChar host tests cover MB_ERR_INVALID_CHARS and undefined byte 0x98; runtime reachability and full Windows edge-case parity remain open. Then add the remaining dynamic APIs one by one with tests; no placeholder successes. G1 and G4 remain open.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6728,14 +6728,14 @@
   },
   "dynamic_api_inventory_audit": {
     "date": "2026-12-07",
-    "source_head": "fc25abb9ee0086a1a3dd02640e951efa08bc76e9",
+    "source_head": "60c1b1263fb0e95183d95a900862d3972d83cf46",
     "cross_audit": "CORRECTED_AFTER_SOURCE_SCAN",
     "kernel32_dynamic_exports_total": 13,
     "kernel32_implemented_and_registered": [
-      "MultiByteToWideChar"
+      "MultiByteToWideChar",
+      "GetProcAddress"
     ],
     "kernel32_missing_from_hle_registry": [
-      "GetProcAddress",
       "GetCPInfo",
       "IsValidCodePage",
       "WideCharToMultiByte",
@@ -6755,7 +6755,8 @@
       "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
     },
     "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; CP1251 MB_ERR_INVALID_CHARS and undefined-byte 0x98 handling covered; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
-    "caveat": "CP1251 conversion support is not proof of runtime use. No synthetic module export images or GetProcAddress path exist.",
-    "gate_effect": "G1 remains partial; G4/startup remains blocked. No runtime promotion."
+    "caveat": "No synthetic Kernel32/User32 export images are registered; original game startup remains blocked.",
+    "gate_effect": "G1 remains partial; G4/startup remains blocked. No runtime promotion.",
+    "get_proc_address": "IMPLEMENTED_AND_REGISTERED; resolves case-sensitive names and low-word ordinals in already registered guest PE images; host-tested; original custom resolver cannot discover it until synthetic HLE export images are built and registered."
   }
 }

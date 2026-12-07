@@ -1,3 +1,11 @@
+## 2026-12-07 — GetProcAddress HLE backend and guest module lookup
+
+- Added a real Kernel32 `GetProcAddress` HLE export. It accepts a guest symbol-name pointer or low-word ordinal, resolves only from an exact registered guest module base, delegates to the validated PE32 export parser, preserves case-sensitive matching, and never returns host pointers or fabricated function addresses.
+- Added exact-base lookup to the guest module registry and a fixed-capacity module registry to the HLE runtime. A successfully mapped primary PE is registered as `Stronghold.exe`; additional already-mapped guest PE images can be registered through the runtime API.
+- Added host tests for name and ordinal resolution, case mismatch, invalid module base and forwarded-export rejection. The Kernel32 API audit now has two implemented/registered functions (`MultiByteToWideChar`, `GetProcAddress`) and 11 remaining missing dynamic APIs.
+- Critical bootstrap blocker remains: built-in module handles are still opaque sentinels and no guest-readable synthetic Kernel32/User32 export images exist. The original executable's custom export walker cannot yet discover the HLE `GetProcAddress` dispatch stub. No original-game startup or gameplay gate is closed.
+- Exact-head CI pending. No XEX or game payload release was published.
+
 
 ## 2026-12-07 — MultiByteToWideChar Windows-1251 HLE support
 
