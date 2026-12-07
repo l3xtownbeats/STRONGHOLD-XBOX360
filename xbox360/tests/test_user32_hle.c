@@ -30,8 +30,6 @@ static void init_cpu(
     cpu->gpr[STRONGHOLD_X86_ESP] = esp;
 }
 
-int main(void)
-{
 static void inject_key_on_yield(void *user)
 {
     StrongholdWin32HleContext *const context =
@@ -41,7 +39,8 @@ static void inject_key_on_yield(void *user)
         context, 0x42u, (int16_t)0x8000);
 }
 
-
+int main(void)
+{
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
