@@ -45,9 +45,10 @@ The recovered call-site range for the Unicode/code-page resolution block is `0x0
 A source scan of `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c` on the audited main revision found:
 
 - `GetProcAddress` now has an HLE implementation and named Kernel32 dispatch export. It resolves a name or low-word ordinal against an already registered mapped guest PE image, preserves case-sensitive names, validates the export through the PE parser, and returns NULL for missing or forwarded symbols. Host tests cover both lookup forms, case mismatch, invalid module handles and forwarders.
-- `MultiByteToWideChar` is implemented and registered for CP_UTF8 and Windows-1251 (CP1251 byte-to-Unicode mapping). Host regression coverage verifies `Привет` → UTF-16, sizing, `MB_ERR_INVALID_CHARS`, and undefined byte 0x98 replacement/failure behavior. Runtime execution by the original game's dynamic resolver and full Windows edge-case parity remain unverified.
-- No implementation/registry exports were found for the remaining 11 Kernel32 names: `GetCPInfo`, `IsValidCodePage`, `WideCharToMultiByte`, `LCMapStringW`, `GetStringTypeW`, `GetLocaleInfoW`, `CompareStringW`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `CreateFileW`, and `WriteConsoleW`.
-- No implementation/registry export for `ntdll!LdrUnloadDll`.
+- `MultiByteToWideChar` is implemented and registered for CP_UTF8, Windows-1251 and the configured OEM CP437 profile. Host coverage verifies UTF-8, Russian CP1251, the undefined CP1251 byte 0x98 and CP437 byte 0x82 → U+00E9. Runtime execution by the original game's dynamic resolver and full Windows edge-case parity remain unverified.
+- `GetCPInfo` and `IsValidCodePage` are now implemented and registered. The explicit supported profile is ACP 1251, OEMCP 437 and UTF-8; CPINFO max-character sizes, default byte, zero lead-byte ranges, invalid-code-page failure and the synthetic Kernel32 export names have host regression coverage.
+- The remaining nine Kernel32 dynamic names without implementation/registry exports are `WideCharToMultiByte`, `LCMapStringW`, `GetStringTypeW`, `GetLocaleInfoW`, `CompareStringW`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `CreateFileW` and `WriteConsoleW`.
+- `ntdll!LdrUnloadDll` now has a resident synthetic NTDLL export and stdcall/NTSTATUS handler with host tests; the original game's dynamic probe has not yet been observed executing.
 - `SetWindowLongA` exists in the HLE source/registry, but the original game's dynamic resolver still needs a valid User32 PE export image to discover it through its custom PE walker.
 
 The current PE helper API already has useful primitives:
@@ -57,7 +58,7 @@ The current PE helper API already has useful primitives:
 - Export-directory validation of function/name/ordinal arrays, bounds, and mapped RVAs.
 - Case-sensitive name matching, matching `GetProcAddress` semantics.
 
-However, these helpers operate on a `StrongholdPe32Image` descriptor for a mapped image. They do not create or register synthetic modules. The current runtime registry binds dispatch-only stubs at `0xF0000000`; these are not guest-readable PE export images. A `GetProcAddress` handler can now resolve exports from images registered in the guest module registry, and the primary mapped image is registered as `Stronghold.exe`, but synthetic Kernel32/User32 export images are not yet published to the game's original custom resolver.
+These helpers operate on a `StrongholdPe32Image` descriptor for a mapped image. The runtime now installs guest-readable synthetic PE32 export images for Kernel32, User32, WinMM, DDraw, GDI32 and NTDLL before original entrypoint exposure. The images use real guest VAs with dispatch-bound function entries; `GetProcAddress` resolves names and ordinals through the same guest module registry. The original game's custom export walker still requires execution-level verification.
 
 ## Required ABI/semantic constraints
 
@@ -77,11 +78,11 @@ The next implementation must not replace the APIs with success-returning placeho
 - Ordinal lookup: first/last valid ordinal, below base, beyond function table, null function RVA.
 - Reject forwarded exports and every RVA outside mapped image sections.
 - Validate guest module base contains readable MZ/PE32 headers and that image bounds do not overlap main image, stack, heap, import stubs, or runtime reservations.
-- Build guest-readable synthetic PE export images for HLE Kernel32/User32 and register them before original-code execution; this is still required for the game's custom export walker to discover the newly implemented `GetProcAddress` dispatch stub. Then verify the `GetProcAddress` bootstrap and recovered dynamic API list.
-- Verify LoadLibrary/GetModuleHandle/FreeLibrary reference-count transitions and the special Ntdll/Unicows branch.
+- Synthetic Kernel32/User32/WinMM/DDraw/GDI32/NTDLL guest PE export images and the `GetProcAddress` name/ordinal dispatch path are implemented and covered by host tests. The remaining requirement is to execute the original custom export walker against those images and capture the first unresolved symbol.
+- Verify the original resolver's LoadLibrary/GetModuleHandle/FreeLibrary reference-count transitions and the NTDLL/Unicows branch through the guest CPU harness.
 - Add Windows-1251 round-trip tests, UTF-8 tests, invalid-sequence tests, and Win32 output-buffer sizing tests. The current host tests cover CP1251→UTF-16, strict invalid-byte handling and the CP_UTF8 paths; reverse conversion and full Windows edge-case parity remain open.
 - Run the original resolver path under a guest CPU harness and capture the first unresolved symbol; do not close the startup gate from static coverage alone.
 
 ## Acceptance boundary
 
-This inventory records source-level HLE coverage and ABI constraints. CP1251 conversion has host regression coverage, and the `GetProcAddress` handler now resolves real exports from registered mapped guest images. The runtime now installs synthetic guest-readable Kernel32/User32/WinMM/DDraw/GDI32 PE export images and exposes their true guest bases. The original game's custom resolver still requires execution-level verification. No original-game startup/runtime gate is closed.
+This inventory records source-level HLE coverage and ABI constraints. CP1251, CP437 and UTF-8 byte-to-UTF-16 conversion plus `GetCPInfo`/`IsValidCodePage` have host regression coverage. `GetProcAddress` resolves mapped guest PE exports, and the runtime installs guest-readable Kernel32/User32/WinMM/DDraw/GDI32/NTDLL images. The original game's custom resolver and entrypoint still require execution-level verification. No original-game startup/runtime gate is closed.
