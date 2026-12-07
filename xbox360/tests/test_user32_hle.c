@@ -326,6 +326,37 @@ static void inject_key_on_yield(void *user)
     assert(msg_code == 0x12u && msg_wparam == 7u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
+
+    /* MessageBoxA strings are Win32 ANSI bytes. CR/LF and CP1251 bytes are
+     * valid payload, not access violations; the reader still requires a NUL
+     * terminator inside its bounded destination. */
+    {
+        enum {
+            MESSAGE_TEXT = 0x00401500u,
+            MESSAGE_CAPTION = 0x00401600u
+        };
+        static const uint8_t message[] = {
+            'R','u','n','t','i','m','e',' ','E','r','r','o','r','!',
+            '\r','\n',0xCEu,0xF8u,0xE8u,0xE1u,0xEAu,0xE0u,0u
+        };
+        static const char caption[] =
+            "Microsoft Visual C++ Runtime Library";
+        assert(stronghold_guest_write_bytes(
+            &memory, MESSAGE_TEXT, message, sizeof(message)));
+        assert(stronghold_guest_write_bytes(
+            &memory, MESSAGE_CAPTION, caption, sizeof(caption)));
+        const uint32_t message_args[] = {
+            0u, MESSAGE_TEXT, MESSAGE_CAPTION, 0x12010u
+        };
+        init_cpu(&cpu, &context, &memory, ESP);
+        put_stack(&memory, ESP, 0x00409060u, message_args, 4u);
+        stronghold_win32_hle_message_box_a(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(context.last_error == 120u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == ESP + 20u);
+    }
+
     assert(atom != 0u);
     printf("user32_hle: PASS\n");
     return 0;

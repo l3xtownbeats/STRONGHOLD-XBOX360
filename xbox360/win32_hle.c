@@ -190,6 +190,35 @@ static bool read_guest_ascii_string(
     return false;
 }
 
+/* Win32 ANSI strings are byte strings, not printable ASCII. Message text may
+ * contain CR/LF, tabs and CP1251 bytes; preserve every non-NUL byte and require
+ * a terminator within the bounded host buffer. */
+static bool read_guest_ansi_string(
+    const StrongholdWin32HleContext *context,
+    uint32_t guest_va,
+    char *destination,
+    size_t capacity)
+{
+    if (context == NULL || context->memory == NULL ||
+        guest_va == 0u || destination == NULL || capacity < 2u)
+        return false;
+    for (size_t i = 0u; i < capacity; ++i) {
+        const uint64_t address = (uint64_t)guest_va + i;
+        uint8_t value = 0u;
+        if (address > UINT32_MAX ||
+            !stronghold_guest_read8(
+                context->memory, (uint32_t)address, &value))
+            return false;
+        if (value == 0u) {
+            destination[i] = '\0';
+            return true;
+        }
+        destination[i] = (char)value;
+    }
+    destination[capacity - 1u] = '\0';
+    return false;
+}
+
 static const char *path_basename(const char *path)
 {
     const char *base = path;
@@ -1476,9 +1505,9 @@ void stronghold_win32_hle_message_box_a(StrongholdX86CpuState *cpu)
         return;
     if (context == NULL || !read_stdcall_args(cpu, context, 4u, args) ||
         (args[1] != 0u &&
-         !read_guest_ascii_string(context, args[1], text, sizeof(text))) ||
+         !read_guest_ansi_string(context, args[1], text, sizeof(text))) ||
         (args[2] != 0u &&
-         !read_guest_ascii_string(context, args[2], caption, sizeof(caption)))) {
+         !read_guest_ansi_string(context, args[2], caption, sizeof(caption)))) {
         raise_guest_access_violation(cpu);
         return;
     }

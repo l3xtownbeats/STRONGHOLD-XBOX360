@@ -4274,3 +4274,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The full-closure Xenia staging now creates \`dbgprint.txt\`; the smoke reads PE boot/fault/dispatch markers from Xenia stdout.
 - Added a rate-limited heartbeat every 65,536 original PE dispatches. The 40-second acceptance gate requires at least one nonzero heartbeat, a successful PE bootstrap and main-thread marker, and no guest or emulator crash signature.
 - This replaces the impossible requirement for a live RTS process to log a graceful \`STOPPED\` marker merely because the external smoke timeout ends. It does not claim gameplay acceptance; it proves the guest dispatcher continues executing.
+
+
+## 2026-12-07 — MessageBoxA accepts bounded Win32 ANSI strings
+
+- Added a dedicated bounded ANSI reader for \`MessageBoxA\`; unlike path/class-name readers, it preserves all non-NUL bytes, including CR/LF and CP1251 text bytes.
+- Switched only the \`MessageBoxA\` text and caption parameters to the ANSI reader. Other APIs retain their stricter printable-ASCII input contracts.
+- Added a USER32 host regression for the exact CRT-style \`Runtime Error!\r\n\` shape plus CP1251 bytes, while retaining bounded NUL-termination and stdcall stack checks.
+- Exact-head full-closure Xenia previously reached \`MessageBoxA\` after PE boot and faulted because the generic ASCII reader rejected bytes beyond the initial printable prefix. This patch addresses that input-validation fault; it does not yet prove the title's startup sequence completes.
