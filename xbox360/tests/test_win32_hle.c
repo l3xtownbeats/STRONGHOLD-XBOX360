@@ -881,6 +881,108 @@ int main(void)
 #undef RUN_OPTIONAL_HLE
     }
 
+    /* Dynamic code-page discovery for the original game's NLS bootstrap. */
+    {
+        const uint32_t sp = 0x00400020u;
+        const uint32_t ret = 0x00405390u;
+        const uint32_t info_va = 0x00400100u;
+        const uint32_t src_va = info_va + 0x40u;
+        const uint32_t dst_va = info_va + 0x60u;
+        uint32_t max_char_size = 0u;
+        uint8_t byte = 0u;
+        uint16_t wide = 0u;
+
+        stronghold_x86_cpu_reset(&cpu);
+        cpu.host_context = &context;
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u)); /* CP_ACP */
+        assert(stronghold_guest_write32(&memory, sp + 8u, info_va));
+        stronghold_win32_hle_get_cp_info(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(cpu.eip == ret && cpu.gpr[STRONGHOLD_X86_ESP] == sp + 12u);
+        assert(stronghold_guest_read32(&memory, info_va, &max_char_size));
+        assert(max_char_size == 1u);
+        assert(stronghold_guest_read8(&memory, info_va + 4u, &byte) && byte == '?');
+        assert(stronghold_guest_read8(&memory, info_va + 5u, &byte) && byte == 0u);
+        for (uint32_t i = 6u; i < 20u; ++i) {
+            assert(stronghold_guest_read8(&memory, info_va + i, &byte));
+            assert(byte == 0u);
+        }
+
+        /* CP_UTF8 reports a four-byte maximum character size. */
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 65001u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, info_va));
+        stronghold_win32_hle_get_cp_info(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read32(&memory, info_va, &max_char_size));
+        assert(max_char_size == 4u);
+
+        /* IsValidCodePage recognizes the installed ACP, OEMCP and UTF-8. */
+        const uint32_t valid_pages[] = {0u, 1u, 1251u, 437u, 65001u};
+        for (size_t i = 0u; i < sizeof(valid_pages) / sizeof(valid_pages[0]); ++i) {
+            cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+            assert(stronghold_guest_write32(&memory, sp, ret));
+            assert(stronghold_guest_write32(&memory, sp + 4u, valid_pages[i]));
+            stronghold_win32_hle_is_valid_code_page(&cpu);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+            assert(cpu.eip == ret && cpu.gpr[STRONGHOLD_X86_ESP] == sp + 8u);
+        }
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 99999u));
+        stronghold_win32_hle_is_valid_code_page(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+        /* Unsupported code pages fail with ERROR_INVALID_PARAMETER. */
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 99999u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, info_va));
+        stronghold_win32_hle_get_cp_info(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(cpu.eip == ret && cpu.gpr[STRONGHOLD_X86_ESP] == sp + 12u);
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 87u);
+
+        /* CP_OEMCP (1) is CP437 and decodes 0x82 as U+00E9. */
+        const uint8_t cp437_e_acute[] = {0x82u};
+        assert(stronghold_guest_write_bytes(&memory, src_va, cp437_e_acute, sizeof(cp437_e_acute)));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 1u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 12u, src_va));
+        assert(stronghold_guest_write32(&memory, sp + 16u, 1u));
+        assert(stronghold_guest_write32(&memory, sp + 20u, dst_va));
+        assert(stronghold_guest_write32(&memory, sp + 24u, 1u));
+        stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read16(&memory, dst_va, &wide));
+        assert(wide == 0x00E9u);
+
+        /* CP_ACP (0) remains the original Russian Windows-1251 mapping. */
+        const uint8_t cp1251_pe[] = {0xCFu};
+        assert(stronghold_guest_write_bytes(&memory, src_va, cp1251_pe, sizeof(cp1251_pe)));
+        cpu.gpr[STRONGHOLD_X86_ESP] = sp;
+        assert(stronghold_guest_write32(&memory, sp, ret));
+        assert(stronghold_guest_write32(&memory, sp + 4u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 8u, 0u));
+        assert(stronghold_guest_write32(&memory, sp + 12u, src_va));
+        assert(stronghold_guest_write32(&memory, sp + 16u, 1u));
+        assert(stronghold_guest_write32(&memory, sp + 20u, dst_va));
+        assert(stronghold_guest_write32(&memory, sp + 24u, 1u));
+        stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read16(&memory, dst_va, &wide));
+        assert(wide == 0x041Fu);
+    }
+
     puts("win32_hle: PASS");
     return 0;
 }
