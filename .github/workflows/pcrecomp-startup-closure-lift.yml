@@ -724,6 +724,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "XENIA_BOOT_STAGE=BEGIN"
+          # Diagnostic revision: include process/private heap and TLS state in guest-fault snapshots.
           # Dependencies are installed once during PC archive extraction. Do not
           # repeat apt index downloads here: this step has a bounded emulator run.
           command -v xvfb-run
