@@ -4315,10 +4315,10 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 
 ## 2026-12-08 — Full-closure CRT heap/TLS fault telemetry
 
-- Compared the exact 1.11 PE32 CFG around the repeated runtime dispatch trace. The observed 0x0053EFAC → 0x0053EE7E → TLS → 0x00539E75 → 0x00548306 → 0x0053F384 cycle is the CRT per-thread-data allocation path; 0x00548306 requests 532 bytes from the CRT private heap using HEAP_ZERO_MEMORY.
+- Compared the exact 1.11 PE32 CFG around the repeated runtime dispatch trace. The observed 0x0053EFAC → 0x0053EE7E → TLS → 0x00539E75 → 0x00548306 → 0x0053F384 cycle is the CRT per-thread-data allocation path. Static CFG review noted a 532-byte private-heap request in this path; the later runtime heap telemetry isolated the concrete failing call as a separate 24-byte HeapAlloc with flags=0 (see run #146 and the metadata-capacity fix below).
 - Corrected the generic fault-stack labels to neutral stack-word names. A word value of 0x0000000C at the 0x0053F384 frame prolog is a local-frame size argument, not a MessageBoxA text pointer. A separate earlier exception trace at the generated HLE address 0x018181D0 remains distinct and is not conflated with this CRT trace.
 - Added fault-time snapshots for process/private guest-heap geometry, free/used block counts, total/largest free spans, private heap handles, TLS slot usage, current TLS-thread last-error and the last exact HeapCreate/HeapAlloc arguments/results/failure code.
-- This is diagnostic instrumentation only. The prior Xenia trace reached the original PE entrypoint/main thread but recursed until the dispatch-depth guard; the precise HeapAlloc failure reason has not yet been read from a rerun. No gameplay, real-console boot, JTAG/GOD, or release gate is claimed.
+- This was diagnostic instrumentation only. Subsequent full-closure run #146 reached the same CRT path and captured a 24-byte HeapAlloc failure on private heap 0x48450001 with a full 64-entry block table despite 61,024 bytes free; this identified metadata exhaustion, corrected in the following entry. No gameplay, real-console boot, JTAG/GOD, or release gate is claimed.
 
 ## 2026-12-08 — Fix CRT private-heap metadata exhaustion
 
