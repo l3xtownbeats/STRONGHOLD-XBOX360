@@ -1,3 +1,9 @@
+## 2026-12-07 — GetProcAddress host test link correction
+
+- Fast Track #5098 (run 47801488082) and #5099 (run 47801660644) reached the mandatory host suite but failed at link time for the new `GetProcAddress` test: `test_win32_hle.c` uses PE export lookup and guest module registry symbols, but `tools/tests/run_hle_host_tests.sh` did not link `pe32_image.c` or `guest_module_registry.c`.
+- Updated the shared HLE host-test source list to include both production modules. The runtime HLE CMake source list already contains them; this is a test harness dependency correction, not a workaround or stub.
+- Exact-head CI rerun pending. Until it passes, the new `GetProcAddress` host tests are not marked validated. Synthetic guest-readable Kernel32/User32 export modules remain unimplemented; original-game dynamic bootstrap remains blocked.
+
 ## 2026-12-07 — GetProcAddress HLE backend and guest module lookup
 
 - Added a real Kernel32 `GetProcAddress` HLE export. It accepts a guest symbol-name pointer or low-word ordinal, resolves only from an exact registered guest module base, delegates to the validated PE32 export parser, preserves case-sensitive matching, and never returns host pointers or fabricated function addresses.

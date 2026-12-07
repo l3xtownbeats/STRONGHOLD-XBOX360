@@ -32,6 +32,8 @@ COMMON=(
   xbox360/recomp_call.c
   xbox360/recomp_dispatch.c
   xbox360/win32_imports.c
+  xbox360/pe32_image.c
+  xbox360/guest_module_registry.c
   xbox360/win32_seh.c
   xbox360/win32_seh_dispatch.c
 )
