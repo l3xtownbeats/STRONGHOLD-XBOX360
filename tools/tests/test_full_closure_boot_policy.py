@@ -9,8 +9,15 @@ main = source[start:end]
 
 marker = "#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)"
 assert marker in main
-branch_start = main.index(marker)
-branch = main[branch_start:main.index("#endif", branch_start)]
+# main() contains an earlier generated-closure guard for input bookkeeping.
+# Anchor the policy slice to the actual boot call, then find its nearest guard;
+# selecting the first macro occurrence only inspected the unrelated bool.
+boot_call = "if (!run_experimental_full_closure_pe_boot())"
+boot_index = main.index(boot_call)
+branch_start = main.rfind(marker, 0, boot_index)
+assert branch_start >= 0
+branch_end = main.index("#endif", boot_index)
+branch = main[branch_start:branch_end]
 
 # The full closure is executed synchronously on the existing logic thread.
 # The old worker-thread implementation is forbidden by the Xenon thread budget.
