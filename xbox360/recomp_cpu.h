@@ -107,6 +107,8 @@ typedef struct StrongholdX86CpuState {
     uint32_t dispatch_depth;
     uint32_t dispatch_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_total;
+    /* Active nested guest call stack (last 64 levels, indexed by depth). */
+    uint32_t dispatch_active_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_fault_va;
     uint32_t dispatch_fault_depth;
     struct StrongholdGuestMemory *memory;

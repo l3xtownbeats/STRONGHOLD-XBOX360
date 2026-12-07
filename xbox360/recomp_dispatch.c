@@ -123,10 +123,14 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     if (function == NULL)
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
 
+    const uint32_t active_slot =
+        cpu->dispatch_depth % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+    cpu->dispatch_active_trace[active_slot] = guest_va;
     cpu->dispatch = dispatch;
     ++cpu->dispatch_depth;
     function(cpu);
     --cpu->dispatch_depth;
+    cpu->dispatch_active_trace[active_slot] = 0u;
     return STRONGHOLD_RECOMP_DISPATCH_OK;
 }
 

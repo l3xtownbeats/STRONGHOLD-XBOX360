@@ -232,6 +232,13 @@ static void log_full_closure_guest_fault_context(
                 "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X",
                 (unsigned)(total - count + i),
                 (unsigned)cpu->dispatch_trace[slot]);
+            const uint32_t active = cpu->dispatch_active_trace[slot];
+            if (active != 0u) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_ACTIVE_CALL depth=%u guest_va=0x%08X",
+                    (unsigned)(cpu->dispatch_fault_depth - count + i),
+                    (unsigned)active);
+            }
         }
     }
     xsdk_log_write(

@@ -4290,3 +4290,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added a 64-entry allocation-free ring of nested guest function VAs to the guest CPU state; the full-closure fault logger prints the innermost call-chain tail.
 - Added a host regression that deliberately reaches the dispatch-depth guard and verifies target VA, depth and trace order.
 - This is diagnostic instrumentation for the first original-PE runtime stack-overflow fault; the next Xenia pass must identify the cycle/deep chain before any recursion or stack policy is changed.
+
+
+## 2026-12-07 — Active nested-call stack capture
+
+- Kept the monotonic dispatch history ring, and added a separate allocation-free 64-level active nested-call trace indexed by current dispatch depth.
+- The full-closure fault logger now emits FULL_CLOSURE_ACTIVE_CALL records for the innermost active frames; unlike the history ring these records represent calls that have not yet returned.
+- Extended the dispatch guard regression to verify the active stack slot is populated at the fault boundary.
+- No dispatch-depth policy was relaxed.

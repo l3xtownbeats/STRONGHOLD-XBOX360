@@ -51,6 +51,9 @@ static void test_dispatch_depth_trace(void)
     assert(cpu.dispatch_trace_total == 2u);
     assert(cpu.dispatch_trace[0] == RECURSIVE_TARGET);
     assert(cpu.dispatch_trace[1] == RECURSIVE_TARGET);
+    assert(cpu.dispatch_active_trace[
+        (STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u) %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY] == RECURSIVE_TARGET);
     assert(cpu.dispatch_depth ==
            STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u);
 }
