@@ -220,6 +220,7 @@ static const StrongholdWin32HleExport exports[] = {
     { "WSOCK32.dll", "WSACleanup", stronghold_win32_hle_wsa_cleanup },
     { "KERNEL32.dll", "GetCPInfo", stronghold_win32_hle_get_cp_info },
     { "KERNEL32.dll", "IsValidCodePage", stronghold_win32_hle_is_valid_code_page },
+    { "KERNEL32.dll", "WideCharToMultiByte", stronghold_win32_hle_wide_char_to_multi_byte },
     { "KERNEL32.dll", "GetProcAddress", stronghold_win32_hle_get_proc_address },
     { "KERNEL32.dll", "RaiseException", stronghold_win32_hle_raise_exception },
     { "KERNEL32.dll", "RtlUnwind", stronghold_win32_hle_rtl_unwind },

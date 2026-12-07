@@ -37,6 +37,34 @@ static bool test_create_directory(
     return true;
 }
 
+
+static void invoke_wide_char_to_multi_byte(
+    StrongholdGuestMemory *memory,
+    StrongholdX86CpuState *cpu,
+    uint32_t stack,
+    uint32_t return_address,
+    uint32_t code_page,
+    uint32_t flags,
+    uint32_t source,
+    uint32_t source_count,
+    uint32_t destination,
+    uint32_t destination_capacity,
+    uint32_t default_char,
+    uint32_t used_default)
+{
+    cpu->gpr[STRONGHOLD_X86_ESP] = stack;
+    assert(stronghold_guest_write32(memory, stack, return_address));
+    assert(stronghold_guest_write32(memory, stack + 4u, code_page));
+    assert(stronghold_guest_write32(memory, stack + 8u, flags));
+    assert(stronghold_guest_write32(memory, stack + 12u, source));
+    assert(stronghold_guest_write32(memory, stack + 16u, source_count));
+    assert(stronghold_guest_write32(memory, stack + 20u, destination));
+    assert(stronghold_guest_write32(memory, stack + 24u, destination_capacity));
+    assert(stronghold_guest_write32(memory, stack + 28u, default_char));
+    assert(stronghold_guest_write32(memory, stack + 32u, used_default));
+    stronghold_win32_hle_wide_char_to_multi_byte(cpu);
+}
+
 int main(void)
 {
     uint8_t arena[0x5000] = { 0 };
@@ -981,6 +1009,104 @@ int main(void)
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
         assert(stronghold_guest_read16(&memory, dst_va, &wide));
         assert(wide == 0x041Fu);
+    }
+
+
+    /* Reverse code-page conversion: sizing, NUL semantics, defaults and UTF-8. */
+    {
+        const uint32_t stack = 0x00400020u;
+        const uint32_t ret = 0x00405390u;
+        const uint32_t wide_va = 0x00400200u;
+        const uint32_t out_va = 0x00400300u;
+        const uint32_t default_va = 0x00400400u;
+        const uint32_t used_va = 0x00400410u;
+        const uint16_t russian_text[] = {
+            0x041Fu, 0x0440u, 0x0438u, 0x0432u, 0x0435u, 0x0442u, 0x0000u
+        };
+        const uint8_t expected_cp1251[] = {
+            0xCFu, 0xF0u, 0xE8u, 0xE2u, 0xE5u, 0xF2u, 0x00u
+        };
+        uint8_t byte = 0u;
+        uint32_t used = 0u;
+
+        for (size_t i = 0u; i < sizeof(russian_text) / sizeof(russian_text[0]); ++i)
+            assert(stronghold_guest_write16(
+                &memory, wide_va + (uint32_t)(i * 2u), russian_text[i]));
+
+        /* CP_ACP=1251; cchWideChar=-1 includes the terminating NUL. */
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 0u, 0u, wide_va, UINT32_MAX,
+            0u, 0u, 0u, used_va);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == sizeof(expected_cp1251));
+        assert(cpu.eip == ret && cpu.gpr[STRONGHOLD_X86_ESP] == stack + 36u);
+        assert(stronghold_guest_read32(&memory, used_va, &used) && used == 0u);
+
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 1251u, 0u, wide_va, UINT32_MAX,
+            out_va, (uint32_t)sizeof(expected_cp1251), 0u, 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == sizeof(expected_cp1251));
+        for (size_t i = 0u; i < sizeof(expected_cp1251); ++i) {
+            assert(stronghold_guest_read8(
+                &memory, out_va + (uint32_t)i, &byte));
+            assert(byte == expected_cp1251[i]);
+        }
+
+        /* An unrepresentable supplementary character uses the caller default. */
+        assert(stronghold_guest_write16(&memory, wide_va, 0xD83Du));
+        assert(stronghold_guest_write16(&memory, wide_va + 2u, 0xDE00u));
+        assert(stronghold_guest_write8(&memory, default_va, (uint8_t)'#'));
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 1251u, 0x400u, wide_va, 2u,
+            0u, 0u, default_va, used_va);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read32(&memory, used_va, &used) && used == 1u);
+        assert(stronghold_guest_write32(&memory, used_va, 0u));
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 1251u, 0x400u, wide_va, 2u,
+            out_va, 1u, default_va, used_va);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(stronghold_guest_read8(&memory, out_va, &byte) && byte == '#');
+        assert(stronghold_guest_read32(&memory, used_va, &used) && used == 1u);
+
+        /* The same valid surrogate pair encodes as four UTF-8 bytes. */
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 65001u, 0x80u, wide_va, 2u,
+            0u, 0u, 0u, 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 4u);
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 65001u, 0x80u, wide_va, 2u,
+            out_va, 4u, 0u, 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 4u);
+        const uint8_t expected_utf8[] = {0xF0u, 0x9Fu, 0x98u, 0x80u};
+        for (size_t i = 0u; i < sizeof(expected_utf8); ++i) {
+            assert(stronghold_guest_read8(
+                &memory, out_va + (uint32_t)i, &byte));
+            assert(byte == expected_utf8[i]);
+        }
+
+        /* A lone UTF-16 surrogate fails in strict UTF-8 mode. */
+        assert(stronghold_guest_write16(&memory, wide_va, 0xD800u));
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 65001u, 0x80u, wide_va, 1u,
+            0u, 0u, 0u, 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        cpu.gpr[STRONGHOLD_X86_ESP] = stack;
+        assert(stronghold_guest_write32(&memory, stack, ret));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1113u);
+
+        /* Positive capacities are byte counts; undersizing is atomic failure. */
+        for (size_t i = 0u; i < sizeof(russian_text) / sizeof(russian_text[0]); ++i)
+            assert(stronghold_guest_write16(
+                &memory, wide_va + (uint32_t)(i * 2u), russian_text[i]));
+        invoke_wide_char_to_multi_byte(
+            &memory, &cpu, stack, ret, 1251u, 0u, wide_va, UINT32_MAX,
+            out_va, 6u, 0u, 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        cpu.gpr[STRONGHOLD_X86_ESP] = stack;
+        assert(stronghold_guest_write32(&memory, stack, ret));
+        stronghold_win32_hle_get_last_error(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 122u);
     }
 
     puts("win32_hle: PASS");

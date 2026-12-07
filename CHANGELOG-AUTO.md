@@ -4211,3 +4211,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - New metadata-only research report `docs/REGISTER_INDIRECT_CALL_CFG_AUDIT_2026-12-07.md` was added. An accompanying local bundle contains a conservative CFG reaching-definitions analyzer and 12 host tests. Against the exact locked PE32 identity, local result: 509 register-indirect CALL sites; 207 exact IAT identities / 28 symbols; 238 non-IAT candidates; 5 conflicting paths; 59 unknown/partial paths; zero ownerless sites. Host tests 12/12 PASS. Bundle SHA-256 `c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c`; JSON report SHA-256 `465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1`.
 - The analyzer is **local metadata research only**, not yet exact-head CI verified and not yet promoted into runtime or production dispatch. It does not close G1. The 5 conflicts and 59 unknown paths remain open, and the 647 indirect CALL sites in the latest 1,586-function closure remain a separate, broader closure count. Do not add these two counts or imply they are identical inventories.
 - No G1–G12 gate closed. The full closure remains 1,586/1,586 zero-TODO with Xenon PPC compile / isolated link evidence, but is not differential or production-linked. The production XEX still does not prove original game startup. Next: CI-validate the new analyzer, resolve conflicts/partial paths, then continue the remaining indirect calls / indexed control flow / .text gap.
+
+
+## 2026-12-07 — WideCharToMultiByte HLE and reverse code-page tests
+
+- Added \`WideCharToMultiByte\` as a Kernel32 HLE export on the CP1251 / CP437 / UTF-8 profile.
+- Implemented Windows-style sizing calls, \`cchWideChar = -1\` NUL inclusion, explicit-length behavior, caller-supplied default bytes, \`lpUsedDefaultChar\`, UTF-16 surrogate decoding, UTF-8 supplementary-plane output, strict \`WC_ERR_INVALID_CHARS\`, and insufficient-buffer / invalid-parameter error reporting.
+- Added host tests for Russian CP1251 round-trip output, custom default-byte reporting, UTF-8 surrogate-pair encoding, strict invalid-surrogate failure, undersized output buffers, and synthetic Kernel32 export discovery.
+- Kept the fixed terminal \`GetProcAddress\`, \`RaiseException\`, and \`RtlUnwind\` registry slots in their previous relative positions.
+- Validation boundary: source changes are committed to the existing PR branch and await exact-head CI. This does not prove execution through the original game's resolver or game startup. Eight recovered Kernel32 dynamic exports remain incomplete.

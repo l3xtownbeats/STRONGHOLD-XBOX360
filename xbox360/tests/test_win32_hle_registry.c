@@ -855,6 +855,9 @@ int main(void)
         assert(stronghold_pe32_find_export_by_name(
             &synthetic_memory,&synthetic_image,"IsValidCodePage",
             &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"WideCharToMultiByte",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
         assert(stronghold_pe32_find_export_by_ordinal(
             &synthetic_memory,&synthetic_image,1u,&first_va)==
             STRONGHOLD_PE32_EXPORT_FOUND);
