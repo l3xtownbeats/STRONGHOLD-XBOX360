@@ -4319,3 +4319,10 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Corrected the generic fault-stack labels to neutral stack-word names. A word value of 0x0000000C at the 0x0053F384 frame prolog is a local-frame size argument, not a MessageBoxA text pointer. A separate earlier exception trace at the generated HLE address 0x018181D0 remains distinct and is not conflated with this CRT trace.
 - Added fault-time snapshots for process/private guest-heap geometry, free/used block counts, total/largest free spans, private heap handles, TLS slot usage, current TLS-thread last-error and the last exact HeapCreate/HeapAlloc arguments/results/failure code.
 - This is diagnostic instrumentation only. The prior Xenia trace reached the original PE entrypoint/main thread but recursed until the dispatch-depth guard; the precise HeapAlloc failure reason has not yet been read from a rerun. No gameplay, real-console boot, JTAG/GOD, or release gate is claimed.
+
+## 2026-12-08 — Fix CRT private-heap metadata exhaustion
+
+- Xenia full-closure run #146 identified the exact cause of the CRT allocation failure: private heap 0x48450001 had a 64-entry metadata table completely full while 61,024 guest bytes remained free. A further small allocation failed because the allocator could not split the free block without another metadata entry; this was not guest-memory exhaustion.
+- Increased per-private-heap block metadata capacity from 64 to 256 entries (b687e04bb7ed7c99b0a2643b5f70daacc61d2ae5).
+- Added a regression to `test_win32_hle_heap.c`: create a private heap, perform 128 allocations of 16 bytes, assert the block table advances beyond 64 entries, then free all allocations in reverse order (adef37643691db37799281e9e1e1e29a20e996f2).
+- Wired that previously unexecuted heap test into the mandatory `tools/tests/run_hle_host_tests.sh` suite (1ee6a8e6c81d2d1846008ebdb3ddbeb946cd37a3). On Fast Track #5142, the host-test and static-analysis steps passed; XEX build and the new full-closure/Xenia check were still running at the last inspection. The 256-entry fix is not yet a verified PC-PE boot and no Xbox release gate is claimed.
