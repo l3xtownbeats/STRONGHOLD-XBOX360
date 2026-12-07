@@ -5076,18 +5076,6 @@ void stronghold_win32_hle_get_locale_info_w(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu);
         return;
     }
-
-    for (uint32_t i = 0u; i < required; ++i) {
-        uint32_t value = 0u, used = 0u;
-        bool invalid = false;
-        if (!stronghold_multibyte_next(
-                context, 1251u, (uint32_t)(uintptr_t)text,
-                required, i, &value, &used, &invalid)) {
-            /* The locale table is host-owned, not a guest VA. */
-            break;
-        }
-    }
-
     /* Locale tables are host-owned byte strings. Convert their CP1251 bytes
      * directly using the same fixed map as MultiByteToWideChar. */
     for (uint32_t i = 0u; i < required; ++i) {
