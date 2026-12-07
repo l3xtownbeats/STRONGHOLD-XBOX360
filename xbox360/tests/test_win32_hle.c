@@ -2,6 +2,7 @@
 #include "win32_imports.h"
 #include "recomp_dispatch.h"
 #include "guest_module_registry.h"
+#include "guest_heap.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -1107,6 +1108,116 @@ int main(void)
         assert(stronghold_guest_write32(&memory, stack, ret));
         stronghold_win32_hle_get_last_error(&cpu);
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 122u);
+    }
+
+
+    /* GetEnvironmentStringsW creates a UTF-16 MULTI_SZ guest block and frees
+     * only the block it owns. Repeated gets share a ref-counted snapshot. */
+    {
+        enum {
+            ENV_BASE = 0x00500000u,
+            ENV_ARENA_SIZE = 0x4000u,
+            ENV_HEAP_BASE = ENV_BASE + 0x1000u,
+            ENV_HEAP_SIZE = 0x2000u
+        };
+        uint8_t env_arena[ENV_ARENA_SIZE] = {0};
+        StrongholdGuestMemory env_memory;
+        StrongholdGuestHeap env_heap;
+        StrongholdGuestHeapBlock env_blocks[16];
+        StrongholdWin32HleContext env_context;
+        StrongholdX86CpuState env_cpu;
+        const uint32_t env_stack = ENV_BASE + 0x100u;
+        const uint32_t env_return = ENV_BASE + 0x200u;
+        uint32_t env_wide = 0u;
+        uint32_t allocation_size = 0u;
+        uint16_t code_unit = 0u;
+
+        assert(stronghold_guest_memory_init(
+            &env_memory, env_arena, ENV_BASE, sizeof(env_arena)));
+        assert(stronghold_guest_heap_init(
+            &env_heap, &env_memory, ENV_HEAP_BASE, ENV_HEAP_SIZE,
+            env_blocks, sizeof(env_blocks) / sizeof(env_blocks[0])));
+        assert(stronghold_win32_hle_context_init(
+            &env_context, &env_memory));
+        assert(stronghold_win32_hle_attach_process_heap(
+            &env_context, &env_heap, 0xE0001000u));
+        stronghold_x86_cpu_reset(&env_cpu);
+        env_cpu.host_context = &env_context;
+        env_cpu.gpr[STRONGHOLD_X86_ESP] = env_stack;
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack, env_return));
+        stronghold_win32_hle_get_environment_strings_w(&env_cpu);
+        env_wide = env_cpu.gpr[STRONGHOLD_X86_EAX];
+        assert(env_wide != 0u);
+        assert(env_cpu.exception_code == 0u);
+        assert(env_cpu.eip == env_return);
+        assert(stronghold_guest_heap_size(
+            &env_heap, env_wide, &allocation_size));
+        assert(allocation_size == env_context.environment_w_size);
+        assert(stronghold_guest_read16(&env_memory, env_wide, &code_unit));
+        assert(code_unit == 'C');
+        assert(stronghold_guest_read16(
+            &env_memory, env_wide + 2u, &code_unit));
+        assert(code_unit == 'O');
+
+        /* Find the required terminating UTF-16 double NUL inside allocation. */
+        bool found_double_nul = false;
+        for (uint32_t i = 0u; i + 1u < allocation_size / 2u; ++i) {
+            uint16_t current = 0u, next = 1u;
+            assert(stronghold_guest_read16(
+                &env_memory, env_wide + i * 2u, &current));
+            assert(stronghold_guest_read16(
+                &env_memory, env_wide + (i + 1u) * 2u, &next));
+            if (current == 0u && next == 0u) {
+                found_double_nul = true;
+                break;
+            }
+        }
+        assert(found_double_nul);
+
+        /* Second Get shares the same immutable snapshot and increments refs. */
+        env_cpu.gpr[STRONGHOLD_X86_ESP] = env_stack;
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack, env_return));
+        stronghold_win32_hle_get_environment_strings_w(&env_cpu);
+        assert(env_cpu.gpr[STRONGHOLD_X86_EAX] == env_wide);
+        assert(env_context.environment_w_refcount == 2u);
+
+        env_cpu.gpr[STRONGHOLD_X86_ESP] = env_stack;
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack, env_return));
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack + 4u, env_wide));
+        stronghold_win32_hle_free_environment_strings_w(&env_cpu);
+        assert(env_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(env_context.environment_w_refcount == 1u);
+        assert(stronghold_guest_heap_size(
+            &env_heap, env_wide, &allocation_size));
+
+        env_cpu.gpr[STRONGHOLD_X86_ESP] = env_stack;
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack, env_return));
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack + 4u, env_wide));
+        stronghold_win32_hle_free_environment_strings_w(&env_cpu);
+        assert(env_cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(env_context.environment_w_guest_va == 0u);
+        assert(!stronghold_guest_heap_size(
+            &env_heap, env_wide, &allocation_size));
+
+        /* A stale/foreign pointer is rejected and cannot free other heap data. */
+        env_cpu.gpr[STRONGHOLD_X86_ESP] = env_stack;
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack, env_return));
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack + 4u, env_wide));
+        stronghold_win32_hle_free_environment_strings_w(&env_cpu);
+        assert(env_cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        env_cpu.gpr[STRONGHOLD_X86_ESP] = env_stack;
+        assert(stronghold_guest_write32(
+            &env_memory, env_stack, env_return));
+        stronghold_win32_hle_get_last_error(&env_cpu);
+        assert(env_cpu.gpr[STRONGHOLD_X86_EAX] == 6u);
     }
 
     puts("win32_hle: PASS");

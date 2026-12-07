@@ -4220,3 +4220,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added host tests for Russian CP1251 round-trip output, custom default-byte reporting, UTF-8 surrogate-pair encoding, strict invalid-surrogate failure, undersized output buffers, and synthetic Kernel32 export discovery.
 - Kept the fixed terminal \`GetProcAddress\`, \`RaiseException\`, and \`RtlUnwind\` registry slots in their previous relative positions.
 - Validation boundary: source changes are committed to the existing PR branch and await exact-head CI. This does not prove execution through the original game's resolver or game startup. Eight recovered Kernel32 dynamic exports remain incomplete.
+
+
+## 2026-12-07 — Unicode environment block ownership
+
+- Added \`GetEnvironmentStringsW\` / \`FreeEnvironmentStringsW\` Kernel32 exports.
+- The W block is built from the existing title CP1251 MULTI_SZ through guest-memory reads and the tested CP1251 decoder; the resulting UTF-16 block includes the double-NUL terminator and resides in the guest process heap.
+- Added separate W-block ownership state and reference counting. A foreign or stale pointer is rejected; the final matching free releases the guest allocation.
+- Added host tests for UTF-16 contents, double-NUL termination, repeated acquisition, reference decrement, final release and invalid-pointer rejection; added synthetic Kernel32 export assertions.
+- Validation boundary: exact-head CI is required. The source does not prove execution through the original resolver, and six recovered Kernel32 dynamic exports remain incomplete.

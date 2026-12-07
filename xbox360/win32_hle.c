@@ -324,6 +324,9 @@ bool stronghold_win32_hle_context_init(
         context->builtin_module_refcounts[i] = 1u;
     context->environment_guest_va = 0u;
     context->environment_size = 0u;
+    context->environment_w_guest_va = 0u;
+    context->environment_w_size = 0u;
+    context->environment_w_refcount = 0u;
     memset(context->main_module_name, 0, sizeof(context->main_module_name));
     context->process_heap = NULL;
     context->process_heap_handle = 0u;
@@ -3110,6 +3113,154 @@ void stronghold_win32_hle_wide_char_to_multi_byte(
         return;
     }
     cpu->gpr[STRONGHOLD_X86_EAX] = output_offset;
+}
+
+
+static bool build_guest_environment_w(
+    StrongholdWin32HleContext *context)
+{
+    uint32_t byte_count = 0u;
+    uint32_t wide_units = 0u;
+    uint8_t previous = 1u;
+    bool terminated = false;
+    uint32_t guest_va = 0u;
+    uint64_t wide_bytes = 0u;
+
+    if (context == NULL || context->memory == NULL ||
+        context->process_heap == NULL)
+        return false;
+    if (context->environment_w_guest_va != 0u)
+        return true;
+    if (!build_guest_environment(context) ||
+        context->environment_size < 2u ||
+        context->environment_size > 2048u)
+        return false;
+
+    /* The ANSI environment is a CP1251 MULTI_SZ. Include both trailing NULs. */
+    for (byte_count = 0u;
+         byte_count < context->environment_size;
+         ++byte_count) {
+        uint8_t current = 0u;
+        if (!stronghold_guest_read8(
+                context->memory,
+                context->environment_guest_va + byte_count,
+                &current))
+            return false;
+        ++wide_units;
+        if (current == 0u && previous == 0u) {
+            terminated = true;
+            ++byte_count;
+            break;
+        }
+        previous = current;
+    }
+    if (!terminated || wide_units < 2u)
+        return false;
+
+    wide_bytes = (uint64_t)wide_units * sizeof(uint16_t);
+    if (wide_bytes > UINT32_MAX)
+        return false;
+    if (!stronghold_guest_heap_alloc(
+            context->process_heap, (uint32_t)wide_bytes, 4u, &guest_va))
+        return false;
+
+    uint32_t output_units = 0u;
+    for (uint32_t offset = 0u; offset < byte_count;) {
+        uint32_t value = 0u;
+        uint32_t used = 0u;
+        bool invalid = false;
+        if (!stronghold_multibyte_next(
+                context, 1251u, context->environment_guest_va,
+                byte_count, offset, &value, &used, &invalid) ||
+            used == 0u || used > byte_count - offset ||
+            output_units >= wide_units ||
+            !stronghold_guest_write16(
+                context->memory,
+                guest_va + output_units * 2u,
+                (uint16_t)(invalid ? 0xFFFDu : value))) {
+            (void)stronghold_guest_heap_free(
+                context->process_heap, guest_va);
+            return false;
+        }
+        ++output_units;
+        offset += used;
+    }
+    if (output_units != wide_units) {
+        (void)stronghold_guest_heap_free(context->process_heap, guest_va);
+        return false;
+    }
+
+    context->environment_w_guest_va = guest_va;
+    context->environment_w_size = (uint32_t)wide_bytes;
+    context->environment_w_refcount = 0u;
+    return true;
+}
+
+void stronghold_win32_hle_get_environment_strings_w(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 0u))
+        return;
+    if (!build_guest_environment_w(context) ||
+        context->environment_w_refcount == UINT32_MAX) {
+        set_thread_last_error_value(context, cpu, 8u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    ++context->environment_w_refcount;
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = context->environment_w_guest_va;
+}
+
+void stronghold_win32_hle_free_environment_strings_w(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL ||
+        !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    if (args[0] == 0u ||
+        args[0] != context->environment_w_guest_va ||
+        context->environment_w_refcount == 0u ||
+        context->process_heap == NULL) {
+        set_thread_last_error_value(context, cpu, 6u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+
+    --context->environment_w_refcount;
+    if (context->environment_w_refcount == 0u) {
+        if (!stronghold_guest_heap_free(
+                context->process_heap, context->environment_w_guest_va)) {
+            ++context->environment_w_refcount;
+            set_thread_last_error_value(context, cpu, 6u);
+            cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+            return;
+        }
+        context->environment_w_guest_va = 0u;
+        context->environment_w_size = 0u;
+    }
+
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
 void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)

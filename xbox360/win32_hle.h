@@ -203,6 +203,9 @@ typedef struct StrongholdWin32HleContext {
     uint32_t command_line_guest_va;
     uint32_t environment_guest_va;
     uint32_t environment_size;
+    uint32_t environment_w_guest_va;
+    uint32_t environment_w_size;
+    uint32_t environment_w_refcount;
     uint32_t unhandled_exception_filter_guest_va;
     bool process_exit_requested;
     uint32_t process_exit_code;
@@ -482,6 +485,8 @@ void stronghold_win32_hle_get_cp_info(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_is_valid_code_page(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_multi_byte_to_wide_char(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_wide_char_to_multi_byte(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_environment_strings_w(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_free_environment_strings_w(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_file_time_to_dos_date_time(StrongholdX86CpuState *cpu);
