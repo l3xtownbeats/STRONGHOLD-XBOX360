@@ -112,6 +112,7 @@ static bool runtime_full_closure_bootstrap_ready;
 static volatile uint32_t runtime_full_closure_process_exited;
 static volatile uint32_t runtime_full_closure_faulted;
 static volatile uint32_t runtime_full_closure_dispatch_count;
+static volatile uint32_t runtime_full_closure_last_heartbeat;
 
 static bool run_experimental_full_closure_pe_boot(void)
 {
@@ -152,6 +153,7 @@ static bool run_experimental_full_closure_pe_boot(void)
     __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&runtime_full_closure_faulted, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&runtime_full_closure_dispatch_count, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_last_heartbeat, 0u, __ATOMIC_RELEASE);
     xsdk_log_write(
         "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u thread=main",
         (unsigned)stronghold_pe32_bootstrap_entry_point(
@@ -175,6 +177,14 @@ static bool pump_experimental_full_closure_pe_boot(void)
         stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
     const uint32_t dispatches = __atomic_add_fetch(
         &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
+    if ((dispatches & UINT32_C(0xFFFF)) == 0u) {
+        __atomic_store_n(
+            &runtime_full_closure_last_heartbeat, dispatches, __ATOMIC_RELEASE);
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST=HEARTBEAT dispatches=%u eip=0x%08X",
+            (unsigned)dispatches,
+            (unsigned)runtime_full_closure_bootstrap.cpu.eip);
+    }
     if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
         __atomic_store_n(&runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
         xsdk_log_write(

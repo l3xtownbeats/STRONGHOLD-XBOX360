@@ -4266,3 +4266,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Back and B both route Escape; A remains left mouse and held RT now routes right mouse for selection/order/context operations. Existing Start/Enter, X/Space and Y/Tab mappings are retained.
 - Added host regressions for positive/negative wheel deltas, cursor coordinates and cumulative wheel coalescing.
 - This improves the low-level input channel, but does not claim that every Stronghold building, economy, squad or campaign action is fully mapped/accepted by the original guest. Full gameplay acceptance still depends on runtime and physical-console validation.
+
+
+## 2026-12-07 — Full-closure runtime smoke logging
+
+- The XSDK logger was inspected: \`xsdk_log_write\` emits to Xenia DbgPrint only when \`dbgprint.txt\` is present beside the title XEX. The prior smoke staged the title without this opt-in and then searched for a title file that may not be creatable through the NT-only HLE file surface.
+- The full-closure Xenia staging now creates \`dbgprint.txt\`; the smoke reads PE boot/fault/dispatch markers from Xenia stdout.
+- Added a rate-limited heartbeat every 65,536 original PE dispatches. The 40-second acceptance gate requires at least one nonzero heartbeat, a successful PE bootstrap and main-thread marker, and no guest or emulator crash signature.
+- This replaces the impossible requirement for a live RTS process to log a graceful \`STOPPED\` marker merely because the external smoke timeout ends. It does not claim gameplay acceptance; it proves the guest dispatcher continues executing.
