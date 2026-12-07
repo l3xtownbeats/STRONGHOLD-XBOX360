@@ -3556,10 +3556,16 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
         ? (args[1] & 0xFFFFu) : 0u;
     context->proc_address_diagnostics.result = 0u;
     context->proc_address_diagnostics.symbol[0] = '\0';
-    if (!by_ordinal)
-        (void)snprintf(
-            context->proc_address_diagnostics.symbol,
-            sizeof(context->proc_address_diagnostics.symbol), "%s", requested);
+    if (!by_ordinal) {
+        const size_t symbol_capacity =
+            sizeof(context->proc_address_diagnostics.symbol);
+        const size_t symbol_length = strlen(requested);
+        const size_t symbol_copy = symbol_length < symbol_capacity - 1u
+            ? symbol_length : symbol_capacity - 1u;
+        memcpy(context->proc_address_diagnostics.symbol,
+               requested, symbol_copy);
+        context->proc_address_diagnostics.symbol[symbol_copy] = '\0';
+    }
 
     if (context->module_registry != NULL)
         module = stronghold_guest_module_find_by_base(
