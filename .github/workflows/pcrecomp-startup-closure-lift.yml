@@ -2,7 +2,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/win32-codepage-cpinfo-20261207]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -32,6 +32,13 @@ on:
       - "xbox360/pe32_bootstrap.c"
       - "xbox360/pe32_bootstrap.h"
       - "xbox360/main.c"
+      - "xbox360/win32_hle.c"
+      - "xbox360/win32_hle.h"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/tests/test_win32_hle_registry.c"
   workflow_dispatch:
 
 permissions:
