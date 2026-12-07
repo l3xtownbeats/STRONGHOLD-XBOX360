@@ -42,6 +42,12 @@ cc "${COMMON[@]}" xbox360/tests/test_win32_hle.c \
   -Wl,--gc-sections -o /tmp/test_win32_hle_offline
 /tmp/test_win32_hle_offline
 
+# CRT startup uses a burst of small private-heap allocations. This regression
+# proves private-heap metadata does not falsely exhaust while guest bytes remain.
+cc "${COMMON[@]}" xbox360/tests/test_win32_hle_heap.c \
+  -Wl,--gc-sections -o /tmp/test_win32_hle_heap_offline
+/tmp/test_win32_hle_heap_offline
+
 cc "${COMMON[@]}" xbox360/tests/test_win32_hle_seh.c \
   -Wl,--gc-sections -o /tmp/test_win32_hle_seh_offline
 /tmp/test_win32_hle_seh_offline
