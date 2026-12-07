@@ -3549,6 +3549,18 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
     if (!finish_stdcall(cpu, context, 8u))
         return;
 
+    ++context->proc_address_diagnostics.calls;
+    context->proc_address_diagnostics.module_handle = args[0];
+    context->proc_address_diagnostics.by_ordinal = by_ordinal ? 1u : 0u;
+    context->proc_address_diagnostics.ordinal = by_ordinal
+        ? (args[1] & 0xFFFFu) : 0u;
+    context->proc_address_diagnostics.result = 0u;
+    context->proc_address_diagnostics.symbol[0] = '\0';
+    if (!by_ordinal)
+        (void)snprintf(
+            context->proc_address_diagnostics.symbol,
+            sizeof(context->proc_address_diagnostics.symbol), "%s", requested);
+
     if (context->module_registry != NULL)
         module = stronghold_guest_module_find_by_base(
             context->module_registry, args[0]);
@@ -3563,18 +3575,8 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
             context->memory, module, args[1] & 0xFFFFu, &function_va)
         : stronghold_pe32_find_export_by_name(
             context->memory, module, requested, &function_va);
-    ++context->proc_address_diagnostics.calls;
-    context->proc_address_diagnostics.module_handle = args[0];
-    context->proc_address_diagnostics.by_ordinal = by_ordinal ? 1u : 0u;
-    context->proc_address_diagnostics.ordinal = by_ordinal
-        ? (args[1] & 0xFFFFu) : 0u;
     context->proc_address_diagnostics.result =
         lookup == STRONGHOLD_PE32_EXPORT_FOUND ? function_va : 0u;
-    context->proc_address_diagnostics.symbol[0] = '\0';
-    if (!by_ordinal)
-        (void)snprintf(
-            context->proc_address_diagnostics.symbol,
-            sizeof(context->proc_address_diagnostics.symbol), "%s", requested);
     if (lookup == STRONGHOLD_PE32_EXPORT_FOUND) {
         cpu->gpr[STRONGHOLD_X86_EAX] = function_va;
         return;
