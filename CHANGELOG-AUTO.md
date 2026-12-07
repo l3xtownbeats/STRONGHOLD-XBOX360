@@ -4306,3 +4306,9 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Captured the last HeapAlloc handle/flags/size/result, resolved arena geometry, block count and exact fail-closed reason.
 - Full-closure runtime fault logs now print both records so MSVC CRT per-thread-data allocation failures can be traced to heap initialization, handle resolution, flags, capacity or memory writes.
 - Extended host heap tests to verify success and invalid-handle diagnostics. Allocation behavior and returned Win32 values are unchanged.
+
+## 2026-12-07 — Reuse verified PC game source and make Xenia boot diagnostics reachable
+
+- The direct-call closure workflow consumes the owner-supplied Stronghold HD 1.11 PC archive as the authoritative game source: it extracts the exact PE32 executable (2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`) and stages original `sh.tex`, `stronghold.mlb`, and the available `gm/gfx/gfx8/fx/maps/help/binks` data directories beside the Xbox 360 XEX.
+- Fixed the Xenia CI step so Vulkan/Xvfb/7-Zip prerequisites are installed once during source extraction instead of repeating `apt-get update` inside the 8-minute emulator step. Added a 15-minute outer step limit, bounded AppImage download, and explicit stage markers; the emulator soak window is now 120 seconds.
+- The previous Xenia run timed out before producing its host/title logs and did not prove PE boot. This change only makes the exact PC-source boot attempt diagnosable; it does not mark original-game startup or gameplay as passed.
