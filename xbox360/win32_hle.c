@@ -3055,8 +3055,11 @@ void stronghold_win32_hle_write_console_w(StrongholdX86CpuState *cpu)
 
     for (uint32_t i = 0u; i < args[2]; ++i) {
         uint16_t value = 0u;
-        if (!stronghold_guest_read16(
-                context->memory, args[1] + i * 2u, &value)) {
+        const uint64_t source_address =
+            (uint64_t)args[1] + (uint64_t)i * sizeof(uint16_t);
+        if (source_address > UINT32_MAX - 1u ||
+            !stronghold_guest_read16(
+                context->memory, (uint32_t)source_address, &value)) {
             free(temporary);
             raise_guest_access_violation(cpu);
             return;
@@ -3064,6 +3067,7 @@ void stronghold_win32_hle_write_console_w(StrongholdX86CpuState *cpu)
         if (!stronghold_single_byte_encode(1251u, value, &temporary[i])) {
             free(temporary);
             return_file_failure(context, cpu, 1113u, 0u);
+            return;
         }
     }
 
