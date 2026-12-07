@@ -1,6 +1,7 @@
 #include "win32_hle_registry.h"
 
 #include "win32_hle.h"
+#include "clock_hle.h"
 
 #include <string.h>
 
@@ -222,6 +223,19 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "RtlUnwind", stronghold_win32_hle_rtl_unwind },
 };
 
+static const StrongholdWin32HleExport clock_exports[] = {
+    { "KERNEL32.dll", "GetTickCount", stronghold_clock_hle_get_tick_count },
+    { "KERNEL32.dll", "QueryPerformanceCounter", stronghold_clock_hle_query_performance_counter },
+    { "KERNEL32.dll", "QueryPerformanceFrequency", stronghold_clock_hle_query_performance_frequency },
+    { "WINMM.dll", "timeGetTime", stronghold_clock_hle_time_get_time },
+    { "WINMM.dll", "timeBeginPeriod", stronghold_clock_hle_time_begin_period },
+    { "WINMM.dll", "timeEndPeriod", stronghold_clock_hle_time_end_period },
+    { "WINMM.dll", "timeGetDevCaps", stronghold_clock_hle_time_get_dev_caps },
+    { "WINMM.dll", "timeSetEvent", stronghold_clock_hle_time_set_event },
+    { "WINMM.dll", "timeKillEvent", stronghold_clock_hle_time_kill_event }
+};
+
+
 typedef struct {
     const char *module;
     uint16_t ordinal;
@@ -296,11 +310,11 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_build_synthetic_module(
     uint32_t guest_image_base,
     StrongholdPe32Image *image)
 {
-    const StrongholdWin32HleExport *ordered[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
+    const StrongholdWin32HleExport *ordered[STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS];
     size_t export_count = 0u;
-    uint32_t function_rvas[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
-    uint32_t name_rvas[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
-    uint16_t name_ordinals[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
+    uint32_t function_rvas[STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS];
+    uint32_t name_rvas[STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS];
+    uint16_t name_ordinals[STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS];
     const uint32_t image_size = STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE;
     const uint32_t export_rva = STRONGHOLD_WIN32_HLE_SYNTHETIC_EXPORT_RVA;
     const uint32_t stub_rva = STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA;
@@ -323,9 +337,17 @@ StrongholdWin32HleRegistryResult stronghold_win32_hle_build_synthetic_module(
         if (!registry_ascii_equal_ci(exports[i].module, module_name))
             continue;
         if (exports[i].name == NULL || exports[i].function == NULL ||
-            export_count >= STRONGHOLD_WIN32_HLE_NAMED_EXPORTS)
+            export_count >= STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS)
             return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
         ordered[export_count++] = &exports[i];
+    }
+    for (size_t i = 0u; i < sizeof(clock_exports) / sizeof(clock_exports[0]); ++i) {
+        if (!registry_ascii_equal_ci(clock_exports[i].module, module_name))
+            continue;
+        if (clock_exports[i].name == NULL || clock_exports[i].function == NULL ||
+            export_count >= STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS)
+            return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+        ordered[export_count++] = &clock_exports[i];
     }
     if (export_count == 0u ||
         export_count > dispatch->capacity - dispatch->count)

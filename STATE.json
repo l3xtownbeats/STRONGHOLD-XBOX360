@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Corrected the synthetic export-dispatch smoke fixture to execute GetLastError with a valid guest stdcall return address; rerun the exact-head host suite. Once the builder passes, integrate synthetic Kernel32/User32 images into bootstrap/runtime, reserve image ranges, register their PE descriptors, and publish actual image-base handles through GetModuleHandleA/LoadLibraryA.",
+  "next_step": "Verify the integrated synthetic-module bootstrap with Fast Track and Mission 1 CI; inspect XEX2 and Xenia Canary evidence. Then audit the original executable's custom PE export-walker callsites and execute the original entrypoint under a bounded diagnostic harness. G1/G4 remain open until the original export walker demonstrably reads the synthetic Kernel32/User32/WinMM/DDraw/GDI32 images and dispatches dynamically resolved functions.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6755,8 +6755,8 @@
       "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
     },
     "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; CP1251 MB_ERR_INVALID_CHARS and undefined-byte 0x98 handling covered; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
-    "caveat": "Synthetic export builder is implemented, but exact-head host suite currently fails only in the newly added dispatch-call fixture because CPU.ESP was not initialized with a valid guest return address. Fixing the test fixture; runtime installation remains pending.",
-    "gate_effect": "G1 remains partial; G4/startup remains blocked pending runtime installation and original resolver execution.",
-    "get_proc_address": "IMPLEMENTED_AND_REGISTERED; direct HLE tests pass; synthetic Kernel32/User32 image builder emits PE32 headers, sorted export tables and dispatch-backed VAs with host tests; not yet installed by bootstrap/runtime."
+    "caveat": "Synthetic module images and real base handles are installed by PE bootstrap before original entrypoint exposure. This removes the source-level opaque-handle blocker, but does not prove the original custom resolver executes or the game reaches WinMain.",
+    "gate_effect": "G1 remains partial; G4 remains open until original entrypoint and dynamic export walker execute on runtime.",
+    "get_proc_address": "IMPLEMENTED_AND_REGISTERED; host tests cover parser/name/ordinal/forwarder paths and runtime installation registers synthetic Kernel32/User32/WinMM/DDraw/GDI32 PE32 export images at guest bases with actual HMODULE return values; original game's custom PE walker execution remains unverified."
   }
 }

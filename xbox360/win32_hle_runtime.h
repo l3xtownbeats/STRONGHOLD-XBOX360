@@ -25,6 +25,8 @@ enum {
     STRONGHOLD_WIN32_HLE_RUNTIME_MAX_IMPORT_BINDINGS = 256,
     /* Full zero-TODO closure contains >1500 lifted entry points plus HLE. */
     STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES = 4096,
+    STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT = 5u,
+    STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE = 0x01800000u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BASE = 0x02000000u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_SIZE = 16u * 1024u * 1024u,
     STRONGHOLD_WIN32_HLE_RUNTIME_PROCESS_HEAP_BLOCKS = 256u,
@@ -45,6 +47,9 @@ typedef struct {
     StrongholdWin32ImportTable imports;
     StrongholdGuestModule modules[8];
     StrongholdGuestModuleRegistry module_registry;
+    StrongholdPe32Image builtin_module_images[
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT];
+    bool builtin_modules_installed;
     StrongholdRecompEntry dispatch_storage[
         STRONGHOLD_WIN32_HLE_RUNTIME_MAX_DISPATCH_ENTRIES];
     StrongholdRecompDispatch dispatch;
@@ -76,6 +81,13 @@ StrongholdGuestModuleResult stronghold_win32_hle_runtime_register_module(
     StrongholdWin32HleRuntime *runtime,
     const char *module_name,
     const StrongholdPe32Image *image);
+
+/* Reserve, build and register guest-readable PE32 export images for the five
+ * resident Win32 modules before the original executable's custom PE walker runs.
+ * This publishes real guest image bases through GetModuleHandleA/LoadLibraryA. */
+StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_install_builtin_modules(
+    StrongholdWin32HleRuntime *runtime,
+    StrongholdGuestAddressSpace *address_space);
 
 StrongholdPe32LoadResult stronghold_win32_hle_runtime_load_image(
     StrongholdWin32HleRuntime *runtime,

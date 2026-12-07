@@ -308,6 +308,84 @@ bool stronghold_win32_hle_runtime_patch_stronghold_delayed_imports(
     return true;
 }
 
+
+StrongholdWin32HleRuntimeResult stronghold_win32_hle_runtime_install_builtin_modules(
+    StrongholdWin32HleRuntime *runtime,
+    StrongholdGuestAddressSpace *address_space)
+{
+    static const char *const module_names[
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT] = {
+        "kernel32.dll", "user32.dll", "winmm.dll", "ddraw.dll", "gdi32.dll"
+    };
+    if (runtime == NULL || !runtime->initialized ||
+        runtime->context.memory == NULL || address_space == NULL)
+        return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
+    if (runtime->builtin_modules_installed)
+        return STRONGHOLD_WIN32_HLE_RUNTIME_OK;
+
+    const size_t module_count =
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_COUNT;
+    const uint32_t image_size = STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE;
+    if (address_space->count > STRONGHOLD_GUEST_ADDRESS_SPACE_MAX_REGIONS -
+                                  module_count ||
+        runtime->module_registry.count > runtime->module_registry.capacity ||
+        module_count > runtime->module_registry.capacity -
+                           runtime->module_registry.count ||
+        runtime->dispatch.count > runtime->dispatch.capacity ||
+        STRONGHOLD_WIN32_HLE_SYNTHETIC_MAX_EXPORTS >
+            runtime->dispatch.capacity - runtime->dispatch.count)
+        return STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR;
+
+    for (size_t i = 0u; i < module_count; ++i) {
+        const uint32_t base = STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+                              (uint32_t)i * image_size;
+        if (!stronghold_guest_memory_contains(
+                runtime->context.memory, base, image_size) ||
+            stronghold_guest_address_space_overlaps(
+                address_space, base, image_size) ||
+            stronghold_guest_module_find(&runtime->module_registry,
+                                         module_names[i]) != NULL)
+            return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
+    }
+
+    size_t reserved = 0u;
+    for (; reserved < module_count; ++reserved) {
+        const uint32_t base = STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+                              (uint32_t)reserved * image_size;
+        if (!stronghold_guest_address_space_reserve(
+                address_space, base, image_size, STRONGHOLD_GUEST_REGION_MODULE))
+            break;
+    }
+    if (reserved != module_count) {
+        while (reserved != 0u) {
+            --reserved;
+            const uint32_t base = STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+                                  (uint32_t)reserved * image_size;
+            (void)stronghold_guest_address_space_release(
+                address_space, base, image_size, STRONGHOLD_GUEST_REGION_MODULE);
+        }
+        return STRONGHOLD_WIN32_HLE_RUNTIME_INVALID;
+    }
+
+    for (size_t i = 0u; i < module_count; ++i) {
+        const uint32_t base = STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+                              (uint32_t)i * image_size;
+        StrongholdPe32Image *const image = &runtime->builtin_module_images[i];
+        if (stronghold_win32_hle_build_synthetic_module(
+                runtime->context.memory, &runtime->dispatch,
+                module_names[i], base, image) !=
+                STRONGHOLD_WIN32_HLE_REGISTRY_OK ||
+            stronghold_win32_hle_runtime_register_module(
+                runtime, module_names[i], image) != STRONGHOLD_GUEST_MODULE_OK ||
+            !stronghold_win32_hle_set_builtin_module_guest_base(
+                &runtime->context, module_names[i], base))
+            return STRONGHOLD_WIN32_HLE_RUNTIME_REGISTRY_ERROR;
+    }
+
+    runtime->builtin_modules_installed = true;
+    return STRONGHOLD_WIN32_HLE_RUNTIME_OK;
+}
+
 StrongholdGuestModuleResult stronghold_win32_hle_runtime_register_module(
     StrongholdWin32HleRuntime *runtime,
     const char *module_name,

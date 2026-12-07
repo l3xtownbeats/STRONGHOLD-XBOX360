@@ -198,6 +198,7 @@ typedef struct StrongholdWin32HleContext {
     uint32_t com_init_count;
     uint32_t main_module_base;
     uint32_t builtin_module_refcounts[STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT];
+    uint32_t builtin_module_guest_bases[STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT];
     uint32_t command_line_guest_va;
     uint32_t environment_guest_va;
     uint32_t environment_size;
@@ -347,6 +348,10 @@ bool stronghold_win32_hle_set_main_module(
     StrongholdWin32HleContext *context,
     uint32_t guest_base,
     const char *module_name);
+bool stronghold_win32_hle_set_builtin_module_guest_base(
+    StrongholdWin32HleContext *context,
+    const char *module_name,
+    uint32_t guest_base);
 void stronghold_win32_hle_set_clock(
     StrongholdWin32HleContext *context,
     StrongholdWin32HleClockRead clock_read,

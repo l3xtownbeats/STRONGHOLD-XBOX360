@@ -132,6 +132,10 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
     }
 
     bootstrap->imports_resolved = true;
+    if (stronghold_win32_hle_runtime_install_builtin_modules(
+            &bootstrap->runtime, &bootstrap->address_space) !=
+            STRONGHOLD_WIN32_HLE_RUNTIME_OK)
+        return STRONGHOLD_PE32_BOOTSTRAP_ADDRESS_SPACE;
     if (!stronghold_win32_hle_runtime_attach_process_heap(
             &bootstrap->runtime))
         return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;

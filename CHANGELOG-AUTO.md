@@ -1,3 +1,12 @@
+## 2026-12-07 — Synthetic Win32 module images integrated into bootstrap
+
+- Extended the synthetic PE export builder with the nine clock APIs already handled by clock HLE: Kernel32 `GetTickCount`, `QueryPerformanceCounter`, `QueryPerformanceFrequency`, plus WinMM `timeGetTime` and its timer/caps/event exports.
+- Added a bounded runtime installer for five resident DLL images: Kernel32, User32, WinMM, DDraw and GDI32. It reserves five non-overlapping 64-KiB guest module ranges beginning at `0x01800000`, emits guest-readable PE32 export tables, binds each export VA into the recomp dispatch table and registers each image descriptor.
+- In runtime mode, `GetModuleHandleA` and `LoadLibraryA` return actual mapped guest image bases. `FreeLibrary` and `GetModuleFileNameA` recognize those bases. Isolated HLE contexts without a module registry retain legacy opaque-handle behavior for unit tests.
+- PE bootstrap installs the images after successful original PE import audit and before CPU attachment/original entrypoint exposure. Runtime tests verify the five registry entries, real GDI32 HMODULE lifecycle and GetProcAddress resolving `GetDeviceCaps` into a dispatch-bound VA in GDI32.
+- This is a loader/bootstrap milestone, not proof that the original executable's custom export walker executes successfully. No DLL entrypoints are called and no dependency initialization is claimed. G1/G4 remain open.
+- Exact-head CI pending; release upload remains blocked by the public-repository guard.
+
 ## 2026-12-07 — Synthetic PE builder dispatch-fixture correction
 
 - Fast Track #5102 reached the new synthetic-image test and passed earlier HLE/SEH checks, but the final dispatch exercise raised a guest exception: the fixture jumped into a stdcall HLE export with an uninitialized guest ESP/return address.

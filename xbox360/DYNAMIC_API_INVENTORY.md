@@ -84,4 +84,4 @@ The next implementation must not replace the APIs with success-returning placeho
 
 ## Acceptance boundary
 
-This inventory records source-level HLE coverage and ABI constraints. CP1251 conversion has host regression coverage, and the `GetProcAddress` handler now resolves real exports from registered mapped guest images. The original game's custom resolver still cannot discover the handler until synthetic guest-readable Kernel32/User32 PE export images are built and registered. No original-game startup/runtime gate is closed.
+This inventory records source-level HLE coverage and ABI constraints. CP1251 conversion has host regression coverage, and the `GetProcAddress` handler now resolves real exports from registered mapped guest images. The runtime now installs synthetic guest-readable Kernel32/User32/WinMM/DDraw/GDI32 PE export images and exposes their true guest bases. The original game's custom resolver still requires execution-level verification. No original-game startup/runtime gate is closed.

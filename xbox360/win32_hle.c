@@ -253,8 +253,19 @@ static int builtin_module_index_from_name(const char *name)
     return -1;
 }
 
-static int builtin_module_index_from_handle(uint32_t handle)
+static int builtin_module_index_from_handle(
+    const StrongholdWin32HleContext *context, uint32_t handle)
 {
+    if (context == NULL || handle == 0u)
+        return -1;
+    if (context->module_registry != NULL) {
+        for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i) {
+            if (context->builtin_module_guest_bases[i] == handle &&
+                context->builtin_module_guest_bases[i] != 0u)
+                return (int)i;
+        }
+        return -1;
+    }
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i) {
         if (builtin_modules[i].handle == handle)
             return (int)i;
@@ -303,6 +314,8 @@ bool stronghold_win32_hle_context_init(
     context->memory = memory;
     context->module_registry = NULL;
     context->last_error = 0u;
+    memset(context->builtin_module_guest_bases, 0,
+           sizeof(context->builtin_module_guest_bases));
     context->com_init_count = 0u;
     context->main_module_base = 0u;
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_BUILTIN_MODULE_COUNT; ++i)
@@ -559,6 +572,28 @@ void stronghold_win32_hle_set_find_ops(
     context->find_next = find_next;
     context->find_close = find_close;
     context->find_ops_user = user;
+}
+
+bool stronghold_win32_hle_set_builtin_module_guest_base(
+    StrongholdWin32HleContext *context,
+    const char *module_name,
+    uint32_t guest_base)
+{
+    if (context == NULL || context->module_registry == NULL ||
+        context->memory == NULL || module_name == NULL || guest_base == 0u)
+        return false;
+    const int index = builtin_module_index_from_name(module_name);
+    if (index < 0)
+        return false;
+    const StrongholdPe32Image *const image =
+        stronghold_guest_module_find(context->module_registry, module_name);
+    if (image == NULL || image->image_base != guest_base ||
+        !stronghold_guest_memory_contains(context->memory, guest_base, 1u))
+        return false;
+    lock_metadata(&guest_tls_metadata_lock, context);
+    context->builtin_module_guest_bases[(size_t)index] = guest_base;
+    unlock_metadata(&guest_tls_metadata_lock);
+    return true;
 }
 
 void stronghold_win32_hle_set_clock(
@@ -2755,7 +2790,9 @@ void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu)
         ? builtin_module_index_from_name(requested) : -1;
     lock_metadata(&guest_tls_metadata_lock, context);
     if (builtin_index >= 0) {
-        result = builtin_modules[(size_t)builtin_index].handle;
+        result = context->module_registry != NULL
+            ? context->builtin_module_guest_bases[(size_t)builtin_index]
+            : builtin_modules[(size_t)builtin_index].handle;
     } else if (context->main_module_base != 0u &&
                (args[0] == 0u ||
                 ascii_case_equal(path_basename(requested),
@@ -2797,6 +2834,14 @@ void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu)
         return;
     }
 
+    const uint32_t module_handle = context->module_registry != NULL
+        ? context->builtin_module_guest_bases[(size_t)module_index]
+        : builtin_modules[(size_t)module_index].handle;
+    if (module_handle == 0u) {
+        set_thread_last_error_value(context, cpu, 126u); /* ERROR_MOD_NOT_FOUND */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
     lock_metadata(&guest_tls_metadata_lock, context);
     uint32_t *const references = &context->builtin_module_refcounts[(size_t)module_index];
     if (*references == UINT32_MAX) {
@@ -2809,7 +2854,7 @@ void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu)
     unlock_metadata(&guest_tls_metadata_lock);
 
     set_thread_last_error_value(context, cpu, 0u);
-    cpu->gpr[STRONGHOLD_X86_EAX] = builtin_modules[(size_t)module_index].handle;
+    cpu->gpr[STRONGHOLD_X86_EAX] = module_handle;
 }
 
 void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu)
@@ -2825,7 +2870,7 @@ void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu)
     if (!finish_stdcall(cpu, context, 4u))
         return;
 
-    const int module_index = builtin_module_index_from_handle(args[0]);
+    const int module_index = builtin_module_index_from_handle(context, args[0]);
     if (module_index < 0) {
         set_thread_last_error_value(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
@@ -2865,7 +2910,7 @@ void stronghold_win32_hle_get_module_file_name_a(
         return;
 
     const int builtin_index = args[0] != 0u
-        ? builtin_module_index_from_handle(args[0]) : -1;
+        ? builtin_module_index_from_handle(context, args[0]) : -1;
     bool module_path_valid = false;
     if (builtin_index >= 0) {
         const char *const builtin_path =

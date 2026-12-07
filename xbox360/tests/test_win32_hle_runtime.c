@@ -342,6 +342,16 @@ static void test_runtime_pe_load_and_import_audit(void)
         &memory, TEST_PE_BASE + 0x2064u, &iat_value));
     assert(iat_value == ordinal_stub);
     assert(address_space.count == 2u);
+    assert(stronghold_win32_hle_runtime_install_builtin_modules(
+        &runtime, &address_space) == STRONGHOLD_WIN32_HLE_RUNTIME_OK);
+    assert(runtime.builtin_modules_installed);
+    assert(address_space.count == 7u);
+    assert(runtime.module_registry.count == 6u);
+    assert(stronghold_guest_module_find(&runtime.module_registry,"KERNEL32.dll") != NULL);
+    assert(stronghold_guest_module_find(&runtime.module_registry,"USER32.dll") != NULL);
+    assert(stronghold_guest_module_find(&runtime.module_registry,"WINMM.dll") != NULL);
+    assert(stronghold_guest_module_find(&runtime.module_registry,"DDRAW.dll") != NULL);
+    assert(stronghold_guest_module_find(&runtime.module_registry,"GDI32.dll") != NULL);
 
     /* The PE loader publishes the main-module base/name to GetModuleHandleA. */
     StrongholdPe32Import get_module_handle = { 0 };
@@ -459,7 +469,8 @@ static void test_runtime_pe_load_and_import_audit(void)
     guest_cpu.eip = get_module_handle_va;
     assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
-    assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_MODULE_GDI32);
+    assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+           4u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE);
     assert(guest_cpu.eip == 0x0040F018u);
     assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0E0u);
 
@@ -473,7 +484,8 @@ static void test_runtime_pe_load_and_import_audit(void)
     guest_cpu.eip = load_library_va;
     assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
-    assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_MODULE_GDI32);
+    assert(guest_cpu.eax == STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+           4u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE);
     assert(runtime.context.builtin_module_refcounts[4] == 2u);
     assert(guest_cpu.eip == 0x0040F028u);
     assert(guest_cpu.esp == TEST_RUNTIME_STACK_BASE - 0x0D0u);
@@ -482,7 +494,9 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F038u));
     assert(stronghold_guest_write32(
-        &memory, guest_cpu.esp + 4u, STRONGHOLD_WIN32_HLE_MODULE_GDI32));
+        &memory, guest_cpu.esp + 4u,
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+            4u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE));
     guest_cpu.eip = free_library_va;
     assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
@@ -496,7 +510,9 @@ static void test_runtime_pe_load_and_import_audit(void)
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp, 0x0040F048u));
     assert(stronghold_guest_write32(
-        &memory, guest_cpu.esp + 4u, STRONGHOLD_WIN32_HLE_MODULE_GDI32));
+        &memory, guest_cpu.esp + 4u,
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+            4u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE));
     assert(stronghold_guest_write32(
         &memory, guest_cpu.esp + 8u, gdi_module_path_va));
     assert(stronghold_guest_write32(
@@ -519,6 +535,49 @@ static void test_runtime_pe_load_and_import_audit(void)
             break;
     }
     assert(strcmp(actual_gdi_module_path, expected_gdi_module_path) == 0);
+
+    /* The original resolver can consume a real guest HMODULE and resolve a
+     * name to a dispatch-backed VA inside the synthetic GDI32 PE image. */
+    StrongholdPe32Import get_proc_address = { 0 };
+    (void)strcpy(get_proc_address.module, "KERNEL32.dll");
+    (void)strcpy(get_proc_address.name, "GetProcAddress");
+    uint32_t get_proc_address_va = 0u;
+    assert(stronghold_win32_import_resolve(
+        &runtime.imports, &get_proc_address, &get_proc_address_va));
+    static const char get_device_caps_name[] = "GetDeviceCaps";
+    const uint32_t get_device_caps_name_va = TEST_PE_BASE + 0x2380u;
+    assert(stronghold_guest_write_bytes(
+        &memory, get_device_caps_name_va, get_device_caps_name,
+        sizeof(get_device_caps_name)));
+    guest_cpu.esp = TEST_RUNTIME_STACK_BASE - 0x0A0u;
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp, 0x0040F058u));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 4u,
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+            4u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE));
+    assert(stronghold_guest_write32(
+        &memory, guest_cpu.esp + 8u, get_device_caps_name_va));
+    guest_cpu.eip = get_proc_address_va;
+    assert(stronghold_recomp_step(&runtime.dispatch, &guest_cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(guest_cpu.exception_code == 0u);
+    const uint32_t get_device_caps_va = guest_cpu.eax;
+    assert(get_device_caps_va >=
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+        4u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE +
+        STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA);
+    assert(get_device_caps_va <
+        STRONGHOLD_WIN32_HLE_RUNTIME_SYNTHETIC_MODULE_BASE +
+        5u * STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE);
+    bool get_device_caps_is_bound = false;
+    for (size_t i = 0u; i < runtime.dispatch.count; ++i) {
+        if (runtime.dispatch.entries[i].guest_va == get_device_caps_va) {
+            get_device_caps_is_bound = true;
+            break;
+        }
+    }
+    assert(get_device_caps_is_bound);
 
     static const char unknown_module[] = "other.dll";
     const uint32_t unknown_module_va = TEST_PE_BASE + 0x2240u;
