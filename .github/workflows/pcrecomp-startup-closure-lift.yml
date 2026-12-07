@@ -615,44 +615,59 @@ jobs:
         run: |
           set -euo pipefail
           test -x /usr/bin/glslangValidator
+          test -s "$HOME/xsdk/src/xsdk.ld"
+          grep -Fq '0x82000000 + 0x1000' "$HOME/xsdk/src/xsdk.ld"
           cmake -S xbox360 -B build/closure-xex -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
             -DXSDK_GLSLANG=/usr/bin/glslangValidator \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG" \
-            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-Map,$PWD/build/closure/closure-xex.map" \
+            -DCMAKE_EXE_LINKER_FLAGS="-static -nostdlib -T $HOME/xsdk/src/xsdk.ld -Wl,-Map,$PWD/build/closure/closure-xex.map" \
             -DSTRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE=ON \
             -DSTRONGHOLD_FULL_CLOSURE_SOURCE="$PWD/build/closure/closure_safe.c"
+          grep -Fq -- "-static -nostdlib -T $HOME/xsdk/src/xsdk.ld" build/closure-xex/CMakeCache.txt
           cmake --build build/closure-xex --target StrongholdHD --parallel "$(nproc)" \
             2>&1 | tee build/closure/closure-xex-link.log
+          if grep -Fq "cannot find entry symbol _start" build/closure/closure-xex-link.log; then
+            echo "FULL_CLOSURE_XSDK_ENTRYPOINT_SCRIPT_MISSING"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("build/closure/closure-xex.map")
+          if not path.is_file():
+              raise SystemExit("FULL_CLOSURE_LINK_MAP_MISSING")
+          text = path.read_text(errors="replace")
+          required_floor = 0x82001000
+          checked = []
+          for name in (".init", ".rdata", ".text", ".data", ".bss"):
+              match = re.search(rf"(?m)^{re.escape(name)}\s+0x([0-9a-fA-F]+)", text)
+              if match:
+                  address = int(match.group(1), 16)
+                  checked.append((name, address))
+                  if address < required_floor:
+                      raise SystemExit(f"FULL_CLOSURE_SECTION_BELOW_PE_HEADERS {name}={address:#010x}")
+          if not any(name == ".text" for name, _ in checked):
+              raise SystemExit("FULL_CLOSURE_TEXT_SECTION_MISSING_FROM_MAP")
+          print("FULL_CLOSURE_LINK_LAYOUT_PASS " + " ".join(f"{n}={a:#010x}" for n,a in checked))
+          PY
           ELF="$(find build/closure-xex -type f -name 'StrongholdHD.elf' -print -quit)"
           if test -z "$ELF"; then
             ELF="$(find build/closure-xex -type f -name 'StrongholdHD' -print -quit)"
           fi
-          if test -n "$ELF"; then
-            printf 'FULL_CLOSURE_ELF=%s\n' "$ELF" | tee build/closure/closure-xex-symbols.txt
-            ADDR2LINE="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*addr2line' -print -quit)"
-            NM="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*nm' -print -quit)"
-            if test -n "$ADDR2LINE"; then
-              "$ADDR2LINE" -e "$ELF" -f -C -a 0x820668D0 0x820609B8 | tee build/closure/closure-xex-crash-addr2line.txt
-            fi
-            if test -n "$NM"; then
-              "$NM" -n "$ELF" > build/closure/closure-xex-symbol-table.txt
-            fi
-          else
-            echo "FULL_CLOSURE_ELF_NOT_FOUND" | tee build/closure/closure-xex-symbols.txt
-            find build/closure-xex -maxdepth 5 -type f -printf '%p %s bytes\n' | tee -a build/closure/closure-xex-symbols.txt
+          test -n "$ELF"
+          printf 'FULL_CLOSURE_ELF=%s\n' "$ELF" | tee build/closure/closure-xex-symbols.txt
+          ADDR2LINE="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*addr2line' -print -quit)"
+          NM="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*nm' -print -quit)"
+          if test -n "$ADDR2LINE"; then
+            "$ADDR2LINE" -e "$ELF" -f -C -a 0x820668D0 0x820609B8 \
+              | tee build/closure/closure-xex-crash-addr2line.txt
           fi
-            if test -n "$NM"; then
-              "$NM" -n "$ELF" > build/closure/closure-xex-symbol-table.txt
-            fi
-          else
-            echo "FULL_CLOSURE_ELF_NOT_FOUND" | tee build/closure/closure-xex-symbols.txt
-            find build/closure-xex -maxdepth 5 -type f -printf '%p %s bytes\\n' \\
-              | tee -a build/closure/closure-xex-symbols.txt
+          if test -n "$NM"; then
+            "$NM" -n "$ELF" > build/closure/closure-xex-symbol-table.txt
           fi
-
           python3 tools/release/inspect_xex2.py \
             build/closure-xex/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
