@@ -50,7 +50,7 @@ env:
 
 concurrency:
   group: stronghold-hd111-direct-call-closure-lift
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   lift-direct-call-closure:
