@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Implement guest-readable synthetic PE export images and a real GetProcAddress resolver over the mapped guest module registry; preserve case-sensitive names, ordinal semantics and forwarded-export rejection. CP1251 MultiByteToWideChar support now has host regression coverage, but runtime resolver reachability and full Windows edge-case parity remain open. Then add the remaining dynamic APIs one by one with tests; no placeholder successes. G1 and G4 remain open.",
+  "next_step": "Implement guest-readable synthetic PE export images and a real GetProcAddress resolver over the mapped guest module registry; preserve case-sensitive names, ordinal semantics and forwarded-export rejection. CP1251 MultiByteToWideChar support now has host regression coverage, including MB_ERR_INVALID_CHARS and undefined byte 0x98 handling; runtime resolver reachability and full Windows edge-case parity remain open. Then add the remaining dynamic APIs one by one with tests; no placeholder successes. G1 and G4 remain open.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6754,7 +6754,7 @@
     "ntdll_dynamic_exports": {
       "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
     },
-    "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
+    "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; CP1251 MB_ERR_INVALID_CHARS and undefined-byte 0x98 handling covered; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
     "caveat": "CP1251 conversion support is not proof of runtime use. No synthetic module export images or GetProcAddress path exist.",
     "gate_effect": "G1 remains partial; G4/startup remains blocked. No runtime promotion."
   }

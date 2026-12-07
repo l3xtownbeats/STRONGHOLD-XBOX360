@@ -2569,7 +2569,7 @@ static bool stronghold_multibyte_next(
         0x0402u,0x0403u,0x201Au,0x0453u,0x201Eu,0x2026u,0x2020u,0x2021u,
         0x20ACu,0x2030u,0x0409u,0x2039u,0x040Au,0x040Cu,0x040Bu,0x040Fu,
         0x0452u,0x2018u,0x2019u,0x201Cu,0x201Du,0x2022u,0x2013u,0x2014u,
-        0x0098u,0x2122u,0x0459u,0x203Au,0x045Au,0x045Cu,0x045Bu,0x045Fu,
+        0xFFFDu,0x2122u,0x0459u,0x203Au,0x045Au,0x045Cu,0x045Bu,0x045Fu,
         0x00A0u,0x040Eu,0x045Eu,0x0408u,0x00A4u,0x0490u,0x00A6u,0x00A7u,
         0x0401u,0x00A9u,0x0404u,0x00ABu,0x00ACu,0x00ADu,0x00AEu,0x0407u,
         0x00B0u,0x00B1u,0x0406u,0x0456u,0x0491u,0x00B5u,0x00B6u,0x00B7u,
@@ -2590,7 +2590,7 @@ static bool stronghold_multibyte_next(
     if(!stronghold_guest_read8(context->memory,source+offset,&byte))return false;
     *value=byte<0x80u?(uint32_t)byte:(uint32_t)cp1251_high[byte-0x80u];
     *used=1u;
-    *invalid=false;
+    *invalid=(byte==0x98u);
     return true;
 }
 static void stronghold_mbtowc_error(
@@ -2610,8 +2610,10 @@ void stronghold_win32_hle_multi_byte_to_wide_char(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu);return;
     }
     const uint32_t cp=a[0],flags=a[1],src=a[2],bytes=a[3],dst=a[4],capacity=a[5];
-    if((cp!=65001u&&cp!=1251u)||src==0u||bytes==0u||capacity>INT32_MAX||
-       (cp==1251u?flags!=0u:(flags!=0u&&flags!=8u))){stronghold_mbtowc_error(cpu,context,87u);return;}
+    if((cp!=65001u&&cp!=1251u)||src==0u||bytes==0u||capacity>INT32_MAX){
+        stronghold_mbtowc_error(cpu,context,87u);return;
+    }
+    if(flags!=0u&&flags!=8u){stronghold_mbtowc_error(cpu,context,1004u);return;}
     if(bytes==UINT32_MAX){
         bool nul=false;
         for(length=0u;length<0x00100000u;++length){

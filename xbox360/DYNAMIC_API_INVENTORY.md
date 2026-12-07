@@ -45,7 +45,7 @@ The recovered call-site range for the Unicode/code-page resolution block is `0x0
 A source scan of `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c` on the audited main revision found:
 
 - No HLE implementation or registry export for `GetProcAddress`.
-- `MultiByteToWideChar` is implemented and registered for CP_UTF8 and Windows-1251 (CP1251 byte-to-Unicode mapping). Host regression coverage verifies the Cyrillic string `Привет`, output sizing, and flag rejection. Runtime execution by the original game's dynamic resolver and full Windows edge-case parity remain unverified.
+- `MultiByteToWideChar` is implemented and registered for CP_UTF8 and Windows-1251 (CP1251 byte-to-Unicode mapping). Host regression coverage verifies `Привет` → UTF-16, sizing, `MB_ERR_INVALID_CHARS`, and undefined byte 0x98 replacement/failure behavior. Runtime execution by the original game's dynamic resolver and full Windows edge-case parity remain unverified.
 - No implementation/registry exports were found for the remaining 12 Kernel32 names: `GetProcAddress`, `GetCPInfo`, `IsValidCodePage`, `WideCharToMultiByte`, `LCMapStringW`, `GetStringTypeW`, `GetLocaleInfoW`, `CompareStringW`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `CreateFileW`, and `WriteConsoleW`. (Correction: this explicit list contains 12 names; the prior prose count was off by one because `MultiByteToWideChar` was mistakenly included.)
 - No implementation/registry export for `ntdll!LdrUnloadDll`.
 - `SetWindowLongA` exists in the HLE source/registry, but the original game's dynamic resolver still needs a valid User32 PE export image to discover it through its custom PE walker.
@@ -79,7 +79,7 @@ The next implementation must not replace the APIs with success-returning placeho
 - Validate guest module base contains readable MZ/PE32 headers and that image bounds do not overlap main image, stack, heap, import stubs, or runtime reservations.
 - Verify `GetProcAddress` bootstrap for Kernel32, then the recovered dynamic API list.
 - Verify LoadLibrary/GetModuleHandle/FreeLibrary reference-count transitions and the special Ntdll/Unicows branch.
-- Add Windows-1251 round-trip tests, UTF-8 tests, invalid-sequence tests, and Win32 output-buffer sizing tests. The current host tests cover CP1251→UTF-16 and the CP_UTF8 paths; reverse conversion and full Windows edge-case parity remain open.
+- Add Windows-1251 round-trip tests, UTF-8 tests, invalid-sequence tests, and Win32 output-buffer sizing tests. The current host tests cover CP1251→UTF-16, strict invalid-byte handling and the CP_UTF8 paths; reverse conversion and full Windows edge-case parity remain open.
 - Run the original resolver path under a guest CPU harness and capture the first unresolved symbol; do not close the startup gate from static coverage alone.
 
 ## Acceptance boundary

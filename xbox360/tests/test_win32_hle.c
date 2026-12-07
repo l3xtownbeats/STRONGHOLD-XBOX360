@@ -319,7 +319,7 @@ int main(void)
             cpu.gpr[STRONGHOLD_X86_ESP]=sp;
             assert(stronghold_guest_write32(&memory,sp,0x00405386u));
             assert(stronghold_guest_write32(&memory,sp+4u,1251u));
-            assert(stronghold_guest_write32(&memory,sp+8u,0u));
+            assert(stronghold_guest_write32(&memory,sp+8u,8u));
             assert(stronghold_guest_write32(&memory,sp+12u,src));
             assert(stronghold_guest_write32(&memory,sp+16u,(uint32_t)sizeof(cp1251)));
             assert(stronghold_guest_write32(&memory,sp+20u,dst));
@@ -344,20 +344,51 @@ int main(void)
             stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
             assert(cpu.gpr[STRONGHOLD_X86_EAX]==6u);
 
-            /* MB_ERR_INVALID_CHARS is not accepted for this single-byte page. */
+            /* Undefined CP1251 byte 0x98 becomes U+FFFD unless strict mode is set. */
+            {
+                const uint8_t undefined_byte[]={0x98u};
+                uint16_t actual=0u;
+                assert(stronghold_guest_write_bytes(&memory,src,undefined_byte,sizeof(undefined_byte)));
+                cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+                assert(stronghold_guest_write32(&memory,sp,0x00405388u));
+                assert(stronghold_guest_write32(&memory,sp+4u,1251u));
+                assert(stronghold_guest_write32(&memory,sp+8u,0u));
+                assert(stronghold_guest_write32(&memory,sp+12u,src));
+                assert(stronghold_guest_write32(&memory,sp+16u,1u));
+                assert(stronghold_guest_write32(&memory,sp+20u,dst));
+                assert(stronghold_guest_write32(&memory,sp+24u,1u));
+                stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+                assert(cpu.gpr[STRONGHOLD_X86_EAX]==1u);
+                assert(stronghold_guest_read16(&memory,dst,&actual)&&actual==0xFFFDu);
+
+                cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+                assert(stronghold_guest_write32(&memory,sp,0x00405389u));
+                assert(stronghold_guest_write32(&memory,sp+4u,1251u));
+                assert(stronghold_guest_write32(&memory,sp+8u,8u));
+                assert(stronghold_guest_write32(&memory,sp+12u,src));
+                assert(stronghold_guest_write32(&memory,sp+16u,1u));
+                assert(stronghold_guest_write32(&memory,sp+20u,dst));
+                assert(stronghold_guest_write32(&memory,sp+24u,1u));
+                stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
+                cpu.gpr[STRONGHOLD_X86_ESP]=sp;
+                assert(stronghold_guest_write32(&memory,sp,0x0040538Au));
+                stronghold_win32_hle_get_last_error(&cpu);
+                assert(cpu.gpr[STRONGHOLD_X86_EAX]==1113u);
+            }
+            /* Unsupported conversion flags fail with ERROR_INVALID_FLAGS. */
             cpu.gpr[STRONGHOLD_X86_ESP]=sp;
-            assert(stronghold_guest_write32(&memory,sp,0x00405388u));
+            assert(stronghold_guest_write32(&memory,sp,0x0040538Bu));
             assert(stronghold_guest_write32(&memory,sp+4u,1251u));
-            assert(stronghold_guest_write32(&memory,sp+8u,8u));
+            assert(stronghold_guest_write32(&memory,sp+8u,1u));
             assert(stronghold_guest_write32(&memory,sp+12u,src));
-            assert(stronghold_guest_write32(&memory,sp+16u,(uint32_t)sizeof(cp1251)));
+            assert(stronghold_guest_write32(&memory,sp+16u,1u));
             assert(stronghold_guest_write32(&memory,sp+20u,dst));
-            assert(stronghold_guest_write32(&memory,sp+24u,6u));
+            assert(stronghold_guest_write32(&memory,sp+24u,1u));
             stronghold_win32_hle_multi_byte_to_wide_char(&cpu);
             cpu.gpr[STRONGHOLD_X86_ESP]=sp;
-            assert(stronghold_guest_write32(&memory,sp,0x00405389u));
+            assert(stronghold_guest_write32(&memory,sp,0x0040538Cu));
             stronghold_win32_hle_get_last_error(&cpu);
-            assert(cpu.gpr[STRONGHOLD_X86_EAX]==87u);
+            assert(cpu.gpr[STRONGHOLD_X86_EAX]==1004u);
         }
     }
 
