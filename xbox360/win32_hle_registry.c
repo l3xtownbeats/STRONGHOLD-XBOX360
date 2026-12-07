@@ -227,6 +227,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "LCMapStringW", stronghold_win32_hle_lcmap_string_w },
     { "KERNEL32.dll", "GetStringTypeW", stronghold_win32_hle_get_string_type_w },
     { "KERNEL32.dll", "CompareStringW", stronghold_win32_hle_compare_string_w },
+    { "KERNEL32.dll", "CreateFileW", stronghold_win32_hle_create_file_w },
+    { "KERNEL32.dll", "WriteConsoleW", stronghold_win32_hle_write_console_w },
     { "KERNEL32.dll", "GetProcAddress", stronghold_win32_hle_get_proc_address },
     { "KERNEL32.dll", "RaiseException", stronghold_win32_hle_raise_exception },
     { "KERNEL32.dll", "RtlUnwind", stronghold_win32_hle_rtl_unwind },

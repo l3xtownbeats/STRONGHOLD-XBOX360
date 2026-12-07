@@ -446,9 +446,11 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
  * intentionally incomplete; install only implemented stubs in the import
  * table and dispatch table, leaving all other imports unresolved. */
 void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_create_file_w(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_read_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_write_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_write_console_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_write_console_w(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_end_of_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_flush_file_buffers(StrongholdX86CpuState *cpu);

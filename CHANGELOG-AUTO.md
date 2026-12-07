@@ -4238,3 +4238,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added host coverage for Russian native locale text, LOCALE_RETURN_NUMBER, Cyrillic lowercasing, CTYPE1 class output and Russian case-insensitive comparison; added synthetic export assertions.
 - Scope is intentionally explicit: full Windows linguistic collation/sort keys, complex multi-codepoint case mappings, CTYPE2/CTYPE3 and complete NLS database parity remain out of scope.
 - Exact-head CI is required; this source state is not a game-startup or release proof. Only CreateFileW and WriteConsoleW remain from the recovered dynamic Kernel32 API list.
+
+
+## 2026-12-07 — Wide file paths and console output
+
+- Added \`CreateFileW\` using checked UTF-16 guest memory, exact CP1251 path encoding, the existing root-confined VFS normalization, injected open/close callbacks and the same synthetic guest HANDLE contract as \`CreateFileA\`.
+- Added \`WriteConsoleW\` using checked UTF-16 guest memory, CP1251 output conversion, stdout/stderr-only handle validation, the existing injected console sink, partial-write reporting and explicit \`ERROR_NO_UNICODE_TRANSLATION\` for unrepresentable characters.
+- Added file-HLE tests for W path routing, unmappable-path rejection, Russian \`Привет\` console output, WCHAR count reporting and rejection of surrogate pairs before the backend; added synthetic PE export assertions.
+- Updated the named HLE registry count to 217. The three terminal resolver/exception exports retain their order.
+- Scope boundary: W filesystem paths and console output are CP1251 compatibility profiles, not full-Unicode platform APIs. This commit still requires exact-head host/static/build CI and does not prove original game startup or full gameplay.
