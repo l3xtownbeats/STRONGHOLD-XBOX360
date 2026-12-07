@@ -1,4 +1,13 @@
 
+
+## 2026-12-07 — Dynamic API inventory cross-audit correction
+
+- Rechecked every recovered dynamic export name directly against `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c`.
+- Corrected a false gap: `MultiByteToWideChar` already has an HLE implementation and a Kernel32 registry entry. Its Windows-compatible CP1251/UTF-8 edge semantics still need targeted tests; presence is not runtime proof.
+- Corrected the outstanding Kernel32 gap list to 12 names: `GetProcAddress`, `GetCPInfo`, `IsValidCodePage`, `WideCharToMultiByte`, `LCMapStringW`, `GetStringTypeW`, `GetLocaleInfoW`, `CompareStringW`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `CreateFileW`, and `WriteConsoleW`. `SetWindowLongA` is already implemented/registered. `ntdll!LdrUnloadDll` remains absent; the Unicows fallback has not been runtime-tested.
+- This is a documentation/STATE correction only. No HLE behavior, guest module image, production XEX, or game startup behavior changed. No gate closed.
+- Next: build validated guest-readable synthetic PE export images, expose their mapped images through the guest module registry, implement real `GetProcAddress` name/ordinal resolution, and test the original resolver bootstrap. No fake success return values.
+
 ## 2026-12-07 — Dynamic API implementation gap audited
 
 - Cross-audited the original binary's dynamic lookup names against current `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c`.

@@ -38,14 +38,15 @@ The recovered dynamic resolution path requests these exports from `kernel32.dll`
 
 - `LdrUnloadDll` — probed during early module initialization. The binary selects a Unicows fallback path if this export is unavailable. The implementation must either support this probe accurately or deliberately exercise and support the fallback; a fake success is unsafe.
 
-The recovered call-site range for the Unicode/code-page resolution block is `0x0054E118` through `0x0054E28A`. These names are dynamically resolved and are not represented by the current static HLE import registry.
+The recovered call-site range for the Unicode/code-page resolution block is `0x0054E118` through `0x0054E28A`. These names are dynamically resolved. `MultiByteToWideChar` is already present in the static HLE registry; the other recovered Kernel32 exports are not yet all available through the dynamic PE export path.
 
 ## Cross-audit against current implementation
 
 A source scan of `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c` on the audited main revision found:
 
 - No HLE implementation or registry export for `GetProcAddress`.
-- No implementations/registry exports for the 12 Kernel32 Unicode/code-page/environment/file APIs listed above.
+- `MultiByteToWideChar` is already implemented in `win32_hle.c` and registered in `win32_hle_registry.c`; it is not an outstanding implementation gap. Its Windows-compatible CP1251/UTF-8 semantics still require targeted verification against the recovered call sites.
+- No implementation/registry exports were found for the remaining 11 Kernel32 names: `GetProcAddress`, `GetCPInfo`, `IsValidCodePage`, `WideCharToMultiByte`, `LCMapStringW`, `GetStringTypeW`, `GetLocaleInfoW`, `CompareStringW`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `CreateFileW`, and `WriteConsoleW`. (Correction: this explicit list contains 12 names; the prior prose count was off by one because `MultiByteToWideChar` was mistakenly included.)
 - No implementation/registry export for `ntdll!LdrUnloadDll`.
 - `SetWindowLongA` exists in the HLE source/registry, but the original game's dynamic resolver still needs a valid User32 PE export image to discover it through its custom PE walker.
 
@@ -83,4 +84,4 @@ The next implementation must not replace the APIs with success-returning placeho
 
 ## Acceptance boundary
 
-This is an inventory/audit document only. No HLE source was modified, no synthetic module image was built, and no dynamic API was executed. It identifies the next concrete implementation work and must not be interpreted as runtime startup or release readiness.
+This is an inventory/audit document only. The cross-audit correction above is documentation-only: no HLE source was modified, no synthetic module image was built, and no dynamic API was executed. It identifies the next concrete implementation work and must not be interpreted as runtime startup or release readiness.

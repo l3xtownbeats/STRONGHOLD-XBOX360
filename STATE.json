@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "G1 RECON remains the active blocker: run the register-indirect CFG reaching-definitions audit in exact-head CI, inspect the 5 conflicting and 59 partial paths, then continue the remaining 647 indirect CALLs, indexed tables and 3.59% .text gap.",
+  "next_step": "Implement guest-readable synthetic PE export images and a real GetProcAddress resolver over the mapped guest module registry; preserve case-sensitive names, ordinal semantics and forwarded-export rejection. Verify MultiByteToWideChar CP1251 behavior. Then add the remaining dynamic APIs one by one with tests; no placeholder successes. G1 and G4 remain open.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6725,5 +6725,36 @@
     },
     "status": "LOCAL_METADATA_ANALYSIS_ONLY_NOT_YET_CI_VERIFIED_OR_MERGED",
     "gate_effect": "G1_REMAINS_PARTIAL; no target was registered or gameplay code changed."
+  },
+  "dynamic_api_inventory_audit": {
+    "date": "2026-12-07",
+    "source_head": "fc25abb9ee0086a1a3dd02640e951efa08bc76e9",
+    "cross_audit": "CORRECTED_AFTER_SOURCE_SCAN",
+    "kernel32_dynamic_exports_total": 13,
+    "kernel32_implemented_and_registered": [
+      "MultiByteToWideChar"
+    ],
+    "kernel32_missing_from_hle_registry": [
+      "GetProcAddress",
+      "GetCPInfo",
+      "IsValidCodePage",
+      "WideCharToMultiByte",
+      "LCMapStringW",
+      "GetStringTypeW",
+      "GetLocaleInfoW",
+      "CompareStringW",
+      "GetEnvironmentStringsW",
+      "FreeEnvironmentStringsW",
+      "CreateFileW",
+      "WriteConsoleW"
+    ],
+    "user32_dynamic_exports": {
+      "SetWindowLongA": "IMPLEMENTED_AND_REGISTERED"
+    },
+    "ntdll_dynamic_exports": {
+      "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
+    },
+    "caveat": "MultiByteToWideChar implementation is present; CP1251/UTF-8 Windows semantics and runtime use remain unverified. No synthetic module export images or GetProcAddress path exist.",
+    "gate_effect": "G1 remains partial; G4/startup remains blocked. No runtime promotion."
   }
 }
