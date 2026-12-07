@@ -1,3 +1,12 @@
+## 2026-12-07 — CPINFO, code-page validation and OEM conversion
+
+- Added `GetCPInfo` and `IsValidCodePage` HLE handlers and exposed both names in the synthetic Kernel32 PE export image.
+- Pinned the supported NLS profile to the existing runtime values: ACP=1251, OEMCP=437, plus UTF-8. `CP_ACP` and `CP_OEMCP` aliases are normalized consistently.
+- Extended `MultiByteToWideChar` with the full CP437 high-half mapping; the existing Russian CP1251 and UTF-8 paths remain intact. No unsupported code page is reported valid.
+- Added host tests for CPINFO layout/MaxCharSize/default byte, UTF-8's four-byte maximum, valid/invalid code-page queries, error 87, CP437 0x82→U+00E9 and CP1251 ACP alias decoding.
+- Updated the dynamic API inventory: nine Kernel32 Unicode/file/environment exports remain incomplete. Original resolver execution, WinMain and gameplay remain unverified; no gate is closed and no release is authorized.
+- Exact-head CI pending.
+
 ## 2026-12-07 — Synthetic NTDLL and LdrUnloadDll probe
 
 - Added a sixth resident synthetic PE32 image, `ntdll.dll`, to the pre-entrypoint installer at guest base `0x01850000`; the runtime registry now holds the main PE plus six built-ins.
