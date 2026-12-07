@@ -45,7 +45,7 @@ The recovered call-site range for the Unicode/code-page resolution block is `0x0
 A source scan of `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c` on the audited main revision found:
 
 - No HLE implementation or registry export for `GetProcAddress`.
-- No implementations/registry exports for the 11 Kernel32 Unicode/code-page/environment/file APIs listed above.
+- No implementations/registry exports for the 12 Kernel32 Unicode/code-page/environment/file APIs listed above.
 - No implementation/registry export for `ntdll!LdrUnloadDll`.
 - `SetWindowLongA` exists in the HLE source/registry, but the original game's dynamic resolver still needs a valid User32 PE export image to discover it through its custom PE walker.
 
