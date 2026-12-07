@@ -1,0 +1,86 @@
+# Stronghold HD 1.11 — dynamic API inventory and PE export contract
+
+## Scope and evidence
+
+This is a static source/binary cross-audit of the original executable and the current HLE implementation. It does not claim that any dynamic API has executed successfully.
+
+Exact original executable: `Stronghold.exe`, PE32/i386, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+
+The original executable's dynamic loader is described in `DYNAMIC_LOADER_RESEARCH.md`. Its custom resolver calls the game's own PE export walker, so a valid guest module base and valid export directory are prerequisites.
+
+## Dynamic export names recovered
+
+### Kernel32
+
+The recovered dynamic resolution path requests these exports from `kernel32.dll`:
+
+| Export | Reason / subsystem |
+|---|---|
+| `GetProcAddress` | Bootstrap: game resolves this first and stores the result in global `0x0063FDF8`. |
+| `GetCPInfo` | Code-page metadata |
+| `IsValidCodePage` | Code-page validation |
+| `MultiByteToWideChar` | ANSI/code-page to UTF-16 conversion |
+| `WideCharToMultiByte` | UTF-16 to ANSI/code-page conversion |
+| `LCMapStringW` | Unicode case/linguistic mapping |
+| `GetStringTypeW` | Unicode character classification |
+| `GetLocaleInfoW` | Locale metadata |
+| `CompareStringW` | Locale-aware string comparison |
+| `GetEnvironmentStringsW` | Unicode environment block |
+| `FreeEnvironmentStringsW` | Environment block release |
+| `CreateFileW` | Unicode file open/create path |
+| `WriteConsoleW` | Unicode console output |
+
+### User32
+
+- `SetWindowLongA` — dynamically resolved window-procedure/style path.
+
+### Ntdll special probe
+
+- `LdrUnloadDll` — probed during early module initialization. The binary selects a Unicows fallback path if this export is unavailable. The implementation must either support this probe accurately or deliberately exercise and support the fallback; a fake success is unsafe.
+
+The recovered call-site range for the Unicode/code-page resolution block is `0x0054E118` through `0x0054E28A`. These names are dynamically resolved and are not represented by the current static HLE import registry.
+
+## Cross-audit against current implementation
+
+A source scan of `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c` on the audited main revision found:
+
+- No HLE implementation or registry export for `GetProcAddress`.
+- No implementations/registry exports for the 11 Kernel32 Unicode/code-page/environment/file APIs listed above.
+- No implementation/registry export for `ntdll!LdrUnloadDll`.
+- `SetWindowLongA` exists in the HLE source/registry, but the original game's dynamic resolver still needs a valid User32 PE export image to discover it through its custom PE walker.
+
+The current PE helper API already has useful primitives:
+- `stronghold_pe32_find_export_by_name()`
+- `stronghold_pe32_find_export_by_ordinal()`
+- Explicit forwarded-export rejection (`STRONGHOLD_PE32_EXPORT_FORWARDED`).
+- Export-directory validation of function/name/ordinal arrays, bounds, and mapped RVAs.
+- Case-sensitive name matching, matching `GetProcAddress` semantics.
+
+However, these helpers operate on a `StrongholdPe32Image` descriptor for a mapped image. They do not create or register synthetic modules. The current runtime registry binds dispatch-only stubs at `0xF0000000`; these are not guest-readable PE export images.
+
+## Required ABI/semantic constraints
+
+The next implementation must not replace the APIs with success-returning placeholders:
+
+1. `GetProcAddress(HMODULE, LPCSTR)`: distinguish an ordinal pointer (high word zero) from a NUL-terminated name; return NULL and set last-error on missing/invalid symbols; return the actual guest VA only after validating the export entry. It must not return a host pointer.
+2. Code-page APIs must preserve the game's Russian Windows-1251 behavior. `GetCPInfo` and `IsValidCodePage` need explicit supported-code-page policy. `MultiByteToWideChar` and `WideCharToMultiByte` must implement Windows sizing, terminator, invalid-sequence, flags, and output-buffer semantics; CP_UTF8-only behavior is insufficient.
+3. Unicode locale APIs must honor the requested LCID, flags, source lengths, and Windows return conventions. A narrow ASCII-only shim would corrupt Russian text and sorting.
+4. Environment block APIs must return a stable UTF-16 double-NUL-terminated guest block and free only blocks allocated by the matching API.
+5. `CreateFileW` must translate the guest UTF-16 path and preserve desired-access, share-mode, creation-disposition, and attribute behavior through the sandboxed game filesystem. `WriteConsoleW` must validate the output buffer and report the number of UTF-16 code units written.
+6. `LdrUnloadDll` must use NTSTATUS semantics and consistent module reference counts; it cannot free static synthetic modules while the resolver still caches their bases.
+
+## Minimal test matrix before enabling the resolver
+
+- Construct synthetic PE32 module images and parse their exports using the existing PE helper.
+- Name lookup: present, absent, case mismatch, empty name, unterminated guest string.
+- Ordinal lookup: first/last valid ordinal, below base, beyond function table, null function RVA.
+- Reject forwarded exports and every RVA outside mapped image sections.
+- Validate guest module base contains readable MZ/PE32 headers and that image bounds do not overlap main image, stack, heap, import stubs, or runtime reservations.
+- Verify `GetProcAddress` bootstrap for Kernel32, then the recovered dynamic API list.
+- Verify LoadLibrary/GetModuleHandle/FreeLibrary reference-count transitions and the special Ntdll/Unicows branch.
+- Add Russian CP1251 round-trip tests, UTF-8 tests, invalid-sequence tests, and Win32 output-buffer sizing tests.
+- Run the original resolver path under a guest CPU harness and capture the first unresolved symbol; do not close the startup gate from static coverage alone.
+
+## Acceptance boundary
+
+This is an inventory/audit document only. No HLE source was modified, no synthetic module image was built, and no dynamic API was executed. It identifies the next concrete implementation work and must not be interpreted as runtime startup or release readiness.
