@@ -192,6 +192,44 @@ typedef struct {
     bool active;
 } StrongholdWin32HleTimer;
 
+enum {
+    STRONGHOLD_WIN32_HEAP_DIAG_OK = 0u,
+    STRONGHOLD_WIN32_HEAP_DIAG_NO_PROCESS_HEAP = 1u,
+    STRONGHOLD_WIN32_HEAP_DIAG_INVALID_FLAGS = 2u,
+    STRONGHOLD_WIN32_HEAP_DIAG_MAXIMUM_BELOW_INITIAL = 3u,
+    STRONGHOLD_WIN32_HEAP_DIAG_INVALID_SIZE = 4u,
+    STRONGHOLD_WIN32_HEAP_DIAG_PROCESS_HEAP_EXHAUSTED = 5u,
+    STRONGHOLD_WIN32_HEAP_DIAG_PRIVATE_HEAP_INIT_FAILED = 6u,
+    STRONGHOLD_WIN32_HEAP_DIAG_NO_PRIVATE_SLOT = 7u,
+    STRONGHOLD_WIN32_HEAP_DIAG_INVALID_HANDLE = 8u,
+    STRONGHOLD_WIN32_HEAP_DIAG_ALLOCATION_FAILED = 9u,
+    STRONGHOLD_WIN32_HEAP_DIAG_ZERO_FAILED = 10u
+};
+
+typedef struct {
+    uint32_t create_flags;
+    uint32_t create_initial_size;
+    uint32_t create_maximum_size;
+    uint32_t create_result;
+    uint32_t create_failure;
+    uint32_t create_private_heap_count;
+    uint32_t create_process_heap_handle;
+    uint32_t create_process_heap_base;
+    uint32_t create_process_heap_size;
+    uint32_t create_process_heap_blocks;
+    uint32_t create_process_heap_capacity;
+
+    uint32_t alloc_heap_handle;
+    uint32_t alloc_flags;
+    uint32_t alloc_size;
+    uint32_t alloc_result;
+    uint32_t alloc_failure;
+    uint32_t alloc_heap_base;
+    uint32_t alloc_heap_size;
+    uint32_t alloc_heap_blocks;
+    uint32_t alloc_heap_capacity;
+} StrongholdWin32HleHeapDiagnostics;
+
 typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     StrongholdGuestModuleRegistry *module_registry;
@@ -203,6 +241,9 @@ typedef struct StrongholdWin32HleContext {
     uint32_t command_line_guest_va;
     uint32_t environment_guest_va;
     uint32_t environment_size;
+    uint32_t environment_w_guest_va;
+    uint32_t environment_w_size;
+    uint32_t environment_w_refcount;
     uint32_t unhandled_exception_filter_guest_va;
     bool process_exit_requested;
     uint32_t process_exit_code;
@@ -212,6 +253,7 @@ typedef struct StrongholdWin32HleContext {
     bool current_directory_valid;
     StrongholdGuestHeap *process_heap;
     uint32_t process_heap_handle;
+    StrongholdWin32HleHeapDiagnostics heap_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
@@ -419,6 +461,12 @@ void stronghold_user32_hle_set_host_mouse_state(
     int32_t x,
     int32_t y,
     uint32_t buttons);
+void stronghold_user32_hle_set_host_mouse_wheel(
+    StrongholdWin32HleContext *context,
+    int32_t x,
+    int32_t y,
+    int16_t delta,
+    uint32_t buttons);
 void stronghold_win32_hle_request_user32_quit(
     StrongholdWin32HleContext *context,
     uint32_t exit_code);
@@ -443,9 +491,11 @@ void stronghold_win32_hle_time_kill_event(StrongholdX86CpuState *cpu);
  * intentionally incomplete; install only implemented stubs in the import
  * table and dispatch table, leaving all other imports unresolved. */
 void stronghold_win32_hle_create_file_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_create_file_w(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_read_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_write_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_write_console_a(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_write_console_w(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_file_pointer(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_set_end_of_file(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_flush_file_buffers(StrongholdX86CpuState *cpu);
@@ -478,7 +528,16 @@ void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_oemcp(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_cp_info(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_is_valid_code_page(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_multi_byte_to_wide_char(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_wide_char_to_multi_byte(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_environment_strings_w(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_free_environment_strings_w(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_locale_info_w(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_lcmap_string_w(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_get_string_type_w(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_compare_string_w(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_system_default_lcid(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_file_time_to_dos_date_time(StrongholdX86CpuState *cpu);

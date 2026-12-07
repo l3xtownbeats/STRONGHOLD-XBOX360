@@ -105,8 +105,17 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     if (!found)
         return STRONGHOLD_RECOMP_DISPATCH_NOT_FOUND;
 
-    if (cpu->dispatch_depth >= 1024u) {
-        cpu->exception_code = UINT32_C(0xC00000FD); /* stack overflow */
+    const uint32_t trace_slot =
+        cpu->dispatch_trace_total %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+    cpu->dispatch_trace[trace_slot] = guest_va;
+    if (cpu->dispatch_trace_total != UINT32_MAX)
+        ++cpu->dispatch_trace_total;
+
+    if (cpu->dispatch_depth >= STRONGHOLD_X86_MAX_DISPATCH_DEPTH) {
+        cpu->dispatch_fault_va = guest_va;
+        cpu->dispatch_fault_depth = cpu->dispatch_depth;
+        cpu->exception_code = UINT32_C(0xC00000FD); /* dispatch-depth overflow */
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
     }
     const StrongholdRecompFunction function =
@@ -114,10 +123,14 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     if (function == NULL)
         return STRONGHOLD_RECOMP_DISPATCH_INVALID;
 
+    const uint32_t active_slot =
+        cpu->dispatch_depth % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+    cpu->dispatch_active_trace[active_slot] = guest_va;
     cpu->dispatch = dispatch;
     ++cpu->dispatch_depth;
     function(cpu);
     --cpu->dispatch_depth;
+    cpu->dispatch_active_trace[active_slot] = 0u;
     return STRONGHOLD_RECOMP_DISPATCH_OK;
 }
 

@@ -112,6 +112,7 @@ static bool runtime_full_closure_bootstrap_ready;
 static volatile uint32_t runtime_full_closure_process_exited;
 static volatile uint32_t runtime_full_closure_faulted;
 static volatile uint32_t runtime_full_closure_dispatch_count;
+static volatile uint32_t runtime_full_closure_last_heartbeat;
 
 static bool run_experimental_full_closure_pe_boot(void)
 {
@@ -152,6 +153,7 @@ static bool run_experimental_full_closure_pe_boot(void)
     __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&runtime_full_closure_faulted, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&runtime_full_closure_dispatch_count, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&runtime_full_closure_last_heartbeat, 0u, __ATOMIC_RELEASE);
     xsdk_log_write(
         "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u thread=main",
         (unsigned)stronghold_pe32_bootstrap_entry_point(
@@ -162,6 +164,143 @@ static bool run_experimental_full_closure_pe_boot(void)
     xsdk_log_write(
         "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED logic_thread=main dispatch_quantum=1");
     return true;
+}
+
+static void log_full_closure_guest_ascii(
+    const char *label,
+    const StrongholdGuestMemory *memory,
+    uint32_t guest_va)
+{
+    char sample[65];
+    size_t used = 0u;
+    bool readable = guest_va != 0u && memory != NULL;
+    while (readable && used + 1u < sizeof(sample)) {
+        const uint64_t address = (uint64_t)guest_va + used;
+        uint8_t value = 0u;
+        if (address > UINT32_MAX ||
+            !stronghold_guest_read8(memory, (uint32_t)address, &value)) {
+            readable = false;
+            break;
+        }
+        if (value == 0u)
+            break;
+        if (value < 0x20u || value > 0x7Eu) {
+            readable = false;
+            break;
+        }
+        sample[used++] = (char)value;
+    }
+    sample[used] = '\0';
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_STRING label=%s va=0x%08X readable=%u bytes=%u text=\"%s\"",
+        label, (unsigned)guest_va, (unsigned)readable,
+        (unsigned)used, sample);
+}
+
+static void log_full_closure_guest_fault_context(
+    const StrongholdPe32Bootstrap *bootstrap)
+{
+    if (bootstrap == NULL)
+        return;
+    const StrongholdX86CpuState *const cpu = &bootstrap->cpu;
+    const StrongholdGuestMemory *const memory = &bootstrap->memory;
+    const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    uint32_t stack[5] = {0u};
+    bool stack_readable[5] = {false};
+    for (size_t i = 0u; i < 5u; ++i) {
+        const uint64_t address = (uint64_t)esp + (uint64_t)i * 4u;
+        stack_readable[i] = address <= UINT32_MAX - 3u &&
+            stronghold_guest_read32(
+                memory, (uint32_t)address, &stack[i]);
+    }
+    if (cpu->dispatch_fault_depth != 0u) {
+        const uint32_t total = cpu->dispatch_trace_total;
+        const uint32_t count =
+            total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+                ? total : STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        const uint32_t first = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+            ? 0u : total % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        xsdk_log_write(
+            "FULL_CLOSURE_DISPATCH_DEPTH_FAULT target=0x%08X depth=%u trace_total=%u trace_count=%u",
+            (unsigned)cpu->dispatch_fault_va,
+            (unsigned)cpu->dispatch_fault_depth,
+            (unsigned)total, (unsigned)count);
+        for (uint32_t i = 0u; i < count; ++i) {
+            const uint32_t slot =
+                (first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+            xsdk_log_write(
+                "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X",
+                (unsigned)(total - count + i),
+                (unsigned)cpu->dispatch_trace[slot]);
+        }
+        const uint32_t active_count =
+            cpu->dispatch_fault_depth < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+                ? cpu->dispatch_fault_depth
+                : STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        const uint32_t active_first =
+            (cpu->dispatch_fault_depth - active_count) %
+            STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        for (uint32_t i = 0u; i < active_count; ++i) {
+            const uint32_t slot =
+                (active_first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+            const uint32_t active = cpu->dispatch_active_trace[slot];
+            xsdk_log_write(
+                "FULL_CLOSURE_ACTIVE_CALL depth=%u guest_va=0x%08X",
+                (unsigned)(cpu->dispatch_fault_depth - active_count + i),
+                (unsigned)active);
+        }
+    }
+    const StrongholdWin32HleHeapDiagnostics *const heap_diag =
+        &bootstrap->runtime.context.heap_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_HEAP_CREATE flags=0x%08X initial=%u maximum=%u result=0x%08X failure=%u "
+        "process_handle=0x%08X process_base=0x%08X process_size=%u process_blocks=%u/%u private_heaps=%u",
+        (unsigned)heap_diag->create_flags,
+        (unsigned)heap_diag->create_initial_size,
+        (unsigned)heap_diag->create_maximum_size,
+        (unsigned)heap_diag->create_result,
+        (unsigned)heap_diag->create_failure,
+        (unsigned)heap_diag->create_process_heap_handle,
+        (unsigned)heap_diag->create_process_heap_base,
+        (unsigned)heap_diag->create_process_heap_size,
+        (unsigned)heap_diag->create_process_heap_blocks,
+        (unsigned)heap_diag->create_process_heap_capacity,
+        (unsigned)heap_diag->create_private_heap_count);
+    xsdk_log_write(
+        "FULL_CLOSURE_HEAP_ALLOC handle=0x%08X flags=0x%08X size=%u result=0x%08X failure=%u "
+        "arena_base=0x%08X arena_size=%u blocks=%u/%u",
+        (unsigned)heap_diag->alloc_heap_handle,
+        (unsigned)heap_diag->alloc_flags,
+        (unsigned)heap_diag->alloc_size,
+        (unsigned)heap_diag->alloc_result,
+        (unsigned)heap_diag->alloc_failure,
+        (unsigned)heap_diag->alloc_heap_base,
+        (unsigned)heap_diag->alloc_heap_size,
+        (unsigned)heap_diag->alloc_heap_blocks,
+        (unsigned)heap_diag->alloc_heap_capacity);
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_CONTEXT eip=0x%08X esp=0x%08X eax=0x%08X "
+        "ebx=0x%08X ecx=0x%08X edx=0x%08X esi=0x%08X edi=0x%08X ebp=0x%08X",
+        (unsigned)cpu->eip, (unsigned)esp,
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EAX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EBX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_ECX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EDX],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
+        (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_STACK eipret=0x%08X/%u hwnd=0x%08X/%u "
+        "text=0x%08X/%u caption=0x%08X/%u type=0x%08X/%u",
+        (unsigned)stack[0], (unsigned)stack_readable[0],
+        (unsigned)stack[1], (unsigned)stack_readable[1],
+        (unsigned)stack[2], (unsigned)stack_readable[2],
+        (unsigned)stack[3], (unsigned)stack_readable[3],
+        (unsigned)stack[4], (unsigned)stack_readable[4]);
+    if (cpu->eip == UINT32_C(0x018181D0)) {
+        log_full_closure_guest_ascii("MessageBoxA.lpText", memory, stack[2]);
+        log_full_closure_guest_ascii("MessageBoxA.lpCaption", memory, stack[3]);
+    }
 }
 
 static bool pump_experimental_full_closure_pe_boot(void)
@@ -175,6 +314,14 @@ static bool pump_experimental_full_closure_pe_boot(void)
         stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
     const uint32_t dispatches = __atomic_add_fetch(
         &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
+    if ((dispatches & UINT32_C(0xFF)) == 0u) {
+        __atomic_store_n(
+            &runtime_full_closure_last_heartbeat, dispatches, __ATOMIC_RELEASE);
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST=HEARTBEAT dispatches=%u eip=0x%08X",
+            (unsigned)dispatches,
+            (unsigned)runtime_full_closure_bootstrap.cpu.eip);
+    }
     if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
         __atomic_store_n(&runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
         xsdk_log_write(
@@ -185,6 +332,7 @@ static bool pump_experimental_full_closure_pe_boot(void)
     }
     if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
         __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        log_full_closure_guest_fault_context(&runtime_full_closure_bootstrap);
         xsdk_log_write(
             "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
             "esp=0x%08X exc=0x%08X",
@@ -2293,7 +2441,8 @@ int main(void)
                     &runtime_full_closure_bootstrap.runtime.context;
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x1Bu,
-                    (v6_sample.buttons & STRONGHOLD_PAD_B) != 0u
+                    (v6_sample.buttons &
+                        (STRONGHOLD_PAD_B | STRONGHOLD_PAD_BACK)) != 0u
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x0Du,
@@ -2309,23 +2458,27 @@ int main(void)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x25u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_LEFT) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_LEFT) != 0u ||
+                     v6_sample.right_x < -3932)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x26u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_UP) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_UP) != 0u ||
+                     v6_sample.right_y < -3932)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x27u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u ||
+                     v6_sample.right_x > 3932)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x28u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u ||
+                     v6_sample.right_y > 3932)
                         ? (int16_t)0x8000 : 0);
                 const uint32_t mouse_buttons =
                     ((v6_sample.buttons & STRONGHOLD_PAD_A) != 0u ? 1u : 0u) |
-                    ((v6_sample.buttons & STRONGHOLD_PAD_LB) != 0u ? 2u : 0u);
+                    (v6_sample.right_trigger >= 30u ? 2u : 0u);
                 stronghold_user32_hle_set_host_mouse_state(
                     guest,
                     v6_gamepad.cursor_x_fp >> 16,
@@ -2336,6 +2489,35 @@ int main(void)
             stronghold_pad_commands_update(
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);
+
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+            if (runtime_full_closure_bootstrap_ready &&
+                __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u &&
+                __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u) {
+                StrongholdWin32HleContext *const guest =
+                    &runtime_full_closure_bootstrap.runtime.context;
+                if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u) {
+                    stronghold_user32_hle_set_host_mouse_wheel(
+                        guest,
+                        v6_gamepad.cursor_x_fp >> 16,
+                        v6_gamepad.cursor_y_fp >> 16,
+                        120, 0u);
+                }
+                if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u) {
+                    const int32_t scaled =
+                        ((int32_t)v6_output.zoom_axis_q1000 * 120) / 1000;
+                    if (scaled != 0) {
+                        const int32_t bounded = scaled > INT16_MAX
+                            ? INT16_MAX : (scaled < INT16_MIN ? INT16_MIN : scaled);
+                        stronghold_user32_hle_set_host_mouse_wheel(
+                            guest,
+                            v6_gamepad.cursor_x_fp >> 16,
+                            v6_gamepad.cursor_y_fp >> 16,
+                            (int16_t)bounded, 0u);
+                    }
+                }
+            }
+#endif
             camera_state.x = v6_gamepad.camera_x_fp >> 16;
             camera_state.y = v6_gamepad.camera_y_fp >> 16;
             if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u)

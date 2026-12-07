@@ -382,11 +382,13 @@ int main(void)
     assert(registered == STRONGHOLD_WIN32_HLE_IMPLEMENTED_EXPORTS);
 
     const uint32_t create_va = resolve_import(&imports, "CreateFileA");
+    const uint32_t create_w_va = resolve_import(&imports, "CreateFileW");
     const uint32_t set_current_directory_va =
         resolve_import(&imports, "SetCurrentDirectoryA");
     const uint32_t read_va = resolve_import(&imports, "ReadFile");
     const uint32_t write_va = resolve_import(&imports, "WriteFile");
     const uint32_t write_console_va = resolve_import(&imports, "WriteConsoleA");
+    const uint32_t write_console_w_va = resolve_import(&imports, "WriteConsoleW");
     const uint32_t seek_va = resolve_import(&imports, "SetFilePointer");
     const uint32_t end_va = resolve_import(&imports, "SetEndOfFile");
     const uint32_t flush_va = resolve_import(&imports, "FlushFileBuffers");
@@ -549,6 +551,42 @@ int main(void)
     assert(fs.close_calls == 1u);
     assert(!context.file_handles[0].active);
 
+
+    /* CreateFileW converts a representable Russian/ASCII path to the
+     * existing CP1251 VFS path, and rejects characters outside that profile. */
+    {
+        enum { WIDE_PATH_VA = 0x00400900u };
+        const uint16_t wide_path[] = {
+            'd','a','t','a','\\','s','a','m','p','l','e','.','d','a','t',0
+        };
+        for (size_t i = 0u; i < sizeof(wide_path) / sizeof(wide_path[0]); ++i)
+            assert(stronghold_guest_write16(
+                &memory, WIDE_PATH_VA + (uint32_t)(i * 2u), wide_path[i]));
+        const uint32_t create_w_args[7] = {
+            WIDE_PATH_VA, GENERIC_READ_WRITE, 1u, 0u, OPEN_EXISTING, 0u, 0u
+        };
+        invoke(&cpu, &memory, &dispatch, create_w_va, 7u, create_w_args);
+        const uint32_t wide_file_handle = cpu.gpr[STRONGHOLD_X86_EAX];
+        assert(wide_file_handle != UINT32_MAX);
+        assert(strcmp(fs.opened_path, "game:/data/sample.dat") == 0);
+        const uint32_t close_w_args[1] = {wide_file_handle};
+        invoke(&cpu, &memory, &dispatch, close_va, 1u, close_w_args);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(fs.close_calls == 2u);
+
+        const uint16_t unsupported_path[] = {
+            'd','a','t','a','\\',0x2603u,0
+        };
+        for (size_t i = 0u; i < sizeof(unsupported_path) / sizeof(unsupported_path[0]); ++i)
+            assert(stronghold_guest_write16(
+                &memory, WIDE_PATH_VA + (uint32_t)(i * 2u), unsupported_path[i]));
+        const uint32_t opens_before = fs.open_calls;
+        invoke(&cpu, &memory, &dispatch, create_w_va, 7u, create_w_args);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
+        assert(context.tls_threads[0].last_error == 1113u);
+        assert(fs.open_calls == opens_before);
+    }
+
     /* FindFirst/FindNext/FindClose use synthetic guest handles and the
      * exact x86 WIN32_FIND_DATAA layout, never the backend HANDLE value. */
     static const char search_pattern[] = "game:/data/maps/*.map";
@@ -620,7 +658,7 @@ int main(void)
     fs.fail_open = true;
     invoke(&cpu, &memory, &dispatch, create_va, 7u, create_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == UINT32_MAX);
-    assert(fs.open_calls == 2u);
+    assert(fs.open_calls == 3u);
     assert(context.tls_threads[0].last_error == 2u);
 
 
@@ -684,6 +722,47 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, write_console_va, 5u, empty_console_args);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
     assert(read32(&memory, BYTES_WRITTEN_VA) == 0u);
+
+
+    /* WriteConsoleW converts six Russian UTF-16 units to six CP1251 bytes.
+     * The injected sink reports a count in output code units (one byte each). */
+    stronghold_win32_hle_set_console_write(&context, fake_write_console, &fs);
+    {
+        enum { WIDE_CONSOLE_VA = 0x00400A00u };
+        const uint16_t message[] = {
+            0x041Fu,0x0440u,0x0438u,0x0432u,0x0435u,0x0442u
+        };
+        const uint8_t expected[] = {
+            0xCFu,0xF0u,0xE8u,0xE2u,0xE5u,0xF2u
+        };
+        for (size_t i = 0u; i < sizeof(message) / sizeof(message[0]); ++i)
+            assert(stronghold_guest_write16(
+                &memory, WIDE_CONSOLE_VA + (uint32_t)(i * 2u), message[i]));
+        const uint32_t write_w_args[5] = {
+            CONSOLE_STDOUT_HANDLE, WIDE_CONSOLE_VA, 6u, BYTES_WRITTEN_VA, 0u
+        };
+        invoke(&cpu, &memory, &dispatch, write_console_w_va, 5u, write_w_args);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(read32(&memory, BYTES_WRITTEN_VA) == 6u);
+        assert(fs.console_write_calls == 4u);
+        assert(fs.console_output_size == 23u);
+        assert(memcmp(
+            fs.console_output + fs.console_output_size - sizeof(expected),
+            expected, sizeof(expected)) == 0);
+
+        /* A UTF-16 surrogate pair is outside CP1251; it must not reach sink. */
+        assert(stronghold_guest_write16(&memory,WIDE_CONSOLE_VA,0xD83Du));
+        assert(stronghold_guest_write16(&memory,WIDE_CONSOLE_VA+2u,0xDE00u));
+        const uint32_t before = fs.console_write_calls;
+        const uint32_t invalid_w_args[5] = {
+            CONSOLE_STDOUT_HANDLE, WIDE_CONSOLE_VA, 2u, BYTES_WRITTEN_VA, 0u
+        };
+        invoke(&cpu,&memory,&dispatch,write_console_w_va,5u,invalid_w_args);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(context.tls_threads[0].last_error == 1113u);
+        assert(read32(&memory, BYTES_WRITTEN_VA) == 0u);
+        assert(fs.console_write_calls == before);
+    }
 
     puts("win32_hle_file: PASS");
     return 0;

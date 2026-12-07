@@ -849,6 +849,39 @@ int main(void)
             STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA);
         assert(get_proc_va<SYNTHETIC_BASE+
             STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetCPInfo",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"IsValidCodePage",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"WideCharToMultiByte",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetEnvironmentStringsW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"FreeEnvironmentStringsW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetLocaleInfoW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"LCMapStringW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetStringTypeW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"CompareStringW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"CreateFileW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"WriteConsoleW",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
         assert(stronghold_pe32_find_export_by_ordinal(
             &synthetic_memory,&synthetic_image,1u,&first_va)==
             STRONGHOLD_PE32_EXPORT_FOUND);

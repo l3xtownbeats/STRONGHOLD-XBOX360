@@ -99,10 +99,22 @@ int main(void)
     call_api(&cpu, &memory, &dispatch, 0x0040005Cu, return_va, stack_va, args, 3u);
     const uint32_t private_heap = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(private_heap != 0u && private_heap != heap_handle);
+    assert(context.heap_diagnostics.create_failure ==
+           STRONGHOLD_WIN32_HEAP_DIAG_OK);
+    assert(context.heap_diagnostics.create_flags == 0u);
+    assert(context.heap_diagnostics.create_initial_size == 0x2000u);
+    assert(context.heap_diagnostics.create_maximum_size == 0x4000u);
+    assert(context.heap_diagnostics.create_result == private_heap);
     args[0] = private_heap; args[1] = 0x8u; args[2] = 64u;
     call_api(&cpu, &memory, &dispatch, 0x00400044u, return_va, stack_va, args, 3u);
     const uint32_t private_allocation = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(private_allocation != 0u);
+    assert(context.heap_diagnostics.alloc_failure ==
+           STRONGHOLD_WIN32_HEAP_DIAG_OK);
+    assert(context.heap_diagnostics.alloc_heap_handle == private_heap);
+    assert(context.heap_diagnostics.alloc_flags == 0x8u);
+    assert(context.heap_diagnostics.alloc_size == 64u);
+    assert(context.heap_diagnostics.alloc_result == private_allocation);
     assert(stronghold_guest_read32(&memory, private_allocation, &value) && value == 0u);
     args[0] = private_heap; args[1] = 0u; args[2] = private_allocation;
     call_api(&cpu, &memory, &dispatch, 0x00400048u, return_va, stack_va, args, 3u);
@@ -116,6 +128,12 @@ int main(void)
     args[0] = heap_handle;
     call_api(&cpu, &memory, &dispatch, 0x00400060u, return_va, stack_va, args, 1u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+
+    args[0] = 0xDEADBEEFu; args[1] = 0u; args[2] = 32u;
+    call_api(&cpu, &memory, &dispatch, 0x00400044u, return_va, stack_va, args, 3u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    assert(context.heap_diagnostics.alloc_failure ==
+           STRONGHOLD_WIN32_HEAP_DIAG_INVALID_HANDLE);
 
     args[0] = heap_handle;
     args[1] = 0x8u; /* HEAP_ZERO_MEMORY */

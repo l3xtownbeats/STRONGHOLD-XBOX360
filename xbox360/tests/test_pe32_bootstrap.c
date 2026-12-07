@@ -188,6 +188,11 @@ int main(void)
 
     free(pe);
     stronghold_pe32_bootstrap_destroy(&bootstrap);
+    assert(bootstrap.guest_arena == NULL);
+    assert(bootstrap.guest_arena_size == 0u);
+    assert(!bootstrap.execution_ready);
+    stronghold_pe32_bootstrap_destroy(&bootstrap);
+    assert(bootstrap.guest_arena == NULL);
     puts("pe32_bootstrap: PASS");
     return 0;
 }

@@ -21,6 +21,49 @@ static void generated_entry_counter(StrongholdX86CpuState *cpu)
     ++cpu->gpr[STRONGHOLD_X86_EAX];
 }
 
+static uint32_t recursive_guest_target;
+static uint32_t recursive_active_trace_seen;
+
+static void generated_entry_recursive(StrongholdX86CpuState *cpu)
+{
+    (void)stronghold_recomp_dispatch_call(cpu, recursive_guest_target);
+    recursive_active_trace_seen = cpu->dispatch_active_trace[
+        (STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u) %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+}
+
+static void test_dispatch_depth_trace(void)
+{
+    enum { RECURSIVE_TARGET = 0x0053F384u };
+    StrongholdRecompDispatch dispatch;
+    StrongholdRecompEntry storage[1];
+    StrongholdX86CpuState cpu;
+    assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
+    stronghold_x86_cpu_reset(&cpu);
+    recursive_guest_target = RECURSIVE_TARGET;
+    recursive_active_trace_seen = 0u;
+    assert(stronghold_recomp_bind(
+        &dispatch, RECURSIVE_TARGET, generated_entry_recursive) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    cpu.dispatch = &dispatch;
+    cpu.dispatch_depth = STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u;
+
+    assert(stronghold_recomp_invoke(
+        &dispatch, RECURSIVE_TARGET, &cpu) == STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == UINT32_C(0xC00000FD));
+    assert(cpu.dispatch_fault_va == RECURSIVE_TARGET);
+    assert(cpu.dispatch_fault_depth == STRONGHOLD_X86_MAX_DISPATCH_DEPTH);
+    assert(cpu.dispatch_trace_total == 2u);
+    assert(cpu.dispatch_trace[0] == RECURSIVE_TARGET);
+    assert(cpu.dispatch_trace[1] == RECURSIVE_TARGET);
+    assert(recursive_active_trace_seen == RECURSIVE_TARGET);
+    assert(cpu.dispatch_active_trace[
+        (STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u) %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY] == 0u);
+    assert(cpu.dispatch_depth ==
+           STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u);
+}
+
 static uint32_t stress_guest_va(size_t index)
 {
     if (index < STRESS_GAME_FUNCTIONS)
@@ -157,6 +200,7 @@ int main(void)
     assert(!stronghold_recomp_dispatch_init(&dispatch, NULL, 1u));
 
     test_sorted_lookup_and_mutation();
-    puts("recomp_dispatch: PASS sorted guest VA index and 1,559-target stress");
+    test_dispatch_depth_trace();
+    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress and depth trace");
     return 0;
 }

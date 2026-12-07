@@ -2,7 +2,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/win32-codepage-cpinfo-20261207]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -32,6 +32,13 @@ on:
       - "xbox360/pe32_bootstrap.c"
       - "xbox360/pe32_bootstrap.h"
       - "xbox360/main.c"
+      - "xbox360/win32_hle.c"
+      - "xbox360/win32_hle.h"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/tests/test_win32_hle_registry.c"
   workflow_dispatch:
 
 permissions:
@@ -85,7 +92,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full
+          sudo apt-get install -y -qq p7zip-full mesa-vulkan-drivers libvulkan1 xvfb xauth curl
+          echo "PC_SOURCE_ARCHIVE_EXTRACTION=BEGIN"
           mkdir -p "${{ runner.temp }}/stronghold-hd-extract" "${{ runner.temp }}/stronghold-hd-pe32"
           7z x -y -o"${{ runner.temp }}/stronghold-hd-extract" "ARHIVE/Stronghold HD.part01.rar"
           mapfile -t exe_files < <(find "${{ runner.temp }}/stronghold-hd-extract" -type f -name Stronghold.exe -print)
@@ -608,16 +616,92 @@ jobs:
         run: |
           set -euo pipefail
           test -x /usr/bin/glslangValidator
+          test -s "$HOME/xsdk/src/xsdk.ld"
+          grep -Fq '0x82000000 + 0x1000' "$HOME/xsdk/src/xsdk.ld"
           cmake -S xbox360 -B build/closure-xex -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
             -DXSDK_GLSLANG=/usr/bin/glslangValidator \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG" \
+            -DCMAKE_C_FLAGS_RELEASE="-O0 -g3 -DNDEBUG" \
+            -DCMAKE_EXE_LINKER_FLAGS="-static -nostdlib -T $HOME/xsdk/src/xsdk.ld -Wl,-Map,$PWD/build/closure/closure-xex.map" \
             -DSTRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE=ON \
             -DSTRONGHOLD_FULL_CLOSURE_SOURCE="$PWD/build/closure/closure_safe.c"
+          grep -Fq -- "-static -nostdlib -T $HOME/xsdk/src/xsdk.ld" build/closure-xex/CMakeCache.txt
           cmake --build build/closure-xex --target StrongholdHD --parallel "$(nproc)" \
             2>&1 | tee build/closure/closure-xex-link.log
+          if grep -Fq "cannot find entry symbol _start" build/closure/closure-xex-link.log; then
+            echo "FULL_CLOSURE_XSDK_ENTRYPOINT_SCRIPT_MISSING"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("build/closure/closure-xex.map")
+          if not path.is_file():
+              raise SystemExit("FULL_CLOSURE_LINK_MAP_MISSING")
+          text = path.read_text(errors="replace")
+          required_floor = 0x82001000
+          checked = []
+          for name in (".init", ".rdata", ".text", ".data", ".bss"):
+              match = re.search(rf"(?m)^{re.escape(name)}\s+0x([0-9a-fA-F]+)", text)
+              if match:
+                  address = int(match.group(1), 16)
+                  checked.append((name, address))
+                  if address < required_floor:
+                      raise SystemExit(f"FULL_CLOSURE_SECTION_BELOW_PE_HEADERS {name}={address:#010x}")
+          if not any(name == ".text" for name, _ in checked):
+              raise SystemExit("FULL_CLOSURE_TEXT_SECTION_MISSING_FROM_MAP")
+          print("FULL_CLOSURE_LINK_LAYOUT_PASS " + " ".join(f"{n}={a:#010x}" for n,a in checked))
+          PY
+          ELF="$(find build/closure-xex -type f -name 'StrongholdHD.elf' -print -quit)"
+          if test -z "$ELF"; then
+            ELF="$(find build/closure-xex -type f -name 'StrongholdHD' -print -quit)"
+          fi
+          test -n "$ELF"
+          printf 'FULL_CLOSURE_ELF=%s\n' "$ELF" | tee build/closure/closure-xex-symbols.txt
+          ADDR2LINE="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*addr2line' -print -quit)"
+          NM="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*nm' -print -quit)"
+          if test -n "$ADDR2LINE"; then
+            "$ADDR2LINE" -e "$ELF" -f -C -i -a 0x820668D0 0x820609B8 \
+              | tee build/closure/closure-xex-crash-addr2line.txt
+          fi
+          if test -n "$NM"; then
+            "$NM" -n "$ELF" > build/closure/closure-xex-symbol-table.txt
+          fi
+          OBJDUMP="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*objdump' -print -quit)"
+          if test -n "$OBJDUMP"; then
+            "$OBJDUMP" -d -C --disassemble=stronghold_pe32_bootstrap_destroy "$ELF" > build/closure/closure-xex-crash-disasm.txt
+          fi
+
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          disassembly = Path("build/closure/closure-xex-crash-disasm.txt").read_text()
+          match = re.search(
+              r"(?ms)^([0-9a-fA-F]+) <stronghold_pe32_bootstrap_destroy>:\n(.*?)(?=^[0-9a-fA-F]+ <|\Z)",
+              disassembly,
+          )
+          if not match:
+              raise SystemExit("FULL_CLOSURE_BOOTSTRAP_DESTROY_SYMBOL_MISSING")
+          body = match.group(2)
+          frame = None
+          direct = re.search(r"\bstwu\s+r1,(-[0-9]+)\(r1\)", body)
+          if direct:
+              frame = -int(direct.group(1))
+          else:
+              upper = re.search(r"\blis\s+r0,(-?[0-9]+)", body)
+              lower = re.search(r"\bori\s+r0,r0,([0-9]+)", body)
+              if upper and lower:
+                  raw = ((int(upper.group(1)) & 0xFFFF) << 16) | int(lower.group(1))
+                  signed = raw - 0x100000000 if raw & 0x80000000 else raw
+                  frame = -signed
+          if frame is None or frame <= 0 or frame > 0x10000:
+              raise SystemExit(f"FULL_CLOSURE_BOOTSTRAP_DESTROY_STACK_FRAME_INVALID bytes={frame}")
+          if "StrongholdPe32Bootstrap){0}" in body:
+              raise SystemExit("FULL_CLOSURE_BOOTSTRAP_AGGREGATE_TEMPORARY_REINTRODUCED")
+          print(f"FULL_CLOSURE_BOOTSTRAP_DESTROY_STACK_FRAME_PASS bytes={frame}")
+          PY
           python3 tools/release/inspect_xex2.py \
             build/closure-xex/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
@@ -632,6 +716,126 @@ jobs:
               raise SystemExit("FULL_CLOSURE_XEX_INVALID")
           print(f"FULL_CLOSURE_XEX_LINK_PASS bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")
           PY
+
+
+      - name: Xenia Canary — boot the full original PE32 guest through generated closure
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          echo "XENIA_BOOT_STAGE=BEGIN"
+          # Dependencies are installed once during PC archive extraction. Do not
+          # repeat apt index downloads here: this step has a bounded emulator run.
+          command -v xvfb-run
+          command -v curl
+          SOURCE_EXTRACT="${{ runner.temp }}/stronghold-hd-extract"
+          mapfile -t exe_files < <(find "$SOURCE_EXTRACT" -type f -name Stronghold.exe -print)
+          test "${#exe_files[@]}" -eq 1
+          HD_ROOT="$(dirname "${exe_files[0]}")"
+          STAGE="$PWD/build/closure-xenia"
+          mkdir -p "$STAGE/GameData"
+          install -m 0644 "${exe_files[0]}" "$STAGE/GameData/Stronghold.exe.bin"
+          install -m 0644 "$HD_ROOT/sh.tex" "$STAGE/GameData/sh.tex"
+          install -m 0644 "$HD_ROOT/stronghold.mlb" "$STAGE/GameData/stronghold.mlb"
+          for directory in gm gfx gfx8 fx maps help binks; do
+            if test -d "$HD_ROOT/$directory"; then
+              cp -a "$HD_ROOT/$directory" "$STAGE/GameData/$directory"
+            fi
+          done
+          install -m 0644 build/closure-xex/StrongholdHD.xex "$STAGE/StrongholdHD.xex"
+          : > "$STAGE/dbgprint.txt"
+          : > "$GITHUB_WORKSPACE/dbgprint.txt"
+          test "$(sha256sum "$STAGE/GameData/Stronghold.exe.bin" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          find "$STAGE/GameData/gm" -maxdepth 1 -type f -name "*.gm1" -print -quit | grep -q .
+          mkdir -p emulator build/closure-xenia-logs
+          echo "XENIA_STAGE_ASSETS=PASS"
+          XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
+          XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 180 "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
+          echo "XENIA_BINARY_DOWNLOAD=PASS"
+          printf '%s  %s\n' "$XENIA_SHA" emulator/xenia_canary_linux.AppImage | sha256sum --check
+          chmod 0755 emulator/xenia_canary_linux.AppImage
+          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
+          test -n "$ICD"
+          export VK_ICD_FILENAMES="$ICD"
+          export HOME="$RUNNER_TEMP/xenia-full-closure-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-full-closure-config"
+          STORAGE_ROOT="$RUNNER_TEMP/xenia-full-closure-storage"
+          CACHE_ROOT="$RUNNER_TEMP/xenia-full-closure-cache-root"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$STORAGE_ROOT" "$CACHE_ROOT"
+          sha256sum "$STAGE/StrongholdHD.xex" | tee build/closure-xenia-logs/full-closure-xex.sha256
+          HOST_LOG="$RUNNER_TEMP/xenia-full-closure.log"
+          set +e
+          set +e
+          (
+            cd "$STAGE"
+            xvfb-run -a -s "-screen 0 1280x720x24" \
+              timeout --signal=INT --kill-after=5s 120s \
+              "$GITHUB_WORKSPACE/emulator/xenia_canary_linux.AppImage" \
+                --appimage-extract-and-run \
+                --storage_root="$STORAGE_ROOT" \
+                --cache_root="$CACHE_ROOT" \
+                --log_file=stdout --log_level=3 \
+                "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
+          )
+          status=$?
+          set -e
+          set -e
+          cp "$HOST_LOG" build/closure-xenia-logs/xenia-full-closure.log
+          TITLE_LOG="$(find "$CACHE_ROOT" "$STORAGE_ROOT" "$STAGE" "$RUNNER_TEMP" -type f -name "StrongholdHD.log" -print -quit 2>/dev/null || true)"
+          if test -n "$TITLE_LOG"; then
+            cp "$TITLE_LOG" build/closure-xenia-logs/StrongholdHD.log
+          fi
+          if test "$status" -ne 124 && test "$status" -ne 137; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_XENIA_UNEXPECTED_EXIT status=$status"
+            exit 1
+          fi
+          LOG_FILES=("$HOST_LOG")
+          if test -n "$TITLE_LOG"; then LOG_FILES+=("$TITLE_LOG"); fi
+          if ! grep -Fq "FULL_CLOSURE_PE_BOOT=READY" "${LOG_FILES[@]}"; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_PE_BOOT_MARKER_MISSING"
+            exit 1
+          fi
+          if ! grep -Fq "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" "${LOG_FILES[@]}"; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_GUEST_MAIN_THREAD_MARKER_MISSING"
+            exit 1
+          fi
+          if grep -Fq "FULL_CLOSURE_GUEST=FAULT" "${LOG_FILES[@]}"; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_GUEST_DISPATCH_FAULT"
+            exit 1
+          fi
+          if ! grep -Eq "FULL_CLOSURE_GUEST=HEARTBEAT dispatches=[1-9][0-9]*" "${LOG_FILES[@]}"; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_GUEST_DISPATCH_HEARTBEAT_MISSING"
+            exit 1
+          fi
+          if grep -Eiq "unhandled exception|guest.*crash|assertion failed|fatal error|Access violation|==== CRASH DUMP ====" "$HOST_LOG"; then
+            tail -n 240 "$HOST_LOG"
+            echo "FULL_CLOSURE_XENIA_CRASH_SIGNATURE"
+            exit 1
+          fi
+          echo "FULL_CLOSURE_XENIA_GUEST_BOOT_AND_DISPATCH_40S=PASS"
+
+      - name: Upload full-closure Xenia runtime log (no game assets)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Full-Closure-Xenia-Log-${{ github.sha }}
+          path: |
+            build/closure-xenia-logs/full-closure-xex.sha256
+            build/closure-xenia-logs/xenia-full-closure.log
+            build/closure-xenia-logs/StrongholdHD.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Package private JTAG/Aurora release candidate
         if: ${{ success() && github.event.repository.private == true }}
@@ -691,6 +895,11 @@ jobs:
             build/closure/closure-xex-link.log
             build/closure/closure-xex-inspection.json
             build/closure/closure-xex-inspection.log
+            build/closure/closure-xex.map
+            build/closure/closure-xex-symbols.txt
+            build/closure/closure-xex-crash-addr2line.txt
+            build/closure/closure-xex-symbol-table.txt
+            build/closure/closure-xex-crash-disasm.txt
           if-no-files-found: warn
           retention-days: 14
 

@@ -1,3 +1,12 @@
+## 2026-12-07 — CPINFO, code-page validation and OEM conversion
+
+- Added `GetCPInfo` and `IsValidCodePage` HLE handlers and exposed both names in the synthetic Kernel32 PE export image.
+- Pinned the supported NLS profile to the existing runtime values: ACP=1251, OEMCP=437, plus UTF-8. `CP_ACP` and `CP_OEMCP` aliases are normalized consistently.
+- Extended `MultiByteToWideChar` with the full CP437 high-half mapping; the existing Russian CP1251 and UTF-8 paths remain intact. No unsupported code page is reported valid.
+- Added host tests for CPINFO layout/MaxCharSize/default byte, UTF-8's four-byte maximum, valid/invalid code-page queries, error 87, CP437 0x82→U+00E9 and CP1251 ACP alias decoding.
+- Updated the dynamic API inventory: nine Kernel32 Unicode/file/environment exports remain incomplete. Original resolver execution, WinMain and gameplay remain unverified; no gate is closed and no release is authorized.
+- Exact-head CI pending.
+
 ## 2026-12-07 — Synthetic NTDLL and LdrUnloadDll probe
 
 - Added a sixth resident synthetic PE32 image, `ntdll.dll`, to the pre-entrypoint installer at guest base `0x01850000`; the runtime registry now holds the main PE plus six built-ins.
@@ -4202,3 +4211,104 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - New metadata-only research report `docs/REGISTER_INDIRECT_CALL_CFG_AUDIT_2026-12-07.md` was added. An accompanying local bundle contains a conservative CFG reaching-definitions analyzer and 12 host tests. Against the exact locked PE32 identity, local result: 509 register-indirect CALL sites; 207 exact IAT identities / 28 symbols; 238 non-IAT candidates; 5 conflicting paths; 59 unknown/partial paths; zero ownerless sites. Host tests 12/12 PASS. Bundle SHA-256 `c4c2c147eb25a0697249358044f566b38cc7044d2685f691bc142df88db8b27c`; JSON report SHA-256 `465cd08f0e75cec201c7381fd21457fbb0afe72fec81a14c4542343da7ea33b1`.
 - The analyzer is **local metadata research only**, not yet exact-head CI verified and not yet promoted into runtime or production dispatch. It does not close G1. The 5 conflicts and 59 unknown paths remain open, and the 647 indirect CALL sites in the latest 1,586-function closure remain a separate, broader closure count. Do not add these two counts or imply they are identical inventories.
 - No G1–G12 gate closed. The full closure remains 1,586/1,586 zero-TODO with Xenon PPC compile / isolated link evidence, but is not differential or production-linked. The production XEX still does not prove original game startup. Next: CI-validate the new analyzer, resolve conflicts/partial paths, then continue the remaining indirect calls / indexed control flow / .text gap.
+
+
+## 2026-12-07 — WideCharToMultiByte HLE and reverse code-page tests
+
+- Added \`WideCharToMultiByte\` as a Kernel32 HLE export on the CP1251 / CP437 / UTF-8 profile.
+- Implemented Windows-style sizing calls, \`cchWideChar = -1\` NUL inclusion, explicit-length behavior, caller-supplied default bytes, \`lpUsedDefaultChar\`, UTF-16 surrogate decoding, UTF-8 supplementary-plane output, strict \`WC_ERR_INVALID_CHARS\`, and insufficient-buffer / invalid-parameter error reporting.
+- Added host tests for Russian CP1251 round-trip output, custom default-byte reporting, UTF-8 surrogate-pair encoding, strict invalid-surrogate failure, undersized output buffers, and synthetic Kernel32 export discovery.
+- Kept the fixed terminal \`GetProcAddress\`, \`RaiseException\`, and \`RtlUnwind\` registry slots in their previous relative positions.
+- Validation boundary: source changes are committed to the existing PR branch and await exact-head CI. This does not prove execution through the original game's resolver or game startup. Eight recovered Kernel32 dynamic exports remain incomplete.
+
+
+## 2026-12-07 — Unicode environment block ownership
+
+- Added \`GetEnvironmentStringsW\` / \`FreeEnvironmentStringsW\` Kernel32 exports.
+- The W block is built from the existing title CP1251 MULTI_SZ through guest-memory reads and the tested CP1251 decoder; the resulting UTF-16 block includes the double-NUL terminator and resides in the guest process heap.
+- Added separate W-block ownership state and reference counting. A foreign or stale pointer is rejected; the final matching free releases the guest allocation.
+- Added host tests for UTF-16 contents, double-NUL termination, repeated acquisition, reference decrement, final release and invalid-pointer rejection; added synthetic Kernel32 export assertions.
+- Validation boundary: exact-head CI is required. The source does not prove execution through the original resolver, and six recovered Kernel32 dynamic exports remain incomplete.
+
+
+## 2026-12-07 — Unicode NLS compatibility subset
+
+- Added \`GetLocaleInfoW\`, \`LCMapStringW\`, \`GetStringTypeW\` and \`CompareStringW\` Kernel32 exports.
+- Implemented wide-character guest-memory readers, Russian/English locale text conversion to UTF-16, Unicode numeric locale values, basic Latin/Cyrillic case mapping, CTYPE1 flags, and simple case-insensitive UTF-16 comparison.
+- Added host coverage for Russian native locale text, LOCALE_RETURN_NUMBER, Cyrillic lowercasing, CTYPE1 class output and Russian case-insensitive comparison; added synthetic export assertions.
+- Scope is intentionally explicit: full Windows linguistic collation/sort keys, complex multi-codepoint case mappings, CTYPE2/CTYPE3 and complete NLS database parity remain out of scope.
+- Exact-head CI is required; this source state is not a game-startup or release proof. Only CreateFileW and WriteConsoleW remain from the recovered dynamic Kernel32 API list.
+
+
+## 2026-12-07 — Wide file paths and console output
+
+- Added \`CreateFileW\` using checked UTF-16 guest memory, exact CP1251 path encoding, the existing root-confined VFS normalization, injected open/close callbacks and the same synthetic guest HANDLE contract as \`CreateFileA\`.
+- Added \`WriteConsoleW\` using checked UTF-16 guest memory, CP1251 output conversion, stdout/stderr-only handle validation, the existing injected console sink, partial-write reporting and explicit \`ERROR_NO_UNICODE_TRANSLATION\` for unrepresentable characters.
+- Added file-HLE tests for W path routing, unmappable-path rejection, Russian \`Привет\` console output, WCHAR count reporting and rejection of surrogate pairs before the backend; added synthetic PE export assertions.
+- Updated the named HLE registry count to 217. The three terminal resolver/exception exports retain their order.
+- Scope boundary: W filesystem paths and console output are CP1251 compatibility profiles, not full-Unicode platform APIs. This commit still requires exact-head host/static/build CI and does not prove original game startup or full gameplay.
+
+
+## 2026-12-07 — PE32 bootstrap teardown stack-frame correction
+
+- PPC disassembly showed \`stronghold_pe32_bootstrap_destroy\` emitted a 0x10A320-byte stack frame because \`(StrongholdPe32Bootstrap){0}\` materialized a temporary copy of the large runtime structure.
+- The Xenia access violation occurred at the function prologue (\`stwux r1,r1,r0\`), before \`free(guest_arena)\`; it was a stack-frame overflow, not a heap-free failure.
+- Replaced the aggregate assignment with \`memset(bootstrap, 0, sizeof(*bootstrap))\`, and extended the host bootstrap lifecycle test to verify cleared state and repeated destroy.
+- Added exact PPC disassembly inspection to the full-closure CI: the destroy frame must be positive and no larger than 64 KiB, and the aggregate temporary must not reappear.
+- Exact-head Xenia must still confirm the PE boot markers and dispatch survival; this correction is not yet a playable-game or release pass.
+
+
+## 2026-12-07 — Gamepad V7 original-PE input bridge
+
+- Added WM_MOUSEWHEEL host injection with signed delta coalescing and bounded queue behavior.
+- Routed LT zoom-cycle and LT+RS-Y fine-zoom gestures through the original PE's USER32 message queue.
+- Right stick now also holds the Win32 arrow keys for original-game camera panning; D-pad remains arrow navigation.
+- Back and B both route Escape; A remains left mouse and held RT now routes right mouse for selection/order/context operations. Existing Start/Enter, X/Space and Y/Tab mappings are retained.
+- Added host regressions for positive/negative wheel deltas, cursor coordinates and cumulative wheel coalescing.
+- This improves the low-level input channel, but does not claim that every Stronghold building, economy, squad or campaign action is fully mapped/accepted by the original guest. Full gameplay acceptance still depends on runtime and physical-console validation.
+
+
+## 2026-12-07 — Full-closure runtime smoke logging
+
+- The XSDK logger was inspected: \`xsdk_log_write\` emits to Xenia DbgPrint only when \`dbgprint.txt\` is present beside the title XEX. The prior smoke staged the title without this opt-in and then searched for a title file that may not be creatable through the NT-only HLE file surface.
+- The full-closure Xenia staging now creates \`dbgprint.txt\`; the smoke reads PE boot/fault/dispatch markers from Xenia stdout.
+- Added a rate-limited heartbeat every 65,536 original PE dispatches. The 40-second acceptance gate requires at least one nonzero heartbeat, a successful PE bootstrap and main-thread marker, and no guest or emulator crash signature.
+- This replaces the impossible requirement for a live RTS process to log a graceful \`STOPPED\` marker merely because the external smoke timeout ends. It does not claim gameplay acceptance; it proves the guest dispatcher continues executing.
+
+
+## 2026-12-07 — MessageBoxA accepts bounded Win32 ANSI strings
+
+- Added a dedicated bounded ANSI reader for \`MessageBoxA\`; unlike path/class-name readers, it preserves all non-NUL bytes, including CR/LF and CP1251 text bytes.
+- Switched only the \`MessageBoxA\` text and caption parameters to the ANSI reader. Other APIs retain their stricter printable-ASCII input contracts.
+- Added a USER32 host regression for the exact CRT-style \`Runtime Error!\r\n\` shape plus CP1251 bytes, while retaining bounded NUL-termination and stdcall stack checks.
+- Exact-head full-closure Xenia previously reached \`MessageBoxA\` after PE boot and faulted because the generic ASCII reader rejected bytes beyond the initial printable prefix. This patch addresses that input-validation fault; it does not yet prove the title's startup sequence completes.
+
+
+## 2026-12-07 — Bounded nested guest-dispatch trace
+
+- Replaced the hard-coded recompiler dispatch-depth literal with the named 1,024-depth limit and recorded the attempted guest VA/depth when that guard fires.
+- Added a 64-entry allocation-free ring of nested guest function VAs to the guest CPU state; the full-closure fault logger prints the innermost call-chain tail.
+- Added a host regression that deliberately reaches the dispatch-depth guard and verifies target VA, depth and trace order.
+- This is diagnostic instrumentation for the first original-PE runtime stack-overflow fault; the next Xenia pass must identify the cycle/deep chain before any recursion or stack policy is changed.
+
+
+## 2026-12-07 — Active nested-call stack capture
+
+- Kept the monotonic dispatch history ring, and added a separate allocation-free 64-level active nested-call trace indexed by current dispatch depth.
+- The full-closure fault logger now emits FULL_CLOSURE_ACTIVE_CALL records for the innermost active frames; unlike the history ring these records represent calls that have not yet returned.
+- Extended the dispatch guard regression to verify the active stack slot is populated at the fault boundary.
+- No dispatch-depth policy was relaxed.
+
+
+## 2026-12-07 — Win32 heap failure diagnostics for original PE startup
+
+- Captured the last HeapCreate arguments/result/failure predicate and process-heap arena metadata in the HLE context.
+- Captured the last HeapAlloc handle/flags/size/result, resolved arena geometry, block count and exact fail-closed reason.
+- Full-closure runtime fault logs now print both records so MSVC CRT per-thread-data allocation failures can be traced to heap initialization, handle resolution, flags, capacity or memory writes.
+- Extended host heap tests to verify success and invalid-handle diagnostics. Allocation behavior and returned Win32 values are unchanged.
+
+## 2026-12-07 — Reuse verified PC game source and make Xenia boot diagnostics reachable
+
+- The direct-call closure workflow consumes the owner-supplied Stronghold HD 1.11 PC archive as the authoritative game source: it extracts the exact PE32 executable (2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`) and stages original `sh.tex`, `stronghold.mlb`, and the available `gm/gfx/gfx8/fx/maps/help/binks` data directories beside the Xbox 360 XEX.
+- Fixed the Xenia CI step so Vulkan/Xvfb/7-Zip prerequisites are installed once during source extraction instead of repeating `apt-get update` inside the 8-minute emulator step. Added a 15-minute outer step limit, bounded AppImage download, and explicit stage markers; the emulator soak window is now 120 seconds.
+- The previous Xenia run timed out before producing its host/title logs and did not prove PE boot. This change only makes the exact PC-source boot attempt diagnosable; it does not mark original-game startup or gameplay as passed.
