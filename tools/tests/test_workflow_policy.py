@@ -156,3 +156,25 @@ assert "GameData/Stronghold.exe.bin" in jtag_workflow
 assert "find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete" in jtag_workflow
 assert 'if xex != ["StrongholdHD.xex"]' in jtag_workflow
 print("PASS: JTAG package consumes full closure XEX and keeps original GameData private")
+
+# The in-job Xenia smoke records a live-process marker before asking timeout
+# to stop Xenia. GNU timeout may return 137 when its kill-after escalation is
+# needed; that is acceptable only after the 14-second marker and fatal-log
+# checks, not as evidence that the guest itself crashed.
+xenia_inline = workflow.split(
+    "- name: Xenia Canary smoke on in-job XEX (no artifact publication)", 1
+)[1].split(
+    "- name: Compile experimental four-function startup slice", 1
+)[0]
+assert xenia_inline.index('kill -0 "$pid"') < xenia_inline.index(
+    'printf "XENIA_PROCESS_ALIVE_AT_14S'
+)
+assert xenia_inline.index('printf "XENIA_PROCESS_ALIVE_AT_14S') < xenia_inline.index(
+    'if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"'
+)
+assert '137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_14S=EXPECTED' in xenia_inline
+assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"') < xenia_inline.index(
+    'case "$status" in'
+)
+assert "unhandled exception|guest.*crash|assertion failed|fatal error" in xenia_inline
+print("PASS: Xenia 14-second survival precedes and validates forced timeout shutdown")
