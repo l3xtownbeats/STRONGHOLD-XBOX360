@@ -670,7 +670,7 @@ jobs:
           fi
           OBJDUMP="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*objdump' -print -quit)"
           if test -n "$OBJDUMP"; then
-            "$OBJDUMP" -d -C --start-address=0x820668C0 --stop-address=0x82066980 "$ELF" > build/closure/closure-xex-crash-disasm.txt
+            "$OBJDUMP" -d -C --disassemble=stronghold_pe32_bootstrap_destroy "$ELF" > build/closure/closure-xex-crash-disasm.txt
           fi
 
           python3 - <<'PY'
