@@ -99,7 +99,7 @@ static void test_invalid_arguments_fail_closed(void)
     StrongholdGamepadState state = {0};
     StrongholdPadCommandOutput commands = {0};
     assert(!stronghold_gamepad_win32_apply(NULL, &sample, &state, &commands));
-    assert(stronghold_gamepad_win32_release(NULL));
+    assert(!stronghold_gamepad_win32_release(NULL));
 }
 
 int main(void)
