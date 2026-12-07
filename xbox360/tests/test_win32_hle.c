@@ -150,6 +150,57 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xDEADBEEFu);
     assert(cpu.eip == 0x00404000u);
 
+    /* TLS diagnostics must expose allocation, valid/invalid GetValue, and
+     * per-thread SetValue state using the same stdcall ABI as guest imports. */
+    {
+        const uint32_t tls_stack = 0x00400020u;
+        uint32_t tls_args[2] = {0u, 0x12345678u};
+        cpu.host_context = &context;
+        cpu.memory = &memory;
+        cpu.thread_id = 1u;
+        cpu.gpr[STRONGHOLD_X86_ESP] = tls_stack;
+        assert(stronghold_guest_write32(
+            &memory, tls_stack, 0x00406000u));
+        stronghold_win32_hle_tls_alloc(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(context.tls_diagnostics.alloc_calls == 1u);
+        assert(context.tls_diagnostics.alloc_last_result == 0u);
+
+        prepare_stdcall(&memory, &cpu, tls_stack, 0x00406004u,
+                        tls_args, 1u);
+        stronghold_win32_hle_tls_get_value(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(context.tls_diagnostics.get_calls == 1u);
+        assert(context.tls_diagnostics.get_last_index == 0u);
+        assert(context.tls_diagnostics.get_last_valid == 1u);
+        assert(context.tls_diagnostics.get_last_error == 0u);
+
+        prepare_stdcall(&memory, &cpu, tls_stack, 0x00406008u,
+                        tls_args, 2u);
+        stronghold_win32_hle_tls_set_value(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(context.tls_diagnostics.set_calls == 1u);
+        assert(context.tls_diagnostics.set_last_index == 0u);
+        assert(context.tls_diagnostics.set_last_value == 0x12345678u);
+        assert(context.tls_diagnostics.set_last_result == 1u);
+
+        tls_args[0] = 0u;
+        prepare_stdcall(&memory, &cpu, tls_stack, 0x0040600Cu,
+                        tls_args, 1u);
+        stronghold_win32_hle_tls_get_value(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x12345678u);
+        assert(context.tls_diagnostics.get_calls == 2u);
+        assert(context.tls_diagnostics.get_last_value == 0x12345678u);
+
+        tls_args[0] = STRONGHOLD_WIN32_HLE_TLS_SLOTS;
+        prepare_stdcall(&memory, &cpu, tls_stack, 0x00406010u,
+                        tls_args, 1u);
+        stronghold_win32_hle_tls_get_value(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+        assert(context.tls_diagnostics.get_last_valid == 0u);
+        assert(context.tls_diagnostics.get_last_error == 87u);
+    }
+
     /* TerminateProcess is supported for GetCurrentProcess's pseudo-handle
      * only; foreign process handles fail without setting the process exit flag. */
     cpu.memory = &memory;
