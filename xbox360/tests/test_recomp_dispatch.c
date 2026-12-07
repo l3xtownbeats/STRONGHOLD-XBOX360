@@ -22,10 +22,14 @@ static void generated_entry_counter(StrongholdX86CpuState *cpu)
 }
 
 static uint32_t recursive_guest_target;
+static uint32_t recursive_active_trace_seen;
 
 static void generated_entry_recursive(StrongholdX86CpuState *cpu)
 {
     (void)stronghold_recomp_dispatch_call(cpu, recursive_guest_target);
+    recursive_active_trace_seen = cpu->dispatch_active_trace[
+        (STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u) %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
 }
 
 static void test_dispatch_depth_trace(void)
@@ -37,6 +41,7 @@ static void test_dispatch_depth_trace(void)
     assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
     stronghold_x86_cpu_reset(&cpu);
     recursive_guest_target = RECURSIVE_TARGET;
+    recursive_active_trace_seen = 0u;
     assert(stronghold_recomp_bind(
         &dispatch, RECURSIVE_TARGET, generated_entry_recursive) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
@@ -51,9 +56,10 @@ static void test_dispatch_depth_trace(void)
     assert(cpu.dispatch_trace_total == 2u);
     assert(cpu.dispatch_trace[0] == RECURSIVE_TARGET);
     assert(cpu.dispatch_trace[1] == RECURSIVE_TARGET);
+    assert(recursive_active_trace_seen == RECURSIVE_TARGET);
     assert(cpu.dispatch_active_trace[
         (STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u) %
-        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY] == RECURSIVE_TARGET);
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY] == 0u);
     assert(cpu.dispatch_depth ==
            STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u);
 }
