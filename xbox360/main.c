@@ -320,10 +320,9 @@ static void log_full_closure_guest_fault_context(
     const StrongholdWin32HleContext *const hle = &bootstrap->runtime.context;
     xsdk_log_write(
         "FULL_CLOSURE_HLE_STATE thread_id=%u last_error_global=%u "
-        "process_heap_handle=0x%08X tls_allocated=%u",
+        "process_heap_handle=0x%08X",
         (unsigned)(cpu->thread_id == 0u ? 1u : cpu->thread_id),
-        (unsigned)hle->last_error, (unsigned)hle->process_heap_handle,
-        (unsigned)0u);
+        (unsigned)hle->last_error, (unsigned)hle->process_heap_handle);
     log_full_closure_heap_state(
         "process", hle->process_heap_handle, hle->process_heap);
     uint32_t tls_allocated = 0u;
