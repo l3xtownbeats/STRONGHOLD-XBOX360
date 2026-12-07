@@ -2598,6 +2598,21 @@ static bool stronghold_utf8_next(
     }
     *cp=v;*used=n;return true;
 }
+static uint32_t stronghold_normalize_code_page(uint32_t code_page)
+{
+    if (code_page == 0u)
+        return 1251u; /* CP_ACP */
+    if (code_page == 1u)
+        return 437u;  /* CP_OEMCP */
+    return code_page;
+}
+
+static bool stronghold_code_page_supported(uint32_t code_page)
+{
+    code_page = stronghold_normalize_code_page(code_page);
+    return code_page == 1251u || code_page == 437u || code_page == 65001u;
+}
+
 static bool stronghold_multibyte_next(
     const StrongholdWin32HleContext *context,uint32_t code_page,
     uint32_t source,uint32_t length,uint32_t offset,
@@ -2621,14 +2636,38 @@ static bool stronghold_multibyte_next(
         0x0440u,0x0441u,0x0442u,0x0443u,0x0444u,0x0445u,0x0446u,0x0447u,
         0x0448u,0x0449u,0x044Au,0x044Bu,0x044Cu,0x044Du,0x044Eu,0x044Fu
     };
+    static const uint16_t cp437_high[128] = {
+        0x00C7u, 0x00FCu, 0x00E9u, 0x00E2u, 0x00E4u, 0x00E0u, 0x00E5u, 0x00E7u,
+        0x00EAu, 0x00EBu, 0x00E8u, 0x00EFu, 0x00EEu, 0x00ECu, 0x00C4u, 0x00C5u,
+        0x00C9u, 0x00E6u, 0x00C6u, 0x00F4u, 0x00F6u, 0x00F2u, 0x00FBu, 0x00F9u,
+        0x00FFu, 0x00D6u, 0x00DCu, 0x00A2u, 0x00A3u, 0x00A5u, 0x20A7u, 0x0192u,
+        0x00E1u, 0x00EDu, 0x00F3u, 0x00FAu, 0x00F1u, 0x00D1u, 0x00AAu, 0x00BAu,
+        0x00BFu, 0x2310u, 0x00ACu, 0x00BDu, 0x00BCu, 0x00A1u, 0x00ABu, 0x00BBu,
+        0x2591u, 0x2592u, 0x2593u, 0x2502u, 0x2524u, 0x2561u, 0x2562u, 0x2556u,
+        0x2555u, 0x2563u, 0x2551u, 0x2557u, 0x255Du, 0x255Cu, 0x255Bu, 0x2510u,
+        0x2514u, 0x2534u, 0x252Cu, 0x251Cu, 0x2500u, 0x253Cu, 0x255Eu, 0x255Fu,
+        0x255Au, 0x2554u, 0x2569u, 0x2566u, 0x2560u, 0x2550u, 0x256Cu, 0x2567u,
+        0x2568u, 0x2564u, 0x2565u, 0x2559u, 0x2558u, 0x2552u, 0x2553u, 0x256Bu,
+        0x256Au, 0x2518u, 0x250Cu, 0x2588u, 0x2584u, 0x258Cu, 0x2590u, 0x2580u,
+        0x03B1u, 0x00DFu, 0x0393u, 0x03C0u, 0x03A3u, 0x03C3u, 0x00B5u, 0x03C4u,
+        0x03A6u, 0x0398u, 0x03A9u, 0x03B4u, 0x221Eu, 0x03C6u, 0x03B5u, 0x2229u,
+        0x2261u, 0x00B1u, 0x2265u, 0x2264u, 0x2320u, 0x2321u, 0x00F7u, 0x2248u,
+        0x00B0u, 0x2219u, 0x00B7u, 0x221Au, 0x207Fu, 0x00B2u, 0x25A0u, 0x00A0u,
+    };
+    code_page = stronghold_normalize_code_page(code_page);
     if(code_page==65001u)
         return stronghold_utf8_next(context,source,length,offset,value,used,invalid);
-    if(code_page!=1251u||offset>=length)return false;
+    if((code_page!=1251u&&code_page!=437u)||offset>=length)return false;
     uint8_t byte=0u;
     if(!stronghold_guest_read8(context->memory,source+offset,&byte))return false;
-    *value=byte<0x80u?(uint32_t)byte:(uint32_t)cp1251_high[byte-0x80u];
+    if(byte<0x80u)
+        *value=(uint32_t)byte;
+    else if(code_page==437u)
+        *value=(uint32_t)cp437_high[byte-0x80u];
+    else
+        *value=(uint32_t)cp1251_high[byte-0x80u];
     *used=1u;
-    *invalid=(byte==0x98u);
+    *invalid=(code_page==1251u&&byte==0x98u);
     return true;
 }
 static void stronghold_mbtowc_error(
@@ -2647,8 +2686,9 @@ void stronghold_win32_hle_multi_byte_to_wide_char(StrongholdX86CpuState *cpu)
     if(context==NULL||!read_stdcall_args(cpu,context,6u,a)){
         raise_guest_access_violation(cpu);return;
     }
-    const uint32_t cp=a[0],flags=a[1],src=a[2],bytes=a[3],dst=a[4],capacity=a[5];
-    if((cp!=65001u&&cp!=1251u)||src==0u||bytes==0u||capacity>INT32_MAX){
+    const uint32_t cp=stronghold_normalize_code_page(a[0]);
+    const uint32_t flags=a[1],src=a[2],bytes=a[3],dst=a[4],capacity=a[5];
+    if((cp!=65001u&&cp!=1251u&&cp!=437u)||src==0u||bytes==0u||capacity>INT32_MAX){
         stronghold_mbtowc_error(cpu,context,87u);return;
     }
     if(flags!=0u&&flags!=8u){stronghold_mbtowc_error(cpu,context,1004u);return;}
@@ -3529,6 +3569,65 @@ void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu)
 void stronghold_win32_hle_get_oemcp(StrongholdX86CpuState *cpu)
 {
     finish_noarg_u32(cpu, 437u);
+}
+
+void stronghold_win32_hle_get_cp_info(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    uint8_t info[20] = {0u};
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    const uint32_t code_page = stronghold_normalize_code_page(args[0]);
+    if (args[1] == 0u || !stronghold_code_page_supported(code_page)) {
+        if (!finish_stdcall(cpu, context, 8u))
+            return;
+        set_thread_last_error_value(context, cpu, 87u); /* ERROR_INVALID_PARAMETER */
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    if (!stronghold_guest_memory_contains(context->memory, args[1], sizeof(info))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+
+    /* CPINFO is DWORD MaxCharSize, DefaultChar[2], LeadByte[12],
+     * followed by x86 structure alignment. This profile supports SBCS
+     * CP1251/CP437 and UTF-8; none of them has DBCS lead-byte ranges. */
+    info[0] = (uint8_t)(code_page == 65001u ? 4u : 1u);
+    info[4] = (uint8_t)'?';
+
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+    if (!stronghold_guest_write_bytes(context->memory, args[1], info, sizeof(info))) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_is_valid_code_page(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        stronghold_code_page_supported(args[0]) ? 1u : 0u;
 }
 
 void stronghold_win32_hle_get_user_default_lcid(StrongholdX86CpuState *cpu)
