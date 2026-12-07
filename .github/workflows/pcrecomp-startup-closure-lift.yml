@@ -648,13 +648,13 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth curl p7zip-full
-          SOURCE_EXTRACT="\${{ runner.temp }}/stronghold-hd-extract"
+          SOURCE_EXTRACT="${{ runner.temp }}/stronghold-hd-extract"
           mapfile -t exe_files < <(find "$SOURCE_EXTRACT" -type f -name Stronghold.exe -print)
-          test "\${#exe_files[@]}" -eq 1
-          HD_ROOT="$(dirname "\${exe_files[0]}")"
+          test "${#exe_files[@]}" -eq 1
+          HD_ROOT="$(dirname "${exe_files[0]}")"
           STAGE="$PWD/build/closure-xenia"
           mkdir -p "$STAGE/GameData"
-          install -m 0644 "\${exe_files[0]}" "$STAGE/GameData/Stronghold.exe.bin"
+          install -m 0644 "${exe_files[0]}" "$STAGE/GameData/Stronghold.exe.bin"
           install -m 0644 "$HD_ROOT/sh.tex" "$STAGE/GameData/sh.tex"
           install -m 0644 "$HD_ROOT/stronghold.mlb" "$STAGE/GameData/stronghold.mlb"
           for directory in gm gfx gfx8 fx maps help binks; do
@@ -664,7 +664,7 @@ jobs:
           done
           install -m 0644 build/closure-xex/StrongholdHD.xex "$STAGE/StrongholdHD.xex"
           test "$(sha256sum "$STAGE/GameData/Stronghold.exe.bin" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
-          test -s "$STAGE/GameData/gm/"*.gm1
+          find "$STAGE/GameData/gm" -maxdepth 1 -type f -name "*.gm1" -print -quit | grep -q .
           mkdir -p emulator build/closure-xenia-logs
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
           XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
@@ -712,10 +712,10 @@ jobs:
           echo "FULL_CLOSURE_XENIA_GUEST_BOOT_SURVIVED_40S=PASS"
 
       - name: Upload full-closure Xenia runtime log (no game assets)
-        if: \${{ always() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdHD-Full-Closure-Xenia-Log-\${{ github.sha }}
+          name: StrongholdHD-Full-Closure-Xenia-Log-${{ github.sha }}
           path: |
             build/closure-xenia-logs/full-closure-xex.sha256
             build/closure-xenia-logs/xenia-full-closure.log
