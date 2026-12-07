@@ -173,6 +173,36 @@ static bool run_experimental_full_closure_pe_boot(void)
         "slot=0x01641EF4 guest_va=0x%08X source=synthetic_kernel32_export",
         (unsigned)critical_section_init_guest_va);
 
+    /* Stronghold HD 1.11's CRT constructor path can acquire statically
+     * reserved locks before its later _mtinitlocks pass at 0x0053F62B.
+     * Seed only the binary-verified 36-entry table: flags 0x000775DB,
+     * dense 24-byte pool at 0x01641A48. This prepares Win32 runtime state;
+     * it does not replace or skip any original game/CRT function. */
+    uint32_t crt_static_lock_count = 0u;
+    const StrongholdPe32BootstrapStatus crt_lock_status =
+        stronghold_pe32_bootstrap_seed_static_critical_sections(
+            &runtime_full_closure_bootstrap,
+            UINT32_C(0x0063F2F0),
+            UINT32_C(0x01641A48),
+            36u,
+            8u,
+            UINT64_C(0x000775DB),
+            &crt_static_lock_count);
+    if (crt_lock_status != STRONGHOLD_PE32_BOOTSTRAP_OK ||
+        crt_static_lock_count != 14u) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=FAIL crt_static_lock_seed status=%u seeded=%u",
+            (unsigned)crt_lock_status,
+            (unsigned)crt_static_lock_count);
+        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+        runtime_full_closure_bootstrap_initialized = false;
+        return false;
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_CRT_STATIC_LOCKS=SEEDED table=0x0063F2F0 pool=0x01641A48 "
+        "entries=36 count=%u flags=0x000775DB",
+        (unsigned)crt_static_lock_count);
+
     runtime_full_closure_bootstrap_ready = true;
     __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&runtime_full_closure_faulted, 0u, __ATOMIC_RELEASE);

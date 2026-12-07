@@ -145,6 +145,79 @@ int main(void)
     assert(stronghold_guest_read32(
         &bootstrap.memory, seed_slot + 4u, &seeded_guest_value));
     assert(seeded_guest_value == 0u);
+
+    /* Match the original CRT's sparse flag table and dense static-CS pool:
+     * indices 0 and 2 consume pool slots 0 and 1, respectively. */
+    const uint32_t crt_table = TEST_BASE + 0x2200u;
+    const uint32_t crt_pool = TEST_BASE + 0x2400u;
+    const uint64_t crt_mask = UINT64_C(0x5);
+    for (uint32_t i = 0u; i < 4u; ++i) {
+        assert(stronghold_guest_write32(
+            &bootstrap.memory, crt_table + i * 8u, 0u));
+        assert(stronghold_guest_write32(
+            &bootstrap.memory, crt_table + i * 8u + 4u,
+            (uint32_t)((crt_mask >> i) & UINT64_C(1))));
+    }
+    uint32_t crt_seeded = 99u;
+    assert(stronghold_pe32_bootstrap_seed_static_critical_sections(
+        &bootstrap, crt_table, crt_pool, 4u, 8u, crt_mask,
+        &crt_seeded) == STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(crt_seeded == 2u);
+
+    uint32_t crt_pointer = 0u;
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_table, &crt_pointer));
+    assert(crt_pointer == crt_pool);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_table + 8u, &crt_pointer));
+    assert(crt_pointer == 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_table + 16u, &crt_pointer));
+    assert(crt_pointer == crt_pool + 24u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_table + 24u, &crt_pointer));
+    assert(crt_pointer == 0u);
+
+    uint32_t cs_field = 0u;
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_pool, &cs_field));
+    assert(cs_field == 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_pool + 4u, &cs_field));
+    assert(cs_field == UINT32_MAX);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_pool + 8u, &cs_field));
+    assert(cs_field == 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_pool + 12u, &cs_field));
+    assert(cs_field == 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_pool + 16u, &cs_field));
+    assert(cs_field == 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, crt_pool + 20u, &cs_field));
+    assert(cs_field == 0u);
+
+    /* A mismatched PE flag bitmap is fail-closed and performs no partial seed. */
+    const uint32_t bad_crt_table = TEST_BASE + 0x2280u;
+    const uint32_t bad_crt_pool = TEST_BASE + 0x2600u;
+    for (uint32_t i = 0u; i < 4u; ++i) {
+        assert(stronghold_guest_write32(
+            &bootstrap.memory, bad_crt_table + i * 8u, 0u));
+        assert(stronghold_guest_write32(
+            &bootstrap.memory, bad_crt_table + i * 8u + 4u,
+            (uint32_t)((crt_mask >> i) & UINT64_C(1))));
+    }
+    crt_seeded = 99u;
+    assert(stronghold_pe32_bootstrap_seed_static_critical_sections(
+        &bootstrap, bad_crt_table, bad_crt_pool, 4u, 8u,
+        UINT64_C(0x1), &crt_seeded) ==
+        STRONGHOLD_PE32_BOOTSTRAP_INVALID);
+    assert(crt_seeded == 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, bad_crt_table, &crt_pointer));
+    assert(crt_pointer == 0u);
+
     assert(bootstrap.runtime.tib_stack_limit ==
         STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE);
     assert(bootstrap.runtime.tib_stack_base ==

@@ -70,6 +70,18 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_kernel32_export(
     uint32_t guest_cache_slot_va,
     uint32_t *function_guest_va);
 
+/* Seed an original CRT static-lock pointer table from a PE-verified layout.
+ * Each enabled table entry receives the next 24-byte guest CRITICAL_SECTION
+ * in the reserved pool, matching the original CRT's 0x0053F62B loop. */
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_static_critical_sections(
+    StrongholdPe32Bootstrap *bootstrap,
+    uint32_t table_guest_va,
+    uint32_t pool_guest_va,
+    uint32_t entry_count,
+    uint32_t table_entry_stride,
+    uint64_t expected_enabled_mask,
+    uint32_t *seeded_count);
+
 StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_register_function(
     StrongholdPe32Bootstrap *bootstrap,
     uint32_t guest_va,

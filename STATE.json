@@ -6656,7 +6656,7 @@
       "note": "No GOD/STFS package or physical Aurora install/launch evidence."
     }
   },
-  "journal_checkpoint": "\n2026-12-07: Full PCRecomp closure AUTO-FIX chain completed on c145ad90b4faedb3da6197d40bd52a68dd706e6f: exact catalog cache PASS, static-indirect resolver PASS, closure 1586/1586 zero-TODO, 0 exceptions, host/PPC compile PASS, isolated XEX2 link PASS. Full-closure XEX: 8,466,432 bytes, SHA-256 94edee910f16f5f0812834fda7479ad5144babd985ea622d772b6326c1c81869, Title ID 0x53545250; XEX2 inspection PASS. Fast Track 47695345747 on same head PASS: host tests, -fanalyzer, R101, native XEX2 and in-job Xenia 15s smoke PASS. No G1-G12 gate closed; G4/G5 remain runtime-open; public repository guard prevents downloadable JTAG/GOD release publication.\n2026-12-08: Full-closure #156 (47921309650) on source 08147ce77a6c6f35aa1fefd29aba10c55d3ee008 passed source lock/static import audit/PCRecomp lift (1586 funcs, zero TODO) and Xenon PPC compile/isolated XEX2 link, but Xenia full-closure failed at dispatch depth 1024 with CRT PTD/TLS recursion. TLS diagnostics: one TLS slot allocated, global PTD index 0xFFFFFFFF, TLS GetValue receives invalid index; private heap metadata table 256/256 exhausted while 56,424 guest bytes remained free. Owner-provided Stronghold.exe reverified locally at 2,787,616 bytes SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0. Exact PE callsite 0x00544D3F–0x00544D56 dynamically requests KERNEL32!InitializeCriticalSectionAndSpinCount, absent from synthetic Kernel32 exports. Added append-only HLE implementation, stdcall/BOOL ABI and synthetic dispatch regression; code head 1cac8e46329e7ba3a7047b5b28190564b42f4b99. Attempt #5167 cancelled before jobs started due consecutive path commits; fresh consolidated CI run pending. No G1-G12 gate closed.\n",
+  "journal_checkpoint": "\n2026-12-07: Full PCRecomp closure AUTO-FIX chain completed on c145ad90b4faedb3da6197d40bd52a68dd706e6f: exact catalog cache PASS, static-indirect resolver PASS, closure 1586/1586 zero-TODO, 0 exceptions, host/PPC compile PASS, isolated XEX2 link PASS. Full-closure XEX: 8,466,432 bytes, SHA-256 94edee910f16f5f0812834fda7479ad5144babd985ea622d772b6326c1c81869, Title ID 0x53545250; XEX2 inspection PASS. Fast Track 47695345747 on same head PASS: host tests, -fanalyzer, R101, native XEX2 and in-job Xenia 15s smoke PASS. No G1-G12 gate closed; G4/G5 remain runtime-open; public repository guard prevents downloadable JTAG/GOD release publication.\n2026-12-08: Full-closure #156 (47921309650) on source 08147ce77a6c6f35aa1fefd29aba10c55d3ee008 passed source lock/static import audit/PCRecomp lift (1586 funcs, zero TODO) and Xenon PPC compile/isolated XEX2 link, but Xenia full-closure failed at dispatch depth 1024 with CRT PTD/TLS recursion. TLS diagnostics: one TLS slot allocated, global PTD index 0xFFFFFFFF, TLS GetValue receives invalid index; private heap metadata table 256/256 exhausted while 56,424 guest bytes remained free. Owner-provided Stronghold.exe reverified locally at 2,787,616 bytes SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0. Exact PE callsite 0x00544D3F–0x00544D56 dynamically requests KERNEL32!InitializeCriticalSectionAndSpinCount, absent from synthetic Kernel32 exports. Added append-only HLE implementation, stdcall/BOOL ABI and synthetic dispatch regression; code head 1cac8e46329e7ba3a7047b5b28190564b42f4b99. Attempt #5167 cancelled before jobs started due consecutive path commits; fresh consolidated CI run pending. No G1-G12 gate closed.\n\n2026-12-08: Exact binary/log reanalysis of full-closure run #174 (47940834020) showed TLS slot 0 was correctly allocated and held FlsGetValue fallback thunk 0xF0000070; PTD index 0xFFFFFFFF was downstream because CRT constructors execute before static lock initialization. Original PE routine 0x0053F62B initializes 36 static CRT lock records at 0x0063F2F0 from a dense 24-byte pool at 0x01641A48; flag mask verified directly from exact Stronghold.exe raw/BSS mapping is 0x000775DB (14 enabled). Constructor-time lock path 0x0053F7A1 -> 0x0053F6DE recursively allocates lock metadata via HeapAlloc, matching Xenia trace. Added source HLE/PE bootstrap helper to validate and pre-seed all 14 static locks before original PE entrypoint, preserving original CRT initialization routine; added synthetic sparse-mask/dense-pool and fail-closed regressions. Exact-head CI/Xenia verification pending; no G1-G12 gate closed.",
   "object_pool_bss_audit": {
     "date": "2026-12-07",
     "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
@@ -6738,22 +6738,25 @@
   },
   "latest_auto_fix": {
     "date": "2026-12-08",
-    "source_commit": "1cac8e46329e7ba3a7047b5b28190564b42f4b99",
-    "failing_run_id": 47921309650,
-    "failing_run_number": 156,
-    "root_cause": "Exact PE callsite 0x00544D3F–0x00544D56 dynamically requests KERNEL32!InitializeCriticalSectionAndSpinCount, absent from the synthetic Kernel32 PE export image; CRT falls back to local guest compatibility routine.",
-    "fix": "Added append-only HLE export with two-argument stdcall/BOOL ABI and shared critical-section initializer. Spin-count is accepted as a scheduler hint; the game-logic thread remains single-threaded. Added synthetic PE export and dispatcher ABI regression.",
-    "code_commits": [
-      "b7054b8b9145f42145bee9934c16910e593fef81",
-      "71026b1622436fdb68b855b88492746ed213c4fb",
-      "2a287d710c5909a0b26e176fd87e8bc3cb279f89",
-      "7263bb3d419a652ef01d5a01f7be8219310f09b3",
-      "1cac8e46329e7ba3a7047b5b28190564b42f4b99"
-    ],
-    "exact_head_validation_run_id": 47926466505,
-    "exact_head_validation_run_number": 5167,
-    "validation": "CANCELLED_BEFORE_JOBS_STARTED_DURING_MULTI_FILE_PUSH; consolidated journal push will trigger a fresh run. No host/XSDK/XEX2/Xenia result yet.",
-    "gate_effect": "NONE; PTD/TLS recursion remains unresolved and no G1-G12 gate is closed."
+    "source_commit_pending": true,
+    "diagnosis_run_id": 47940834020,
+    "diagnosis_run_number": 174,
+    "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "diagnosis": "FLS/TLS fallback allocated TLS slot 0 correctly; original CRT constructors recurse while initializing dynamic CRT locks before 0x0053F62B static lock setup. PTD TLS index remains 0xFFFFFFFF because later PTD allocation is not reached.",
+    "exact_pe_contract": {
+      "static_lock_table_va": "0x0063F2F0",
+      "static_lock_pool_va": "0x01641A48",
+      "table_entries": 36,
+      "table_entry_stride": 8,
+      "critical_section_bytes": 24,
+      "flags_mask": "0x000775DB",
+      "enabled_locks": 14,
+      "allocation_order": "DENSE_POOL_ADVANCES_ONLY_FOR_FLAG_1"
+    },
+    "implementation": "Pre-seed the 14 CRT static critical sections through the same HLE guest structure/ownership registry before original PE entrypoint dispatch. The original 0x0053F62B initializer remains active and can safely reinitialize the same structures.",
+    "regressions": "Synthetic PE bootstrap test validates sparse flag bitmap, dense 24-byte pool assignment, guest structure layout, and fail-closed mismatched-mask behavior.",
+    "validation": "Pending exact-head Fast Track/XSDK/XEX2 and full-closure Xenia run.",
+    "gate_effect": "NONE; no G1-G12 gate closed, no playable JTAG/GOD release."
   },
   "local_register_indirect_cfg_audit": {
     "date": "2026-12-07",
@@ -6944,5 +6947,6 @@
         }
       }
     }
-  }
+  },
+  "last_journal_checkpoint": "\n2026-12-08: Exact binary/log reanalysis of full-closure run #174 (47940834020) showed TLS slot 0 was correctly allocated and held FlsGetValue fallback thunk 0xF0000070; PTD index 0xFFFFFFFF was downstream because CRT constructors execute before static lock initialization. Original PE routine 0x0053F62B initializes 36 static CRT lock records at 0x0063F2F0 from a dense 24-byte pool at 0x01641A48; flag mask verified directly from exact Stronghold.exe raw/BSS mapping is 0x000775DB (14 enabled). Constructor-time lock path 0x0053F7A1 -> 0x0053F6DE recursively allocates lock metadata via HeapAlloc, matching Xenia trace. Added source HLE/PE bootstrap helper to validate and pre-seed all 14 static locks before original PE entrypoint, preserving original CRT initialization routine; added synthetic sparse-mask/dense-pool and fail-closed regressions. Exact-head CI/Xenia verification pending; no G1-G12 gate closed."
 }

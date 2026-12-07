@@ -6593,6 +6593,16 @@ static bool initialize_guest_critical_section(
     return initialized;
 }
 
+/* Prepare a CRT-reserved guest CRITICAL_SECTION before original PE code starts.
+ * This intentionally shares the same registry and 24-byte guest layout as the
+ * regular InitializeCriticalSection HLE entrypoint. */
+bool stronghold_win32_hle_seed_critical_section(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_address)
+{
+    return initialize_guest_critical_section(context, guest_address);
+}
+
 void stronghold_win32_hle_initialize_critical_section(
     StrongholdX86CpuState *cpu)
 {

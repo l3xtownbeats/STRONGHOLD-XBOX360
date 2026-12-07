@@ -629,6 +629,9 @@ void stronghold_win32_hle_is_debugger_present(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_increment(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_decrement(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_interlocked_exchange(StrongholdX86CpuState *cpu);
+bool stronghold_win32_hle_seed_critical_section(
+    StrongholdWin32HleContext *context,
+    uint32_t guest_address);
 void stronghold_win32_hle_initialize_critical_section(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_initialize_critical_section_and_spin_count(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_delete_critical_section(StrongholdX86CpuState *cpu);

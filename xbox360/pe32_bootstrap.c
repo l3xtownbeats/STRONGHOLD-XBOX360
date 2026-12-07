@@ -220,6 +220,118 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_kernel32_export(
     return STRONGHOLD_PE32_BOOTSTRAP_OK;
 }
 
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_static_critical_sections(
+    StrongholdPe32Bootstrap *bootstrap,
+    uint32_t table_guest_va,
+    uint32_t pool_guest_va,
+    uint32_t entry_count,
+    uint32_t table_entry_stride,
+    uint64_t expected_enabled_mask,
+    uint32_t *seeded_count)
+{
+    enum {
+        CRT_GUEST_CRITICAL_SECTION_BYTES = 24u,
+        CRT_STATIC_LOCK_TABLE_MAX_ENTRIES = 64u
+    };
+    uint32_t pointers[CRT_STATIC_LOCK_TABLE_MAX_ENTRIES];
+    uint32_t flags[CRT_STATIC_LOCK_TABLE_MAX_ENTRIES];
+    uint8_t section_bytes[CRT_GUEST_CRITICAL_SECTION_BYTES];
+
+    if (seeded_count != NULL)
+        *seeded_count = 0u;
+
+    if (bootstrap == NULL || seeded_count == NULL ||
+        !bootstrap->image_loaded || !bootstrap->imports_resolved ||
+        !bootstrap->runtime.initialized ||
+        bootstrap->runtime.context.memory != &bootstrap->memory ||
+        entry_count == 0u ||
+        entry_count > CRT_STATIC_LOCK_TABLE_MAX_ENTRIES ||
+        table_entry_stride < 8u ||
+        (table_guest_va & 3u) != 0u ||
+        (pool_guest_va & 3u) != 0u ||
+        (table_entry_stride & 3u) != 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    const uint64_t valid_mask = entry_count == 64u
+        ? UINT64_MAX
+        : ((UINT64_C(1) << entry_count) - UINT64_C(1));
+    if ((expected_enabled_mask & ~valid_mask) != 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    const uint64_t table_bytes =
+        (uint64_t)(entry_count - 1u) * table_entry_stride + 8u;
+    const uint32_t enabled_count =
+        (uint32_t)__builtin_popcountll(expected_enabled_mask);
+    const uint64_t pool_bytes =
+        (uint64_t)enabled_count * CRT_GUEST_CRITICAL_SECTION_BYTES;
+
+    if ((uint64_t)table_guest_va + table_bytes > UINT64_C(0x100000000) ||
+        (uint64_t)pool_guest_va + pool_bytes > UINT64_C(0x100000000) ||
+        !stronghold_guest_memory_contains(
+            &bootstrap->memory, table_guest_va, (size_t)table_bytes) ||
+        !stronghold_guest_memory_contains(
+            &bootstrap->memory, pool_guest_va, (size_t)pool_bytes))
+        return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
+
+    /* Validate the complete original PE contract before touching any guest
+     * state: every pointer must be null and every flag must match the pinned
+     * executable's recovered static-lock bitmap. */
+    uint32_t pool_ordinal = 0u;
+    for (uint32_t i = 0u; i < entry_count; ++i) {
+        const uint32_t entry_va = table_guest_va + i * table_entry_stride;
+        if (!stronghold_guest_read32(
+                &bootstrap->memory, entry_va, &pointers[i]) ||
+            !stronghold_guest_read32(
+                &bootstrap->memory, entry_va + 4u, &flags[i]))
+            return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
+
+        const uint32_t expected_flag =
+            (uint32_t)((expected_enabled_mask >> i) & UINT64_C(1));
+        if (pointers[i] != 0u || flags[i] != expected_flag)
+            return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+        if (expected_flag != 0u) {
+            const uint32_t section_va =
+                pool_guest_va + pool_ordinal * CRT_GUEST_CRITICAL_SECTION_BYTES;
+            if (!stronghold_guest_read_bytes(
+                    &bootstrap->memory, section_va,
+                    section_bytes, sizeof(section_bytes)))
+                return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
+            for (size_t byte = 0u; byte < sizeof(section_bytes); ++byte) {
+                if (section_bytes[byte] != 0u)
+                    return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+            }
+            ++pool_ordinal;
+        }
+    }
+
+    if (enabled_count == 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    /* The original CRT assigns pool entries densely, incrementing its pool
+     * pointer only when a table flag is one. Do not use table_index * 24. */
+    pool_ordinal = 0u;
+    for (uint32_t i = 0u; i < entry_count; ++i) {
+        if (((expected_enabled_mask >> i) & UINT64_C(1)) == 0u)
+            continue;
+
+        const uint32_t section_va =
+            pool_guest_va + pool_ordinal * CRT_GUEST_CRITICAL_SECTION_BYTES;
+        if (!stronghold_win32_hle_seed_critical_section(
+                &bootstrap->runtime.context, section_va))
+            return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+
+        const uint32_t entry_va = table_guest_va + i * table_entry_stride;
+        if (!stronghold_guest_write32(
+                &bootstrap->memory, entry_va, section_va))
+            return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
+        ++pool_ordinal;
+    }
+
+    *seeded_count = pool_ordinal;
+    return STRONGHOLD_PE32_BOOTSTRAP_OK;
+}
+
 StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_register_function(
     StrongholdPe32Bootstrap *bootstrap,
     uint32_t guest_va,
