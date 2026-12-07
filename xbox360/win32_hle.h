@@ -192,6 +192,44 @@ typedef struct {
     bool active;
 } StrongholdWin32HleTimer;
 
+enum {
+    STRONGHOLD_WIN32_HEAP_DIAG_OK = 0u,
+    STRONGHOLD_WIN32_HEAP_DIAG_NO_PROCESS_HEAP = 1u,
+    STRONGHOLD_WIN32_HEAP_DIAG_INVALID_FLAGS = 2u,
+    STRONGHOLD_WIN32_HEAP_DIAG_MAXIMUM_BELOW_INITIAL = 3u,
+    STRONGHOLD_WIN32_HEAP_DIAG_INVALID_SIZE = 4u,
+    STRONGHOLD_WIN32_HEAP_DIAG_PROCESS_HEAP_EXHAUSTED = 5u,
+    STRONGHOLD_WIN32_HEAP_DIAG_PRIVATE_HEAP_INIT_FAILED = 6u,
+    STRONGHOLD_WIN32_HEAP_DIAG_NO_PRIVATE_SLOT = 7u,
+    STRONGHOLD_WIN32_HEAP_DIAG_INVALID_HANDLE = 8u,
+    STRONGHOLD_WIN32_HEAP_DIAG_ALLOCATION_FAILED = 9u,
+    STRONGHOLD_WIN32_HEAP_DIAG_ZERO_FAILED = 10u
+};
+
+typedef struct {
+    uint32_t create_flags;
+    uint32_t create_initial_size;
+    uint32_t create_maximum_size;
+    uint32_t create_result;
+    uint32_t create_failure;
+    uint32_t create_private_heap_count;
+    uint32_t create_process_heap_handle;
+    uint32_t create_process_heap_base;
+    uint32_t create_process_heap_size;
+    uint32_t create_process_heap_blocks;
+    uint32_t create_process_heap_capacity;
+
+    uint32_t alloc_heap_handle;
+    uint32_t alloc_flags;
+    uint32_t alloc_size;
+    uint32_t alloc_result;
+    uint32_t alloc_failure;
+    uint32_t alloc_heap_base;
+    uint32_t alloc_heap_size;
+    uint32_t alloc_heap_blocks;
+    uint32_t alloc_heap_capacity;
+} StrongholdWin32HleHeapDiagnostics;
+
 typedef struct StrongholdWin32HleContext {
     StrongholdGuestMemory *memory;
     StrongholdGuestModuleRegistry *module_registry;
@@ -215,6 +253,7 @@ typedef struct StrongholdWin32HleContext {
     bool current_directory_valid;
     StrongholdGuestHeap *process_heap;
     uint32_t process_heap_handle;
+    StrongholdWin32HleHeapDiagnostics heap_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];

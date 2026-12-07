@@ -3930,19 +3930,44 @@ void stronghold_win32_hle_heap_alloc(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu); return;
     }
     if (!finish_stdcall(cpu, context, 12u)) return;
+    StrongholdWin32HleHeapDiagnostics *const diag = &context->heap_diagnostics;
+    diag->alloc_heap_handle = args[0];
+    diag->alloc_flags = args[1];
+    diag->alloc_size = args[2];
+    diag->alloc_result = 0u;
+    diag->alloc_failure = STRONGHOLD_WIN32_HEAP_DIAG_OK;
+    diag->alloc_heap_base = 0u;
+    diag->alloc_heap_size = 0u;
+    diag->alloc_heap_blocks = 0u;
+    diag->alloc_heap_capacity = 0u;
+
     lock_metadata(&guest_heap_metadata_lock, context);
     StrongholdGuestHeap *const heap = resolve_heap(context, args[0]);
-    if (heap == NULL ||
-        (args[1] & ~(HEAP_NO_SERIALIZE | HEAP_ZERO_MEMORY)) != 0u)
+    if (heap == NULL) {
+        diag->alloc_failure = STRONGHOLD_WIN32_HEAP_DIAG_INVALID_HANDLE;
         goto failed;
+    }
+    diag->alloc_heap_base = heap->guest_base;
+    diag->alloc_heap_size = heap->size;
+    diag->alloc_heap_blocks = (uint32_t)heap->block_count;
+    diag->alloc_heap_capacity = (uint32_t)heap->block_capacity;
+    if ((args[1] & ~(HEAP_NO_SERIALIZE | HEAP_ZERO_MEMORY)) != 0u) {
+        diag->alloc_failure = STRONGHOLD_WIN32_HEAP_DIAG_INVALID_FLAGS;
+        goto failed;
+    }
     const uint32_t size = args[2] == 0u ? 1u : args[2];
-    if (!stronghold_guest_heap_alloc(heap, size, 8u, &address))
+    if (!stronghold_guest_heap_alloc(heap, size, 8u, &address)) {
+        diag->alloc_failure = STRONGHOLD_WIN32_HEAP_DIAG_ALLOCATION_FAILED;
         goto failed;
+    }
     if ((args[1] & HEAP_ZERO_MEMORY) != 0u &&
         !zero_guest_range(context->memory, address, size)) {
         (void)stronghold_guest_heap_free(heap, address);
+        diag->alloc_failure = STRONGHOLD_WIN32_HEAP_DIAG_ZERO_FAILED;
         goto failed;
     }
+    diag->alloc_result = address;
+    diag->alloc_failure = STRONGHOLD_WIN32_HEAP_DIAG_OK;
     unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = address;
     return;
@@ -4078,42 +4103,80 @@ void stronghold_win32_hle_heap_create(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu); return;
     }
     if (!finish_stdcall(cpu, context, 12u)) return;
+    StrongholdWin32HleHeapDiagnostics *const diag = &context->heap_diagnostics;
+    diag->create_flags = args[0];
+    diag->create_initial_size = args[1];
+    diag->create_maximum_size = args[2];
+    diag->create_result = 0u;
+    diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_OK;
+    diag->create_private_heap_count = 0u;
+    diag->create_process_heap_handle = context->process_heap_handle;
+    diag->create_process_heap_base =
+        context->process_heap != NULL ? context->process_heap->guest_base : 0u;
+    diag->create_process_heap_size =
+        context->process_heap != NULL ? context->process_heap->size : 0u;
+    diag->create_process_heap_blocks =
+        context->process_heap != NULL
+            ? (uint32_t)context->process_heap->block_count : 0u;
+    diag->create_process_heap_capacity =
+        context->process_heap != NULL
+            ? (uint32_t)context->process_heap->block_capacity : 0u;
+
     lock_metadata(&guest_heap_metadata_lock, context);
-    if (context->process_heap == NULL ||
-        (args[0] & ~HEAP_NO_SERIALIZE) != 0u)
+    if (context->process_heap == NULL) {
+        diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_NO_PROCESS_HEAP;
         goto failed;
+    }
+    if ((args[0] & ~HEAP_NO_SERIALIZE) != 0u) {
+        diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_INVALID_FLAGS;
+        goto failed;
+    }
     if (args[2] != 0u) {
         size = args[2];
-        if (args[1] > size) goto failed;
+        if (args[1] > size) {
+            diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_MAXIMUM_BELOW_INITIAL;
+            goto failed;
+        }
     } else {
         size = args[1] > DEFAULT_PRIVATE_HEAP_SIZE
             ? args[1] : DEFAULT_PRIVATE_HEAP_SIZE;
     }
     if (size == 0u || size > MAX_PRIVATE_HEAP_SIZE ||
-        size > UINT32_MAX - (GUEST_PAGE_SIZE - 1u))
+        size > UINT32_MAX - (GUEST_PAGE_SIZE - 1u)) {
+        diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_INVALID_SIZE;
         goto failed;
+    }
     size = (size + GUEST_PAGE_SIZE - 1u) & ~(GUEST_PAGE_SIZE - 1u);
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS; ++i) {
         StrongholdWin32HlePrivateHeap *const slot = &context->private_heaps[i];
-        if (slot->active) continue;
+        if (slot->active) {
+            ++diag->create_private_heap_count;
+            continue;
+        }
         if (!stronghold_guest_heap_alloc(context->process_heap, size,
-                                         GUEST_PAGE_SIZE, &arena_address))
+                                         GUEST_PAGE_SIZE, &arena_address)) {
+            diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_PROCESS_HEAP_EXHAUSTED;
             goto failed;
+        }
         if (!stronghold_guest_heap_init(
                 &slot->heap, context->memory, arena_address, size,
                 slot->blocks, STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS)) {
             (void)stronghold_guest_heap_free(context->process_heap, arena_address);
+            diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_PRIVATE_HEAP_INIT_FAILED;
             goto failed;
         }
         slot->handle = 0x48450000u | (uint32_t)(i + 1u);
         slot->arena_address = arena_address;
         slot->arena_size = size;
         slot->active = true;
+        diag->create_result = slot->handle;
+        diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_OK;
         const uint32_t created_handle = slot->handle;
         unlock_metadata(&guest_heap_metadata_lock);
         cpu->gpr[STRONGHOLD_X86_EAX] = created_handle;
         return;
     }
+    diag->create_failure = STRONGHOLD_WIN32_HEAP_DIAG_NO_PRIVATE_SLOT;
 failed:
     unlock_metadata(&guest_heap_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;

@@ -250,6 +250,34 @@ static void log_full_closure_guest_fault_context(
                 (unsigned)active);
         }
     }
+    const StrongholdWin32HleHeapDiagnostics *const heap_diag =
+        &bootstrap->runtime.context.heap_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_HEAP_CREATE flags=0x%08X initial=%u maximum=%u result=0x%08X failure=%u "
+        "process_handle=0x%08X process_base=0x%08X process_size=%u process_blocks=%u/%u private_heaps=%u",
+        (unsigned)heap_diag->create_flags,
+        (unsigned)heap_diag->create_initial_size,
+        (unsigned)heap_diag->create_maximum_size,
+        (unsigned)heap_diag->create_result,
+        (unsigned)heap_diag->create_failure,
+        (unsigned)heap_diag->create_process_heap_handle,
+        (unsigned)heap_diag->create_process_heap_base,
+        (unsigned)heap_diag->create_process_heap_size,
+        (unsigned)heap_diag->create_process_heap_blocks,
+        (unsigned)heap_diag->create_process_heap_capacity,
+        (unsigned)heap_diag->create_private_heap_count);
+    xsdk_log_write(
+        "FULL_CLOSURE_HEAP_ALLOC handle=0x%08X flags=0x%08X size=%u result=0x%08X failure=%u "
+        "arena_base=0x%08X arena_size=%u blocks=%u/%u",
+        (unsigned)heap_diag->alloc_heap_handle,
+        (unsigned)heap_diag->alloc_flags,
+        (unsigned)heap_diag->alloc_size,
+        (unsigned)heap_diag->alloc_result,
+        (unsigned)heap_diag->alloc_failure,
+        (unsigned)heap_diag->alloc_heap_base,
+        (unsigned)heap_diag->alloc_heap_size,
+        (unsigned)heap_diag->alloc_heap_blocks,
+        (unsigned)heap_diag->alloc_heap_capacity);
     xsdk_log_write(
         "FULL_CLOSURE_FAULT_CONTEXT eip=0x%08X esp=0x%08X eax=0x%08X "
         "ebx=0x%08X ecx=0x%08X edx=0x%08X esi=0x%08X edi=0x%08X ebp=0x%08X",

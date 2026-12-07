@@ -4298,3 +4298,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The full-closure fault logger now emits FULL_CLOSURE_ACTIVE_CALL records for the innermost active frames; unlike the history ring these records represent calls that have not yet returned.
 - Extended the dispatch guard regression to verify the active stack slot is populated at the fault boundary.
 - No dispatch-depth policy was relaxed.
+
+
+## 2026-12-07 — Win32 heap failure diagnostics for original PE startup
+
+- Captured the last HeapCreate arguments/result/failure predicate and process-heap arena metadata in the HLE context.
+- Captured the last HeapAlloc handle/flags/size/result, resolved arena geometry, block count and exact fail-closed reason.
+- Full-closure runtime fault logs now print both records so MSVC CRT per-thread-data allocation failures can be traced to heap initialization, handle resolution, flags, capacity or memory writes.
+- Extended host heap tests to verify success and invalid-handle diagnostics. Allocation behavior and returned Win32 values are unchanged.
