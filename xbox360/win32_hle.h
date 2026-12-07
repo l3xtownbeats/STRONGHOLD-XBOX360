@@ -535,6 +535,8 @@ void stronghold_win32_hle_get_command_line_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_module_handle_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_encode_pointer(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_decode_pointer(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_ldr_unload_dll(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_load_library_a(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_free_library(StrongholdX86CpuState *cpu);

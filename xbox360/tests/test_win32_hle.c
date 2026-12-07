@@ -201,6 +201,43 @@ int main(void)
         assert(context.tls_diagnostics.get_last_error == 87u);
     }
 
+    /* CRT's dynamic DecodePointer bootstrap requires a reversible guest
+     * pointer transform with exact stdcall argument/return stack behavior. */
+    {
+        const uint32_t pointer_stack = 0x00400020u;
+        uint32_t pointer_args[1] = {0x0053F384u};
+        const uint32_t pointer_value = pointer_args[0];
+
+        prepare_stdcall(&memory, &cpu, pointer_stack, 0x00406100u,
+                        pointer_args, 1u);
+        stronghold_win32_hle_encode_pointer(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] != pointer_value);
+        assert(cpu.eip == 0x00406100u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == pointer_stack + 8u);
+        const uint32_t encoded_pointer = cpu.gpr[STRONGHOLD_X86_EAX];
+
+        prepare_stdcall(&memory, &cpu, pointer_stack, 0x00406104u,
+                        &encoded_pointer, 1u);
+        stronghold_win32_hle_decode_pointer(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == pointer_value);
+        assert(cpu.eip == 0x00406104u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == pointer_stack + 8u);
+
+        /* NULL must also round-trip through the process-local encoding. */
+        pointer_args[0] = 0u;
+        prepare_stdcall(&memory, &cpu, pointer_stack, 0x00406108u,
+                        pointer_args, 1u);
+        stronghold_win32_hle_encode_pointer(&cpu);
+        const uint32_t encoded_null = cpu.gpr[STRONGHOLD_X86_EAX];
+        assert(encoded_null != 0u);
+        prepare_stdcall(&memory, &cpu, pointer_stack, 0x0040610Cu,
+                        &encoded_null, 1u);
+        stronghold_win32_hle_decode_pointer(&cpu);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
+    }
+
     /* TerminateProcess is supported for GetCurrentProcess's pseudo-handle
      * only; foreign process handles fail without setting the process exit flag. */
     cpu.memory = &memory;

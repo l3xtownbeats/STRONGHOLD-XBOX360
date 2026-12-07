@@ -4278,6 +4278,56 @@ static StrongholdWin32HleTlsThread *find_tls_thread(
     return empty;
 }
 
+/*
+ * EncodePointer/DecodePointer only promise that the same process can reverse
+ * an encoded pointer. Keep one stable mask per HLE process context. This is
+ * an ABI-compatibility transform, not a replacement for the kernel-managed
+ * secret used by Windows for security hardening.
+ */
+static uint32_t win32_hle_pointer_cookie(
+    const StrongholdWin32HleContext *context)
+{
+    uint32_t value = (uint32_t)(uintptr_t)context ^
+        context->memory->guest_base ^ UINT32_C(0x9E3779B9);
+    value ^= value >> 16;
+    value *= UINT32_C(0x7FEB352D);
+    value ^= value >> 15;
+    value *= UINT32_C(0x846CA68B);
+    value ^= value >> 16;
+    return value != 0u ? value : UINT32_C(0xA341316C);
+}
+
+static void stronghold_win32_hle_transform_pointer(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || context->memory == NULL ||
+        !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    cpu->gpr[STRONGHOLD_X86_EAX] =
+        args[0] ^ win32_hle_pointer_cookie(context);
+}
+
+void stronghold_win32_hle_encode_pointer(StrongholdX86CpuState *cpu)
+{
+    stronghold_win32_hle_transform_pointer(cpu);
+}
+
+void stronghold_win32_hle_decode_pointer(StrongholdX86CpuState *cpu)
+{
+    stronghold_win32_hle_transform_pointer(cpu);
+}
+
+
 void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);

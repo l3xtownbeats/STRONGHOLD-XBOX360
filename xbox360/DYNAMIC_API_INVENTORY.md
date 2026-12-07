@@ -17,6 +17,8 @@ The recovered dynamic resolution path requests these exports from `kernel32.dll`
 | Export | Reason / subsystem |
 |---|---|
 | `GetProcAddress` | Bootstrap: game resolves this first and stores the result in global `0x0063FDF8`. |
+| `EncodePointer` | CRT pointer obfuscation; paired with `DecodePointer` for same-process round trips. |
+| `DecodePointer` | Observed in full-closure run #153 during MSVC CRT/TLS bootstrap. |
 | `GetCPInfo` | Code-page metadata |
 | `IsValidCodePage` | Code-page validation |
 | `MultiByteToWideChar` | ANSI/code-page to UTF-16 conversion |
@@ -45,6 +47,7 @@ The recovered call-site range for the Unicode/code-page resolution block is `0x0
 A source scan of `xbox360/win32_hle.c` and `xbox360/win32_hle_registry.c` on the audited main revision found:
 
 - `GetProcAddress` now has an HLE implementation and named Kernel32 dispatch export. It resolves a name or low-word ordinal against an already registered mapped guest PE image, preserves case-sensitive names, validates the export through the PE parser, and returns NULL for missing or forwarded symbols. Host tests cover both lookup forms, case mismatch, invalid module handles and forwarders.
+- `EncodePointer` and `DecodePointer` are now exported from the synthetic Kernel32 PE image and use a stable process-context 32-bit reversible mask with the Win32 stdcall ABI. Host tests cover round-trip behavior, NULL round-trip, synthetic export discovery and dispatch. This is a compatibility transform only; it is not a cryptographic/security-equivalent implementation of Windows' kernel-managed process secret. Full CRT startup execution remains the runtime acceptance test.
 - `MultiByteToWideChar` is implemented and registered for CP_UTF8, Windows-1251 and the configured OEM CP437 profile. Host coverage verifies UTF-8, Russian CP1251, the undefined CP1251 byte 0x98 and CP437 byte 0x82 → U+00E9. Runtime execution by the original game's dynamic resolver and full Windows edge-case parity remain unverified.
 - `GetCPInfo` and `IsValidCodePage` are now implemented and registered. The explicit supported profile is ACP 1251, OEMCP 437 and UTF-8; CPINFO max-character sizes, default byte, zero lead-byte ranges, invalid-code-page failure and the synthetic Kernel32 export names have host regression coverage.
 - `WideCharToMultiByte` is now implemented and registered for the supported ACP 1251, OEMCP 437 and UTF-8 profile. It performs UTF-16 surrogate handling, exact SBCS reverse mapping, caller/default replacement, sizing calls, NUL-terminated input and strict UTF-8 validation. Host tests cover a Russian CP1251 round trip, default-character reporting, UTF-8 supplementary characters, invalid-surrogate rejection and insufficient output buffers. Best-fit/linguistic fallback parity and execution through the original resolver remain unverified.
@@ -88,4 +91,4 @@ The next implementation must not replace the APIs with success-returning placeho
 
 ## Acceptance boundary
 
-This inventory records source-level HLE coverage and ABI constraints. CP1251, CP437 and UTF-8 byte-to-UTF-16 conversion plus `GetCPInfo`/`IsValidCodePage` have host regression coverage. `GetProcAddress` resolves mapped guest PE exports, and the runtime installs guest-readable Kernel32/User32/WinMM/DDraw/GDI32/NTDLL images. The original game's custom resolver and entrypoint still require execution-level verification. No original-game startup/runtime gate is closed.
+This inventory records source-level HLE coverage and ABI constraints. CP1251, CP437 and UTF-8 byte-to-UTF-16 conversion plus `GetCPInfo`/`IsValidCodePage` have host regression coverage. `GetProcAddress` resolves mapped guest PE exports; `EncodePointer`/`DecodePointer` provide tested reversible guest pointer encoding for the CRT compatibility path. The runtime installs guest-readable Kernel32/User32/WinMM/DDraw/GDI32/NTDLL images. The original game's custom resolver and entrypoint still require execution-level verification. No original-game startup/runtime gate is closed.
