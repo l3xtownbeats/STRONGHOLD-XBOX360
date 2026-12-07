@@ -622,7 +622,7 @@ jobs:
             -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
             -DXSDK_GLSLANG=/usr/bin/glslangValidator \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG" \
+            -DCMAKE_C_FLAGS_RELEASE="-O0 -g3 -DNDEBUG" \
             -DCMAKE_EXE_LINKER_FLAGS="-static -nostdlib -T $HOME/xsdk/src/xsdk.ld -Wl,-Map,$PWD/build/closure/closure-xex.map" \
             -DSTRONGHOLD_ENABLE_EXPERIMENTAL_FULL_CLOSURE=ON \
             -DSTRONGHOLD_FULL_CLOSURE_SOURCE="$PWD/build/closure/closure_safe.c"
@@ -662,11 +662,15 @@ jobs:
           ADDR2LINE="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*addr2line' -print -quit)"
           NM="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*nm' -print -quit)"
           if test -n "$ADDR2LINE"; then
-            "$ADDR2LINE" -e "$ELF" -f -C -a 0x820668D0 0x820609B8 \
+            "$ADDR2LINE" -e "$ELF" -f -C -i -a 0x820668D0 0x820609B8 \
               | tee build/closure/closure-xex-crash-addr2line.txt
           fi
           if test -n "$NM"; then
             "$NM" -n "$ELF" > build/closure/closure-xex-symbol-table.txt
+          fi
+          OBJDUMP="$(find "$XSDK_PREFIX/bin" -maxdepth 1 -type f -name '*objdump' -print -quit)"
+          if test -n "$OBJDUMP"; then
+            "$OBJDUMP" -d -C --start-address=0x820668C0 --stop-address=0x82066980 "$ELF" > build/closure/closure-xex-crash-disasm.txt
           fi
           python3 tools/release/inspect_xex2.py \
             build/closure-xex/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
@@ -827,6 +831,7 @@ jobs:
             build/closure/closure-xex-symbols.txt
             build/closure/closure-xex-crash-addr2line.txt
             build/closure/closure-xex-symbol-table.txt
+            build/closure/closure-xex-crash-disasm.txt
           if-no-files-found: warn
           retention-days: 14
 
