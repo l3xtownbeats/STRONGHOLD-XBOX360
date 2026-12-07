@@ -4340,3 +4340,9 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added real stdcall-compatible `EncodePointer` and `DecodePointer` handlers using one stable process-context reversible 32-bit mask, then exposed both from the named Kernel32 HLE registry and synthetic guest PE export image. New registry entries are append-only so existing import indices remain unchanged; named export count is now 219.
 - Added host ABI regressions for pointer and NULL round trips, stdcall return/stack cleanup, synthetic Kernel32 export discovery and actual synthetic-dispatch invocation. Updated the dynamic API inventory with the observed CRT dependency and the compatibility/security boundary of the mask.
 - CI/Xenia verification of this fix is pending. No G1–G12 gate is closed by this source change alone; original CRT/WinMain execution, gameplay, physical console, JTAG and GOD remain unproven.
+
+### AUTO-FIX follow-up — preserve legacy registry offset assertions
+
+- First exact-head host run after the pointer-export patch passed `win32_hle`, `win32_hle_heap` and `win32_hle_seh`, then failed a stale registry assertion that hard-coded `RaiseException`/`RtlUnwind` as the final two entries.
+- The implementation remains append-only: the two existing stub addresses are unchanged. With 219 total named exports they are at indices `NAMED_EXPORTS - 4` and `NAMED_EXPORTS - 3`; the new `EncodePointer`/`DecodePointer` exports occupy the final two slots. Updated the test's derived expectations only; no runtime binding addresses or HLE semantics changed.
+- This is a test-oracle correction, not a gate closure. The exact-head suite is being rerun.
