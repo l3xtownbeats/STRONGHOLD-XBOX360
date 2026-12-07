@@ -6512,6 +6512,35 @@ static bool write_critical_section_state(
                                  owner_thread_id);
 }
 
+static bool initialize_guest_critical_section(
+    StrongholdWin32HleContext *context,
+    uint32_t address)
+{
+    if (context == NULL || context->memory == NULL || address == 0u ||
+        (address & 3u) != 0u ||
+        (uint64_t)address + 24u > UINT64_C(0x100000000))
+        return false;
+
+    lock_guest_cs_table();
+    StrongholdWin32HleCriticalSection *const slot =
+        find_critical_section(context, address, true);
+    if (slot == NULL || slot->owner_thread_id != 0u) {
+        unlock_guest_cs_table();
+        return false;
+    }
+    slot->owner_thread_id = 0u;
+    slot->recursion_count = 0u;
+    const bool initialized =
+        stronghold_guest_write32(context->memory, address, 0u) &&
+        write_critical_section_state(context, address, 0u, 0u) &&
+        stronghold_guest_write32(context->memory, address + 16u, 0u) &&
+        stronghold_guest_write32(context->memory, address + 20u, 0u);
+    if (!initialized)
+        slot->active = false;
+    unlock_guest_cs_table();
+    return initialized;
+}
+
 void stronghold_win32_hle_initialize_critical_section(
     StrongholdX86CpuState *cpu)
 {
@@ -6525,33 +6554,30 @@ void stronghold_win32_hle_initialize_critical_section(
     }
     if (!finish_stdcall(cpu, context, 4u))
         return;
-    const uint32_t address = args[0];
-    if (address == 0u || (address & 3u) != 0u ||
-        (uint64_t)address + 24u > UINT64_C(0x100000000)) {
+    if (!initialize_guest_critical_section(context, args[0]))
         raise_guest_access_violation(cpu);
-        return;
-    }
+}
 
-    lock_guest_cs_table();
-    StrongholdWin32HleCriticalSection *const slot =
-        find_critical_section(context, address, true);
-    if (slot == NULL || slot->owner_thread_id != 0u) {
-        unlock_guest_cs_table();
+/* InitializeCriticalSectionAndSpinCount has the same guest structure layout.
+ * The spin count is a scheduler hint; the single game-logic thread uses the
+ * same host-side lock implementation, so no guest busy-spin is required. */
+void stronghold_win32_hle_initialize_critical_section_and_spin_count(
+    StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
         raise_guest_access_violation(cpu);
         return;
     }
-    slot->owner_thread_id = 0u;
-    slot->recursion_count = 0u;
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
     const bool initialized =
-        stronghold_guest_write32(context->memory, address, 0u) &&
-        write_critical_section_state(context, address, 0u, 0u) &&
-        stronghold_guest_write32(context->memory, address + 16u, 0u) &&
-        stronghold_guest_write32(context->memory, address + 20u, 0u);
-    if (!initialized)
-        slot->active = false;
-    unlock_guest_cs_table();
-    if (!initialized)
-        raise_guest_access_violation(cpu);
+        initialize_guest_critical_section(context, args[0]);
+    set_thread_last_error_value(context, cpu, initialized ? 0u : 8u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = initialized ? 1u : 0u;
 }
 
 void stronghold_win32_hle_delete_critical_section(
