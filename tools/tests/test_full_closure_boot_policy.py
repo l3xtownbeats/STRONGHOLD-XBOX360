@@ -36,7 +36,9 @@ assert "if (run_experimental_full_closure_pe_boot())" not in branch
 # releases for the host-injected Win32 keys and mouse buttons.
 assert "const bool controller_sample_available" in main
 assert "else if (guest_host_input_active" in main
-assert "stronghold_user32_hle_release_host_input(" in main
+assert "stronghold_gamepad_win32_release(" in main
+adapter = Path("xbox360/gamepad_win32_adapter.c").read_text(encoding="utf-8")
+assert "stronghold_user32_hle_release_host_input(" in adapter
 assert "XAM_INPUT_NEUTRALIZED" in main
 
 # A failed PE bootstrap must stop immediately before the host frame loop. must stop immediately before the host frame loop.
