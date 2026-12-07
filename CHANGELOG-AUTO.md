@@ -4363,3 +4363,10 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added a registry/image regression that resolves the new export from the synthetic PE, dispatches it, checks EAX/stack cleanup and validates the guest critical-section fields. Named export count increases from 219 to 220; earlier export indices remain unchanged.
 - Code commits: `b7054b8b9145f42145bee9934c16910e593fef81`, `71026b1622436fdb68b855b88492746ed213c4fb`, `2a287d710c5909a0b26e176fd87e8bc3cb279f89`, `7263bb3d419a652ef01d5a01f7be8219310f09b3`, `1cac8e46329e7ba3a7047b5b28190564b42f4b99`.
 - First automatic Fast Track attempt `#5167` was cancelled during the multi-file push sequence before jobs started. Host tests, XSDK/XEX2, and Xenia full-closure verification are therefore pending on the consolidated journal head. The existing PTD/TLS recursion is not yet demonstrated fixed; no G1–G12 gate is closed.
+
+## 2026-12-08 — AUTO-FIX: make XAM input-release regression mandatory
+
+- Fast Track #5174 exposed a brittle bootstrap-policy source anchor. Commit `99833599c272e90db13221058ad97f0770169a36` fixes the slice by anchoring to the actual `run_experimental_full_closure_pe_boot()` call and walking back to its controlling directive.
+- Extended that policy test to assert the host neutralization branch for Guide/system UI and controller-unavailable frames.
+- The standalone HLE runner previously compiled USER32 registry coverage but not `test_user32_hle.c`. Added the USER32 HLE test executable to the mandatory host suite so the new key-up/mouse-up regression is actually compiled and run.
+- Fast Track #5175 (`47927912139`) is in progress; this exact additional test-runner change will trigger a fresh validation run. No gameplay or release gate is claimed closed.

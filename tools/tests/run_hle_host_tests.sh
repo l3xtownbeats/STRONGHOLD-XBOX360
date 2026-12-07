@@ -62,6 +62,18 @@ cc "${COMMON[@]}" \
   -Wl,--gc-sections -o /tmp/test_win32_hle_registry_offline
 /tmp/test_win32_hle_registry_offline
 
+# Verify the host-input neutralization path with the USER32 message queue:
+# Guide/system UI or controller disconnect must emit key-up and mouse-up.
+cc "${COMMON[@]}" \
+  xbox360/user32_hle.c \
+  xbox360/ddraw_hle.c \
+  xbox360/win32_hle_registry.c \
+  xbox360/clock_hle.c \
+  xbox360/monotonic_clock.c \
+  xbox360/tests/test_user32_hle.c \
+  -Wl,--gc-sections -o /tmp/test_user32_hle_offline
+/tmp/test_user32_hle_offline
+
 echo "PASS: offline COM/Winsock/DirectPlay HLE ABI and registry tests"
 
 cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \

@@ -32,7 +32,14 @@ assert "runtime_full_closure_thread_running" not in source
 assert "stronghold_win32_hle_request_user32_quit(" in source
 assert "if (run_experimental_full_closure_pe_boot())" not in branch
 
-# A failed PE bootstrap must stop immediately before the host frame loop.
+# A physical pad disappearing or XAM system UI taking focus must synthesize
+# releases for the host-injected Win32 keys and mouse buttons.
+assert "const bool controller_sample_available" in main
+assert "else if (guest_host_input_active" in main
+assert "stronghold_user32_hle_release_host_input(" in main
+assert "XAM_INPUT_NEUTRALIZED" in main
+
+# A failed PE bootstrap must stop immediately before the host frame loop. must stop immediately before the host frame loop.
 assert "runtime_fault = true" in branch
 assert "running = false" in branch
 assert "FULL_CLOSURE_PE_BOOT=FAIL" in source
