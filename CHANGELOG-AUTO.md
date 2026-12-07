@@ -4247,3 +4247,12 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added file-HLE tests for W path routing, unmappable-path rejection, Russian \`Привет\` console output, WCHAR count reporting and rejection of surrogate pairs before the backend; added synthetic PE export assertions.
 - Updated the named HLE registry count to 217. The three terminal resolver/exception exports retain their order.
 - Scope boundary: W filesystem paths and console output are CP1251 compatibility profiles, not full-Unicode platform APIs. This commit still requires exact-head host/static/build CI and does not prove original game startup or full gameplay.
+
+
+## 2026-12-07 — PE32 bootstrap teardown stack-frame correction
+
+- PPC disassembly showed \`stronghold_pe32_bootstrap_destroy\` emitted a 0x10A320-byte stack frame because \`(StrongholdPe32Bootstrap){0}\` materialized a temporary copy of the large runtime structure.
+- The Xenia access violation occurred at the function prologue (\`stwux r1,r1,r0\`), before \`free(guest_arena)\`; it was a stack-frame overflow, not a heap-free failure.
+- Replaced the aggregate assignment with \`memset(bootstrap, 0, sizeof(*bootstrap))\`, and extended the host bootstrap lifecycle test to verify cleared state and repeated destroy.
+- Added exact PPC disassembly inspection to the full-closure CI: the destroy frame must be positive and no larger than 64 KiB, and the aggregate temporary must not reappear.
+- Exact-head Xenia must still confirm the PE boot markers and dispatch survival; this correction is not yet a playable-game or release pass.

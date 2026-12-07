@@ -672,6 +672,35 @@ jobs:
           if test -n "$OBJDUMP"; then
             "$OBJDUMP" -d -C --start-address=0x820668C0 --stop-address=0x82066980 "$ELF" > build/closure/closure-xex-crash-disasm.txt
           fi
+
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          disassembly = Path("build/closure/closure-xex-crash-disasm.txt").read_text()
+          match = re.search(
+              r"(?ms)^([0-9a-fA-F]+) <stronghold_pe32_bootstrap_destroy>:\n(.*?)(?=^[0-9a-fA-F]+ <|\Z)",
+              disassembly,
+          )
+          if not match:
+              raise SystemExit("FULL_CLOSURE_BOOTSTRAP_DESTROY_SYMBOL_MISSING")
+          body = match.group(2)
+          frame = None
+          direct = re.search(r"\bstwu\s+r1,(-[0-9]+)\(r1\)", body)
+          if direct:
+              frame = -int(direct.group(1))
+          else:
+              upper = re.search(r"\blis\s+r0,(-?[0-9]+)", body)
+              lower = re.search(r"\bori\s+r0,r0,([0-9]+)", body)
+              if upper and lower:
+                  raw = ((int(upper.group(1)) & 0xFFFF) << 16) | int(lower.group(1))
+                  signed = raw - 0x100000000 if raw & 0x80000000 else raw
+                  frame = -signed
+          if frame is None or frame <= 0 or frame > 0x10000:
+              raise SystemExit(f"FULL_CLOSURE_BOOTSTRAP_DESTROY_STACK_FRAME_INVALID bytes={frame}")
+          if "StrongholdPe32Bootstrap){0}" in body:
+              raise SystemExit("FULL_CLOSURE_BOOTSTRAP_AGGREGATE_TEMPORARY_REINTRODUCED")
+          print(f"FULL_CLOSURE_BOOTSTRAP_DESTROY_STACK_FRAME_PASS bytes={frame}")
+          PY
           python3 tools/release/inspect_xex2.py \
             build/closure-xex/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \

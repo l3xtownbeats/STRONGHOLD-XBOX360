@@ -88,7 +88,7 @@ void stronghold_pe32_bootstrap_destroy(
     if (bootstrap == NULL)
         return;
     free(bootstrap->guest_arena);
-    *bootstrap = (StrongholdPe32Bootstrap){0};
+    memset(bootstrap, 0, sizeof(*bootstrap));
 }
 
 StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
