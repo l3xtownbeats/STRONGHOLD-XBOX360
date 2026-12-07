@@ -12,6 +12,8 @@ on:
       - "tools/recon/stronghold_hd_eh3_seed_functions.json"
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
+      - "tools/tests/test_full_closure_boot_policy.py"
+      - "tools/tests/test_workflow_policy.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
