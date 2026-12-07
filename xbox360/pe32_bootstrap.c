@@ -195,7 +195,7 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_kernel32_export(
     if (bootstrap == NULL || !bootstrap->image_loaded ||
         !bootstrap->imports_resolved || !bootstrap->runtime.initialized ||
         bootstrap->runtime.context.memory != &bootstrap->memory ||
-        export_name == NULL || export_name[0] == '\\0' ||
+        export_name == NULL || export_name[0] == '\0' ||
         guest_cache_slot_va == 0u || function_guest_va == NULL)
         return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
 
