@@ -61,6 +61,15 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
     const uint8_t *pe32_bytes,
     size_t pe32_size);
 
+/* Seed one verified synthetic KERNEL32 export into an original-PE cache slot
+ * before entrypoint execution. The returned VA is the registered guest
+ * dispatch address from the synthetic PE export image, never a raw x86 VA. */
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_kernel32_export(
+    StrongholdPe32Bootstrap *bootstrap,
+    const char *export_name,
+    uint32_t guest_cache_slot_va,
+    uint32_t *function_guest_va);
+
 StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_register_function(
     StrongholdPe32Bootstrap *bootstrap,
     uint32_t guest_va,

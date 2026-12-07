@@ -4389,3 +4389,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - The implementation uses Win32 per-thread last-error storage via the guest TLS thread record. The test read only the legacy context-level fallback and therefore used the wrong oracle.
 - Updated the test to call `GetLastError` on the same guest CPU/thread after `MessageBoxA` and assert EAX=120. Runtime HLE code is unchanged.
 - Exact-head Gate-A validation is required before promotion; no port or release gate is claimed closed.
+
+## 2026-12-08 — AUTO-FIX: seed the original CRT critical-section bootstrap export
+
+- Full-closure #171 (`47929752978`) passed exact PE extraction/import audit, zero-TODO PCRecomp lift, host object, Xenon PPC compile and isolated XEX2 link, but Xenia failed before the PTD/FLS TLS key was allocated.
+- Original PE analysis traced the recursive path to the MSVC CRT's lazy `InitializeCriticalSectionAndSpinCount` resolver: it calls the guest custom `GetProcAddress` before its 36-slot critical-section table has been initialized. The guest resolver itself takes one of those uninitialized CRT locks, causing recursion through `0x0053F7A1/0x0053F6DE`.
+- Added a fail-closed bootstrap helper that resolves `InitializeCriticalSectionAndSpinCount` from the already-built synthetic `kernel32.dll` export image and writes its registered guest dispatch VA into the PE-confirmed cache slot `0x01641EF4` before the original entrypoint is dispatched. All other guest `GetProcAddress` behavior remains unchanged.
+- Added a PE bootstrap regression for successful export resolution/write and unknown-export rejection, plus source-policy checks for ordering and exact cache slot.
+- This is a targeted bootstrap compatibility fix, not a gate closure. The next original-PE Xenia run must show whether the 36 critical sections initialize and whether CRT proceeds to the second FLS/TLS allocation. No JTAG/GOD/playable release is claimed.

@@ -48,6 +48,8 @@
 #include "map_tiles.h"
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 #include "pe32_bootstrap.h"
+#include "pe32_image.h"
+#include "guest_module_registry.h"
 #include "guest_heap.h"
 #include "stronghold_hd_full_closure_registry.h"
 #endif
@@ -150,6 +152,26 @@ static bool run_experimental_full_closure_pe_boot(void)
         runtime_full_closure_bootstrap_initialized = false;
         return false;
     }
+
+    uint32_t critical_section_init_guest_va = 0u;
+    const StrongholdPe32BootstrapStatus seed_status =
+        stronghold_pe32_bootstrap_seed_kernel32_export(
+            &runtime_full_closure_bootstrap,
+            "InitializeCriticalSectionAndSpinCount",
+            UINT32_C(0x01641EF4),
+            &critical_section_init_guest_va);
+    if (seed_status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=FAIL crt_bootstrap_export_seed status=%u",
+            (unsigned)seed_status);
+        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+        runtime_full_closure_bootstrap_initialized = false;
+        return false;
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_BOOTSTRAP_EXPORT_SEED name=InitializeCriticalSectionAndSpinCount "
+        "slot=0x01641EF4 guest_va=0x%08X source=synthetic_kernel32_export",
+        (unsigned)critical_section_init_guest_va);
 
     runtime_full_closure_bootstrap_ready = true;
     __atomic_store_n(&runtime_full_closure_process_exited, 0u, __ATOMIC_RELEASE);

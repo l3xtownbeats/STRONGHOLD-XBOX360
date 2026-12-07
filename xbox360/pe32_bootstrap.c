@@ -1,4 +1,6 @@
 #include "pe32_bootstrap.h"
+#include "guest_module_registry.h"
+#include "pe32_image.h"
 #if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
 #include "stronghold_hd_startup_registry.h"
 #endif
@@ -178,6 +180,43 @@ StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_load(
          * the remaining call closure and import semantics are closed. */
     }
 #endif
+    return STRONGHOLD_PE32_BOOTSTRAP_OK;
+}
+
+
+StrongholdPe32BootstrapStatus stronghold_pe32_bootstrap_seed_kernel32_export(
+    StrongholdPe32Bootstrap *bootstrap,
+    const char *export_name,
+    uint32_t guest_cache_slot_va,
+    uint32_t *function_guest_va)
+{
+    if (function_guest_va != NULL)
+        *function_guest_va = 0u;
+    if (bootstrap == NULL || !bootstrap->image_loaded ||
+        !bootstrap->imports_resolved || !bootstrap->runtime.initialized ||
+        bootstrap->runtime.context.memory != &bootstrap->memory ||
+        export_name == NULL || export_name[0] == '\\0' ||
+        guest_cache_slot_va == 0u || function_guest_va == NULL)
+        return STRONGHOLD_PE32_BOOTSTRAP_INVALID;
+
+    const StrongholdPe32Image *const kernel32 =
+        stronghold_guest_module_find(
+            &bootstrap->runtime.module_registry, "kernel32.dll");
+    if (kernel32 == NULL)
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+
+    uint32_t resolved_guest_va = 0u;
+    const StrongholdPe32ExportResult lookup =
+        stronghold_pe32_find_export_by_name(
+            &bootstrap->memory, kernel32, export_name, &resolved_guest_va);
+    if (lookup != STRONGHOLD_PE32_EXPORT_FOUND || resolved_guest_va == 0u)
+        return STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE;
+
+    if (!stronghold_guest_write32(
+            &bootstrap->memory, guest_cache_slot_va, resolved_guest_va))
+        return STRONGHOLD_PE32_BOOTSTRAP_MEMORY;
+
+    *function_guest_va = resolved_guest_va;
     return STRONGHOLD_PE32_BOOTSTRAP_OK;
 }
 

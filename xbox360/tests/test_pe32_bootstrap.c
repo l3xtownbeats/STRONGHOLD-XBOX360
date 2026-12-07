@@ -125,6 +125,26 @@ int main(void)
     assert(stronghold_pe32_bootstrap_stack_pointer(&bootstrap) != 0u);
     assert(bootstrap.runtime.process_heap_initialized);
     assert(bootstrap.runtime.tib_stack_bounds_initialized);
+
+    uint32_t seeded_guest_export = 0u;
+    uint32_t seeded_guest_value = 0u;
+    const uint32_t seed_slot = TEST_BASE + 0x2F00u;
+    assert(stronghold_pe32_bootstrap_seed_kernel32_export(
+        &bootstrap,
+        "InitializeCriticalSectionAndSpinCount",
+        seed_slot,
+        &seeded_guest_export) == STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(seeded_guest_export != 0u);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, seed_slot, &seeded_guest_value));
+    assert(seeded_guest_value == seeded_guest_export);
+    assert(stronghold_pe32_bootstrap_seed_kernel32_export(
+        &bootstrap, "NoSuchKernel32Export", seed_slot + 4u,
+        &seeded_guest_value) ==
+        STRONGHOLD_PE32_BOOTSTRAP_EXECUTION_UNAVAILABLE);
+    assert(stronghold_guest_read32(
+        &bootstrap.memory, seed_slot + 4u, &seeded_guest_value));
+    assert(seeded_guest_value == 0u);
     assert(bootstrap.runtime.tib_stack_limit ==
         STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE);
     assert(bootstrap.runtime.tib_stack_base ==

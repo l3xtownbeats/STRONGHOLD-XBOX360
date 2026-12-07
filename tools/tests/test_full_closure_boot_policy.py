@@ -53,4 +53,17 @@ assert "pump_experimental_full_closure_pe_boot()" in loop
 assert "if (!pump_experimental_full_closure_pe_boot())" in loop
 assert "running = false;" in loop
 
+
+# The MSVC CRT's lazy critical-section API resolver recurses through its own
+# lock table before the 36-slot table is initialized. Seed only the confirmed
+# InitializeCriticalSectionAndSpinCount cache slot from the mapped synthetic
+# Kernel32 export image before exposing the original PE entrypoint.
+assert "stronghold_pe32_bootstrap_seed_kernel32_export(" in source
+seed_pos = source.index("stronghold_pe32_bootstrap_seed_kernel32_export(")
+ready_pos = source.index("FULL_CLOSURE_PE_BOOT=READY")
+assert seed_pos < ready_pos
+assert '"InitializeCriticalSectionAndSpinCount"' in source
+assert "UINT32_C(0x01641EF4)" in source
+assert "source=synthetic_kernel32_export" in source
+
 print("FULL_CLOSURE_BOOT_POLICY_PASS: failed original-PE bootstrap stops before frame/input/render loop")
