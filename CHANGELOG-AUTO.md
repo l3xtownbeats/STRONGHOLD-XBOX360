@@ -1,3 +1,9 @@
+## 2026-12-07 — Synthetic PE builder dispatch-fixture correction
+
+- Fast Track #5102 reached the new synthetic-image test and passed earlier HLE/SEH checks, but the final dispatch exercise raised a guest exception: the fixture jumped into a stdcall HLE export with an uninitialized guest ESP/return address.
+- Corrected the test to resolve and call the zero-argument `GetLastError` export, supply a valid guest stack return address, and assert EIP/ESP/EAX postconditions. This tests the real image export VA → recomp dispatch → HLE thunk path rather than assuming a reset CPU stack is usable.
+- Exact-head CI rerun pending. Runtime/bootstrap installation of generated modules remains the next integration step.
+
 ## 2026-12-07 — Synthetic HLE PE export-image builder
 
 - Added \`stronghold_win32_hle_build_synthetic_module\`: it emits a guest-readable PE32/i386 DLL image with MZ/PE/COFF/optional/section headers, IMAGE_EXPORT_DIRECTORY, function/name/ordinal tables and ASCII names in guest memory.

@@ -859,14 +859,26 @@ int main(void)
         {
             StrongholdWin32HleContext local_context;
             StrongholdX86CpuState local_cpu;
+            uint32_t get_last_error_va = 0u;
+            const uint32_t guest_stack = SYNTHETIC_BASE + 0x1F000u;
+            const uint32_t return_va = 0x00401234u;
             assert(stronghold_win32_hle_context_init(
                 &local_context,&synthetic_memory));
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,"GetLastError",
+                &get_last_error_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             stronghold_x86_cpu_reset(&local_cpu);
             local_cpu.host_context=&local_context;
-            local_cpu.eip=first_va;
+            local_cpu.eip=get_last_error_va;
+            local_cpu.esp=guest_stack;
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
             assert(stronghold_recomp_step(
                 &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
             assert(local_cpu.exception_code==0u);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+4u);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0u);
         }
 
         assert(stronghold_win32_hle_build_synthetic_module(

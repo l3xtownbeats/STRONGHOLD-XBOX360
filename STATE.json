@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Integrate the now-tested guest-readable synthetic Kernel32/User32 PE export-image builder into runtime/bootstrap: reserve guest VA regions, register image descriptors, publish real module bases through GetModuleHandleA/LoadLibraryA, and verify the original module walker can locate GetProcAddress. Then extend additional builtin modules and verify runtime dynamic resolver execution. G1/G4 remain open.",
+  "next_step": "Corrected the synthetic export-dispatch smoke fixture to execute GetLastError with a valid guest stdcall return address; rerun the exact-head host suite. Once the builder passes, integrate synthetic Kernel32/User32 images into bootstrap/runtime, reserve image ranges, register their PE descriptors, and publish actual image-base handles through GetModuleHandleA/LoadLibraryA.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6755,7 +6755,7 @@
       "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
     },
     "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; CP1251 MB_ERR_INVALID_CHARS and undefined-byte 0x98 handling covered; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
-    "caveat": "Synthetic PE image builder is host-tested but has not yet been connected to runtime module handles or bootstrap. The original custom resolver cannot discover these images until integration is complete.",
+    "caveat": "Synthetic export builder is implemented, but exact-head host suite currently fails only in the newly added dispatch-call fixture because CPU.ESP was not initialized with a valid guest return address. Fixing the test fixture; runtime installation remains pending.",
     "gate_effect": "G1 remains partial; G4/startup remains blocked pending runtime installation and original resolver execution.",
     "get_proc_address": "IMPLEMENTED_AND_REGISTERED; direct HLE tests pass; synthetic Kernel32/User32 image builder emits PE32 headers, sorted export tables and dispatch-backed VAs with host tests; not yet installed by bootstrap/runtime."
   }
