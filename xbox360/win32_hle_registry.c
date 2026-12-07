@@ -2,6 +2,8 @@
 
 #include "win32_hle.h"
 
+#include <string.h>
+
 typedef struct {
     const char *module;
     const char *name;
@@ -242,6 +244,241 @@ _Static_assert(
     sizeof(ordinal_exports) / sizeof(ordinal_exports[0]) ==
         STRONGHOLD_WIN32_HLE_ORDINAL_EXPORTS,
     "ordinal HLE export count mismatch");
+
+
+static bool registry_ascii_equal_ci(const char *left, const char *right)
+{
+    if (left == NULL || right == NULL)
+        return false;
+    while (*left != '\0' && *right != '\0') {
+        char a = *left;
+        char b = *right;
+        if (a >= 'A' && a <= 'Z') a = (char)(a + ('a' - 'A'));
+        if (b >= 'A' && b <= 'Z') b = (char)(b + ('a' - 'A'));
+        if (a != b) return false;
+        ++left;
+        ++right;
+    }
+    return *left == '\0' && *right == '\0';
+}
+
+static bool synthetic_write_u16(StrongholdGuestMemory *memory,
+    uint32_t base, uint32_t offset, uint16_t value)
+{
+    const uint64_t address = (uint64_t)base + offset;
+    return address <= UINT32_MAX &&
+        stronghold_guest_write16(memory, (uint32_t)address, value);
+}
+
+static bool synthetic_write_u32(StrongholdGuestMemory *memory,
+    uint32_t base, uint32_t offset, uint32_t value)
+{
+    const uint64_t address = (uint64_t)base + offset;
+    return address <= UINT32_MAX &&
+        stronghold_guest_write32(memory, (uint32_t)address, value);
+}
+
+static bool synthetic_write_string(StrongholdGuestMemory *memory,
+    uint32_t base, uint32_t rva, const char *value)
+{
+    const size_t length = value != NULL ? strlen(value) : 0u;
+    const uint64_t address = (uint64_t)base + rva;
+    return length != 0u && address <= UINT32_MAX &&
+        length < STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE - rva &&
+        stronghold_guest_write_bytes(
+            memory, (uint32_t)address, value, length + 1u);
+}
+
+StrongholdWin32HleRegistryResult stronghold_win32_hle_build_synthetic_module(
+    StrongholdGuestMemory *memory,
+    StrongholdRecompDispatch *dispatch,
+    const char *module_name,
+    uint32_t guest_image_base,
+    StrongholdPe32Image *image)
+{
+    const StrongholdWin32HleExport *ordered[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
+    size_t export_count = 0u;
+    uint32_t function_rvas[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
+    uint32_t name_rvas[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
+    uint16_t name_ordinals[STRONGHOLD_WIN32_HLE_NAMED_EXPORTS];
+    const uint32_t image_size = STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE;
+    const uint32_t export_rva = STRONGHOLD_WIN32_HLE_SYNTHETIC_EXPORT_RVA;
+    const uint32_t stub_rva = STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA;
+    const uint32_t stub_stride = STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_STRIDE;
+
+    if (memory == NULL || memory->bytes == NULL || dispatch == NULL ||
+        module_name == NULL || image == NULL || guest_image_base == 0u ||
+        (guest_image_base & 0xFFFFu) != 0u ||
+        !stronghold_guest_memory_contains(memory, guest_image_base, image_size) ||
+        dispatch->count > dispatch->capacity ||
+        (dispatch->capacity != 0u && dispatch->entries == NULL))
+        return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+
+    const size_t module_name_length = strlen(module_name);
+    if (module_name_length == 0u ||
+        module_name_length >= STRONGHOLD_PE32_MODULE_NAME_BYTES)
+        return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+
+    for (size_t i = 0u; i < sizeof(exports) / sizeof(exports[0]); ++i) {
+        if (!registry_ascii_equal_ci(exports[i].module, module_name))
+            continue;
+        if (exports[i].name == NULL || exports[i].function == NULL ||
+            export_count >= STRONGHOLD_WIN32_HLE_NAMED_EXPORTS)
+            return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+        ordered[export_count++] = &exports[i];
+    }
+    if (export_count == 0u ||
+        export_count > dispatch->capacity - dispatch->count)
+        return export_count == 0u
+            ? STRONGHOLD_WIN32_HLE_REGISTRY_INVALID
+            : STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY;
+
+    for (size_t i = 1u; i < export_count; ++i) {
+        const StrongholdWin32HleExport *item = ordered[i];
+        size_t j = i;
+        while (j != 0u && strcmp(ordered[j - 1u]->name, item->name) > 0) {
+            ordered[j] = ordered[j - 1u];
+            --j;
+        }
+        ordered[j] = item;
+    }
+    for (size_t i = 1u; i < export_count; ++i)
+        if (strcmp(ordered[i - 1u]->name, ordered[i]->name) == 0)
+            return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+
+    const uint32_t functions_rva = export_rva + 0x40u;
+    const uint32_t names_rva =
+        (functions_rva + (uint32_t)export_count * 4u + 3u) & ~3u;
+    const uint32_t ordinals_rva =
+        (names_rva + (uint32_t)export_count * 4u + 1u) & ~1u;
+    uint32_t cursor =
+        (ordinals_rva + (uint32_t)export_count * 2u + 1u) & ~1u;
+    const uint32_t module_name_rva = cursor;
+    if ((uint64_t)cursor + module_name_length + 1u > stub_rva)
+        return STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY;
+    cursor += (uint32_t)module_name_length + 1u;
+
+    for (size_t i = 0u; i < export_count; ++i) {
+        const size_t length = strlen(ordered[i]->name);
+        if (length == 0u || length >= STRONGHOLD_PE32_SYMBOL_NAME_BYTES ||
+            (uint64_t)cursor + length + 1u > stub_rva)
+            return STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY;
+        name_rvas[i] = cursor;
+        function_rvas[i] = stub_rva + (uint32_t)i * stub_stride;
+        name_ordinals[i] = (uint16_t)i;
+        cursor += (uint32_t)length + 1u;
+    }
+    if ((uint64_t)stub_rva + (uint64_t)export_count * stub_stride > image_size ||
+        cursor <= export_rva || cursor - export_rva > 0x7000u)
+        return STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY;
+    const uint32_t export_size = cursor - export_rva;
+
+    const size_t memory_offset =
+        (size_t)((uint64_t)guest_image_base - memory->guest_base);
+    memset(memory->bytes + memory_offset, 0, image_size);
+
+    bool written =
+        synthetic_write_u16(memory, guest_image_base, 0x00u, 0x5A4Du) &&
+        synthetic_write_u32(memory, guest_image_base, 0x3Cu, 0x80u) &&
+        synthetic_write_u32(memory, guest_image_base, 0x80u, 0x00004550u) &&
+        synthetic_write_u16(memory, guest_image_base, 0x84u, 0x014Cu) &&
+        synthetic_write_u16(memory, guest_image_base, 0x86u, 1u) &&
+        synthetic_write_u16(memory, guest_image_base, 0x94u, 0x00E0u) &&
+        synthetic_write_u16(memory, guest_image_base, 0x96u, 0x2102u) &&
+        synthetic_write_u16(memory, guest_image_base, 0x98u, 0x010Bu) &&
+        synthetic_write_u32(memory, guest_image_base, 0x9Cu, 0x0000F000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xACu, 0x00001000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xB0u, 0x00001000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xB4u, guest_image_base) &&
+        synthetic_write_u32(memory, guest_image_base, 0xB8u, 0x00001000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xBCu, 0x00000200u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xD0u, image_size) &&
+        synthetic_write_u32(memory, guest_image_base, 0xD4u, 0x00000200u) &&
+        synthetic_write_u16(memory, guest_image_base, 0xDCu, 2u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xF4u, 16u) &&
+        synthetic_write_u32(memory, guest_image_base, 0xF8u, export_rva) &&
+        synthetic_write_u32(memory, guest_image_base, 0xFCu, export_size) &&
+        stronghold_guest_write_bytes(
+            memory, guest_image_base + 0x178u, ".xexp", 5u) &&
+        synthetic_write_u32(memory, guest_image_base, 0x180u, 0x0000F000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0x184u, 0x00001000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0x188u, 0x0000F000u) &&
+        synthetic_write_u32(memory, guest_image_base, 0x18Cu, 0x00000200u) &&
+        synthetic_write_u32(memory, guest_image_base, 0x19Cu, 0xE0000060u) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 12u,
+                            module_name_rva) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 16u, 1u) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 20u,
+                            (uint32_t)export_count) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 24u,
+                            (uint32_t)export_count) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 28u,
+                            functions_rva) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 32u,
+                            names_rva) &&
+        synthetic_write_u32(memory, guest_image_base, export_rva + 36u,
+                            ordinals_rva) &&
+        synthetic_write_string(memory, guest_image_base, module_name_rva,
+                               module_name);
+    for (size_t i = 0u; written && i < export_count; ++i) {
+        written =
+            synthetic_write_u32(memory, guest_image_base,
+                                functions_rva + (uint32_t)i * 4u,
+                                function_rvas[i]) &&
+            synthetic_write_u32(memory, guest_image_base,
+                                names_rva + (uint32_t)i * 4u,
+                                name_rvas[i]) &&
+            synthetic_write_u16(memory, guest_image_base,
+                                ordinals_rva + (uint32_t)i * 2u,
+                                name_ordinals[i]) &&
+            synthetic_write_string(memory, guest_image_base, name_rvas[i],
+                                   ordered[i]->name);
+    }
+    if (!written) {
+        memset(memory->bytes + memory_offset, 0, image_size);
+        return STRONGHOLD_WIN32_HLE_REGISTRY_INVALID;
+    }
+
+    size_t bound = 0u;
+    for (; bound < export_count; ++bound) {
+        const uint32_t function_va = guest_image_base + function_rvas[bound];
+        const StrongholdRecompDispatchResult result = stronghold_recomp_bind(
+            dispatch, function_va, ordered[bound]->function);
+        if (result != STRONGHOLD_RECOMP_DISPATCH_OK) {
+            while (bound != 0u) {
+                --bound;
+                (void)stronghold_recomp_unbind(
+                    dispatch, guest_image_base + function_rvas[bound]);
+            }
+            memset(memory->bytes + memory_offset, 0, image_size);
+            return result == STRONGHOLD_RECOMP_DISPATCH_FULL
+                ? STRONGHOLD_WIN32_HLE_REGISTRY_CAPACITY
+                : STRONGHOLD_WIN32_HLE_REGISTRY_BIND_FAILED;
+        }
+    }
+
+    memset(image, 0, sizeof(*image));
+    image->machine = STRONGHOLD_PE32_MACHINE_I386;
+    image->section_count = 1u;
+    image->optional_header_size = 0x00E0u;
+    image->subsystem = 2u;
+    image->image_base = guest_image_base;
+    image->preferred_image_base = guest_image_base;
+    image->section_alignment = 0x1000u;
+    image->file_alignment = 0x200u;
+    image->size_of_image = image_size;
+    image->size_of_headers = 0x200u;
+    image->export_directory_rva = export_rva;
+    image->export_directory_size = export_size;
+    (void)strcpy(image->sections[0].name, ".xexp");
+    image->sections[0].virtual_address = 0x1000u;
+    image->sections[0].virtual_size = 0xF000u;
+    image->sections[0].mapped_size = 0xF000u;
+    image->sections[0].raw_offset = 0x200u;
+    image->sections[0].raw_size = 0xF000u;
+    image->sections[0].characteristics = 0xE0000060u;
+    return STRONGHOLD_WIN32_HLE_REGISTRY_OK;
+}
 
 size_t stronghold_win32_hle_implemented_export_count(void)
 {

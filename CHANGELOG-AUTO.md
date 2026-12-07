@@ -1,3 +1,11 @@
+## 2026-12-07 — Synthetic HLE PE export-image builder
+
+- Added \`stronghold_win32_hle_build_synthetic_module\`: it emits a guest-readable PE32/i386 DLL image with MZ/PE/COFF/optional/section headers, IMAGE_EXPORT_DIRECTORY, function/name/ordinal tables and ASCII names in guest memory.
+- The export-name table is sorted bytewise for Stronghold's custom binary-search export walker. Each named HLE export receives a unique guest VA inside the synthetic image and a corresponding entry in the recomp dispatch table; exported VAs are not host pointers or opaque F000 stubs.
+- Host tests build Kernel32 and User32 images, validate DOS/PE headers, inspect strictly sorted export names, resolve GetProcAddress/SetWindowLongA by name and ordinal, and invoke a dispatch-backed image VA.
+- Builder is not yet installed by bootstrap: runtime must reserve image ranges, register descriptors and publish actual module bases through GetModuleHandleA/LoadLibraryA before the original loader can consume them. G4 remains blocked.
+- Exact-head CI pending; no XEX release artifact published.
+
 ## 2026-12-07 — HLE export ordering regression fix
 
 - After linking `pe32_image.c` and `guest_module_registry.c` into the mandatory HLE host suite, Fast Track #5100 passed `test_win32_hle` and `test_win32_hle_seh`, including the new GetProcAddress name/ordinal/case/invalid-handle/forwarder tests.

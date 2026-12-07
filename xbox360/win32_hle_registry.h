@@ -27,7 +27,11 @@ enum {
         STRONGHOLD_WIN32_HLE_NAMED_EXPORTS +
         STRONGHOLD_WIN32_HLE_ORDINAL_EXPORTS,
     STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE = 0xF0000000u,
-    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE = 16u
+    STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE = 16u,
+    STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE = 0x00010000u,
+    STRONGHOLD_WIN32_HLE_SYNTHETIC_EXPORT_RVA = 0x00001000u,
+    STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA = 0x00008000u,
+    STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_STRIDE = 16u
 };
 
 typedef enum {
@@ -41,6 +45,16 @@ typedef enum {
  * must be empty; the synthetic guest stub VA range is dispatch-only and need
  * not be backed by guest memory. */
 size_t stronghold_win32_hle_implemented_export_count(void);
+
+/* Build a guest-readable PE32/DLL export image for one HLE module. Every
+ * exported function receives a dispatch VA inside the image; names are sorted
+ * for the original game's binary-search export walker. */
+StrongholdWin32HleRegistryResult stronghold_win32_hle_build_synthetic_module(
+    StrongholdGuestMemory *memory,
+    StrongholdRecompDispatch *dispatch,
+    const char *module_name,
+    uint32_t guest_image_base,
+    StrongholdPe32Image *image);
 
 StrongholdWin32HleRegistryResult stronghold_win32_hle_register_implemented(
     StrongholdWin32ImportTable *imports,

@@ -781,6 +781,104 @@ int main(void)
         }
     }
 
+
+    {
+        enum {
+            SYNTHETIC_BASE = 0x01800000u,
+            SYNTHETIC_MEMORY_SIZE =
+                STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE * 2u,
+            SYNTHETIC_DISPATCH_CAPACITY = 512u
+        };
+        uint8_t synthetic_arena[SYNTHETIC_MEMORY_SIZE] = {0};
+        StrongholdGuestMemory synthetic_memory;
+        StrongholdPe32Image synthetic_image;
+        StrongholdRecompEntry synthetic_entries[SYNTHETIC_DISPATCH_CAPACITY];
+        StrongholdRecompDispatch synthetic_dispatch;
+        uint16_t mz = 0u;
+        uint32_t pe_offset = 0u;
+        uint32_t pe_signature = 0u;
+        uint32_t function_count = 0u;
+        uint32_t names_rva = 0u;
+        uint32_t first_va = 0u;
+        uint32_t get_proc_va = 0u;
+        char previous[STRONGHOLD_PE32_SYMBOL_NAME_BYTES] = {0};
+
+        assert(stronghold_guest_memory_init(
+            &synthetic_memory, synthetic_arena, SYNTHETIC_BASE,
+            sizeof(synthetic_arena)));
+        assert(stronghold_recomp_dispatch_init(
+            &synthetic_dispatch, synthetic_entries,
+            SYNTHETIC_DISPATCH_CAPACITY));
+        assert(stronghold_win32_hle_build_synthetic_module(
+            &synthetic_memory, &synthetic_dispatch, "kernel32.dll",
+            SYNTHETIC_BASE, &synthetic_image) ==
+            STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+        assert(stronghold_guest_read16(&synthetic_memory,SYNTHETIC_BASE,&mz));
+        assert(mz==0x5A4Du);
+        assert(stronghold_guest_read32(
+            &synthetic_memory,SYNTHETIC_BASE+0x3Cu,&pe_offset));
+        assert(pe_offset==0x80u);
+        assert(stronghold_guest_read32(
+            &synthetic_memory,SYNTHETIC_BASE+pe_offset,&pe_signature));
+        assert(pe_signature==0x00004550u);
+        assert(synthetic_image.machine==STRONGHOLD_PE32_MACHINE_I386);
+        assert(synthetic_image.image_base==SYNTHETIC_BASE);
+        assert(synthetic_image.section_count==1u);
+        assert(stronghold_guest_read32(
+            &synthetic_memory,SYNTHETIC_BASE+0x1014u,&function_count));
+        assert(function_count>0u && function_count<256u);
+        assert(stronghold_guest_read32(
+            &synthetic_memory,SYNTHETIC_BASE+0x1020u,&names_rva));
+
+        for(uint32_t i=0u;i<function_count;++i){
+            uint32_t name_rva=0u;
+            char current[STRONGHOLD_PE32_SYMBOL_NAME_BYTES]={0};
+            assert(stronghold_guest_read32(
+                &synthetic_memory,SYNTHETIC_BASE+names_rva+i*4u,&name_rva));
+            assert(stronghold_guest_read_bytes(
+                &synthetic_memory,SYNTHETIC_BASE+name_rva,
+                current,sizeof(current)));
+            assert(current[0]!='\0');
+            if(i!=0u)assert(strcmp(previous,current)<0);
+            (void)strcpy(previous,current);
+        }
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"GetProcAddress",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(get_proc_va>=SYNTHETIC_BASE+
+            STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA);
+        assert(get_proc_va<SYNTHETIC_BASE+
+            STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE);
+        assert(stronghold_pe32_find_export_by_ordinal(
+            &synthetic_memory,&synthetic_image,1u,&first_va)==
+            STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(first_va>=SYNTHETIC_BASE+
+            STRONGHOLD_WIN32_HLE_SYNTHETIC_STUB_RVA);
+        assert(synthetic_dispatch.count==function_count);
+
+        {
+            StrongholdWin32HleContext local_context;
+            StrongholdX86CpuState local_cpu;
+            assert(stronghold_win32_hle_context_init(
+                &local_context,&synthetic_memory));
+            stronghold_x86_cpu_reset(&local_cpu);
+            local_cpu.host_context=&local_context;
+            local_cpu.eip=first_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.exception_code==0u);
+        }
+
+        assert(stronghold_win32_hle_build_synthetic_module(
+            &synthetic_memory,&synthetic_dispatch,"user32.dll",
+            SYNTHETIC_BASE+STRONGHOLD_WIN32_HLE_SYNTHETIC_IMAGE_SIZE,
+            &synthetic_image)==STRONGHOLD_WIN32_HLE_REGISTRY_OK);
+        assert(stronghold_pe32_find_export_by_name(
+            &synthetic_memory,&synthetic_image,"SetWindowLongA",
+            &get_proc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+        assert(synthetic_dispatch.count>function_count);
+    }
+
     puts("win32_hle_registry: PASS");
     return 0;
 }
