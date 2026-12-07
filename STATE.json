@@ -5044,7 +5044,7 @@
       "correction": "The earlier index-64 interpretation was a register-tracking error: the high-bit branch tests BL; the indexed value is CL after AND CL,0x1F."
     }
   },
-  "next_step": "Fix and pass the GetProcAddress HLE host link/tests, then build guest-readable synthetic Kernel32/User32 PE export images and register them before original-code execution so the original custom PE walker can discover the HLE exports. The GetProcAddress handler resolves names and ordinals from registered guest PE images; CI #5098/#5099 exposed that the host test link line omitted pe32_image.c and guest_module_registry.c. Repair the host test harness first; then validate behavior. CP1251 conversion host tests pass on earlier exact head. G1/G4 remain open.",
+  "next_step": "Preserve registry's RaiseException/RtlUnwind terminal index contract by placing GetProcAddress before those final entries; rerun exact-head host suite. Then build synthetic guest-readable Kernel32/User32 PE export images and connect real module handles/refcounts to them so original custom export walker can discover GetProcAddress. G1/G4 remain open.",
   "owner_acceptance": {
     "date": "2026-12-06",
     "owner_acceptance": "FULL_STRONGHOLD_HD_FUNCTIONAL_PARITY",
@@ -6755,8 +6755,8 @@
       "LdrUnloadDll": "MISSING; Unicows fallback behavior not yet exercised"
     },
     "multi_byte_to_wide_char_cp1251": "IMPLEMENTED_WITH_HOST_TESTS; CP1251 MB_ERR_INVALID_CHARS and undefined-byte 0x98 handling covered; UTF-8 regression tests retained; original resolver reachability and full Windows edge-case parity remain unverified.",
-    "caveat": "Host test harness must link PE export parser and guest module registry before GetProcAddress tests can be considered validated. Synthetic Kernel32/User32 export images are not yet registered; original game startup remains blocked.",
+    "caveat": "Host test suite passed win32_hle and win32_hle_seh including GetProcAddress name/ordinal/forwarder tests; registry test exposed required final export ordering. Synthetic Kernel32/User32 images are not yet registered.",
     "gate_effect": "G1 remains partial; G4/startup remains blocked. No runtime promotion.",
-    "get_proc_address": "IMPLEMENTED_IN_SOURCE_AND_REGISTERED; exact-head CI host link currently fails because the host test script does not link pe32_image.c and guest_module_registry.c; behavior is not yet validated."
+    "get_proc_address": "IMPLEMENTED_IN_SOURCE_AND_REGISTERED; GetProcAddress direct HLE tests pass on exact source; registry suite exposed an ordering contract for RaiseException/RtlUnwind and is being fixed."
   }
 }

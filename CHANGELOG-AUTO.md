@@ -1,3 +1,10 @@
+## 2026-12-07 — HLE export ordering regression fix
+
+- After linking `pe32_image.c` and `guest_module_registry.c` into the mandatory HLE host suite, Fast Track #5100 passed `test_win32_hle` and `test_win32_hle_seh`, including the new GetProcAddress name/ordinal/case/invalid-handle/forwarder tests.
+- The suite then failed in `test_win32_hle_registry.c`: its long-standing ABI contract keeps `RaiseException` at the penultimate named export and `RtlUnwind` last. Appending `GetProcAddress` after them shifted those dispatch indexes.
+- Reordered the registry table so `GetProcAddress` is registered before the terminal `RaiseException`/`RtlUnwind` pair. Numeric export count remains 206. Exact-head host rerun pending.
+- This is a dispatch-table ordering correction only. Synthetic guest-readable Kernel32/User32 PE images and original custom resolver bootstrap are still not implemented.
+
 ## 2026-12-07 — GetProcAddress host test link correction
 
 - Fast Track #5098 (run 47801488082) and #5099 (run 47801660644) reached the mandatory host suite but failed at link time for the new `GetProcAddress` test: `test_win32_hle.c` uses PE export lookup and guest module registry symbols, but `tools/tests/run_hle_host_tests.sh` did not link `pe32_image.c` or `guest_module_registry.c`.
