@@ -60,7 +60,7 @@ int main(void)
     const uint32_t stack_va = 0x0040F000u;
     const uint32_t return_va = 0x00403000u;
     uint32_t args[4], value = 0u, allocation = 0u;
-    uint32_t private_allocations[128] = {0u};
+    uint32_t private_allocations[384] = {0u};
 
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
@@ -108,9 +108,8 @@ int main(void)
     assert(context.heap_diagnostics.create_result == private_heap);
 
     /* A CRT startup heap uses many small allocations. Keep the guest arena
-     * comfortably free while forcing the allocator metadata past its old
-     * 64-entry limit. This catches false OOM caused by block-table exhaustion. */
-    for (size_t i = 0u; i < 128u; ++i) {
+     * comfortably free while forcing the allocator metadata beyond the previous 256-entry limit. This catches false OOM caused by block-table exhaustion. */
+    for (size_t i = 0u; i < 384u; ++i) {
         args[0] = private_heap;
         args[1] = 0u;
         args[2] = 16u;
@@ -123,8 +122,8 @@ int main(void)
     }
     assert(context.heap_diagnostics.alloc_heap_capacity ==
            STRONGHOLD_WIN32_HLE_PRIVATE_HEAP_BLOCKS);
-    assert(context.heap_diagnostics.alloc_heap_blocks > 64u);
-    for (size_t i = 128u; i != 0u; --i) {
+    assert(context.heap_diagnostics.alloc_heap_blocks > 256u);
+    for (size_t i = 384u; i != 0u; --i) {
         args[0] = private_heap;
         args[1] = 0u;
         args[2] = private_allocations[i - 1u];
