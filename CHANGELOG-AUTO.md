@@ -4256,3 +4256,13 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Replaced the aggregate assignment with \`memset(bootstrap, 0, sizeof(*bootstrap))\`, and extended the host bootstrap lifecycle test to verify cleared state and repeated destroy.
 - Added exact PPC disassembly inspection to the full-closure CI: the destroy frame must be positive and no larger than 64 KiB, and the aggregate temporary must not reappear.
 - Exact-head Xenia must still confirm the PE boot markers and dispatch survival; this correction is not yet a playable-game or release pass.
+
+
+## 2026-12-07 — Gamepad V7 original-PE input bridge
+
+- Added WM_MOUSEWHEEL host injection with signed delta coalescing and bounded queue behavior.
+- Routed LT zoom-cycle and LT+RS-Y fine-zoom gestures through the original PE's USER32 message queue.
+- Right stick now also holds the Win32 arrow keys for original-game camera panning; D-pad remains arrow navigation.
+- Back and B both route Escape; A remains left mouse and held RT now routes right mouse for selection/order/context operations. Existing Start/Enter, X/Space and Y/Tab mappings are retained.
+- Added host regressions for positive/negative wheel deltas, cursor coordinates and cumulative wheel coalescing.
+- This improves the low-level input channel, but does not claim that every Stronghold building, economy, squad or campaign action is fully mapped/accepted by the original guest. Full gameplay acceptance still depends on runtime and physical-console validation.

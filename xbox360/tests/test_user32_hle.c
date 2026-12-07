@@ -163,6 +163,47 @@ static void inject_key_on_yield(void *user)
     assert(stronghold_guest_read32(&memory, MSG + 4u, &host_msg));
     assert(host_msg == 0x0202u);
 
+
+
+    /* LT/RS zoom becomes a real WM_MOUSEWHEEL message in the guest queue.
+     * Pending deltas are coalesced and saturate to signed-WORD range. */
+    stronghold_user32_hle_set_host_mouse_wheel(
+        &context, 100, 200, 120, 0u);
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409012u, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    uint32_t wheel_msg = 0u, wheel_wparam = 0u, wheel_lparam = 0u;
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &wheel_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &wheel_wparam));
+    assert(stronghold_guest_read32(&memory, MSG + 12u, &wheel_lparam));
+    assert(wheel_msg == 0x020Au);
+    assert((int16_t)(wheel_wparam >> 16) == 120);
+    assert(wheel_lparam == ((200u << 16) | 100u));
+
+    stronghold_user32_hle_set_host_mouse_wheel(
+        &context, 101, 201, 60, 0u);
+    stronghold_user32_hle_set_host_mouse_wheel(
+        &context, 102, 202, 60, 0u);
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409013u, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &wheel_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &wheel_wparam));
+    assert(stronghold_guest_read32(&memory, MSG + 12u, &wheel_lparam));
+    assert(wheel_msg == 0x020Au);
+    assert((int16_t)(wheel_wparam >> 16) == 120);
+    assert(wheel_lparam == ((202u << 16) | 102u));
+
+    stronghold_user32_hle_set_host_mouse_wheel(
+        &context, 103, 203, -240, 0u);
+    init_cpu(&cpu, &context, &memory, ESP);
+    put_stack(&memory, ESP, 0x00409014u, host_peek, 4u);
+    stronghold_user32_hle_peek_message_a(&cpu);
+    assert(stronghold_guest_read32(&memory, MSG + 4u, &wheel_msg));
+    assert(stronghold_guest_read32(&memory, MSG + 8u, &wheel_wparam));
+    assert(wheel_msg == 0x020Au);
+    assert((int16_t)(wheel_wparam >> 16) == -240);
+
     /* A burst of host pointer samples coalesces to the latest WM_MOUSEMOVE. */
     for (uint32_t i = 0u; i < 160u; ++i)
         stronghold_user32_hle_set_host_mouse_state(

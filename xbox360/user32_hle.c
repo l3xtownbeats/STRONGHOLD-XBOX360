@@ -168,6 +168,37 @@ static bool queue_message(
     /* Windows coalesces queued WM_MOUSEMOVE messages. Keep only the newest
      * pointer position so a host cursor sampled at 60 Hz cannot fill the
      * bounded guest queue while the PE thread is busy rendering a frame. */
+    if (message == UINT32_C(0x020A)) {
+        for (uint32_t i = 0u; i < context->user32_message_count; ++i) {
+            const uint32_t pending_index =
+                (context->user32_message_head + i) %
+                STRONGHOLD_WIN32_USER32_MAX_MESSAGES;
+            StrongholdWin32User32Message *const pending =
+                &context->user32_messages[pending_index];
+            if (pending->valid && pending->hwnd == hwnd &&
+                pending->message == message) {
+                const int32_t old_delta = (int16_t)(pending->wparam >> 16);
+                const int32_t add_delta = (int16_t)(wparam >> 16);
+                int32_t combined = old_delta + add_delta;
+                if (combined > INT16_MAX)
+                    combined = INT16_MAX;
+                if (combined < INT16_MIN)
+                    combined = INT16_MIN;
+                pending->wparam =
+                    (pending->wparam & UINT32_C(0x0000FFFF)) |
+                    ((uint32_t)(uint16_t)combined << 16);
+                pending->lparam = lparam;
+                pending->time = 0u;
+                pending->x = __atomic_load_n(
+                    &context->user32_cursor_x, __ATOMIC_RELAXED);
+                pending->y = __atomic_load_n(
+                    &context->user32_cursor_y, __ATOMIC_RELAXED);
+                unlock_user32_messages(context);
+                return true;
+            }
+        }
+    }
+
     if (message == UINT32_C(0x0200)) {
         for (uint32_t i = 0u; i < context->user32_message_count; ++i) {
             const uint32_t pending_index =
@@ -1295,4 +1326,28 @@ void stronghold_user32_hle_set_host_mouse_state(
             context, hwnd, (buttons & 2u) != 0u
                 ? UINT32_C(0x0204) : UINT32_C(0x0205),
             buttons, packed_xy);
+}
+
+
+void stronghold_user32_hle_set_host_mouse_wheel(
+    StrongholdWin32HleContext *context,
+    int32_t x,
+    int32_t y,
+    int16_t delta,
+    uint32_t buttons)
+{
+    if (context == NULL || delta == 0)
+        return;
+
+    const uint32_t hwnd = __atomic_load_n(
+        &context->user32_focus_hwnd, __ATOMIC_ACQUIRE);
+    if (hwnd == 0u)
+        return;
+
+    const uint32_t wparam =
+        ((uint32_t)(uint16_t)delta << 16) | (buttons & UINT32_C(0xFFFF));
+    const uint32_t lparam =
+        ((uint32_t)(uint16_t)y << 16) | (uint32_t)(uint16_t)x;
+    (void)queue_message(
+        context, hwnd, UINT32_C(0x020A), wparam, lparam);
 }

@@ -422,6 +422,12 @@ void stronghold_user32_hle_set_host_mouse_state(
     int32_t x,
     int32_t y,
     uint32_t buttons);
+void stronghold_user32_hle_set_host_mouse_wheel(
+    StrongholdWin32HleContext *context,
+    int32_t x,
+    int32_t y,
+    int16_t delta,
+    uint32_t buttons);
 void stronghold_win32_hle_request_user32_quit(
     StrongholdWin32HleContext *context,
     uint32_t exit_code);

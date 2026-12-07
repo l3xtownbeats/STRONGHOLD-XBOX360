@@ -2293,7 +2293,8 @@ int main(void)
                     &runtime_full_closure_bootstrap.runtime.context;
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x1Bu,
-                    (v6_sample.buttons & STRONGHOLD_PAD_B) != 0u
+                    (v6_sample.buttons &
+                        (STRONGHOLD_PAD_B | STRONGHOLD_PAD_BACK)) != 0u
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x0Du,
@@ -2309,23 +2310,27 @@ int main(void)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x25u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_LEFT) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_LEFT) != 0u ||
+                     v6_sample.right_x < -3932)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x26u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_UP) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_UP) != 0u ||
+                     v6_sample.right_y < -3932)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x27u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u ||
+                     v6_sample.right_x > 3932)
                         ? (int16_t)0x8000 : 0);
                 stronghold_win32_hle_set_user32_key_state(
                     guest, 0x28u,
-                    (v6_sample.buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u
+                    ((v6_sample.buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u ||
+                     v6_sample.right_y > 3932)
                         ? (int16_t)0x8000 : 0);
                 const uint32_t mouse_buttons =
                     ((v6_sample.buttons & STRONGHOLD_PAD_A) != 0u ? 1u : 0u) |
-                    ((v6_sample.buttons & STRONGHOLD_PAD_LB) != 0u ? 2u : 0u);
+                    (v6_sample.right_trigger >= 30u ? 2u : 0u);
                 stronghold_user32_hle_set_host_mouse_state(
                     guest,
                     v6_gamepad.cursor_x_fp >> 16,
@@ -2336,6 +2341,35 @@ int main(void)
             stronghold_pad_commands_update(
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);
+
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+            if (runtime_full_closure_bootstrap_ready &&
+                __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u &&
+                __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u) {
+                StrongholdWin32HleContext *const guest =
+                    &runtime_full_closure_bootstrap.runtime.context;
+                if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u) {
+                    stronghold_user32_hle_set_host_mouse_wheel(
+                        guest,
+                        v6_gamepad.cursor_x_fp >> 16,
+                        v6_gamepad.cursor_y_fp >> 16,
+                        120, 0u);
+                }
+                if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u) {
+                    const int32_t scaled =
+                        ((int32_t)v6_output.zoom_axis_q1000 * 120) / 1000;
+                    if (scaled != 0) {
+                        const int32_t bounded = scaled > INT16_MAX
+                            ? INT16_MAX : (scaled < INT16_MIN ? INT16_MIN : scaled);
+                        stronghold_user32_hle_set_host_mouse_wheel(
+                            guest,
+                            v6_gamepad.cursor_x_fp >> 16,
+                            v6_gamepad.cursor_y_fp >> 16,
+                            (int16_t)bounded, 0u);
+                    }
+                }
+            }
+#endif
             camera_state.x = v6_gamepad.camera_x_fp >> 16;
             camera_state.y = v6_gamepad.camera_y_fp >> 16;
             if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_FINE) != 0u)
