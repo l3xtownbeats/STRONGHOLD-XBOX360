@@ -740,6 +740,7 @@ jobs:
           done
           install -m 0644 build/closure-xex/StrongholdHD.xex "$STAGE/StrongholdHD.xex"
           : > "$STAGE/dbgprint.txt"
+          : > "$GITHUB_WORKSPACE/dbgprint.txt"
           test "$(sha256sum "$STAGE/GameData/Stronghold.exe.bin" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           find "$STAGE/GameData/gm" -maxdepth 1 -type f -name "*.gm1" -print -quit | grep -q .
           mkdir -p emulator build/closure-xenia-logs
@@ -759,38 +760,59 @@ jobs:
           sha256sum "$STAGE/StrongholdHD.xex" | tee build/closure-xenia-logs/full-closure-xex.sha256
           HOST_LOG="$RUNNER_TEMP/xenia-full-closure.log"
           set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" \
-            timeout --signal=INT --kill-after=5s 40s \
-            emulator/xenia_canary_linux.AppImage \
-              --appimage-extract-and-run \
-              --storage_root="$STORAGE_ROOT" \
-              --cache_root="$CACHE_ROOT" \
-              --log_file=stdout --log_level=3 \
-              "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
+          set +e
+          (
+            cd "$STAGE"
+            xvfb-run -a -s "-screen 0 1280x720x24" \
+              timeout --signal=INT --kill-after=5s 40s \
+              "$GITHUB_WORKSPACE/emulator/xenia_canary_linux.AppImage" \
+                --appimage-extract-and-run \
+                --storage_root="$STORAGE_ROOT" \
+                --cache_root="$CACHE_ROOT" \
+                --log_file=stdout --log_level=3 \
+                "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
+          )
           status=$?
           set -e
+          set -e
           cp "$HOST_LOG" build/closure-xenia-logs/xenia-full-closure.log
-
-          # With dbgprint.txt beside the XEX, XSDK xsdk_log_write emits the
-          # actual PE bootstrap and dispatcher markers into Xenia's stdout.
+          TITLE_LOG="$(find "$CACHE_ROOT" "$STORAGE_ROOT" "$STAGE" "$RUNNER_TEMP" -type f -name "StrongholdHD.log" -print -quit 2>/dev/null || true)"
+          if test -n "$TITLE_LOG"; then
+            cp "$TITLE_LOG" build/closure-xenia-logs/StrongholdHD.log
+          fi
           if test "$status" -ne 124 && test "$status" -ne 137; then
             tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
             echo "FULL_CLOSURE_XENIA_UNEXPECTED_EXIT status=$status"
             exit 1
           fi
-          grep -Fq "FULL_CLOSURE_PE_BOOT=READY" "$HOST_LOG"
-          grep -Fq "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" "$HOST_LOG"
-          if grep -Fq "FULL_CLOSURE_GUEST=FAULT" "$HOST_LOG"; then
+          LOG_FILES=("$HOST_LOG")
+          if test -n "$TITLE_LOG"; then LOG_FILES+=("$TITLE_LOG"); fi
+          if ! grep -Fq "FULL_CLOSURE_PE_BOOT=READY" "${LOG_FILES[@]}"; then
             tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_PE_BOOT_MARKER_MISSING"
+            exit 1
+          fi
+          if ! grep -Fq "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" "${LOG_FILES[@]}"; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
+            echo "FULL_CLOSURE_GUEST_MAIN_THREAD_MARKER_MISSING"
+            exit 1
+          fi
+          if grep -Fq "FULL_CLOSURE_GUEST=FAULT" "${LOG_FILES[@]}"; then
+            tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
             echo "FULL_CLOSURE_GUEST_DISPATCH_FAULT"
             exit 1
           fi
-          if ! grep -Eq 'FULL_CLOSURE_GUEST=HEARTBEAT dispatches=[1-9][0-9]*' "$HOST_LOG"; then
+          if ! grep -Eq "FULL_CLOSURE_GUEST=HEARTBEAT dispatches=[1-9][0-9]*" "${LOG_FILES[@]}"; then
             tail -n 240 "$HOST_LOG"
+            test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
             echo "FULL_CLOSURE_GUEST_DISPATCH_HEARTBEAT_MISSING"
             exit 1
           fi
-          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error|Access violation|==== CRASH DUMP ====' "$HOST_LOG"; then
+          if grep -Eiq "unhandled exception|guest.*crash|assertion failed|fatal error|Access violation|==== CRASH DUMP ====" "$HOST_LOG"; then
             tail -n 240 "$HOST_LOG"
             echo "FULL_CLOSURE_XENIA_CRASH_SIGNATURE"
             exit 1
