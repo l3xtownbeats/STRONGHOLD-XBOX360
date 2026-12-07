@@ -359,6 +359,10 @@ bool stronghold_win32_hle_context_init(
     memset(context->main_module_name, 0, sizeof(context->main_module_name));
     context->process_heap = NULL;
     context->process_heap_handle = 0u;
+    memset(&context->heap_diagnostics, 0, sizeof(context->heap_diagnostics));
+    memset(&context->tls_diagnostics, 0, sizeof(context->tls_diagnostics));
+    memset(&context->proc_address_diagnostics, 0,
+           sizeof(context->proc_address_diagnostics));
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
     memset(context->tls_used, 0, sizeof(context->tls_used));
     memset(context->tls_threads, 0, sizeof(context->tls_threads));
@@ -3559,6 +3563,18 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
             context->memory, module, args[1] & 0xFFFFu, &function_va)
         : stronghold_pe32_find_export_by_name(
             context->memory, module, requested, &function_va);
+    ++context->proc_address_diagnostics.calls;
+    context->proc_address_diagnostics.module_handle = args[0];
+    context->proc_address_diagnostics.by_ordinal = by_ordinal ? 1u : 0u;
+    context->proc_address_diagnostics.ordinal = by_ordinal
+        ? (args[1] & 0xFFFFu) : 0u;
+    context->proc_address_diagnostics.result =
+        lookup == STRONGHOLD_PE32_EXPORT_FOUND ? function_va : 0u;
+    context->proc_address_diagnostics.symbol[0] = '\0';
+    if (!by_ordinal)
+        (void)snprintf(
+            context->proc_address_diagnostics.symbol,
+            sizeof(context->proc_address_diagnostics.symbol), "%s", requested);
     if (lookup == STRONGHOLD_PE32_EXPORT_FOUND) {
         cpu->gpr[STRONGHOLD_X86_EAX] = function_va;
         return;
@@ -4263,15 +4279,18 @@ void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 0u)) return;
     lock_metadata(&guest_tls_metadata_lock, context);
+    ++context->tls_diagnostics.alloc_calls;
     for (uint32_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_SLOTS; ++i) {
         if (!context->tls_used[i]) {
             context->tls_used[i] = true;
+            context->tls_diagnostics.alloc_last_result = i;
             *thread_last_error(context, cpu, true) = 0u;
             unlock_metadata(&guest_tls_metadata_lock);
             cpu->gpr[STRONGHOLD_X86_EAX] = i;
             return;
         }
     }
+    context->tls_diagnostics.alloc_last_result = UINT32_MAX;
     *thread_last_error(context, cpu, true) = 8u;
     unlock_metadata(&guest_tls_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
@@ -4312,14 +4331,22 @@ void stronghold_win32_hle_tls_get_value(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 4u)) return;
     lock_metadata(&guest_tls_metadata_lock, context);
-    if (args[0] >= STRONGHOLD_WIN32_HLE_TLS_SLOTS ||
-        !context->tls_used[args[0]]) {
+    ++context->tls_diagnostics.get_calls;
+    context->tls_diagnostics.get_last_index = args[0];
+    context->tls_diagnostics.get_last_valid =
+        args[0] < STRONGHOLD_WIN32_HLE_TLS_SLOTS &&
+        context->tls_used[args[0]] ? 1u : 0u;
+    if (context->tls_diagnostics.get_last_valid == 0u) {
+        context->tls_diagnostics.get_last_error = 87u;
+        context->tls_diagnostics.get_last_value = 0u;
         *thread_last_error(context, cpu, true) = 87u;
     } else {
         StrongholdWin32HleTlsThread *const thread =
             find_tls_thread(context, cpu->thread_id, false);
         if (thread != NULL)
             value = thread->values[args[0]];
+        context->tls_diagnostics.get_last_error = 0u;
+        context->tls_diagnostics.get_last_value = value;
         *thread_last_error(context, cpu, true) = 0u;
     }
     unlock_metadata(&guest_tls_metadata_lock);
@@ -4336,6 +4363,10 @@ void stronghold_win32_hle_tls_set_value(StrongholdX86CpuState *cpu)
     }
     if (!finish_stdcall(cpu, context, 8u)) return;
     lock_metadata(&guest_tls_metadata_lock, context);
+    ++context->tls_diagnostics.set_calls;
+    context->tls_diagnostics.set_last_index = args[0];
+    context->tls_diagnostics.set_last_value = args[1];
+    context->tls_diagnostics.set_last_result = 0u;
     if (args[0] >= STRONGHOLD_WIN32_HLE_TLS_SLOTS ||
         !context->tls_used[args[0]]) {
         *thread_last_error(context, cpu, true) = 87u;
@@ -4352,6 +4383,7 @@ void stronghold_win32_hle_tls_set_value(StrongholdX86CpuState *cpu)
         return;
     }
     thread->values[args[0]] = args[1];
+    context->tls_diagnostics.set_last_result = 1u;
     *thread_last_error(context, cpu, true) = 0u;
     unlock_metadata(&guest_tls_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
