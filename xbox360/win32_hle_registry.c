@@ -235,6 +235,7 @@ static const StrongholdWin32HleExport exports[] = {
     /* Append-only: preserve all existing named-import stub indices. */
     { "KERNEL32.dll", "EncodePointer", stronghold_win32_hle_encode_pointer },
     { "KERNEL32.dll", "DecodePointer", stronghold_win32_hle_decode_pointer },
+    { "KERNEL32.dll", "InitializeCriticalSectionAndSpinCount", stronghold_win32_hle_initialize_critical_section_and_spin_count },
 };
 
 static const StrongholdWin32HleExport clock_exports[] = {
