@@ -895,7 +895,9 @@ int main(void)
             uint32_t get_last_error_va = 0u;
             uint32_t encode_pointer_va = 0u;
             uint32_t decode_pointer_va = 0u;
+            uint32_t initialize_critical_section_and_spin_count_va = 0u;
             const uint32_t guest_stack = SYNTHETIC_BASE + 0x1F000u;
+            const uint32_t critical_section_va = SYNTHETIC_BASE + 0x1E000u;
             const uint32_t return_va = 0x00401234u;
             assert(stronghold_win32_hle_context_init(
                 &local_context,&synthetic_memory));
@@ -923,6 +925,11 @@ int main(void)
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"DecodePointer",
                 &decode_pointer_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,
+                "InitializeCriticalSectionAndSpinCount",
+                &initialize_critical_section_and_spin_count_va)==
+                STRONGHOLD_PE32_EXPORT_FOUND);
             uint32_t missing_fls_va=0u;
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsAlloc",
@@ -962,6 +969,36 @@ int main(void)
             assert(local_cpu.eip==return_va);
             assert(local_cpu.esp==guest_stack+8u);
             assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0x0053EE75u);
+
+            /* The CRT dynamically probes InitializeCriticalSectionAndSpinCount
+             * while bringing up its lock table. Verify the real stdcall ABI. */
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+4u,critical_section_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+8u,4000u));
+            local_cpu.esp=guest_stack;
+            local_cpu.eip=initialize_critical_section_and_spin_count_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.exception_code==0u);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+12u);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==1u);
+            uint32_t cs_value=0u;
+            assert(stronghold_guest_read32(
+                &synthetic_memory,critical_section_va,&cs_value));
+            assert(cs_value==0u);
+            assert(stronghold_guest_read32(
+                &synthetic_memory,critical_section_va+4u,&cs_value));
+            assert(cs_value==UINT32_MAX);
+            assert(stronghold_guest_read32(
+                &synthetic_memory,critical_section_va+8u,&cs_value));
+            assert(cs_value==0u);
+            assert(stronghold_guest_read32(
+                &synthetic_memory,critical_section_va+12u,&cs_value));
+            assert(cs_value==0u);
         }
 
         assert(stronghold_win32_hle_build_synthetic_module(
