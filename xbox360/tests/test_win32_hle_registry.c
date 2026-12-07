@@ -923,10 +923,23 @@ int main(void)
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"DecodePointer",
                 &decode_pointer_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+            uint32_t missing_fls_va=0u;
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,"FlsAlloc",
+                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,"FlsGetValue",
+                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,"FlsSetValue",
+                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,"FlsFree",
+                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack,return_va));
             assert(stronghold_guest_write32(
-                &synthetic_memory,guest_stack+4u,0x0063FDF8u));
+                &synthetic_memory,guest_stack+4u,0x0053EE75u));
             local_cpu.esp=guest_stack;
             local_cpu.eip=encode_pointer_va;
             assert(stronghold_recomp_step(
@@ -935,7 +948,7 @@ int main(void)
             assert(local_cpu.eip==return_va);
             assert(local_cpu.esp==guest_stack+8u);
             const uint32_t encoded=local_cpu.gpr[STRONGHOLD_X86_EAX];
-            assert(encoded!=0x0063FDF8u);
+            assert(encoded==0x0053EE75u);
 
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack,return_va));
@@ -948,7 +961,7 @@ int main(void)
             assert(local_cpu.exception_code==0u);
             assert(local_cpu.eip==return_va);
             assert(local_cpu.esp==guest_stack+8u);
-            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0x0063FDF8u);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0x0053EE75u);
         }
 
         assert(stronghold_win32_hle_build_synthetic_module(

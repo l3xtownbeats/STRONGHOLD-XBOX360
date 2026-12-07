@@ -4279,24 +4279,14 @@ static StrongholdWin32HleTlsThread *find_tls_thread(
 }
 
 /*
- * EncodePointer/DecodePointer only promise that the same process can reverse
- * an encoded pointer. Keep one stable mask per HLE process context. This is
- * an ABI-compatibility transform, not a replacement for the kernel-managed
- * secret used by Windows for security hardening.
+ * The original Stronghold CRT resolves FlsAlloc dynamically and falls back
+ * to its raw guest thunk at 0x0053EE75, which wraps imported TlsAlloc. Its
+ * common resolver then calls DecodePointer on that raw, unencoded thunk.
+ * A synthetic XOR transform corrupts this valid function pointer before
+ * the indirect call. Use an identity transform for both APIs: round-trip and
+ * raw function-pointer semantics are preserved, but Windows pointer secrecy
+ * is not emulated by this compatibility shim.
  */
-static uint32_t win32_hle_pointer_cookie(
-    const StrongholdWin32HleContext *context)
-{
-    uint32_t value = (uint32_t)(uintptr_t)context ^
-        context->memory->guest_base ^ UINT32_C(0x9E3779B9);
-    value ^= value >> 16;
-    value *= UINT32_C(0x7FEB352D);
-    value ^= value >> 15;
-    value *= UINT32_C(0x846CA68B);
-    value ^= value >> 16;
-    return value != 0u ? value : UINT32_C(0xA341316C);
-}
-
 static void stronghold_win32_hle_transform_pointer(
     StrongholdX86CpuState *cpu)
 {
@@ -4313,8 +4303,7 @@ static void stronghold_win32_hle_transform_pointer(
     if (!finish_stdcall(cpu, context, 4u))
         return;
 
-    cpu->gpr[STRONGHOLD_X86_EAX] =
-        args[0] ^ win32_hle_pointer_cookie(context);
+    cpu->gpr[STRONGHOLD_X86_EAX] = args[0];
 }
 
 void stronghold_win32_hle_encode_pointer(StrongholdX86CpuState *cpu)
