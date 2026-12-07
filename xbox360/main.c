@@ -213,6 +213,27 @@ static void log_full_closure_guest_fault_context(
             stronghold_guest_read32(
                 memory, (uint32_t)address, &stack[i]);
     }
+    if (cpu->dispatch_fault_depth != 0u) {
+        const uint32_t total = cpu->dispatch_trace_total;
+        const uint32_t count =
+            total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+                ? total : STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        const uint32_t first = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+            ? 0u : total % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        xsdk_log_write(
+            "FULL_CLOSURE_DISPATCH_DEPTH_FAULT target=0x%08X depth=%u trace_total=%u trace_count=%u",
+            (unsigned)cpu->dispatch_fault_va,
+            (unsigned)cpu->dispatch_fault_depth,
+            (unsigned)total, (unsigned)count);
+        for (uint32_t i = 0u; i < count; ++i) {
+            const uint32_t slot =
+                (first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+            xsdk_log_write(
+                "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X",
+                (unsigned)(total - count + i),
+                (unsigned)cpu->dispatch_trace[slot]);
+        }
+    }
     xsdk_log_write(
         "FULL_CLOSURE_FAULT_CONTEXT eip=0x%08X esp=0x%08X eax=0x%08X "
         "ebx=0x%08X ecx=0x%08X edx=0x%08X esi=0x%08X edi=0x%08X ebp=0x%08X",

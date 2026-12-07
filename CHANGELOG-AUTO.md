@@ -4282,3 +4282,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Switched only the \`MessageBoxA\` text and caption parameters to the ANSI reader. Other APIs retain their stricter printable-ASCII input contracts.
 - Added a USER32 host regression for the exact CRT-style \`Runtime Error!\r\n\` shape plus CP1251 bytes, while retaining bounded NUL-termination and stdcall stack checks.
 - Exact-head full-closure Xenia previously reached \`MessageBoxA\` after PE boot and faulted because the generic ASCII reader rejected bytes beyond the initial printable prefix. This patch addresses that input-validation fault; it does not yet prove the title's startup sequence completes.
+
+
+## 2026-12-07 — Bounded nested guest-dispatch trace
+
+- Replaced the hard-coded recompiler dispatch-depth literal with the named 1,024-depth limit and recorded the attempted guest VA/depth when that guard fires.
+- Added a 64-entry allocation-free ring of nested guest function VAs to the guest CPU state; the full-closure fault logger prints the innermost call-chain tail.
+- Added a host regression that deliberately reaches the dispatch-depth guard and verifies target VA, depth and trace order.
+- This is diagnostic instrumentation for the first original-PE runtime stack-overflow fault; the next Xenia pass must identify the cycle/deep chain before any recursion or stack policy is changed.

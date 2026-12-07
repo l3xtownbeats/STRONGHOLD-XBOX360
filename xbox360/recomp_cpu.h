@@ -67,6 +67,11 @@ typedef enum {
     STRONGHOLD_X86_CC_G
 } StrongholdX86Condition;
 
+enum {
+    STRONGHOLD_X86_MAX_DISPATCH_DEPTH = 1024u,
+    STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u
+};
+
 typedef struct StrongholdX86CpuState {
     union {
         struct {
@@ -100,6 +105,10 @@ typedef struct StrongholdX86CpuState {
     uint32_t exception_code;
     uint32_t thread_id;
     uint32_t dispatch_depth;
+    uint32_t dispatch_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_total;
+    uint32_t dispatch_fault_va;
+    uint32_t dispatch_fault_depth;
     struct StrongholdGuestMemory *memory;
     const struct StrongholdRecompDispatch *dispatch;
     void *host_context; /* host-only HLE context; never a guest address */
