@@ -198,6 +198,45 @@ int main(void)
         &bootstrap.memory, crt_pool + 20u, &cs_field));
     assert(cs_field == 0u);
 
+    /* Verify the exact 36-entry bitmap recovered from the locked HD 1.11 PE.
+     * The runtime pool is dense: only enabled table entries consume a 24-byte
+     * object, in ascending table-index order. */
+    const uint32_t original_crt_table = TEST_BASE + 0x2100u;
+    const uint32_t original_crt_pool = TEST_BASE + 0x2700u;
+    const uint64_t original_crt_mask = UINT64_C(0x000775DB);
+    uint32_t original_enabled_count = 0u;
+    for (uint32_t i = 0u; i < 36u; ++i) {
+        const uint32_t enabled =
+            (uint32_t)((original_crt_mask >> i) & UINT64_C(1));
+        original_enabled_count += enabled;
+        assert(stronghold_guest_write32(
+            &bootstrap.memory, original_crt_table + i * 8u, 0u));
+        assert(stronghold_guest_write32(
+            &bootstrap.memory, original_crt_table + i * 8u + 4u,
+            enabled));
+    }
+    assert(original_enabled_count == 14u);
+    crt_seeded = 0u;
+    assert(stronghold_pe32_bootstrap_seed_static_critical_sections(
+        &bootstrap, original_crt_table, original_crt_pool, 36u, 8u,
+        original_crt_mask, &crt_seeded) ==
+        STRONGHOLD_PE32_BOOTSTRAP_OK);
+    assert(crt_seeded == 14u);
+    uint32_t dense_pool_ordinal = 0u;
+    for (uint32_t i = 0u; i < 36u; ++i) {
+        assert(stronghold_guest_read32(
+            &bootstrap.memory, original_crt_table + i * 8u,
+            &crt_pointer));
+        if (((original_crt_mask >> i) & UINT64_C(1)) != 0u) {
+            assert(crt_pointer ==
+                original_crt_pool + dense_pool_ordinal * 24u);
+            ++dense_pool_ordinal;
+        } else {
+            assert(crt_pointer == 0u);
+        }
+    }
+    assert(dense_pool_ordinal == 14u);
+
     /* A mismatched PE flag bitmap is fail-closed and performs no partial seed. */
     const uint32_t bad_crt_table = TEST_BASE + 0x2280u;
     const uint32_t bad_crt_pool = TEST_BASE + 0x2600u;

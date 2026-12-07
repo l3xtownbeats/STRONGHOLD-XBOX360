@@ -4416,3 +4416,11 @@ The earlier crop-export follow-up reference to run `47630649511` is superseded: 
 - Added a guest critical-section seeding API that reuses the normal HLE 24-byte guest layout and ownership registry. Added a fail-closed PE bootstrap helper: it validates every table pointer/flag and every pre-zeroed static object before modifying guest state, then seeds the dense pool according to the original CRT's exact iteration semantics. A sparse synthetic-table regression verifies dense slot assignment and rejects a mismatched flag bitmap without partial mutation.
 - The full-closure boot path now prepares the 14 verified static CRT critical sections after resolving the original dynamic initializer export and before dispatching original PE entrypoint `0x005394D4`. The original CRT's `0x0053F62B` routine remains enabled and will reinitialize the same guest structures through the same HLE implementation.
 - This is a source/binary-grounded runtime compatibility fix; acceptance remains pending exact-head host/XSDK/XEX2 validation and a new original-PE Xenia run. No gameplay or JTAG/GOD gate is claimed closed.
+
+
+## 2026-12-08 — Make PE bootstrap CRT-lock regression mandatory
+
+- Added the original Stronghold HD 1.11 36-record CRT lock bitmap `0x000775DB` to the PE bootstrap test. It asserts the 14 enabled table records point to consecutive 24-byte static lock structures, while disabled records remain null.
+- Kept the sparse synthetic-table case and mismatched-mask fail-closed check, which confirms the helper does not partially mutate an incompatible guest layout.
+- Wired `xbox360/tests/test_pe32_bootstrap.c` into `tools/tests/run_hle_host_tests.sh`, so Gate-A host testing compiles and executes the PE loader/bootstrap path on every qualifying commit.
+- Exact-head CI is pending; this test promotion does not itself close any runtime or release gate.

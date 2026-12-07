@@ -42,6 +42,22 @@ cc "${COMMON[@]}" xbox360/tests/test_win32_hle.c \
   -Wl,--gc-sections -o /tmp/test_win32_hle_offline
 /tmp/test_win32_hle_offline
 
+# Exercise the PE bootstrap itself, including the exact Stronghold HD CRT
+# static-lock bitmap and dense pre-entrypoint critical-section pool seeding.
+cc "${COMMON[@]}" \
+  xbox360/pe32_bootstrap.c \
+  xbox360/pe32_loader.c \
+  xbox360/guest_address_space.c \
+  xbox360/win32_hle_runtime.c \
+  xbox360/win32_hle_registry.c \
+  xbox360/user32_hle.c \
+  xbox360/ddraw_hle.c \
+  xbox360/clock_hle.c \
+  xbox360/monotonic_clock.c \
+  xbox360/tests/test_pe32_bootstrap.c \
+  -Wl,--gc-sections -o /tmp/test_pe32_bootstrap_offline
+/tmp/test_pe32_bootstrap_offline
+
 # CRT startup uses a burst of small private-heap allocations. This regression
 # proves private-heap metadata does not falsely exhaust while guest bytes remain.
 cc "${COMMON[@]}" xbox360/tests/test_win32_hle_heap.c \
