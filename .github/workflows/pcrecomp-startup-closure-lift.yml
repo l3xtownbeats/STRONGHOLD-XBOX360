@@ -106,11 +106,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full mesa-vulkan-drivers libvulkan1 xvfb xauth curl
           echo "PC_SOURCE_ARCHIVE_EXTRACTION=BEGIN"
+          if ! command -v 7z >/dev/null 2>&1 || ! command -v xvfb-run >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! ldconfig -p 2>/dev/null | grep -q 'libvulkan.so.1'; then
+            echo "PC_SOURCE_DEPENDENCIES=INSTALL"
+            timeout --signal=TERM --kill-after=30s 8m sudo apt-get -o Acquire::Retries=3 -o Dpkg::Use-Pty=0 update -qq
+            timeout --signal=TERM --kill-after=30s 8m sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y -qq p7zip-full mesa-vulkan-drivers libvulkan1 xvfb xauth curl
+          else
+            echo "PC_SOURCE_DEPENDENCIES=PREINSTALLED"
+          fi
+          command -v 7z
+          command -v xvfb-run
+          command -v curl
+          ldconfig -p | grep -m1 'libvulkan.so.1'
           mkdir -p "${{ runner.temp }}/stronghold-hd-extract" "${{ runner.temp }}/stronghold-hd-pe32"
-          7z x -y -o"${{ runner.temp }}/stronghold-hd-extract" "ARHIVE/Stronghold HD.part01.rar"
+          echo "PC_SOURCE_7Z_EXTRACTION=BEGIN"
+          timeout --signal=TERM --kill-after=30s 20m 7z x -y -bb1 -o"${{ runner.temp }}/stronghold-hd-extract" "ARHIVE/Stronghold HD.part01.rar"
+          echo "PC_SOURCE_7Z_EXTRACTION=COMPLETE"
           mapfile -t exe_files < <(find "${{ runner.temp }}/stronghold-hd-extract" -type f -name Stronghold.exe -print)
           test "${#exe_files[@]}" -eq 1
           cp "${exe_files[0]}" "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
