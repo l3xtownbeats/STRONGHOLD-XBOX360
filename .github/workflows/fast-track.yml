@@ -231,6 +231,7 @@ jobs:
             xbox360/tests/test_guest_frame.c -o /tmp/test_guest_frame_fast
           /tmp/test_guest_frame_fast
           python3 tools/tests/test_xenia_profile.py
+          python3 tools/tests/test_eh3_store_instruction_eip.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
