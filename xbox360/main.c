@@ -51,6 +51,7 @@
 #include "pe32_image.h"
 #include "win32_seh.h"
 #include "guest_frame.h"
+#include "guest_memory.h"
 #include "guest_module_registry.h"
 #include "guest_heap.h"
 #include "stronghold_hd_full_closure_registry.h"
@@ -867,6 +868,51 @@ static void log_full_closure_guest_fault_context(
         (unsigned)stack[3], (unsigned)stack_readable[3],
         (unsigned)stack[4], (unsigned)stack_readable[4],
         (unsigned)stack[5], (unsigned)stack_readable[5]);
+
+    /* The current closure fault is at the MSVC EH3 registration helper.
+     * Log the exact encoded frame pointer and cookie operands from the locked
+     * PE instruction sequence before considering any runtime change. */
+    if (cpu->eip == UINT32_C(0x0053F3E0)) {
+        const uint32_t ebx = cpu->gpr[STRONGHOLD_X86_EBX];
+        uint32_t encoded_frame = 0u;
+        uint32_t security_cookie = 0u;
+        uint32_t decoded_frame = 0u;
+        uint32_t frame_word0 = 0u;
+        uint32_t frame_word1 = 0u;
+        uint32_t frame_word2 = 0u;
+        const bool encoded_read = ebx <= UINT32_MAX - 8u &&
+            stronghold_guest_read32(memory, ebx + 8u, &encoded_frame);
+        const bool cookie_read = stronghold_guest_read32(
+            memory, UINT32_C(0x0063E8C0), &security_cookie);
+        const bool decoded_valid = encoded_read && cookie_read;
+        if (decoded_valid)
+            decoded_frame = encoded_frame ^ security_cookie;
+        const bool word0_read = decoded_valid &&
+            stronghold_guest_read32(memory, decoded_frame, &frame_word0);
+        const bool word1_read = decoded_valid &&
+            decoded_frame <= UINT32_MAX - 4u &&
+            stronghold_guest_read32(memory, decoded_frame + 4u, &frame_word1);
+        const bool word2_read = decoded_valid &&
+            decoded_frame <= UINT32_MAX - 8u &&
+            stronghold_guest_read32(memory, decoded_frame + 8u, &frame_word2);
+        xsdk_log_write(
+            "FULL_CLOSURE_EH3_FRAME_DIAG ebx=0x%08X encoded_va=0x%08X "
+            "encoded=0x%08X encoded_read=%u cookie_va=0x0063E8C0 "
+            "cookie=0x%08X cookie_read=%u decoded=0x%08X "
+            "decoded_matches_esi=%u esi=0x%08X "
+            "word0=0x%08X read0=%u word1=0x%08X read1=%u "
+            "word2=0x%08X read2=%u",
+            (unsigned)ebx, (unsigned)(ebx + 8u),
+            (unsigned)encoded_frame, (unsigned)encoded_read,
+            (unsigned)security_cookie, (unsigned)cookie_read,
+            (unsigned)decoded_frame,
+            (unsigned)(decoded_valid &&
+                decoded_frame == cpu->gpr[STRONGHOLD_X86_ESI]),
+            (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
+            (unsigned)frame_word0, (unsigned)word0_read,
+            (unsigned)frame_word1, (unsigned)word1_read,
+            (unsigned)frame_word2, (unsigned)word2_read);
+    }
     if (cpu->eip == UINT32_C(0x018181D0)) {
         log_full_closure_guest_ascii("MessageBoxA.lpText", memory, stack[2]);
         log_full_closure_guest_ascii("MessageBoxA.lpCaption", memory, stack[3]);
