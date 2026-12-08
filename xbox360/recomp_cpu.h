@@ -122,6 +122,13 @@ typedef struct StrongholdX86CpuState {
     uint32_t dispatch_depth;
     uint32_t dispatch_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_total;
+    /* Per-call guest stack/register snapshots for bounded runtime fault diagnosis. */
+    uint32_t dispatch_trace_esp_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebp_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_esp_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebp_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_eip_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_exception_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     /* Active nested guest call stack (last 64 levels, indexed by depth). */
     uint32_t dispatch_active_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_fault_va;
