@@ -298,3 +298,7 @@ The SEH-root work branch now registers/lifts 1,773 functions and passes Xenon PP
 
 ### b0042 addendum — 2026-12-08: frame samples exist; verifier regex was stale
 The original profile artifact contains 17 `PERF_FRAME_WINDOW` lines and zero freeze events. The verifier regex omitted intervening `p95_frame_us`/`p99_frame_us`, so it reported zero samples. Parser corrected in `088bc35e404c5e47102e2071dff74a14021fd41e`; regression fixtures added in `b36762f83ba7ab8e261f27a378ab0bfd662c43d7`. b0042 now tracks CI verification of the parser correction, not an actual absence of samples.
+
+
+### b0042 addendum — 2026-12-08: corrected parser verified in CI
+Fast Track run 48072175614 completed SUCCESS on exact corrected parser HEAD b36762f83ba7ab8e261f27a378ab0bfd662c43d7. SMOKE FIRST, GATE-A BUILD and XENIA Canary all succeeded. The exact XEX profile artifact records 17 frame windows. This clears the stale-regex/parser-verification blocker for that HEAD; it does not prove gameplay or physical-console performance. Newer HEADs still require their own CI.

@@ -336,12 +336,12 @@
 - Observed mismatch: FS head `0x030FFB48`, stack `0x03000000..0x03100000`, but handler's second argument in EBX is `0x0063ECC8`, outside the stack. The SEH dispatcher has no PE-specific frame-range record for this handler and may use a synthetic fallback.
 - Pass condition: prove registration record and EstablisherFrame layout from exact PE instructions; correct dispatcher ABI/frame handling; add regression test; Xenia advances past `0x0053F3E0`. Do not guess offsets.
 
-## v0057 — OPEN — verify Xenia profile parser correction
+## v0057 — VERIFIED — Xenia profile parser correction on exact predecessor HEAD
 - Integration HEAD `b36762f83ba7ab8e261f27a378ab0bfd662c43d7`.
 - Parser accepts optional p95/p99 fields; tests cover percentile-bearing and legacy records.
 - Prior real profile artifact contains 17 windows, zero >50 ms freezes; local regex matched all 17.
-- Fast Track 48072175614 was PENDING at record time.
-- Pass condition: host test and exact profile verifier pass on corrected HEAD. Emulator diagnostic only; not console FPS acceptance.
+- Fast Track 48072175614 completed SUCCESS on exact HEAD `b36762f83ba7ab8e261f27a378ab0bfd662c43d7`: SMOKE FIRST, GATE-A BUILD and XENIA Canary all SUCCESS.
+- The Xenia artifact verifies the exact 811,008-byte StrongholdHD.xex SHA-256 `1137e7ee039d4cbcb7fd9399114940271ee24e1ea9b6b05fa4e9f330d3fb37df`, TITLE_START marker and profile output. The report explicitly says gameplay_claim=false; no gameplay or console FPS acceptance follows.
 
 
 ## v0058 — VERIFIED — Sourcehold upstream static porting assessment
@@ -351,3 +351,10 @@
 - Confirmed platform mismatch: SDL2/OpenAL/FFmpeg/EnTT host/mobile design; no Xenon/XDK/xSDK/XEX path.
 - Report: `docs/research/sourcehold_porting_assessment.md`.
 - Research only; no code imported and no Stronghold gate closed. Follow-up: bounded TGX/GM1 differential tests against locked Xbox-target assets.
+
+
+## v0059 — OPEN — exact-current-HEAD Fast Track after Sourcehold research journal
+- Current branch `integration/gamepad-native-v6`, HEAD `b1234af981da0cb616ed19797e6135a3d2b958b4`.
+- New Fast Track run `48074691509` was PENDING with no jobs at last poll.
+- Prior run `48073290025` on predecessor HEAD `6afc72049a08871d8f20d6d4419f6a3381bcfee6` was still in progress: SMOKE FIRST PASS; GATE-A host tests/static/R101 PASS and XSDK dependency installation active.
+- Pass condition: current-head run completes SMOKE, GATE-A/XEX2, exact-XEX Xenia marker/profile and release-lock checks. Even then, gameplay_claim remains separate and open.
