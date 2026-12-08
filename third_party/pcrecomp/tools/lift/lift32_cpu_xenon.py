@@ -450,12 +450,21 @@ class Lifter:
         if self.is_sse(insn):
             return self.sse(insn)
 
+        # CPUID is virtualized to the x86 feature subset implemented by the
+        # guest translator. The PE's startup probe requests leaves 0 and 1 and
+        # specifically tests EDX.SSE2; do not advertise MMX or unimplemented
+        # host-dependent features.
+        if m == "cpuid":
+            return ["{ uint32_t _leaf = c->eax; if (_leaf == 0u) { c->eax = 1u; c->ebx = 0x756E6547u; c->edx = 0x49656E69u; c->ecx = 0x6C65746Eu; } else if (_leaf == 1u) { c->eax = 0x000006F2u; c->ebx = 0u; c->ecx = 0u; c->edx = 0x06008001u; } else { c->eax = 0u; c->ebx = 0u; c->ecx = 0u; c->edx = 0u; } }"]
+
+        if m == "sti":
+            return ["c->eflags |= STRONGHOLD_X86_IF;"]
+        if m == "cli":
+            return ["c->eflags &= ~STRONGHOLD_X86_IF;"]
+
         # Prefetches are hints. They move no data and set no flags, so the
         # correct translation really is nothing at all - and leaving them as a
         # TODO aborts a game in the middle of code that was working.
-        if m == "sti":
-            return ["/* STI: guest interrupt scheduler is not modelled. */"]
-
         if m.startswith("prefetch"):
             return ["/* prefetch: hint only */"]
 
@@ -977,7 +986,6 @@ class Lifter:
         return f"rdxm(c, {self.addr_expr(insn, op)})"
 
     def sse(self, insn):
-        return [f'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");']
         m = insn.mnemonic
         ops = insn.operands
         d = ops[0]
