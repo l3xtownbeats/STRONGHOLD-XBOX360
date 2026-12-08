@@ -508,6 +508,73 @@ static void log_full_closure_guest_context(
         (unsigned)(uintptr_t)cpu->memory,
         (unsigned)(uintptr_t)cpu->dispatch,
         (unsigned)cpu->thread_id, (unsigned)cpu->dispatch_depth);
+
+    /*
+     * Keep the compact TLS snapshot at the start of the exit/fault report.
+     * The verbose SEH/dispatch trace can fill the title log before the TLS
+     * state is reached, hiding the evidence needed to diagnose CRT startup.
+     */
+    const StrongholdWin32HleContext *const early_hle =
+        &bootstrap->runtime.context;
+    const StrongholdWin32HleTlsDiagnostics *const early_tls =
+        &early_hle->tls_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_TLS_EARLY thread=%u alloc_calls=%u alloc_result=0x%08X "
+        "alloc_return=0x%08X get_calls=%u get_index=%u get_valid=%u "
+        "get_value=0x%08X get_error=%u set_calls=%u set_index=%u "
+        "set_value=0x%08X set_result=%u",
+        (unsigned)(cpu->thread_id == 0u ? 1u : cpu->thread_id),
+        (unsigned)early_tls->alloc_calls,
+        (unsigned)early_tls->alloc_last_result,
+        (unsigned)early_tls->alloc_return_address,
+        (unsigned)early_tls->get_calls,
+        (unsigned)early_tls->get_last_index,
+        (unsigned)early_tls->get_last_valid,
+        (unsigned)early_tls->get_last_value,
+        (unsigned)early_tls->get_last_error,
+        (unsigned)early_tls->set_calls,
+        (unsigned)early_tls->set_last_index,
+        (unsigned)early_tls->set_last_value,
+        (unsigned)early_tls->set_last_result);
+    uint32_t early_ptd_index = UINT32_MAX;
+    uint32_t early_api_cache_index = UINT32_MAX;
+    const bool early_ptd_index_read = stronghold_guest_read32(
+        memory, UINT32_C(0x0063F2E0), &early_ptd_index);
+    const bool early_api_cache_index_read = stronghold_guest_read32(
+        memory, UINT32_C(0x0063F2E4), &early_api_cache_index);
+    xsdk_log_write(
+        "FULL_CLOSURE_TLS_GUEST_GLOBAL ptd_index=0x%08X readable=%u "
+        "api_cache_index=0x%08X readable=%u",
+        (unsigned)early_ptd_index, (unsigned)early_ptd_index_read,
+        (unsigned)early_api_cache_index,
+        (unsigned)early_api_cache_index_read);
+    const uint32_t early_thread_id =
+        cpu->thread_id == 0u ? 1u : cpu->thread_id;
+    for (size_t early_slot_index = 0u;
+         early_slot_index < STRONGHOLD_WIN32_HLE_TLS_SLOTS &&
+         early_slot_index < 16u; ++early_slot_index) {
+        if (!early_hle->tls_used[early_slot_index])
+            continue;
+        uint32_t early_value = 0u;
+        bool early_thread_found = false;
+        for (size_t early_thread_index = 0u;
+             early_thread_index < STRONGHOLD_WIN32_HLE_TLS_THREADS;
+             ++early_thread_index) {
+            const StrongholdWin32HleTlsThread *const early_thread =
+                &early_hle->tls_threads[early_thread_index];
+            if (early_thread->active &&
+                early_thread->thread_id == early_thread_id) {
+                early_value = early_thread->values[early_slot_index];
+                early_thread_found = true;
+                break;
+            }
+        }
+        xsdk_log_write(
+            "FULL_CLOSURE_TLS_SLOT index=%u used=1 thread_found=%u value=0x%08X",
+            (unsigned)early_slot_index, (unsigned)early_thread_found,
+            (unsigned)early_value);
+    }
+
     const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum { FAULT_STACK_WORDS = 16u };
     uint32_t stack[FAULT_STACK_WORDS] = {0u};
