@@ -20,6 +20,8 @@ class CFGTests(unittest.TestCase):
   calls=resolve_cfg_calls(f,IMPORTS)
   self.assertEqual(calls[1]["status"],"UNKNOWN_OR_PARTIAL_PATH")
   self.assertEqual(calls[1]["resolution"]["kind"],"UNRESOLVED")
+  # The first CALL's return value is not a proven code pointer either.
+  self.assertEqual(calls[0]["status"],"UNKNOWN_OR_PARTIAL_PATH")
  def test_exact_iat_only_unconditional_mov(self):
   self.assertEqual(classify_definition({"mnemonic":"mov","op_str":"eax, dword ptr [0x00552228]"},IMPORTS)["kind"],"IAT_IMPORT")
   self.assertEqual(classify_definition({"mnemonic":"add","op_str":"eax, dword ptr [0x00552228]"},IMPORTS)["kind"],"MEMORY_BASED_COMPUTATION_CANDIDATE")

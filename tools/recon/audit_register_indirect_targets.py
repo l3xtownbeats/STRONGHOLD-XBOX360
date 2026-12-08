@@ -250,7 +250,11 @@ def resolve_cfg_calls(row: dict[str, Any], imports: dict[int, dict[str, Any]]) -
                 killed.discard(dst)
             for reg in killed:
                 if reg in cur:
-                    cur[reg] = {addr(ins["address"])}
+                    # A CALL destroys the prior value of caller-saved registers.
+                    # Its EAX result is also unknown (even when it happens to be
+                    # a function pointer), so do not treat the call instruction
+                    # as a concrete reaching definition for a later indirect CALL.
+                    cur[reg] = {unknown} if mnemonic == "call" and reg in {"eax", "ecx", "edx"} else {addr(ins["address"])}
         return {r: frozenset(v) for r, v in cur.items()}
 
     changed, rounds = True, 0
@@ -286,7 +290,9 @@ def resolve_cfg_calls(row: dict[str, Any], imports: dict[int, dict[str, Any]]) -
                     killed.discard(dst)
                 for k in killed:
                     if k in state:
-                        state[k] = {addr(prior["address"])}
+                        # Keep the second, per-callsite replay identical to
+                        # run_block() above.
+                        state[k] = {unknown} if str(prior.get("mnemonic", "")).lower() == "call" and k in {"eax", "ecx", "edx"} else {addr(prior["address"])}
             defs = sorted(v for v in state[reg] if v != unknown)
             values = [classify_definition(ins_by_va[v], imports) for v in defs if v in ins_by_va]
             if unknown in state[reg] or not values:
