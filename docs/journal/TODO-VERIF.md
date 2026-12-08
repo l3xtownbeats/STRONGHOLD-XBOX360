@@ -303,3 +303,11 @@
 - **Correction:** adapter and fake header/mocks now use uint64_t metadata and const uint64_t * byte offsets; high-offset rejection regressions and ABI contract assertions added.
 - **Pass condition:** fresh exact-current-HEAD Fast Track passes Host/static/R101, builds a non-empty StrongholdHD.xex with XEX2 inspection and SHA-256, and Xenia scans and executes that same artifact.
 - **Do not infer:** previous Xenia job did not execute Xenia; its malware scan failed because the build artifact contained no StrongholdHD.xex.
+
+## v0053 — VERIFIED — W05 exact Stronghold handler/scope-table static audit
+- Locked input Stronghold.exe is 2,787,616 bytes with SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0.
+- tools/tests/stronghold_hd_seh_semantics.py checks the .rdata RaiseException template at VA 0x0055C314 and 97 exact instruction sites, including both RaiseException paths, handlers 0x00540FA4/0x00549C68, two distinct 12-byte scope-table layouts (bias 0x10 vs 0), callback trampoline and all three RtlUnwind sites.
+- Synthetic tests reject mutated template, handler/scope instructions, RtlUnwind target and out-of-raw-section PE RVA reads.
+- CI asset-stage run 47966433016 SUCCESS on code/policy HEAD f87b83f7d6c6ef1a3d7819f0263b29584e11d89a; the log runs test_stronghold_hd_seh_semantics.py.
+- Scope is static reverse-engineering evidence only. No handler dispatch, exception/context construction or unwind is implemented. RaiseException/RtlUnwind remain unresolved.
+- **Next v0054 / W06:** recover the complete dispatcher frame and registration-layout ABI; create guest handler invocation/search and a separate unwind restoration layer with nested-frame and continuation-IP tests before binding either import.
