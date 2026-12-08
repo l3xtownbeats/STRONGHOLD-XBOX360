@@ -2020,9 +2020,13 @@ int main(void)
                 v6_sample.buttons |= STRONGHOLD_PAD_DPAD_RIGHT;
 
             ++v6_input_frame;
-            const bool v6_zoom_owns_left_y =
+            /* Halo Wars-style default: LS is the pointer, RS is camera.
+             * Fine zoom therefore consumes RS-Y, not pointer LS-Y. */
+            StrongholdGamepadSample v6_zoom_probe = v6_sample;
+            v6_zoom_probe.left_y = v6_sample.right_y;
+            const bool v6_zoom_owns_camera_y =
                 stronghold_pad_commands_will_consume_left_y(
-                    &v6_commands, v6_input_frame, &v6_sample);
+                    &v6_commands, v6_input_frame, &v6_zoom_probe);
             int32_t v6_camera_max_x = 0;
             int32_t v6_camera_max_y = 0;
             if (active_image != NULL && active_image->loaded) {
@@ -2051,11 +2055,11 @@ int main(void)
             if ((v6_raw_buttons & 0x0100u) != 0u &&
                 v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
                 v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
-            stronghold_gamepad_update_masked(
+            stronghold_gamepad_update_layout(
                 &v6_gamepad, &v6_sample, width, height,
                 8 * 65536, v6_camera_speed_fp,
                 v6_camera_max_x_fp, v6_camera_max_y_fp,
-                v6_zoom_owns_left_y);
+                STRONGHOLD_PAD_LAYOUT_HALO_WARS, v6_zoom_owns_camera_y);
             stronghold_pad_commands_update(
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);
