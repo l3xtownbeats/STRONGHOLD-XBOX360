@@ -12,6 +12,8 @@ on:
       - "tools/recon/audit_indexed_call_tables.py"
       - "tools/recon/audit_register_indirect_targets.py"
       - "tools/tests/test_register_indirect_targets.py"
+      - "tools/recon/audit_static_initializer_roots.py"
+      - "tools/tests/test_audit_static_initializer_roots.py"
       - "tools/recon/audit_bss_switch_tables.py"
       - "tools/recon/audit_pe32_hle_import_bindings.py"
       - "tools/tests/test_pe32_hle_import_bindings.py"
@@ -56,6 +58,8 @@ jobs:
             tools/recon/audit_indexed_call_tables.py
             tools/recon/audit_register_indirect_targets.py
             tools/tests/test_register_indirect_targets.py
+            tools/recon/audit_static_initializer_roots.py
+            tools/tests/test_audit_static_initializer_roots.py
             tools/recon/audit_bss_switch_tables.py
             tools/recon/audit_pe32_hle_import_bindings.py
             tools/tests/test_pe32_hle_import_bindings.py
@@ -163,12 +167,24 @@ jobs:
             --md-out build/stronghold-hd-recomp/bss-switch-table-audit.md \
             --seed-json-out build/stronghold-hd-recomp/bss-switch-alias-seeds.json
 
+      - name: Audit bounded static initializer CALL table and emit function roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest -v tools.tests.test_audit_static_initializer_roots
+          python tools/recon/audit_static_initializer_roots.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --json-out build/stronghold-hd-recomp/static-initializer-root-audit.json \
+            --md-out build/stronghold-hd-recomp/static-initializer-root-audit.md \
+            --seed-json-out build/stronghold-hd-recomp/static-initializer-function-seeds.json
+
       - name: Recover PE32 functions and basic-block control flow
         shell: bash
         run: |
           set -euo pipefail
           python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
             --out-dir build/stronghold-hd-recomp --full \
+            --seed-functions build/stronghold-hd-recomp/static-initializer-function-seeds.json \
             --seed-aliases build/stronghold-hd-recomp/bss-switch-alias-seeds.json
           python - <<'PY'
           import json
@@ -213,6 +229,17 @@ jobs:
           python tools/audit_pcrecomp_catalog.py build/stronghold-hd-recomp/functions.json \
             --json-out build/stronghold-hd-recomp/catalog-quality-audit.json \
             --md-out build/stronghold-hd-recomp/catalog-quality-audit.md
+
+      - name: Verify static initializer roots are recovered as callable CFG starts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/recon/audit_static_initializer_roots.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --json-out build/stronghold-hd-recomp/static-initializer-root-audit.json \
+            --md-out build/stronghold-hd-recomp/static-initializer-root-audit.md \
+            --seed-json-out build/stronghold-hd-recomp/static-initializer-function-seeds.json \
+            --catalog build/stronghold-hd-recomp/functions.json
 
       - name: Read exact PE32 DWORD contents for seven indexed-call table candidates
         shell: bash
@@ -285,6 +312,9 @@ jobs:
             build/stronghold-hd-recomp/bss-switch-table-audit.json
             build/stronghold-hd-recomp/bss-switch-table-audit.md
             build/stronghold-hd-recomp/bss-switch-alias-seeds.json
+            build/stronghold-hd-recomp/static-initializer-root-audit.json
+            build/stronghold-hd-recomp/static-initializer-root-audit.md
+            build/stronghold-hd-recomp/static-initializer-function-seeds.json
             build/stronghold-hd-recomp/leaf_0054AAC5.c
             build/stronghold-hd-recomp/leaf-differential-result.txt
           if-no-files-found: error
