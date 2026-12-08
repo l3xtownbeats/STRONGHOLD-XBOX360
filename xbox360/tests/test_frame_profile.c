@@ -34,8 +34,10 @@ int main(void)
     assert(report.frames == 2u);
     assert(report.freezes_gt_50ms == 2u);
     assert(report.max_frame_us == 950000u);
-    assert(report.p95_frame_us == 950000u);
-    assert(report.p99_frame_us == 950000u);
+    /* Percentiles are histogram upper bounds; the final overflow bucket is
+     * UINT32_MAX. Exact outlier timing remains available in max_frame_us. */
+    assert(report.p95_frame_us == UINT32_MAX);
+    assert(report.p99_frame_us == UINT32_MAX);
 
     /* Seed a deterministic mixed-window histogram to exercise tail buckets. */
     stronghold_frame_profile_init(&profile, 0u);
