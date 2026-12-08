@@ -75,6 +75,13 @@ cc "${COMMON[@]}" xbox360/tests/test_win32_hle_heap.c \
   -Wl,--gc-sections -o /tmp/test_win32_hle_heap_offline
 /tmp/test_win32_hle_heap_offline
 
+# TLS allocation/get/set must preserve the Win32 stdcall ABI, reject invalid
+# indices, and capture the exact caller return address used by the FlsAlloc
+# fallback thunk during Stronghold CRT startup.
+cc "${COMMON[@]}" xbox360/tests/test_win32_hle_tls.c \
+  -Wl,--gc-sections -o /tmp/test_win32_hle_tls_offline
+/tmp/test_win32_hle_tls_offline
+
 cc "${COMMON[@]}" xbox360/tests/test_win32_hle_seh.c \
   -Wl,--gc-sections -o /tmp/test_win32_hle_seh_offline
 /tmp/test_win32_hle_seh_offline
