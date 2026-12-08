@@ -123,6 +123,9 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
         o->actions |= STRONGHOLD_RTS_ACT_ORDER_CHANGED;
     }
 
+    /* Canonical Xbox 360 RTS contract:
+     * left stick = virtual cursor / focus; right stick = camera.
+     * Keep this mapping identical to gamepad_state.c. */
     const int32_t lx = axis_shape(p->left_x, 3932, true); /* 12% */
     const int32_t ly = axis_shape(p->left_y, 3932, true);
     const int32_t rx = axis_shape(p->right_x, 2621, false); /* 8% */
@@ -131,14 +134,17 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
                                    STRONGHOLD_RTS_BUTTON_RB)) ? 1300 : 1000;
     const int64_t camera_scale = (int64_t)camera_speed * dt_ms * boost / 1000000000;
     const int64_t focus_scale = (int64_t)focus_speed * dt_ms / 1000000;
-    o->camera_dx_fp = clamp_i64((int64_t)lx * camera_scale);
-    o->camera_dy_fp = clamp_i64((int64_t)ly * camera_scale);
+
+    /* Right stick owns camera movement in every RTS mode. */
+    o->camera_dx_fp = clamp_i64((int64_t)rx * camera_scale);
+    o->camera_dy_fp = clamp_i64((int64_t)ry * camera_scale);
     s->camera_x_fp = clamp_i64((int64_t)s->camera_x_fp + o->camera_dx_fp);
     s->camera_y_fp = clamp_i64((int64_t)s->camera_y_fp + o->camera_dy_fp);
 
+    /* Left stick owns the cursor/focus while a contextual mode is active. */
     if (s->mode != STRONGHOLD_RTS_IDLE) {
-        o->focus_dx_fp = clamp_i64((int64_t)rx * focus_scale);
-        o->focus_dy_fp = clamp_i64((int64_t)ry * focus_scale);
+        o->focus_dx_fp = clamp_i64((int64_t)lx * focus_scale);
+        o->focus_dy_fp = clamp_i64((int64_t)ly * focus_scale);
         s->focus_x_fp = snap_grid(clamp_i64((int64_t)s->focus_x_fp + o->focus_dx_fp));
         s->focus_y_fp = snap_grid(clamp_i64((int64_t)s->focus_y_fp + o->focus_dy_fp));
         o->focus_active = true;
