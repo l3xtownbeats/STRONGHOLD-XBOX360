@@ -195,6 +195,22 @@ bool stronghold_x86_fs_write32(
         cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
         return false;
     }
+    if (offset == 0u) {
+        cpu->fs_exception_list_previous_write_eip =
+            cpu->fs_exception_list_last_write_eip;
+        cpu->fs_exception_list_previous_write_value =
+            cpu->fs_exception_list_last_write_value;
+        cpu->fs_exception_list_previous_write_esp =
+            cpu->fs_exception_list_last_write_esp;
+        cpu->fs_exception_list_previous_write_ebp =
+            cpu->fs_exception_list_last_write_ebp;
+        cpu->fs_exception_list_last_write_eip = cpu->eip;
+        cpu->fs_exception_list_last_write_value = value;
+        cpu->fs_exception_list_last_write_esp = cpu->esp;
+        cpu->fs_exception_list_last_write_ebp =
+            cpu->gpr[STRONGHOLD_X86_EBP];
+        ++cpu->fs_exception_list_write_count;
+    }
     return true;
 }
 
