@@ -136,9 +136,12 @@ jobs:
           python3 tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
           mkdir -p build/closure
           python3 tools/research/audit_stronghold_hd_msvc_eh_metadata.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" --output build/closure/eh-metadata-audit.json
-      - name: Verify EH3 seed manifest and source provenance
-        run: python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
-        # Also locks the immediate-PUSH local SEH handler seed and bounded frame window.\n      - name: Restore exact historical CFG catalog cache (same PE hash/revision)
+      - name: Verify EH3 seed manifest and PE closure boot policy
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
+          python3 tools/tests/test_full_closure_boot_policy.py
+      - name: Restore exact historical CFG catalog cache (same PE hash/revision)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
