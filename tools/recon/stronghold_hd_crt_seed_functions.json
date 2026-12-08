@@ -4,7 +4,7 @@
     "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
     "executable_bytes": 2787616
   },
-  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The FlsAlloc-to-TlsAlloc fallback thunk at 0x0053EE75 remains a separate verified indirect CRT call target.",
+  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores fallback thunk 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. The thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FLS callback argument.",
   "seeds": [
     {
       "va": "0x0053EE75",
