@@ -1,0 +1,117 @@
+name: Original HD GM1 and TGX corpus decode audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/gm1_tgx_corpus_probe.c"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/gm1_decode.h"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/tgx_decode.h"
+      - ".github/workflows/hd-gm1-tgx-corpus-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hd-gm1-tgx-corpus-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: "Decode all original HD GM1 and TGX assets"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pinned source archive and production decoders
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE_LOCK.json
+            tools/research/verify_archive_lock.py
+            tools/research/gm1_tgx_corpus_probe.c
+            xbox360/gm1_decode.c
+            xbox360/gm1_decode.h
+            xbox360/tgx_decode.c
+            xbox360/tgx_decode.h
+          sparse-checkout-cone-mode: false
+
+      - name: Verify the exact owner-supplied HD archive volume identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+
+      - name: Install RAR extraction tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+
+      - name: Test and extract the original 23-volume HD archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stronghold-hd-source"
+          7z t "ARHIVE/Stronghold HD.part01.rar" -y
+          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd-source" -y -bso1 -bsp0
+
+      - name: Compile the production GM1 and TGX decoders with the corpus probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            tools/research/gm1_tgx_corpus_probe.c \
+            xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            -o "$RUNNER_TEMP/gm1_tgx_corpus_probe"
+
+      - name: Decode every original HD GM1 and TGX file
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_root="$RUNNER_TEMP/stronghold-hd-source"
+          report="$RUNNER_TEMP/hd-gm1-tgx-corpus.jsonl"
+          : > "$report"
+          gm1_count=0
+          tgx_count=0
+          fail_count=0
+          while IFS= read -r -d '' asset; do
+            if "$RUNNER_TEMP/gm1_tgx_corpus_probe" gm1 "$asset" >> "$report"; then
+              gm1_count=$((gm1_count + 1))
+            else
+              gm1_count=$((gm1_count + 1))
+              fail_count=$((fail_count + 1))
+            fi
+          done < <(find "$source_root" -type f -iname '*.gm1' -print0 | sort -z)
+          while IFS= read -r -d '' asset; do
+            if "$RUNNER_TEMP/gm1_tgx_corpus_probe" tgx "$asset" >> "$report"; then
+              tgx_count=$((tgx_count + 1))
+            else
+              tgx_count=$((tgx_count + 1))
+              fail_count=$((fail_count + 1))
+            fi
+          done < <(find "$source_root" -type f -iname '*.tgx' -print0 | sort -z)
+          printf 'HD_GM1_TGX_CORPUS gm1=%s tgx=%s fail=%s\n' "$gm1_count" "$tgx_count" "$fail_count"
+          test "$gm1_count" -eq 180
+          test "$tgx_count" -eq 527
+          python3 - "$report" <<'PY'
+          import json, sys
+          rows=[json.loads(line) for line in open(sys.argv[1],encoding="utf-8") if line.strip()]
+          assert len(rows)==707, len(rows)
+          failed=[row for row in rows if row.get("status")!="PASS"]
+          print("GM1_TGX_REPORT", {"records":len(rows),"passed":len(rows)-len(failed),"failed":len(failed)})
+          for row in failed[:100]: print("DECODE_FAILURE",row)
+          assert not failed
+          PY
+
+      - name: Upload metadata-only GM1/TGX decode report
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-original-GM1-TGX-corpus-metadata
+          path: ${{ runner.temp }}/hd-gm1-tgx-corpus.jsonl
+          if-no-files-found: error
+          retention-days: 14
