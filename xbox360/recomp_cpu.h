@@ -72,7 +72,7 @@ enum {
     STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u,
     STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY = 32u,
     STRONGHOLD_X86_FS_READ_TRACE_CAPACITY = 32u,
-    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 64u
+    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 512u
 };
 
 typedef struct {
@@ -135,7 +135,9 @@ typedef struct StrongholdX86CpuState {
     StrongholdX86FsExceptionWriteTrace fs_exception_list_trace[
         STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY];
     uint32_t fs_exception_list_write_count;
-    /* Reads of FS:[0] and writes to active/just-being-built SEH records. */
+    /* Reads of FS:[0] and writes to active/just-being-built SEH records.
+     * Retain a large prefix: early startup nests many CRT frames before the
+     * fault site, and truncating at 64 hides the final frame's Next-pointer writes. */
     uint32_t fs_exception_list_read_trace_count;
     StrongholdX86FsExceptionReadTrace fs_exception_list_read_trace[
         STRONGHOLD_X86_FS_READ_TRACE_CAPACITY];
