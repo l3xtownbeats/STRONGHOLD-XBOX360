@@ -516,12 +516,13 @@ static void log_full_closure_guest_fault_context(
                 memory, frame_arg + 8u, &encoded_frame_pointer);
         const bool cookie_readable = stronghold_guest_read32(
             memory, UINT32_C(0x0063E8C0), &security_cookie);
-        const bool decoded_readable =
-            encoded_readable && cookie_readable &&
-            (decoded_frame_pointer =
-                encoded_frame_pointer ^ security_cookie,
-             stronghold_guest_read32(
-                 memory, decoded_frame_pointer, &decoded_state));
+        bool decoded_readable = false;
+        if (encoded_readable && cookie_readable) {
+            decoded_frame_pointer =
+                encoded_frame_pointer ^ security_cookie;
+            decoded_readable = stronghold_guest_read32(
+                memory, decoded_frame_pointer, &decoded_state);
+        }
         xsdk_log_write(
             "FULL_CLOSURE_EH3_ENTRY esp=0x%08X ebx_frame=0x%08X "
             "stack_arg2=0x%08X/%u esi=0x%08X encoded=0x%08X/%u "
