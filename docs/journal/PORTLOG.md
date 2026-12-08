@@ -110,3 +110,11 @@
 - **Fast Track run:** `48128373024` at source head `806897e9` completed with conclusion `success`.
 - **Verified PASS:** mandatory host tests (including the new local CRT SEH regression), GCC `-fanalyzer`, R101 source gate, pinned XSDK libraries/toolchain, native `StrongholdHD.xex` XEX2 build, primary-XEX Xenia smoke, and the experimental four-function Xenon startup-slice compile.
 - **Scope boundary:** the primary XEX smoke validates the existing native runtime scaffold and is not proof of the original PE32 guest running or of playable Stronghold gameplay. The separate full-original-PE closure Xenia Canary remains the controlling next runtime gate.
+
+## [S0023] 2026-12-08 — CORRECTION: HANDLER IS LINKED, BUT XENIA STILL STOPS AT ITS ENTRY
+
+- **Correction to S0021 wording:** the full-closure Xenia run `48127932225` did **not** pass the handler. It completed the zero-TODO closure lift, host compile, Xenon PPC compile and isolated XEX link, but Xenia still stopped with guest EIP `0x0053F3E0`, exception `0xC0000005`. The handler being present in the generated closure is necessary but not sufficient.
+- **Verified linkage:** the closure metadata artifact lists `0x0053F3E0` in `safe_function_vas`; the isolated XEX map contains symbol `L_0053F3E0` at Xenon address `0x82A0159C`; the linked closure count is 1,773 zero-TODO functions.
+- **Next diagnostic committed:** `xbox360/main.c` now dumps up to eight actual FS:[0] registration records on a guest fault, including each record's Next pointer, handler VA, stack validity, and whether that handler VA is present in the live dispatch table. This will distinguish a malformed chain from a handler-call/ABI failure.
+- **Current run:** closure run `48130117852` has passed the PE/source checks, EH3 policy, CFG catalog, indirect-call resolution, closure lift, host compilation and Xenon PPC compilation; XSDK link and Xenia with the new chain telemetry are pending.
+- **Native build gate:** Fast Track run `48130118307` has passed mandatory host tests, static analysis, R101, native XEX2 build and primary-XEX Xenia smoke. These remain scaffold checks, not gameplay proof.
