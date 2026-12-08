@@ -170,16 +170,16 @@ def audit_disassembly(text,template):
       ],
       "handlers":[
         {"handler":"0x00540FA4","scope_helper":"0x00540F14","scope_fields":{"+8":"table pointer","+0xC":"current state"},
-         "scope_entry_stride":12,"scope_entry_bias":16,
-         "entry_fields":{"+0":"next state","+4":"guard word; nonzero skips callback","+8":"callback VA; invoked when guard is zero"},
-         "exception_flags_test":"0x6","observed_return_eax":[1,3],
+         "scope_entry_stride":12,"scope_entry_bias":16,"scope_table_candidate":"MSVC EH4-style: 16-byte cookie metadata header followed by 12-byte EH4_SCOPETABLE_RECORD entries (structural match; compiler version not proven)",
+         "entry_fields":{"+0":"EnclosingLevel / previous try-state","+4":"FilterFunc; nonzero skips termination callback","+8":"union HandlerAddress / FinallyFunc; invoked when FilterFunc is null"},
+         "exception_flags_test":"0x6 (UNWINDING | EXIT_UNWIND)","observed_return_eax":[1,3],"observed_return_dispositions":{"1":"ExceptionContinueSearch","3":"ExceptionCollidedUnwind"},
          "scope_info_source":"[record+0x14]","target_state_source":"[record+0x10]",
          "cleanup_field_source":"[record+0x0C]","saved_ebp_source":"[record+0x18]",
          "dispatcher_context_parameter":"[ESP+0x10] (4th standard handler parameter)"},
         {"handler":"0x00549C68","scope_helper":"0x00549CAD","scope_fields":{"+8":"table pointer","+0xC":"current state"},
-         "scope_entry_stride":12,"scope_entry_bias":0,
-         "entry_fields":{"+0":"next state","+4":"guard word; nonzero skips callback","+8":"callback VA; invoked when guard is zero"},
-         "exception_flags_test":"0x6","observed_return_eax":[1,3],
+         "scope_entry_stride":12,"scope_entry_bias":0,"scope_table_candidate":"direct pointer to EH4_SCOPETABLE_RECORD-like 12-byte entries (no 16-byte header bias)",
+         "entry_fields":{"+0":"EnclosingLevel / previous try-state","+4":"FilterFunc; nonzero skips termination callback","+8":"union HandlerAddress / FinallyFunc; invoked when FilterFunc is null"},
+         "exception_flags_test":"0x6 (UNWINDING | EXIT_UNWIND)","observed_return_eax":[1,3],"observed_return_dispositions":{"1":"ExceptionContinueSearch","3":"ExceptionCollidedUnwind"},
          "scope_info_source":"[context+0x24]","target_state_source":"[context+0x28]",
          "saved_ebp_source":"[context+0x10]","cookie_word":"[context-0x04]",
          "additional_stack_slot":"[ESP+0x14] (beyond the standard four handler parameters; meaning unresolved)"}
@@ -199,7 +199,8 @@ def audit_disassembly(text,template):
       "template_dwords":[f"0x{x:08X}" for x in SCOPE_DWORDS],
       "limitations":[
         "Static PE code/data audit only; handlers are not dynamically invoked.",
-        "The two scope walkers use a 12-byte entry stride but different table base biases (0x10 and 0).",
+        "Both entry triples are structurally compatible with MSVC EH4_SCOPE_TABLE_RECORD roles (EnclosingLevel, FilterFunc, HandlerAddress/FinallyFunc); Handler A includes a 16-byte EH4-style header, while Handler B is passed a direct record-array pointer. This is a structural match, not proof of compiler/runtime version.",
+        "Handler B reads [ESP+0x14], beyond the documented four-parameter x86 PEXCEPTION_ROUTINE signature; its producer/private-frame meaning is unresolved and is not modelled as a formal fifth argument.",
         "The additional handler context reads at ESP+0x10 and ESP+0x14 have not yet been mapped to a complete dispatcher ABI.",
         "RaiseException and RtlUnwind remain unimplemented/unbound pending guest exception search, dispatch and unwind."
       ]
