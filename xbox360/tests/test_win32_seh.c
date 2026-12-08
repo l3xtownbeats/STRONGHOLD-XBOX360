@@ -872,7 +872,7 @@ static void test_guest_handler_dispatch_and_search(void)
 
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 2u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 3u));
     assert(stronghold_recomp_bind(
         &dispatch, HANDLER_ONE, test_guest_seh_handler) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
