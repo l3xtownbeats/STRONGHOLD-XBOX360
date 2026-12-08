@@ -392,3 +392,22 @@ The runtime now contains a byte-verified exact-image lazy-import patcher. It che
 4. Function `0x00535945` still needs a complete generated/reviewed x86→PPC lift and differential tests against original x86 behavior. No fake-success lift has been added.
 5. The production XEX bootstrap is still deliberately dormant. Linking PE32/recompiler/HLE objects does not yet execute the original campaign entry point. Xenia exact-XEX and physical Xbox 360 verification remain open.
 
+## 2026-12-08 — exact XEX2 runtime evidence (commit db4256c25d50ce63defd839c2efcbd65951edecc)
+
+### Exact production-candidate XEX in Xenia Canary
+
+- Artifact: `StrongholdHD.xex`, XEX2, 811,008 bytes.
+- SHA-256: `cb8d68ea14dbb8525908b191aa9a51058dd02485cb2939e752eb592e6885653e`.
+- Pinned Xenia Canary revision: `60622f4`.
+- The exact-XEX verifier accepted the image, matched the Gate-A hash, and observed guest markers `TITLE_START` and `CRASH_HANDLER_REGISTERED_XAM_7D4`.
+- The exact-XEX report explicitly sets `gameplay_claim: false`. Its Xenia process was stopped by the workflow timeout (exit status 124) after the title-start marker; this is evidence of XEX entry/title startup, not evidence of playable gameplay or a clean natural exit.
+
+### Separate offscreen diagnostic profile — not a game benchmark
+
+- The 18-window offscreen profile ran a different image, `StrongholdXeniaProfile.xex`, SHA-256 `810e4084895f022986b1ef9fd6fbedbfd38190240e78ad3314674303f19ff21e`, using a generated 64x64 checkerboard fixture.
+- Its reported frame rates (approximately 1.33–1.63 million frames/s) are synthetic offscreen diagnostic-loop throughput. They are not game FPS, not a 60-FPS gameplay result, and not a 1080p output test.
+- The diagnostic log records `MISSION1_MAP_ROUTE=UNAVAILABLE`, missing game data and core folders, `RU_TEX_RUNTIME=UNAVAILABLE`, `RU_MLB_RUNTIME=UNAVAILABLE`, and `GPU_FENCE_TIMEOUT_AFTER_WINDOWS` after 18 windows. The profile report is labelled `DIAGNOSTIC_PASS` with `acceptance_scope=diagnostic_only_gpu_fence_pending`.
+
+### Release consequence
+
+The Fast Track Xenia job completed successfully as a startup/diagnostic gate, but it does not close gameplay gates. The release-lock job reports only 1 of 11 ledger positions closed and `release_authorized=false`. The current XEX2 ZIP remains a CI staging package, not v1.0 and not a complete playable game. Original game assets are not bundled. Physical FreeBoot/RGH/JTAG console launch, Aurora operation, controller-driven gameplay, localization runtime, campaign systems, saves, and soak testing remain unverified.
