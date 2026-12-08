@@ -242,6 +242,7 @@ def resolve_cfg_calls(row: dict[str, Any], imports: dict[int, dict[str, Any]]) -
     def run_block(block: dict[str, Any], state: dict[str, frozenset[int]]) -> dict[str, frozenset[int]]:
         cur = {r: set(v) for r, v in state.items()}
         for ins in block["instructions"]:
+            mnemonic = str(ins.get("mnemonic", "")).lower()
             cp = full_width_copy(ins)
             killed = written_registers(ins)
             if cp:
