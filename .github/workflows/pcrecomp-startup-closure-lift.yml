@@ -10,6 +10,8 @@ on:
       - "tools/research/verify_archive_lock.py"
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/recon/stronghold_hd_eh3_seed_functions.json"
+      - "tools/recon/stronghold_hd_crt_seed_functions.json"
+      - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_full_closure_boot_policy.py"
@@ -81,7 +83,9 @@ jobs:
             tools/research/verify_archive_lock.py
             tools/stronghold_hd_recomp_prepare.py
             tools/recon/stronghold_hd_eh3_seed_functions.json
+            tools/recon/stronghold_hd_crt_seed_functions.json
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
+            tools/tests/test_stronghold_hd_crt_seed_manifest.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/research/resolve_static_indirect_calls.py
             tools/recon/audit_parallel_dispatch_roots.py
@@ -161,6 +165,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
+          python3 tools/tests/test_stronghold_hd_crt_seed_manifest.py
           python3 tools/tests/test_full_closure_boot_policy.py
       - name: Restore exact historical CFG catalog cache (same PE hash/revision)
         continue-on-error: true
@@ -188,6 +193,7 @@ jobs:
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
           python tools/patch_pcrecomp_lifter_for_xenon.py
           python tools/tests/test_eh3_store_instruction_eip.py
+          python tools/tests/test_stronghold_hd_crt_seed_manifest.py
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           rm -rf build/closure/catalog
           mkdir -p build/closure/catalog
@@ -240,19 +246,32 @@ jobs:
           import json
           from pathlib import Path
           manifest = json.loads(Path("tools/recon/stronghold_hd_eh3_seed_functions.json").read_text(encoding="utf-8"))
+          crt_manifest = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8"))
+          expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          if manifest.get("input", {}).get("executable_sha256") != expected_sha:
+              raise SystemExit("EH3_SEED_FAIL: source PE hash mismatch")
+          if crt_manifest.get("input", {}).get("executable_sha256") != expected_sha:
+              raise SystemExit("CRT_SEED_FAIL: source PE hash mismatch")
           alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
+          crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
           if len(aliases) != 105 or len(starts) != 4:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
+          if crt_starts != ["0x0053EE75"]:
+              raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
+          function_starts = starts + crt_starts
+          if len(set(function_starts)) != len(function_starts):
+              raise SystemExit("CRT_SEED_FAIL: duplicate function root")
           Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
-          Path("${{ runner.temp }}/eh3-function-seeds.json").write_text(json.dumps(starts), encoding="utf-8")
+          Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
+          print(f"CRT_SEED_PASS indirect_flsalloc_fallback={len(crt_starts)} va=0x0053EE75")
           PY
           if test ! -s build/closure/catalog/functions.json; then
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
-              --seed-functions "${{ runner.temp }}/eh3-function-seeds.json" \
+              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
               --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
           fi
 
@@ -315,6 +334,34 @@ jobs:
               raise SystemExit("EH3_SEED_FAIL: manifest count mismatch")
           if len(set(eh3_funclet_seeds)) != len(eh3_funclet_seeds):
               raise SystemExit("EH3_SEED_FAIL: duplicate seed address")
+          crt_seed_manifest = json.loads(Path(
+              "tools/recon/stronghold_hd_crt_seed_functions.json"
+          ).read_text(encoding="utf-8"))
+          if crt_seed_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
+              raise SystemExit("CRT_SEED_FAIL: source PE hash mismatch")
+          crt_seed_rows = crt_seed_manifest.get("seeds", [])
+          crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
+          if crt_seed_vas != (0x0053EE75,):
+              raise SystemExit("CRT_SEED_FAIL: expected exactly the FlsAlloc fallback thunk at 0x0053EE75")
+          if len(set(crt_seed_vas)) != len(crt_seed_vas):
+              raise SystemExit("CRT_SEED_FAIL: duplicate seed address")
+          crt_row = by_va.get(0x0053EE75)
+          if crt_row is None or crt_row.get("entry_kind") != "start" or int(crt_row.get("size", 0)) != 9:
+              raise SystemExit("CRT_SEED_FAIL: fallback thunk is not a recovered 9-byte function start")
+          crt_instructions = sorted(
+              (ins for block in crt_row.get("blocks", []) for ins in block.get("instructions", [])),
+              key=lambda ins: int(ins["address"]),
+          )
+          expected_crt_instructions = [
+              (0x0053EE75, "ff15f0205500", "call"),
+              (0x0053EE7B, "c20400", "ret"),
+          ]
+          actual_crt_instructions = [
+              (int(ins["address"]), ins.get("bytes", "").lower(), ins.get("mnemonic"))
+              for ins in crt_instructions
+          ]
+          if actual_crt_instructions != expected_crt_instructions:
+              raise SystemExit(f"CRT_SEED_FAIL: fallback thunk bytes/instructions mismatch {actual_crt_instructions!r}")
           static_indirect_report = json.loads(
               Path("build/closure/static-indirect-resolution.json").read_text(encoding="utf-8")
           )
@@ -336,7 +383,7 @@ jobs:
               int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
           )
           seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
-                   static_indirect_targets + parallel_dispatch_targets)
+                   crt_seed_vas + static_indirect_targets + parallel_dispatch_targets)
           seeds = tuple(dict.fromkeys(seeds))
           missing = [va for va in seeds if va not in by_va]
           if missing:
@@ -486,6 +533,15 @@ jobs:
                   "seed_vas": [f"0x{x:08X}" for x in eh3_funclet_seeds],
                   "entry_kinds": eh3_seed_aliases
               },
+              "crt_seed_manifest": {
+                  "schema": crt_seed_manifest.get("schema"),
+                  "seed_count": len(crt_seed_vas),
+                  "seed_vas": [f"0x{x:08X}" for x in crt_seed_vas],
+                  "entry_kinds": {f"0x{x:08X}": by_va[x].get("entry_kind", "unknown") for x in crt_seed_vas},
+                  "evidence": [row.get("evidence", "") for row in crt_seed_rows],
+                  "thunk_bytes": crt_seed_rows[0].get("bytes"),
+                  "thunk_size_bytes": crt_seed_rows[0].get("size_bytes")
+              },
               "closure": {
                   "reachable_start_rows": len(reachable),
                   "direct_call_references": direct_refs,
@@ -582,6 +638,14 @@ jobs:
                   not set(eh3_seed_vas).issubset(safe_vas)):
               raise SystemExit("EH3_CLOSURE_GATE_FAIL: all 109 byte-audited EH3 targets must be zero-TODO lifted")
           print("EH3_CLOSURE_GATE_PASS seeds=109 aliases=105 function_starts=4 zero_todo=109")
+          crt = d.get("crt_seed_manifest", {})
+          crt_vas = crt.get("seed_vas", [])
+          crt_entry_kinds = crt.get("entry_kinds", {})
+          if (crt.get("seed_count") != 1 or crt_vas != ["0x0053EE75"] or
+                  crt_entry_kinds != {"0x0053EE75": "start"} or
+                  "0x0053EE75" not in safe_vas):
+              raise SystemExit("CRT_FLSALLOC_CLOSURE_GATE_FAIL: fallback thunk must be a zero-TODO linked function")
+          print("CRT_FLSALLOC_CLOSURE_GATE_PASS va=0x0053EE75 entry=start zero_todo=1")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
@@ -735,6 +799,9 @@ jobs:
           if not any(name == ".text" for name, _ in checked):
               raise SystemExit("FULL_CLOSURE_TEXT_SECTION_MISSING_FROM_MAP")
           print("FULL_CLOSURE_LINK_LAYOUT_PASS " + " ".join(f"{n}={a:#010x}" for n,a in checked))
+          if "L_0053EE75" not in text:
+              raise SystemExit("FULL_CLOSURE_CRT_FLSALLOC_FALLBACK_MISSING_FROM_LINK_MAP")
+          print("FULL_CLOSURE_CRT_FLSALLOC_FALLBACK_LINK_PASS")
           PY
           ELF="$(find build/closure-xex -type f -name 'StrongholdHD.elf' -print -quit)"
           if test -z "$ELF"; then
@@ -802,6 +869,7 @@ jobs:
 
       # Heap/TLS telemetry in main.c records the CRT private-heap failure at PE startup.
       - name: Xenia Canary — boot the full original PE32 guest through generated closure
+        id: xenia_full_closure
         shell: bash
         timeout-minutes: 15
         run: |
@@ -938,6 +1006,22 @@ jobs:
             exit 1
           fi
           echo "FULL_CLOSURE_XENIA_GUEST_BOOT_AND_DISPATCH_40S=PASS"
+
+      - name: Verify CRT FlsAlloc fallback thunk reaches TLS
+        if: ${{ always() && steps.xenia_full_closure.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="build/closure-xenia-logs/StrongholdHD.log"
+          if test ! -s "$LOG"; then
+            echo "CRT_FLSALLOC_TLS_LOG_MISSING"
+            exit 1
+          fi
+          grep -Eq 'alloc_return=0x0053EE7B' "$LOG"
+          grep -Eq 'ptd_index=0x00000001' "$LOG"
+          grep -Eq 'api_cache_index=0x00000000' "$LOG"
+          grep -Eq 'index=1 used=1 .*value=0x02001060' "$LOG"
+          echo "CRT_FLSALLOC_TLS_FALLBACK_PASS alloc_return=0x0053EE7B ptd_index=1 api_cache_index=0"
 
       - name: Upload full-closure Xenia runtime log (no game assets)
         if: ${{ always() }}

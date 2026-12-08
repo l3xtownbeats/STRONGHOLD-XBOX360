@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard exact per-instruction EIP tracing for the CRT SEH/PTD stack path."""
+"""Guard exact per-instruction EIP tracing for CRT FLS, PTD and SEH paths."""
 from __future__ import annotations
 
 import importlib.util
@@ -13,16 +13,16 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 TARGETS = (
-    "if start in (0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053EFAC):"
+    "if start in (0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0):"
 )
 EIP_EMIT = 'out.append(f"    c->eip = 0x{ins.address:08X}u;")'
 
 
 def main() -> None:
     generated = MODULE.build()
-    assert TARGETS in generated, "EH3/PTD EIP trace target set drifted"
+    assert TARGETS in generated, "CRT FLS/EH3 EIP trace target set drifted"
     assert EIP_EMIT in generated, "per-instruction guest EIP emission missing"
-    print("PASS: exact guest EIP tracing covers EH3 prolog/epilog/handler and CRT PTD initializer")
+    print("PASS: exact guest EIP tracing covers FLS resolver/fallback, CRT PTD and EH3 prolog/epilog/handler")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "input": {
+    "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "executable_bytes": 2787616
+  },
+  "policy": "Verified indirect CRT FLS fallback function. The original PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. This thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FlsAlloc callback argument. The function exists as a recovered catalog start but is absent from the direct-call closure unless explicitly seeded.",
+  "seeds": [
+    {
+      "va": "0x0053EE75",
+      "kind": "CRT_FLSALLOC_TLS_FALLBACK_THUNK",
+      "entry_kind": "start",
+      "size_bytes": 9,
+      "bytes": "ff15f0205500c20400",
+      "instructions": [
+        {
+          "va": "0x0053EE75",
+          "bytes": "ff15f0205500",
+          "mnemonic": "call",
+          "operand": "dword ptr [0x5520f0]"
+        },
+        {
+          "va": "0x0053EE7B",
+          "bytes": "c20400",
+          "mnemonic": "ret",
+          "operand": "4"
+        }
+      ],
+      "evidence": "Pinned PE32 disassembly: the fallback thunk is stored in [0x01641A30] by CRT FLS initialization when FlsAlloc is unavailable; the indirect call site is 0x0053F282. The thunk calls the imported TlsAlloc entry at IAT 0x005520F0 and uses ret 4 to consume the FLS callback argument. The exact PE hash is recorded in input.executable_sha256."
+    }
+  ]
+}
