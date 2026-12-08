@@ -869,77 +869,56 @@ static void log_full_closure_guest_fault_context(
         (unsigned)stack[4], (unsigned)stack_readable[4],
         (unsigned)stack[5], (unsigned)stack_readable[5]);
 
-    /* The current closure fault is at the MSVC EH3 registration helper.
-     * Log the exact encoded frame pointer and cookie operands from the locked
-     * PE instruction sequence before considering any runtime change. */
-    if (cpu->eip >= UINT32_C(0x0053F3E0) &&
-        cpu->eip < UINT32_C(0x0053F48B)) {
-        const uint32_t ebx = cpu->gpr[STRONGHOLD_X86_EBX];
-        uint32_t encoded_frame = 0u;
+    /* Use the actual establisher frame captured by the SEH dispatcher. The
+     * caller's EBX is not the handler frame and must never be used to decode
+     * the frame's cookie-protected scope-table pointer. */
+    if (seh_diagnostic.sequence != 0u &&
+        seh_diagnostic.handler_guest_va == UINT32_C(0x0053F3E0) &&
+        seh_diagnostic.dispatch_status ==
+            STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED) {
+        const uint32_t frame = seh_diagnostic.establisher_frame_guest_va;
+        const uint32_t encoded_scope = seh_diagnostic.frame_cookie_guest_va;
         uint32_t security_cookie = 0u;
-        uint32_t decoded_frame = 0u;
-        uint32_t frame_word0 = 0u;
-        uint32_t frame_word1 = 0u;
-        uint32_t frame_word2 = 0u;
-        uint32_t frame_word3 = 0u;
-        uint32_t frame_word4 = 0u;
-        uint32_t frame_word5 = 0u;
-        uint32_t call_return_va = 0u;
-        uint32_t call_argument_va = 0u;
-        const uint32_t fault_esp = cpu->gpr[STRONGHOLD_X86_ESP];
-        const bool encoded_read = ebx <= UINT32_MAX - 8u &&
-            stronghold_guest_read32(memory, ebx + 8u, &encoded_frame);
+        uint32_t scope_word0 = 0u, scope_word1 = 0u;
+        uint32_t scope_word2 = 0u, scope_word3 = 0u;
         const bool cookie_read = stronghold_guest_read32(
             memory, UINT32_C(0x0063E8C0), &security_cookie);
-        const bool frame_word3_read = ebx <= UINT32_MAX - 12u &&
-            stronghold_guest_read32(memory, ebx + 12u, &frame_word3);
-        const bool frame_word4_read = ebx <= UINT32_MAX - 16u &&
-            stronghold_guest_read32(memory, ebx + 16u, &frame_word4);
-        const bool frame_word5_read = ebx <= UINT32_MAX - 20u &&
-            stronghold_guest_read32(memory, ebx + 20u, &frame_word5);
-        const bool return_read = fault_esp <= UINT32_MAX - 0x24u &&
-            stronghold_guest_read32(memory, fault_esp + 0x24u, &call_return_va);
-        const bool argument_read = fault_esp <= UINT32_MAX - 0x2Cu &&
-            stronghold_guest_read32(memory, fault_esp + 0x2Cu, &call_argument_va);
-        const bool decoded_valid = encoded_read && cookie_read;
-        if (decoded_valid)
-            decoded_frame = encoded_frame ^ security_cookie;
-        const bool word0_read = decoded_valid &&
-            stronghold_guest_read32(memory, decoded_frame, &frame_word0);
-        const bool word1_read = decoded_valid &&
-            decoded_frame <= UINT32_MAX - 4u &&
-            stronghold_guest_read32(memory, decoded_frame + 4u, &frame_word1);
-        const bool word2_read = decoded_valid &&
-            decoded_frame <= UINT32_MAX - 8u &&
-            stronghold_guest_read32(memory, decoded_frame + 8u, &frame_word2);
+        const uint32_t decoded_scope = cookie_read
+            ? encoded_scope ^ security_cookie : 0u;
+        const bool scope_read0 = cookie_read &&
+            stronghold_guest_read32(memory, decoded_scope, &scope_word0);
+        const bool scope_read1 = cookie_read && decoded_scope <= UINT32_MAX - 4u &&
+            stronghold_guest_read32(memory, decoded_scope + 4u, &scope_word1);
+        const bool scope_read2 = cookie_read && decoded_scope <= UINT32_MAX - 8u &&
+            stronghold_guest_read32(memory, decoded_scope + 8u, &scope_word2);
+        const bool scope_read3 = cookie_read && decoded_scope <= UINT32_MAX - 12u &&
+            stronghold_guest_read32(memory, decoded_scope + 12u, &scope_word3);
         xsdk_log_write(
-            "FULL_CLOSURE_EH3_FRAME_DIAG eip=0x%08X ebx=0x%08X encoded_va=0x%08X "
-            "encoded=0x%08X encoded_read=%u cookie_va=0x0063E8C0 "
-            "cookie=0x%08X cookie_read=%u decoded=0x%08X "
-            "decoded_matches_esi=%u esi=0x%08X "
-            "word0=0x%08X read0=%u word1=0x%08X read1=%u "
-            "word2=0x%08X read2=%u",
-            (unsigned)cpu->eip, (unsigned)ebx, (unsigned)(ebx + 8u),
-            (unsigned)encoded_frame, (unsigned)encoded_read,
+            "FULL_CLOSURE_EH3_FRAME_DIAG frame=0x%08X encoded_scope=0x%08X "
+            "cookie=0x%08X cookie_read=%u decoded_scope=0x%08X state=0x%08X "
+            "scope=[0x%08X/%u,0x%08X/%u,0x%08X/%u,0x%08X/%u]",
+            (unsigned)frame, (unsigned)encoded_scope,
             (unsigned)security_cookie, (unsigned)cookie_read,
-            (unsigned)decoded_frame,
-            (unsigned)(decoded_valid &&
-                decoded_frame == cpu->gpr[STRONGHOLD_X86_ESI]),
-            (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
-            (unsigned)frame_word0, (unsigned)word0_read,
-            (unsigned)frame_word1, (unsigned)word1_read,
-            (unsigned)frame_word2, (unsigned)word2_read);
+            (unsigned)decoded_scope,
+            (unsigned)seh_diagnostic.frame_state_guest_va,
+            (unsigned)scope_word0, (unsigned)scope_read0,
+            (unsigned)scope_word1, (unsigned)scope_read1,
+            (unsigned)scope_word2, (unsigned)scope_read2,
+            (unsigned)scope_word3, (unsigned)scope_read3);
         xsdk_log_write(
-            "FULL_CLOSURE_EH3_CALLSITE esp=0x%08X return_va=0x%08X "
-            "return_read=%u argument_va=0x%08X argument_read=%u "
-            "ebx_word0=0x%08X ebx_word3=0x%08X/%u "
-            "ebx_word4=0x%08X/%u ebx_word5=0x%08X/%u",
-            (unsigned)fault_esp, (unsigned)call_return_va,
-            (unsigned)return_read, (unsigned)call_argument_va,
-            (unsigned)argument_read, (unsigned)frame_word0,
-            (unsigned)frame_word3, (unsigned)frame_word3_read,
-            (unsigned)frame_word4, (unsigned)frame_word4_read,
-            (unsigned)frame_word5, (unsigned)frame_word5_read);
+            "FULL_CLOSURE_SEH_HANDLER_FAULT eip=0x%08X esp=0x%08X "
+            "eax=0x%08X ebx=0x%08X ecx=0x%08X edx=0x%08X "
+            "esi=0x%08X edi=0x%08X ebp=0x%08X exception=0x%08X",
+            (unsigned)seh_diagnostic.fault_eip,
+            (unsigned)seh_diagnostic.fault_esp,
+            (unsigned)seh_diagnostic.fault_eax,
+            (unsigned)seh_diagnostic.fault_ebx,
+            (unsigned)seh_diagnostic.fault_ecx,
+            (unsigned)seh_diagnostic.fault_edx,
+            (unsigned)seh_diagnostic.fault_esi,
+            (unsigned)seh_diagnostic.fault_edi,
+            (unsigned)seh_diagnostic.fault_ebp,
+            (unsigned)seh_diagnostic.exception_code);
     }
     if (cpu->eip == UINT32_C(0x018181D0)) {
         log_full_closure_guest_ascii("MessageBoxA.lpText", memory, stack[2]);
