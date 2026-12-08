@@ -16,12 +16,15 @@ def main() -> None:
         "FULL_CLOSURE_TLS_GUEST_GLOBAL ptd_index=",
         "FULL_CLOSURE_CRT_ONEXIT_TABLE begin=0x%08X/%u end=0x%08X/%u",
         "FULL_CLOSURE_CRT_INIT_ENTRY index=%u va=0x%08X",
+        "FULL_CLOSURE_CRT_ONEXIT_TABLE begin=0x%08X/%u end=0x%08X/%u",
         "api_cache_index=0x%08X",
         "FULL_CLOSURE_TLS_SLOT index=%u used=1 thread_found=%u value=0x%08X",
         "FULL_CLOSURE_FLS_API alloc_calls=%u callback=0x%08X",
     ):
         assert marker in text, f"early TLS evidence missing: {marker}"
-    print("PASS: compact CRT TLS/API-cache evidence precedes verbose guest traces")
+    assert "00539400:00539680" in closure_workflow
+assert "0053BF80:0053C200" in closure_workflow
+print("PASS: compact CRT TLS/API-cache evidence precedes verbose guest traces")
 
 
 if __name__ == "__main__":
