@@ -419,3 +419,17 @@ A scoped review of the owner-supplied PC-to-Xbox 360 ports and related open tool
 - G2 remains OPEN until genuine paired edits from the original Stronghold 1 editor and the complete hashed evidence bundle are supplied. Further repository searching cannot substitute for those controlled editor experiments.
 
 This review is research and planning evidence only. It does not change `gates.status`, close any gate, create a playable XEX, or claim physical-console acceptance.
+
+
+## REV. current — 2026-12-08 Claude Code console-port workflow
+
+Added a project-specific agent workflow based on public Xbox/PlayStation port repositories and current Claude Code documentation:
+
+- `docs/CLAUDE_CODE_CONSOLE_PORT_WORKFLOW_RESEARCH_2026-12-08.md`: research on the agent loop, skills/MCP/hooks/subagents, Crab360's Claude instructions, xSDK's hardware-evidence rules, Spire360/Clover360 handoff patterns, console-skill/universal-ps2-recompiler workflows, REA/Ghidra bridge and the Stronghold-specific specialist lanes.
+- Root `CLAUDE.md`: concise session entry point, architecture lock, gate/evidence rules, source integrity, parallel-work boundaries and verification hierarchy.
+
+Commits:
+- Research: `d70c4e4a72e24ce8f5be82c562e432bbefd51818`
+- Project instructions: `f90a12ab9e56f308e3f1cd96a9b42df49fe31a82`
+
+This is an agent-workflow/documentation change only. No game code, XEX, data assets or gate status was changed. The current gate ledger remains fail-closed; all acceptance states remain as recorded in `gates.status`.
