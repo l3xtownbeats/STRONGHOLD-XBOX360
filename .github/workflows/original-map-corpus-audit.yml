@@ -1,20 +1,109 @@
-name: Legacy public MAP corpus audit (disabled pending private source)
+name: Original HD MAP corpus audit (owner-provided repository archives)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/map_corpus_probe.c"
+      - "tools/research/map_section_stats.c"
+      - "tools/research/map_section_stats.h"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_directory.h"
+      - "xbox360/third_party/zlib_blast/**"
+      - ".github/workflows/original-map-corpus-audit.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# This legacy workflow used to checkout and extract proprietary archive blobs from a public historical commit.
-# It is intentionally disabled. Full-corpus work must use the commit-pinned private asset repository only.
+concurrency:
+  group: original-hd-map-corpus-audit
+  cancel-in-progress: false
+
 jobs:
-  disabled_until_private_source:
-    if: ${{ false }}
+  audit:
+    name: "Extract owner-provided HD archive and audit MAP structures"
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Explain the source boundary
+      - name: Checkout only source archive, lock and MAP audit tools
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE_LOCK.json
+            tools/research/verify_archive_lock.py
+            tools/research/map_corpus_probe.c
+            tools/research/map_section_stats.c
+            tools/research/map_section_stats.h
+            xbox360/map_directory.c
+            xbox360/map_directory.h
+            xbox360/third_party/zlib_blast
+          sparse-checkout-cone-mode: false
+
+      - name: Verify the exact owner-supplied HD archive volume identities
+        shell: bash
         run: |
-          echo "Legacy public-history archive checkout is disabled."
-          echo "Use stronghold-private-asset-audit.yml after R93 private-source configuration."
-          echo "No historical public archive commit is checked out by this workflow."
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+
+      - name: Install RAR extraction tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+
+      - name: Test and extract the original 23-volume HD archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stronghold-hd-source"
+          7z t "ARHIVE/Stronghold HD.part01.rar" -y
+          7z x "ARHIVE/Stronghold HD.part01.rar" \
+            "-o$RUNNER_TEMP/stronghold-hd-source" -y -bso1 -bsp0
+
+      - name: Compile the production MAP directory and DCL audit probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+            tools/research/map_corpus_probe.c \
+            tools/research/map_section_stats.c \
+            xbox360/map_directory.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            -o "$RUNNER_TEMP/map_corpus_probe"
+
+      - name: Audit every extracted HD MAP without exporting game assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_root="$RUNNER_TEMP/stronghold-hd-source"
+          report="$RUNNER_TEMP/hd-map-corpus-summary.tsv"
+          printf 'file\tbytes\tsections\tstatus\n' > "$report"
+          map_count=0
+          pass_count=0
+          fail_count=0
+          while IFS= read -r -d '' map; do
+            map_count=$((map_count + 1))
+            relative="${map#"$source_root"/}"
+            bytes="$(stat -c '%s' "$map")"
+            if "$RUNNER_TEMP/map_corpus_probe" "$map" > /dev/null 2>/dev/null; then
+              printf '%s\t%s\t%s\tPASS\n' "$relative" "$bytes" "parsed" >> "$report"
+              pass_count=$((pass_count + 1))
+            else
+              printf '%s\t%s\t%s\tFAIL\n' "$relative" "$bytes" "parse_or_crc" >> "$report"
+              fail_count=$((fail_count + 1))
+            fi
+          done < <(find "$source_root" -type f -iname '*.map' -print0 | sort -z)
+          printf 'HD_MAP_CORPUS_AUDIT maps=%s pass=%s fail=%s\n' "$map_count" "$pass_count" "$fail_count"
+          test "$map_count" -gt 0
+          test "$fail_count" -eq 0
+
+      - name: Upload metadata-only MAP audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-original-map-corpus-metadata
+          path: ${{ runner.temp }}/hd-map-corpus-summary.tsv
+          if-no-files-found: error
+          retention-days: 7
