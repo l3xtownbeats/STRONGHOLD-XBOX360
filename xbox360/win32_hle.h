@@ -233,6 +233,9 @@ typedef struct {
 typedef struct {
     uint32_t alloc_calls;
     uint32_t alloc_last_result;
+    uint32_t alloc_entry_eip;
+    uint32_t alloc_entry_esp;
+    uint32_t alloc_return_address;
     uint32_t get_calls;
     uint32_t get_last_index;
     uint32_t get_last_value;
@@ -258,6 +261,9 @@ typedef struct {
     uint32_t failure_stage;
     uint32_t initialize_critical_section_and_spin_count_calls;
     uint32_t initialize_critical_section_and_spin_count_found;
+    uint32_t fls_alloc_lookup_calls;
+    uint32_t fls_alloc_lookup_found;
+    uint32_t fls_alloc_lookup_result;
 } StrongholdWin32HleProcAddressDiagnostics;
 
 typedef struct {
