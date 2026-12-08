@@ -177,6 +177,13 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         fill_output(c, out); return;
     }
 
+    /* L3 is a dedicated, low-risk camera recenter action in gameplay contexts. */
+    if (events & STRONGHOLD_PAD_L3) {
+        out->actions = STRONGHOLD_ACTION_RESET;
+        suppress_lt_transition(c, sample);
+        fill_output(c, out); return;
+    }
+
     if (c->context == STRONGHOLD_PAD_CONTEXT_SQUAD) {
         const uint32_t groups = events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
         const bool group_changed = single_bit(groups);
