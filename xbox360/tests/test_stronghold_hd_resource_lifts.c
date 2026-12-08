@@ -25,6 +25,7 @@ enum {
     HD_STD_HANDLE_FLAG_VA = 0x0063EA08u,
     HD_CLOSE_HANDLE_IAT_VA = 0x0055207Cu,
     HD_GET_LAST_ERROR_IAT_VA = 0x00552080u,
+    HD_READ_FILE_IAT_VA = 0x0055216Cu,
     HD_SET_LAST_ERROR_IAT_VA = 0x005520ACu,
     HD_SET_STD_HANDLE_IAT_VA = 0x005520BCu,
     HD_SET_FILE_POINTER_IAT_VA = 0x00552118u,
@@ -108,6 +109,8 @@ static void patch_handle_iat(StrongholdGuestMemory *memory,
             resolve_import(imports, "CloseHandle"));
     write32(memory, HD_GET_LAST_ERROR_IAT_VA,
             resolve_import(imports, "GetLastError"));
+    write32(memory, HD_READ_FILE_IAT_VA,
+            resolve_import(imports, "ReadFile"));
     write32(memory, HD_SET_LAST_ERROR_IAT_VA,
             resolve_import(imports, "SetLastError"));
     write32(memory, HD_SET_STD_HANDLE_IAT_VA,
@@ -148,47 +151,28 @@ static void invoke_resource_release(StrongholdX86CpuState *cpu,
 
 
 typedef struct {
-    uint32_t expected_index;
-    uint32_t expected_destination;
-    uint32_t expected_requested;
-    uint32_t bytes_to_return;
-    uint32_t calls;
-} FileReadFixture;
+    uint8_t bytes[8]; size_t size; uint32_t calls;
+    uint32_t last_backend_handle; uint64_t last_offset; size_t last_requested;
+} BackendReadFixture;
 
-static FileReadFixture file_read_fixture;
-
-static void fake_hd_guest_file_read(StrongholdX86CpuState *cpu)
+static bool fake_backend_read(
+    void *user, uint32_t backend_handle, uint64_t offset,
+    void *destination, size_t requested, size_t *bytes_read,
+    uint32_t *last_error)
 {
-    uint32_t return_va = 0u;
-    uint32_t index = 0u;
-    uint32_t destination_va = 0u;
-    uint32_t requested = 0u;
-    static const uint8_t sample[] = { 0x53u, 0x48u, 0x44u, 0x52u };
-
-    assert(cpu != NULL && cpu->memory != NULL);
-    assert(stronghold_guest_read32(
-        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP], &return_va));
-    assert(stronghold_guest_read32(
-        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 4u, &index));
-    assert(stronghold_guest_read32(
-        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 8u, &destination_va));
-    assert(stronghold_guest_read32(
-        cpu->memory, cpu->gpr[STRONGHOLD_X86_ESP] + 12u, &requested));
-    assert(return_va == UINT32_C(0xFEE10020));
-    assert(index == file_read_fixture.expected_index);
-    assert(destination_va == file_read_fixture.expected_destination);
-    assert(requested == file_read_fixture.expected_requested);
-    assert(file_read_fixture.bytes_to_return <= sizeof(sample));
-    assert(file_read_fixture.bytes_to_return <= requested);
-
-    for (uint32_t i = 0u; i < file_read_fixture.bytes_to_return; ++i) {
-        assert(stronghold_guest_write8(
-            cpu->memory, destination_va + i, sample[i]));
-    }
-    ++file_read_fixture.calls;
-    cpu->gpr[STRONGHOLD_X86_EAX] = file_read_fixture.bytes_to_return;
-    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
-        cpu->exception_code = UINT32_C(0xC0000005);
+    BackendReadFixture *const f = (BackendReadFixture *)user;
+    size_t available = 0u, amount = 0u;
+    assert(f != NULL && destination != NULL && bytes_read != NULL && last_error != NULL);
+    ++f->calls; f->last_backend_handle = backend_handle;
+    f->last_offset = offset; f->last_requested = requested;
+    *bytes_read = 0u; *last_error = 0u;
+    if (backend_handle != 42u) { *last_error = 6u; return false; }
+    if (offset >= f->size) return true;
+    available = f->size - (size_t)offset;
+    amount = requested < available ? requested : available;
+    memcpy(destination, f->bytes + (size_t)offset, amount);
+    *bytes_read = amount;
+    return true;
 }
 
 static void invoke_file_read(
@@ -272,6 +256,12 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, guest_image, HD_IMAGE_BASE, sizeof(guest_image)));
     assert(stronghold_win32_hle_context_init(&hle_context, &memory));
+    BackendReadFixture backend_read_fixture = {
+        .bytes = { 0x53u, 0x48u, 0x44u, 0x52u }, .size = 4u
+    };
+    stronghold_win32_hle_set_file_ops(
+        &hle_context, NULL, fake_backend_read, NULL,
+        NULL, NULL, NULL, &backend_read_fixture);
     stronghold_win32_hle_set_handle_ops(
         &hle_context, fake_close_handle, fake_set_std_handle, &ops);
 
@@ -314,7 +304,7 @@ int main(void)
     /* Test seam for the still-separate inner cdecl file-reader routine. */
     assert(stronghold_recomp_bind(
         &dispatch, UINT32_C(0x00535945),
-        fake_hd_guest_file_read) ==
+        stronghold_hd_lift_00535945) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
 
     assert(stronghold_recomp_bind(
@@ -413,25 +403,28 @@ int main(void)
     assert(released_flags == 0u);
 
 
-    /* Exact 0x00535F06 wrapper contract: it serializes a file read through
-     * the per-handle critical section and delegates to cdecl 0x00535945. */
-    init_handle_entry(&memory, 11u, 0x12344321u);
-    file_read_fixture = (FileReadFixture){
-        .expected_index = 11u,
-        .expected_destination = 0x00800000u,
-        .expected_requested = 8u,
-        .bytes_to_return = 4u
+    /* Binary-mode reader path: real ReadFile HLE, partial read, then EOF. */
+    const uint32_t hle_file_handle_for_read = UINT32_C(0x12344321);
+    hle_context.file_handles[0] = (StrongholdWin32HleFileHandle){
+        .guest_handle = hle_file_handle_for_read, .backend_handle = 42u,
+        .size = 4u, .position = 0u, .writable = false, .active = true
     };
+    init_handle_entry(&memory, 11u, hle_file_handle_for_read);
     invoke_file_read(&cpu, &memory, 11u, 0x00800000u, 8u);
-    assert(file_read_fixture.calls == 1u);
-    assert(cpu.eax == 4u);
+    assert(backend_read_fixture.calls == 1u);
+    assert(backend_read_fixture.last_backend_handle == 42u);
+    assert(backend_read_fixture.last_offset == 0u);
+    assert(backend_read_fixture.last_requested == 8u);
+    assert(hle_context.file_handles[0].position == 4u && cpu.eax == 4u);
     static const uint8_t expected_read[] = { 0x53u, 0x48u, 0x44u, 0x52u };
     for (uint32_t i = 0u; i < sizeof(expected_read); ++i) {
         uint8_t value = 0u;
-        assert(stronghold_guest_read8(
-            &memory, 0x00800000u + i, &value));
+        assert(stronghold_guest_read8(&memory, 0x00800000u + i, &value));
         assert(value == expected_read[i]);
     }
+    invoke_file_read(&cpu, &memory, 11u, 0x00800010u, 8u);
+    assert(cpu.eax == 0u && backend_read_fixture.calls == 2u);
+    assert(hle_context.file_handles[0].position == 4u);
     assert(read32(&memory, entry_va(11u) + HD_HANDLE_LOCK_COUNT_OFFSET) == 1u);
     bool file_cs_found = false;
     for (size_t i = 0u; i < 64u; ++i) {
@@ -447,14 +440,14 @@ int main(void)
 
     /* A zero-length read and a handle flagged as non-readable both return
      * zero without entering the guest file-reader core. */
-    const uint32_t reads_before_shortcuts = file_read_fixture.calls;
+    const uint32_t reads_before_shortcuts = backend_read_fixture.calls;
     invoke_file_read(&cpu, &memory, 11u, 0u, 0u);
-    assert(cpu.eax == 0u && file_read_fixture.calls == reads_before_shortcuts);
+    assert(cpu.eax == 0u && backend_read_fixture.calls == reads_before_shortcuts);
     init_handle_entry(&memory, 12u, 0x12344322u);
     assert(stronghold_guest_write8(
         &memory, entry_va(12u) + HD_HANDLE_FLAGS_OFFSET, 0x03u));
     invoke_file_read(&cpu, &memory, 12u, 0x00800000u, 8u);
-    assert(cpu.eax == 0u && file_read_fixture.calls == reads_before_shortcuts);
+    assert(cpu.eax == 0u && backend_read_fixture.calls == reads_before_shortcuts);
     assert(read32(&memory, entry_va(12u) + HD_HANDLE_LOCK_COUNT_OFFSET) == 0u);
 
     /* Invalid/special handles and oversized/null-buffer requests fail closed
