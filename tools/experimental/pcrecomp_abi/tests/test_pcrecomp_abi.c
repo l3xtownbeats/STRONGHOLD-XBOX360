@@ -121,6 +121,22 @@ int main(void)
     assert(cpu.fs_exception_list_trace[1].eip == 0x00400061u);
     assert(cpu.fs_exception_list_trace[1].value == 0xDEADBEEFu);
 
+    /* Capture the value read by a PE32 FS:[0] prologue and the stack write
+     * that materializes its registration record's Next field. */
+    assert(stronghold_guest_write32(&memory, cpu.fs_base + 4u, 0x00400100u));
+    assert(stronghold_guest_write32(&memory, cpu.fs_base + 8u, 0x00400000u));
+    cpu.eip = 0x0053F389u;
+    uint32_t observed_head = 0u;
+    assert(stronghold_x86_fs_read32(&cpu, 0u, &observed_head));
+    assert(observed_head == 0xDEADBEEFu);
+    assert(cpu.fs_exception_list_read_trace_count == 2u);
+    assert(cpu.fs_exception_list_read_trace[1].eip == 0x0053F389u);
+    cpu.esp = 0x004000F0u;
+    wr32(&cpu, cpu.esp, 0x02001060u);
+    assert(cpu.seh_registration_store_trace_count == 1u);
+    assert(cpu.seh_registration_store_trace[0].address == 0x004000F0u);
+    assert(cpu.seh_registration_store_trace[0].value == 0x02001060u);
+
     cpu.exception_code = 0u;
     cpu.eip = 0x00400030u;
     assert(stronghold_recomp_step(&dispatch_table, &cpu) ==

@@ -70,7 +70,9 @@ typedef enum {
 enum {
     STRONGHOLD_X86_MAX_DISPATCH_DEPTH = 1024u,
     STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u,
-    STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY = 32u
+    STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY = 32u,
+    STRONGHOLD_X86_FS_READ_TRACE_CAPACITY = 32u,
+    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 64u
 };
 
 typedef struct {
@@ -79,6 +81,21 @@ typedef struct {
     uint32_t esp;
     uint32_t ebp;
 } StrongholdX86FsExceptionWriteTrace;
+
+typedef struct {
+    uint32_t eip;
+    uint32_t value;
+    uint32_t esp;
+    uint32_t ebp;
+} StrongholdX86FsExceptionReadTrace;
+
+typedef struct {
+    uint32_t eip;
+    uint32_t address;
+    uint32_t value;
+    uint32_t esp;
+    uint32_t ebp;
+} StrongholdX86SehRegistrationStoreTrace;
 
 typedef struct StrongholdX86CpuState {
     union {
@@ -118,6 +135,13 @@ typedef struct StrongholdX86CpuState {
     StrongholdX86FsExceptionWriteTrace fs_exception_list_trace[
         STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY];
     uint32_t fs_exception_list_write_count;
+    /* Reads of FS:[0] and writes to active/just-being-built SEH records. */
+    uint32_t fs_exception_list_read_trace_count;
+    StrongholdX86FsExceptionReadTrace fs_exception_list_read_trace[
+        STRONGHOLD_X86_FS_READ_TRACE_CAPACITY];
+    uint32_t seh_registration_store_trace_count;
+    StrongholdX86SehRegistrationStoreTrace seh_registration_store_trace[
+        STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY];
     uint32_t fs_exception_list_last_write_eip;
     uint32_t fs_exception_list_last_write_value;
     uint32_t fs_exception_list_last_write_esp;
@@ -174,6 +198,10 @@ bool stronghold_x86_fs_write32(StrongholdX86CpuState *cpu,
  * through generic lifted-memory stores rather than an FS segment operand. */
 void stronghold_x86_note_fs_exception_list_write(
     StrongholdX86CpuState *cpu, uint32_t value);
+void stronghold_x86_note_fs_exception_list_read(
+    StrongholdX86CpuState *cpu, uint32_t value);
+void stronghold_x86_note_seh_registration_store(
+    StrongholdX86CpuState *cpu, uint32_t address, uint32_t value);
 
 void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
 bool stronghold_x86_cpu_bind_runtime(

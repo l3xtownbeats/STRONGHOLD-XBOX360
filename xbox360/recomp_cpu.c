@@ -156,6 +156,8 @@ bool stronghold_x86_fs_read32(
         cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
         return false;
     }
+    if (offset == 0u)
+        stronghold_x86_note_fs_exception_list_read(cpu, *value);
     return true;
 }
 
@@ -216,6 +218,61 @@ void stronghold_x86_note_fs_exception_list_write(
         trace->ebp = cpu->gpr[STRONGHOLD_X86_EBP];
     }
     ++cpu->fs_exception_list_write_count;
+}
+
+void stronghold_x86_note_fs_exception_list_read(
+    StrongholdX86CpuState *cpu, uint32_t value)
+{
+    if (cpu == NULL ||
+        cpu->fs_exception_list_read_trace_count >=
+            STRONGHOLD_X86_FS_READ_TRACE_CAPACITY)
+        return;
+    StrongholdX86FsExceptionReadTrace *const trace =
+        &cpu->fs_exception_list_read_trace[
+            cpu->fs_exception_list_read_trace_count++];
+    trace->eip = cpu->eip;
+    trace->value = value;
+    trace->esp = cpu->esp;
+    trace->ebp = cpu->gpr[STRONGHOLD_X86_EBP];
+}
+
+void stronghold_x86_note_seh_registration_store(
+    StrongholdX86CpuState *cpu, uint32_t address, uint32_t value)
+{
+    if (cpu == NULL || cpu->memory == NULL || cpu->fs_base == 0u ||
+        cpu->fs_base > UINT32_MAX - 8u ||
+        cpu->seh_registration_store_trace_count >=
+            STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY)
+        return;
+
+    bool relevant = cpu->eip >= UINT32_C(0x0053F384) &&
+        cpu->eip < UINT32_C(0x0053F3E0);
+    for (uint32_t i = 0u; !relevant &&
+         i < cpu->fs_exception_list_trace_count &&
+         i < STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY; ++i) {
+        relevant = cpu->fs_exception_list_trace[i].value == address;
+    }
+    if (!relevant)
+        return;
+
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    if (!stronghold_guest_read32(
+            cpu->memory, cpu->fs_base + 4u, &stack_base) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->fs_base + 8u, &stack_limit) ||
+        stack_limit == 0u || stack_base <= stack_limit ||
+        address < stack_limit || (uint64_t)address + 4u > stack_base)
+        return;
+
+    StrongholdX86SehRegistrationStoreTrace *const trace =
+        &cpu->seh_registration_store_trace[
+            cpu->seh_registration_store_trace_count++];
+    trace->eip = cpu->eip;
+    trace->address = address;
+    trace->value = value;
+    trace->esp = cpu->esp;
+    trace->ebp = cpu->gpr[STRONGHOLD_X86_EBP];
 }
 
 bool stronghold_x86_fs_write32(
