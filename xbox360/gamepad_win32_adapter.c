@@ -57,15 +57,14 @@ bool stronghold_gamepad_win32_apply(
     set_key(guest, VK_SPACE, (buttons & STRONGHOLD_PAD_X) != 0u);
     set_key(guest, VK_TAB, (buttons & STRONGHOLD_PAD_Y) != 0u);
 
-    /* D-pad and right stick both provide navigation/camera arrow keys. */
-    set_key(guest, VK_LEFT,
-        dpad_left || sample->right_x < -RIGHT_STICK_DEADZONE_RAW);
-    set_key(guest, VK_UP,
-        dpad_up || sample->right_y < -RIGHT_STICK_DEADZONE_RAW);
-    set_key(guest, VK_RIGHT,
-        dpad_right || sample->right_x > RIGHT_STICK_DEADZONE_RAW);
-    set_key(guest, VK_DOWN,
-        dpad_down || sample->right_y > RIGHT_STICK_DEADZONE_RAW);
+    /* D-pad is reserved for discrete guest/UI navigation. The right stick
+     * is the sole camera axis (consumed by gamepad_state.c); synthesizing
+     * arrow keys here would move the guest camera a second time and leak
+     * camera input into menus. */
+    set_key(guest, VK_LEFT, dpad_left);
+    set_key(guest, VK_UP, dpad_up);
+    set_key(guest, VK_RIGHT, dpad_right);
+    set_key(guest, VK_DOWN, dpad_down);
 
     const uint32_t mouse_buttons =
         ((buttons & STRONGHOLD_PAD_A) != 0u ? MOUSE_LEFT : 0u) |
