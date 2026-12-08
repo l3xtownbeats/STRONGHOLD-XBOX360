@@ -875,6 +875,8 @@ static uint16_t seh_test_stack_cleanup;
 static uint32_t seh_test_expected_record;
 static uint32_t seh_test_expected_context;
 static uint32_t seh_test_expected_dispatcher;
+static uint32_t seh_test_expected_local_establisher;
+static uint32_t seh_test_local_disposition;
 
 static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
 {
@@ -894,6 +896,24 @@ static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
         ? 0x00403000u : 0x00403010u));
     cpu->eax = cpu->eip == 0x00400800u
         ? seh_test_disposition_one : seh_test_disposition_two;
+    assert(stronghold_x86_ret32(cpu, cpu->memory, seh_test_stack_cleanup));
+}
+
+static void test_guest_seh_local_handler(StrongholdX86CpuState *cpu)
+{
+    uint32_t value = 0u;
+    assert(cpu != NULL && cpu->memory != NULL);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 4u, &value));
+    assert(value == seh_test_expected_record);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 8u, &value));
+    assert(value == seh_test_expected_local_establisher);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 12u, &value));
+    assert(value == seh_test_expected_context);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 16u, &value));
+    assert(value == seh_test_expected_dispatcher);
+    assert(stronghold_guest_read32(cpu->memory, cpu->esp + 20u, &value));
+    assert(value == seh_test_expected_local_establisher);
+    cpu->eax = seh_test_local_disposition;
     assert(stronghold_x86_ret32(cpu, cpu->memory, seh_test_stack_cleanup));
 }
 
@@ -950,7 +970,7 @@ static void test_guest_handler_dispatch_and_search(void)
         &dispatch, HANDLER_TWO, test_guest_seh_handler) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
-        &dispatch, LOCKED_LOCAL_HANDLER, test_guest_seh_handler) ==
+        &dispatch, LOCKED_LOCAL_HANDLER, test_guest_seh_local_handler) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
         &dispatch, FAULT_HANDLER, test_guest_seh_fault_handler) ==
@@ -1014,6 +1034,9 @@ static void test_guest_handler_dispatch_and_search(void)
     /* The locked PE's local CRT handler has a verified frame window [-4,+0x10).
      * Its registration is an immediate PUSH at 0x0053F384, not a CALL edge. */
     disposition = UINT32_MAX;
+    seh_test_expected_local_establisher = FRAME_TWO;
+    seh_test_local_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
     StrongholdWin32SehHandlerCallResult local_handler_result =
         stronghold_win32_seh_invoke_guest_handler(
             &cpu, LOCKED_LOCAL_HANDLER, RECORD_VA, FRAME_TWO, CONTEXT_VA,
@@ -1124,6 +1147,31 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(diagnostic.handler_guest_va == HANDLER_TWO);
     assert(diagnostic.establisher_frame_guest_va == FRAME_TWO);
     assert(diagnostic.dispatch_status == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+
+    /*
+     * The EH3 registration record is EBP-0x10 for the locked CRT handler.
+     * Search must pass the compiler EBP as EstablisherFrame while retaining
+     * the original FS:[0] record address in the search summary.
+     */
+    assert(stronghold_guest_write32(
+        &memory, FRAME_TWO + 4u, LOCKED_LOCAL_HANDLER));
+    seh_test_disposition_one =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    seh_test_expected_local_establisher = FRAME_TWO + 0x10u;
+    seh_test_local_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION;
+    assert(stronghold_win32_seh_dispatch_search(
+        &cpu, RECORD_VA, CONTEXT_VA, DISPATCHER_VA, &summary) ==
+        STRONGHOLD_WIN32_SEH_SEARCH_OK);
+    assert(summary.frames_examined == 2u);
+    assert(summary.disposition ==
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION);
+    assert(summary.handler_guest_va == LOCKED_LOCAL_HANDLER);
+    assert(summary.registration_guest_va == FRAME_TWO);
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(
+        &diagnostic));
+    assert(diagnostic.establisher_frame_guest_va == FRAME_TWO + 0x10u);
+    assert(cpu.esp == ORIGINAL_ESP);
 
     /* Nested/collided unwind is not silently interpreted as search/continue. */
     seh_test_disposition_one =
