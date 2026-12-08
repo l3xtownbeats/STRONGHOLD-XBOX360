@@ -6191,10 +6191,26 @@ void stronghold_win32_hle_rtl_unwind(StrongholdX86CpuState *cpu)
 
     for (uint32_t i = 0u; i < plan.frame_count; ++i) {
         uint32_t disposition = UINT32_MAX;
+        uint32_t establisher_frame_guest_va = 0u;
+        if (!stronghold_win32_seh_resolve_establisher_frame(
+                plan.frames[i].handler_guest_va, plan.frames[i].guest_va,
+                &establisher_frame_guest_va)) {
+            (void)release_seh_frame_preserving_exception(cpu, &scratch_frame);
+            if (existing_exception_record_flags_changed &&
+                !restore_exception_record_flags(
+                    context, exception_record_va, previous_exception_flags)) {
+                raise_guest_access_violation(cpu);
+                return;
+            }
+            seh_request_process_exit(
+                context, cpu, STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION,
+                STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+            return;
+        }
         const StrongholdWin32SehHandlerCallResult call_result =
             stronghold_win32_seh_invoke_guest_handler(
                 cpu, plan.frames[i].handler_guest_va,
-                exception_record_va, plan.frames[i].guest_va,
+                exception_record_va, establisher_frame_guest_va,
                 scratch_frame.context_guest_va,
                 scratch_frame.dispatcher_context_guest_va, &disposition);
         if (call_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK ||
