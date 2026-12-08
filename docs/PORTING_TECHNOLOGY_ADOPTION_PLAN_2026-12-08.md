@@ -171,3 +171,78 @@ Stronghold HD is an older 2D/isometric RTS, not an open-world 3D game. It should
 - Optimize only demonstrated bottlenecks: large unit counts, pathfinding bursts, map transitions, texture residency, draw submission, alpha overdraw, and long-session memory growth.
 - Batch and cache where profiling proves a benefit; do not add complexity or reduce content speculatively.
 - Record frame-time percentiles and worst-case scenes on real hardware. Average FPS alone is insufficient.
+
+
+## Owner-approved delivery order
+
+This order supersedes any temptation to optimize or polish a diagnostic-only slice ahead of the game runtime.
+
+### P0 — Executable game runtime
+- Keep the pinned xSDK XEX toolchain as the console build path.
+- Finish the PE32 bootstrap contract, image mapping, import audit/binding and required Win32 HLE semantics.
+- Load only the original, hash-verified Stronghold HD executable and data from an explicit runtime root.
+- Close the entry-point execution gap with source-backed lifted/recompiled entry code. Do not dispatch raw x86 bytes or install fake-success imports.
+- Gate: the original HD executable reaches a verified, repeatable native guest-runtime milestone. Until then, the current title remains a renderer/runtime scaffold.
+
+### P1 — Real game world
+- Load the actual Mission 1 MAP through the production file adapter and validated MAP decoder.
+- Resolve real GM1/TGX resources and texture dependencies from the HD edition only.
+- Build the isometric world renderer, camera and object/resource registry.
+- Gate: named real Mission 1 scene, with original terrain and at least one real object, rendered from runtime-loaded source assets. A preview image alone does not close this gate.
+
+### P2 — Game simulation
+- Implement/restore unit state, economy, construction, enemy behavior, pathfinding and save/load.
+- Prefer source-backed algorithms and deterministic fixed-step updates. Keep host tests separate from runtime proof.
+- Gate: a repeatable playable Mission 1 loop with state persistence; no synthetic fixture units presented as real game content.
+
+### P3 — Gamepad and Russian UX
+- Bind pointer/hit-testing, selection, groups, contextual orders, build placement and menus to the real world/simulation.
+- Complete Russian labels, costs, disabled reasons, prompts and mission text.
+- Gate: controller-only play through the real mission loop, not an input overlay or diagnostic cursor.
+
+### P4 — Performance
+- 1280x720 is the required baseline target; 1920x1080 is an experiment.
+- 60 FPS is a measured target. Capture frame-time percentiles and worst-case scenes.
+- Track memory residency/peaks, map/asset load times, draw submission, pathfinding and simulation costs.
+- Do not cap units, objects or source assets without a measured bottleneck.
+
+### P5 — Release acceptance
+- Validate the complete campaign and save/load behavior, Russian localization, controller-only UX and error recovery.
+- Test on Xenia for diagnostics and separately on a physical Xbox 360 RGH/JTAG.
+- Verify Aurora launch and install layouts on both HDD and USB.
+- Release only after the physical-console matrix passes.
+
+## Additional Xbox 360 port references to evaluate
+
+These projects are engineering references, not drop-in dependencies. Their assets, private data, and unrelated game logic are not copied.
+
+| Project | Transferable practice | Stronghold evaluation |
+|---|---|---|
+| Dougie — Cuphead360 | Automated conversion/staging pipeline, source-game executable as input, repeatable XEX build | Study deterministic extraction, manifests, conversion reports and runtime data layout |
+| Dougie — Balatro360 | xSDK + Vulkan4Xenon application architecture | Build a small renderer parity/performance spike before considering backend adoption |
+| Shipyard / 3Shipsty | Reusable console platform layer; game-specific code separated from platform services | Compare input, audio, storage, rendering and packaging boundaries; do not import the N64/Fast3D renderer |
+| SwanStation Xenon | PPC recompiler, audio, persistent saves, controller integration on xSDK | Study recompiler dispatch, save durability, controller state and memory strategy; emulator workload differs from Stronghold |
+| Starship Xenon | Asset extraction/build pipeline and on-console generated data | Study offline/console asset preparation and validation; no game engine reuse assumed |
+| MKart360 | Native Xbox 360 port of a decompilation with generated assets and hardware-specific multiplayer/input work | Study decompilation integration, reproducible asset preparation and controller tuning |
+| RSDKv5 Decompilation | Engine/source separation, platform backends, asset/mod loading and build discipline | Use only as an architecture reference; its engine and license are not a Stronghold dependency |
+
+Upstream references:
+- Cuphead360: https://github.com/dougieprishpreed/cuphead360
+- Balatro360: https://github.com/dougieprishpreed/balatro360
+- Shipyard: https://github.com/becaring/Shipyard
+- 3Shipsty: https://github.com/becaring/3Shipsty
+- SwanStation Xenon: https://github.com/xenosworks/swanstation-xenon
+- Starship Xenon: https://github.com/xenosworks/starship-xenon
+- MKart360: https://github.com/sirdankz/MKart360
+- RSDKv5 Decompilation: https://github.com/RSDKModding/RSDKv5-Decompilation
+- Vulkan4Xenon: https://github.com/xenosworks/vulkan4xenon
+
+## Current execution facts — 2026-12-08
+
+- The production XEX is built with pinned xSDK, not Microsoft's XDK.
+- PE32 image mapping, import resolution/audit, HLE registry/runtime, guest memory and a recompiler dispatch framework exist in source.
+- The PE32 bootstrap is linked into the XEX but the original Stronghold.exe entry point is not yet dispatched: the entry-point lift and complete import/SEH contract are not closed.
+- The main title loads Russian text resources and the exact Mission 1 MAP path for a native preview/world-data path. This is not yet the original game's full executable runtime or playable Mission 1.
+- The current gamepad action path still passes zero selected units; gameplay host integration remains open.
+- The staged public asset package intentionally excludes Stronghold.exe. Original executable handling remains a separate, hash-verified input and must not be silently bundled into the public asset stage.
+- Vulkan4Xenon/xost, SDL-xenon, FAudio-xenon and ImGui-xenon remain isolated candidates. No claim is made that any of them has been integrated into the production renderer or gameplay runtime.
