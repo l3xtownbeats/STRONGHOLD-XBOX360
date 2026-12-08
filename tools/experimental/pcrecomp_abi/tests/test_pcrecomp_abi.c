@@ -29,6 +29,13 @@ static void lifted_atomic(CPU *c)
     c->eax = atomic_xadd32(c, c->ecx, 3u);
 }
 
+static void lifted_fs_registration(CPU *c)
+{
+    const uint32_t previous = FS_RD32(c, 0u);
+    FS_WR32(c, 0u, c->ebx);
+    c->eax = previous;
+}
+
 static void lifted_todo(CPU *c)
 {
     RECOMP_TODO(0x00400030u, "test unsupported instruction");
@@ -40,13 +47,13 @@ int main(void)
     uint8_t arena[256] = { 0 };
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry entries[5];
+    StrongholdRecompEntry entries[6];
     StrongholdRecompDispatch dispatch_table;
 
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     stronghold_x86_cpu_reset(&cpu);
-    assert(stronghold_recomp_dispatch_init(&dispatch_table, entries, 5u));
+    assert(stronghold_recomp_dispatch_init(&dispatch_table, entries, 6u));
     assert(stronghold_x86_cpu_bind_runtime(&cpu, &memory, &dispatch_table));
 
     assert(stronghold_recomp_bind(&dispatch_table, 0x00400010u, lifted_caller) ==
@@ -59,6 +66,9 @@ int main(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(&dispatch_table, 0x00400050u, lifted_atomic) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch_table, 0x00400060u, lifted_fs_registration) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
 
     cpu.eip = 0x00400010u;
     cpu.esp = 0x00400080u;
@@ -82,6 +92,23 @@ int main(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.eax == 10u);
     assert(rd32(&cpu, cpu.ecx) == 13u);
+
+    cpu.fs_base = 0x004000C0u;
+    cpu.eip = 0x00400060u;
+    cpu.ebx = 0xFFFFFFFFu;
+    assert(stronghold_guest_write32(&memory, cpu.fs_base, 0x004000F0u));
+    assert(stronghold_recomp_step(&dispatch_table, &cpu) ==
+           STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.exception_code == 0u);
+    assert(cpu.eax == 0x004000F0u);
+    assert(cpu.fs_exception_list_write_count == 1u);
+    assert(cpu.fs_exception_list_last_write_eip == 0x00400060u);
+    assert(cpu.fs_exception_list_last_write_value == 0xFFFFFFFFu);
+    assert(cpu.fs_exception_list_last_write_esp == cpu.esp);
+    assert(cpu.fs_exception_list_last_write_ebp == cpu.ebp);
+    uint32_t fs_head = 0u;
+    assert(stronghold_guest_read32(&memory, cpu.fs_base, &fs_head));
+    assert(fs_head == 0xFFFFFFFFu);
 
     cpu.exception_code = 0u;
     cpu.eip = 0x00400030u;
