@@ -12,6 +12,10 @@ enum {
     STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET = 0x08u,
     STRONGHOLD_WIN32_SEH_MAX_NESTED_EXCEPTION_RECORDS = 8u,
     STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES = 0x04u,
+    /* Reserved non-stack guest VA range, outside the process heap and image. */
+    STRONGHOLD_WIN32_SEH_SCRATCH_BASE = 0x01F00000u,
+    STRONGHOLD_WIN32_SEH_SCRATCH_SIZE = 0x00010000u,
+    STRONGHOLD_WIN32_SEH_HANDLER_STACK_RESERVE_BYTES = 0x00001000u,
 
     /* MSVC x86 EH3/VC8 metadata layout observed in the locked PE32. */
     STRONGHOLD_WIN32_MSVC_EH_FUNC_INFO_BYTES = 36u,
@@ -85,6 +89,8 @@ typedef struct {
     uint32_t dispatcher_context_guest_va;
     uint32_t stack_base;
     uint32_t stack_limit;
+    uint32_t scratch_previous_top;
+    uint32_t scratch_top_after;
     uint32_t active;
 } StrongholdWin32SehExceptionFrame;
 
@@ -202,11 +208,11 @@ stronghold_win32_seh_materialize_exception_state(
     const uint32_t *exception_information);
 
 /*
- * Reserve an x86 exception record and CONTEXT in unused guest stack space
- * below the current ESP. CPU.ESP is moved to the bottom of the two objects so
- * subsequent handler calls grow below them. The saved CONTEXT contains the
- * pre-reservation ESP. Release is permitted only after the handler stack has
- * returned exactly to handler_esp and the TIB bounds remain unchanged.
+ * Reserve EXCEPTION_RECORD/CONTEXT/dispatcher metadata in the dedicated
+ * guest SEH scratch arena, never in the active x86 stack. Move CPU.ESP below
+ * every live FS:[0] registration frame before invoking handlers. The saved
+ * CONTEXT retains the pre-exception ESP. Release is LIFO and restores both
+ * the original stack pointer and the scratch-arena cursor.
  */
 StrongholdWin32SehFrameResult
 stronghold_win32_seh_prepare_exception_frame(
