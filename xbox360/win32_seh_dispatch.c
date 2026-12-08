@@ -273,6 +273,15 @@ stronghold_win32_seh_invoke_guest_handler(
     cpu->gpr[STRONGHOLD_X86_ESP] = call_sp;
     if (!stronghold_recomp_dispatch_call(cpu, handler_guest_va)) {
         const uint32_t exception_code = cpu->exception_code;
+        last_handler_diagnostic.fault_eip = cpu->eip;
+        last_handler_diagnostic.fault_esp = cpu->gpr[STRONGHOLD_X86_ESP];
+        last_handler_diagnostic.fault_eax = cpu->gpr[STRONGHOLD_X86_EAX];
+        last_handler_diagnostic.fault_ebx = cpu->gpr[STRONGHOLD_X86_EBX];
+        last_handler_diagnostic.fault_ecx = cpu->gpr[STRONGHOLD_X86_ECX];
+        last_handler_diagnostic.fault_edx = cpu->gpr[STRONGHOLD_X86_EDX];
+        last_handler_diagnostic.fault_esi = cpu->gpr[STRONGHOLD_X86_ESI];
+        last_handler_diagnostic.fault_edi = cpu->gpr[STRONGHOLD_X86_EDI];
+        last_handler_diagnostic.fault_ebp = cpu->gpr[STRONGHOLD_X86_EBP];
         last_handler_diagnostic.dispatch_status =
             STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
         last_handler_diagnostic.return_eip = cpu->eip;
