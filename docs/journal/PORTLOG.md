@@ -388,3 +388,15 @@
 - **Integration branch Fast Track:** run 48070424817 at HEAD `adb4d3a7f987126e6ec78b73489b31fbc62bdcab`: host smoke and GATE-A/XEX2 PASS; exact-XEX guest-log check PASS (811,008 bytes, SHA-256 `1137e7ee039d4cbcb7fd9399114940271ee24e1ea9b6b05fa4e9f330d3fb37df`); separate offscreen profile failed because it recorded zero `PERF_FRAME_WINDOW` samples (3 required).
 - **Branch separation:** the full-closure SEH-root fix is on a main-derived work branch and has not been merged into `integration/gamepad-native-v6`. The integration XEX diagnostic does not establish original PE guest execution.
 - **Status:** W06 remains OPEN. Next: poll run 48071698025; confirm `0x0053F3E0` is zero-TODO lifted and inspect the next exact Xenia trace. Keep SEH, original startup, gameplay, physical console and release gates OPEN.
+
+
+## [S0015] 2026-12-08 — W06: SEH root lifted; handler ABI/frame fault remains; Xenia profile parser fixed
+- **Timestamp:** 2026-12-08T18:39:20+05:00.
+- **Full-closure run:** 48071698025 on `work/stronghold-seh-root-20261208`, HEAD `23196bc75d21b6c4e92f49d294e609984416c32f`: exact PE handler audit PASS; closure registers/lifts 1,773 functions; host compile, Xenon PPC compile and isolated XEX link PASS. Xenia still FAILS at `0x0053F3E0`, exception `0xC0000005`.
+- **Delta:** fault registers changed from pre-seed run (`EAX=0xAC52C42C`) to `EAX=0x5945404A`; function is now in the closure, but execution still faults. The trace reports function-level EIP, so the exact failing instruction remains unconfirmed.
+- **Frame evidence:** FS TIB head `0x030FFB48`, stack bounds `0x03000000..0x03100000`; handler call context reports `EBX=0x0063ECC8`, outside those stack bounds. `win32_seh_dispatch.c` has no PE-specific frame-range entry for `0x0053F3E0` and can use a synthetic range fallback. This is the next ABI/frame investigation target, not a proven root cause.
+- **SEH conclusion:** seeding the function was necessary but insufficient. Audit the exact registration record and expected EstablisherFrame before changing frame offsets. Do not mark SEH fixed.
+- **Integration profile parser:** `088bc35e404c5e47102e2071dff74a14021fd41e` accepts optional p95/p99 fields; `b36762f83ba7ab8e261f27a378ab0bfd662c43d7` adds percentile and legacy-format tests.
+- **Actual profile artifact:** run 48070424817 artifact 16172097448 has 17 valid `PERF_FRAME_WINDOW` samples and zero freezes. Old regex rejected them because it expected `max_frame_us` immediately after `avg_frame_us`. Local regex check matched all 17 and both formats. This is a generated Xenia diagnostic fixture, not Xenon performance; the log ends with GPU fence timeout after 17 windows.
+- **Current integration validation:** Fast Track 48072175614 at HEAD `b36762f83ba7ab8e261f27a378ab0bfd662c43d7` was PENDING. Older run 48071886066 was still IN_PROGRESS, so corrected run had not started. No CI pass claimed.
+- **Status:** parser correction committed; CI pending. Full-closure handler root included, but Xenia still faults. Original startup, Mission 1, physical console and release remain OPEN.

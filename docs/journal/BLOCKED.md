@@ -291,3 +291,10 @@
 - **Observed:** Fast Track run 48070424817 passed host smoke, GATE-A host tests, XEX2 build and the exact-XEX guest-log identity verifier. The offscreen profile step failed because it found zero `PERF_FRAME_WINDOW` records (minimum three required).
 - **Impact:** no sustained FPS/freeze profile is available for this exact HEAD. This does not invalidate the earlier XEX2 build or guest-log identity pass, but it does not satisfy the runtime-profile gate.
 - **Clear condition:** capture at least three valid frame-window samples from the exact built XEX under pinned Xenia Canary and pass the configured FPS/freeze limits. Keep this diagnostic gate separate from original PE32 guest startup and console gameplay.
+
+
+### b0041 addendum — 2026-12-08: handler included, runtime fault persists
+The SEH-root work branch now registers/lifts 1,773 functions and passes Xenon PPC compile/link. Xenia still faults at `0x0053F3E0` with `0xC0000005`. The handler's reported second argument is `0x0063ECC8`, below the current TIB stack limit `0x03000000`; investigate the exact EstablisherFrame/registration-record contract. Root seeding alone does not clear b0041.
+
+### b0042 addendum — 2026-12-08: frame samples exist; verifier regex was stale
+The original profile artifact contains 17 `PERF_FRAME_WINDOW` lines and zero freeze events. The verifier regex omitted intervening `p95_frame_us`/`p99_frame_us`, so it reported zero samples. Parser corrected in `088bc35e404c5e47102e2071dff74a14021fd41e`; regression fixtures added in `b36762f83ba7ab8e261f27a378ab0bfd662c43d7`. b0042 now tracks CI verification of the parser correction, not an actual absence of samples.
