@@ -275,7 +275,7 @@ jobs:
               int(r["address"]): r for r in rows if r.get("entry_kind") == "alias"
           }
           startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
-          seh_handler_seeds = (0x00540FA4, 0x00549C68)
+          # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.\n          # It is not a CALL target, so direct-call closure alone cannot discover it.\n          seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
           eh3_seed_manifest = json.loads(Path(
               "tools/recon/stronghold_hd_eh3_seed_functions.json"
           ).read_text(encoding="utf-8"))
