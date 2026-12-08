@@ -7,17 +7,56 @@
 #define GRID_UNITS 32
 #define GRID_FP (GRID_UNITS * FP_ONE)
 
-static int32_t axis_shape(int16_t raw, int32_t dead_zone, bool cubic)
+#define LEFT_DEADZONE_RAW 2621u  /* 8%: cursor stick */
+#define RIGHT_DEADZONE_RAW 3932u /* 12%: camera stick */
+#define AXIS_Q 1000
+
+static uint32_t isqrt_u64(uint64_t value)
 {
-    int32_t v = raw;
-    const int32_t sign = v < 0 ? -1 : 1;
-    if (v < 0) v = -v;
-    if (v <= dead_zone) return 0;
-    const int32_t n = ((v - dead_zone) * 1000) / (32767 - dead_zone);
-    if (!cubic) return sign * n;
-    const int32_t n2 = (n * n) / 1000;
-    const int32_t n3 = (n2 * n) / 1000;
-    return sign * ((35 * n + 65 * n3) / 100);
+    uint64_t bit = (uint64_t)1u << 62;
+    uint64_t result = 0u;
+    while (bit > value) bit >>= 2;
+    while (bit != 0u) {
+        if (value >= result + bit) {
+            value -= result + bit;
+            result = (result >> 1) + bit;
+        } else {
+            result >>= 1;
+        }
+        bit >>= 2;
+    }
+    return result > UINT32_MAX ? UINT32_MAX : (uint32_t)result;
+}
+
+/* Match gamepad_state.c: radial deadzone, then a linear cursor or cubic
+ * camera response. This avoids diagonal deadzone and sensitivity drift. */
+static int32_t axis_component(
+    int16_t raw_x, int16_t raw_y, bool x_axis,
+    uint32_t deadzone, bool cubic)
+{
+    const int32_t x = raw_x;
+    const int32_t y = raw_y;
+    const uint64_t magnitude_squared =
+        (uint64_t)((int64_t)x * x) + (uint64_t)((int64_t)y * y);
+    const uint32_t magnitude = isqrt_u64(magnitude_squared);
+    const int32_t component = x_axis ? x : y;
+    if (magnitude <= deadzone || component == 0)
+        return 0;
+
+    uint32_t scaled =
+        ((magnitude - deadzone) * AXIS_Q) / (32767u - deadzone);
+    if (scaled > AXIS_Q) scaled = AXIS_Q;
+    uint32_t response = scaled;
+    if (cubic) {
+        const uint64_t cube = (uint64_t)scaled * scaled * scaled;
+        const uint32_t cubic_value = (uint32_t)(cube / 1000000u);
+        response = (35u * scaled + 65u * cubic_value) / 100u;
+    }
+
+    int64_t shaped = ((int64_t)component * response) / magnitude;
+    if (shaped > AXIS_Q) shaped = AXIS_Q;
+    if (shaped < -AXIS_Q) shaped = -AXIS_Q;
+    return (int32_t)shaped;
 }
 
 static int32_t clamp_i64(int64_t v)
@@ -126,10 +165,14 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
     /* Canonical Xbox 360 RTS contract:
      * left stick = virtual cursor / focus; right stick = camera.
      * Keep this mapping identical to gamepad_state.c. */
-    const int32_t lx = axis_shape(p->left_x, 3932, true); /* 12% */
-    const int32_t ly = axis_shape(p->left_y, 3932, true);
-    const int32_t rx = axis_shape(p->right_x, 2621, false); /* 8% */
-    const int32_t ry = axis_shape(p->right_y, 2621, false);
+    const int32_t lx = axis_component(
+        p->left_x, p->left_y, true, LEFT_DEADZONE_RAW, false);
+    const int32_t ly = axis_component(
+        p->left_x, p->left_y, false, LEFT_DEADZONE_RAW, false);
+    const int32_t rx = axis_component(
+        p->right_x, p->right_y, true, RIGHT_DEADZONE_RAW, true);
+    const int32_t ry = axis_component(
+        p->right_x, p->right_y, false, RIGHT_DEADZONE_RAW, true);
     const int32_t boost = (held & (STRONGHOLD_RTS_BUTTON_LB |
                                    STRONGHOLD_RTS_BUTTON_RB)) ? 1300 : 1000;
     const int64_t camera_scale = (int64_t)camera_speed * dt_ms * boost / 1000000000;
