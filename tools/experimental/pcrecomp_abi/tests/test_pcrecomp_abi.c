@@ -129,8 +129,8 @@ int main(void)
     uint32_t observed_head = 0u;
     assert(stronghold_x86_fs_read32(&cpu, 0u, &observed_head));
     assert(observed_head == 0xDEADBEEFu);
-    assert(cpu.fs_exception_list_read_trace_count == 1u);
-    assert(cpu.fs_exception_list_read_trace[0].eip == 0x0053F389u);
+    assert(cpu.fs_exception_list_read_trace_count == 2u);
+    assert(cpu.fs_exception_list_read_trace[1].eip == 0x0053F389u);
     cpu.esp = 0x004000F0u;
     wr32(&cpu, cpu.esp, 0x02001060u);
     assert(cpu.seh_registration_store_trace_count == 1u);
