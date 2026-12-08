@@ -109,6 +109,17 @@ int main(void)
     uint32_t fs_head = 0u;
     assert(stronghold_guest_read32(&memory, cpu.fs_base, &fs_head));
     assert(fs_head == 0xFFFFFFFFu);
+    assert(cpu.fs_exception_list_trace_count == 1u);
+    assert(cpu.fs_exception_list_trace[0].eip == 0x00400060u);
+    assert(cpu.fs_exception_list_trace[0].value == 0xFFFFFFFFu);
+
+    /* A generic guest-memory store to the TIB head must be traced too; it
+     * need not originate from an FS-segment instruction. */
+    cpu.eip = 0x00400061u;
+    wr32(&cpu, cpu.fs_base, 0xDEADBEEFu);
+    assert(cpu.fs_exception_list_trace_count == 2u);
+    assert(cpu.fs_exception_list_trace[1].eip == 0x00400061u);
+    assert(cpu.fs_exception_list_trace[1].value == 0xDEADBEEFu);
 
     cpu.exception_code = 0u;
     cpu.eip = 0x00400030u;
