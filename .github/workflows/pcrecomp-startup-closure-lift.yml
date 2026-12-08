@@ -808,10 +808,10 @@ jobs:
             echo "FULL_CLOSURE_PE_BOOT_MARKER_MISSING"
             exit 1
           fi
-          if ! grep -Fq "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" "${LOG_FILES[@]}"; then
+          if ! grep -Fq "FULL_CLOSURE_GUEST=WORKER_STARTED" "${LOG_FILES[@]}"; then
             tail -n 240 "$HOST_LOG"
             test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
-            echo "FULL_CLOSURE_GUEST_MAIN_THREAD_MARKER_MISSING"
+            echo "FULL_CLOSURE_GUEST_WORKER_MARKER_MISSING"
             exit 1
           fi
           if grep -Fq "FULL_CLOSURE_GUEST=FAULT" "${LOG_FILES[@]}"; then
