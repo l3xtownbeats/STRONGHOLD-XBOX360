@@ -126,11 +126,11 @@ static void test_exception_state_materialization(void)
 
 static void test_exception_frame_stack_lifecycle(void)
 {
-    uint8_t arena[0x4000] = { 0u };
+    uint8_t arena[0x10000] = { 0u };
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
     StrongholdWin32SehExceptionFrame frame = { 0 };
-    const uint32_t original_esp = 0x00403FF0u;
+    const uint32_t original_esp = 0x00407FF0u;
     const uint32_t record_information[2] = { 0xAAu, 0xBBu };
     uint32_t saved_esp = 0u;
 
@@ -140,12 +140,22 @@ static void test_exception_frame_stack_lifecycle(void)
     cpu.memory = &memory;
     cpu.fs_base = 0x00401000u;
     cpu.esp = original_esp;
+    cpu.seh_scratch_base = 0x00408000u;
+    cpu.seh_scratch_size = 0x1000u;
+    cpu.seh_scratch_top = 0x00409000u;
     assert(stronghold_guest_write32(
         &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
-        0x00404000u));
+        0x00408000u));
     assert(stronghold_guest_write32(
         &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
         0x00402000u));
+    const uint32_t live_registration = original_esp - 0x20u;
+    assert(stronghold_guest_write32(
+        &memory, cpu.fs_base, live_registration));
+    assert(stronghold_guest_write32(
+        &memory, live_registration, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
+    assert(stronghold_guest_write32(
+        &memory, live_registration + 4u, 0x00400500u));
 
     assert(stronghold_win32_seh_prepare_exception_frame(
         &cpu, &frame, 0xE06D7363u, 1u, 0u, 0x00537031u,
@@ -153,7 +163,10 @@ static void test_exception_frame_stack_lifecycle(void)
     assert(frame.active == 1u);
     assert(frame.original_esp == original_esp);
     assert(frame.handler_esp == cpu.esp);
-    assert(frame.context_guest_va == cpu.esp);
+    assert(frame.handler_esp < live_registration);
+    assert(frame.handler_esp + 24u <= live_registration);
+    assert(frame.context_guest_va != cpu.esp);
+    assert(frame.context_guest_va >= cpu.seh_scratch_base);
     assert(frame.dispatcher_context_guest_va ==
         frame.context_guest_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES);
     assert(frame.dispatcher_context_guest_va +
@@ -163,7 +176,17 @@ static void test_exception_frame_stack_lifecycle(void)
         frame.dispatcher_context_guest_va +
         STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES);
     assert(frame.exception_record_guest_va +
-        STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <= original_esp);
+        STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <=
+        frame.scratch_previous_top);
+    assert(frame.scratch_top_after == frame.context_guest_va);
+    assert(cpu.seh_scratch_top == frame.scratch_top_after);
+    uint32_t live_next = 0u;
+    uint32_t live_handler = 0u;
+    assert(stronghold_guest_read32(&memory, live_registration, &live_next));
+    assert(stronghold_guest_read32(
+        &memory, live_registration + 4u, &live_handler));
+    assert(live_next == STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END);
+    assert(live_handler == 0x00400500u);
     uint32_t dispatcher_context_first = UINT32_MAX;
     assert(stronghold_guest_read32(
         &memory, frame.dispatcher_context_guest_va,
@@ -188,17 +211,41 @@ static void test_exception_frame_stack_lifecycle(void)
     cpu.esp = frame.handler_esp;
     assert(stronghold_guest_write32(
         &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
-        0x00405000u));
+        0x00409000u));
     assert(stronghold_win32_seh_release_exception_frame(
         &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_STACK_CHANGED);
     assert(frame.active == 1u);
     assert(stronghold_guest_write32(
         &memory, cpu.fs_base + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
-        0x00404000u));
+        0x00408000u));
     assert(stronghold_win32_seh_release_exception_frame(
         &cpu, &frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
     assert(cpu.esp == original_esp);
     assert(frame.active == 0u);
+    assert(cpu.seh_scratch_top == 0x00409000u);
+
+    /* Nested exception frames allocate LIFO in scratch and keep the live
+     * registration record untouched while each handler stack moves downward. */
+    StrongholdWin32SehExceptionFrame outer_frame = { 0 };
+    StrongholdWin32SehExceptionFrame inner_frame = { 0 };
+    assert(stronghold_win32_seh_prepare_exception_frame(
+        &cpu, &outer_frame, 0xE06D7363u, 0u, 0u, 0x00537031u,
+        0u, NULL) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    const uint32_t outer_handler_esp = outer_frame.handler_esp;
+    const uint32_t outer_scratch_top = cpu.seh_scratch_top;
+    assert(stronghold_win32_seh_prepare_exception_frame(
+        &cpu, &inner_frame, 0xC0000005u, 0u, 0u, 0x00537031u,
+        0u, NULL) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(inner_frame.handler_esp < outer_handler_esp);
+    assert(cpu.seh_scratch_top == inner_frame.scratch_top_after);
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &inner_frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(cpu.esp == outer_handler_esp);
+    assert(cpu.seh_scratch_top == outer_scratch_top);
+    assert(stronghold_win32_seh_release_exception_frame(
+        &cpu, &outer_frame) == STRONGHOLD_WIN32_SEH_FRAME_OK);
+    assert(cpu.esp == original_esp);
+    assert(cpu.seh_scratch_top == 0x00409000u);
 
     /* Insufficient free stack is rejected without changing ESP or the output. */
     memset(&frame, 0, sizeof(frame));
@@ -431,12 +478,17 @@ static void test_raise_exception_call_stack_decoder(void)
     cpu.memory = &memory;
     cpu.fs_base = tib_va;
     cpu.esp = 0x0043F000u;
+    cpu.seh_scratch_base = 0x005F0000u;
+    cpu.seh_scratch_size = 0x10000u;
+    cpu.seh_scratch_top = 0x00600000u;
     assert(stronghold_guest_write32(
         &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_BASE_OFFSET,
         stack_base));
     assert(stronghold_guest_write32(
         &memory, tib_va + STRONGHOLD_WIN32_SEH_TIB_STACK_LIMIT_OFFSET,
         stack_limit));
+    assert(stronghold_guest_write32(
+        &memory, tib_va, STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END));
     for (uint32_t i = 0u; i < 3u; ++i) {
         assert(stronghold_guest_write32(
             &memory, parameter_va + i * 4u, parameter_values[i]));
