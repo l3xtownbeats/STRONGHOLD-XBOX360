@@ -143,6 +143,7 @@ static bool runtime_full_closure_guest_thread_started;
 static uint8_t *runtime_full_closure_guest_rgba;
 static size_t runtime_full_closure_guest_rgba_capacity;
 static StrongholdImage runtime_full_closure_guest_image;
+static bool runtime_full_closure_renderer_ready;
 
 static uint32_t runtime_full_closure_guest_worker(void *user);
 
@@ -297,6 +298,12 @@ static bool runtime_full_closure_start_guest_worker(void)
 
 static bool run_experimental_full_closure_pe_boot(void)
 {
+    if (!runtime_full_closure_renderer_ready) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=FAIL reason=xenos_renderer_not_ready");
+        return false;
+    }
+
     size_t pe_bytes = 0u;
     uint8_t *const pe_data = stronghold_platform_read_file(
         "game:/GameData/Stronghold.exe.bin", 4u * 1024u * 1024u, &pe_bytes);
@@ -2252,6 +2259,11 @@ static bool runtime_full_closure_poll_guest_frame(
     TgxRenderer *renderer,
     uint32_t screen_width,
     uint32_t screen_height,
+    StrongholdImage *startup_image,
+    StrongholdImage *map_preview_image,
+    StrongholdImage *baked_atlas_image,
+    StrongholdMapGpuMesh *map_preview_gpu,
+    bool *map_preview_gpu_ready,
     bool *frame_received)
 {
     if (frame_received != NULL)
@@ -2346,11 +2358,28 @@ static bool runtime_full_closure_poll_guest_frame(
         return false;
     }
 
+    const bool first_guest_frame =
+        !runtime_full_closure_guest_image.loaded;
     const bool size_changed =
-        !runtime_full_closure_guest_image.loaded ||
+        first_guest_frame ||
         runtime_full_closure_guest_image.width != width ||
         runtime_full_closure_guest_image.height != height;
     if (size_changed) {
+        if (first_guest_frame) {
+            /* The original game frame replaces all preview/startup textures.
+             * Free their Xenos allocations before reserving the real surface. */
+            if (startup_image != NULL)
+                release_image(startup_image);
+            if (map_preview_image != NULL)
+                release_image(map_preview_image);
+            if (baked_atlas_image != NULL)
+                release_image(baked_atlas_image);
+            if (map_preview_gpu != NULL) {
+                stronghold_map_gpu_destroy(map_preview_gpu);
+                if (map_preview_gpu_ready != NULL)
+                    *map_preview_gpu_ready = false;
+            }
+        }
         release_image(&runtime_full_closure_guest_image);
         if (!upload_rgba_image(
                 "guest:directdraw-rgb565",
@@ -2708,6 +2737,18 @@ int main(void)
     }
     uint32_t baked_atlas_page_index = 0u;
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    runtime_full_closure_renderer_ready =
+        init_tgx_renderer(&renderer);
+    if (!runtime_full_closure_renderer_ready) {
+        xsdk_log_write(
+            "FULL_CLOSURE_XENOS_RENDERER=FAIL; original PE boot is blocked");
+        release_renderer(&renderer);
+        release_image(&image);
+        release_image(&map_preview_image);
+        release_image(&baked_atlas_image);
+    }
+#else
     if ((image.loaded || map_preview_image.loaded || baked_atlas_image.loaded) &&
         !init_tgx_renderer(&renderer)) {
         release_renderer(&renderer);
@@ -2715,6 +2756,7 @@ int main(void)
         release_image(&map_preview_image);
         release_image(&baked_atlas_image);
     }
+#endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
     xsdk_log_write(
         "XENIA_PROFILE_RENDERER=%s",
@@ -3268,7 +3310,10 @@ int main(void)
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
         bool guest_frame_ack_pending = false;
         if (!runtime_full_closure_poll_guest_frame(
-                &renderer, width, height, &guest_frame_ack_pending)) {
+                &renderer, width, height,
+                &image, &map_preview_image, &baked_atlas_image,
+                &map_preview_gpu, &map_preview_gpu_ready,
+                &guest_frame_ack_pending)) {
             runtime_fault = true;
             running = false;
             break;
