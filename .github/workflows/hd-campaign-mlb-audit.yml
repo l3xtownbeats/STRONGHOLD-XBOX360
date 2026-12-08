@@ -10,7 +10,10 @@ on:
       - "game/mlb_reader.h"
       - "game/text_encoding.c"
       - "game/text_encoding.h"
-      - "tools/research/campaign_mlb_probe.c"
+      - "game/tex_reader.c"
+      - "game/tex_reader.h"
+      - "tools/research/campaign_mlb-probe.c"
+      - "tools/research/campaign_tex_probe.c"
       - ".github/workflows/hd-campaign-mlb-audit.yml"
   workflow_dispatch:
 
@@ -35,6 +38,10 @@ jobs:
             ARHIVE_LOCK.json
             tools/research/verify_archive_lock.py
             tools/research/campaign_mlb_probe.c
+            tools/research/campaign_tex_probe.c
+            game/tex_reader.c
+            game/tex_reader.h
+            game/tex_sections.h
             game/mlb_reader.c
             game/mlb_reader.h
             game/text_encoding.c
@@ -77,6 +84,10 @@ jobs:
           test "${#mlbs[@]}" -eq 1
           "$RUNNER_TEMP/campaign_mlb_probe" "${mlbs[0]}" | tee "$RUNNER_TEMP/hd-campaign-mlb-summary.txt"
           grep -q '^MLB_CORPUS_PASS ' "$RUNNER_TEMP/hd-campaign-mlb-summary.txt"
+          mapfile -d '' tex_files < <(find "$RUNNER_TEMP/stronghold-hd-source" -type f -iname 'sh.tex' -print0 | sort -z)
+          test "${#tex_files[@]}" -eq 1
+          "$RUNNER_TEMP/campaign_tex_probe" "${tex_files[0]}" | tee "$RUNNER_TEMP/hd-campaign-tex-summary.txt"
+          grep -q '^TEX_CORPUS_PASS ' "$RUNNER_TEMP/hd-campaign-tex-summary.txt"
 
       - name: Upload metadata-only campaign text audit
         uses: actions/upload-artifact@v4
