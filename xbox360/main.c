@@ -279,7 +279,7 @@ static void build_overlay(
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #else
         "ТЕСТ: ПРОСМОТР КАРТЫ МИССИИ 1 — СИМУЛЯЦИИ НЕТ\n"
-        "V6 INPUT: LS CAMERA  RS FOCUS\n"
+        "V6 INPUT: LS POINTER  RS CAMERA\n"
         "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
         "D-PAD CATEGORY  LB/RB GROUP/BOOST\n"
         "LT ZOOM/PATROL  RT ATTACK\n"
