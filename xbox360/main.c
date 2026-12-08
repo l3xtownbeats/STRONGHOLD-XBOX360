@@ -2054,8 +2054,8 @@ int main(void)
                 ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
             v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
                 ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
-            /* LB gives the documented 1.3x camera boost. LT is reserved
-             * for zoom gestures and never changes pan speed. */
+            /* RB gives 1.6x fast-pan; R3 precision only slows the pointer.
+             * LT remains dedicated to zoom and never changes pointer speed. */
             int32_t v6_camera_speed_fp = 4 * 65536;
             if ((v6_raw_buttons & 0x0200u) != 0u &&
                 v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
