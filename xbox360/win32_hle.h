@@ -49,6 +49,7 @@ typedef struct {
 
 enum {
     STRONGHOLD_WIN32_HLE_TLS_SLOTS = 64,
+    STRONGHOLD_WIN32_HLE_FLS_SLOTS = 128,
     STRONGHOLD_WIN32_HLE_TLS_THREADS = 16
 };
 
@@ -56,6 +57,7 @@ typedef struct {
     uint32_t thread_id;
     uint32_t last_error;
     uint32_t values[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
+    uint32_t fls_values[STRONGHOLD_WIN32_HLE_FLS_SLOTS];
     bool active;
 } StrongholdWin32HleTlsThread;
 
@@ -308,6 +310,8 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleCriticalSectionDiagnostics critical_section_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
+    bool fls_used[STRONGHOLD_WIN32_HLE_FLS_SLOTS];
+    uint32_t fls_callbacks[STRONGHOLD_WIN32_HLE_FLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
     StrongholdWin32HleCriticalSection critical_sections[64];
     StrongholdWin32HleYield yield;
@@ -582,6 +586,11 @@ void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_tls_free(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_tls_get_value(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_tls_set_value(StrongholdX86CpuState *cpu);
+/* Fiber-local storage is a separate namespace from TLS. */
+void stronghold_win32_hle_fls_alloc(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_free(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_get_value(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_set_value(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu);
