@@ -319,6 +319,33 @@ typedef enum {
     STRONGHOLD_WIN32_SEH_HANDLER_CALL_UNSUPPORTED_HANDLER
 } StrongholdWin32SehHandlerCallResult;
 
+typedef struct {
+    uint32_t sequence;
+    uint32_t handler_guest_va;
+    uint32_t exception_record_guest_va;
+    uint32_t establisher_frame_guest_va;
+    uint32_t context_guest_va;
+    uint32_t dispatcher_context_guest_va;
+    uint32_t frame_next_guest_va;
+    uint32_t frame_handler_field_guest_va;
+    uint32_t frame_cookie_guest_va;
+    uint32_t frame_state_guest_va;
+    uint32_t stack_base;
+    uint32_t stack_limit;
+    uint32_t old_sp;
+    uint32_t call_sp;
+    int32_t frame_minimum_offset;
+    int32_t frame_maximum_offset_exclusive;
+    uint32_t dispatch_status;
+    uint32_t return_eip;
+    uint32_t return_esp;
+    uint32_t return_eax;
+    uint32_t exception_code;
+    uint32_t disposition;
+    uint32_t returned_to_sentinel;
+    uint32_t stack_balanced;
+} StrongholdWin32SehHandlerDiagnostic;
+
 typedef enum {
     STRONGHOLD_WIN32_SEH_SEARCH_OK = 0,
     STRONGHOLD_WIN32_SEH_SEARCH_INVALID,
@@ -344,6 +371,10 @@ typedef struct {
  * the PE handlers is checked against guest memory and NT_TIB stack bounds.
  * CPU state is restored afterwards; guest writes and disposition are retained.
  */
+/* Snapshot the most recent handler invocation for crash diagnostics. */
+bool stronghold_win32_seh_get_last_handler_diagnostic(
+    StrongholdWin32SehHandlerDiagnostic *diagnostic);
+
 StrongholdWin32SehHandlerCallResult
 stronghold_win32_seh_invoke_guest_handler(
     StrongholdX86CpuState *cpu,

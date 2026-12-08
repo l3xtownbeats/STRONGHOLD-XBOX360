@@ -49,6 +49,7 @@
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 #include "pe32_bootstrap.h"
 #include "pe32_image.h"
+#include "win32_seh.h"
 #include "guest_frame.h"
 #include "guest_module_registry.h"
 #include "guest_heap.h"
@@ -522,6 +523,46 @@ static void log_full_closure_guest_fault_context(
         (unsigned)fs_exception_head, (unsigned)fs_exception_head_readable,
         (unsigned)fs_stack_base, (unsigned)fs_stack_base_readable,
         (unsigned)fs_stack_limit, (unsigned)fs_stack_limit_readable);
+
+    StrongholdWin32SehHandlerDiagnostic seh_diagnostic;
+    if (stronghold_win32_seh_get_last_handler_diagnostic(
+            &seh_diagnostic)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_SEH_HANDLER sequence=%u handler=0x%08X "
+            "record=0x%08X frame=0x%08X context=0x%08X dispatcher=0x%08X",
+            (unsigned)seh_diagnostic.sequence,
+            (unsigned)seh_diagnostic.handler_guest_va,
+            (unsigned)seh_diagnostic.exception_record_guest_va,
+            (unsigned)seh_diagnostic.establisher_frame_guest_va,
+            (unsigned)seh_diagnostic.context_guest_va,
+            (unsigned)seh_diagnostic.dispatcher_context_guest_va);
+        xsdk_log_write(
+            "FULL_CLOSURE_SEH_FRAME next=0x%08X handler_field=0x%08X "
+            "cookie_or_funcinfo=0x%08X state=0x%08X range=[%d,%d) "
+            "stack=[0x%08X,0x%08X) call_sp=0x%08X old_sp=0x%08X",
+            (unsigned)seh_diagnostic.frame_next_guest_va,
+            (unsigned)seh_diagnostic.frame_handler_field_guest_va,
+            (unsigned)seh_diagnostic.frame_cookie_guest_va,
+            (unsigned)seh_diagnostic.frame_state_guest_va,
+            (int)seh_diagnostic.frame_minimum_offset,
+            (int)seh_diagnostic.frame_maximum_offset_exclusive,
+            (unsigned)seh_diagnostic.stack_limit,
+            (unsigned)seh_diagnostic.stack_base,
+            (unsigned)seh_diagnostic.call_sp,
+            (unsigned)seh_diagnostic.old_sp);
+        xsdk_log_write(
+            "FULL_CLOSURE_SEH_RESULT status=%u eip=0x%08X esp=0x%08X "
+            "eax=0x%08X exception=0x%08X disposition=%u "
+            "sentinel=%u stack_balanced=%u",
+            (unsigned)seh_diagnostic.dispatch_status,
+            (unsigned)seh_diagnostic.return_eip,
+            (unsigned)seh_diagnostic.return_esp,
+            (unsigned)seh_diagnostic.return_eax,
+            (unsigned)seh_diagnostic.exception_code,
+            (unsigned)seh_diagnostic.disposition,
+            (unsigned)seh_diagnostic.returned_to_sentinel,
+            (unsigned)seh_diagnostic.stack_balanced);
+    }
 
     if (cpu->dispatch_trace_total != 0u) {
         const uint32_t total = cpu->dispatch_trace_total;

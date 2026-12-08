@@ -5,6 +5,19 @@
 #include "guest_memory.h"
 #include "recomp_dispatch.h"
 
+static StrongholdWin32SehHandlerDiagnostic last_handler_diagnostic;
+static uint32_t last_handler_diagnostic_sequence;
+
+bool stronghold_win32_seh_get_last_handler_diagnostic(
+    StrongholdWin32SehHandlerDiagnostic *diagnostic)
+{
+    if (diagnostic == NULL ||
+        last_handler_diagnostic.sequence == 0u)
+        return false;
+    *diagnostic = last_handler_diagnostic;
+    return true;
+}
+
 static bool read_u32(
     const StrongholdGuestMemory *memory,
     uint32_t address,
@@ -125,6 +138,21 @@ stronghold_win32_seh_invoke_guest_handler(
         STRONGHOLD_WIN32_SEH_HANDLER_RETURN_SENTINEL;
     StrongholdX86CpuState saved_cpu;
 
+    memset(&last_handler_diagnostic, 0,
+           sizeof(last_handler_diagnostic));
+    last_handler_diagnostic.sequence =
+        ++last_handler_diagnostic_sequence;
+    last_handler_diagnostic.dispatch_status =
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_INVALID;
+    last_handler_diagnostic.handler_guest_va = handler_guest_va;
+    last_handler_diagnostic.exception_record_guest_va =
+        exception_record_guest_va;
+    last_handler_diagnostic.establisher_frame_guest_va =
+        establisher_frame_guest_va;
+    last_handler_diagnostic.context_guest_va = context_guest_va;
+    last_handler_diagnostic.dispatcher_context_guest_va =
+        dispatcher_context_guest_va;
+
     if (cpu == NULL || cpu->memory == NULL || cpu->dispatch == NULL ||
         disposition == NULL || handler_guest_va == 0u ||
         exception_record_guest_va == 0u || establisher_frame_guest_va == 0u ||
@@ -171,6 +199,25 @@ stronghold_win32_seh_invoke_guest_handler(
     }
 
     old_sp = cpu->gpr[STRONGHOLD_X86_ESP];
+    last_handler_diagnostic.stack_base = stack_base;
+    last_handler_diagnostic.stack_limit = stack_limit;
+    last_handler_diagnostic.old_sp = old_sp;
+    last_handler_diagnostic.frame_minimum_offset =
+        frame_range->minimum_offset;
+    last_handler_diagnostic.frame_maximum_offset_exclusive =
+        frame_range->maximum_offset_exclusive;
+    (void)stronghold_guest_read32(
+        cpu->memory, establisher_frame_guest_va,
+        &last_handler_diagnostic.frame_next_guest_va);
+    (void)stronghold_guest_read32(
+        cpu->memory, establisher_frame_guest_va + 4u,
+        &last_handler_diagnostic.frame_handler_field_guest_va);
+    (void)stronghold_guest_read32(
+        cpu->memory, establisher_frame_guest_va + 8u,
+        &last_handler_diagnostic.frame_cookie_guest_va);
+    (void)stronghold_guest_read32(
+        cpu->memory, establisher_frame_guest_va + 12u,
+        &last_handler_diagnostic.frame_state_guest_va);
     enum {
         HandlerCallFrameBytes = 6u * sizeof(uint32_t)
     };
@@ -195,6 +242,7 @@ stronghold_win32_seh_invoke_guest_handler(
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_STACK_BOUNDS;
 
     call_sp = old_sp - HandlerCallFrameBytes;
+    last_handler_diagnostic.call_sp = call_sp;
     if (call_sp < stack_limit ||
         !stronghold_guest_memory_contains(
             cpu->memory, call_sp, HandlerCallFrameBytes))
@@ -222,6 +270,14 @@ stronghold_win32_seh_invoke_guest_handler(
     cpu->gpr[STRONGHOLD_X86_ESP] = call_sp;
     if (!stronghold_recomp_dispatch_call(cpu, handler_guest_va)) {
         const uint32_t exception_code = cpu->exception_code;
+        last_handler_diagnostic.dispatch_status =
+            STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
+        last_handler_diagnostic.return_eip = cpu->eip;
+        last_handler_diagnostic.return_esp =
+            cpu->gpr[STRONGHOLD_X86_ESP];
+        last_handler_diagnostic.return_eax =
+            cpu->gpr[STRONGHOLD_X86_EAX];
+        last_handler_diagnostic.exception_code = exception_code;
         *cpu = saved_cpu;
         if (exception_code != 0u)
             cpu->exception_code = exception_code;
@@ -241,15 +297,29 @@ stronghold_win32_seh_invoke_guest_handler(
         cpu->gpr[STRONGHOLD_X86_ESP] == call_sp + 5u * sizeof(uint32_t) ||
         cpu->gpr[STRONGHOLD_X86_ESP] == old_sp;
     const uint32_t exception_code = cpu->exception_code;
+    last_handler_diagnostic.return_eip = cpu->eip;
+    last_handler_diagnostic.return_esp = cpu->gpr[STRONGHOLD_X86_ESP];
+    last_handler_diagnostic.return_eax = result;
+    last_handler_diagnostic.exception_code = exception_code;
+    last_handler_diagnostic.returned_to_sentinel =
+        returned_to_sentinel ? 1u : 0u;
+    last_handler_diagnostic.stack_balanced =
+        stack_balanced ? 1u : 0u;
+    last_handler_diagnostic.disposition = result;
 
     *cpu = saved_cpu;
     if (exception_code != 0u) {
         cpu->exception_code = exception_code;
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED;
     }
-    if (!returned_to_sentinel || !stack_balanced)
+    if (!returned_to_sentinel || !stack_balanced) {
+        last_handler_diagnostic.dispatch_status =
+            STRONGHOLD_WIN32_SEH_HANDLER_CALL_BAD_RETURN;
         return STRONGHOLD_WIN32_SEH_HANDLER_CALL_BAD_RETURN;
+    }
 
+    last_handler_diagnostic.dispatch_status =
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK;
     *disposition = result;
     return STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK;
 }
