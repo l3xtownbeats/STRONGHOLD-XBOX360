@@ -31,6 +31,8 @@ on:
       - "tools/tests/test_verify_xenia_exact_xex.py"
       - "tools/tests/stronghold_hd_import_xref.py"
       - "tools/tests/test_stronghold_hd_import_xref.py"
+      - "tools/tests/stronghold_hd_seh_semantics.py"
+      - "tools/tests/test_stronghold_hd_seh_semantics.py"
       - "docs/REV83_OPAQUE_MAP_SECTION_PROFILING.md"
       - "docs/STRONGHOLD_HD_WINMM_CLOCK_HLE_V1.md"
       - "xbox360/map_directory.c"
@@ -845,6 +847,7 @@ jobs:
           python3 tools/tests/test_xenia_profile.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_stronghold_hd_import_xref.py
+          python3 tools/tests/test_stronghold_hd_seh_semantics.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
