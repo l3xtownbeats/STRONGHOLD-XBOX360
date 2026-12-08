@@ -839,6 +839,31 @@ static void log_full_closure_guest_fault_context(
         (unsigned)proc_diag->raw_module_argument,
         (unsigned)proc_diag->raw_symbol_argument,
         (unsigned)proc_diag->failure_stage);
+    const uint32_t proc_trace_count = proc_diag->trace_count;
+    const uint32_t proc_trace_first =
+        proc_diag->calls > STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY
+        ? proc_diag->calls % STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY
+        : 0u;
+    for (uint32_t i = 0u; i < proc_trace_count; ++i) {
+        const uint32_t slot =
+            (proc_trace_first + i) %
+            STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY;
+        const StrongholdWin32HleProcAddressTrace *const trace =
+            &proc_diag->trace[slot];
+        xsdk_log_write(
+            "FULL_CLOSURE_GETPROC_TRACE sequence=%u module=0x%08X "
+            "symbol=%s ordinal=%u by_ordinal=%u result=0x%08X "
+            "return=0x%08X entry_esp=0x%08X stage=%u",
+            (unsigned)trace->sequence,
+            (unsigned)trace->module_handle,
+            trace->symbol,
+            (unsigned)trace->ordinal,
+            (unsigned)trace->by_ordinal,
+            (unsigned)trace->result,
+            (unsigned)trace->return_address,
+            (unsigned)trace->entry_esp,
+            (unsigned)trace->failure_stage);
+    }
     const StrongholdWin32HleCriticalSectionDiagnostics *const cs_diag =
         &hle->critical_section_diagnostics;
     xsdk_log_write(
