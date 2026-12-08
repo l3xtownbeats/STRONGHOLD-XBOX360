@@ -4,7 +4,7 @@
     "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
     "executable_bytes": 2787616
   },
-  "policy": "Verified indirect CRT FLS fallback function. The original PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. This thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FlsAlloc callback argument. The function exists as a recovered catalog start but is absent from the direct-call closure unless explicitly seeded.",
+  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The FlsAlloc-to-TlsAlloc fallback thunk at 0x0053EE75 remains a separate verified indirect CRT call target.",
   "seeds": [
     {
       "va": "0x0053EE75",
@@ -27,6 +27,72 @@
         }
       ],
       "evidence": "Pinned PE32 disassembly: the fallback thunk is stored in [0x01641A30] by CRT FLS initialization when FlsAlloc is unavailable; the indirect call site is 0x0053F282. The thunk calls the imported TlsAlloc entry at IAT 0x005520F0 and uses ret 4 to consume the FLS callback argument. The exact PE hash is recorded in input.executable_sha256."
+    },
+    {
+      "va": "0x00534337",
+      "kind": "CRT_INIT_ARRAY_FUNCTION",
+      "entry_kind": "start",
+      "size_bytes": 47,
+      "instruction_count": 20,
+      "prefix_bytes": "566a046a20",
+      "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
+    },
+    {
+      "va": "0x0053BFCA",
+      "kind": "CRT_INIT_ARRAY_FUNCTION",
+      "entry_kind": "start",
+      "size_bytes": 20,
+      "instruction_count": 5,
+      "prefix_bytes": "83252032640100",
+      "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
+    },
+    {
+      "va": "0x0053ED06",
+      "kind": "CRT_INIT_ARRAY_FUNCTION",
+      "entry_kind": "start",
+      "size_bytes": 30,
+      "instruction_count": 8,
+      "prefix_bytes": "833d3832640100",
+      "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
+    },
+    {
+      "va": "0x0054042A",
+      "kind": "CRT_INIT_ARRAY_FUNCTION",
+      "entry_kind": "start",
+      "size_bytes": 177,
+      "instruction_count": 69,
+      "prefix_bytes": "a100326401",
+      "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
+    },
+    {
+      "va": "0x00548F12",
+      "kind": "CRT_INIT_ARRAY_FUNCTION",
+      "entry_kind": "start",
+      "size_bytes": 13,
+      "instruction_count": 4,
+      "prefix_bytes": "e89bffffff",
+      "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
+    },
+    {
+      "va": "0x00547BAD",
+      "kind": "CRT_INIT_ARRAY_FUNCTION",
+      "entry_kind": "start",
+      "size_bytes": 14,
+      "instruction_count": 4,
+      "prefix_bytes": "68707b5400",
+      "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
     }
-  ]
+  ],
+  "crt_init_table": {
+    "va": "0x0055272C",
+    "entries": [
+      "0x00000000",
+      "0x00534337",
+      "0x0053BFCA",
+      "0x0053ED06",
+      "0x0054042A",
+      "0x00548F12",
+      "0x00547BAD"
+    ]
+  }
 }
