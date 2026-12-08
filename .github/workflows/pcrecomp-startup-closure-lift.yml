@@ -825,6 +825,19 @@ jobs:
           find "$STAGE/GameData/gm" -maxdepth 1 -type f -name "*.gm1" -print -quit | grep -q .
           mkdir -p emulator build/closure-xenia-logs
           echo "XENIA_STAGE_ASSETS=PASS"
+          # Preserve the exact locked PE32 instructions around the runtime fault,
+          # TLS resolver and known local SEH handlers for evidence-based diagnosis.
+          PE_DISASM="build/closure-xenia-logs/original-pe32-seh-disassembly.txt"
+          mkdir -p build/closure-xenia-logs
+          command -v objdump
+          objdump -d -Mintel --start-address=0x0053E800 --stop-address=0x0053F600 "${exe_files[0]}" > "$PE_DISASM"
+          objdump -d -Mintel --start-address=0x00540EE0 --stop-address=0x00541080 "${exe_files[0]}" >> "$PE_DISASM"
+          objdump -d -Mintel --start-address=0x00549C30 --stop-address=0x00549D20 "${exe_files[0]}" >> "$PE_DISASM"
+          objdump -d -Mintel --start-address=0x00536F00 --stop-address=0x00537260 "${exe_files[0]}" >> "$PE_DISASM"
+          test -s "$PE_DISASM"
+          grep -Fq '0053f3e0' "$PE_DISASM"
+          sha256sum "${exe_files[0]}" | tee build/closure-xenia-logs/original-pe32.sha256
+          echo "ORIGINAL_PE32_SEH_DISASSEMBLY=PASS"
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
           XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 180 "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
@@ -917,6 +930,8 @@ jobs:
             build/closure-xenia-logs/full-closure-xex.sha256
             build/closure-xenia-logs/xenia-full-closure.log
             build/closure-xenia-logs/StrongholdHD.log
+            build/closure-xenia-logs/original-pe32-seh-disassembly.txt
+            build/closure-xenia-logs/original-pe32.sha256
           if-no-files-found: warn
           retention-days: 14
 
