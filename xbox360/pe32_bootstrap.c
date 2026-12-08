@@ -1,4 +1,5 @@
 #include "pe32_bootstrap.h"
+#include "win32_seh.h"
 #include "guest_module_registry.h"
 #include "pe32_image.h"
 #if defined(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
@@ -26,6 +27,13 @@ static bool bootstrap_reserve_runtime_regions(
             STRONGHOLD_PE32_BOOTSTRAP_STACK_BASE,
             STRONGHOLD_PE32_BOOTSTRAP_STACK_SIZE,
             STRONGHOLD_GUEST_REGION_STACK))
+        return false;
+
+    if (!stronghold_guest_address_space_reserve(
+            &bootstrap->address_space,
+            STRONGHOLD_WIN32_SEH_SCRATCH_BASE,
+            STRONGHOLD_WIN32_SEH_SCRATCH_SIZE,
+            STRONGHOLD_GUEST_REGION_RUNTIME))
         return false;
 
     return true;
