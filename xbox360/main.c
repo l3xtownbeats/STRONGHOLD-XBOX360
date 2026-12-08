@@ -524,6 +524,20 @@ static void log_full_closure_guest_fault_context(
         (unsigned)fs_stack_base, (unsigned)fs_stack_base_readable,
         (unsigned)fs_stack_limit, (unsigned)fs_stack_limit_readable);
 
+    xsdk_log_write(
+        "FULL_CLOSURE_SEH_FS_WRITES count=%u "
+        "last_eip=0x%08X last_value=0x%08X last_esp=0x%08X last_ebp=0x%08X "
+        "prev_eip=0x%08X prev_value=0x%08X prev_esp=0x%08X prev_ebp=0x%08X",
+        (unsigned)cpu->fs_exception_list_write_count,
+        (unsigned)cpu->fs_exception_list_last_write_eip,
+        (unsigned)cpu->fs_exception_list_last_write_value,
+        (unsigned)cpu->fs_exception_list_last_write_esp,
+        (unsigned)cpu->fs_exception_list_last_write_ebp,
+        (unsigned)cpu->fs_exception_list_previous_write_eip,
+        (unsigned)cpu->fs_exception_list_previous_write_value,
+        (unsigned)cpu->fs_exception_list_previous_write_esp,
+        (unsigned)cpu->fs_exception_list_previous_write_ebp);
+
     /* Snapshot the actual FS:[0] records, not just the head pointer. This
      * distinguishes a malformed chain from a registered-handler dispatch fault. */
     if (fs_exception_head_readable && fs_stack_base_readable &&
