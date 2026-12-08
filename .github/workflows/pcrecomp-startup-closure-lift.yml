@@ -90,6 +90,7 @@ jobs:
             tools/tests/test_live_hle_import_coverage.py
             tools/tests/test_guest_ddraw_frame_handshake.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
+            tools/tests/test_eh3_store_instruction_eip.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
             third_party/pcrecomp
