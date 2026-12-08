@@ -90,6 +90,17 @@ cc "${COMMON[@]}" \
   -Wl,--gc-sections -o /tmp/test_user32_hle_offline
 /tmp/test_user32_hle_offline
 
+# Exercise the exact HD CRT read wrapper and its bounded 0x00535945 binary-mode
+# lift against the real ReadFile HLE, including partial reads and EOF.
+cc "${COMMON[@]}" \
+  xbox360/win32_hle_registry.c \
+  xbox360/user32_hle.c xbox360/ddraw_hle.c \
+  xbox360/clock_hle.c xbox360/monotonic_clock.c \
+  xbox360/stronghold_hd_resource_lifts.c \
+  xbox360/tests/test_stronghold_hd_resource_lifts.c \
+  -Wl,--gc-sections -o /tmp/test_stronghold_hd_resource_lifts_offline
+/tmp/test_stronghold_hd_resource_lifts_offline
+
 # Verify XAM gamepad samples become explicit Win32 keyboard/mouse/wheel events.
 cc "${COMMON[@]}" \
   xbox360/user32_hle.c \
