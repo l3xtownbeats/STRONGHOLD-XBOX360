@@ -276,3 +276,18 @@
 - **Cause:** target XSDK uses uint64_t file metadata and const uint64_t * byte offsets; source and fake test code incorrectly used Win32 LARGE_INTEGER/QuadPart. A 32-bit target size_t comparison against UINT32_MAX was also diagnosed as always false.
 - **Workaround/fix:** mirror actual XSDK scalar ABI, preserve signed-64-bit bounds, conditionally guard size_t narrowing, and test high-offset rejection before Nt* calls.
 - **Clear condition:** exact-new-HEAD Fast Track builds and inspects StrongholdHD.xex; Xenia scans and executes that exact artifact. This diagnostic gate remains distinct from original Stronghold.exe guest execution.
+
+
+## b0041 — OPEN — full-closure Xenia dispatch stops at an unseeded PE SEH handler
+- **Affected evidence line:** main-derived full-closure workflow, run 47964472808, source PE SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- **Observed:** 1,771 zero-TODO functions compiled for Xenon PPC and linked into an isolated XEX. Xenia reached the original PE entry and dispatched 557 guest targets, then stopped at `0x0053F3E0`.
+- **Cause:** the exact PE registers `0x0053F3E0` as a handler at `0x0053F384` (push handler, push `FS:[0]`; install frame at `0x0053F3C2`), but the direct-call closure did not include this SEH handler root.
+- **Workaround/fix under test:** exact-byte test `tools/tests/test_stronghold_hd_seh_handler_root.py`; include `0x0053F3E0` in the verified `seh_handler_seeds` list on `work/stronghold-seh-root-20261208`.
+- **Current validation:** local exact-PE byte test PASS; GitHub Actions run 48071698025 was IN_PROGRESS at journal time.
+- **Clear condition:** exact handler root is present in the zero-TODO lifted closure, Xenon PPC compile/link pass, and Xenia advances past the handler. Any next fault becomes a separately audited blocker. Do not equate root inclusion with full SEH semantics.
+
+## b0042 — OPEN — integration Xenia offscreen profile emits no frame-window samples
+- **Affected branch/HEAD:** `integration/gamepad-native-v6` / `adb4d3a7f987126e6ec78b73489b31fbc62bdcab`.
+- **Observed:** Fast Track run 48070424817 passed host smoke, GATE-A host tests, XEX2 build and the exact-XEX guest-log identity verifier. The offscreen profile step failed because it found zero `PERF_FRAME_WINDOW` records (minimum three required).
+- **Impact:** no sustained FPS/freeze profile is available for this exact HEAD. This does not invalidate the earlier XEX2 build or guest-log identity pass, but it does not satisfy the runtime-profile gate.
+- **Clear condition:** capture at least three valid frame-window samples from the exact built XEX under pinned Xenia Canary and pass the configured FPS/freeze limits. Keep this diagnostic gate separate from original PE32 guest startup and console gameplay.
