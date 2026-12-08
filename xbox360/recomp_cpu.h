@@ -69,8 +69,16 @@ typedef enum {
 
 enum {
     STRONGHOLD_X86_MAX_DISPATCH_DEPTH = 1024u,
-    STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u
+    STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u,
+    STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY = 32u
 };
+
+typedef struct {
+    uint32_t eip;
+    uint32_t value;
+    uint32_t esp;
+    uint32_t ebp;
+} StrongholdX86FsExceptionWriteTrace;
 
 typedef struct StrongholdX86CpuState {
     union {
@@ -104,7 +112,11 @@ typedef struct StrongholdX86CpuState {
     uint32_t seh_scratch_base;
     uint32_t seh_scratch_size;
     uint32_t seh_scratch_top;
-    /* Last two guest writes to FS:[0], used to diagnose malformed SEH chains. */
+    /* Bounded provenance for guest writes to the TIB ExceptionList (FS:[0]).
+     * The first 32 writes are retained in execution order; total count continues. */
+    uint32_t fs_exception_list_trace_count;
+    StrongholdX86FsExceptionWriteTrace fs_exception_list_trace[
+        STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY];
     uint32_t fs_exception_list_write_count;
     uint32_t fs_exception_list_last_write_eip;
     uint32_t fs_exception_list_last_write_value;
@@ -158,6 +170,10 @@ bool stronghold_x86_fs_write16(StrongholdX86CpuState *cpu,
                                uint32_t offset, uint16_t value);
 bool stronghold_x86_fs_write32(StrongholdX86CpuState *cpu,
                                uint32_t offset, uint32_t value);
+/* Record a guest dword write to the TIB ExceptionList, including writes made
+ * through generic lifted-memory stores rather than an FS segment operand. */
+void stronghold_x86_note_fs_exception_list_write(
+    StrongholdX86CpuState *cpu, uint32_t value);
 
 void stronghold_x86_cpu_reset(StrongholdX86CpuState *cpu);
 bool stronghold_x86_cpu_bind_runtime(
