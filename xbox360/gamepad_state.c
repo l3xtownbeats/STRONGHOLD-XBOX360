@@ -105,6 +105,31 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp +
         ((int64_t)ry * cursor_speed_fp) / AXIS_Q, cursor_max_y);
 }
+
+void stronghold_gamepad_update_layout(StrongholdGamepadState *state,
+    const StrongholdGamepadSample *sample, uint32_t viewport_width,
+    uint32_t viewport_height, int32_t cursor_speed_fp, int32_t camera_speed_fp,
+    int32_t camera_max_x_fp, int32_t camera_max_y_fp,
+    StrongholdPadLayout layout, bool consume_camera_y_for_zoom)
+{
+    if (sample == NULL) return;
+    if (layout == STRONGHOLD_PAD_LAYOUT_CLASSIC) {
+        stronghold_gamepad_update_masked(state, sample, viewport_width, viewport_height,
+            cursor_speed_fp, camera_speed_fp, camera_max_x_fp, camera_max_y_fp,
+            consume_camera_y_for_zoom);
+        return;
+    }
+    if (layout != STRONGHOLD_PAD_LAYOUT_HALO_WARS) return;
+    /* Swap stick roles without changing button/trigger state. Fine zoom owns
+       the camera's vertical axis (RS-Y in this layout), never pointer LS-Y. */
+    StrongholdGamepadSample mapped = *sample;
+    mapped.left_x = sample->right_x;
+    mapped.left_y = consume_camera_y_for_zoom ? 0 : sample->right_y;
+    mapped.right_x = sample->left_x;
+    mapped.right_y = sample->left_y;
+    stronghold_gamepad_update(state, &mapped, viewport_width, viewport_height,
+        cursor_speed_fp, camera_speed_fp, camera_max_x_fp, camera_max_y_fp);
+}
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
 {
     if (state == NULL) return 0u;
