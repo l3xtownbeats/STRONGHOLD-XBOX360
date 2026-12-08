@@ -115,7 +115,8 @@ int main(void)
     assert(stronghold_recomp_step(&dispatch_table, &cpu) ==
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.exception_code == STRONGHOLD_X86_STATUS_UNSUPPORTED);
-    assert(cpu.eax == 10u);
+    /* The FS registration test deliberately replaced EAX with the prior FS:[0] head. */
+    assert(cpu.eax == 0x004000F0u);
 
     puts("pcrecomp_guestmem_abi: PASS");
     return 0;
