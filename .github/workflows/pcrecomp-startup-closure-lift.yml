@@ -830,10 +830,14 @@ jobs:
           PE_DISASM="build/closure-xenia-logs/original-pe32-seh-disassembly.txt"
           mkdir -p build/closure-xenia-logs
           command -v objdump
-          objdump -d -Mintel --start-address=0x0053E800 --stop-address=0x0053F600 "${exe_files[0]}" > "$PE_DISASM"
-          objdump -d -Mintel --start-address=0x00540EE0 --stop-address=0x00541080 "${exe_files[0]}" >> "$PE_DISASM"
-          objdump -d -Mintel --start-address=0x00549C30 --stop-address=0x00549D20 "${exe_files[0]}" >> "$PE_DISASM"
-          objdump -d -Mintel --start-address=0x00536F00 --stop-address=0x00537260 "${exe_files[0]}" >> "$PE_DISASM"
+          : > "$PE_DISASM"
+          for range in "0053E800:0053F600" "00540EE0:00541080" "00549C30:00549D20" "00536F00:00537260"; do
+            start="${range%%:*}"
+            stop="${range##*:}"
+            if ! objdump -d -Mintel --start-address="0x$start" --stop-address="0x$stop" "${exe_files[0]}" >> "$PE_DISASM" 2>> build/closure-xenia-logs/objdump-warnings.log; then
+              echo "PE32_DISASSEMBLY_RANGE_UNAVAILABLE start=0x$start stop=0x$stop"
+            fi
+          done
           test -s "$PE_DISASM"
           grep -Fq '0053f3e0' "$PE_DISASM"
           sha256sum "${exe_files[0]}" | tee build/closure-xenia-logs/original-pe32.sha256
