@@ -20,6 +20,8 @@ on:
       - "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json"
       - "tools/audit_startup_direct_call_closure.py"
       - "tools/research/resolve_static_indirect_calls.py"
+      - "tools/recon/audit_parallel_dispatch_roots.py"
+      - "tools/tests/test_audit_parallel_dispatch_roots.py"
       - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
       - "xbox360/guest_memory.h"
       - "xbox360/recomp_cpu.h"
@@ -78,6 +80,8 @@ jobs:
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/research/resolve_static_indirect_calls.py
+            tools/recon/audit_parallel_dispatch_roots.py
+            tools/tests/test_audit_parallel_dispatch_roots.py
             tools/tests/test_live_hle_import_coverage.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
@@ -235,6 +239,18 @@ jobs:
             "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
             build/closure/catalog/functions.json \
             --output build/closure/static-indirect-resolution.json
+
+      - name: Prove and seed the 70-slot parallel function dispatch table
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest -v tools.tests.test_audit_parallel_dispatch_roots
+          python3 tools/recon/audit_parallel_dispatch_roots.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+            --catalog build/closure/catalog/functions.json \
+            --json-out build/closure/parallel-dispatch-root-audit.json \
+            --md-out build/closure/parallel-dispatch-root-audit.md \
+            --seed-json-out build/closure/parallel-dispatch-function-seeds.json
       - name: Compute bounded direct-call closure and lift each function fail-closed
         shell: bash
         run: |
@@ -278,7 +294,22 @@ jobs:
           static_indirect_targets = tuple(
               int(value, 16) for value in static_indirect_report.get("resolved_targets", [])
           )
-          seeds = startup_seeds + seh_handler_seeds + eh3_funclet_seeds + static_indirect_targets
+          parallel_dispatch_report = json.loads(
+              Path("build/closure/parallel-dispatch-root-audit.json").read_text(encoding="utf-8")
+          )
+          if parallel_dispatch_report.get("source", {}).get("pe32_sha256") != "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0":
+              raise SystemExit("PARALLEL_DISPATCH_FAIL: source PE hash mismatch")
+          if parallel_dispatch_report.get("dispatch", {}).get("catalog_start_validation") != "PASS":
+              raise SystemExit("PARALLEL_DISPATCH_FAIL: catalog start validation absent")
+          if parallel_dispatch_report.get("dispatch", {}).get("table_slots") != 70:
+              raise SystemExit("PARALLEL_DISPATCH_FAIL: expected exactly 70 pointer slots")
+          if parallel_dispatch_report.get("dispatch", {}).get("unique_callable_targets") != 67:
+              raise SystemExit("PARALLEL_DISPATCH_FAIL: expected 67 unique callable targets")
+          parallel_dispatch_targets = tuple(
+              int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
+          )
+          seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
+                   static_indirect_targets + parallel_dispatch_targets)
           seeds = tuple(dict.fromkeys(seeds))
           missing = [va for va in seeds if va not in by_va]
           if missing:
@@ -439,6 +470,13 @@ jobs:
                       "resolved_unique_targets": static_indirect_report.get("resolved_unique_targets", 0),
                       "resolved_shape_counts": static_indirect_report.get("resolved_shape_counts", {}),
                       "unresolved_sites": static_indirect_report.get("unresolved_sites", 0)
+                  },
+                  "parallel_dispatch_table": {
+                      "table_base_va": parallel_dispatch_report.get("dispatch", {}).get("table_base_va"),
+                      "table_slots": parallel_dispatch_report.get("dispatch", {}).get("table_slots"),
+                      "unique_callable_targets": parallel_dispatch_report.get("dispatch", {}).get("unique_callable_targets"),
+                      "seeded_unique_targets": len(parallel_dispatch_targets),
+                      "index_domain_status": parallel_dispatch_report.get("dispatch", {}).get("index_domain_status")
                   }
               },
               "lift": {
@@ -898,6 +936,9 @@ jobs:
           path: |
             build/closure/closure-lift-report.json
             build/closure/static-indirect-resolution.json
+            build/closure/parallel-dispatch-root-audit.json
+            build/closure/parallel-dispatch-root-audit.md
+            build/closure/parallel-dispatch-function-seeds.json
             build/closure/eh-metadata-audit.json
             build/closure/catalog/manifest.json
             build/closure/closure-xex-link.log
@@ -918,6 +959,8 @@ jobs:
           name: StrongholdHD-Direct-Call-Closure-Lift-${{ github.sha }}
           path: |
             build/closure/targets.txt
+            build/closure/parallel-dispatch-function-seeds.json
+            build/closure/parallel-dispatch-root-audit.json
             build/closure/closure_safe.c
             build/closure/closure_safe_list.h
             build/closure/closure-lift-report.json
