@@ -126,3 +126,10 @@
 - **Implemented correction:** reserve a dedicated 64-KiB guest scratch region at `0x01F00000`, outside the PE image, process heap and NT_TIB stack; bind a per-CPU LIFO cursor; materialize exception structures there; and move the temporary handler stack at least 0x1000 below the lowest live registration frame. The scratch region is explicitly reserved in the guest address-space map.
 - **Regression coverage:** the host SEH test now verifies that an active FS:[0] record remains byte-for-byte intact during exception-frame preparation, that handler ESP is below the live record, that nested frames allocate/release LIFO, and that the scratch cursor is restored.
 - **Verification status:** the correction is committed through `6118b80a`. Latest Fast Track run `48132632153` and full PE closure run `48132632003` are pending; no Xenia result for the scratch-arena fix yet.
+
+## [S0025] 2026-12-08 — SCRATCH-ARENA REGRESSION TESTS GREEN; XENON CLOSURE REBUILT
+
+- **Host regression suite:** latest Fast Track run `48133386189` has passed the mandatory host tests, including the HLE RaiseException path with a dedicated scratch arena, preservation of the live FS:[0] registration record, and restoration of the scratch cursor.
+- **Independent native gate:** Fast Track run `48132938630` completed successfully: host tests, `-fanalyzer`, R101, native XEX2 build and primary-XEX Xenia smoke all passed. This validates the native runtime scaffold, not original-game playability.
+- **Original PE32 closure:** run `48132632003` has passed exact PE/import verification, EH3 metadata and policy, CFG catalog, indirect-call resolution, the zero-TODO closure lift, host-object compile, Xenon PPC compile and pinned XSDK library/toolchain setup. Full-closure XEX link is in progress; the new Xenia run has not started yet.
+- **Next gate:** verify that the dedicated scratch arena leaves the live SEH chain intact under Xenia and that the original guest progresses beyond the prior access violation. No release claim yet.
