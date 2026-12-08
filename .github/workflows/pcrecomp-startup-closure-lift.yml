@@ -15,6 +15,7 @@ on:
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_full_closure_boot_policy.py"
+      - "tools/tests/test_full_closure_tls_diagnostics.py"
       - "tools/tests/test_workflow_policy.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
@@ -91,6 +92,7 @@ jobs:
             tools/recon/audit_parallel_dispatch_roots.py
             tools/tests/test_audit_parallel_dispatch_roots.py
             tools/tests/test_full_closure_boot_policy.py
+            tools/tests/test_full_closure_tls_diagnostics.py
             tools/tests/test_live_hle_import_coverage.py
             tools/tests/test_guest_ddraw_frame_handshake.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
@@ -167,6 +169,7 @@ jobs:
           python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
           python3 tools/tests/test_stronghold_hd_crt_seed_manifest.py
           python3 tools/tests/test_full_closure_boot_policy.py
+          python3 tools/tests/test_full_closure_tls_diagnostics.py
       - name: Restore exact historical CFG catalog cache (same PE hash/revision)
         continue-on-error: true
         env:
