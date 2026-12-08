@@ -153,3 +153,35 @@ Do not label the survey “complete” until each discoverable entry has a fille
 
 **Release label permitted now:** engineering prototype / diagnostic build only.  
 **Release label not permitted now:** full port, playable release, final release, 100% compatible.
+
+
+## 9. Live investigation update — CRT handler disassembly and CI (2026-12-09)
+
+The `pcrecomp-final-instruction-context` workflow completed successfully (run `48144553725`, job `147754894641`). It extracted the exact owner-locked PE32 and decoded the target `0x0053F3E0`; artifact `16208747387` was uploaded. The decoded instruction sequence begins:
+
+```asm
+0053F3E0  sub esp, 0x14
+0053F3E3  push ebx
+0053F3E4  mov ebx, dword ptr [esp + 0x20]
+0053F3E8  push ebp
+0053F3E9  push esi
+0053F3EA  mov esi, dword ptr [ebx + 8]
+0053F3ED  xor esi, dword ptr [0x0063E8C0]
+0053F3F3  push edi
+0053F3F4  mov eax, dword ptr [esi]
+0053F3F6  cmp eax, -2
+0053F3F9  mov byte ptr [esp + 0x13], 0
+0053F3FE  mov dword ptr [esp + 0x18], 1
+0053F406  lea edi, [ebx + 0x10]
+0053F409  je 0x0053F418
+0053F40B  mov ecx, dword ptr [esi + 4]
+0053F40E  add ecx, edi
+```
+
+This confirms that the handler derives a cookie-protected pointer from the frame field at `[ebx+8]`, XORs it with the global cookie at `0x0063E8C0`, then dereferences the decoded pointer. It does **not** yet prove why the guest faults: the exact runtime values of `ebx`, frame field, cookie, decoded `esi`, guest-memory mapping and generated PPC memory access must be correlated at the faulting instruction. Do not patch the handler or weaken cookie checks until that evidence is captured.
+
+Immediate diagnostic improvement: add a narrowly scoped trace at the guest handler entry and immediately before the dereference, recording the raw frame field, cookie, decoded pointer, mapped guest range, memory permissions, handler arguments and guest PC. Then compare the translated block and memory fault mapping to the original x86 instruction semantics. Add a synthetic test with a valid cookie-protected frame and a second fail-closed invalid-cookie case.
+
+Latest observed Actions state during this update:
+- Fast Track run `48145595433`: source archive lock PASS; host GM1/MAP fixture and Aurora packager smoke PASS; Gate-A host/XEX2 build still in progress; private-asset Gate-B and G3 checks skipped because private asset CI inputs are not configured.
+- The latest run for the then-current main commit `4640a8540ea1bacea06f98c8fbf04333c1dbfd70` was queued/pending when checked; no result should be inferred.
