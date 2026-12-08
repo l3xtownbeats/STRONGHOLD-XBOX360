@@ -204,11 +204,11 @@ int main(void)
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(raise_exception_va ==
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 5u) *
+        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 9u) *
             STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(rtl_unwind_va ==
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 4u) *
+        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 8u) *
             STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(get_tick_count_va == clock_stubs.get_tick_count);
     assert(qpc_va == clock_stubs.query_performance_counter);
@@ -930,19 +930,74 @@ int main(void)
                 "InitializeCriticalSectionAndSpinCount",
                 &initialize_critical_section_and_spin_count_va)==
                 STRONGHOLD_PE32_EXPORT_FOUND);
-            uint32_t missing_fls_va=0u;
+            uint32_t fls_alloc_va=0u, fls_free_va=0u;
+            uint32_t fls_get_value_va=0u, fls_set_value_va=0u;
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsAlloc",
-                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+                &fls_alloc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsGetValue",
-                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+                &fls_get_value_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsSetValue",
-                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+                &fls_set_value_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsFree",
-                &missing_fls_va)==STRONGHOLD_PE32_EXPORT_NOT_FOUND);
+                &fls_free_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+
+            /* Resolve and execute the dynamic FLS export through the
+             * synthetic Kernel32 image, matching the game's GetProcAddress path. */
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+4u,0u));
+            local_cpu.esp=guest_stack;
+            local_cpu.eip=fls_alloc_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.exception_code==0u);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+8u);
+            const uint32_t dynamic_fls_index=local_cpu.gpr[STRONGHOLD_X86_EAX];
+            assert(dynamic_fls_index==0u);
+
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+4u,dynamic_fls_index));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+8u,0x1234ABCDu));
+            local_cpu.esp=guest_stack;
+            local_cpu.eip=fls_set_value_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==1u);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+12u);
+
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+4u,dynamic_fls_index));
+            local_cpu.esp=guest_stack;
+            local_cpu.eip=fls_get_value_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0x1234ABCDu);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+8u);
+
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+4u,dynamic_fls_index));
+            local_cpu.esp=guest_stack;
+            local_cpu.eip=fls_free_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==1u);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+8u);
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack,return_va));
             assert(stronghold_guest_write32(
