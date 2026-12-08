@@ -104,3 +104,9 @@
 - **Current runtime gate:** the same run's Xenia Canary step is executing the full original PE32 guest through the generated closure. Its final result is not yet available; no gameplay or release claim is made.
 - **Independent host gate:** Fast Track run `48128373024` at head `806897e9` has passed the mandatory host tests, host static analysis and R101 source gate. The XSDK/XEX2 build continues.
 - **Important scope:** the full-closure XEX is an isolated experimental probe, not the ordinary production XEX or a playable release. The Xenia result and subsequent first runtime stop determine the next fix.
+
+## [S0022] 2026-12-08 — FAST TRACK GREEN: HOST, STATIC ANALYSIS, XEX2 AND PRIMARY XENIA SMOKE
+
+- **Fast Track run:** `48128373024` at source head `806897e9` completed with conclusion `success`.
+- **Verified PASS:** mandatory host tests (including the new local CRT SEH regression), GCC `-fanalyzer`, R101 source gate, pinned XSDK libraries/toolchain, native `StrongholdHD.xex` XEX2 build, primary-XEX Xenia smoke, and the experimental four-function Xenon startup-slice compile.
+- **Scope boundary:** the primary XEX smoke validates the existing native runtime scaffold and is not proof of the original PE32 guest running or of playable Stronghold gameplay. The separate full-original-PE closure Xenia Canary remains the controlling next runtime gate.
