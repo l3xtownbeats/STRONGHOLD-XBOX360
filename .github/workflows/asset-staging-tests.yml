@@ -11,6 +11,8 @@ on:
       - "tools/tests/test_workflow_policy.py"
       - "tools/tests/stronghold_hd_import_xref.py"
       - "tools/tests/test_stronghold_hd_import_xref.py"
+      - "tools/tests/stronghold_hd_seh_semantics.py"
+      - "tools/tests/test_stronghold_hd_seh_semantics.py"
       - "xbox360/platform_file.c"
       - "xbox360/platform_file.h"
       - "tools/tests/test_stronghold_hd_direct_call_inventory.py"
@@ -524,3 +526,4 @@ jobs:
           cc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/guest_address_space.c xbox360/tests/test_guest_address_space.c -o /tmp/test_guest_address_space
           /tmp/test_guest_address_space
           python3 tools/tests/test_stronghold_hd_import_xref.py
+          python3 tools/tests/test_stronghold_hd_seh_semantics.py
