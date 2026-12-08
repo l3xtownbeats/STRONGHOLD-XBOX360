@@ -777,7 +777,7 @@ assert "STRONGHOLD_DIAGNOSTIC_INPUT" not in production_target
 xenia_profile_target = cmake_source.split("add_executable(StrongholdXeniaProfile", 1)[1].split("xsdk_add_shaders", 1)[0]
 assert "STRONGHOLD_DIAGNOSTIC_INPUT=1" in xenia_profile_target
 assert "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED" in main_source
-assert "V6 INPUT: LS CAMERA  RS FOCUS" in main_source
+assert "V6 INPUT: LS POINTER  RS CAMERA" in main_source
 
 assert "bool draw_focus_marker" in main_source
 assert "if (draw_focus_marker)" in main_source
