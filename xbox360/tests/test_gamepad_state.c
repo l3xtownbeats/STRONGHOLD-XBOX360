@@ -55,6 +55,20 @@ int main(void)
         STRONGHOLD_PAD_LAYOUT_HALO_WARS, false);
     assert(state.cursor_x_fp > 0 && state.cursor_y_fp == 0);
     assert(state.camera_x_fp == 0 && state.camera_y_fp == 0);
+    /* R3 precision is a caller-selected lower speed; response curve softens
+       mid-stick travel while retaining full-speed reach at the edge. */
+    state = (StrongholdGamepadState){0};
+    sample = (StrongholdGamepadSample){0};
+    sample.left_x = 16000;
+    stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
+        8 * 65536, 65536, 10 * 65536, 10 * 65536,
+        STRONGHOLD_PAD_LAYOUT_HALO_WARS, false);
+    const int32_t normal_step = state.cursor_x_fp;
+    state = (StrongholdGamepadState){0};
+    stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
+        2 * 65536, 65536, 10 * 65536, 10 * 65536,
+        STRONGHOLD_PAD_LAYOUT_HALO_WARS, false);
+    assert(state.cursor_x_fp > 0 && state.cursor_x_fp < normal_step);
     sample = (StrongholdGamepadSample){0};
     sample.right_x = 32767; sample.right_y = -32768;
     stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
