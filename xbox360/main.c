@@ -873,9 +873,34 @@ static void log_full_closure_guest_fault_context(
      * caller's EBX is not the handler frame and must never be used to decode
      * the frame's cookie-protected scope-table pointer. */
     if (seh_diagnostic.sequence != 0u &&
-        seh_diagnostic.handler_guest_va == UINT32_C(0x0053F3E0) &&
-        seh_diagnostic.dispatch_status ==
-            STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED) {
+        seh_diagnostic.handler_guest_va == UINT32_C(0x0053F3E0)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_EH3_CALL_DIAG sequence=%u dispatch_status=%u "
+            "frame=0x%08X handler=0x%08X exception_record=0x%08X "
+            "context=0x%08X dispatcher=0x%08X stack=[0x%08X,0x%08X] "
+            "old_sp=0x%08X call_sp=0x%08X frame_range=[%d,%d) "
+            "frame_words=[next=0x%08X handler=0x%08X cookie=0x%08X state=0x%08X] "
+            "fault_eip=0x%08X fault_esp=0x%08X exception=0x%08X",
+            (unsigned)seh_diagnostic.sequence,
+            (unsigned)seh_diagnostic.dispatch_status,
+            (unsigned)seh_diagnostic.establisher_frame_guest_va,
+            (unsigned)seh_diagnostic.handler_guest_va,
+            (unsigned)seh_diagnostic.exception_record_guest_va,
+            (unsigned)seh_diagnostic.context_guest_va,
+            (unsigned)seh_diagnostic.dispatcher_context_guest_va,
+            (unsigned)seh_diagnostic.stack_limit,
+            (unsigned)seh_diagnostic.stack_base,
+            (unsigned)seh_diagnostic.old_sp,
+            (unsigned)seh_diagnostic.call_sp,
+            (int)seh_diagnostic.frame_minimum_offset,
+            (int)seh_diagnostic.frame_maximum_offset_exclusive,
+            (unsigned)seh_diagnostic.frame_next_guest_va,
+            (unsigned)seh_diagnostic.frame_handler_field_guest_va,
+            (unsigned)seh_diagnostic.frame_cookie_guest_va,
+            (unsigned)seh_diagnostic.frame_state_guest_va,
+            (unsigned)seh_diagnostic.fault_eip,
+            (unsigned)seh_diagnostic.fault_esp,
+            (unsigned)seh_diagnostic.exception_code);
         const uint32_t frame = seh_diagnostic.establisher_frame_guest_va;
         const uint32_t encoded_scope = seh_diagnostic.frame_cookie_guest_va;
         uint32_t security_cookie = 0u;
