@@ -1581,7 +1581,6 @@ void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu)
     if (cpu == NULL)
         return;
     if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
-        record_get_proc_address_trace(diagnostics);
         raise_guest_access_violation(cpu);
         return;
     }
@@ -3581,6 +3580,7 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
             &diagnostics->return_address);
     }
     if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        record_get_proc_address_trace(diagnostics);
         raise_guest_access_violation(cpu);
         return;
     }
