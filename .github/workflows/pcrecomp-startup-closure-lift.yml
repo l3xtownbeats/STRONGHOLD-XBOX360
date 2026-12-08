@@ -36,6 +36,7 @@ on:
       - "xbox360/pe32_bootstrap.c"
       - "xbox360/pe32_bootstrap.h"
       - "xbox360/main.c"
+      - "tools/tests/test_guest_ddraw_frame_handshake.py"
       - "xbox360/win32_hle.c"
       - "xbox360/win32_hle.h"
       - "xbox360/win32_hle_registry.c"
@@ -87,6 +88,7 @@ jobs:
             tools/tests/test_audit_parallel_dispatch_roots.py
             tools/tests/test_full_closure_boot_policy.py
             tools/tests/test_live_hle_import_coverage.py
+            tools/tests/test_guest_ddraw_frame_handshake.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
@@ -101,6 +103,9 @@ jobs:
 
       - name: Verify all 44 immutable source archive Git blob identities
         run: python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+
+      - name: Verify guest DirectDraw frame acknowledgement protocol
+        run: python3 tools/tests/test_guest_ddraw_frame_handshake.py
 
       - name: Extract and verify exact Stronghold HD 1.11 PE32
         shell: bash
