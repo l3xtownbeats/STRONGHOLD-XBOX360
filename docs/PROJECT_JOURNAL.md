@@ -145,3 +145,81 @@ P0 EH3/SEH crash and ABI; P1 TLS/FLS; P2 Win32/CRT API; P3 indirect calls; P4 or
 ## Правило журнала
 
 Каждая новая запись должна содержать: дату, исходный commit, точные файлы/функции, что изменено, почему, regression tests, CI run IDs и фактические результаты, артефакты/hashes, ограничения и следующий приоритет. Никаких PASS без логов и никакого «игра работает» без подтверждения на целевой среде.
+
+
+---
+
+## Запись 2026-12-09 — GitHub-витрина, controller research и актуальный CI snapshot
+
+**Репозиторий:** `l3xtownbeats/STRONGHOLD-XBOX360`  
+**Основная ветка:** `main`  
+**Исходный HEAD перед документальными изменениями:** `c27f643963e5606a6984d5347329d21e6b7e936f`  
+**Последние видимые инженерные коммиты перед ним:** `6c3ad762e863cbeedc7b09b37a1d839ae2db2d6f`, `1a290c3e7c55187936552eb22dc7b0a03e5a6853`, `06dbbda1a07f53f54a96fe112330fa6f95c17d15`.  
+**Правило сохранности:** исходники, тесты, build-конфигурация и архивы не изменялись. Все изменения этой записи — только README и документация.
+
+### 1. Сверка веток
+
+Сравнение `main` с `research/xbox360-rts-controller-ui` показало:
+- `main` опережает research-ветку на 37 commits;
+- research-ветка имеет 1 уникальный commit после общего предка `a9d4bc7c0812b4d9420fae480ac7e371fa50d65d`;
+- единственный файл из этого уникального commit — `docs/XBOX360_RTS_CONTROLLER_UI_DESIGN_2026-12-09.md` (187 строк, новый документ).
+
+Документ перенесён в `main` как отдельный документальный файл. История веток не переписывалась; merge/force-push не выполнялись. В исследовательском документе сохранены выводы по Halo Wars, C&C 3, BFME II-подобной cursor/camera схеме, радиальным меню, input ownership, selection assist и acceptance gates. Это дизайн-контракт/исследование, не доказательство завершённой реализации.
+
+### 2. Витрина README
+
+В начало README добавлены:
+- выразительный заголовок **STRONGHOLD HD → XBOX 360 FREEBOOT**;
+- реальный игровой скриншот Stronghold HD (LaunchBox Games Database, gameplay image), с явной атрибуцией и пояснением, что это не скриншот порта на Xbox;
+- краткая таблица платформы и аппаратных характеристик Xbox 360;
+- описание PC → Xbox 360 porting pipeline: PE32/x86, PCRecomp x86→C, Xenon PPC, XEX2, guest ABI/memory/dispatch, Win32/CRT HLE, USER32/DirectDraw compatibility и XAM/XInput → Xenos;
+- таблица актуальной V6 схемы геймпада и точные ограничения текущей интеграции.
+
+### 3. Аппаратный профиль, зафиксированный в README
+
+- IBM Xenon — 3-core PowerPC, 3.2 GHz.
+- ATI/AMD Xenos — unified shader GPU, 10 MiB eDRAM.
+- 512 MiB unified GDDR3.
+- Внутренний render target 1280×720; аппаратное масштабирование вывода до 1080p не означает native 1080p rendering.
+- Freeboot/RGH/JTAG, Aurora, XEX2, pinned XSDK и `powerpc-xsdk-elf-gcc`.
+
+### 4. Геймпад и граница готовности
+
+Каноническая базовая схема: левый стик — виртуальный курсор/focus; правый — камера. Документированы A/B/X/Y, D-pad, LT/RT, LB/RB, Start/Back и их контекстное поведение V6. В README отдельно указано, что `RTS_HOST=NOT_ATTACHED`: input sampling/state machine существуют, но authoritative original gameplay callbacks пока не доказаны как подключённые. Нельзя объявлять выбор армии, строительство и приказы полностью готовыми только по наличию host-side модулей.
+
+### 5. GitHub Actions — фактические результаты после commit `c27f643963e5606a6984d5347329d21e6b7e936f`
+
+**Fast Track #5461**, run ID `48177901601` — `completed / success`.
+Успешные job:
+- SMOKE FIRST — host GM1/MAP fixtures + Aurora packager;
+- OWNER-AUTHORIZED SOURCE ARCHIVE LOCK — проверка идентичности 73 RAR-архивов и release exclusion;
+- GATE-A BUILD — host tests, GCC static analysis, R101 NAND/flash gate, XSDK toolchain, native XEX2 build;
+- экспериментальный четырёхфункциональный startup slice с Xenon XSDK с пометкой **not a release build**.
+
+В этом прогоне реальные private MAP/GM1 проверки, публикация Release, Xenia Canary и release-lock jobs были **skipped**. Следовательно, зелёный Fast Track не означает полного игрового запуска или готовности релиза.
+
+**Mission 1 #473**, run ID `48177901593` — на момент проверки `in_progress`. Job `build` находился на этапе восстановления Xenon toolchain cache; дальнейшие шаги ещё не завершились. PASS не присваивать до финального результата.
+
+### 6. Технический статус без завышения
+
+Полный PC guest runtime, обработка всех indirect calls/IAT/vtables/callbacks, полный Win32/CRT и SEH/EH3/TLS/FLS, DirectDraw→Xenos parity, game loop, campaign, economy, AI, construction, audio/video, save/load и физический Freeboot acceptance остаются незакрытыми или не подтверждены. Последний известный PCRecomp fault — access violation на guest EIP `0x0053F3E0`. Компиляция и lift coverage не являются доказательством корректного исполнения.
+
+### 7. Защита исходников и архивов
+
+В рамках этой работы:
+- не открывались для изменения и не переписывались исходники;
+- не перемещались/переименовывались/удалялись исходные каталоги;
+- не менялись тесты, build scripts, toolchain config и runtime modules;
+- не менялись и не пересобирались архивы;
+- не выполнялись массовые удаления, force-push или переписывание истории.
+
+Изменения ограничены README и документами проекта. Это ограничение действует до полного рабочего релиза и личного подтверждения владельца.
+
+### 8. Следующие приоритеты
+
+1. Дождаться итогового статуса Mission 1 #473 и зафиксировать его по фактическим logs.
+2. Продолжить P0 runtime fault/EH3/SEH разбор на отдельной инженерной ветке, не меняя исходники без отдельного разрешения.
+3. Проверить реальные guest gameplay callbacks и input ownership.
+4. Закрыть indirect calls, Win32/CRT, DirectDraw/Xenos, campaign/gameplay/audio/save-load.
+5. Провести Xenia визуальную проверку и физический Freeboot/RGH/JTAG acceptance.
+6. Только после полного acceptance готовить релизный пакет; до личного подтверждения исходники и архивы остаются неприкосновенными.
