@@ -954,21 +954,21 @@ int main(void)
                 "InitializeCriticalSectionAndSpinCount",
                 &initialize_critical_section_and_spin_count_va)==
                 STRONGHOLD_PE32_EXPORT_FOUND);
-            uint32_t fls_alloc_va=0u, fls_free_va=0u;
-            uint32_t fls_get_value_va=0u, fls_set_value_va=0u;
+            uint32_t synthetic_fls_alloc_va=0u, synthetic_fls_free_va=0u;
+            uint32_t synthetic_fls_get_value_va=0u, synthetic_fls_set_value_va=0u;
             const uint32_t fls_callback=0x0053F03Bu;
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsAlloc",
-                &fls_alloc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+                &synthetic_fls_alloc_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsFree",
-                &fls_free_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+                &synthetic_fls_free_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsGetValue",
-                &fls_get_value_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+                &synthetic_fls_get_value_va)==STRONGHOLD_PE32_EXPORT_FOUND);
             assert(stronghold_pe32_find_export_by_name(
                 &synthetic_memory,&synthetic_image,"FlsSetValue",
-                &fls_set_value_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+                &synthetic_fls_set_value_va)==STRONGHOLD_PE32_EXPORT_FOUND);
 
             /* Exercise the synthetic export stubs, not just name lookup. */
             assert(stronghold_guest_write32(
@@ -976,7 +976,7 @@ int main(void)
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack+4u,fls_callback));
             local_cpu.esp=guest_stack;
-            local_cpu.eip=fls_alloc_va;
+            local_cpu.eip=synthetic_fls_alloc_va;
             assert(stronghold_recomp_step(
                 &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
             assert(local_cpu.exception_code==0u);
@@ -992,7 +992,7 @@ int main(void)
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack+8u,0x02001060u));
             local_cpu.esp=guest_stack;
-            local_cpu.eip=fls_set_value_va;
+            local_cpu.eip=synthetic_fls_set_value_va;
             assert(stronghold_recomp_step(
                 &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
             assert(local_cpu.exception_code==0u);
@@ -1005,7 +1005,7 @@ int main(void)
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack+4u,0u));
             local_cpu.esp=guest_stack;
-            local_cpu.eip=fls_get_value_va;
+            local_cpu.eip=synthetic_fls_get_value_va;
             assert(stronghold_recomp_step(
                 &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
             assert(local_cpu.exception_code==0u);
@@ -1018,7 +1018,7 @@ int main(void)
             assert(stronghold_guest_write32(
                 &synthetic_memory,guest_stack+4u,0u));
             local_cpu.esp=guest_stack;
-            local_cpu.eip=fls_free_va;
+            local_cpu.eip=synthetic_fls_free_va;
             assert(stronghold_recomp_step(
                 &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
             assert(local_cpu.exception_code==0u);
