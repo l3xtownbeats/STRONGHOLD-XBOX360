@@ -372,10 +372,32 @@ stronghold_win32_seh_dispatch_search(
 
     for (size_t i = 0u; i < frame_count; ++i) {
         uint32_t disposition = UINT32_MAX;
+        uint32_t establisher_frame_guest_va = chain[i].guest_va;
+
+        /*
+         * The locked PE's local CRT EH3 handler at 0x0053F3E0 is installed
+         * from the compiler frame by _SEH_prolog4:
+         *
+         *   EBP := address of the saved-EBP slot
+         *   FS:[0] := EBP - 0x10
+         *
+         * Its handler then reads EH3 fields relative to EBP (not the
+         * {Next,Handler} registration-record address). Passing FS:[0]
+         * directly makes it decode the handler address as a scope-table
+         * pointer and fault at the first dereference. Keep this adjustment
+         * narrowly tied to the byte-verified handler/prologue pair.
+         */
+        if (chain[i].handler_guest_va == UINT32_C(0x0053F3E0)) {
+            if (chain[i].guest_va > UINT32_MAX - UINT32_C(0x10))
+                return STRONGHOLD_WIN32_SEH_SEARCH_CHAIN_FAILED;
+            establisher_frame_guest_va =
+                chain[i].guest_va + UINT32_C(0x10);
+        }
+
         const StrongholdWin32SehHandlerCallResult call_result =
             stronghold_win32_seh_invoke_guest_handler(
                 cpu, chain[i].handler_guest_va,
-                exception_record_guest_va, chain[i].guest_va,
+                exception_record_guest_va, establisher_frame_guest_va,
                 context_guest_va, dispatcher_context_guest_va,
                 &disposition);
         if (call_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK)
