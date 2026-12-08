@@ -9,6 +9,12 @@
 
 enum { STRONGHOLD_UNIT_ROSTER_MAX_UNITS = 4096 };
 
+/*
+ * Roster storage is caller-owned and immutable during a simulation dispatch.
+ * IDs must be nonzero and unique; the roster producer validates uniqueness
+ * once when constructing/replacing the roster. Hot-path RTS dispatch checks
+ * structure/liveness in O(n) and deliberately does not repeat an O(n^2) scan.
+ */
 typedef struct {
     const uint32_t *ids;
     const uint16_t *tile_x;
