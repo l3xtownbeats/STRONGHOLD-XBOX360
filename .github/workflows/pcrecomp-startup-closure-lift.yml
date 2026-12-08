@@ -839,7 +839,16 @@ jobs:
             fi
           done
           test -s "$PE_DISASM"
-          grep -Eiq '^[[:space:]]*53f3e0:' "$PE_DISASM"
+          python3 - <<'PY'
+from pathlib import Path
+p = Path("build/closure-xenia-logs/original-pe32-seh-disassembly.txt")
+text = p.read_text(encoding="utf-8", errors="replace")
+required = ("  53f3e0:", "  53f384:", "  53e910:")
+missing = [needle for needle in required if needle not in text]
+if missing:
+    raise SystemExit("PE32_DISASSEMBLY_REQUIRED_SYMBOLS_MISSING " + repr(missing))
+print("PE32_DISASSEMBLY_REQUIRED_SYMBOLS=PASS", " ".join(required))
+PY
           sha256sum "${exe_files[0]}" | tee build/closure-xenia-logs/original-pe32.sha256
           echo "ORIGINAL_PE32_SEH_DISASSEMBLY=PASS"
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
@@ -866,7 +875,6 @@ jobs:
           sha256sum "$STAGE/StrongholdHD.xex" | tee build/closure-xenia-logs/full-closure-xex.sha256
           HOST_LOG="$RUNNER_TEMP/xenia-full-closure.log"
           set +e
-          set +e
           (
             cd "$STAGE"
             xvfb-run -a -s "-screen 0 1280x720x24" \
@@ -879,7 +887,6 @@ jobs:
                 "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
           )
           status=$?
-          set -e
           set -e
           cp "$HOST_LOG" build/closure-xenia-logs/xenia-full-closure.log
           TITLE_LOG="$(find "$CACHE_ROOT" "$STORAGE_ROOT" "$STAGE" "$RUNNER_TEMP" -type f -name "StrongholdHD.log" -print -quit 2>/dev/null || true)"
