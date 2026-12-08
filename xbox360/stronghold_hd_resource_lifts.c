@@ -31,6 +31,8 @@ enum {
     HD_RETURN_HLE_ENTER_CS = 0xFEE10011u,
     HD_RETURN_HLE_LEAVE_CS = 0xFEE10012u,
     HD_RETURN_00535F06_READ = 0xFEE10020u,
+    HD_RETURN_00535945_READ = 0xFEE10021u,
+    HD_READ_FILE_IAT_VA = 0x0055216Cu,
     HD_ENGINE_INVALID_HANDLE_LAST_ERROR = 9u,
     HD_ERROR_CALL_NOT_IMPLEMENTED = 120u
 };
@@ -509,12 +511,168 @@ static void hd_file_read_return(
 }
 
 /*
+ * Bounded, disassembly-backed lift of Stronghold HD VA 0x00535945.
+ *
+ * The binary-mode path is complete: validate the HD handle-table slot, call
+ * the resolved Kernel32 ReadFile IAT with a NULL OVERLAPPED pointer, preserve
+ * partial-read counts, and return the byte count using the original cdecl
+ * stack contract. The PE's 0x80 text-mode branch performs CR/LF and UTF-8/
+ * UTF-16 conversion through a dynamically resolved MultiByteToWideChar
+ * pointer; that branch remains fail-closed until its complete state machine
+ * and CRT error bookkeeping are lifted.
+ */
+static void hd_reader_return(
+    StrongholdX86CpuState *cpu,
+    uint32_t result)
+{
+    cpu->gpr[STRONGHOLD_X86_EAX] = result;
+    cpu->eip = UINT32_C(0x00535F05); /* original function RET */
+    if (!stronghold_x86_ret32(cpu, cpu->memory, 0u))
+        cpu->exception_code = UINT32_C(0xC0000005);
+}
+
+void stronghold_hd_lift_00535945(StrongholdX86CpuState *cpu)
+{
+    uint32_t index = 0u;
+    uint32_t destination_va = 0u;
+    uint32_t requested = 0u;
+    uint32_t handle = UINT32_MAX;
+    uint32_t read_success = 0u;
+    uint32_t bytes_read = 0u;
+    uint32_t read_error = 0u;
+    uint32_t scratch_va = 0u;
+    StrongholdHdHandleEntry entry;
+    uint32_t saved_ebx = 0u;
+    uint32_t saved_esi = 0u;
+    uint32_t saved_edi = 0u;
+    uint32_t saved_ebp = 0u;
+    const uint32_t original_esp = cpu != NULL
+        ? cpu->gpr[STRONGHOLD_X86_ESP] : 0u;
+
+    if (cpu == NULL)
+        return;
+    cpu->eip = UINT32_C(0x00535945);
+    if (cpu->memory == NULL || original_esp > UINT32_MAX - 12u ||
+        !stronghold_guest_read32(
+            cpu->memory, original_esp + 4u, &index) ||
+        !stronghold_guest_read32(
+            cpu->memory, original_esp + 8u, &destination_va) ||
+        !stronghold_guest_read32(
+            cpu->memory, original_esp + 12u, &requested)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    saved_ebx = cpu->gpr[STRONGHOLD_X86_EBX];
+    saved_esi = cpu->gpr[STRONGHOLD_X86_ESI];
+    saved_edi = cpu->gpr[STRONGHOLD_X86_EDI];
+    saved_ebp = cpu->gpr[STRONGHOLD_X86_EBP];
+
+    if (index == UINT32_C(0xFFFFFFFE)) {
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        goto invalid_read;
+    }
+
+    if (!hd_handle_get_raw(cpu, index, &entry, &handle)) {
+        if (cpu->exception_code != 0u)
+            return;
+        if (!hd_handle_set_last_error(
+                cpu, HD_ENGINE_INVALID_HANDLE_LAST_ERROR))
+            return;
+        goto invalid_read;
+    }
+
+    if (requested > INT32_MAX) {
+        if (!hd_handle_set_last_error(cpu, 22u))
+            return;
+        goto invalid_read;
+    }
+
+    /* The original reader returns zero before touching the destination for
+     * zero-length and non-readable handles. */
+    if (requested == 0u || (entry.flags & 0x02u) != 0u)
+        goto empty_read;
+
+    if (destination_va == 0u) {
+        if (!hd_handle_set_last_error(cpu, 22u))
+            return;
+        goto invalid_read;
+    }
+
+    if ((entry.flags & 0x80u) != 0u) {
+        /* Text mode has a distinct 8-bit/16-bit CRLF and code-page path. */
+        cpu->exception_code = UINT32_C(0xE0000001);
+        return;
+    }
+
+    if (original_esp < 4u) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+    scratch_va = original_esp - 4u;
+    if (!stronghold_guest_write32(cpu->memory, scratch_va, 0u)) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    /* Reserve one DWORD below the guest call frame for lpNumberOfBytesRead.
+     * ReadFile is synchronous in the original call (lpOverlapped == NULL). */
+    cpu->gpr[STRONGHOLD_X86_ESP] = scratch_va;
+    const uint32_t read_args[5] = {
+        handle, destination_va, requested, scratch_va, 0u
+    };
+    const bool read_called = hd_call_iat_stdcall(
+        cpu, HD_READ_FILE_IAT_VA, read_args, 5u,
+        HD_RETURN_00535945_READ, &read_success);
+    cpu->gpr[STRONGHOLD_X86_ESP] = original_esp;
+    if (!read_called)
+        return;
+
+    if (read_success == 0u) {
+        if (!hd_handle_get_last_error(cpu, &read_error) ||
+            !hd_handle_set_last_error(cpu, read_error))
+            return;
+        goto invalid_read;
+    }
+    if (!stronghold_guest_read32(
+            cpu->memory, scratch_va, &bytes_read) ||
+        bytes_read > requested) {
+        (void)hd_handle_fault(cpu);
+        return;
+    }
+
+    cpu->gpr[STRONGHOLD_X86_EBX] = saved_ebx;
+    cpu->gpr[STRONGHOLD_X86_ESI] = saved_esi;
+    cpu->gpr[STRONGHOLD_X86_EDI] = saved_edi;
+    cpu->gpr[STRONGHOLD_X86_EBP] = saved_ebp;
+    hd_reader_return(cpu, bytes_read);
+    return;
+
+empty_read:
+    cpu->gpr[STRONGHOLD_X86_EBX] = saved_ebx;
+    cpu->gpr[STRONGHOLD_X86_ESI] = saved_esi;
+    cpu->gpr[STRONGHOLD_X86_EDI] = saved_edi;
+    cpu->gpr[STRONGHOLD_X86_EBP] = saved_ebp;
+    hd_reader_return(cpu, 0u);
+    return;
+
+invalid_read:
+    cpu->gpr[STRONGHOLD_X86_EBX] = saved_ebx;
+    cpu->gpr[STRONGHOLD_X86_ESI] = saved_esi;
+    cpu->gpr[STRONGHOLD_X86_EDI] = saved_edi;
+    cpu->gpr[STRONGHOLD_X86_EBP] = saved_ebp;
+    hd_reader_return(cpu, UINT32_MAX);
+    return;
+}
+
+/*
  * Exact wrapper at 0x00535F06 from the locked PE32 image.
  *
  * Its three cdecl arguments are (HD handle-table index, destination guest VA,
- * requested byte count). The inner 0x00535945 routine is deliberately a
- * separate dispatch target: until its own lift is registered, this wrapper
- * fails closed instead of inventing file-read or text-conversion behavior.
+ * requested byte count). The wrapper serializes the read and delegates to
+ * the bounded binary-mode lift at 0x00535945; text-mode reads remain fail-closed.
  */
 void stronghold_hd_lift_00535F06(StrongholdX86CpuState *cpu)
 {
