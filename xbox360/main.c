@@ -615,7 +615,7 @@ static void log_full_closure_guest_fault_context(
         }
     }
 
-    StrongholdWin32SehHandlerDiagnostic seh_diagnostic;
+    StrongholdWin32SehHandlerDiagnostic seh_diagnostic = { 0 };
     if (stronghold_win32_seh_get_last_handler_diagnostic(
             &seh_diagnostic)) {
         xsdk_log_write(
