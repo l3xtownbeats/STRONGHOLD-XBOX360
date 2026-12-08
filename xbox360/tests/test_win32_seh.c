@@ -941,10 +941,24 @@ static void test_guest_handler_dispatch_and_search(void)
     /* The locked PE's local CRT handler has a verified frame window [-4,+0x10).
      * Its registration is an immediate PUSH at 0x0053F384, not a CALL edge. */
     disposition = UINT32_MAX;
-    assert(stronghold_win32_seh_invoke_guest_handler(
-        &cpu, LOCKED_LOCAL_HANDLER, RECORD_VA, FRAME_TWO, CONTEXT_VA,
-        DISPATCHER_VA, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    StrongholdWin32SehHandlerCallResult local_handler_result =
+        stronghold_win32_seh_invoke_guest_handler(
+            &cpu, LOCKED_LOCAL_HANDLER, RECORD_VA, FRAME_TWO, CONTEXT_VA,
+            DISPATCHER_VA, &disposition);
     assert(stronghold_win32_seh_get_last_handler_diagnostic(&diagnostic));
+    if (local_handler_result != STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK) {
+        fprintf(stderr,
+            "local CRT SEH handler failed: result=%d status=%d exception=0x%08X "
+            "frame=0x%08X range=[%d,%d) old_sp=0x%08X call_sp=0x%08X "
+            "return_eip=0x%08X return_esp=0x%08X\\n",
+            (int)local_handler_result, (int)diagnostic.dispatch_status,
+            diagnostic.exception_code, diagnostic.establisher_frame_guest_va,
+            diagnostic.frame_minimum_offset,
+            diagnostic.frame_maximum_offset_exclusive,
+            diagnostic.old_sp, diagnostic.call_sp,
+            diagnostic.return_eip, diagnostic.return_esp);
+    }
+    assert(local_handler_result == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(diagnostic.handler_guest_va == LOCKED_LOCAL_HANDLER);
     assert(diagnostic.frame_minimum_offset == -4);
     assert(diagnostic.frame_maximum_offset_exclusive == 0x10);
