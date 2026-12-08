@@ -392,3 +392,4 @@ jobs:
           path: build/stronghold-hd-source-report/
           if-no-files-found: warn
           retention-days: 30
+# Autonomous source-intake verification trigger: keep original payloads out of artifacts.
