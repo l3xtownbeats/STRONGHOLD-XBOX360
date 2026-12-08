@@ -119,6 +119,12 @@ cc "${COMMON[@]}" \
   -Wl,--gc-sections -o /tmp/test_stronghold_hd_resource_lifts_offline
 /tmp/test_stronghold_hd_resource_lifts_offline
 
+# Verify the legacy RTS command path follows the same stick contract as V6.
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  xbox360/rts_input.c xbox360/tests/test_rts_input.c \
+  -o /tmp/test_rts_input_offline
+/tmp/test_rts_input_offline
+
 # Verify XAM gamepad samples become explicit Win32 keyboard/mouse/wheel events.
 cc "${COMMON[@]}" \
   xbox360/user32_hle.c \
