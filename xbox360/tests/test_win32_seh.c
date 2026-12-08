@@ -918,6 +918,21 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(disposition ==
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH);
     assert(memcmp(&cpu, &before, sizeof(cpu)) == 0);
+    StrongholdWin32SehHandlerDiagnostic diagnostic;
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(
+        &diagnostic));
+    assert(diagnostic.handler_guest_va == HANDLER_ONE);
+    assert(diagnostic.exception_record_guest_va == RECORD_VA);
+    assert(diagnostic.establisher_frame_guest_va == FRAME_ONE);
+    assert(diagnostic.context_guest_va == CONTEXT_VA);
+    assert(diagnostic.dispatcher_context_guest_va == DISPATCHER_VA);
+    assert(diagnostic.stack_base == STACK_BASE);
+    assert(diagnostic.stack_limit == STACK_LIMIT);
+    assert(diagnostic.old_sp == ORIGINAL_ESP);
+    assert(diagnostic.call_sp == ORIGINAL_ESP - 24u);
+    assert(diagnostic.dispatch_status == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(diagnostic.returned_to_sentinel == 1u);
+    assert(diagnostic.stack_balanced == 1u);
 
     /* The same call contract also accepts a stdcall callee-cleaned stack. */
     seh_test_stack_cleanup = 16u;
@@ -974,6 +989,11 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(summary.handler_guest_va == HANDLER_TWO);
     assert(summary.registration_guest_va == FRAME_TWO);
     assert(cpu.esp == ORIGINAL_ESP);
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(
+        &diagnostic));
+    assert(diagnostic.handler_guest_va == HANDLER_TWO);
+    assert(diagnostic.establisher_frame_guest_va == FRAME_TWO);
+    assert(diagnostic.dispatch_status == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
 
     /* Nested/collided unwind is not silently interpreted as search/continue. */
     seh_test_disposition_one =
