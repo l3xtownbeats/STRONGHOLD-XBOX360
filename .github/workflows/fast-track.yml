@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/fast-track.yml"
+      - "paths.yaml"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/tests/test_eh3_store_instruction_eip.py"
+      - "third_party/pcrecomp/**"
       - "tools/research/map_corpus_probe.c"
       - "tools/research/map_section_stats.c"
       - "tools/research/map_section_stats.h"
