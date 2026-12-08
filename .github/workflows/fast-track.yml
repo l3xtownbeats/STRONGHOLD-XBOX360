@@ -1043,7 +1043,7 @@ jobs:
           python3 tools/release/verify_checkout_manifest.py paths.yaml .github/workflows/fast-track.yml
           {
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
-              xbox360/asset_probe.c xbox360/tests/platform_file_host.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
+              xbox360/asset_probe.c xbox360/tgx_decode.c xbox360/gm1_decode.c \
               xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
               xbox360/tests/test_asset_probe.c -o build/test_asset_probe
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
