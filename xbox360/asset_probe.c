@@ -345,8 +345,12 @@ static bool parse_tex(StrongholdAssetProbe *result)
 
 StrongholdAssetProbe stronghold_asset_probe(void)
 {
+    /*
+     * FX/BINK content is optional: the recovered HD source archive does not
+     * contain an fx/ tree, and its absence must not invalidate core data.
+     */
     static const char *const required_dirs[] = {
-        "gm", "gfx", "gfx8", "fx", "maps", "help"
+        "gm", "gfx", "gfx8", "maps", "help"
     };
     StrongholdAssetProbe result = { 0 };
     char path[96];
