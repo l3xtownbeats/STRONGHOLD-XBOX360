@@ -855,6 +855,7 @@ static void test_guest_handler_dispatch_and_search(void)
         FRAME_TWO = 0x00403010u,
         HANDLER_ONE = 0x00400800u,
         HANDLER_TWO = 0x00400804u,
+        LOCKED_LOCAL_HANDLER = 0x0053F3E0u,
         RECORD_VA = 0x00402200u,
         CONTEXT_VA = 0x00402300u,
         DISPATCHER_VA = 0x00402400u,
@@ -863,7 +864,7 @@ static void test_guest_handler_dispatch_and_search(void)
     uint8_t arena[0x4000] = { 0u };
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry dispatch_storage[2];
+    StrongholdRecompEntry dispatch_storage[3];
     StrongholdRecompDispatch dispatch;
     StrongholdWin32SehSearchSummary summary;
     StrongholdX86CpuState before;
@@ -877,6 +878,9 @@ static void test_guest_handler_dispatch_and_search(void)
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
         &dispatch, HANDLER_TWO, test_guest_seh_handler) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch, LOCKED_LOCAL_HANDLER, test_guest_seh_handler) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
 
     stronghold_x86_cpu_reset(&cpu);
@@ -933,6 +937,17 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(diagnostic.dispatch_status == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(diagnostic.returned_to_sentinel == 1u);
     assert(diagnostic.stack_balanced == 1u);
+
+    /* The locked PE's local CRT handler has a verified frame window [-4,+0x10).
+     * Its registration is an immediate PUSH at 0x0053F384, not a CALL edge. */
+    disposition = UINT32_MAX;
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &cpu, LOCKED_LOCAL_HANDLER, RECORD_VA, FRAME_ONE, CONTEXT_VA,
+        DISPATCHER_VA, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(&diagnostic));
+    assert(diagnostic.handler_guest_va == LOCKED_LOCAL_HANDLER);
+    assert(diagnostic.frame_minimum_offset == -4);
+    assert(diagnostic.frame_maximum_offset_exclusive == 0x10);
 
     /* The same call contract also accepts a stdcall callee-cleaned stack. */
     seh_test_stack_cleanup = 16u;
