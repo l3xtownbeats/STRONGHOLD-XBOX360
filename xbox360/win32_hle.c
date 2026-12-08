@@ -1581,6 +1581,7 @@ void stronghold_win32_hle_set_std_handle(StrongholdX86CpuState *cpu)
     if (cpu == NULL)
         return;
     if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        record_get_proc_address_trace(diagnostics);
         raise_guest_access_violation(cpu);
         return;
     }
@@ -3520,6 +3521,35 @@ void stronghold_win32_hle_free_environment_strings_w(
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
+static void record_get_proc_address_trace(
+    StrongholdWin32HleProcAddressDiagnostics *diagnostics)
+{
+    if (diagnostics == NULL || diagnostics->calls == 0u)
+        return;
+
+    const uint32_t slot =
+        (diagnostics->calls - 1u) %
+        STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY;
+    StrongholdWin32HleProcAddressTrace *const trace =
+        &diagnostics->trace[slot];
+    trace->sequence = diagnostics->calls;
+    trace->module_handle = diagnostics->module_handle;
+    trace->raw_symbol_argument = diagnostics->raw_symbol_argument;
+    trace->by_ordinal = diagnostics->by_ordinal;
+    trace->ordinal = diagnostics->ordinal;
+    trace->result = diagnostics->result;
+    trace->entry_esp = diagnostics->entry_esp;
+    trace->return_address = diagnostics->return_address;
+    trace->failure_stage = diagnostics->failure_stage;
+    memcpy(trace->symbol, diagnostics->symbol, sizeof(trace->symbol));
+    trace->symbol[sizeof(trace->symbol) - 1u] = '\0';
+    diagnostics->trace_count =
+        diagnostics->calls <
+            STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY
+        ? diagnostics->calls
+        : STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY;
+}
+
 void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
@@ -3567,6 +3597,7 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
     if (!by_ordinal &&
         !read_guest_ascii_string(
             context, args[1], requested, sizeof(requested))) {
+        record_get_proc_address_trace(diagnostics);
         raise_guest_access_violation(cpu);
         return;
     }
@@ -3586,6 +3617,7 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
     if (!finish_stdcall(cpu, context, 8u)) {
         if (diagnostics != NULL)
             diagnostics->failure_stage = 4u; /* stdcall return failed */
+        record_get_proc_address_trace(diagnostics);
         return;
     }
     if (diagnostics != NULL)
@@ -3599,6 +3631,7 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
             diagnostics->failure_stage = 5u; /* unknown module handle */
         set_thread_last_error_value(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        record_get_proc_address_trace(diagnostics);
         return;
     }
 
@@ -3623,6 +3656,7 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
     }
     if (lookup == STRONGHOLD_PE32_EXPORT_FOUND) {
         cpu->gpr[STRONGHOLD_X86_EAX] = function_va;
+        record_get_proc_address_trace(diagnostics);
         return;
     }
 
@@ -3631,6 +3665,7 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
     else
         set_thread_last_error_value(context, cpu, 127u); /* ERROR_PROC_NOT_FOUND */
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+    record_get_proc_address_trace(diagnostics);
 }
 
 /* The synthetic NTDLL image is resident for process lifetime. This implements
