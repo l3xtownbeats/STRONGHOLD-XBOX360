@@ -29,6 +29,24 @@ class SehAuditTests(unittest.TestCase):
         self.assertIn("beyond the standard four handler parameters", report["handlers"][1]["additional_stack_slot"])
         self.assertEqual(report["handlers"][0]["scope_info_source"], "[record+0x14]")
         self.assertEqual(report["handlers"][1]["scope_info_source"], "[context+0x24]")
+        self.assertEqual(
+            report["handlers"][0]["entry_fields"]["+4"],
+            "FilterFunc; nonzero skips termination callback",
+        )
+        self.assertEqual(
+            report["handlers"][0]["entry_fields"]["+8"],
+            "union HandlerAddress / FinallyFunc; invoked when FilterFunc is null",
+        )
+        self.assertIn("EH4-style", report["handlers"][0]["scope_table_candidate"])
+        self.assertIn("direct pointer", report["handlers"][1]["scope_table_candidate"])
+        self.assertEqual(
+            report["handlers"][0]["observed_return_dispositions"]["3"],
+            "ExceptionCollidedUnwind",
+        )
+        self.assertEqual(
+            report["handlers"][1]["exception_flags_test"],
+            "0x6 (UNWINDING | EXIT_UNWIND)",
+        )
 
 
     def test_template_bytes_are_locked(self):
