@@ -13,6 +13,7 @@ ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 FRAME = re.compile(
     r"PERF_FRAME_WINDOW\s+frames=(\d+)\s+elapsed_us=(\d+)\s+"
     r"fps_milli=(\d+)\s+avg_frame_us=(\d+)\s+"
+    r"(?:p95_frame_us=\d+\s+p99_frame_us=\d+\s+)?"
     r"max_frame_us=(\d+)\s+freezes_gt_50ms=(\d+)"
 )
 
