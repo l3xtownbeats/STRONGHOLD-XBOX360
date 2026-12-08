@@ -634,9 +634,17 @@ static void log_full_closure_guest_fault_context(
             const uint32_t slot =
                 (first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
             xsdk_log_write(
-                "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X",
+                "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X "
+                "esp=0x%08X->0x%08X ebp=0x%08X->0x%08X "
+                "eip_after=0x%08X exception=0x%08X",
                 (unsigned)(total - count + i),
-                (unsigned)cpu->dispatch_trace[slot]);
+                (unsigned)cpu->dispatch_trace[slot],
+                (unsigned)cpu->dispatch_trace_esp_before[slot],
+                (unsigned)cpu->dispatch_trace_esp_after[slot],
+                (unsigned)cpu->dispatch_trace_ebp_before[slot],
+                (unsigned)cpu->dispatch_trace_ebp_after[slot],
+                (unsigned)cpu->dispatch_trace_eip_after[slot],
+                (unsigned)cpu->dispatch_trace_exception_after[slot]);
         }
     }
     if (cpu->dispatch_fault_depth != 0u) {
