@@ -421,3 +421,13 @@
 - **Profile boundary:** Xenia exact-XEX job and offscreen profile job succeeded. This does not establish original Stronghold.exe guest execution, full Mission 1, physical Xenon frame rate or console playability.
 - **Current-head validation:** Fast Track `48073290025` at HEAD `6afc72049a08871d8f20d6d4419f6a3381bcfee6` remained IN_PROGRESS at last poll; SMOKE FIRST PASS, GATE-A was installing XSDK build dependencies after host tests/static/R101 PASS. A newer run `48074691509` for current journal HEAD `b1234af981da0cb616ed19797e6135a3d2b958b4` was PENDING with no jobs. Do not claim exact-current-HEAD CI.
 - **Status:** Sourcehold assessment committed. Parser correction is CI-verified on `b36762f...`; current HEAD build pending. SEH frame fault at `0x0053F3E0`, original startup, gameplay/simulation, controller-to-gameplay, save/load, Russian UI and physical console gates remain OPEN.
+
+
+## [S0018] 2026-12-08 — PE-backed EH3 handler contract isolates wrong EstablisherFrame
+- Locked PE32 SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`; experiment branch `work/stronghold-seh-root-20261208`.
+- Second EH3 registration at 0x00544740 uses handler 0x0053F3E0 and scope table 0x00564168; it installs FS:[0] = EBP-0x10. Fault log EBP=0x030FFB58 and FS head=0x030FFB48, so active record is 0x030FFB48.
+- Handler 0x0053F3E0 loads its second ABI argument into EBX, reads [EBX+8] and XORs the cookie at 0x0063E8C0. Expected decoded scope table: 0x00564168.
+- Observed fault: EIP=0x0053F3E0, EBX=0x0063ECC8. Original PE baseline at 0x0063ECC8+8 is zero; cookie decode yields 0x5945404A and the next dereference faults. 0x0063ECC8 is also used as a static object/sentinel and passed to InterlockedIncrement, not the active registration record.
+- **Conclusion:** immediate AV is explained by wrong second handler argument / EstablisherFrame; exact dispatch edge still unresolved.
+- **Decision:** no cookie/record-layout or frame-range changes. Instrument source VA, call_sp, four ABI args, FS:[0] and handler-entry stack before first instruction.
+- Report: `docs/research/stronghold_hd_seh_handler_53f3e0_contract.md`.

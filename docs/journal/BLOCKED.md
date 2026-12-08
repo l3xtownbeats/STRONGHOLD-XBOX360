@@ -302,3 +302,7 @@ The original profile artifact contains 17 `PERF_FRAME_WINDOW` lines and zero fre
 
 ### b0042 addendum — 2026-12-08: corrected parser verified in CI
 Fast Track run 48072175614 completed SUCCESS on exact corrected parser HEAD b36762f83ba7ab8e261f27a378ab0bfd662c43d7. SMOKE FIRST, GATE-A BUILD and XENIA Canary all succeeded. The exact XEX profile artifact records 17 frame windows. This clears the stale-regex/parser-verification blocker for that HEAD; it does not prove gameplay or physical-console performance. Newer HEADs still require their own CI.
+
+
+### SEH handler 0x0053F3E0 addendum — 2026-12-08
+PE bytes establish that the EH3 second argument is the registration-record address. At the observed fault EBP=0x030FFB58 and FS:[0]=0x030FFB48, but handler EBX (second argument) is 0x0063ECC8. Its +8 field is zero in the locked PE baseline; XOR with security cookie 0x5945404A makes the handler dereference the cookie as a pointer, matching the AV. 0x0063ECC8 is used as a static object/sentinel, not the active EH3 record. The exact dispatch edge supplying it remains unproven. Do not patch frame allowlist; instrument call-site VA, call_sp, four ABI args, FS:[0] and handler-entry stack first. Full analysis: docs/research/stronghold_hd_seh_handler_53f3e0_contract.md.
