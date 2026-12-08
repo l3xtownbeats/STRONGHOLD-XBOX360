@@ -1,6 +1,60 @@
-# StrongholdHD — Xbox 360 Native Port
+# STRONGHOLD HD → XBOX 360 FREEBOOT
 
-Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
+<p align="center">
+  <img src="https://images.launchbox-app.com/d9d7fb37-68c1-4b8d-b7c6-b6b83e681c21.jpg" alt="Stronghold HD — authentic in-game castle screenshot" width="100%">
+</p>
+
+<p align="center">
+  <strong>FULL PC → XBOX 360 FREEBOOT / RGH / JTAG PORT</strong><br>
+  Original Stronghold HD • Xenon PowerPC • Xenos GPU • Native XEX2
+</p>
+
+> Screenshot: Stronghold HD gameplay image from the LaunchBox Games Database. The image is original game material and is shown for project presentation; it is not a screenshot of this port running on Xbox 360.
+
+## Project at a glance
+
+| Item | Target / implementation |
+|---|---|
+| Port direction | **PC Stronghold HD → Xbox 360 Freeboot** |
+| Game scope | Full original game; not a demo or reduced remake |
+| Console | Xbox 360 Freeboot / RGH / JTAG; Aurora deployment target |
+| CPU | IBM Xenon, 3-core PowerPC, 3.2 GHz |
+| GPU | ATI/AMD Xenos, unified shader architecture, 10 MiB eDRAM |
+| Memory | 512 MiB unified GDDR3 |
+| Render target | 1280×720 internal; optional hardware-scaled 1080p output (not native 1080p rendering) |
+| Native executable | Xbox 360 XEX2 |
+| Toolchain | Pinned XSDK, `powerpc-xsdk-elf-gcc`, CMake, Ninja |
+| Guest compatibility | Original Windows PE32/x86 code through PCRecomp and Win32/CRT HLE |
+| Graphics bridge | DirectDraw compatibility → Xenos rendering |
+| Input | XAM/XInput → controller state machine → guest Win32 mouse/keyboard adapter |
+| Release status | **In development — full game and physical-console acceptance not yet confirmed** |
+
+## Porting technology
+
+This project uses a **hybrid native recompilation and compatibility-runtime architecture**. The original PC executable is analysed as PE32/x86; PCRecomp lifts selected original x86 functions into C; the generated C is compiled for Xenon PowerPC with the pinned XSDK toolchain and linked into a native XEX2. A guest address space, CPU/ABI state and function dispatcher preserve the original program's execution model. Win32/CRT HLE supplies required Windows APIs, while USER32 and DirectDraw compatibility layers bridge input and presentation to XAM/XInput and Xenos.
+
+This is an advanced, multi-layer porting approach—not a claim that automatic recompilation alone solves platform compatibility. Every guest ABI boundary, indirect call, callback, graphics operation and runtime service still requires validation against the original game.
+
+## Xbox 360 controller — current V6 input layer
+
+| Control | Current host-side action |
+|---|---|
+| Left stick | Virtual cursor / menu focus |
+| Right stick | Camera pan |
+| A | Confirm / left mouse action |
+| B | Cancel / back |
+| X | Context action; build blueprint selection in Build context |
+| Y | Toggle Build / Squad context |
+| D-pad | Discrete menu/category/context navigation |
+| RT | Right mouse / contextual action; attack intent in Squad context |
+| LT | Zoom gesture; hold modifier with right-stick Y for fine zoom |
+| LB / RB | Group cycling in Squad context; camera boost outside Squad |
+| Start | Menu/settings action, context dependent |
+| Back | Pause/context return |
+
+Input pipeline: `XamInputGetState` → normalized gamepad sample → masked V6 state update → contextual pad-command state machine → Win32 guest adapter when the experimental guest runtime is ready → camera/zoom update. The left stick uses an approximately 8% radial dead zone and linear response; the right stick uses approximately 12% and cubic response. The Xbox Guide/system UI owns input while open.
+
+**Important integration boundary:** the V6 controller sampling and state machine exist, but the main loop reports `RTS_HOST=NOT_ATTACHED`. The original gameplay callbacks are not yet proven connected. Unit/army selection, building placement and orders must be wired to the original simulation and validated in-game before they can be advertised as fully working.
 
 ## Current status — engineering audit updated 2026-12-09
 
