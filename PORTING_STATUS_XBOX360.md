@@ -433,3 +433,52 @@ Commits:
 - Project instructions: `f90a12ab9e56f308e3f1cd96a9b42df49fe31a82`
 
 This is an agent-workflow/documentation change only. No game code, XEX, data assets or gate status was changed. The current gate ledger remains fail-closed; all acceptance states remain as recorded in `gates.status`.
+
+
+## REV. current — 2026-12-09 full-port technology mandate and reference-study journal
+
+### Owner requirements (locked)
+
+- Target is a complete playable Stronghold HD / Stronghold (2001) Xbox 360 port for Freeboot/RGH/JTAG and Aurora, not a demo, loader, renderer-only sample, or tiny placeholder XEX.
+- Preserve the complete owner-supplied original game corpus and all required materials. The owner's approximate full-source size estimate is about 800 MB; this is a planning estimate, not yet a verified extracted-file manifest or final package-size requirement.
+- Do not remove campaigns, maps, textures, models, UI, music, speech, sound effects, videos, or other required content to make the package smaller. Convert/repack only where required for Xenon/Xenos/FATX compatibility, with source hashes, output hashes, and a reversible manifest.
+- Final deliverable must include native XEX2, complete game data, controller support, Russian localization, Aurora-ready layout, installation instructions, and evidence from functional testing. A successful compiler/linker run is not gameplay acceptance.
+
+### Prior-art study scope and evidence boundary
+
+The owner supplied the Reddit community index (https://www.reddit.com/r/360hacks/comments/1xtyvzj/every_xbox_360_port/) and directed that all accessible ports be studied. The index is a discovery list, not a technical verification source. Names mentioned in the conversation (including Balatro360, Cuphead360, Among Us, Sonic Mania/RSDKv5, Shipyard-based N64/GameCube projects, GTA ports, Half-Life, Quake 3, Fallout, Garry's Mod, and other entries) are research candidates only until each exact repository/revision/build/test evidence is inspected. Do not mark the entire list fully audited from the index alone.
+
+Existing verified repository research that must be reused rather than duplicated:
+- CUPHEAD360_REFERENCE_AUDIT_RU.md: Cuphead360 release v1.0.1 and source revision audit. Confirmed Unity managed-code → NativeAOT/WASM → w2c2/C → xSDK/XEX2 architecture, offline asset conversion, telemetry, trace-driven read-ahead, PPC hot/cold layout, and limitations. Adopt engineering practices only; Unity/Mono.Cecil/WASM asset pipeline is not a direct Stronghold converter.
+- docs/XBOX360_PC_TO_XENON_PORTING_PRIOR_ART_RESEARCH_2026-12-08.md: scoped PC-to-Xenon prior art including Isaac360, Crab360, Spire360, Balatro360, Clover360, Skate3Recomp-Plus, xSDK/Vulkan4Xenon, historical libSDLx360 and selected GTA/Fallout/HoMM examples. Its architecture decision remains applicable.
+- docs/CLAUDE_CODE_CONSOLE_PORT_WORKFLOW_RESEARCH_2026-12-08.md: agent workflow, specialist lanes, hooks/skills/MCP/subagents and evidence discipline.
+- EXTERNAL_REFERENCE_AUDIT.md and SOURCE_LOCK.json: pinned Stronghold format/logic references and license boundaries.
+
+### Technology and tooling policy
+
+Use modern tools where they materially improve correctness, throughput, reproducibility, or target performance. Select by measured fit; do not add fashionable frameworks as dependencies without proof.
+
+1. Reverse engineering and binary analysis: Ghidra (PPC/x86), IDA Free/Pro where available, radare2/rizin, Capstone/Keystone, PE parsers, objdump and deterministic disassembly. Build an address-indexed evidence database for functions, xrefs, imports, indirect calls, jump tables, vtables, callbacks, SEH frames and global state. Preserve exact PE32 SHA-256 and address mapping.
+2. Recompilation: continue pinned PCRecomp/x86-to-PPC Xenon lifting as the primary candidate for the original native x86 PE32. Add differential tests for every lifted instruction family, flags, x87/SSE assumptions, calling convention, stack layout and exception behavior. Investigate static translation, dynamic recompilation or hybrid interpretation only as bounded experiments with benchmarks and semantic parity; do not replace the proven XSDK toolchain without a measured win.
+3. Runtime/HLE: implement only evidenced Win32/CRT APIs and exact ABI semantics. Track import thunks, GetProcAddress results, TLS, heaps, critical sections, threads, files, timers, messages and exception dispatch. Never turn unknown calls into silent no-ops. Keep guest memory protection/range validation and deterministic fault traces.
+4. Graphics: map the actual Stronghold DirectDraw/Direct3D usage first. Build a host reference renderer/oracle and a separate Xenos backend using the pinned XSDK GPU interfaces; assess Vulkan4Xenon only as a renderer/backend reference, not as proof that a desktop Vulkan application can run unchanged. Validate surfaces, palettes, blits, z/order, scaling, alpha, texture formats, batching, synchronization and frame pacing against screenshots/golden captures.
+5. Assets and storage: maintain immutable source manifest; create offline converters for the real Stronghold formats (MAP, GM1, TGX, fonts, audio and other discovered formats); validate round-trip or differential output. Preserve full content. Design FATX-safe paths and bounded chunked packs based on measured I/O limits; no runtime decompression/decode until profiling proves acceptable. Use read-ahead from captured mission traces, not speculative loading of the entire corpus.
+6. Audio/input/platform: implement audio through native Xbox 360 audio facilities with format-specific validation and latency/underrun telemetry. Map mouse/keyboard RTS actions to controller through a remappable focus/cursor/selection/command model; preserve keyboard/mouse support where feasible via USB. Keep input, audio, filesystem and renderer behind explicit guest/platform ABI boundaries.
+7. Build/CI/quality: pinned XSDK + CMake/Ninja + reproducible compiler/linker flags; host unit/property/fuzz tests; differential asset tests; static analysis; sanitizer-enabled host harnesses; deterministic fixtures; XEX2 inspection; Xenia Canary smoke/functional runs; physical RGH/JTAG validation. CI artifacts must include logs, hashes, manifests, screenshots/frame captures and test summaries. A green host build is not console acceptance.
+8. Performance: instrument CPU logic, draw-list build, GPU submission/present, memory, asset misses, I/O, audio and input. Optimize hot/cold PPC layout, branch ranges, cache locality, allocations, batching and read-ahead only from target measurements. Define budgets before optimizing.
+
+### Execution sequence (current plan)
+
+P0. Unblock original guest execution: inspect exact disassembly around current faulting CRT SEH handler 0x0053F3E0; resolve the active exception frame and x86 handler ABI from instructions and metadata; fix the root cause with tests. Then prove PE entry → CRT initialization → WinMain → first stable game-loop iteration under differential tracing.
+P1. Close indirect control flow: indirect CALL/JMP, IAT pointers, vtables, callbacks and jump tables; establish runtime target provenance and fail-closed unresolved-target reporting.
+P2. Complete required Win32/CRT/HLE semantics and thread/TLS/heap/SEH behavior; test each API contract against host fixtures and observed guest traces.
+P3. Reach the first genuine gameplay frame: connect the original renderer path to Xenos; compare against host/reference captures; establish stable frame presentation.
+P4. Integrate controller/input, audio, filesystem, saves and full resource conversion while preserving the full original corpus.
+P5. Validate campaign/menu/map/building/economy/units/pathfinding/combat/AI/tutorial/localization and long-session stability scene by scene.
+P6. Package complete Aurora-ready release with manifests, hashes, Russian instructions and no proprietary assets in public Git. Run Xenia functional tests and physical Freeboot/RGH/JTAG acceptance/soak.
+
+### Current blockers and truthful status
+
+The most recent documented full-closure runtime fault is an access violation at guest EIP 0x0053F3E0 in the CRT SEH handler. The existing diagnostic standard XEX is not the full game. Previous PCRecomp work established direct-call lift/compile/link coverage but left 627 indirect-call sites and did not establish stable gameplay. Full Win32/DirectDraw behavior, Xenos gameplay rendering, audio, input, saves, campaign systems and physical-console validation remain open. No 100% playable release is claimed.
+
+This journal entry records the owner mandate, research sources and engineering plan. It does not mark unverified ports as audited, change acceptance gates, or claim that a build/test ran.
