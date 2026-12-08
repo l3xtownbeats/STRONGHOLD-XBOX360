@@ -141,6 +141,12 @@ int main(void)
     assert(!c.lt_suppressed_until_release);
 
     /* Menu navigation and confirmation must be separate presses. */
+    /* L3 recentres the camera only in gameplay contexts; menus keep focus navigation. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_L3; p.held = p.pressed; p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 79u, 0u, &out);
+    assert(out.actions == STRONGHOLD_ACTION_RESET);
     stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_MENU);
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_A;
