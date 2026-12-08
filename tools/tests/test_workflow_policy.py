@@ -27,6 +27,12 @@ assert "scope_info_source" in seh_script and "target_state_source" in seh_script
 assert "dispatcher_context_parameter" in seh_script
 assert "additional_stack_slot" in seh_script
 assert "0x00549C90" in seh_script and "0x00549C93" in seh_script
+assert "EnclosingLevel / previous try-state" in seh_script
+assert "FilterFunc; nonzero skips termination callback" in seh_script
+assert "HandlerAddress / FinallyFunc" in seh_script
+assert "ExceptionCollidedUnwind" in seh_script
+assert "UNWINDING | EXIT_UNWIND" in seh_script
+assert "MSVC EH4-style" in seh_script
 
 assert "test_exact_exception_handler_and_unwind_evidence" in seh_test
 assert "test_changed_handler_or_unwind_instruction_fails" in seh_test
