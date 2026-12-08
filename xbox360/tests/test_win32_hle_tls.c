@@ -73,6 +73,10 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, 0x00400040u, NULL, 0u);
     tls_index = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(tls_index == 0u);
+    assert(context.tls_diagnostics.alloc_calls == 1u);
+    assert(context.tls_diagnostics.alloc_entry_eip == 0x00400040u);
+    assert(context.tls_diagnostics.alloc_entry_esp == 0x00400080u);
+    assert(context.tls_diagnostics.alloc_return_address == 0x00403000u);
 
     args[0] = tls_index; args[1] = 0x12345678u;
     invoke(&cpu, &memory, &dispatch, 0x0040004Cu, args, 2u);
