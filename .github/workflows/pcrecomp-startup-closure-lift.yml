@@ -82,6 +82,7 @@ jobs:
             tools/research/resolve_static_indirect_calls.py
             tools/recon/audit_parallel_dispatch_roots.py
             tools/tests/test_audit_parallel_dispatch_roots.py
+            tools/tests/test_full_closure_boot_policy.py
             tools/tests/test_live_hle_import_coverage.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
