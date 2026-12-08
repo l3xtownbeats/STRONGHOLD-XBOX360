@@ -291,6 +291,27 @@ def build():
     )
     text = text.replace(control_anchor, control_insert, 1)
 
+    # Track the exact guest instruction only inside the two EH3 routines
+    # currently blocking full-PE32 startup. This adds no per-instruction
+    # overhead to the remaining 1,771 lifted functions.
+    eip_trace_anchor = (
+        '        for ins in insns:\\n'
+        '            if ins.address in labels:\\n'
+        '                out.append(f"L_{ins.address:08X}:")\\n'
+        '            for line in self.translate(ins, labels):'
+    )
+    eip_trace_insert = (
+        '        for ins in insns:\\n'
+        '            if ins.address in labels:\\n'
+        '                out.append(f"L_{ins.address:08X}:")\\n'
+        '            if start in (0x0053F384, 0x0053F3E0):\\n'
+        '                out.append(f"    c->eip = 0x{ins.address:08X}u;")\\n'
+        '            for line in self.translate(ins, labels):'
+    )
+    if text.count(eip_trace_anchor) != 1:
+        raise SystemExit("pcrecomp source drift: EH3 EIP trace anchor missing or ambiguous")
+    text = text.replace(eip_trace_anchor, eip_trace_insert, 1)
+
     # Final generated-output invariants: these are checked before the file is
     # written, so a change in upstream source cannot silently drop a fix.
     required_patterns = {
@@ -298,6 +319,8 @@ def build():
         "sti": "c->eflags |= STRONGHOLD_X86_IF",
         "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
+        "eh3_instruction_eip": "if start in (0x0053F384, 0x0053F3E0)",
+        "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
     if missing:
