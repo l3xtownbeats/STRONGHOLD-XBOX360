@@ -358,3 +358,11 @@
 - New Fast Track run `48074691509` was PENDING with no jobs at last poll.
 - Prior run `48073290025` on predecessor HEAD `6afc72049a08871d8f20d6d4419f6a3381bcfee6` was still in progress: SMOKE FIRST PASS; GATE-A host tests/static/R101 PASS and XSDK dependency installation active.
 - Pass condition: current-head run completes SMOKE, GATE-A/XEX2, exact-XEX Xenia marker/profile and release-lock checks. Even then, gameplay_claim remains separate and open.
+
+
+## v0060 — OPEN — current-head Fast Track after SEH contract report
+- Current integration HEAD at record time: `9ee0188fb96b19943b5b187434e9d96eeca84dae`; run `48076241226` PENDING.
+- Predecessor run `48073290025` at `6afc72049a08871d8f20d6d4419f6a3381bcfee6` completed SUCCESS for SMOKE, GATE-A, PREP-RELEASE, XENIA Canary and RELEASE-LOCK. GATE-B/G3/K4 and milestone contour skipped; publish skipped.
+- Exact XEX: 811,008 bytes, SHA-256 `1137e7ee039d4cbcb7fd9399114940271ee24e1ea9b6b05fa4e9f330d3fb37df`.
+- Exact Xenia marker is TITLE_START only (`gameplay_claim=false`). Profile is generated checkerboard fixture, assets/Mission 1/Russian runtime unavailable, GPU fence pending. No game/console performance acceptance.
+- Run `48074981817` on prior HEAD `054f290...` had SMOKE/GATE-A/PREP-RELEASE PASS, XENIA and RELEASE-LOCK still active at last poll.

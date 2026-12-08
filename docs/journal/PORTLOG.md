@@ -431,3 +431,14 @@
 - **Conclusion:** immediate AV is explained by wrong second handler argument / EstablisherFrame; exact dispatch edge still unresolved.
 - **Decision:** no cookie/record-layout or frame-range changes. Instrument source VA, call_sp, four ABI args, FS:[0] and handler-entry stack before first instruction.
 - Report: `docs/research/stronghold_hd_seh_handler_53f3e0_contract.md`.
+
+
+## [S0019] 2026-12-08 — Fast Track predecessor passed; XEX/profile scope explicitly bounded
+- **Branch/HEAD before journal commit:** `integration/gamepad-native-v6` / `9ee0188fb96b19943b5b187434e9d96eeca84dae`.
+- **Fast Track run 48073290025:** completed SUCCESS on predecessor HEAD `6afc72049a08871d8f20d6d4419f6a3381bcfee6`. SMOKE FIRST, GATE-A BUILD, PREP-RELEASE, XENIA Canary and RELEASE-LOCK jobs SUCCESS. GATE-B private real MAP/full GM1, G3 private pixel comparison and K4 diagnostic were SKIPPED. Milestone contour was SKIPPED; PUBLISH v1.0 was SKIPPED.
+- **XEX2 artifact:** `StrongholdHD.xex` = 811,008 bytes, SHA-256 `1137e7ee039d4cbcb7fd9399114940271ee24e1ea9b6b05fa4e9f330d3fb37df`; XEX2 inspection and retail-import check PASS. Distribution artifact contains same XEX/hash.
+- **Exact-XEX Xenia check:** report `accepted=true`, exact hash/size matched, guest marker `TITLE_START` observed, but `gameplay_claim=false`; guest log only reports TITLE_START and crash-handler registration. Xenia exited by workflow timeout 124. This is XEX entry/start-marker evidence, not game playability.
+- **Offscreen profile:** generated checkerboard diagnostic fixture only. Log says `MISSION1_MAP_ROUTE=UNAVAILABLE`, data/core folders missing, `stronghold.mlb` and `sh.tex` missing, Russian TEX/MLB runtime unavailable. 16 windows, zero >50ms freezes, maximum frame 30,083µs; GPU fence remained pending after all windows. These are Xenia diagnostic fixture measurements, not real-game or Xenon performance.
+- **Run 48074981817:** on predecessor HEAD `054f29097feb86010fab9d836dff3e44ed2ee0cc`, SMOKE/GATE-A/PREP-RELEASE succeeded; XENIA Canary was still installing runtime dependencies and RELEASE-LOCK was in progress at last poll.
+- **Current-head run 48076241226:** for HEAD `9ee0188fb96b19943b5b187434e9d96eeca84dae`, PENDING with no jobs at last poll.
+- **Status:** exact predecessor CI passes; current HEAD still requires its own CI. No release, gameplay, mission-map, localization, physical-console or FPS gate closes.
