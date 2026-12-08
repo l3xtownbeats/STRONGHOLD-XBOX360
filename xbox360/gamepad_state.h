@@ -14,6 +14,12 @@ enum {
     STRONGHOLD_PAD_RT = 1u << 16
 };
 enum { STRONGHOLD_PAD_BUTTON_COUNT = 17 };
+typedef enum {
+    /* Existing layout: LS pans camera, RS moves pointer. */
+    STRONGHOLD_PAD_LAYOUT_CLASSIC = 0,
+    /* Console RTS layout: LS moves pointer, RS pans camera. */
+    STRONGHOLD_PAD_LAYOUT_HALO_WARS = 1
+} StrongholdPadLayout;
 typedef struct {
     int16_t left_x, left_y, right_x, right_y;
     uint16_t buttons;
@@ -34,7 +40,15 @@ void stronghold_gamepad_update(
     uint32_t viewport_width, uint32_t viewport_height,
     int32_t cursor_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp);
-/* Same update with LS-Y suppressed when LT fine zoom consumes that axis. */
+/* Selectable console layout. In HALO_WARS, LT fine zoom consumes RS-Y
+ * (the camera vertical axis), not the pointer's LS-Y. */
+void stronghold_gamepad_update_layout(
+    StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t cursor_speed_fp, int32_t camera_speed_fp,
+    int32_t camera_max_x_fp, int32_t camera_max_y_fp,
+    StrongholdPadLayout layout, bool consume_camera_y_for_zoom);
+/* Same legacy update with LS-Y suppressed when LT fine zoom consumes that axis. */
 void stronghold_gamepad_update_masked(
     StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
     uint32_t viewport_width, uint32_t viewport_height,
