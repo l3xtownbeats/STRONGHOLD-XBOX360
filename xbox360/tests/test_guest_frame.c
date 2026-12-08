@@ -52,7 +52,7 @@ static void test_rejects_out_of_bounds_surface(void)
     StrongholdGuestMemory memory;
     assert(stronghold_guest_memory_init(&memory, arena, 0x3000u, sizeof(arena)));
     assert(stronghold_guest_frame_rgb565_to_rgba8(
-        &memory, 0x3018u, 2u, 2u, 4u, out, sizeof(out), NULL) ==
+        &memory, 0x301Cu, 2u, 2u, 4u, out, sizeof(out), NULL) ==
         STRONGHOLD_GUEST_FRAME_SOURCE_OUT_OF_BOUNDS);
 }
 
