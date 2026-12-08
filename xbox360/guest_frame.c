@@ -1,0 +1,75 @@
+#include "guest_frame.h"
+
+#include <limits.h>
+
+static uint8_t expand5(uint32_t value)
+{
+    return (uint8_t)((value << 3) | (value >> 2));
+}
+
+static uint8_t expand6(uint32_t value)
+{
+    return (uint8_t)((value << 2) | (value >> 4));
+}
+
+StrongholdGuestFrameResult stronghold_guest_frame_rgb565_to_rgba8(
+    const StrongholdGuestMemory *memory,
+    uint32_t guest_pixels_va,
+    uint32_t width,
+    uint32_t height,
+    uint32_t pitch_bytes,
+    uint8_t *destination,
+    size_t destination_capacity,
+    size_t *written_bytes)
+{
+    if (written_bytes != NULL)
+        *written_bytes = 0u;
+
+    if (memory == NULL || memory->bytes == NULL ||
+        guest_pixels_va == 0u || width == 0u || height == 0u ||
+        destination == NULL || pitch_bytes < width * 2u ||
+        (pitch_bytes & 1u) != 0u)
+        return STRONGHOLD_GUEST_FRAME_INVALID;
+
+    if ((size_t)width > SIZE_MAX / 4u ||
+        (size_t)width * 4u > SIZE_MAX / (size_t)height)
+        return STRONGHOLD_GUEST_FRAME_SIZE_OVERFLOW;
+
+    const size_t row_bytes = (size_t)width * 4u;
+    const size_t output_bytes = row_bytes * (size_t)height;
+    if (output_bytes > destination_capacity)
+        return STRONGHOLD_GUEST_FRAME_DESTINATION_TOO_SMALL;
+
+    if ((size_t)pitch_bytes > SIZE_MAX / (size_t)height)
+        return STRONGHOLD_GUEST_FRAME_SIZE_OVERFLOW;
+
+    const size_t source_bytes = (size_t)pitch_bytes * (size_t)height;
+    if (!stronghold_guest_memory_contains(
+            memory, guest_pixels_va, source_bytes))
+        return STRONGHOLD_GUEST_FRAME_SOURCE_OUT_OF_BOUNDS;
+
+    const size_t source_offset = (size_t)(guest_pixels_va - memory->guest_base);
+    const uint8_t *const source = memory->bytes + source_offset;
+    for (uint32_t y = 0u; y < height; ++y) {
+        const uint8_t *const src_row = source + (size_t)y * pitch_bytes;
+        uint8_t *const dst_row = destination + (size_t)y * row_bytes;
+        for (uint32_t x = 0u; x < width; ++x) {
+            const size_t source_index = (size_t)x * 2u;
+            const uint32_t pixel =
+                (uint32_t)src_row[source_index] |
+                ((uint32_t)src_row[source_index + 1u] << 8);
+            const uint32_t red = (pixel >> 11) & 0x1Fu;
+            const uint32_t green = (pixel >> 5) & 0x3Fu;
+            const uint32_t blue = pixel & 0x1Fu;
+            const size_t destination_index = (size_t)x * 4u;
+            dst_row[destination_index + 0u] = expand5(red);
+            dst_row[destination_index + 1u] = expand6(green);
+            dst_row[destination_index + 2u] = expand5(blue);
+            dst_row[destination_index + 3u] = 0xFFu;
+        }
+    }
+
+    if (written_bytes != NULL)
+        *written_bytes = output_bytes;
+    return STRONGHOLD_GUEST_FRAME_OK;
+}

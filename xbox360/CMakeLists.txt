@@ -35,6 +35,7 @@ set(STRONGHOLD_SOURCES
   ../game/dialog_text.c
   guest_address_space.c
   guest_memory.c
+  guest_frame.c
   x87.c
   guest_heap.c
   asset_probe.c

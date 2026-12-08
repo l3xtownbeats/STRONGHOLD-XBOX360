@@ -20,6 +20,9 @@ on:
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
+      - "xbox360/guest_frame.c"
+      - "xbox360/guest_frame.h"
+      - "xbox360/tests/test_guest_frame.c"
       - "xbox360/win32_hle.c"
       - "xbox360/win32_hle.h"
       - "xbox360/win32_hle_registry.c"
@@ -218,6 +221,10 @@ jobs:
             xbox360/map_decode.c xbox360/third_party/zlib_blast/blast.c \
             xbox360/tests/test_map_rgb555.c -o /tmp/test_map_rgb555_fast
           /tmp/test_map_rgb555_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/guest_memory.c xbox360/guest_frame.c \
+            xbox360/tests/test_guest_frame.c -o /tmp/test_guest_frame_fast
+          /tmp/test_guest_frame_fast
           python3 tools/tests/test_xenia_profile.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
