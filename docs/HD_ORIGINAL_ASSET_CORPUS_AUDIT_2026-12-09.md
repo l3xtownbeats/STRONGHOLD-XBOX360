@@ -62,3 +62,15 @@ Workflow run `48147228161` on commit `a67772cf5f32fa4f1cf9250b668d7ef2ceb7a80e` 
 - Metadata-only artifact: `StrongholdHD-original-GM1-TGX-corpus-metadata`, artifact ID `16209745780`, ZIP digest `e6ed275f5be2f009292ea9d20620979ccbeb8843b0f379d60b6a67d5ffaa4957`. Extracted asset payloads were not uploaded.
 
 This closes full-corpus *format decode* for the currently supported GM1/TGX types. It does not by itself prove correct visual composition, sprite-to-map semantic bindings, campaign logic, GPU upload behavior, or real-console rendering.
+
+
+## Campaign/localization tables — production parser PASS
+
+Campaign-text workflow run `48148027216` completed successfully on commit `29f84c613f3ee914ff14542113fd94e7e7b7664d`. Both checked-in production parsers compiled with strict warnings and GCC static analysis; all original records were decoded and converted to UTF-8 without errors.
+
+- Original `stronghold.mlb`: 86,206 bytes; header word 1,000; 384 physical records (209 populated, 175 empty); 39,638 UTF-16 code units; 16 zero-padding bytes. **0/384 records contain Cyrillic**. This MLB is not the Russian localization source.
+- Original `sh.tex`: 201,000 bytes; encoding detected as **CP1251 bytes widened into UTF-16 words**; 2,874 records across 249 non-empty sections; **2,759 records contain Cyrillic**; 89,725 code units; every record converted successfully to UTF-8.
+- This confirms the original HD archive does contain a substantial Russian/Cyrillic `sh.tex` localization table. The runtime still needs full key/section coverage and font-glyph validation; parser success is not a claim that every screen is translated or every glyph renders.
+- Metadata-only artifact: `StrongholdHD-original-campaign-mlb-metadata`, artifact ID `16209701655`, ZIP digest `b9fa7d10f4cc9d8f9fe91e6e038d86f321d831bdd9d678a5b3f27c05307c9736`. No source text payload was uploaded.
+
+The synthetic Cyrillic MLB regression fixture is explicitly marked as synthetic; it is not presented as a copy or structural profile of the original English/non-Cyrillic MLB.
