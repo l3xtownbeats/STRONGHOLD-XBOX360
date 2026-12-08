@@ -712,11 +712,25 @@ jobs:
           crt = d.get("crt_seed_manifest", {})
           crt_vas = crt.get("seed_vas", [])
           crt_entry_kinds = crt.get("entry_kinds", {})
-          if (crt.get("seed_count") != 1 or crt_vas != ["0x0053EE75"] or
-                  crt_entry_kinds != {"0x0053EE75": "start"} or
-                  "0x0053EE75" not in safe_vas):
-              raise SystemExit("CRT_FLSALLOC_CLOSURE_GATE_FAIL: fallback thunk must be a zero-TODO linked function")
-          print("CRT_FLSALLOC_CLOSURE_GATE_PASS va=0x0053EE75 entry=start zero_todo=1")
+          expected_crt_vas = [
+              "0x0053EE75",
+              "0x00534337", "0x0053BFCA", "0x0053ED06",
+              "0x0054042A", "0x00548F12", "0x00547BAD",
+          ]
+          expected_crt_entry_kinds = {va: "start" for va in expected_crt_vas}
+          expected_init_table = [
+              "0x00000000",
+              "0x00534337", "0x0053BFCA", "0x0053ED06",
+              "0x0054042A", "0x00548F12", "0x00547BAD",
+          ]
+          if (crt.get("seed_count") != len(expected_crt_vas) or
+                  crt_vas != expected_crt_vas or
+                  crt_entry_kinds != expected_crt_entry_kinds or
+                  crt.get("initializer_table_va") != "0x0055272C" or
+                  crt.get("initializer_table_entries") != expected_init_table or
+                  not set(expected_crt_vas).issubset(safe_vas)):
+              raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback and all .CRT$XIA roots must be zero-TODO linked")
+          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 zero_todo=7")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
