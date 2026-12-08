@@ -562,6 +562,30 @@ static void log_full_closure_guest_context(
         (unsigned)early_ptd_index, (unsigned)early_ptd_index_read,
         (unsigned)early_api_cache_index,
         (unsigned)early_api_cache_index_read);
+
+    uint32_t onexit_begin = 0u;
+    uint32_t onexit_end = 0u;
+    const bool onexit_begin_read = stronghold_guest_read32(
+        memory, UINT32_C(0x01643234), &onexit_begin);
+    const bool onexit_end_read = stronghold_guest_read32(
+        memory, UINT32_C(0x01643230), &onexit_end);
+    xsdk_log_write(
+        "FULL_CLOSURE_CRT_ONEXIT_TABLE begin=0x%08X/%u end=0x%08X/%u",
+        (unsigned)onexit_begin, (unsigned)onexit_begin_read,
+        (unsigned)onexit_end, (unsigned)onexit_end_read);
+    for (uint32_t init_index = 0u; init_index < 7u; ++init_index) {
+        uint32_t init_target = 0u;
+        const uint32_t init_va =
+            UINT32_C(0x0055272C) + init_index * sizeof(uint32_t);
+        const bool init_read =
+            stronghold_guest_read32(memory, init_va, &init_target);
+        xsdk_log_write(
+            "FULL_CLOSURE_CRT_INIT_ENTRY index=%u va=0x%08X "
+            "target=0x%08X readable=%u",
+            (unsigned)init_index, (unsigned)init_va,
+            (unsigned)init_target, (unsigned)init_read);
+    }
+
     const uint32_t early_thread_id =
         cpu->thread_id == 0u ? 1u : cpu->thread_id;
     for (size_t early_slot_index = 0u;
