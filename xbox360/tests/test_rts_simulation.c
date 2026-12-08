@@ -295,12 +295,68 @@ static void test_rts_input_template_mapping(void)
     assert(output.confirm_order_mode == STRONGHOLD_RTS_ORDER_ATTACK_CHASE);
 }
 
+static void test_maximum_roster_group_dispatch(void)
+{
+    enum {
+        ROSTER_COUNT = STRONGHOLD_UNIT_ROSTER_MAX_UNITS,
+        GROUP_COUNT = STRONGHOLD_CONTROL_GROUP_MAX_UNITS
+    };
+    uint32_t ids[ROSTER_COUNT];
+    uint16_t xs[ROSTER_COUNT], ys[ROSTER_COUNT], types[ROSTER_COUNT];
+    uint8_t owners[ROSTER_COUNT], alive[ROSTER_COUNT];
+    for (size_t i = 0u; i < ROSTER_COUNT; ++i) {
+        ids[i] = (uint32_t)i + 1u;
+        xs[i] = 200u; ys[i] = 200u; types[i] = 1u;
+        owners[i] = 1u; alive[i] = 1u;
+    }
+    const StrongholdUnitRoster roster = {
+        .ids = ids, .tile_x = xs, .tile_y = ys, .type_ids = types,
+        .owners = owners, .alive = alive, .count = ROSTER_COUNT
+    };
+    uint32_t group_storage[STRONGHOLD_CONTROL_GROUP_COUNT * GROUP_COUNT];
+    StrongholdControlGroups groups;
+    assert(stronghold_control_groups_init(&groups, group_storage,
+        STRONGHOLD_CONTROL_GROUP_COUNT * GROUP_COUNT, GROUP_COUNT));
+    assert(stronghold_control_groups_assign(&groups, 0u,
+        ids + ROSTER_COUNT - GROUP_COUNT, GROUP_COUNT));
+
+    StrongholdRtsUnitOrder order_storage[GROUP_COUNT];
+    StrongholdRtsUnitOrderQueue queue;
+    assert(stronghold_rts_unit_order_queue_init(
+        &queue, order_storage, GROUP_COUNT));
+    uint32_t scratch[GROUP_COUNT];
+    StrongholdRtsSimulation simulation = {
+        .control_groups = &groups,
+        .unit_roster = &roster,
+        .player_owner = 1u,
+        .unit_orders = &queue,
+        .selection_scratch = scratch,
+        .selection_scratch_capacity = GROUP_COUNT
+    };
+    StrongholdRtsInputState input;
+    stronghold_rts_input_init(&input, 0, 0,
+        200 * 32 * 65536, 200 * 32 * 65536);
+    input.mode = STRONGHOLD_RTS_COMMAND;
+    input.selected_group = 0u;
+
+    const StrongholdRtsSimulationResult result =
+        stronghold_rts_simulation_issue_group_order(
+            &simulation, &input, STRONGHOLD_RTS_ORDER_MOVE);
+    assert(result.status == STRONGHOLD_RTS_SIM_OK);
+    assert(result.affected_units == GROUP_COUNT);
+    assert(queue.count == GROUP_COUNT);
+    assert(queue.next_sequence == GROUP_COUNT);
+    assert(order_storage[0].unit_id == ids[ROSTER_COUNT - GROUP_COUNT]);
+    assert(order_storage[GROUP_COUNT - 1u].unit_id == ids[ROSTER_COUNT - 1u]);
+}
+
 int main(void)
 {
     test_template_placement_reserves_stock();
     test_group_orders_are_atomic_and_owner_filtered();
     test_world_tile_serialization_roundtrip();
     test_rts_input_template_mapping();
+    test_maximum_roster_group_dispatch();
     puts("RTS simulation build/command bridge tests: PASS");
     return 0;
 }
