@@ -2,10 +2,96 @@
 #include "gm1_decode.h"
 #include "map_decode.h"
 #include "tgx_decode.h"
+#include "platform_file.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+
+/* Host-only filesystem adapter for the production asset probe's narrow I/O API. */
+static FILE *test_streams[4];
+
+bool stronghold_platform_path_exists(const char *path, bool directory)
+{
+    struct stat info;
+    if (path == NULL || stat(path, &info) != 0)
+        return false;
+    return directory ? S_ISDIR(info.st_mode) : S_ISREG(info.st_mode);
+}
+
+bool stronghold_platform_stream_open(
+    const char *path, uint64_t max_bytes, StrongholdPlatformStream *stream)
+{
+    if (path == NULL || stream == NULL)
+        return false;
+    size_t slot = 0u;
+    while (slot < sizeof(test_streams) / sizeof(test_streams[0]) &&
+           test_streams[slot] != NULL)
+        ++slot;
+    if (slot == sizeof(test_streams) / sizeof(test_streams[0]))
+        return false;
+
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return false;
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file);
+        return false;
+    }
+    const long end = ftell(file);
+    if (end < 0 || (uint64_t)end > max_bytes || fseek(file, 0, SEEK_SET) != 0) {
+        fclose(file);
+        return false;
+    }
+
+    test_streams[slot] = file;
+    stream->handle = (uint32_t)slot + 1u;
+    stream->size = (uint64_t)end;
+    stream->position = 0u;
+    return true;
+}
+
+bool stronghold_platform_stream_read_at(
+    StrongholdPlatformStream *stream, uint64_t offset,
+    void *destination, size_t capacity, size_t *bytes_read)
+{
+    if (bytes_read != NULL)
+        *bytes_read = 0u;
+    if (stream == NULL || bytes_read == NULL ||
+        stream->handle == 0u || stream->handle > 4u ||
+        (destination == NULL && capacity != 0u) ||
+        offset > stream->size || capacity > stream->size - offset)
+        return false;
+    FILE *file = test_streams[stream->handle - 1u];
+    if (file == NULL || offset > LONG_MAX ||
+        fseek(file, (long)offset, SEEK_SET) != 0)
+        return false;
+    *bytes_read = fread(destination, 1u, capacity, file);
+    stream->position = offset + *bytes_read;
+    return *bytes_read == capacity;
+}
+
+bool stronghold_platform_stream_read(
+    StrongholdPlatformStream *stream,
+    void *destination, size_t capacity, size_t *bytes_read)
+{
+    return stream != NULL &&
+        stronghold_platform_stream_read_at(
+            stream, stream->position, destination, capacity, bytes_read);
+}
+
+bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
+{
+    if (stream == NULL || stream->handle == 0u || stream->handle > 4u)
+        return false;
+    const size_t slot = stream->handle - 1u;
+    FILE *file = test_streams[slot];
+    test_streams[slot] = NULL;
+    stream->handle = 0u;
+    stream->size = 0u;
+    stream->position = 0u;
+    return file != NULL && fclose(file) == 0;
+}
 
 static bool write_u16_le(FILE *file, uint16_t value)
 {
