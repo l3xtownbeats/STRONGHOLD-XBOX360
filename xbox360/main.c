@@ -143,8 +143,6 @@ static bool runtime_full_closure_guest_thread_started;
 static uint8_t *runtime_full_closure_guest_rgba;
 static size_t runtime_full_closure_guest_rgba_capacity;
 static StrongholdImage runtime_full_closure_guest_image;
-static uint32_t runtime_full_closure_guest_frame_sequence;
-static bool runtime_full_closure_guest_frame_ready;
 
 static uint32_t runtime_full_closure_guest_worker(void *user);
 
@@ -2387,7 +2385,6 @@ static bool runtime_full_closure_poll_guest_frame(
             runtime_full_closure_guest_image.texture.size_bytes);
     }
 
-    runtime_full_closure_guest_frame_sequence = sequence;
     if (frame_received != NULL)
         *frame_received = true;
     return true;

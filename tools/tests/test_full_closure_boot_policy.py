@@ -19,18 +19,31 @@ assert branch_start >= 0
 branch_end = main.index("#endif", boot_index)
 branch = main[branch_start:branch_end]
 
-# The full closure is executed synchronously on the existing logic thread.
-# The old worker-thread implementation is forbidden by the Xenon thread budget.
+# Guest execution must run independently of the Xenos render/present thread.
 assert "if (!run_experimental_full_closure_pe_boot())" in branch
-assert "!start_experimental_full_closure_guest_thread()" not in branch
-assert "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED" in source
-assert "FULL_CLOSURE_GUEST=THREAD_STARTED" not in source
-assert "xsdk_thread_create_on(" not in source
-assert "__atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u" in source
-assert "__atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u" in source
-assert "runtime_full_closure_thread_running" not in source
+assert "FULL_CLOSURE_GUEST=WORKER_STARTED" in source
+assert "xsdk_thread_create_on(" in source
+assert "runtime_full_closure_guest_worker" in source
+assert "stronghold_pe32_bootstrap_step(bootstrap)" in source
+assert "NtCreateEvent(" in source
+assert "frame_ready_event" in source and "frame_consumed_event" in source
+assert "stronghold_ddraw_hle_set_present(" in source
+assert "runtime_full_closure_poll_guest_frame(" in source
+assert "runtime_full_closure_guest_frame_rgb565" not in source
+# The main/render pump is monitor-only and must never dispatch guest code itself.
+pump_start = source.index("static bool pump_experimental_full_closure_pe_boot(void)")
+pump_end = source.index("static void close_experimental_full_closure_pe_boot", pump_start)
+pump = source[pump_start:pump_end]
+assert "stronghold_pe32_bootstrap_step(" not in pump
+assert "__atomic_load_n(" in pump and "runtime_full_closure_faulted" in pump
 assert "stronghold_win32_hle_request_user32_quit(" in source
-assert "if (run_experimental_full_closure_pe_boot())" not in branch
+# Bootstrap memory and kernel event objects may be destroyed only after worker join.
+close_start = source.index("static void close_experimental_full_closure_pe_boot(void)")
+close_end = source.index("\n}\n#endif", close_start)
+close = source[close_start:close_end]
+assert "NtWaitForSingleObjectEx(" in close
+assert close.index("NtWaitForSingleObjectEx(") < close.index("stronghold_pe32_bootstrap_destroy(")
+assert "STOP_TIMEOUT" in close
 
 # A physical pad disappearing or XAM system UI taking focus must synthesize
 # releases for the host-injected Win32 keys and mouse buttons.
