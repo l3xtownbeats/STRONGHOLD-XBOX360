@@ -32,7 +32,7 @@ static void test_left_stick_owns_focus_and_right_stick_owns_camera(void)
     stronghold_rts_input_update(
         &state, &sample, 16u, 4 * 65536, 8 * 65536, &output);
     assert(output.camera_dx_fp > 0);
-    assert(output.camera_dy_fp < 0);
+    assert(output.camera_dy_fp > 0); /* same Y inversion as V6 */
     assert(output.focus_dx_fp == 0);
     assert(output.focus_dy_fp == 0);
     assert(state.focus_x_fp == focus_x);
