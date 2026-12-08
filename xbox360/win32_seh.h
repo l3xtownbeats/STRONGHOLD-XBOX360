@@ -393,6 +393,15 @@ typedef struct {
 bool stronghold_win32_seh_get_last_handler_diagnostic(
     StrongholdWin32SehHandlerDiagnostic *diagnostic);
 
+/*
+ * Resolve the compiler EstablisherFrame from an FS:[0] registration record.
+ * Only byte-verified handler/prologue layouts receive a non-zero adjustment.
+ */
+bool stronghold_win32_seh_resolve_establisher_frame(
+    uint32_t handler_guest_va,
+    uint32_t registration_guest_va,
+    uint32_t *establisher_frame_guest_va);
+
 StrongholdWin32SehHandlerCallResult
 stronghold_win32_seh_invoke_guest_handler(
     StrongholdX86CpuState *cpu,
