@@ -313,13 +313,16 @@ static bool unit_roster_valid(const StrongholdUnitRoster *roster)
         roster->tile_y == NULL || roster->type_ids == NULL ||
         roster->owners == NULL || roster->alive == NULL)
         return false;
+    /*
+     * This is a hot-path structural check. Stable, nonzero, unique IDs are a
+     * roster-construction invariant and must be validated once by the owner
+     * when it builds/replaces the roster. Rechecking uniqueness here with a
+     * nested scan made every group order O(roster_count^2), even though at
+     * most 200 group members are dispatched.
+     */
     for (size_t i = 0u; i < roster->count; ++i) {
         if (roster->ids[i] == 0u || roster->alive[i] > 1u)
             return false;
-        for (size_t j = i + 1u; j < roster->count; ++j) {
-            if (roster->ids[i] == roster->ids[j])
-                return false;
-        }
     }
     return true;
 }
