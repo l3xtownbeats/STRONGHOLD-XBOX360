@@ -244,8 +244,24 @@ typedef struct {
     uint32_t set_last_result;
 } StrongholdWin32HleTlsDiagnostics;
 
+#define STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY 64u
+
+typedef struct {
+    uint32_t sequence;
+    uint32_t module_handle;
+    uint32_t raw_symbol_argument;
+    uint32_t by_ordinal;
+    uint32_t ordinal;
+    uint32_t result;
+    uint32_t entry_esp;
+    uint32_t return_address;
+    uint32_t failure_stage;
+    char symbol[64];
+} StrongholdWin32HleProcAddressTrace;
+
 typedef struct {
     uint32_t calls;
+    uint32_t trace_count;
     uint32_t module_handle;
     uint32_t by_ordinal;
     uint32_t ordinal;
@@ -258,6 +274,8 @@ typedef struct {
     uint32_t failure_stage;
     uint32_t initialize_critical_section_and_spin_count_calls;
     uint32_t initialize_critical_section_and_spin_count_found;
+    StrongholdWin32HleProcAddressTrace
+        trace[STRONGHOLD_WIN32_HLE_PROC_ADDRESS_TRACE_CAPACITY];
 } StrongholdWin32HleProcAddressDiagnostics;
 
 typedef struct {
