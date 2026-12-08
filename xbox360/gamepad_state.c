@@ -89,8 +89,10 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, true);
     const int32_t ly = consume_left_y_for_zoom ? 0 :
         shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, true);
-    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, false);
-    const int32_t ry = shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, false);
+    /* Hybrid linear/cubic response: predictable travel at full tilt, finer
+       low-amplitude control around targets than a purely linear pointer. */
+    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
+    const int32_t ry = shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
     const uint32_t max_view_x = viewport_width - 1u, max_view_y = viewport_height - 1u;
     const int32_t cursor_max_x = max_view_x > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_x << 16);
