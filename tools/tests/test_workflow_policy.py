@@ -22,6 +22,8 @@ assert "            tools/patch_pcrecomp_lifter_for_xenon.py" in build_checkout
 assert "            third_party/pcrecomp" in build_checkout
 assert '"paths.yaml"' in workflow and '"tools/patch_pcrecomp_lifter_for_xenon.py"' in workflow
 assert '"tools/tests/test_eh3_store_instruction_eip.py"' in workflow and '"third_party/pcrecomp/**"' in workflow
+assert '"tools/recon/stronghold_hd_crt_seed_functions.json"' in workflow
+assert '"tools/tests/test_stronghold_hd_crt_seed_manifest.py"' in workflow
 hle_host_tests = Path("tools/tests/run_hle_host_tests.sh").read_text(encoding="utf-8")
 assert "xbox360/tests/test_x87.c" in hle_host_tests and "/tmp/test_x87_offline" in hle_host_tests, (
     "Gate-A HLE host tests must execute the raw-80 x87 regression suite"
