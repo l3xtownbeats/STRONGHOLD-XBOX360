@@ -251,6 +251,11 @@ typedef struct {
     uint32_t ordinal;
     uint32_t result;
     char symbol[64];
+    uint32_t entry_esp;
+    uint32_t return_address;
+    uint32_t raw_module_argument;
+    uint32_t raw_symbol_argument;
+    uint32_t failure_stage;
     uint32_t initialize_critical_section_and_spin_count_calls;
     uint32_t initialize_critical_section_and_spin_count_found;
 } StrongholdWin32HleProcAddressDiagnostics;
