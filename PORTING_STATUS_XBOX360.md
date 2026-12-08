@@ -4,6 +4,24 @@
 
 - Original 23-volume HD archive: identity, RAR CRC and extraction **PASS**; 2,913 files / 815,099,160 bytes extracted (about 777.3 MiB).
 - 104/104 original MAP files passed the production MAP parser and current decoded-section CRC/schema checks.
+- **180/180 GM1 files and 527/527 TGX files passed full decode** using production decoders; all 53,986 GM1 table entries passed validation, all non-tile GM1 image entries decoded, all 20 tile sets/collections decoded, and all 527 TGX images decoded.
+- **Russian localization confirmed:** production `sh.tex` parser decoded 2,874 records in 249 sections; 2,759 records contain Cyrillic. Encoding is CP1251 widened into UTF-16 words. All records converted to UTF-8. Original `stronghold.mlb` has 384 records and no Cyrillic; it is not the Russian text source.
+- Audio/video inventory: 1,933 WAV headers valid (PCM + IMA ADPCM), 95 BIK streams inspected, 41 RAW music files matched to the PE. Four other PE-referenced RAW names are absent from this archive; RAW format remains unproven.
+- Separate 21-volume video corpus: 174 WebM files inspected (VP8, Vorbis/Opus audio); Xbox runtime playback/transcode path remains open.
+- Detailed audit and metadata artifact IDs are recorded in `docs/HD_ORIGINAL_ASSET_CORPUS_AUDIT_2026-12-09.md`.
+
+## Current release boundary
+
+Original resources and the current MAP/GM1/TGX/MLB/TEX format decoders are corpus-verified. This is still not a playable port: original campaign execution, complete game-loop integration, DirectDraw/Xenos runtime parity, sound playback, SEH/indirect-call closure, complete Russian screen coverage, and physical Freeboot/RGH validation remain open. No full Aurora release is claimed.
+
+---
+
+# Current status — 2026-12-09: original HD asset corpus verified
+
+## Verified original source corpus
+
+- Original 23-volume HD archive: identity, RAR CRC and extraction **PASS**; 2,913 files / 815,099,160 bytes extracted (about 777.3 MiB).
+- 104/104 original MAP files passed the production MAP parser and current decoded-section CRC/schema checks.
 - **180/180 GM1 files and 527/527 TGX files passed full decode** using the production decoders. This includes 53,986 GM1 table entries, all non-tile GM1 image entries, all 20 tile-set/decoration collections, and all 527 standalone TGX images.
 - Audio/video inventory: 1,933 WAV headers valid (PCM + IMA ADPCM), 95 BIK streams inspected, 41 RAW music files matched to the PE. Four additional PE-referenced RAW names are absent from this archive; RAW format remains unproven.
 - Separate 21-volume video corpus: 174 WebM files inspected (VP8, Vorbis/Opus audio). This codec set is not yet validated for Xbox runtime.
