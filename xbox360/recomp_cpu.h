@@ -104,6 +104,16 @@ typedef struct StrongholdX86CpuState {
     uint32_t seh_scratch_base;
     uint32_t seh_scratch_size;
     uint32_t seh_scratch_top;
+    /* Last two guest writes to FS:[0], used to diagnose malformed SEH chains. */
+    uint32_t fs_exception_list_write_count;
+    uint32_t fs_exception_list_last_write_eip;
+    uint32_t fs_exception_list_last_write_value;
+    uint32_t fs_exception_list_last_write_esp;
+    uint32_t fs_exception_list_last_write_ebp;
+    uint32_t fs_exception_list_previous_write_eip;
+    uint32_t fs_exception_list_previous_write_value;
+    uint32_t fs_exception_list_previous_write_esp;
+    uint32_t fs_exception_list_previous_write_ebp;
 
     /* Packed compatibility cache; cf/zf/sf/of/pf/af are authoritative. */
     uint32_t eflags;
