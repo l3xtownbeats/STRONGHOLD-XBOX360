@@ -3613,6 +3613,13 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
         if (lookup != STRONGHOLD_PE32_EXPORT_FOUND)
             diagnostics->failure_stage = 6u; /* export lookup did not resolve */
     }
+    if (!by_ordinal && strcmp(requested, "FlsAlloc") == 0) {
+        ++context->proc_address_diagnostics.fls_alloc_lookup_calls;
+        if (lookup == STRONGHOLD_PE32_EXPORT_FOUND)
+            ++context->proc_address_diagnostics.fls_alloc_lookup_found;
+        context->proc_address_diagnostics.fls_alloc_lookup_result =
+            lookup == STRONGHOLD_PE32_EXPORT_FOUND ? function_va : 0u;
+    }
     if (!by_ordinal &&
         strcmp(requested, "InitializeCriticalSectionAndSpinCount") == 0) {
         ++context->proc_address_diagnostics
@@ -4361,9 +4368,16 @@ void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu)
     if (context == NULL || context->memory == NULL) {
         raise_guest_access_violation(cpu); return;
     }
+    ++context->tls_diagnostics.alloc_calls;
+    context->tls_diagnostics.alloc_entry_eip = cpu->eip;
+    context->tls_diagnostics.alloc_entry_esp =
+        cpu->gpr[STRONGHOLD_X86_ESP];
+    context->tls_diagnostics.alloc_return_address = 0u;
+    (void)stronghold_guest_read32(
+        context->memory, context->tls_diagnostics.alloc_entry_esp,
+        &context->tls_diagnostics.alloc_return_address);
     if (!finish_stdcall(cpu, context, 0u)) return;
     lock_metadata(&guest_tls_metadata_lock, context);
-    ++context->tls_diagnostics.alloc_calls;
     for (uint32_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_SLOTS; ++i) {
         if (!context->tls_used[i]) {
             context->tls_used[i] = true;
