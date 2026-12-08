@@ -171,6 +171,9 @@ int main(void)
            STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x12345678u);
     assert(cpu.eip == 0x00401005u);
+    assert(cpu.dispatch_trace_eax_after[
+        (cpu.dispatch_trace_total - 1u) %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY] == 0x12345678u);
 
     cpu.gpr[STRONGHOLD_X86_EBX] = 0xA5u;
     assert(stronghold_recomp_invoke(&dispatch, 0x00402000u, &cpu) ==
