@@ -180,7 +180,7 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
 
     /* Right stick owns camera movement in every RTS mode. */
     o->camera_dx_fp = clamp_i64((int64_t)rx * camera_scale);
-    o->camera_dy_fp = clamp_i64((int64_t)ry * camera_scale);
+    o->camera_dy_fp = clamp_i64(-(int64_t)ry * camera_scale);
     s->camera_x_fp = clamp_i64((int64_t)s->camera_x_fp + o->camera_dx_fp);
     s->camera_y_fp = clamp_i64((int64_t)s->camera_y_fp + o->camera_dy_fp);
 
