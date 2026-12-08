@@ -259,9 +259,14 @@ jobs:
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
           crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
+          expected_crt_starts = [
+              "0x0053EE75",
+              "0x00534337", "0x0053BFCA", "0x0053ED06",
+              "0x0054042A", "0x00548F12", "0x00547BAD",
+          ]
           if len(aliases) != 105 or len(starts) != 4:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
-          if crt_starts != ["0x0053EE75"]:
+          if crt_starts != expected_crt_starts:
               raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
           function_starts = starts + crt_starts
           if len(set(function_starts)) != len(function_starts):
@@ -269,7 +274,7 @@ jobs:
           Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
           Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
-          print(f"CRT_SEED_PASS indirect_flsalloc_fallback={len(crt_starts)} va=0x0053EE75")
+          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={len(crt_starts) - 1}")
           PY
           if test ! -s build/closure/catalog/functions.json; then
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
