@@ -71,13 +71,13 @@ The helper receives scope-info from the record field at +0x14, target-state from
 | \`+0x0C\` | current state |
 | stack \`+0x34\` | target state |
 
-The table walk scales the state by 12 bytes and adds an additional \`0x10\` byte base bias. Each entry is 12 bytes:
+The table walk scales the state by 12 bytes and adds an additional `0x10` byte base bias. That 16-byte prefix matches the four DWORD EH4 cookie-metadata header fields (`GSCookieOffset`, `GSCookieXOROffset`, `EHCookieOffset`, `EHCookieXOROffset`). The exact table-header contents have not yet been extracted, so this remains an EH4-layout candidate rather than a version claim. Each entry is 12 bytes. The field roles match the public MSVC EH4 scope-record shape `{ EnclosingLevel, FilterFunc, union { HandlerAddress, FinallyFunc } }` documented in the open MSVC CRT source [chandler4.c](https://github.com/ojdkbuild/tools_toolchain_vs2017bt_1416/blob/master/VC/Tools/MSVC/14.16.27023/crt/src/i386/chandler4.c). This is a structural match, not proof that the game used that exact CRT/compiler revision.
 
 | Entry offset | Observed behavior |
 |---:|---|
-| \`+0x00\` | next state; copied back into current state |
-| \`+0x04\` | guard word; nonzero skips the callback |
-| \`+0x08\` | callback VA; called when the guard word is zero |
+| `+0x00` | `EnclosingLevel` / previous try-state; copied back into current state |
+| `+0x04` | `FilterFunc` pointer; nonzero means this is a filter scope, so the termination callback is skipped |
+| `+0x08` | union `HandlerAddress` / `FinallyFunc`; invoked as a termination callback when `FilterFunc` is null |
 
 ### Handler B — 0x00549C68, local scope helper 0x00549CAD
 
@@ -91,13 +91,17 @@ Handler observations:
 - the cleanup branch reads a stack value at [ESP+0x14], checks the cookie at context-0x04, restores EBP from context+0x10, and passes context+0x24 (scope-info pointer) and context+0x28 (target state) to helper 0x00549CAD;
 - after cleanup it writes state through \`[ESP+0x10]\` and returns EAX = 3.
 
-The handler's [ESP+0x14] read is the fifth stack word including the return address, beyond the standard four-parameter x86 SEH handler frame. Its producer and exact semantic meaning are unresolved; it is not asserted to be a fifth formal API argument. The helper uses the supplied scope-info pointer with the same observed +0x08 table-pointer and +0x0C current-state fields. Its table address is \`base + state*12\` — unlike Handler A, it does **not** add the \`0x10\` byte prefix. Entry offsets \`+0x00\`, \`+0x04\`, and \`+0x08\` perform the same next-state, zero-tested guard, and callback roles.
+The handler's `[ESP+0x14]` read is the fifth stack word including the return address, beyond the documented four-parameter x86 `_except_handler4` prototype. Its producer and private-frame meaning remain unresolved; it is not asserted to be a formal fifth API argument. The helper uses the supplied scope-info pointer with the same observed `+0x08` table-pointer and `+0x0C` current-state fields. Its table address is `base + state*12` — unlike Handler A, it does **not** add the `0x10` byte prefix, so this helper appears to receive a pointer already advanced to the record array. Entry offsets \`+0x00\`, \`+0x04\`, and \`+0x08\` perform the same next-state, zero-tested guard, and callback roles.
 
 Both helpers set up their own stack registration record while performing local cleanup. The callbacks are staged through \`0x00549D5D\` and invoked indirectly by \`0x00549D7C\`. The trampoline stores callback/context/frame values in the record it is preparing.
 
 **Important unresolved detail:** Handler A uses [ESP+0x08] as its establisher/record pointer and [ESP+0x10] as the fourth dispatcher-context parameter. Handler B reads [ESP+0x14], beyond the standard four-parameter frame. The producer and meaning of that additional stack slot are unresolved. No fifth formal API argument or generic MSVC handler structure is asserted.
 
-## 4. Three concrete RtlUnwind call sites
+## 4. Handler return dispositions
+
+Both handlers return EAX = 1 on the non-cleanup path and EAX = 3 after cleanup. These values match the x86 `EXCEPTION_DISPOSITION` enumeration: 1 is `ExceptionContinueSearch`; 3 is `ExceptionCollidedUnwind`. The tested flag mask `0x06` is `EXCEPTION_UNWINDING | EXCEPTION_EXIT_UNWIND`. This is consistent with the helpers being invoked during unwind, not a generic success/failure return.
+
+## 5. Three concrete RtlUnwind call sites
 
 The import thunk is at \`0x0054E296\`, tail-jumping through IAT VA \`0x00552114\`. Microsoft documents \`RtlUnwind(TargetFrame, TargetIp, ExceptionRecord, ReturnValue)\`; the three callers push arguments right-to-left as follows. See [Microsoft Learn — RtlUnwind](https://learn.microsoft.com/windows/win32/api/winnt/nf-winnt-rtlunwind).
 
@@ -109,7 +113,7 @@ The import thunk is at \`0x0054E296\`, tail-jumping through IAT VA \`0x00552114\
 
 At the first call site, post-call code clears exception flag bit 1 and restores the previous \`FS:[0]\` head from the saved frame value. This confirms that the imported unwind function is involved in real guest frame control flow; it cannot safely be implemented as a return-only stub.
 
-## 5. Automated audit and CI
+## 6. Automated audit and CI
 
 The new audit script:
 
@@ -123,7 +127,7 @@ The synthetic regression suite verifies the report contract, rejects a changed e
 
 Both new scripts are wired into the Native Asset/TGX and Fast Track path filters and test commands. Asset-stage run [47966433016](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/47966433016) completed SUCCESS on commit \`f87b83f7d6c6ef1a3d7819f0263b29584e11d89a\`; its log includes execution of \`python3 tools/tests/test_stronghold_hd_seh_semantics.py\`.
 
-## 6. Implementation boundary
+## 7. Implementation boundary
 
 This is static reverse-engineering evidence only. It does **not** implement:
 
