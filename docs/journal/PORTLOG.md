@@ -146,3 +146,11 @@
 - **Mapped predecessor inspection (run `48134488118`):** the non-stack predecessor at `0x02001060` is readable but contains `Next=0x00000000`, `Handler=0x00000000`. It is an ordinary heap allocation, not an exception-registration record. The current stack record at `0x030FFB48` remains intact with registered handler `0x0053F3E0`, but its Next link is stale/invalid.
 - **New instrumentation committed:** `recomp_cpu.c` now records the last two guest writes to FS:[0], including guest EIP, ESP, EBP and written value; fault logs emit this provenance as `FULL_CLOSURE_SEH_FS_WRITES`. This will identify the instruction/function that installed `0x02001060`.
 - **Current verification:** run `48134675569` is building the instrumented full PE32 closure. No change has been made to weaken the stack-only SEH chain validation.
+
+## [S0028] 2026-12-09 — DIAGNOSTIC BYPASS FOUND: GENERATED FS MACROS SKIPPED CPU HELPERS
+
+- **New evidence from run `48134675569`:** the fault-time log showed `FULL_CLOSURE_SEH_FS_WRITES count=0` even though the original PE32 had executed the SEH registration prologue. This was not evidence that no FS:[0] writes occurred.
+- **Root cause of missing telemetry:** the generated PCRecomp ABI header implemented `FS_WR32` as a direct `wr32(fs_base + offset)`, bypassing `stronghold_x86_fs_write32` and its provenance tracking. FS reads similarly bypassed the bounded CPU helpers.
+- **Correction:** generated `FS_RD8/16/32` and `FS_WR8/16/32` now route through the CPU's bounded FS helpers. This preserves guest VA checks and ensures FS:[0] writer EIP/ESP/EBP/value telemetry is real.
+- **Regression test:** added a generated-ABI test that executes FS:[0] read/write through the macros and asserts the resulting head value plus exact writer EIP, ESP, EBP, and write count. The test is now part of mandatory Gate-A host tests.
+- **Commits:** `ce9ca2e8` (helper routing), `f6071513` (ABI regression), `295f9ef6` (Gate-A integration). CI for the final commit is running; runtime root cause of the stale predecessor remains open pending new trace.
