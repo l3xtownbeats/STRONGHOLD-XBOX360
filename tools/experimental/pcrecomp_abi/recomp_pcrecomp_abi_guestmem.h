@@ -62,12 +62,30 @@ static inline void wr32(CPU*c,uint32_t a,uint32_t v){if(!c||!c->memory||!strongh
  *                       c->fs_base to NtCurrentTeb() and defines
  *                       RECOMP_FS_SIMULATED.
  */
-#define FS_RD8(c,o) rd8((c),stronghold_pcrecomp_va_add((c),(c)->fs_base,(uint32_t)(o)))
-#define FS_RD16(c,o) rd16((c),stronghold_pcrecomp_va_add((c),(c)->fs_base,(uint32_t)(o)))
-#define FS_RD32(c,o) rd32((c),stronghold_pcrecomp_va_add((c),(c)->fs_base,(uint32_t)(o)))
-#define FS_WR8(c,o,v) wr8((c),stronghold_pcrecomp_va_add((c),(c)->fs_base,(uint32_t)(o)),(uint8_t)(v))
-#define FS_WR16(c,o,v) wr16((c),stronghold_pcrecomp_va_add((c),(c)->fs_base,(uint32_t)(o)),(uint16_t)(v))
-#define FS_WR32(c,o,v) wr32((c),stronghold_pcrecomp_va_add((c),(c)->fs_base,(uint32_t)(o)),(uint32_t)(v))
+static inline uint8_t stronghold_pcrecomp_fs_rd8(CPU *c, uint32_t o)
+{
+    uint8_t value = 0u;
+    (void)stronghold_x86_fs_read8(c, o, &value);
+    return value;
+}
+static inline uint16_t stronghold_pcrecomp_fs_rd16(CPU *c, uint32_t o)
+{
+    uint16_t value = 0u;
+    (void)stronghold_x86_fs_read16(c, o, &value);
+    return value;
+}
+static inline uint32_t stronghold_pcrecomp_fs_rd32(CPU *c, uint32_t o)
+{
+    uint32_t value = 0u;
+    (void)stronghold_x86_fs_read32(c, o, &value);
+    return value;
+}
+#define FS_RD8(c,o) stronghold_pcrecomp_fs_rd8((c),(uint32_t)(o))
+#define FS_RD16(c,o) stronghold_pcrecomp_fs_rd16((c),(uint32_t)(o))
+#define FS_RD32(c,o) stronghold_pcrecomp_fs_rd32((c),(uint32_t)(o))
+#define FS_WR8(c,o,v) ((void)stronghold_x86_fs_write8((c),(uint32_t)(o),(uint8_t)(v)))
+#define FS_WR16(c,o,v) ((void)stronghold_x86_fs_write16((c),(uint32_t)(o),(uint16_t)(v)))
+#define FS_WR32(c,o,v) ((void)stronghold_x86_fs_write32((c),(uint32_t)(o),(uint32_t)(v)))
 /* movlps/movhps and friends move a lane as bits, not as a number: a double
  * round-trip would be exact for every value except the signalling NaNs a
  * mask-producing compare leaves behind. memcpy, because the address need
