@@ -613,6 +613,58 @@ static void log_full_closure_guest_context(
             (unsigned)early_value);
     }
 
+    /*
+     * The original CRT's PTD accessors at 0x0053ED90 and 0x0053EE07 read
+     * dwords at PTD offsets 0x1F8 and 0x1FC. Capture the backing allocation
+     * and those fields at startup failure; never synthesize guest CRT state.
+     */
+    uint32_t ptd_guest_va = 0u;
+    bool ptd_thread_found = false;
+    const bool ptd_slot_valid =
+        early_ptd_index_read &&
+        early_ptd_index < STRONGHOLD_WIN32_HLE_TLS_SLOTS &&
+        early_hle->tls_used[early_ptd_index];
+    if (ptd_slot_valid) {
+        for (size_t ptd_thread_index = 0u;
+             ptd_thread_index < STRONGHOLD_WIN32_HLE_TLS_THREADS;
+             ++ptd_thread_index) {
+            const StrongholdWin32HleTlsThread *const ptd_thread =
+                &early_hle->tls_threads[ptd_thread_index];
+            if (ptd_thread->active &&
+                ptd_thread->thread_id == early_thread_id) {
+                ptd_guest_va = ptd_thread->values[early_ptd_index];
+                ptd_thread_found = true;
+                break;
+            }
+        }
+    }
+    uint32_t ptd_allocation_bytes = 0u;
+    uint32_t ptd_word_1f8 = 0u;
+    uint32_t ptd_word_1fc = 0u;
+    const bool ptd_heap_block_readable =
+        ptd_guest_va != 0u && early_hle->process_heap != NULL &&
+        stronghold_guest_heap_size(
+            early_hle->process_heap, ptd_guest_va, &ptd_allocation_bytes);
+    const bool ptd_word_1f8_readable =
+        ptd_guest_va != 0u &&
+        ptd_guest_va <= UINT32_MAX - UINT32_C(0x1FB) &&
+        stronghold_guest_read32(
+            memory, ptd_guest_va + UINT32_C(0x1F8), &ptd_word_1f8);
+    const bool ptd_word_1fc_readable =
+        ptd_guest_va != 0u &&
+        ptd_guest_va <= UINT32_MAX - UINT32_C(0x1FF) &&
+        stronghold_guest_read32(
+            memory, ptd_guest_va + UINT32_C(0x1FC), &ptd_word_1fc);
+    xsdk_log_write(
+        "FULL_CLOSURE_CRT_PTD slot=%u slot_valid=%u thread_found=%u "
+        "va=0x%08X heap_block=%u bytes=%u "
+        "word_1F8=0x%08X/%u word_1FC=0x%08X/%u",
+        (unsigned)early_ptd_index, (unsigned)ptd_slot_valid,
+        (unsigned)ptd_thread_found, (unsigned)ptd_guest_va,
+        (unsigned)ptd_heap_block_readable, (unsigned)ptd_allocation_bytes,
+        (unsigned)ptd_word_1f8, (unsigned)ptd_word_1f8_readable,
+        (unsigned)ptd_word_1fc, (unsigned)ptd_word_1fc_readable);
+
     const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum { FAULT_STACK_WORDS = 16u };
     uint32_t stack[FAULT_STACK_WORDS] = {0u};

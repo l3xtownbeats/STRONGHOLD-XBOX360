@@ -18,6 +18,7 @@ def main() -> None:
         "FULL_CLOSURE_CRT_INIT_ENTRY index=%u va=0x%08X",
         "api_cache_index=0x%08X",
         "FULL_CLOSURE_TLS_SLOT index=%u used=1 thread_found=%u value=0x%08X",
+        "FULL_CLOSURE_CRT_PTD slot=%u slot_valid=%u thread_found=%u ",
         "FULL_CLOSURE_FLS_API alloc_calls=%u callback=0x%08X",
     ):
         assert marker in text, f"early TLS evidence missing: {marker}"
