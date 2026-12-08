@@ -49,6 +49,7 @@
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 #include "pe32_bootstrap.h"
 #include "pe32_image.h"
+#include "guest_frame.h"
 #include "guest_module_registry.h"
 #include "guest_heap.h"
 #include "stronghold_hd_full_closure_registry.h"
@@ -117,6 +118,184 @@ static volatile uint32_t runtime_full_closure_process_exited;
 static volatile uint32_t runtime_full_closure_faulted;
 static volatile uint32_t runtime_full_closure_dispatch_count;
 static volatile uint32_t runtime_full_closure_last_heartbeat;
+
+enum {
+    STRONGHOLD_GUEST_THREAD_STACK_BYTES = 1024u * 1024u,
+    STRONGHOLD_GUEST_FRAME_MAX_WIDTH = 1920u,
+    STRONGHOLD_GUEST_FRAME_MAX_HEIGHT = 1080u
+};
+
+typedef struct {
+    StrongholdPe32Bootstrap *bootstrap;
+    HANDLE frame_ready_event;
+    HANDLE frame_consumed_event;
+    volatile uint32_t sequence;
+    volatile uint32_t shutting_down;
+    uint32_t pixels_va;
+    uint32_t width;
+    uint32_t height;
+    uint32_t pitch;
+} StrongholdGuestFrameBridge;
+
+static StrongholdGuestFrameBridge runtime_full_closure_frame_bridge;
+static HANDLE runtime_full_closure_guest_thread;
+static bool runtime_full_closure_guest_thread_started;
+static uint8_t *runtime_full_closure_guest_rgba;
+static size_t runtime_full_closure_guest_rgba_capacity;
+static StrongholdImage runtime_full_closure_guest_image;
+static uint32_t runtime_full_closure_guest_frame_sequence;
+static bool runtime_full_closure_guest_frame_ready;
+
+static uint32_t runtime_full_closure_guest_worker(void *user);
+
+static void runtime_full_closure_guest_yield(void *user)
+{
+    (void)user;
+    (void)xsdk_thread_sleep(1u);
+}
+
+static void runtime_full_closure_guest_frame_fail(
+    StrongholdGuestFrameBridge *bridge)
+{
+    if (bridge == NULL)
+        return;
+    if (bridge->bootstrap != NULL &&
+        bridge->bootstrap->cpu.exception_code == 0u)
+        bridge->bootstrap->cpu.exception_code =
+            STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+    __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+}
+
+static void runtime_full_closure_guest_present(
+    void *user,
+    uint32_t pixels_va,
+    uint32_t width,
+    uint32_t height,
+    uint32_t pitch)
+{
+    StrongholdGuestFrameBridge *const bridge =
+        (StrongholdGuestFrameBridge *)user;
+    if (bridge == NULL || bridge->bootstrap == NULL)
+        return;
+
+    if (__atomic_load_n(&bridge->shutting_down, __ATOMIC_ACQUIRE) != 0u) {
+        bridge->bootstrap->cpu.exception_code =
+            STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
+        return;
+    }
+    if (pixels_va == 0u || width == 0u || height == 0u ||
+        width > STRONGHOLD_GUEST_FRAME_MAX_WIDTH ||
+        height > STRONGHOLD_GUEST_FRAME_MAX_HEIGHT ||
+        (uint64_t)pitch < (uint64_t)width * 2u ||
+        (pitch & 1u) != 0u) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=REJECT pixels=0x%08X size=%ux%u pitch=%u",
+            (unsigned)pixels_va, (unsigned)width, (unsigned)height,
+            (unsigned)pitch);
+        runtime_full_closure_guest_frame_fail(bridge);
+        return;
+    }
+
+    bridge->pixels_va = pixels_va;
+    bridge->width = width;
+    bridge->height = height;
+    bridge->pitch = pitch;
+    (void)__atomic_add_fetch(&bridge->sequence, 1u, __ATOMIC_RELEASE);
+
+    NTSTATUS status = NtSetEvent(bridge->frame_ready_event, NULL);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=SIGNAL_FAILED status=0x%08X",
+            (unsigned)status);
+        runtime_full_closure_guest_frame_fail(bridge);
+        return;
+    }
+
+    status = NtWaitForSingleObjectEx(
+        bridge->frame_consumed_event, USER_MODE, 0u, NULL);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=ACK_WAIT_FAILED status=0x%08X",
+            (unsigned)status);
+        runtime_full_closure_guest_frame_fail(bridge);
+        return;
+    }
+
+    if (__atomic_load_n(&bridge->shutting_down, __ATOMIC_ACQUIRE) != 0u) {
+        bridge->bootstrap->cpu.exception_code =
+            STRONGHOLD_WIN32_STATUS_PROCESS_EXIT;
+    } else if (__atomic_load_n(
+                   &runtime_full_closure_faulted, __ATOMIC_ACQUIRE) != 0u) {
+        bridge->bootstrap->cpu.exception_code =
+            STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION;
+    }
+}
+
+static bool runtime_full_closure_start_guest_worker(void)
+{
+    StrongholdGuestFrameBridge *const bridge =
+        &runtime_full_closure_frame_bridge;
+    StrongholdWin32HleContext *const context =
+        &runtime_full_closure_bootstrap.runtime.context;
+    memset(bridge, 0, sizeof(*bridge));
+    bridge->bootstrap = &runtime_full_closure_bootstrap;
+
+    NTSTATUS status = NtCreateEvent(
+        &bridge->frame_ready_event, NULL, SYNCHRONIZATION_EVENT, 0u);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST_THREAD=FAIL create_frame_ready_event status=0x%08X",
+            (unsigned)status);
+        return false;
+    }
+    status = NtCreateEvent(
+        &bridge->frame_consumed_event, NULL, SYNCHRONIZATION_EVENT, 0u);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST_THREAD=FAIL create_frame_consumed_event status=0x%08X",
+            (unsigned)status);
+        (void)NtClose(bridge->frame_ready_event);
+        bridge->frame_ready_event = 0u;
+        return false;
+    }
+
+    stronghold_win32_hle_set_yield(
+        context, runtime_full_closure_guest_yield, NULL);
+    stronghold_ddraw_hle_set_present(
+        context, runtime_full_closure_guest_present, bridge);
+
+    uint32_t current_hardware_thread = xsdk_thread_hardware_thread();
+    if (current_hardware_thread >= XSDK_HARDWARE_THREADS)
+        current_hardware_thread = 0u;
+    const uint32_t guest_hardware_thread =
+        (current_hardware_thread + 2u) % XSDK_HARDWARE_THREADS;
+
+    status = xsdk_thread_create_on(
+        &runtime_full_closure_guest_thread,
+        STRONGHOLD_GUEST_THREAD_STACK_BYTES,
+        runtime_full_closure_guest_worker,
+        &runtime_full_closure_bootstrap,
+        guest_hardware_thread);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_GUEST_THREAD=FAIL create status=0x%08X hardware_thread=%u",
+            (unsigned)status, (unsigned)guest_hardware_thread);
+        stronghold_ddraw_hle_set_present(context, NULL, NULL);
+        stronghold_win32_hle_set_yield(context, NULL, NULL);
+        (void)NtClose(bridge->frame_consumed_event);
+        (void)NtClose(bridge->frame_ready_event);
+        bridge->frame_consumed_event = 0u;
+        bridge->frame_ready_event = 0u;
+        return false;
+    }
+    runtime_full_closure_guest_thread_started = true;
+    xsdk_log_write(
+        "FULL_CLOSURE_GUEST_THREAD=STARTED hardware_thread=%u stack_bytes=%u "
+        "frame_sync=kernel_events",
+        (unsigned)guest_hardware_thread,
+        (unsigned)STRONGHOLD_GUEST_THREAD_STACK_BYTES);
+    return true;
+}
 
 static bool run_experimental_full_closure_pe_boot(void)
 {
@@ -209,14 +388,21 @@ static bool run_experimental_full_closure_pe_boot(void)
     __atomic_store_n(&runtime_full_closure_dispatch_count, 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&runtime_full_closure_last_heartbeat, 0u, __ATOMIC_RELEASE);
     xsdk_log_write(
-        "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u thread=main",
+        "FULL_CLOSURE_PE_BOOT=READY entry=0x%08X esp=0x%08X lifted=%u",
         (unsigned)stronghold_pe32_bootstrap_entry_point(
             &runtime_full_closure_bootstrap),
         (unsigned)stronghold_pe32_bootstrap_stack_pointer(
             &runtime_full_closure_bootstrap),
         (unsigned)stronghold_hd_full_closure_function_count());
+    if (!runtime_full_closure_start_guest_worker()) {
+        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+        runtime_full_closure_bootstrap_initialized = false;
+        runtime_full_closure_bootstrap_ready = false;
+        return false;
+    }
     xsdk_log_write(
-        "FULL_CLOSURE_GUEST=MAIN_THREAD_STARTED logic_thread=main dispatch_quantum=1");
+        "FULL_CLOSURE_GUEST=WORKER_STARTED logic_thread=dedicated "
+        "render_thread=main dispatch_quantum=1");
     return true;
 }
 
@@ -511,61 +697,118 @@ static void log_full_closure_guest_fault_context(
     }
 }
 
+static uint32_t runtime_full_closure_guest_worker(void *user)
+{
+    StrongholdPe32Bootstrap *const bootstrap =
+        (StrongholdPe32Bootstrap *)user;
+    if (bootstrap == NULL)
+        return (uint32_t)STATUS_INVALID_PARAMETER;
+
+    for (;;) {
+        if (__atomic_load_n(
+                &runtime_full_closure_frame_bridge.shutting_down,
+                __ATOMIC_ACQUIRE) != 0u)
+            break;
+
+        const StrongholdPe32BootstrapStatus status =
+            stronghold_pe32_bootstrap_step(bootstrap);
+        const uint32_t dispatches = __atomic_add_fetch(
+            &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
+
+        if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
+            __atomic_store_n(
+                &runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
+            xsdk_log_write(
+                "FULL_CLOSURE_GUEST=PROCESS_EXITED dispatches=%u code=0x%08X",
+                (unsigned)dispatches,
+                (unsigned)bootstrap->runtime.context.process_exit_code);
+            return bootstrap->runtime.context.process_exit_code;
+        }
+        if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
+            __atomic_store_n(
+                &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+            log_full_closure_guest_fault_context(bootstrap);
+            xsdk_log_write(
+                "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
+                "esp=0x%08X exc=0x%08X",
+                (unsigned)status,
+                (unsigned)dispatches,
+                (unsigned)bootstrap->cpu.eip,
+                (unsigned)bootstrap->cpu.esp,
+                (unsigned)bootstrap->cpu.exception_code);
+            return (uint32_t)STATUS_UNSUCCESSFUL;
+        }
+
+        if ((dispatches & UINT32_C(0x3FFF)) == 0u) {
+            __atomic_store_n(
+                &runtime_full_closure_last_heartbeat,
+                dispatches, __ATOMIC_RELEASE);
+            xsdk_log_write(
+                "FULL_CLOSURE_GUEST=HEARTBEAT dispatches=%u eip=0x%08X",
+                (unsigned)dispatches, (unsigned)bootstrap->cpu.eip);
+        }
+    }
+
+    return (uint32_t)STATUS_SUCCESS;
+}
+
 static bool pump_experimental_full_closure_pe_boot(void)
 {
-    if (!runtime_full_closure_bootstrap_ready ||
-        __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) != 0u ||
-        __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) != 0u)
+    if (!runtime_full_closure_bootstrap_ready)
         return false;
-
-    const StrongholdPe32BootstrapStatus status =
-        stronghold_pe32_bootstrap_step(&runtime_full_closure_bootstrap);
-    const uint32_t dispatches = __atomic_add_fetch(
-        &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
-    if ((dispatches & UINT32_C(0xFF)) == 0u) {
-        __atomic_store_n(
-            &runtime_full_closure_last_heartbeat, dispatches, __ATOMIC_RELEASE);
-        xsdk_log_write(
-            "FULL_CLOSURE_GUEST=HEARTBEAT dispatches=%u eip=0x%08X",
-            (unsigned)dispatches,
-            (unsigned)runtime_full_closure_bootstrap.cpu.eip);
-    }
-    if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
-        __atomic_store_n(&runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
-        xsdk_log_write(
-            "FULL_CLOSURE_GUEST=PROCESS_EXITED dispatches=%u code=0x%08X",
-            (unsigned)dispatches,
-            (unsigned)runtime_full_closure_bootstrap.runtime.context.process_exit_code);
-        return true;
-    }
-    if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
-        __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
-        log_full_closure_guest_fault_context(&runtime_full_closure_bootstrap);
-        xsdk_log_write(
-            "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
-            "esp=0x%08X exc=0x%08X",
-            (unsigned)status,
-            (unsigned)dispatches,
-            (unsigned)runtime_full_closure_bootstrap.cpu.eip,
-            (unsigned)runtime_full_closure_bootstrap.cpu.esp,
-            (unsigned)runtime_full_closure_bootstrap.cpu.exception_code);
-        return false;
-    }
-    return true;
+    return __atomic_load_n(
+        &runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u;
 }
 
 static void close_experimental_full_closure_pe_boot(void)
 {
     if (!runtime_full_closure_bootstrap_initialized)
         return;
+
+    __atomic_store_n(
+        &runtime_full_closure_frame_bridge.shutting_down, 1u, __ATOMIC_RELEASE);
     stronghold_win32_hle_request_user32_quit(
         &runtime_full_closure_bootstrap.runtime.context, 0u);
+    if (runtime_full_closure_frame_bridge.frame_consumed_event != 0u)
+        (void)NtSetEvent(
+            runtime_full_closure_frame_bridge.frame_consumed_event, NULL);
+
+    if (runtime_full_closure_guest_thread_started) {
+        static const int64_t join_timeout_100ns = -50000000; /* five seconds */
+        const NTSTATUS wait_status = NtWaitForSingleObjectEx(
+            runtime_full_closure_guest_thread, USER_MODE, 0u,
+            &join_timeout_100ns);
+        if (!NT_SUCCESS(wait_status)) {
+            xsdk_log_write(
+                "FULL_CLOSURE_GUEST=STOP_TIMEOUT status=0x%08X; "
+                "bootstrap and event objects intentionally retained",
+                (unsigned)wait_status);
+            return;
+        }
+        (void)NtClose(runtime_full_closure_guest_thread);
+        runtime_full_closure_guest_thread = 0u;
+        runtime_full_closure_guest_thread_started = false;
+    }
+
+    stronghold_ddraw_hle_set_present(
+        &runtime_full_closure_bootstrap.runtime.context, NULL, NULL);
+    stronghold_win32_hle_set_yield(
+        &runtime_full_closure_bootstrap.runtime.context, NULL, NULL);
+    if (runtime_full_closure_frame_bridge.frame_consumed_event != 0u)
+        (void)NtClose(
+            runtime_full_closure_frame_bridge.frame_consumed_event);
+    if (runtime_full_closure_frame_bridge.frame_ready_event != 0u)
+        (void)NtClose(runtime_full_closure_frame_bridge.frame_ready_event);
+    memset(&runtime_full_closure_frame_bridge, 0,
+           sizeof(runtime_full_closure_frame_bridge));
+
     stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
     runtime_full_closure_bootstrap_initialized = false;
     runtime_full_closure_bootstrap_ready = false;
-    xsdk_log_write("FULL_CLOSURE_GUEST=STOPPED logic_thread=main dispatches=%u",
-                   (unsigned)__atomic_load_n(
-                       &runtime_full_closure_dispatch_count, __ATOMIC_ACQUIRE));
+    xsdk_log_write(
+        "FULL_CLOSURE_GUEST=STOPPED logic_thread=dedicated dispatches=%u",
+        (unsigned)__atomic_load_n(
+            &runtime_full_closure_dispatch_count, __ATOMIC_ACQUIRE));
 }
 #endif
 
@@ -2006,6 +2249,150 @@ static void release_image(StrongholdImage *image)
     }
 }
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+static bool runtime_full_closure_poll_guest_frame(
+    TgxRenderer *renderer,
+    uint32_t screen_width,
+    uint32_t screen_height,
+    bool *frame_received)
+{
+    if (frame_received != NULL)
+        *frame_received = false;
+    if (!runtime_full_closure_bootstrap_ready ||
+        runtime_full_closure_frame_bridge.frame_ready_event == 0u)
+        return true;
+
+    static const int64_t frame_wait_100ns = -160000; /* 16 ms */
+    const NTSTATUS wait_status = NtWaitForSingleObjectEx(
+        runtime_full_closure_frame_bridge.frame_ready_event,
+        USER_MODE, 0u, &frame_wait_100ns);
+    if (wait_status == STATUS_TIMEOUT)
+        return true;
+    if (!NT_SUCCESS(wait_status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=READY_WAIT_FAILED status=0x%08X",
+            (unsigned)wait_status);
+        __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        (void)NtSetEvent(
+            runtime_full_closure_frame_bridge.frame_consumed_event, NULL);
+        return false;
+    }
+
+    StrongholdGuestFrameBridge *const bridge =
+        &runtime_full_closure_frame_bridge;
+    const uint32_t pixels_va = bridge->pixels_va;
+    const uint32_t width = bridge->width;
+    const uint32_t height = bridge->height;
+    const uint32_t pitch = bridge->pitch;
+    const uint32_t sequence =
+        __atomic_load_n(&bridge->sequence, __ATOMIC_ACQUIRE);
+    if (width == 0u || height == 0u ||
+        width > STRONGHOLD_GUEST_FRAME_MAX_WIDTH ||
+        height > STRONGHOLD_GUEST_FRAME_MAX_HEIGHT) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=BAD_GEOMETRY size=%ux%u",
+            (unsigned)width, (unsigned)height);
+        __atomic_store_n(&runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        (void)NtSetEvent(bridge->frame_consumed_event, NULL);
+        return false;
+    }
+
+    const size_t rgba_bytes =
+        (size_t)width * (size_t)height * 4u;
+    if (rgba_bytes > runtime_full_closure_guest_rgba_capacity) {
+        uint8_t *const replacement =
+            (uint8_t *)realloc(runtime_full_closure_guest_rgba, rgba_bytes);
+        if (replacement == NULL) {
+            xsdk_log_write(
+                "FULL_CLOSURE_DDRAW_FRAME=STAGING_ALLOC_FAILED bytes=%u",
+                (unsigned)rgba_bytes);
+            __atomic_store_n(
+                &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+            (void)NtSetEvent(bridge->frame_consumed_event, NULL);
+            return false;
+        }
+        runtime_full_closure_guest_rgba = replacement;
+        runtime_full_closure_guest_rgba_capacity = rgba_bytes;
+    }
+
+    size_t converted_bytes = 0u;
+    const StrongholdGuestFrameResult convert_status =
+        stronghold_guest_frame_rgb565_to_rgba8(
+            &runtime_full_closure_bootstrap.memory,
+            pixels_va, width, height, pitch,
+            runtime_full_closure_guest_rgba,
+            runtime_full_closure_guest_rgba_capacity,
+            &converted_bytes);
+    if (convert_status != STRONGHOLD_GUEST_FRAME_OK ||
+        converted_bytes != rgba_bytes) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=CONVERT_FAILED status=%u "
+            "pixels=0x%08X size=%ux%u pitch=%u",
+            (unsigned)convert_status, (unsigned)pixels_va,
+            (unsigned)width, (unsigned)height, (unsigned)pitch);
+        __atomic_store_n(
+            &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        (void)NtSetEvent(bridge->frame_consumed_event, NULL);
+        return false;
+    }
+
+    const NTSTATUS fence_status =
+        xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    if (!NT_SUCCESS(fence_status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=PRE_UPLOAD_FENCE_FAILED status=0x%08X",
+            (unsigned)fence_status);
+        __atomic_store_n(
+            &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        (void)NtSetEvent(bridge->frame_consumed_event, NULL);
+        return false;
+    }
+
+    const bool size_changed =
+        !runtime_full_closure_guest_image.loaded ||
+        runtime_full_closure_guest_image.width != width ||
+        runtime_full_closure_guest_image.height != height;
+    if (size_changed) {
+        release_image(&runtime_full_closure_guest_image);
+        if (!upload_rgba_image(
+                "guest:directdraw-rgb565",
+                "Original Stronghold DirectDraw surface",
+                width, height,
+                runtime_full_closure_guest_rgba,
+                converted_bytes,
+                &runtime_full_closure_guest_image)) {
+            xsdk_log_write(
+                "FULL_CLOSURE_DDRAW_FRAME=TEXTURE_UPLOAD_FAILED size=%ux%u",
+                (unsigned)width, (unsigned)height);
+            __atomic_store_n(
+                &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+            (void)NtSetEvent(bridge->frame_consumed_event, NULL);
+            return false;
+        }
+        if (renderer != NULL && renderer->vertices != NULL)
+            write_quad_vertices(
+                renderer->vertices, width, height,
+                screen_width, screen_height);
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=FIRST_FRAME sequence=%u "
+            "guest_va=0x%08X size=%ux%u pitch=%u format=RGB565",
+            (unsigned)sequence, (unsigned)pixels_va,
+            (unsigned)width, (unsigned)height, (unsigned)pitch);
+    } else {
+        xsdk_texture_upload(
+            &runtime_full_closure_guest_image.texture,
+            0u, runtime_full_closure_guest_rgba, width * 4u);
+        xsdk_gpu_invalidate(
+            runtime_full_closure_guest_image.texture.address,
+            runtime_full_closure_guest_image.texture.size_bytes);
+    }
+
+    runtime_full_closure_guest_frame_sequence = sequence;
+    if (frame_received != NULL)
+        *frame_received = true;
+    return true;
+}
+#endif
 
 static HANDLE runtime_fault_log_handle;
 
@@ -2881,6 +3268,16 @@ int main(void)
         if (!running)
             break;
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+        bool guest_frame_ack_pending = false;
+        if (!runtime_full_closure_poll_guest_frame(
+                &renderer, width, height, &guest_frame_ack_pending)) {
+            runtime_fault = true;
+            running = false;
+            break;
+        }
+#endif
+
         uint32_t address = 0;
 #if defined(STRONGHOLD_XENIA_PROFILE)
         status = stronghold_xenia_present_begin(
@@ -2903,7 +3300,28 @@ int main(void)
 #endif
 
         float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+        const bool draw_guest_frame =
+            runtime_full_closure_guest_image.loaded;
+        const StrongholdImage *const frame_image = draw_guest_frame
+            ? &runtime_full_closure_guest_image : active_image;
+        const bool frame_draw_map =
+            !draw_guest_frame && show_map_preview && map_preview_gpu_ready;
+        const char *const frame_overlay = draw_guest_frame
+            ? "STRONGHOLD HD 1.11 / ORIGINAL PC GUEST / XENOS DIRECTDRAW"
+            : overlay;
+#else
+        const StrongholdImage *const frame_image = active_image;
+        const bool frame_draw_map =
+            show_map_preview && map_preview_gpu_ready;
+        const char *const frame_overlay = overlay;
+#endif
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+        if (!draw_guest_frame && show_baked_atlas &&
+            baked_atlas_image.loaded) {
+#else
         if (show_baked_atlas && baked_atlas_image.loaded) {
+#endif
             const uint32_t view_width = camera_view_extent(
                 width, baked_atlas_image.width, camera_state.zoom_q16);
             const uint32_t view_height = camera_view_extent(
@@ -2919,9 +3337,9 @@ int main(void)
             uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
             uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
-        draw_frame(&renderer, active_image, &map_preview_gpu,
-                   show_map_preview && map_preview_gpu_ready,
-                   address, width, height, overlay, uv_rect, clear);
+        draw_frame(&renderer, frame_image, &map_preview_gpu,
+                   frame_draw_map,
+                   address, width, height, frame_overlay, uv_rect, clear);
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
@@ -2941,6 +3359,26 @@ int main(void)
         }
 #else
         xsdk_present_end();
+#endif
+
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+        if (guest_frame_ack_pending) {
+            const NTSTATUS guest_frame_fence =
+                xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+            const NTSTATUS guest_frame_ack = NtSetEvent(
+                runtime_full_closure_frame_bridge.frame_consumed_event, NULL);
+            if (!NT_SUCCESS(guest_frame_fence) ||
+                !NT_SUCCESS(guest_frame_ack)) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_DDRAW_FRAME=ACK_FAILED fence=0x%08X event=0x%08X",
+                    (unsigned)guest_frame_fence, (unsigned)guest_frame_ack);
+                __atomic_store_n(
+                    &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+                runtime_fault = true;
+                running = false;
+                break;
+            }
+        }
 #endif
 
 #if defined(STRONGHOLD_XENIA_PROFILE)
@@ -3000,6 +3438,14 @@ int main(void)
     release_image(&image);
     release_image(&map_preview_image);
     release_image(&baked_atlas_image);
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
+    release_image(&runtime_full_closure_guest_image);
+    if (!runtime_full_closure_bootstrap_initialized) {
+        free(runtime_full_closure_guest_rgba);
+        runtime_full_closure_guest_rgba = NULL;
+        runtime_full_closure_guest_rgba_capacity = 0u;
+    }
+#endif
     xsdk_text_close();
 
     status = xsdk_gpu_close();
