@@ -72,6 +72,7 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
+            .github/workflows/pcrecomp-startup-closure-lift.yml
             ARHIVE/Stronghold HD.part*.rar
             ARHIVE_LOCK.json
             tools/research/verify_archive_lock.py
