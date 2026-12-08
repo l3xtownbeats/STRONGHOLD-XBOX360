@@ -500,20 +500,30 @@ static void log_full_closure_guest_fault_context(
                 memory, (uint32_t)address, &stack[i]);
     }
     if (cpu->eip == UINT32_C(0x0053F3E0)) {
-        const uint32_t frame_arg = cpu->gpr[STRONGHOLD_X86_EBX];
-        uint32_t stack_frame_arg = 0u;
+        /*
+         * This diagnostic runs at the handler's first instruction, before its
+         * prologue. The x86 entry stack is [return, arg1, EstablisherFrame,
+         * arg3, arg4, cookie]. The handler only copies arg2 into EBX after
+         * subtracting 0x14 and pushing the caller's EBX.
+         */
+        uint32_t return_address = 0u;
+        uint32_t establisher_frame_arg = 0u;
         uint32_t encoded_frame_pointer = 0u;
         uint32_t security_cookie = 0u;
         uint32_t decoded_frame_pointer = 0u;
         uint32_t decoded_state = 0u;
-        const bool stack_arg_readable =
-            (uint64_t)esp + 0x20u <= UINT32_MAX - 3u &&
+        const bool return_address_readable = stronghold_guest_read32(
+            memory, esp, &return_address);
+        const bool establisher_arg_readable =
+            (uint64_t)esp + 8u <= UINT32_MAX - 3u &&
             stronghold_guest_read32(
-                memory, esp + 0x20u, &stack_frame_arg);
+                memory, esp + 8u, &establisher_frame_arg);
         const bool encoded_readable =
-            frame_arg <= UINT32_MAX - 8u &&
+            establisher_arg_readable &&
+            establisher_frame_arg <= UINT32_MAX - 8u &&
             stronghold_guest_read32(
-                memory, frame_arg + 8u, &encoded_frame_pointer);
+                memory, establisher_frame_arg + 8u,
+                &encoded_frame_pointer);
         const bool cookie_readable = stronghold_guest_read32(
             memory, UINT32_C(0x0063E8C0), &security_cookie);
         bool decoded_readable = false;
@@ -524,11 +534,15 @@ static void log_full_closure_guest_fault_context(
                 memory, decoded_frame_pointer, &decoded_state);
         }
         xsdk_log_write(
-            "FULL_CLOSURE_EH3_ENTRY esp=0x%08X ebx_frame=0x%08X "
-            "stack_arg2=0x%08X/%u esi=0x%08X encoded=0x%08X/%u "
-            "cookie=0x%08X/%u decoded=0x%08X state=0x%08X/%u",
-            (unsigned)esp, (unsigned)frame_arg,
-            (unsigned)stack_frame_arg, (unsigned)stack_arg_readable,
+            "FULL_CLOSURE_EH3_ENTRY esp=0x%08X saved_ebx=0x%08X "
+            "return=0x%08X/%u establisher_arg2=0x%08X/%u "
+            "esi=0x%08X encoded=0x%08X/%u cookie=0x%08X/%u "
+            "decoded=0x%08X state=0x%08X/%u",
+            (unsigned)esp,
+            (unsigned)cpu->gpr[STRONGHOLD_X86_EBX],
+            (unsigned)return_address, (unsigned)return_address_readable,
+            (unsigned)establisher_frame_arg,
+            (unsigned)establisher_arg_readable,
             (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
             (unsigned)encoded_frame_pointer, (unsigned)encoded_readable,
             (unsigned)security_cookie, (unsigned)cookie_readable,
