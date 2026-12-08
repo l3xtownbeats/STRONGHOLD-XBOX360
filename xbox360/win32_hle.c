@@ -3523,6 +3523,8 @@ void stronghold_win32_hle_free_environment_strings_w(
 void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
+    StrongholdWin32HleProcAddressDiagnostics *const diagnostics =
+        context != NULL ? &context->proc_address_diagnostics : NULL;
     uint32_t args[2];
     char requested[STRONGHOLD_PE32_SYMBOL_NAME_BYTES];
     const StrongholdPe32Image *module = NULL;
@@ -3532,9 +3534,31 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
 
     if (cpu == NULL)
         return;
+    if (diagnostics != NULL) {
+        ++diagnostics->calls;
+        diagnostics->entry_esp = cpu->gpr[STRONGHOLD_X86_ESP];
+        diagnostics->return_address = 0u;
+        diagnostics->raw_module_argument = 0u;
+        diagnostics->raw_symbol_argument = 0u;
+        diagnostics->failure_stage = 1u; /* argument frame not decoded */
+        diagnostics->module_handle = 0u;
+        diagnostics->by_ordinal = 0u;
+        diagnostics->ordinal = 0u;
+        diagnostics->result = 0u;
+        diagnostics->symbol[0] = '\0';
+        (void)stronghold_guest_read32(
+            context->memory, diagnostics->entry_esp,
+            &diagnostics->return_address);
+    }
     if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
         raise_guest_access_violation(cpu);
         return;
+    }
+    if (diagnostics != NULL) {
+        diagnostics->module_handle = args[0];
+        diagnostics->raw_module_argument = args[0];
+        diagnostics->raw_symbol_argument = args[1];
+        diagnostics->failure_stage = 2u; /* raw arguments decoded */
     }
 
     /* MAKEINTRESOURCE-style ordinals have a zero high word. Names are
@@ -3546,31 +3570,33 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
         raise_guest_access_violation(cpu);
         return;
     }
-    if (!finish_stdcall(cpu, context, 8u))
-        return;
-
-    ++context->proc_address_diagnostics.calls;
-    context->proc_address_diagnostics.module_handle = args[0];
-    context->proc_address_diagnostics.by_ordinal = by_ordinal ? 1u : 0u;
-    context->proc_address_diagnostics.ordinal = by_ordinal
-        ? (args[1] & 0xFFFFu) : 0u;
-    context->proc_address_diagnostics.result = 0u;
-    context->proc_address_diagnostics.symbol[0] = '\0';
-    if (!by_ordinal) {
-        const size_t symbol_capacity =
-            sizeof(context->proc_address_diagnostics.symbol);
-        const size_t symbol_length = strlen(requested);
-        const size_t symbol_copy = symbol_length < symbol_capacity - 1u
-            ? symbol_length : symbol_capacity - 1u;
-        memcpy(context->proc_address_diagnostics.symbol,
-               requested, symbol_copy);
-        context->proc_address_diagnostics.symbol[symbol_copy] = '\0';
+    if (diagnostics != NULL) {
+        diagnostics->by_ordinal = by_ordinal ? 1u : 0u;
+        diagnostics->ordinal = by_ordinal ? (args[1] & 0xFFFFu) : 0u;
+        if (!by_ordinal) {
+            const size_t symbol_capacity = sizeof(diagnostics->symbol);
+            const size_t symbol_length = strlen(requested);
+            const size_t symbol_copy = symbol_length < symbol_capacity - 1u
+                ? symbol_length : symbol_capacity - 1u;
+            memcpy(diagnostics->symbol, requested, symbol_copy);
+            diagnostics->symbol[symbol_copy] = '\0';
+        }
+        diagnostics->failure_stage = 3u; /* symbol argument validated */
     }
+    if (!finish_stdcall(cpu, context, 8u)) {
+        if (diagnostics != NULL)
+            diagnostics->failure_stage = 4u; /* stdcall return failed */
+        return;
+    }
+    if (diagnostics != NULL)
+        diagnostics->failure_stage = 0u;
 
     if (context->module_registry != NULL)
         module = stronghold_guest_module_find_by_base(
             context->module_registry, args[0]);
     if (module == NULL) {
+        if (diagnostics != NULL)
+            diagnostics->failure_stage = 5u; /* unknown module handle */
         set_thread_last_error_value(context, cpu, 6u); /* ERROR_INVALID_HANDLE */
         cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
         return;
@@ -3581,8 +3607,12 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
             context->memory, module, args[1] & 0xFFFFu, &function_va)
         : stronghold_pe32_find_export_by_name(
             context->memory, module, requested, &function_va);
-    context->proc_address_diagnostics.result =
-        lookup == STRONGHOLD_PE32_EXPORT_FOUND ? function_va : 0u;
+    if (diagnostics != NULL) {
+        diagnostics->result =
+            lookup == STRONGHOLD_PE32_EXPORT_FOUND ? function_va : 0u;
+        if (lookup != STRONGHOLD_PE32_EXPORT_FOUND)
+            diagnostics->failure_stage = 6u; /* export lookup did not resolve */
+    }
     if (!by_ordinal &&
         strcmp(requested, "InitializeCriticalSectionAndSpinCount") == 0) {
         ++context->proc_address_diagnostics
@@ -3602,7 +3632,6 @@ void stronghold_win32_hle_get_proc_address(StrongholdX86CpuState *cpu)
         set_thread_last_error_value(context, cpu, 127u); /* ERROR_PROC_NOT_FOUND */
     cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
 }
-
 
 /* The synthetic NTDLL image is resident for process lifetime. This implements
  * the LdrUnloadDll NTSTATUS/stdcall contract and consumes only dynamic refs. */
