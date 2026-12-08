@@ -27,7 +27,8 @@ StrongholdGuestFrameResult stronghold_guest_frame_rgb565_to_rgba8(
 
     if (memory == NULL || memory->bytes == NULL ||
         guest_pixels_va == 0u || width == 0u || height == 0u ||
-        destination == NULL || pitch_bytes < width * 2u ||
+        destination == NULL ||
+        (uint64_t)pitch_bytes < (uint64_t)width * 2u ||
         (pitch_bytes & 1u) != 0u)
         return STRONGHOLD_GUEST_FRAME_INVALID;
 
@@ -40,10 +41,16 @@ StrongholdGuestFrameResult stronghold_guest_frame_rgb565_to_rgba8(
     if (output_bytes > destination_capacity)
         return STRONGHOLD_GUEST_FRAME_DESTINATION_TOO_SMALL;
 
-    if ((size_t)pitch_bytes > SIZE_MAX / (size_t)height)
+    const size_t source_row_bytes = (size_t)width * 2u;
+    const size_t preceding_rows = (size_t)(height - 1u);
+    if (preceding_rows != 0u &&
+        (size_t)pitch_bytes > (SIZE_MAX - source_row_bytes) / preceding_rows)
         return STRONGHOLD_GUEST_FRAME_SIZE_OVERFLOW;
 
-    const size_t source_bytes = (size_t)pitch_bytes * (size_t)height;
+    /* Only the last row's pixel payload needs backing; its trailing pitch
+     * padding need not exist in a tightly allocated final scanline. */
+    const size_t source_bytes =
+        preceding_rows * (size_t)pitch_bytes + source_row_bytes;
     if (!stronghold_guest_memory_contains(
             memory, guest_pixels_va, source_bytes))
         return STRONGHOLD_GUEST_FRAME_SOURCE_OUT_OF_BOUNDS;
