@@ -96,3 +96,11 @@
 - **Regression coverage:** `xbox360/tests/test_win32_seh.c` binds the exact handler VA to a host fixture and checks the recorded frame window. Its guest arena is large enough to map the real PE handler address as well as the test stack. A boot-policy assertion keeps the workflow seed, runtime range and regression test synchronized.
 - **Commits:** seed `6d8b44c`; runtime frame range `5e4af5d`; regression fixture and subsequent test corrections are on the current main history through `806897e`.
 - **Verification boundary:** earlier CI attempts exposed and corrected sparse-checkout omissions, a literal-newline mistake in the workflow's embedded Python, and an unmapped handler VA in the host fixture. The latest Fast Track run `48128373024` is executing the mandatory host suite; the latest full-closure run `48128378363` is queued. No new Xenia boot result, playable gameplay, or release is claimed yet.
+
+## [S0021] 2026-12-08 — LOCAL SEH HANDLER INCLUDED; FULL XENON CLOSURE LINKED
+
+- **Original PE closure:** GitHub Actions run `48127932225` (head `bcb1a738`) passed exact archive and executable verification, import audit, EH3 metadata validation, closure boot-policy guard, CFG catalog, static indirect-call resolution, parallel dispatch-root audit, zero-TODO/exception-free lifting, host compilation, Xenon PPC compilation, pinned XSDK library build and full-closure XEX link.
+- **Specific recovery:** the newly seeded `0x0053F3E0` local CRT handler is now part of the computed guest closure and runtime dispatch registry. This run progressed beyond the previous first-dispatch fault at that handler.
+- **Current runtime gate:** the same run's Xenia Canary step is executing the full original PE32 guest through the generated closure. Its final result is not yet available; no gameplay or release claim is made.
+- **Independent host gate:** Fast Track run `48128373024` at head `806897e9` has passed the mandatory host tests, host static analysis and R101 source gate. The XSDK/XEX2 build continues.
+- **Important scope:** the full-closure XEX is an isolated experimental probe, not the ordinary production XEX or a playable release. The Xenia result and subsequent first runtime stop determine the next fix.
