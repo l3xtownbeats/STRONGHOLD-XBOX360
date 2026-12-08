@@ -1,4 +1,5 @@
 name: Stronghold HD VIDEO source media audit
+# Revalidated against the owner-pinned HD video archive corpus on 2026-12-09.
 
 on:
   push:
