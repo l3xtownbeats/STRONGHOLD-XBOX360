@@ -296,6 +296,16 @@ static void test_raise_exception_continue_execution(void)
     assert(test.cpu.eip == RAISE_RETURN);
     assert(test.cpu.esp == ORIGINAL_ESP + 20u);
     assert(test.cpu.gpr[STRONGHOLD_X86_EAX] == 0x12345678u);
+    uint32_t registration_next = 0u;
+    uint32_t registration_handler = 0u;
+    assert(stronghold_guest_read32(
+        &test.memory, FRAME_ONE, &registration_next));
+    assert(stronghold_guest_read32(
+        &test.memory, FRAME_ONE + 4u, &registration_handler));
+    assert(registration_next == STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END);
+    assert(registration_handler == HANDLER_ONE);
+    assert(test.cpu.seh_scratch_top ==
+        SEH_SCRATCH_BASE + SEH_SCRATCH_BYTES);
     runtime_destroy(&test);
 }
 
