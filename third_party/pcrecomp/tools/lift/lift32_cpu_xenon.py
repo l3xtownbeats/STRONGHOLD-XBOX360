@@ -450,13 +450,6 @@ class Lifter:
         if self.is_sse(insn):
             return self.sse(insn)
 
-        # CPUID is virtualized to the x86 feature subset implemented by the
-        # guest translator. The PE's startup probe requests leaves 0 and 1 and
-        # specifically tests EDX.SSE2; do not advertise MMX or unimplemented
-        # host-dependent features.
-        if m == "cpuid":
-            return ["{ uint32_t _leaf = c->eax; if (_leaf == 0u) { c->eax = 1u; c->ebx = 0x756E6547u; c->edx = 0x49656E69u; c->ecx = 0x6C65746Eu; } else if (_leaf == 1u) { c->eax = 0x000006F2u; c->ebx = 0u; c->ecx = 0u; c->edx = 0x06008001u; } else { c->eax = 0u; c->ebx = 0u; c->ecx = 0u; c->edx = 0u; } }"]
-
         if m == "sti":
             return ["c->eflags |= STRONGHOLD_X86_IF;"]
         if m == "cli":
@@ -700,6 +693,10 @@ class Lifter:
             d = ops[0]
             if d.type == X86_OP_REG: return [reg_write(self.md.reg_name(d.reg), "pop32(c)")]
             return [self.wr(insn, d, "pop32(c)")]
+
+        # CPUID exposes only the guest x86 feature subset implemented here.
+        if m == "cpuid":
+            return ["{ uint32_t _leaf = c->eax; if (_leaf == 0u) { c->eax = 1u; c->ebx = 0x756E6547u; c->edx = 0x49656E69u; c->ecx = 0x6C65746Eu; } else if (_leaf == 1u) { c->eax = 0x000006F2u; c->ebx = 0u; c->ecx = 0u; c->edx = 0x06008001u; } else { c->eax = 0u; c->ebx = 0u; c->ecx = 0u; c->edx = 0u; } }"]
 
         # x86 interrupt-enable flag instructions. Only IF changes; no
         # interrupt controller is fabricated here.
