@@ -22,7 +22,7 @@ static void test_exception_state_materialization(void)
     uint32_t value = 0u;
 
     assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
+        &memory, arena, 0x00400000u, ARENA_BYTES));
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
     cpu.eax = 0xA0A0A0A0u;
@@ -859,9 +859,12 @@ static void test_guest_handler_dispatch_and_search(void)
         RECORD_VA = 0x00402200u,
         CONTEXT_VA = 0x00402300u,
         DISPATCHER_VA = 0x00402400u,
-        ORIGINAL_ESP = 0x00403FF0u
+        ORIGINAL_ESP = 0x00403FF0u,
+        ARENA_BYTES = 0x160000u
     };
-    uint8_t arena[0x4000] = { 0u };
+    /* Include the locked PE handler VA (0x0053F3E0) as well as the test stack. */
+    uint8_t *arena = (uint8_t *)calloc(1u, ARENA_BYTES);
+    assert(arena != NULL);
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
     StrongholdRecompEntry dispatch_storage[3];
@@ -1063,6 +1066,7 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(cpu.eax == 0x11111111u);
     assert(cpu.ebx == 0x22222222u);
     assert(cpu.zf == 1u);
+    free(arena);
 }
 
 int main(void)
