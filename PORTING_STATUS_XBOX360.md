@@ -482,3 +482,28 @@ P6. Package complete Aurora-ready release with manifests, hashes, Russian instru
 The most recent documented full-closure runtime fault is an access violation at guest EIP 0x0053F3E0 in the CRT SEH handler. The existing diagnostic standard XEX is not the full game. Previous PCRecomp work established direct-call lift/compile/link coverage but left 627 indirect-call sites and did not establish stable gameplay. Full Win32/DirectDraw behavior, Xenos gameplay rendering, audio, input, saves, campaign systems and physical-console validation remain open. No 100% playable release is claimed.
 
 This journal entry records the owner mandate, research sources and engineering plan. It does not mark unverified ports as audited, change acceptance gates, or claim that a build/test ran.
+
+
+---
+
+## REV.12 — Technology survey and full-port engineering plan (2026-12-09)
+
+See [`docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md`](docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md) for the complete research framework, candidate-port audit matrix, modern methods/tooling strategy, Stronghold-specific sequence and acceptance gates.
+
+### New exact runtime evidence to investigate
+
+- The latest known Xenia full-closure execution faulted at guest EIP `0x0053F3E0` with access violation `0xC0000005`; the dispatch trace reached it from guest VA `0x0053818B`.
+- `0x0053F3E0` is identified in the current SEH source as a local CRT handler. A probe update added this exact address to disassembly targets (commit `1195b717e702e13f422b2edd3c0bcef590630df5`); a regression test covers the target (commit `ddd2874db002dc7747fea77a9de71ad1002212d2`).
+- The actual disassembly must be inspected before modifying handler dispatch. The crash is not yet fixed.
+
+### Release requirements clarified
+
+The deliverable is the complete Stronghold HD game with the owner-estimated approximately 800 MB original content corpus preserved. No placeholder, diagnostic-only renderer, launcher-only XEX, or arbitrary asset trimming qualifies. The final installed size may vary with conversion and packaging. Required acceptance includes campaigns, maps, game systems, assets, Russian localization, controller, audio, saves, Xenia regression and physical Freeboot/RGH/JTAG testing.
+
+### Survey maturity
+
+The Reddit "Every Xbox 360 Port" post is a discovery index. Candidate projects are categorized in the survey by source-port, recompilation, emulator, compatibility-layer, wrapper, engine recreation or native-homebrew methodology. **The repository-level audit of every listed project is not yet complete**; no unverified technique is described as proven or directly reusable.
+
+### Current status remains
+
+A full playable port has NOT been achieved. The 1,559-function PCRecomp direct-call closure is compile/link evidence only; 627 indirect-call sites and the runtime/SEH fault remain key blockers. The standard 851,968-byte XEX is a diagnostic renderer, not the game. No complete downloadable release is available.
