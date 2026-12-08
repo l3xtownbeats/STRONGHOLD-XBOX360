@@ -28,7 +28,10 @@ def written_registers(ins: dict[str, Any]) -> set[str]:
     operands = [part.strip() for part in op.split(",")] if op else []
     written: set[str] = set()
     if mnemonic == "call":
-        written.update({"eax", "esp"})
+        # The callee may clobber all Win32 x86 caller-saved GPRs. The CALL
+        # site itself is resolved before this kill; later blocks must not
+        # inherit stale EAX/ECX/EDX pointer values across an opaque callee.
+        written.update({"eax", "ecx", "edx", "esp"})
     elif mnemonic in {"push", "pushf", "pushfd", "pushad", "pushaw"}:
         written.add("esp")
         if mnemonic in {"pushad", "pushaw"}:
