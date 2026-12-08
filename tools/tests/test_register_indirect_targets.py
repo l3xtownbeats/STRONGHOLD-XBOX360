@@ -13,8 +13,13 @@ class CFGTests(unittest.TestCase):
   self.assertEqual(full_width_copy(ins(1,"mov","ebx, eax")),("ebx","eax"))
   self.assertIsNone(full_width_copy(ins(1,"mov","bx, ax")))
  def test_implicit_register_writes(self):
-  self.assertEqual(written_registers(ins(1,"call","eax")),{"eax","esp"})
+  self.assertEqual(written_registers(ins(1,"call","eax")),{"eax","ecx","edx","esp"})
   self.assertIn("edx",written_registers(ins(1,"mul","ecx")))
+ def test_call_clobbers_stale_indirect_target_register(self):
+  f=row(0x406000,0x406020,[block(0x406000,[ins(0x406000,"mov","ecx, dword ptr [0x00552228]"),ins(0x406005,"call","eax"),ins(0x406010,"call","ecx")])])
+  calls=resolve_cfg_calls(f,IMPORTS)
+  self.assertEqual(calls[1]["status"],"UNKNOWN_OR_PARTIAL_PATH")
+  self.assertEqual(calls[1]["resolution"]["kind"],"UNRESOLVED")
  def test_exact_iat_only_unconditional_mov(self):
   self.assertEqual(classify_definition({"mnemonic":"mov","op_str":"eax, dword ptr [0x00552228]"},IMPORTS)["kind"],"IAT_IMPORT")
   self.assertEqual(classify_definition({"mnemonic":"add","op_str":"eax, dword ptr [0x00552228]"},IMPORTS)["kind"],"MEMORY_BASED_COMPUTATION_CANDIDATE")
