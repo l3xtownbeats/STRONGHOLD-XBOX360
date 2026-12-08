@@ -25,6 +25,8 @@ int main(void)
     assert(report.fps_milli >= 59900u && report.fps_milli <= 60100u);
     assert(report.freezes_gt_50ms == 0u);
     assert(report.max_frame_us == 16667u);
+    assert(report.p95_frame_us == 16667u);
+    assert(report.p99_frame_us == 16667u);
 
     stronghold_frame_profile_init(&profile, 0u);
     assert(!stronghold_frame_profile_record(&profile, 50001u, &report));
@@ -32,6 +34,17 @@ int main(void)
     assert(report.frames == 2u);
     assert(report.freezes_gt_50ms == 2u);
     assert(report.max_frame_us == 950000u);
+    assert(report.p95_frame_us == 950000u);
+    assert(report.p99_frame_us == 950000u);
+
+    /* Mixed workload: percentile buckets must expose sustained slow frames. */
+    stronghold_frame_profile_init(&profile, 0u);
+    for (uint32_t i = 1u; i <= 100u; ++i) {
+        const uint64_t frame_us = i <= 94u ? 16000u : (i <= 98u ? 24000u : 42000u);
+        (void)stronghold_frame_profile_record(&profile, (uint64_t)i * frame_us, &report);
+    }
+    assert(report.p95_frame_us == 33333u);
+    assert(report.p99_frame_us == 50000u);
 
     assert(!stronghold_frame_profile_record(&profile, 1u, &report));
     puts("PASS: fixed-cost frame profiler reports FPS and >50ms freezes");
