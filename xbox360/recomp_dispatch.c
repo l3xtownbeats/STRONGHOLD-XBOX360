@@ -114,18 +114,23 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     cpu->dispatch_trace_esp_before[trace_slot] = cpu->esp;
     cpu->dispatch_trace_ebp_before[trace_slot] = cpu->ebp;
     cpu->dispatch_trace_stack_read_mask_before[trace_slot] = 0u;
-    for (size_t word = 0u; word < 3u; ++word) {
-        uint32_t value = 0u;
-        const uint64_t address =
-            (uint64_t)cpu->esp + (uint64_t)word * sizeof(uint32_t);
-        if (cpu->memory != NULL && address <= UINT32_MAX - 3u &&
-            stronghold_guest_read32(
-                cpu->memory, (uint32_t)address, &value)) {
-            cpu->dispatch_trace_stack_words_before[trace_slot][word] = value;
-            cpu->dispatch_trace_stack_read_mask_before[trace_slot] |=
-                UINT32_C(1) << word;
-        } else {
-            cpu->dispatch_trace_stack_words_before[trace_slot][word] = 0u;
+    if (guest_va == UINT32_C(0x0053F2E0)) {
+        /* Targeted null-guard probe only; do not add guest-memory reads to the
+         * normal dispatch fast path on Xenon. */
+        for (size_t word = 0u; word < 3u; ++word) {
+            uint32_t value = 0u;
+            const uint64_t address =
+                (uint64_t)cpu->esp + (uint64_t)word * sizeof(uint32_t);
+            if (cpu->memory != NULL && address <= UINT32_MAX - 3u &&
+                stronghold_guest_read32(
+                    cpu->memory, (uint32_t)address, &value)) {
+                cpu->dispatch_trace_stack_words_before[trace_slot][word] =
+                    value;
+                cpu->dispatch_trace_stack_read_mask_before[trace_slot] |=
+                    UINT32_C(1) << word;
+            } else {
+                cpu->dispatch_trace_stack_words_before[trace_slot][word] = 0u;
+            }
         }
     }
     if (cpu->dispatch_trace_total != UINT32_MAX)
