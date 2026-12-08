@@ -872,7 +872,8 @@ static void log_full_closure_guest_fault_context(
     /* The current closure fault is at the MSVC EH3 registration helper.
      * Log the exact encoded frame pointer and cookie operands from the locked
      * PE instruction sequence before considering any runtime change. */
-    if (cpu->eip == UINT32_C(0x0053F3E0)) {
+    if (cpu->eip >= UINT32_C(0x0053F3E0) &&
+        cpu->eip < UINT32_C(0x0053F48B)) {
         const uint32_t ebx = cpu->gpr[STRONGHOLD_X86_EBX];
         uint32_t encoded_frame = 0u;
         uint32_t security_cookie = 0u;
@@ -912,13 +913,13 @@ static void log_full_closure_guest_fault_context(
             decoded_frame <= UINT32_MAX - 8u &&
             stronghold_guest_read32(memory, decoded_frame + 8u, &frame_word2);
         xsdk_log_write(
-            "FULL_CLOSURE_EH3_FRAME_DIAG ebx=0x%08X encoded_va=0x%08X "
+            "FULL_CLOSURE_EH3_FRAME_DIAG eip=0x%08X ebx=0x%08X encoded_va=0x%08X "
             "encoded=0x%08X encoded_read=%u cookie_va=0x0063E8C0 "
             "cookie=0x%08X cookie_read=%u decoded=0x%08X "
             "decoded_matches_esi=%u esi=0x%08X "
             "word0=0x%08X read0=%u word1=0x%08X read1=%u "
             "word2=0x%08X read2=%u",
-            (unsigned)ebx, (unsigned)(ebx + 8u),
+            (unsigned)cpu->eip, (unsigned)ebx, (unsigned)(ebx + 8u),
             (unsigned)encoded_frame, (unsigned)encoded_read,
             (unsigned)security_cookie, (unsigned)cookie_read,
             (unsigned)decoded_frame,
