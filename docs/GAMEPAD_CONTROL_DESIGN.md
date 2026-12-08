@@ -41,8 +41,9 @@ The useful transferable idea is the point-and-click interaction model: an analog
 | LB | Select all visible/local military units (context-aware) |
 | RB | Select all owned units of the current type / cycle local selection group |
 | D-pad | Strategic shortcuts: up base, left/right cycle groups or alerts, down next army/idle worker; exact destinations depend on available runtime data |
-| L3 | Recenter camera on current selection / home base when nothing is selected |
-| R3 | Cycle zoom level; hold/right-stick vertical motion may provide smooth zoom if it tests better |
+| L3 (click) | Recenter camera on current selection / home base when nothing is selected |
+| R3 (hold) | Precision pointer mode: 25% cursor speed for accurate selection and building placement |
+| RB (hold) | Camera fast-pan boost (1.6×); tap behavior remains context-dependent |
 | Back | Objectives / campaign map |
 | Start | Pause menu |
 | Guide | System-reserved; never intercept |
@@ -64,6 +65,8 @@ Current `xbox360/gamepad_state.c` maps left stick to camera and right stick to p
 Next implementation should:
 - Add an explicit input-layout setting (default: Halo Wars-style; optional: current right-stick pointer layout) rather than silently swapping axes.
 - Keep the mapping centralized in the input layer; gameplay systems consume semantic actions, not raw pad buttons.
+- Use a hybrid linear/cubic pointer response curve and a dedicated R3 precision hold (25% speed); this avoids forcing zoom onto the pointer stick and improves fine placement.
+- L3 is a dedicated gameplay camera-recenter click. RB hold is the fast-pan modifier; R3 hold must never alter camera motion.
 - Add unit tests for both layouts, cursor/camera independence, radial-menu edge semantics, hold/tap disambiguation, selection paint, and cancellation in every context.
 - Wire semantic actions to real selection, construction, movement, attack, and menu runtime handlers. A passing input-unit test alone is not proof of playable gameplay.
 
@@ -74,7 +77,7 @@ Next implementation should:
 - Build a structure from radial menu through valid placement and resource transaction; invalid placement must not spend resources.
 - Issue move/gather/attack/patrol/hold orders and verify the actual simulation state changes.
 - Navigate all menus and campaign screens; no keyboard/mouse prompts or inaccessible focus states.
-- Verify cursor precision, snapping, deadzones, camera pan/zoom, and no input leakage during screen transitions on Xenia and physical Freeboot/RGH hardware.
+- Verify cursor precision (normal and R3 25% mode), snapping, deadzones, L3 recenter, RB fast-pan, camera pan/zoom, and no input leakage during screen transitions on Xenia and physical Freeboot/RGH hardware.
 
 ## Research references
 
