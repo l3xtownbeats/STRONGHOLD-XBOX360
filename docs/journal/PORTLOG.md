@@ -118,3 +118,11 @@
 - **Next diagnostic committed:** `xbox360/main.c` now dumps up to eight actual FS:[0] registration records on a guest fault, including each record's Next pointer, handler VA, stack validity, and whether that handler VA is present in the live dispatch table. This will distinguish a malformed chain from a handler-call/ABI failure.
 - **Current run:** closure run `48130117852` has passed the PE/source checks, EH3 policy, CFG catalog, indirect-call resolution, closure lift, host compilation and Xenon PPC compilation; XSDK link and Xenia with the new chain telemetry are pending.
 - **Native build gate:** Fast Track run `48130118307` has passed mandatory host tests, static analysis, R101, native XEX2 build and primary-XEX Xenia smoke. These remain scaffold checks, not gameplay proof.
+
+## [S0024] 2026-12-08 — ROOT CAUSE FOUND: EXCEPTION FRAME OVERWROTE FS:[0] REGISTRATION RECORD
+
+- **Evidence from Xenia chain telemetry (run `48130117852`):** the live FS:[0] head was `0x030FFB48`, but its supposed `Next` and `Handler` fields had become `0x00539E42` and `0x00000220`. Those values match a guest return address and stack argument, not an SEH registration record. The handler was therefore never reached through a valid chain.
+- **Root cause:** `stronghold_win32_seh_prepare_exception_frame` placed the 0x50-byte EXCEPTION_RECORD and 0x2CC-byte CONTEXT immediately below the current guest ESP. That allocation overlapped the active registration record just below ESP and corrupted FS:[0].
+- **Implemented correction:** reserve a dedicated 64-KiB guest scratch region at `0x01F00000`, outside the PE image, process heap and NT_TIB stack; bind a per-CPU LIFO cursor; materialize exception structures there; and move the temporary handler stack at least 0x1000 below the lowest live registration frame. The scratch region is explicitly reserved in the guest address-space map.
+- **Regression coverage:** the host SEH test now verifies that an active FS:[0] record remains byte-for-byte intact during exception-frame preparation, that handler ESP is below the live record, that nested frames allocate/release LIFO, and that the scratch cursor is restored.
+- **Verification status:** the correction is committed through `6118b80a`. Latest Fast Track run `48132632153` and full PE closure run `48132632003` are pending; no Xenia result for the scratch-arena fix yet.
