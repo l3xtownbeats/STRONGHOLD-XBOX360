@@ -345,7 +345,7 @@ static void test_maximum_roster_group_dispatch(void)
     assert(result.status == STRONGHOLD_RTS_SIM_OK);
     assert(result.affected_units == GROUP_COUNT);
     assert(queue.count == GROUP_COUNT);
-    assert(queue.next_sequence == GROUP_COUNT);
+    assert(queue.next_sequence == (uint64_t)GROUP_COUNT + 1u);
     assert(order_storage[0].unit_id == ids[ROSTER_COUNT - GROUP_COUNT]);
     assert(order_storage[GROUP_COUNT - 1u].unit_id == ids[ROSTER_COUNT - 1u]);
 }
