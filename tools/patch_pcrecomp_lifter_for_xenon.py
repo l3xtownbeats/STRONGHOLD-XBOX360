@@ -143,12 +143,10 @@ X87_FPU_METHOD = r"""    def fpu(self, insn):
 
 
 REPLACEMENTS = (
-    ('        if m.startswith("prefetch"):', '        if m == "sti":\n            return ["c->eflags |= STRONGHOLD_X86_IF;"]\n        if m == "cli":\n            return ["c->eflags &= ~STRONGHOLD_X86_IF;"]\n\n        if m.startswith("prefetch"):'),
+    ('        if m.startswith("prefetch"):', '        if m == "cpuid":\n            return ["{ uint32_t _leaf = c->eax; if (_leaf == 0u) { c->eax = 1u; c->ebx = 0x756E6547u; c->edx = 0x49656E69u; c->ecx = 0x6C65746Eu; } else if (_leaf == 1u) { c->eax = 0x000006F2u; c->ebx = 0u; c->ecx = 0u; c->edx = 0x06008001u; } else { c->eax = 0u; c->ebx = 0u; c->ecx = 0u; c->edx = 0u; } }"]\n\n        if m == "sti":\n            return ["c->eflags |= STRONGHOLD_X86_IF;"]\n        if m == "cli":\n            return ["c->eflags &= ~STRONGHOLD_X86_IF;"]\n\n        if m.startswith("prefetch"):'),
     ("        if parts[0] in REP_PREFIXES or parts[0] in STRING_OPS:\n            rep = parts[0] if len(parts) > 1 else None\n            base = parts[1] if rep else parts[0]\n            esz = {\"b\":1,\"w\":2,\"d\":4}[base[-1]]\n            wfn = {1:\"wr8\",2:\"wr16\",4:\"wr32\"}[esz]; rfn = {1:\"rd8\",2:\"rd16\",4:\"rd32\"}[esz]\n            areg = {1:\"R8L(c->eax)\",2:\"R16(c->eax)\",4:\"c->eax\"}[esz]\n            if base.startswith(\"stos\"): body = f\"{wfn}(c, c->edi, {areg}); c->edi += {esz};\"\n            elif base.startswith(\"movs\"): body = f\"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};\"\n            elif base.startswith(\"lods\"): body = f\"{('SET8L(c->eax,'+rfn+'(c,c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c,c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};\"\n            elif base.startswith(\"scas\"):\n                cmp = f\"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            elif base.startswith(\"cmps\"):\n                cmp = f\"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            else:\n                return [_todo(ea, f\"string {m} {insn.op_str}\")]\n            if rep: return [f\"while (c->ecx) {{ {body} c->ecx--; }}\"]\n            return [body]\n",
      "        if parts[0] in REP_PREFIXES or parts[0] in STRING_OPS:\n            rep = parts[0] if len(parts) > 1 else None\n            base = parts[1] if rep else parts[0]\n            esz = {\"b\":1,\"w\":2,\"d\":4}[base[-1]]\n            wfn = {1:\"wr8\",2:\"wr16\",4:\"wr32\"}[esz]; rfn = {1:\"rd8\",2:\"rd16\",4:\"rd32\"}[esz]\n            areg = {1:\"R8L(c->eax)\",2:\"R16(c->eax)\",4:\"c->eax\"}[esz]\n            if base.startswith(\"stos\"): body = f\"{wfn}(c, c->edi, {areg}); c->edi += {esz};\"\n            elif base.startswith(\"movs\"): body = f\"{wfn}(c, c->edi, {rfn}(c, c->esi)); c->esi += {esz}; c->edi += {esz};\"\n            elif base.startswith(\"lods\"): body = f\"{('SET8L(c->eax,'+rfn+'(c->esi))') if esz==1 else (('SET16(c->eax,'+rfn+'(c->esi))') if esz==2 else 'c->eax = '+rfn+'(c,c->esi)')}; c->esi += {esz};\"\n            elif base.startswith(\"scas\"):\n                cmp = f\"flags_sub(c, {areg}, {rfn}(c, c->edi), {esz}); c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            elif base.startswith(\"cmps\"):\n                cmp = f\"flags_sub(c, {rfn}(c, c->esi), {rfn}(c, c->edi), {esz}); c->esi += {esz}; c->edi += {esz};\"\n                if rep in (\"repe\",\"repz\"):  return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (!c->zf) break; }}\"]\n                if rep in (\"repne\",\"repnz\"):return [f\"while (c->ecx) {{ c->ecx--; {cmp} if (c->zf) break; }}\"]\n                return [cmp]\n            else:\n                return [_todo(ea, f\"string {m} {insn.op_str}\")]\n            if rep: return [f\"while (c->ecx) {{ {body} c->ecx--; }}\"]\n            return [body]\n"),
     ('    def fpu(self, insn):\n', X87_FPU_METHOD.rstrip("\n")),
-    ('    def sse(self, insn):\n',
-     '    def sse(self, insn):\n        return [f\'RECOMP_TODO(0x{insn.address:08X}u, "unsupported SSE/MMX: {insn.mnemonic}");\']\n'),
     ('#include "cpu.h"', '#include "recomp_pcrecomp_abi_guestmem.h"'),
     ('        if m == "ret":\n            n = (ops[0].imm if ops and ops[0].type == X86_OP_IMM else 0)\n            return [f"c->esp += {4 + n}; return;"]\n',
      '        if m == "ret":\n            n = (ops[0].imm if ops and ops[0].type == X86_OP_IMM else 0)\n            return [f"{{ c->eip = 0x{ea:08X}u; uint32_t _return_va = pop32(c); if (c->exception_code != 0u) return; c->esp += {n}; c->eip = _return_va; return; }}"]\n'),
@@ -319,6 +317,8 @@ def build():
         "fimul": "stronghold_x87_fimul_m32",
         "sti": "c->eflags |= STRONGHOLD_X86_IF",
         "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
+        "cpuid": "if m == \"cpuid\":",
+        "sse_128bit_moves": "if m in SSE_MOV128:",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
         "eh3_instruction_eip": "if start in (0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0)",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
@@ -326,6 +326,9 @@ def build():
     missing = [name for name, needle in required_patterns.items() if needle not in text]
     if missing:
         raise SystemExit("FINAL_LIFTER_GENERATION_FAIL:" + ",".join(missing))
+    sse_start = text.find("    def sse(self, insn):")
+    if sse_start < 0 or "unsupported SSE/MMX" in text[sse_start:sse_start + 180]:
+        raise SystemExit("FINAL_LIFTER_GENERATION_FAIL:sse_path_is_disabled")
 
     # REPLACEMENTS[1] is the obsolete string-op block and REPLACEMENTS[2]
     # is the old x87 method; both were replaced structurally above and MUST
@@ -338,9 +341,9 @@ def build():
     )
     for old, new in REPLACEMENTS[3:]:
         if old not in text:
-            # These anchors belonged exclusively to the removed double-based
-            # x87/SSE implementations. The raw-80 x87 method above and
-            # fail-closed SSE method no longer contain those call sites.
+            # Some anchors belonged only to the replaced double-based x87
+            # implementation. Keep the full SSE translator enabled and patch
+            # any matching guest-memory helpers in its remaining method body.
             if any(token in old for token in obsolete_x87_double_helpers):
                 continue
             raise SystemExit(f"pcrecomp source drift: patch anchor missing: {old}")
