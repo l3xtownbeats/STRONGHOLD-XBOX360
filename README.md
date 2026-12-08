@@ -2,6 +2,10 @@
 
 Native Xbox 360 Freeboot/RGH/JTAG port of Stronghold (2001), built with CMake, Ninja and the pinned XSDK toolchain.
 
+## Current status — engineering audit updated 2026-12-09
+
+**Full-port requirement:** preserve the complete Stronghold HD game and its owner-estimated ~800 MB original content corpus. The 851,968-byte standard XEX is diagnostic only, not a playable release. The latest known PCRecomp runtime fault is an access violation at guest EIP `0x0053F3E0`; its disassembly is the immediate investigation target. The full-port research matrix, candidate-port audit framework, modern tooling strategy and milestone gates are documented in [`docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md`](docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md). The survey is a structured plan; repository-level audits of every Reddit-listed project are not yet complete.
+
 ## Current status — verified 2026-12-06
 
 ### Standard Xbox 360 XEX2 build
