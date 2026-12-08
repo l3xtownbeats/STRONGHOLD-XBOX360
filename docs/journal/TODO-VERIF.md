@@ -306,7 +306,7 @@
 
 ## v0053 — VERIFIED — W05 exact Stronghold handler/scope-table static audit
 - Locked input Stronghold.exe is 2,787,616 bytes with SHA-256 90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0.
-- tools/tests/stronghold_hd_seh_semantics.py checks the .rdata RaiseException template at VA 0x0055C314 and 97 exact instruction sites, including both RaiseException paths, handlers 0x00540FA4/0x00549C68, two distinct 12-byte scope-table layouts (bias 0x10 vs 0), callback trampoline and all three RtlUnwind sites.
+- tools/tests/stronghold_hd_seh_semantics.py checks the .rdata RaiseException template at VA 0x0055C314 and 100 exact instruction sites, including both RaiseException paths, handlers 0x00540FA4/0x00549C68, two distinct 12-byte scope-table layouts (bias 0x10 vs 0), callback trampoline and all three RtlUnwind sites.
 - Synthetic tests reject mutated template, handler/scope instructions, RtlUnwind target and out-of-raw-section PE RVA reads.
 - CI asset-stage run 47966433016 SUCCESS on code/policy HEAD f87b83f7d6c6ef1a3d7819f0263b29584e11d89a; the log runs test_stronghold_hd_seh_semantics.py.
 - Scope is static reverse-engineering evidence only. No handler dispatch, exception/context construction or unwind is implemented. RaiseException/RtlUnwind remain unresolved.
