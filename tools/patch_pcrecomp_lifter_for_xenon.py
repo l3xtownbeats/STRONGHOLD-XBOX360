@@ -291,9 +291,9 @@ def build():
     )
     text = text.replace(control_anchor, control_insert, 1)
 
-    # Track exact guest instruction addresses in the EH3 prolog, its separate
-    # epilog helper, the EH3 handler, and the CRT PTD initializer. The latter
-    # contains the stack PUSH suspected of overwriting the active FS:[0] record.
+    # Track exact guest instruction addresses through the FLS capability
+    # resolver, pointer-transform helpers, indirect FlsAlloc fallback thunk,
+    # CRT PTD initializer, and EH3 prolog/epilog/handler.
     # All other lifted functions retain the no-extra-EIP-write fast path.
     eip_trace_anchor = (
         '        for ins in insns:\n'
@@ -305,7 +305,7 @@ def build():
         '        for ins in insns:\n'
         '            if ins.address in labels:\n'
         '                out.append(f"L_{ins.address:08X}:")\n'
-        '            if start in (0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053EFAC):\n'
+        '            if start in (0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0):\n'
         '                out.append(f"    c->eip = 0x{ins.address:08X}u;")\n'
         '            for line in self.translate(ins, labels):'
     )
@@ -320,7 +320,7 @@ def build():
         "sti": "c->eflags |= STRONGHOLD_X86_IF",
         "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
-        "eh3_instruction_eip": "if start in (0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053EFAC)",
+        "eh3_instruction_eip": "if start in (0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0)",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
