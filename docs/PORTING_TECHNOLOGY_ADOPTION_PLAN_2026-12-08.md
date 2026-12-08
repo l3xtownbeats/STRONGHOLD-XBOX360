@@ -246,3 +246,57 @@ Upstream references:
 - The current gamepad action path still passes zero selected units; gameplay host integration remains open.
 - The staged public asset package intentionally excludes Stronghold.exe. Original executable handling remains a separate, hash-verified input and must not be silently bundled into the public asset stage.
 - Vulkan4Xenon/xost, SDL-xenon, FAudio-xenon and ImGui-xenon remain isolated candidates. No claim is made that any of them has been integrated into the production renderer or gameplay runtime.
+
+
+## Architecture decision — selected implementation, not a technology shopping list
+
+**Decision: keep the current pinned xSDK + native Xenos GPU path as the only production target. Do not migrate the game to Vulkan4Xenon, another engine, or a new SDK.** Stronghold HD is a DirectDraw/legacy DirectX-era 2D/isometric game. The repository already has an xSDK XEX build, an Xenos renderer, a DirectDraw HLE adapter, PE32 mapping, a bounded guest-memory model, an x86 CPU state, a function dispatcher, and address-locked lifts. Replacing those foundations would add risk without solving the largest blocker: executing enough of the original Stronghold program correctly.
+
+### 1. CPU/runtime: hybrid static recompilation + precise HLE
+
+- Keep the original, hash-pinned Stronghold HD PE32 as the source of truth.
+- Use the pinned pcrecomp analysis/lifting toolchain to recover functions and produce auditable native PPC C lifts. Keep guest x86 register/flag state and bounded guest memory where the original ABI requires them.
+- Route lifted calls through the existing guest-VA dispatcher. Grow the lift set by dependency closure from the real PE entry point and the first startup/mission path; do not randomly lift isolated functions.
+- Implement Win32/DirectDraw/Miles/Bink contracts only where the exact executable's import/call evidence requires them. Unsupported imports must fail loudly; no fake-success DLLs or no-op exception handlers.
+- Keep a bounded instruction interpreter only as a separately measured fallback if a required function cannot be lifted safely. Do not make a full x86 interpreter the primary execution strategy on Xenon.
+- Differential-test each lifted function against the original executable on a host reference harness, including registers, EFLAGS, guest memory writes, stack cleanup, and faults.
+- Gate: a reproducible entry-point-to-first-window/startup path, followed by a real Mission 1 startup trace. PE mapping or an isolated leaf test does not close this gate.
+
+### 2. Graphics: direct xSDK/Xenos renderer is production
+
+- Keep the existing direct Xenos path and xsdk/gpu.h as the production renderer. The current terrain/image pipeline already uses this API.
+- Complete the DirectDraw surface contract against observed Stronghold calls: primary/back surfaces, lock/unlock, blit/stretch/colour-key/palette behavior as required by the executable, then present through the Xenos renderer.
+- Convert/cache source TGX/GM1/SHBE resources offline where profiling and format analysis justify it; preserve original asset data and record source/output hashes.
+- Build the real Mission 1 scene and camera through the current MAP/GM1 pipeline; do not substitute a baked startup screen for a live scene.
+
+### 3. Vulkan4Xenon: optional isolated spike only
+
+Vulkan4Xenon is a real, increasingly capable Vulkan 1.0 subset on xSDK, with public console test and benchmark evidence. It is not automatically the best renderer for this project. Stronghold's current renderer is already direct Xenos, and the original game uses legacy DirectDraw/DirectX-era behavior. A Vulkan port would introduce another abstraction and shader/resource translation layer before the runtime is playable.
+
+Only run a bounded Vulkan4Xenon spike if it answers a concrete question (for example, texture/blend parity or draw batching) and compare it against the current backend on the same real scene. Promote it only if measured parity, frame time, memory, and implementation cost are better. No production migration is authorized by this plan.
+
+### 4. Libraries: adopt selectively
+
+- SDL-xenon: use as the controller/input adapter if the current SDL-xenon build is retained and a K4-to-production integration test proves no regression. Keep semantic RTS actions independent of SDL.
+- FAudio-xenon: not a Miles Sound System replacement. First inventory Stronghold's Miles imports/call sites; then implement a Miles-compatible adapter over an audio backend only for proven required behavior. FAudio is a candidate backend, not a DLL drop-in.
+- ImGui-xenon: diagnostics/profiling builds only; exclude from the retail runtime unless a measured need justifies it.
+- xost: use offline shader compilation for the current Xenos renderer; this is already the native toolchain direction. Keep shader sources and generated binaries reproducible.
+- Aurora packaging: use the existing HDD/USB folder-stage and manifest checks; test launch under Aurora on hardware.
+
+### 5. What the modern ports actually teach us
+
+Cuphead360 is a useful proof of a different approach: it compiles the game's original code ahead of time after rewriting the Unity engine in C#, and converts assets from the owner's installed copy. That does not mean its pipeline can directly execute Stronghold's x86 PE32. The transferable lesson is deterministic per-owner asset conversion and ahead-of-time native code, not copying its engine/runtime wholesale.
+
+The xSDK upstream documents a native retail-kernel XEX toolchain and direct Xenos GPU API. Vulkan4Xenon is a separate Vulkan subset built on that GPU layer. These are complementary options, not a requirement to use Vulkan for every game.
+
+### 6. Immediate critical path
+
+1. Produce a complete, hash-pinned PE entry/import/function inventory and classify every reachable startup dependency.
+2. Close the entry-point execution bridge using a small, testable lifted-function dependency chain; wire only proven HLE imports.
+3. Run the exact original PE32 under the guest CPU/dispatcher on the host reference harness; capture first startup trace and compare it to expected x86 behavior.
+4. Wire the first real DirectDraw primary/back surface operations to the existing Xenos present path.
+5. Boot through the actual Stronghold startup sequence and load Mission 1 assets from the runtime root.
+6. Only then integrate gameplay simulation and controller semantic actions.
+7. Profile on physical RGH/JTAG hardware; tune 720p/60 target from frame-time and memory evidence.
+
+**Do not spend the next milestone on a Vulkan migration, extra UI polish, synthetic units, or speculative micro-optimizations. The bottleneck is the missing original-game execution path.**
