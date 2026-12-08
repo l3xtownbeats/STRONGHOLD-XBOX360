@@ -536,7 +536,9 @@ static void log_full_closure_guest_fault_context(
             const bool frame_in_stack =
                 frame_va >= fs_stack_limit &&
                 (uint64_t)frame_va + 8u <= fs_stack_base;
-            const bool frame_readable = frame_in_stack &&
+            const bool frame_mapped =
+                stronghold_guest_memory_contains(memory, frame_va, 8u);
+            const bool frame_readable = frame_mapped &&
                 stronghold_guest_read32(memory, frame_va, &next_va) &&
                 stronghold_guest_read32(memory, frame_va + 4u, &handler_va);
             bool handler_registered = false;
@@ -550,11 +552,12 @@ static void log_full_closure_guest_fault_context(
             }
             xsdk_log_write(
                 "FULL_CLOSURE_SEH_CHAIN index=%u frame=0x%08X in_stack=%u "
-                "readable=%u next=0x%08X handler=0x%08X handler_registered=%u",
+                "mapped=%u readable=%u next=0x%08X handler=0x%08X "
+                "handler_registered=%u",
                 (unsigned)index, (unsigned)frame_va,
-                (unsigned)frame_in_stack, (unsigned)frame_readable,
-                (unsigned)next_va, (unsigned)handler_va,
-                (unsigned)handler_registered);
+                (unsigned)frame_in_stack, (unsigned)frame_mapped,
+                (unsigned)frame_readable, (unsigned)next_va,
+                (unsigned)handler_va, (unsigned)handler_registered);
             if (!frame_readable || next_va == frame_va ||
                 next_va == STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END)
                 break;
