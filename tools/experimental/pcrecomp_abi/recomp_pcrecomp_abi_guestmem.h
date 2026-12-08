@@ -35,7 +35,7 @@ static inline uint16_t rd16(CPU*c,uint32_t a){uint16_t v=0u;if(!c||!c->memory||!
 static inline uint32_t rd32(CPU*c,uint32_t a){uint32_t v=0u;if(!c||!c->memory||!stronghold_guest_read32(c->memory,a,&v))stronghold_pcrecomp_fault(c);return v;}
 static inline void wr8(CPU*c,uint32_t a,uint8_t v){if(!c||!c->memory||!stronghold_guest_write8(c->memory,a,v))stronghold_pcrecomp_fault(c);}
 static inline void wr16(CPU*c,uint32_t a,uint16_t v){if(!c||!c->memory||!stronghold_guest_write16(c->memory,a,v))stronghold_pcrecomp_fault(c);}
-static inline void wr32(CPU*c,uint32_t a,uint32_t v){if(!c||!c->memory||!stronghold_guest_write32(c->memory,a,v)){stronghold_pcrecomp_fault(c);return;}if(c->fs_base!=0u&&a==c->fs_base)stronghold_x86_note_fs_exception_list_write(c,v);}
+static inline void wr32(CPU*c,uint32_t a,uint32_t v){if(!c||!c->memory||!stronghold_guest_write32(c->memory,a,v)){stronghold_pcrecomp_fault(c);return;}stronghold_x86_note_seh_registration_store(c,a,v);if(c->fs_base!=0u&&a==c->fs_base)stronghold_x86_note_fs_exception_list_write(c,v);}
 
 /* ---- partial register access (preserve unaffected bits, like x86) ---- */
 #define R8L(r)        ((uint8_t)(r))
