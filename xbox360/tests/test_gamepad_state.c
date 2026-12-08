@@ -46,6 +46,32 @@ int main(void)
     stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         65536, 65536, 10 * 65536, 10 * 65536);
     assert((stronghold_gamepad_take_pressed(&state, STRONGHOLD_PAD_B) & STRONGHOLD_PAD_B) != 0u);
-    puts("PASS: left-camera/right-focus, radial deadzones and 2-frame edge buffer");
+    /* Halo Wars-style layout: LS controls pointer, RS controls camera. */
+    state = (StrongholdGamepadState){0};
+    sample = (StrongholdGamepadSample){0};
+    sample.left_x = 32767; sample.left_y = -32768;
+    stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536,
+        STRONGHOLD_PAD_LAYOUT_HALO_WARS, false);
+    assert(state.cursor_x_fp > 0 && state.cursor_y_fp == 0);
+    assert(state.camera_x_fp == 0 && state.camera_y_fp == 0);
+    sample = (StrongholdGamepadSample){0};
+    sample.right_x = 32767; sample.right_y = -32768;
+    stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536,
+        STRONGHOLD_PAD_LAYOUT_HALO_WARS, false);
+    assert(state.camera_x_fp > 0 && state.camera_y_fp > 0);
+    assert(state.cursor_x_fp > 0 && state.cursor_y_fp == 0);
+    /* Fine zoom consumes camera RS-Y while leaving pointer LS-Y available. */
+    sample = (StrongholdGamepadSample){0};
+    sample.left_y = -20000; sample.right_y = -20000;
+    const int32_t cursor_before = state.cursor_y_fp;
+    const int32_t camera_before = state.camera_y_fp;
+    stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536,
+        STRONGHOLD_PAD_LAYOUT_HALO_WARS, true);
+    assert(state.cursor_y_fp < cursor_before);
+    assert(state.camera_y_fp == camera_before);
+    puts("PASS: classic and Halo Wars layouts, cursor/camera separation, deadzones and edge buffer");
     return 0;
 }
