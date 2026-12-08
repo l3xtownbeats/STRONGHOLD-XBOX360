@@ -140,3 +140,9 @@
 - **Remaining blocker:** the record's `Next` field is `0x02001060`, outside the NT_TIB stack range. The chain walker correctly refuses to follow it under its current stack-only policy, so the handler is still not invoked. `0x02001060` is also the first 532-byte process-heap allocation observed during startup; whether it contains a legitimate heap-based registration record or is a stale/corrupted FS predecessor is not yet established.
 - **New diagnostic committed:** `815a6ed6` expands the fault-time chain snapshot to inspect mapped non-stack predecessors and report their Next/Handler fields and dispatch registration status. No policy relaxation has been made until the record contents are verified.
 - **Next gate:** inspect the predecessor at `0x02001060`; then either support a proven valid guest registration record or trace/fix the instruction that installed the invalid FS:[0] value.
+
+## [S0027] 2026-12-08 — HEAP PREDECESSOR CONFIRMED INVALID; TRACE FS:[0] WRITER
+
+- **Mapped predecessor inspection (run `48134488118`):** the non-stack predecessor at `0x02001060` is readable but contains `Next=0x00000000`, `Handler=0x00000000`. It is an ordinary heap allocation, not an exception-registration record. The current stack record at `0x030FFB48` remains intact with registered handler `0x0053F3E0`, but its Next link is stale/invalid.
+- **New instrumentation committed:** `recomp_cpu.c` now records the last two guest writes to FS:[0], including guest EIP, ESP, EBP and written value; fault logs emit this provenance as `FULL_CLOSURE_SEH_FS_WRITES`. This will identify the instruction/function that installed `0x02001060`.
+- **Current verification:** run `48134675569` is building the instrumented full PE32 closure. No change has been made to weaken the stack-only SEH chain validation.
