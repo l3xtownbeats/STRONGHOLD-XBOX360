@@ -935,22 +935,21 @@ static void test_establisher_frame_resolution(void)
 {
     uint32_t establisher = 0u;
 
-    /* The only non-zero adjustment is tied to the byte-verified EH3 frame. */
+    /*
+     * _SEH_prolog4 places FS:[0] at EBP-0x10; the EH3 handler dereferences
+     * the scope pointer and try level at record+8/+12. Pass the record itself.
+     */
     assert(stronghold_win32_seh_resolve_establisher_frame(
         UINT32_C(0x0053F3E0), UINT32_C(0x00100000), &establisher));
-    assert(establisher == UINT32_C(0x00100010));
+    assert(establisher == UINT32_C(0x00100000));
 
-    /* Other handler layouts remain unchanged until independently verified. */
+    /* Unverified handler layouts retain the standard registration address. */
     assert(stronghold_win32_seh_resolve_establisher_frame(
         UINT32_C(0x00540FA4), UINT32_C(0x00100000), &establisher));
     assert(establisher == UINT32_C(0x00100000));
 
-    /* Exact upper boundary is valid; arithmetic wrap must fail closed. */
-    assert(stronghold_win32_seh_resolve_establisher_frame(
-        UINT32_C(0x0053F3E0), UINT32_MAX - UINT32_C(0x10), &establisher));
-    assert(establisher == UINT32_MAX);
     assert(!stronghold_win32_seh_resolve_establisher_frame(
-        UINT32_C(0x0053F3E0), UINT32_MAX - UINT32_C(0x0F), &establisher));
+        UINT32_C(0x0053F3E0), 0u, &establisher));
     assert(!stronghold_win32_seh_resolve_establisher_frame(
         UINT32_C(0x0053F3E0), UINT32_C(0x00100000), NULL));
 }
@@ -1174,14 +1173,14 @@ static void test_guest_handler_dispatch_and_search(void)
 
     /*
      * The EH3 registration record is EBP-0x10 for the locked CRT handler.
-     * Search must pass the compiler EBP as EstablisherFrame while retaining
-     * the original FS:[0] record address in the search summary.
+     * Its handler reads scope/try-level fields at record+8/+12, so Search
+     * must pass the FS:[0] registration-record address unchanged.
      */
     assert(stronghold_guest_write32(
         &memory, FRAME_TWO + 4u, LOCKED_LOCAL_HANDLER));
     seh_test_disposition_one =
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
-    seh_test_expected_local_establisher = FRAME_TWO + 0x10u;
+    seh_test_expected_local_establisher = FRAME_TWO;
     seh_test_local_disposition =
         STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_EXECUTION;
     assert(stronghold_win32_seh_dispatch_search(
@@ -1194,7 +1193,7 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(summary.registration_guest_va == FRAME_TWO);
     assert(stronghold_win32_seh_get_last_handler_diagnostic(
         &diagnostic));
-    assert(diagnostic.establisher_frame_guest_va == FRAME_TWO + 0x10u);
+    assert(diagnostic.establisher_frame_guest_va == FRAME_TWO);
     assert(cpu.esp == ORIGINAL_ESP);
 
     /* Nested/collided unwind is not silently interpreted as search/continue. */
