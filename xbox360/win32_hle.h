@@ -248,6 +248,17 @@ typedef struct {
 } StrongholdWin32HleTlsDiagnostics;
 
 typedef struct {
+    uint32_t alloc_calls;
+    uint32_t alloc_last_callback;
+    uint32_t alloc_last_result;
+    uint32_t free_calls;
+    uint32_t free_last_index;
+    uint32_t free_last_result;
+    uint32_t get_calls;
+    uint32_t set_calls;
+} StrongholdWin32HleFlsDiagnostics;
+
+typedef struct {
     uint32_t calls;
     uint32_t module_handle;
     uint32_t by_ordinal;
@@ -304,10 +315,12 @@ typedef struct StrongholdWin32HleContext {
     uint32_t process_heap_handle;
     StrongholdWin32HleHeapDiagnostics heap_diagnostics;
     StrongholdWin32HleTlsDiagnostics tls_diagnostics;
+    StrongholdWin32HleFlsDiagnostics fls_diagnostics;
     StrongholdWin32HleProcAddressDiagnostics proc_address_diagnostics;
     StrongholdWin32HleCriticalSectionDiagnostics critical_section_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
+    uint32_t fls_callbacks[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
     StrongholdWin32HleCriticalSection critical_sections[64];
     StrongholdWin32HleYield yield;
@@ -582,6 +595,10 @@ void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_tls_free(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_tls_get_value(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_tls_set_value(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_alloc(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_free(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_get_value(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_fls_set_value(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu);
