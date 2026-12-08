@@ -8,7 +8,7 @@ Status: feasibility reference inspected; no third-party code or generated game c
 
 Repository: https://github.com/phys-winner/pc_decomp_strhld  
 Inspected immutable revision: `3fac0075033415ba624f0e4ca87207605295a170`  
-License: repository declares MIT.  
+License: repository declares GPL-3.0-or-later (GitHub repository metadata also reports GPL-3.0).  
 Related pinned lifter: `sp00nznet/pcrecomp` revision `904ac3129d0c9d05efbeec19a1dce6abbe7f5d26` (as recorded by the reference project's README).
 
 The reference project describes a working architecture for Stronghold HD, Crusader HD and Crusader Extreme on Android ARM64: it lifts original PC x86 executables and Miles/Bink DLLs to generated C, then compiles those sources with the Android NDK. It retains original game logic and renderer code rather than replacing the game with a new RTS simulation. Original executables, generated C and proprietary assets are excluded from that public repository; a user must provide exact original game inputs.
