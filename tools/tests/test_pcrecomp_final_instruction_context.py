@@ -31,6 +31,10 @@ def synthetic_pe32() -> bytes:
     return bytes(image)
 
 
+def test_crash_handler_is_included_in_probe_targets() -> None:
+    assert 0x0053F3E0 in MODULE.TARGETS
+
+
 def test_coff_optional_header_size_is_read_from_offset_16() -> None:
     base, rows, machine, magic, optional_size, nt_offset = MODULE.parse_pe(
         synthetic_pe32()
@@ -85,6 +89,7 @@ def test_target_va_maps_to_file_offset_and_decodes_exactly() -> None:
 
 
 if __name__ == "__main__":
+    test_crash_handler_is_included_in_probe_targets()
     test_coff_optional_header_size_is_read_from_offset_16()
     test_truncated_section_table_fails_closed()
     test_target_va_maps_to_file_offset_and_decodes_exactly()
