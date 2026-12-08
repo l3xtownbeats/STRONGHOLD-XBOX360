@@ -295,17 +295,17 @@ def build():
     # currently blocking full-PE32 startup. This adds no per-instruction
     # overhead to the remaining 1,771 lifted functions.
     eip_trace_anchor = (
-        '        for ins in insns:\\n'
-        '            if ins.address in labels:\\n'
-        '                out.append(f"L_{ins.address:08X}:")\\n'
+        '        for ins in insns:\n'
+        '            if ins.address in labels:\n'
+        '                out.append(f"L_{ins.address:08X}:")\n'
         '            for line in self.translate(ins, labels):'
     )
     eip_trace_insert = (
-        '        for ins in insns:\\n'
-        '            if ins.address in labels:\\n'
-        '                out.append(f"L_{ins.address:08X}:")\\n'
-        '            if start in (0x0053F384, 0x0053F3E0):\\n'
-        '                out.append(f"    c->eip = 0x{ins.address:08X}u;")\\n'
+        '        for ins in insns:\n'
+        '            if ins.address in labels:\n'
+        '                out.append(f"L_{ins.address:08X}:")\n'
+        '            if start in (0x0053F384, 0x0053F3E0):\n'
+        '                out.append(f"    c->eip = 0x{ins.address:08X}u;")\n'
         '            for line in self.translate(ins, labels):'
     )
     if text.count(eip_trace_anchor) != 1:
