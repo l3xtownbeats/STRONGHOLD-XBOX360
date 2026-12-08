@@ -70,31 +70,25 @@ The extracted executable has **185 imported symbols across 14 DLL descriptors**:
 
 Several imports are ordinal-based (including WSOCK32 and DPLAYX). Their meaning must be resolved against the exact DLL export tables, not guessed from ordinal values.
 
-## Current HLE coverage
+## HLE import binding coverage — updated 2026-12-08
 
-The current host-testable HLE layers match **120 of the executable's 185 imports (64.86%)** by exact DLL/name:
+The earlier **120/185 (64.86%)** figure above was a historical snapshot and is no longer the current registry state. The current exact-executable import audit now passes **185/185 import bindings**: all 180 named imports are present in the module-aware HLE registry/clock binder, and all five ordinal imports are explicitly registered.
 
-| Module | Imports in HD EXE | Matched HLE imports | Coverage |
-|---|---:|---:|---:|
-| `KERNEL32.dll` | 87 | 83 | 83/87 (95.40%) |
-| `USER32.dll` | 30 | 30 | 30/30 (100%) |
-| `WINMM.dll` | 6 | 6 | 6/6 (100%) |
-| `DDRAW.dll` | 1 | 1 | 1/1 (100%) |
-| All other modules | 61 | 0 | 0/61 |
-| **Total** | **185** | **120** | **120/185 (64.86%)** |
+Evidence: Full Closure workflow run `48185598863`, commit `fb564e6f912124126d41203646a381ab54c743dd`; step **“Audit every exact Stronghold PE32 named and ordinal import”** completed successfully. The audit runs against the byte-verified 2,787,616-byte PE32 and the current `xbox360/win32_hle_registry.c` / `xbox360/clock_hle.c`, without bundled DLLs or allow-list exemptions.
 
-The module-aware registry contains 140 callbacks (90 KERNEL32, 49 USER32 and one DDRAW); the separate clock binder contributes nine registrations (three KERNEL32 and six WINMM APIs). The registry and clock tables therefore contain 148 unique DLL/name pairs, of which 120 match imports in this exact executable. Registry size is not itself an import-coverage measure.
+This is **binding coverage, not complete API-semantic compatibility**. A registered callback may intentionally implement a bounded fallback or report an unavailable service. In particular:
+- Winsock and DirectPlay are explicitly offline-only; networking and multiplayer are not implemented.
+- Bink handlers implement a no-video fallback, not BIK decoding or playback.
+- Miles audio has only partial host-tested callback/lift coverage; the ready-buffer streaming branch, full sample pipeline, production linkage and Xenon audio backend remain incomplete.
+- Import resolution does not prove that the original PE32 reaches its menu, that all indirect calls are covered, or that campaign/gameplay works.
 
-Implemented areas include process/thread startup metadata and current-title termination; bounded title-root file and directory I/O; native `FindFirstFileA`/`FindNextFileA`/`FindClose` through a bounded NtQueryDirectoryFile backend with CP1251 filename conversion and retry-safe close handling; guest heaps, virtual memory, TLS, interlocked operations and critical sections; ANSI locale, CP1251 string APIs and locale enumeration; mutable process environment, console-mode queries and bounded `WriteConsoleA` output through an injected stdout/stderr sink; all 30 imported USER32 APIs; DirectDraw device/surface callbacks; and WinMM/Kernel32 timing.
-
-**65 imports remain unresolved:** 60 named imports and five ordinal imports. They include four KERNEL32 imports, 34 Miles imports, 11 Bink imports, four WSOCK32 ordinals, one DPLAYX ordinal, and the remaining ADVAPI32, OLE32, comdlg32, SHFOLDER, GDI32 and SHELL32 imports. Unknown imports remain unresolved; the binder does not install fake success handlers.
-
-The KERNEL32 remainder is not treated as a blanket compatibility layer. Each new export must be matched against the exact locked executable, have bounded guest-memory semantics, and receive a regression test. Ordinal imports must be resolved against the exact DLL export tables rather than guessed from ordinal values.
+The current registry contains the exact five ordinal mappings for WSOCK32 `#52/#57/#115/#116` and DPLAYX `#1`. Their HLE behavior is deliberately failure/offline behavior, not a fabricated successful network session.
 
 Latest relevant evidence:
-- The current import intersection is computed from the exact 185-entry HD PE inventory, 140 registry names and nine clock registrations.
-- Native asset/TGX run `47546583304` completed successfully on branch head `3e7ffc0a289e`.
-- Host-side passes do not demonstrate complete game startup, Xenia gameplay, or physical Freeboot/RGH/JTAG execution.
+- Mission 1 workflow run `48185598940`: native Xenon XEX2 build and Aurora folder assembly **PASS**; XEX2/symbol upload was skipped, so no downloadable artifact was published.
+- Fast Track workflow run `48185598889`: host tests, static analysis, native XEX2 build and in-job Xenia smoke **PASS**. The Xenia smoke is not a full campaign/gameplay test.
+- Full Closure workflow run `48185598863`: full zero-TODO closure compiled and linked into an isolated XEX; the full-PE32 Xenia boot step was still running when last checked, with no runtime artifact yet.
+- Host-side passes and successful XEX2 linking do not demonstrate complete game startup, all-mission playability, or physical Freeboot/RGH/JTAG execution.
 
 ## 2026-12-05 — GetStartupInfoA runtime regression
 
