@@ -831,7 +831,7 @@ jobs:
           mkdir -p build/closure-xenia-logs
           command -v objdump
           : > "$PE_DISASM"
-          for range in "0053E800:0053F600" "00538080:00538380" "00539E00:00539F20" "00540EE0:00541080" "00549C30:00549D20" "00536F00:00537260"; do
+          for range in "0053E800:0053F600" "00538080:00538380" "00539E00:00539F20" "00540EE0:00541080" "00549680:00549740" "00549820:00549920" "00549C30:00549D20" "00536F00:00537260"; do
             start="${range%%:*}"
             stop="${range##*:}"
             if ! objdump -d -Mintel --start-address="0x$start" --stop-address="0x$stop" "${exe_files[0]}" >> "$PE_DISASM" 2>> build/closure-xenia-logs/objdump-warnings.log; then
