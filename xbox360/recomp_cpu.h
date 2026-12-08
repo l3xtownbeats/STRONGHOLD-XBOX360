@@ -99,6 +99,11 @@ typedef struct StrongholdX86CpuState {
         uint16_t segment[6];
     };
     uint32_t fs_base; /* guest VA of the simulated TIB, never a host pointer */
+    /* Dedicated guest-memory scratch arena for SEH EXCEPTION_RECORD/CONTEXT.
+     * It must never alias the active NT_TIB stack or a live registration frame. */
+    uint32_t seh_scratch_base;
+    uint32_t seh_scratch_size;
+    uint32_t seh_scratch_top;
 
     /* Packed compatibility cache; cf/zf/sf/of/pf/af are authoritative. */
     uint32_t eflags;
