@@ -1390,7 +1390,10 @@ static void draw_frame(
     uint32_t height,
     const char *overlay,
     const float uv_rect[4],
-    uint32_t clear_argb)
+    uint32_t clear_argb,
+    bool draw_focus_marker,
+    int32_t focus_cursor_x,
+    int32_t focus_cursor_y)
 {
     xsdk_gpu_set_target(width, height);
 
@@ -1415,6 +1418,12 @@ static void draw_frame(
 
     // One colour per frame: this also exercises XSDK's Cyrillic-capable text atlas.
     xsdk_text_draw(24, 24, 1, TEXT_ARGB, overlay);
+    /* The marker shows the real V6 focus cursor only. It is not a unit
+     * selection hit-test or a building-placement acceptance signal. */
+    if (draw_focus_marker)
+        xsdk_text_draw(
+            focus_cursor_x - 4, focus_cursor_y - 4,
+            1, TEXT_ARGB, "+");
     xsdk_gpu_resolve(address, width, height, clear_argb);
 }
 
@@ -2312,9 +2321,19 @@ int main(void)
             uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
             uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
         draw_frame(&renderer, active_image, &map_preview_gpu,
                    show_map_preview && map_preview_gpu_ready,
-                   address, width, height, overlay, uv_rect, clear);
+                   address, width, height, overlay, uv_rect, clear,
+                   true,
+                   (int32_t)(v6_gamepad.cursor_x_fp >> 16),
+                   (int32_t)(v6_gamepad.cursor_y_fp >> 16));
+#else
+        draw_frame(&renderer, active_image, &map_preview_gpu,
+                   show_map_preview && map_preview_gpu_ready,
+                   address, width, height, overlay, uv_rect, clear,
+                   false, 0, 0);
+#endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
