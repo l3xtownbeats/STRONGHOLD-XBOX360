@@ -34,6 +34,9 @@ assert "FULL_CLOSURE_SEH_HANDLER" in source
 assert "FULL_CLOSURE_SEH_FRAME" in source
 assert "FULL_CLOSURE_SEH_RESULT" in source
 assert "FULL_CLOSURE_DISPATCH_STEP" in source
+assert "FULL_CLOSURE_NULL_GUARD_CALL ordinal=%u" in source
+assert "dispatch_trace_stack_words_before" in Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
+assert "stronghold_guest_read32(" in Path("xbox360/recomp_dispatch.c").read_text(encoding="utf-8")
 assert "FULL_CLOSURE_GUEST_CONTEXT reason=%s" in source
 worker_start = source.index("static uint32_t runtime_full_closure_guest_worker(void *user)\n{")
 worker_end = source.index("\nstatic bool pump_experimental_full_closure_pe_boot", worker_start)
