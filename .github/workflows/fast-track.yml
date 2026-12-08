@@ -216,6 +216,8 @@ jobs:
             tools/research
             tools/recon
             tools/experimental
+            tools/patch_pcrecomp_lifter_for_xenon.py
+            third_party/pcrecomp
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
