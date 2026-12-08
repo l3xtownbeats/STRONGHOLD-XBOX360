@@ -36,7 +36,7 @@ static bool read_u32(
  * The range is [EstablisherFrame + minimum_offset,
  *               EstablisherFrame + maximum_offset_exclusive).
  * It covers every EDX-relative LEA/load in each stub before its tail-jump to
- * the common frame handler. The two directly-installed local handlers are
+ * the common frame handler. The three directly-installed local handlers are
  * included separately. Unknown handler entrypoints are never invoked.
  */
 typedef struct {
@@ -46,6 +46,9 @@ typedef struct {
 } StrongholdSehHandlerFrameRange;
 
 static const StrongholdSehHandlerFrameRange verified_handler_frame_ranges[] = {
+    /* 0x0053F3E0: local CRT handler registered by push-immediate at 0x0053F384.
+     * It reads frame fields at +0x08/+0x0C and writes state at -0x04. */
+    { UINT32_C(0x0053F3E0), -0x04, 0x10 },
     { UINT32_C(0x00540FA4),  0x08,  0x18 },
     { UINT32_C(0x00549C68), -0x04,  0x2C },
     { UINT32_C(0x0054E2AB), -0x18, -0x10 },
