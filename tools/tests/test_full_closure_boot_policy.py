@@ -96,5 +96,15 @@ assert "{ UINT32_C(0x0053F3E0), -0x04, 0x10 }" in seh_dispatch
 assert "LOCKED_LOCAL_HANDLER = 0x0053F3E0u" in seh_test
 assert "diagnostic.frame_minimum_offset == -4" in seh_test
 assert "diagnostic.frame_maximum_offset_exclusive == 0x10" in seh_test
+seh_runtime = Path("xbox360/win32_seh.c").read_text(encoding="utf-8")
+seh_cpu = Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
+seh_bootstrap = Path("xbox360/pe32_bootstrap.c").read_text(encoding="utf-8")
+assert "STRONGHOLD_WIN32_SEH_SCRATCH_BASE = 0x01F00000u" in seh_dispatch or "STRONGHOLD_WIN32_SEH_SCRATCH_BASE = 0x01F00000u" in Path("xbox360/win32_seh.h").read_text(encoding="utf-8")
+assert "stronghold_win32_seh_walk_registration_chain(" in seh_runtime
+assert "cpu->seh_scratch_top = context_va" in seh_runtime
+assert "seh_scratch_base" in seh_cpu and "seh_scratch_top" in seh_cpu
+assert "STRONGHOLD_WIN32_SEH_SCRATCH_BASE" in seh_bootstrap
+assert "live_handler == 0x00400500u" in seh_test
+assert "frame.scratch_top_after == frame.context_guest_va" in seh_test
 
 print("FULL_CLOSURE_BOOT_POLICY_PASS: failed original-PE bootstrap stops before frame/input/render loop")
