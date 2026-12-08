@@ -897,6 +897,20 @@ static void test_guest_seh_handler(StrongholdX86CpuState *cpu)
     assert(stronghold_x86_ret32(cpu, cpu->memory, seh_test_stack_cleanup));
 }
 
+static void test_guest_seh_fault_handler(StrongholdX86CpuState *cpu)
+{
+    assert(cpu != NULL);
+    cpu->eip = UINT32_C(0x0040080C);
+    cpu->eax = UINT32_C(0x11111111);
+    cpu->ebx = UINT32_C(0x22222222);
+    cpu->ecx = UINT32_C(0x33333333);
+    cpu->edx = UINT32_C(0x44444444);
+    cpu->esi = UINT32_C(0x55555555);
+    cpu->edi = UINT32_C(0x66666666);
+    cpu->ebp = UINT32_C(0x77777777);
+    cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
+}
+
 static void test_guest_handler_dispatch_and_search(void)
 {
     enum {
@@ -907,6 +921,7 @@ static void test_guest_handler_dispatch_and_search(void)
         FRAME_TWO = 0x00403010u,
         HANDLER_ONE = 0x00400800u,
         HANDLER_TWO = 0x00400804u,
+        FAULT_HANDLER = 0x00400808u,
         LOCKED_LOCAL_HANDLER = 0x0053F3E0u,
         RECORD_VA = 0x00402200u,
         CONTEXT_VA = 0x00402300u,
@@ -919,7 +934,7 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(arena != NULL);
     StrongholdGuestMemory memory;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry dispatch_storage[3];
+    StrongholdRecompEntry dispatch_storage[4];
     StrongholdRecompDispatch dispatch;
     StrongholdWin32SehSearchSummary summary;
     StrongholdX86CpuState before;
@@ -927,7 +942,7 @@ static void test_guest_handler_dispatch_and_search(void)
 
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, ARENA_BYTES));
-    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 3u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 4u));
     assert(stronghold_recomp_bind(
         &dispatch, HANDLER_ONE, test_guest_seh_handler) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
@@ -936,6 +951,9 @@ static void test_guest_handler_dispatch_and_search(void)
         STRONGHOLD_RECOMP_DISPATCH_OK);
     assert(stronghold_recomp_bind(
         &dispatch, LOCKED_LOCAL_HANDLER, test_guest_seh_handler) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_bind(
+        &dispatch, FAULT_HANDLER, test_guest_seh_fault_handler) ==
         STRONGHOLD_RECOMP_DISPATCH_OK);
 
     stronghold_x86_cpu_reset(&cpu);
@@ -1017,6 +1035,34 @@ static void test_guest_handler_dispatch_and_search(void)
     assert(diagnostic.handler_guest_va == LOCKED_LOCAL_HANDLER);
     assert(diagnostic.frame_minimum_offset == -4);
     assert(diagnostic.frame_maximum_offset_exclusive == 0x10);
+
+    /* A failing translated handler must expose its real fault registers in
+     * diagnostics even though the caller CPU state is rolled back. */
+    cpu.exception_code = 0u;
+    before = cpu;
+    const StrongholdWin32SehHandlerCallResult fault_result =
+        stronghold_win32_seh_invoke_guest_handler(
+            &cpu, FAULT_HANDLER, RECORD_VA, FRAME_ONE, CONTEXT_VA,
+            DISPATCHER_VA, &disposition);
+    assert(fault_result == STRONGHOLD_WIN32_SEH_HANDLER_CALL_DISPATCH_FAILED);
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(&diagnostic));
+    assert(diagnostic.fault_eip == UINT32_C(0x0040080C));
+    assert(diagnostic.fault_esp == ORIGINAL_ESP - 24u);
+    assert(diagnostic.fault_eax == UINT32_C(0x11111111));
+    assert(diagnostic.fault_ebx == UINT32_C(0x22222222));
+    assert(diagnostic.fault_ecx == UINT32_C(0x33333333));
+    assert(diagnostic.fault_edx == UINT32_C(0x44444444));
+    assert(diagnostic.fault_esi == UINT32_C(0x55555555));
+    assert(diagnostic.fault_edi == UINT32_C(0x66666666));
+    assert(diagnostic.fault_ebp == UINT32_C(0x77777777));
+    assert(diagnostic.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+    assert(cpu.eip == before.eip && cpu.esp == before.esp);
+    assert(cpu.eax == before.eax && cpu.ebx == before.ebx);
+    assert(cpu.ecx == before.ecx && cpu.edx == before.edx);
+    assert(cpu.esi == before.esi && cpu.edi == before.edi);
+    assert(cpu.ebp == before.ebp);
+    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
+    cpu.exception_code = 0u;
 
     /* The same call contract also accepts a stdcall callee-cleaned stack. */
     seh_test_stack_cleanup = 16u;
