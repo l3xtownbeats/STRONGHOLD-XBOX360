@@ -154,3 +154,4 @@ cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
 /tmp/test_win32_seh_offline
 
 # Controller contract suite: legacy RTS axes and guest adapter arbitration.
+# Controller regression gate also covers radial deadzone and Y-axis polarity.
