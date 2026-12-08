@@ -922,8 +922,8 @@ jobs:
           p = Path("build/closure-xenia-logs/original-pe32-seh-disassembly.txt")
           text = p.read_text(encoding="utf-8", errors="replace")
           required = (
-    "  5394d4:", "  53bfca:", "  53f3e0:", "  53f384:", "  53e910:"
-)
+              "  5394d4:", "  53bfca:", "  53f3e0:", "  53f384:", "  53e910:"
+          )
           missing = [needle for needle in required if needle not in text]
           if missing:
               raise SystemExit("PE32_DISASSEMBLY_REQUIRED_SYMBOLS_MISSING " + repr(missing))
