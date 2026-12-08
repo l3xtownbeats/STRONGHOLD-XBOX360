@@ -1,4 +1,5 @@
 name: Stronghold HD source media archive audit
+# Revalidated against the owner-pinned HD archive corpus on 2026-12-09.
 
 on:
   push:
