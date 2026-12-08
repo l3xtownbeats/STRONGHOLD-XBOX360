@@ -365,6 +365,8 @@ bool stronghold_win32_hle_context_init(
            sizeof(context->proc_address_diagnostics));
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
     memset(context->tls_used, 0, sizeof(context->tls_used));
+    memset(context->fls_used, 0, sizeof(context->fls_used));
+    memset(context->fls_callbacks, 0, sizeof(context->fls_callbacks));
     memset(context->tls_threads, 0, sizeof(context->tls_threads));
     memset(context->critical_sections, 0, sizeof(context->critical_sections));
     context->yield = NULL;
@@ -4484,6 +4486,143 @@ void stronghold_win32_hle_tls_set_value(StrongholdX86CpuState *cpu)
     context->tls_diagnostics.set_last_result = 1u;
     *thread_last_error(context, cpu, true) = 0u;
     unlock_metadata(&guest_tls_metadata_lock);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+/*
+ * Fiber-local storage has its own slot namespace and per-thread values.
+ * Do not alias FLS indices to TLS indices: the CRT uses FlsAlloc dynamically
+ * and later passes that exact index to FlsGetValue/FlsSetValue.
+ *
+ * Callback addresses are retained for the thread-lifecycle cleanup path.
+ */
+void stronghold_win32_hle_fls_alloc(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+    if (args[0] != 0u &&
+        !stronghold_guest_memory_contains(context->memory, args[0], 1u)) {
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+        return;
+    }
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    for (uint32_t i = 0u; i < STRONGHOLD_WIN32_HLE_FLS_SLOTS; ++i) {
+        if (context->fls_used[i])
+            continue;
+        context->fls_used[i] = true;
+        context->fls_callbacks[i] = args[0];
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 0u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = i;
+        return;
+    }
+    unlock_metadata(&guest_tls_metadata_lock);
+    set_thread_last_error_value(context, cpu, 8u); /* ERROR_NOT_ENOUGH_MEMORY */
+    cpu->gpr[STRONGHOLD_X86_EAX] = UINT32_MAX;
+}
+
+void stronghold_win32_hle_fls_free(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    if (args[0] >= STRONGHOLD_WIN32_HLE_FLS_SLOTS ||
+        !context->fls_used[args[0]]) {
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    context->fls_used[args[0]] = false;
+    context->fls_callbacks[args[0]] = 0u;
+    for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_THREADS; ++i)
+        context->tls_threads[i].fls_values[args[0]] = 0u;
+    unlock_metadata(&guest_tls_metadata_lock);
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
+}
+
+void stronghold_win32_hle_fls_get_value(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1], value = 0u;
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    if (args[0] >= STRONGHOLD_WIN32_HLE_FLS_SLOTS ||
+        !context->fls_used[args[0]]) {
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    StrongholdWin32HleTlsThread *const thread =
+        find_tls_thread(context, cpu->thread_id, false);
+    if (thread != NULL)
+        value = thread->fls_values[args[0]];
+    unlock_metadata(&guest_tls_metadata_lock);
+    set_thread_last_error_value(context, cpu, 0u);
+    cpu->gpr[STRONGHOLD_X86_EAX] = value;
+}
+
+void stronghold_win32_hle_fls_set_value(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[2];
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 2u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    if (!finish_stdcall(cpu, context, 8u))
+        return;
+
+    lock_metadata(&guest_tls_metadata_lock, context);
+    if (args[0] >= STRONGHOLD_WIN32_HLE_FLS_SLOTS ||
+        !context->fls_used[args[0]]) {
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 87u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    StrongholdWin32HleTlsThread *const thread =
+        find_tls_thread(context, cpu->thread_id, true);
+    if (thread == NULL) {
+        unlock_metadata(&guest_tls_metadata_lock);
+        set_thread_last_error_value(context, cpu, 8u);
+        cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+        return;
+    }
+    thread->fls_values[args[0]] = args[1];
+    unlock_metadata(&guest_tls_metadata_lock);
+    set_thread_last_error_value(context, cpu, 0u);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
 }
 
