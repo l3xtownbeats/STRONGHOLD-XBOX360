@@ -488,15 +488,42 @@ static void log_full_closure_guest_fault_context(
     const StrongholdX86CpuState *const cpu = &bootstrap->cpu;
     const StrongholdGuestMemory *const memory = &bootstrap->memory;
     const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
-    uint32_t stack[5] = {0u};
-    bool stack_readable[5] = {false};
-    for (size_t i = 0u; i < 5u; ++i) {
+    uint32_t stack[6] = {0u};
+    bool stack_readable[6] = {false};
+    for (size_t i = 0u; i < 6u; ++i) {
         const uint64_t address = (uint64_t)esp + (uint64_t)i * 4u;
         stack_readable[i] = address <= UINT32_MAX - 3u &&
             stronghold_guest_read32(
                 memory, (uint32_t)address, &stack[i]);
     }
-    if (cpu->dispatch_fault_depth != 0u) {
+
+    /* FS:[0], FS:[4] and FS:[8] are the x86 SEH chain head, stack base and
+     * stack limit. Print them on every guest fault so a malformed registration
+     * record cannot be mistaken for an ordinary call-target failure. */
+    uint32_t fs_exception_head = 0u;
+    uint32_t fs_stack_base = 0u;
+    uint32_t fs_stack_limit = 0u;
+    bool fs_exception_head_readable = false;
+    bool fs_stack_base_readable = false;
+    bool fs_stack_limit_readable = false;
+    const uint64_t fs_base = (uint64_t)cpu->fs_base;
+    if (cpu->fs_base != 0u && fs_base <= UINT32_MAX - 8u) {
+        fs_exception_head_readable = stronghold_guest_read32(
+            memory, (uint32_t)fs_base, &fs_exception_head);
+        fs_stack_base_readable = stronghold_guest_read32(
+            memory, (uint32_t)(fs_base + 4u), &fs_stack_base);
+        fs_stack_limit_readable = stronghold_guest_read32(
+            memory, (uint32_t)(fs_base + 8u), &fs_stack_limit);
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_SEH_TIB fs_base=0x%08X head=0x%08X/%u "
+        "stack_base=0x%08X/%u stack_limit=0x%08X/%u",
+        (unsigned)cpu->fs_base,
+        (unsigned)fs_exception_head, (unsigned)fs_exception_head_readable,
+        (unsigned)fs_stack_base, (unsigned)fs_stack_base_readable,
+        (unsigned)fs_stack_limit, (unsigned)fs_stack_limit_readable);
+
+    if (cpu->dispatch_trace_total != 0u) {
         const uint32_t total = cpu->dispatch_trace_total;
         const uint32_t count =
             total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
@@ -504,10 +531,9 @@ static void log_full_closure_guest_fault_context(
         const uint32_t first = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
             ? 0u : total % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
         xsdk_log_write(
-            "FULL_CLOSURE_DISPATCH_DEPTH_FAULT target=0x%08X depth=%u trace_total=%u trace_count=%u",
-            (unsigned)cpu->dispatch_fault_va,
-            (unsigned)cpu->dispatch_fault_depth,
-            (unsigned)total, (unsigned)count);
+            "FULL_CLOSURE_DISPATCH_HISTORY total=%u count=%u depth_fault=%u",
+            (unsigned)total, (unsigned)count,
+            (unsigned)cpu->dispatch_fault_depth);
         for (uint32_t i = 0u; i < count; ++i) {
             const uint32_t slot =
                 (first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
@@ -516,6 +542,12 @@ static void log_full_closure_guest_fault_context(
                 (unsigned)(total - count + i),
                 (unsigned)cpu->dispatch_trace[slot]);
         }
+    }
+    if (cpu->dispatch_fault_depth != 0u) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DISPATCH_DEPTH_FAULT target=0x%08X depth=%u",
+            (unsigned)cpu->dispatch_fault_va,
+            (unsigned)cpu->dispatch_fault_depth);
         const uint32_t active_count =
             cpu->dispatch_fault_depth < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
                 ? cpu->dispatch_fault_depth
@@ -688,14 +720,14 @@ static void log_full_closure_guest_fault_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
     xsdk_log_write(
-        "FULL_CLOSURE_FAULT_STACK eipret=0x%08X/%u "
-        "stack_word1=0x%08X/%u stack_word2=0x%08X/%u "
-        "stack_word3=0x%08X/%u stack_word4=0x%08X/%u",
+        "FULL_CLOSURE_FAULT_STACK w0=0x%08X/%u w1=0x%08X/%u "
+        "w2=0x%08X/%u w3=0x%08X/%u w4=0x%08X/%u w5=0x%08X/%u",
         (unsigned)stack[0], (unsigned)stack_readable[0],
         (unsigned)stack[1], (unsigned)stack_readable[1],
         (unsigned)stack[2], (unsigned)stack_readable[2],
         (unsigned)stack[3], (unsigned)stack_readable[3],
-        (unsigned)stack[4], (unsigned)stack_readable[4]);
+        (unsigned)stack[4], (unsigned)stack_readable[4],
+        (unsigned)stack[5], (unsigned)stack_readable[5]);
     if (cpu->eip == UINT32_C(0x018181D0)) {
         log_full_closure_guest_ascii("MessageBoxA.lpText", memory, stack[2]);
         log_full_closure_guest_ascii("MessageBoxA.lpCaption", memory, stack[3]);
@@ -715,10 +747,30 @@ static uint32_t runtime_full_closure_guest_worker(void *user)
                 __ATOMIC_ACQUIRE) != 0u)
             break;
 
+        const uint32_t pre_eip = bootstrap->cpu.eip;
+        const uint32_t pre_esp =
+            bootstrap->cpu.gpr[STRONGHOLD_X86_ESP];
+        const uint32_t pre_ebp =
+            bootstrap->cpu.gpr[STRONGHOLD_X86_EBP];
+        const uint32_t pre_fs = bootstrap->cpu.fs_base;
         const StrongholdPe32BootstrapStatus status =
             stronghold_pe32_bootstrap_step(bootstrap);
         const uint32_t dispatches = __atomic_add_fetch(
             &runtime_full_closure_dispatch_count, 1u, __ATOMIC_RELAXED);
+        if (dispatches <= 16u) {
+            xsdk_log_write(
+                "FULL_CLOSURE_DISPATCH_STEP n=%u pre_eip=0x%08X "
+                "pre_esp=0x%08X pre_ebp=0x%08X fs=0x%08X "
+                "post_eip=0x%08X post_esp=0x%08X post_ebp=0x%08X "
+                "status=%u exception=0x%08X",
+                (unsigned)dispatches, (unsigned)pre_eip,
+                (unsigned)pre_esp, (unsigned)pre_ebp, (unsigned)pre_fs,
+                (unsigned)bootstrap->cpu.eip,
+                (unsigned)bootstrap->cpu.gpr[STRONGHOLD_X86_ESP],
+                (unsigned)bootstrap->cpu.gpr[STRONGHOLD_X86_EBP],
+                (unsigned)status,
+                (unsigned)bootstrap->cpu.exception_code);
+        }
 
         if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
             __atomic_store_n(

@@ -29,6 +29,10 @@ assert "NtCreateEvent(" in source
 assert "frame_ready_event" in source and "frame_consumed_event" in source
 assert "stronghold_ddraw_hle_set_present(" in source
 assert "runtime_full_closure_poll_guest_frame(" in source
+assert "FULL_CLOSURE_SEH_TIB" in source
+assert "FULL_CLOSURE_DISPATCH_STEP" in source
+assert "stack[6]" in source
+assert "FULL_CLOSURE_DISPATCH_HISTORY" in source
 assert "runtime_full_closure_guest_frame_rgb565" not in source
 # The main/render pump is monitor-only and must never dispatch guest code itself.
 pump_start = source.index("static bool pump_experimental_full_closure_pe_boot(void)")
