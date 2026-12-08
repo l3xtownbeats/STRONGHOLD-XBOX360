@@ -48,6 +48,8 @@ on:
       - "xbox360/tests/test_gamepad_win32_adapter.c"
       - "tools/tests/run_hle_host_tests.sh"
       - "xbox360/tests/test_win32_hle_registry.c"
+      - "xbox360/win32_seh_dispatch.c"
+      - "xbox360/tests/test_win32_seh.c"
   workflow_dispatch:
 
 permissions:
