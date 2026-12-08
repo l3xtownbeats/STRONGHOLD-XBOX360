@@ -336,6 +336,30 @@ stronghold_win32_seh_invoke_guest_handler(
     return STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK;
 }
 
+/*
+ * Convert the FS:[0] registration-record address to the compiler's
+ * EstablisherFrame value for the locked PE handlers whose prolog layout has
+ * been byte-verified. Unknown layouts retain the standard record address
+ * until their exact prologue/handler pair is audited.
+ */
+bool stronghold_win32_seh_resolve_establisher_frame(
+    uint32_t handler_guest_va,
+    uint32_t registration_guest_va,
+    uint32_t *establisher_frame_guest_va)
+{
+    uint32_t frame_adjustment = 0u;
+    if (establisher_frame_guest_va == NULL)
+        return false;
+
+    if (handler_guest_va == UINT32_C(0x0053F3E0))
+        frame_adjustment = UINT32_C(0x10);
+
+    if (registration_guest_va > UINT32_MAX - frame_adjustment)
+        return false;
+    *establisher_frame_guest_va = registration_guest_va + frame_adjustment;
+    return true;
+}
+
 StrongholdWin32SehSearchResult
 stronghold_win32_seh_dispatch_search(
     StrongholdX86CpuState *cpu,
@@ -372,27 +396,11 @@ stronghold_win32_seh_dispatch_search(
 
     for (size_t i = 0u; i < frame_count; ++i) {
         uint32_t disposition = UINT32_MAX;
-        uint32_t establisher_frame_guest_va = chain[i].guest_va;
-
-        /*
-         * The locked PE's local CRT EH3 handler at 0x0053F3E0 is installed
-         * from the compiler frame by _SEH_prolog4:
-         *
-         *   EBP := address of the saved-EBP slot
-         *   FS:[0] := EBP - 0x10
-         *
-         * Its handler then reads EH3 fields relative to EBP (not the
-         * {Next,Handler} registration-record address). Passing FS:[0]
-         * directly makes it decode the handler address as a scope-table
-         * pointer and fault at the first dereference. Keep this adjustment
-         * narrowly tied to the byte-verified handler/prologue pair.
-         */
-        if (chain[i].handler_guest_va == UINT32_C(0x0053F3E0)) {
-            if (chain[i].guest_va > UINT32_MAX - UINT32_C(0x10))
-                return STRONGHOLD_WIN32_SEH_SEARCH_CHAIN_FAILED;
-            establisher_frame_guest_va =
-                chain[i].guest_va + UINT32_C(0x10);
-        }
+        uint32_t establisher_frame_guest_va = 0u;
+        if (!stronghold_win32_seh_resolve_establisher_frame(
+                chain[i].handler_guest_va, chain[i].guest_va,
+                &establisher_frame_guest_va))
+            return STRONGHOLD_WIN32_SEH_SEARCH_CHAIN_FAILED;
 
         const StrongholdWin32SehHandlerCallResult call_result =
             stronghold_win32_seh_invoke_guest_handler(
