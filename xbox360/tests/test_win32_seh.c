@@ -22,7 +22,7 @@ static void test_exception_state_materialization(void)
     uint32_t value = 0u;
 
     assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, ARENA_BYTES));
+        &memory, arena, 0x00400000u, sizeof(arena)));
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
     cpu.eax = 0xA0A0A0A0u;
@@ -874,7 +874,7 @@ static void test_guest_handler_dispatch_and_search(void)
     uint32_t disposition = UINT32_MAX;
 
     assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
+        &memory, arena, 0x00400000u, ARENA_BYTES));
     assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 3u));
     assert(stronghold_recomp_bind(
         &dispatch, HANDLER_ONE, test_guest_seh_handler) ==
