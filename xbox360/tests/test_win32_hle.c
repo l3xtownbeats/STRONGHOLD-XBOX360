@@ -201,6 +201,54 @@ int main(void)
         assert(context.tls_diagnostics.get_last_error == 87u);
     }
 
+    /* Kernel32 FLS APIs must be independently callable through the same
+     * per-logical-thread storage while retaining the guest cleanup callback. */
+    {
+        const uint32_t fls_stack = 0x00400020u;
+        const uint32_t callback = 0x0053F03Bu;
+        uint32_t fls_args[2] = {callback, 0u};
+
+        prepare_stdcall(&memory, &cpu, fls_stack, 0x00406014u,
+                        fls_args, 1u);
+        stronghold_win32_hle_fls_alloc(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(cpu.gpr[STRONGHOLD_X86_ESP] == fls_stack + 8u);
+        assert(context.fls_diagnostics.alloc_calls == 1u);
+        assert(context.fls_diagnostics.alloc_last_callback == callback);
+        assert(context.fls_diagnostics.alloc_last_result == 1u);
+        assert(context.fls_callbacks[1] == callback);
+
+        fls_args[0] = 1u;
+        fls_args[1] = 0x02001060u;
+        prepare_stdcall(&memory, &cpu, fls_stack, 0x00406018u,
+                        fls_args, 2u);
+        stronghold_win32_hle_fls_set_value(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(context.fls_diagnostics.set_calls == 1u);
+        assert(context.tls_threads[0].values[1] == 0x02001060u);
+
+        fls_args[0] = 1u;
+        prepare_stdcall(&memory, &cpu, fls_stack, 0x0040601Cu,
+                        fls_args, 1u);
+        stronghold_win32_hle_fls_get_value(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x02001060u);
+        assert(context.fls_diagnostics.get_calls == 1u);
+
+        prepare_stdcall(&memory, &cpu, fls_stack, 0x00406020u,
+                        fls_args, 1u);
+        stronghold_win32_hle_fls_free(&cpu);
+        assert(cpu.exception_code == 0u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(context.fls_diagnostics.free_calls == 1u);
+        assert(context.fls_diagnostics.free_last_index == 1u);
+        assert(context.fls_diagnostics.free_last_result == 1u);
+        assert(!context.tls_used[1]);
+        assert(context.fls_callbacks[1] == 0u);
+    }
+
     /* CRT's dynamic DecodePointer bootstrap requires a reversible guest
      * pointer transform with exact stdcall argument/return stack behavior. */
     {
