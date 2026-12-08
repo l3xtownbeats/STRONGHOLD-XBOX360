@@ -524,6 +524,44 @@ static void log_full_closure_guest_fault_context(
         (unsigned)fs_stack_base, (unsigned)fs_stack_base_readable,
         (unsigned)fs_stack_limit, (unsigned)fs_stack_limit_readable);
 
+    /* Snapshot the actual FS:[0] records, not just the head pointer. This
+     * distinguishes a malformed chain from a registered-handler dispatch fault. */
+    if (fs_exception_head_readable && fs_stack_base_readable &&
+        fs_stack_limit_readable) {
+        uint32_t frame_va = fs_exception_head;
+        for (uint32_t index = 0u; index < 8u &&
+             frame_va != STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END; ++index) {
+            uint32_t next_va = 0u;
+            uint32_t handler_va = 0u;
+            const bool frame_in_stack =
+                frame_va >= fs_stack_limit &&
+                (uint64_t)frame_va + 8u <= fs_stack_base;
+            const bool frame_readable = frame_in_stack &&
+                stronghold_guest_read32(memory, frame_va, &next_va) &&
+                stronghold_guest_read32(memory, frame_va + 4u, &handler_va);
+            bool handler_registered = false;
+            if (frame_readable && cpu->dispatch != NULL) {
+                for (size_t slot = 0u; slot < cpu->dispatch->count; ++slot) {
+                    if (cpu->dispatch->entries[slot].guest_va == handler_va) {
+                        handler_registered = true;
+                        break;
+                    }
+                }
+            }
+            xsdk_log_write(
+                "FULL_CLOSURE_SEH_CHAIN index=%u frame=0x%08X in_stack=%u "
+                "readable=%u next=0x%08X handler=0x%08X handler_registered=%u",
+                (unsigned)index, (unsigned)frame_va,
+                (unsigned)frame_in_stack, (unsigned)frame_readable,
+                (unsigned)next_va, (unsigned)handler_va,
+                (unsigned)handler_registered);
+            if (!frame_readable || next_va == frame_va ||
+                next_va == STRONGHOLD_WIN32_SEH_EXCEPTION_CHAIN_END)
+                break;
+            frame_va = next_va;
+        }
+    }
+
     StrongholdWin32SehHandlerDiagnostic seh_diagnostic;
     if (stronghold_win32_seh_get_last_handler_diagnostic(
             &seh_diagnostic)) {
