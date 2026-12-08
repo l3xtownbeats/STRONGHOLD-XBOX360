@@ -12,7 +12,7 @@ on:
       - "game/text_encoding.h"
       - "game/tex_reader.c"
       - "game/tex_reader.h"
-      - "tools/research/campaign_mlb-probe.c"
+      - "tools/research/campaign_mlb_probe.c"
       - "tools/research/campaign_tex_probe.c"
       - ".github/workflows/hd-campaign-mlb-audit.yml"
   workflow_dispatch:
@@ -67,7 +67,7 @@ jobs:
           7z t "ARHIVE/Stronghold HD.part01.rar" -y
           7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd-source" -y -bso1 -bsp0
 
-      - name: Compile the production MLB and UTF-16LE parsers
+      - name: Compile the production MLB and TEX parsers
         shell: bash
         run: |
           set -euo pipefail
@@ -75,6 +75,9 @@ jobs:
             tools/research/campaign_mlb_probe.c \
             game/mlb_reader.c game/text_encoding.c \
             -o "$RUNNER_TEMP/campaign_mlb_probe"
+          cc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Igame \
+            tools/research/campaign_tex_probe.c game/tex_reader.c \
+            -o "$RUNNER_TEMP/campaign_tex_probe"
 
       - name: Parse every original MLB and verify campaign text encoding
         shell: bash
@@ -93,6 +96,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StrongholdHD-original-campaign-mlb-metadata
-          path: ${{ runner.temp }}/hd-campaign-mlb-summary.txt
+          path: |
+            ${{ runner.temp }}/hd-campaign-mlb-summary.txt
+            ${{ runner.temp }}/hd-campaign-tex-summary.txt
           if-no-files-found: error
           retention-days: 14
