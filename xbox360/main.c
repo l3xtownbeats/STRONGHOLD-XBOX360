@@ -880,10 +880,26 @@ static void log_full_closure_guest_fault_context(
         uint32_t frame_word0 = 0u;
         uint32_t frame_word1 = 0u;
         uint32_t frame_word2 = 0u;
+        uint32_t frame_word3 = 0u;
+        uint32_t frame_word4 = 0u;
+        uint32_t frame_word5 = 0u;
+        uint32_t call_return_va = 0u;
+        uint32_t call_argument_va = 0u;
+        const uint32_t fault_esp = cpu->gpr[STRONGHOLD_X86_ESP];
         const bool encoded_read = ebx <= UINT32_MAX - 8u &&
             stronghold_guest_read32(memory, ebx + 8u, &encoded_frame);
         const bool cookie_read = stronghold_guest_read32(
             memory, UINT32_C(0x0063E8C0), &security_cookie);
+        const bool frame_word3_read = ebx <= UINT32_MAX - 12u &&
+            stronghold_guest_read32(memory, ebx + 12u, &frame_word3);
+        const bool frame_word4_read = ebx <= UINT32_MAX - 16u &&
+            stronghold_guest_read32(memory, ebx + 16u, &frame_word4);
+        const bool frame_word5_read = ebx <= UINT32_MAX - 20u &&
+            stronghold_guest_read32(memory, ebx + 20u, &frame_word5);
+        const bool return_read = fault_esp <= UINT32_MAX - 0x24u &&
+            stronghold_guest_read32(memory, fault_esp + 0x24u, &call_return_va);
+        const bool argument_read = fault_esp <= UINT32_MAX - 0x2Cu &&
+            stronghold_guest_read32(memory, fault_esp + 0x2Cu, &call_argument_va);
         const bool decoded_valid = encoded_read && cookie_read;
         if (decoded_valid)
             decoded_frame = encoded_frame ^ security_cookie;
@@ -912,6 +928,17 @@ static void log_full_closure_guest_fault_context(
             (unsigned)frame_word0, (unsigned)word0_read,
             (unsigned)frame_word1, (unsigned)word1_read,
             (unsigned)frame_word2, (unsigned)word2_read);
+        xsdk_log_write(
+            "FULL_CLOSURE_EH3_CALLSITE esp=0x%08X return_va=0x%08X "
+            "return_read=%u argument_va=0x%08X argument_read=%u "
+            "ebx_word0=0x%08X ebx_word3=0x%08X/%u "
+            "ebx_word4=0x%08X/%u ebx_word5=0x%08X/%u",
+            (unsigned)fault_esp, (unsigned)call_return_va,
+            (unsigned)return_read, (unsigned)call_argument_va,
+            (unsigned)argument_read, (unsigned)frame_word0,
+            (unsigned)frame_word3, (unsigned)frame_word3_read,
+            (unsigned)frame_word4, (unsigned)frame_word4_read,
+            (unsigned)frame_word5, (unsigned)frame_word5_read);
     }
     if (cpu->eip == UINT32_C(0x018181D0)) {
         log_full_closure_guest_ascii("MessageBoxA.lpText", memory, stack[2]);
