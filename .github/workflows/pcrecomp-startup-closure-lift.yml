@@ -186,6 +186,7 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
           python tools/patch_pcrecomp_lifter_for_xenon.py
+          python tools/tests/test_eh3_store_instruction_eip.py
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           rm -rf build/closure/catalog
           mkdir -p build/closure/catalog
