@@ -536,6 +536,20 @@ static void log_full_closure_guest_context(
         (unsigned)early_tls->set_last_index,
         (unsigned)early_tls->set_last_value,
         (unsigned)early_tls->set_last_result);
+    const StrongholdWin32HleFlsDiagnostics *const early_fls =
+        &early_hle->fls_diagnostics;
+    xsdk_log_write(
+        "FULL_CLOSURE_FLS_API alloc_calls=%u callback=0x%08X "
+        "alloc_result=0x%08X free_calls=%u free_index=%u free_result=%u "
+        "get_calls=%u set_calls=%u",
+        (unsigned)early_fls->alloc_calls,
+        (unsigned)early_fls->alloc_last_callback,
+        (unsigned)early_fls->alloc_last_result,
+        (unsigned)early_fls->free_calls,
+        (unsigned)early_fls->free_last_index,
+        (unsigned)early_fls->free_last_result,
+        (unsigned)early_fls->get_calls,
+        (unsigned)early_fls->set_calls);
     uint32_t early_ptd_index = UINT32_MAX;
     uint32_t early_api_cache_index = UINT32_MAX;
     const bool early_ptd_index_read = stronghold_guest_read32(
