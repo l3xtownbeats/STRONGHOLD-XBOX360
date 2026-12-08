@@ -35,7 +35,7 @@ def main() -> None:
     assert "NtWaitForSingleObjectEx(" in present
     assert "bridge->frame_consumed_event" in present
 
-    success_ack = poll.find(
+    success_ack = poll.rfind(
         "NtSetEvent(bridge->frame_consumed_event, NULL)"
     )
     success_return = poll.rfind("return true;")
