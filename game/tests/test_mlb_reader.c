@@ -122,7 +122,7 @@ static void test_synthetic_cyrillic_runtime_shape(void)
         2u +
         PHYSICAL_RECORDS * STRONGHOLD_MLB_RECORD_HEADER_BYTES +
         TOTAL_TEXT_UNITS * 2u +
-        HD_PADDING_BYTES
+        PADDING_BYTES
     ];
     memset(bytes, 0, sizeof(bytes));
     bytes[0] = (uint8_t)(DECLARED_RECORD_LIMIT & 0xFFu);
@@ -164,8 +164,8 @@ static void test_synthetic_cyrillic_runtime_shape(void)
     assert(stronghold_mlb_open(bytes, sizeof(bytes), &file) == STRONGHOLD_MLB_OK);
     assert(file.header_word == DECLARED_RECORD_LIMIT);
     assert(file.record_count == PHYSICAL_RECORDS);
-    assert(file.padding_bytes == HD_PADDING_BYTES);
-    assert(file.records_end_offset == sizeof(bytes) - HD_PADDING_BYTES);
+    assert(file.padding_bytes == PADDING_BYTES);
+    assert(file.records_end_offset == sizeof(bytes) - PADDING_BYTES);
 
     uint32_t parsed_populated = 0u;
     uint32_t parsed_empty = 0u;
