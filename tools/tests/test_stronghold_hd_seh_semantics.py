@@ -26,7 +26,8 @@ class SehAuditTests(unittest.TestCase):
         self.assertEqual(len(report["rtl_unwind"]), 3)
         self.assertEqual(report["template_va"], "0x0055C314")
         self.assertIn("4th standard handler parameter", report["handlers"][0]["dispatcher_context_parameter"])
-        self.assertIn("beyond the standard four handler parameters", report["handlers"][1]["additional_stack_slot"])
+        self.assertIn("candidate pointer to the helper's registered stack record", report["handlers"][1]["additional_stack_slot"])
+        self.assertIn("producer at the system dispatcher boundary remains unverified", report["handlers"][1]["additional_stack_slot"])
         self.assertEqual(report["handlers"][0]["scope_info_source"], "[record+0x14]")
         self.assertEqual(report["handlers"][1]["scope_info_source"], "[context+0x24]")
         self.assertEqual(
