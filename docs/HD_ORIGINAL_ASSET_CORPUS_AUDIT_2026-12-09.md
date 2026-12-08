@@ -48,3 +48,17 @@ CI uploads metadata-only reports. Extracted copyrighted game assets remain on ep
 ## Next verification
 
 The new workflow `hd-gm1-tgx-corpus-audit.yml` compiles the production GM1/TGX decoders and attempts full per-entry decode of all 180 GM1 and all 527 standalone TGX files from the original HD archive. Its result is pending; no full-corpus GM1/TGX decode pass is claimed until that run completes.
+
+
+## GM1 and TGX full-corpus decoder result — PASS
+
+Workflow run `48147228161` on commit `a67772cf5f32fa4f1cf9250b668d7ef2ceb7a80e` completed successfully. It compiled the checked-in production `gm1_decode.c` and `tgx_decode.c` with strict warnings and GCC static analysis, then decoded every source asset from the extracted archive.
+
+- **180/180 GM1 files PASS**; all 53,986 entry-table records passed bounds/header validation.
+- All 160 non-tile GM1 files decoded every image entry: **40,722/40,722 image entries PASS**.
+- All 20 tile-type GM1 files passed both the production RGB555 tile-set decoder and the building/decoration tile-collection decoder.
+- **527/527 standalone TGX files PASS** through the production TGX RLE decoder. Largest observed TGX canvas: 1920×1200.
+- Total tested GM1 + TGX assets: **707/707 PASS**, zero decode failures.
+- Metadata-only artifact: `StrongholdHD-original-GM1-TGX-corpus-metadata`, artifact ID `16209745780`, ZIP digest `e6ed275f5be2f009292ea9d20620979ccbeb8843b0f379d60b6a67d5ffaa4957`. Extracted asset payloads were not uploaded.
+
+This closes full-corpus *format decode* for the currently supported GM1/TGX types. It does not by itself prove correct visual composition, sprite-to-map semantic bindings, campaign logic, GPU upload behavior, or real-console rendering.
