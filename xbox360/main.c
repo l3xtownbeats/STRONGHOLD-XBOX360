@@ -537,6 +537,17 @@ static void log_full_closure_guest_fault_context(
         (unsigned)cpu->fs_exception_list_previous_write_value,
         (unsigned)cpu->fs_exception_list_previous_write_esp,
         (unsigned)cpu->fs_exception_list_previous_write_ebp);
+    for (uint32_t i = 0u;
+         i < cpu->fs_exception_list_trace_count &&
+         i < STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY; ++i) {
+        const StrongholdX86FsExceptionWriteTrace *const write =
+            &cpu->fs_exception_list_trace[i];
+        xsdk_log_write(
+            "FULL_CLOSURE_SEH_FS_WRITE index=%u eip=0x%08X value=0x%08X "
+            "esp=0x%08X ebp=0x%08X",
+            (unsigned)i, (unsigned)write->eip, (unsigned)write->value,
+            (unsigned)write->esp, (unsigned)write->ebp);
+    }
 
     /* Snapshot the actual FS:[0] records, not just the head pointer. This
      * distinguishes a malformed chain from a registered-handler dispatch fault. */
