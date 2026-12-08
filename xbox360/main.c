@@ -779,10 +779,15 @@ static void log_full_closure_guest_fault_context(
         &hle->proc_address_diagnostics;
     xsdk_log_write(
         "FULL_CLOSURE_GETPROC calls=%u module=0x%08X by_ordinal=%u "
-        "ordinal=%u symbol=%s result=0x%08X",
+        "ordinal=%u symbol=%s result=0x%08X entry_esp=0x%08X "
+        "return=0x%08X raw_module=0x%08X raw_symbol=0x%08X failure_stage=%u",
         (unsigned)proc_diag->calls, (unsigned)proc_diag->module_handle,
         (unsigned)proc_diag->by_ordinal, (unsigned)proc_diag->ordinal,
-        proc_diag->symbol, (unsigned)proc_diag->result);
+        proc_diag->symbol, (unsigned)proc_diag->result,
+        (unsigned)proc_diag->entry_esp, (unsigned)proc_diag->return_address,
+        (unsigned)proc_diag->raw_module_argument,
+        (unsigned)proc_diag->raw_symbol_argument,
+        (unsigned)proc_diag->failure_stage);
     const StrongholdWin32HleCriticalSectionDiagnostics *const cs_diag =
         &hle->critical_section_diagnostics;
     xsdk_log_write(
