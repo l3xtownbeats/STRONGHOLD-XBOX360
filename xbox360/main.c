@@ -2010,6 +2010,11 @@ int main(void)
                 v6_sample.buttons |= STRONGHOLD_PAD_LB;
             if ((v6_raw_buttons & 0x0200u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_RB;
+            /* Stick clicks: L3 recentres the view; R3 is hold-to-precision. */
+            if ((v6_raw_buttons & 0x0040u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_L3;
+            if ((v6_raw_buttons & 0x0080u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_R3;
             if ((v6_raw_buttons & 0x0001u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_DPAD_UP;
             if ((v6_raw_buttons & 0x0002u) != 0u)
@@ -2052,12 +2057,15 @@ int main(void)
             /* LB gives the documented 1.3x camera boost. LT is reserved
              * for zoom gestures and never changes pan speed. */
             int32_t v6_camera_speed_fp = 4 * 65536;
-            if ((v6_raw_buttons & 0x0100u) != 0u &&
+            if ((v6_raw_buttons & 0x0200u) != 0u &&
                 v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
-                v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
+                v6_camera_speed_fp = (v6_camera_speed_fp * 16) / 10;
+            /* Hold R3 for 25% pointer speed: precise placement and target picking. */
+            const int32_t v6_cursor_speed_fp =
+                (v6_raw_buttons & 0x0080u) != 0u ? 2 * 65536 : 8 * 65536;
             stronghold_gamepad_update_layout(
                 &v6_gamepad, &v6_sample, width, height,
-                8 * 65536, v6_camera_speed_fp,
+                v6_cursor_speed_fp, v6_camera_speed_fp,
                 v6_camera_max_x_fp, v6_camera_max_y_fp,
                 STRONGHOLD_PAD_LAYOUT_HALO_WARS, v6_zoom_owns_camera_y);
             stronghold_pad_commands_update(
