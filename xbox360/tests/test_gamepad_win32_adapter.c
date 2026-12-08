@@ -57,7 +57,7 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
         &guest, &sample, &state, &commands));
 
     const uint8_t mapped_keys[] = {
-        0x1Bu, 0x0Du, 0x20u, 0x09u, 0x25u, 0x26u, 0x27u, 0x28u
+        0x1Bu, 0x0Du, 0x20u, 0x09u, 0x25u, 0x26u, 0x28u
     };
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) != 0u);
@@ -66,6 +66,36 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     assert(guest.user32_cursor_x == 321);
     assert(guest.user32_cursor_y == 654);
     assert(has_wheel_message(&guest, 180));
+}
+
+static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext guest;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&guest, &memory));
+    guest.user32_focus_hwnd = UINT32_C(0x70000003);
+    guest.user32_active_hwnd = guest.user32_focus_hwnd;
+
+    const StrongholdGamepadSample sample = {
+        .right_x = 20000,
+        .right_y = -20000
+    };
+    const StrongholdGamepadState state = {
+        .cursor_x_fp = 100 * 65536,
+        .cursor_y_fp = 120 * 65536
+    };
+    const StrongholdPadCommandOutput commands = {0};
+    assert(stronghold_gamepad_win32_apply(
+        &guest, &sample, &state, &commands));
+
+    const uint8_t arrow_keys[] = {0x25u, 0x26u, 0x27u, 0x28u};
+    for (size_t i = 0u; i < sizeof(arrow_keys); ++i)
+        assert(((uint16_t)guest.user32_key_state[arrow_keys[i]] & 0x8000u) == 0u);
+    assert(guest.user32_cursor_x == 100);
+    assert(guest.user32_cursor_y == 120);
 }
 
 static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
@@ -111,6 +141,7 @@ static void test_invalid_arguments_fail_closed(void)
 int main(void)
 {
     test_full_xam_sample_maps_to_guest_win32_input();
+    test_right_stick_never_leaks_camera_motion_as_guest_arrows();
     test_disconnect_releases_host_keys_and_mouse_buttons();
     test_invalid_arguments_fail_closed();
     puts("PASS: XAM gamepad to Win32 keyboard/mouse/wheel adapter");
