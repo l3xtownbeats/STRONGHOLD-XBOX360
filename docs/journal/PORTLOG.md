@@ -400,3 +400,14 @@
 - **Actual profile artifact:** run 48070424817 artifact 16172097448 has 17 valid `PERF_FRAME_WINDOW` samples and zero freezes. Old regex rejected them because it expected `max_frame_us` immediately after `avg_frame_us`. Local regex check matched all 17 and both formats. This is a generated Xenia diagnostic fixture, not Xenon performance; the log ends with GPU fence timeout after 17 windows.
 - **Current integration validation:** Fast Track 48072175614 at HEAD `b36762f83ba7ab8e261f27a378ab0bfd662c43d7` was PENDING. Older run 48071886066 was still IN_PROGRESS, so corrected run had not started. No CI pass claimed.
 - **Status:** parser correction committed; CI pending. Full-closure handler root included, but Xenia still faults. Original startup, Mission 1, physical console and release remain OPEN.
+
+
+## [S0016] 2026-12-08 — Sourcehold upstream audit for Stronghold HD Xbox 360
+- Upstream `sourcehold/Sourcehold`, master HEAD `779cc325103148eb85f1ae16790c196d50d5059e` (2024-07-08); GitHub reports MIT; README says early-stage and frozen pending Definitive Edition.
+- Static review of 218-file tree and parsers, world/map/building, ECS, rendering, audio, events, GUI, CMake and CI. No code copied.
+- Useful independent references: TGX RLE, GM1 seven-type/tile-atlas parser, PKWARE map-preview decompression, MLB strings, UI atlas indices and mission-1 asset paths.
+- Hard limits: map preview only; CRC32 stub; GameMap terrain randomized; World is debug scene; Building methods stub; ECS manager empty; ANI chunks skipped; GUI/campaign incomplete.
+- Platform mismatch: SDL2/OpenAL/FFmpeg/EnTT desktop/mobile stack; no Xenon/XDK/xSDK/XEX support or Xbox validation.
+- Decision: preserve xSDK + direct Xenos + PE32 recomp architecture. No wholesale port/dependency import. Use TGX/GM1/MLB as independent references for bounded parser differential tests against locked Stronghold HD assets.
+- Detailed report: `docs/research/sourcehold_porting_assessment.md`.
+- No game gate closed; no playable-release claim.

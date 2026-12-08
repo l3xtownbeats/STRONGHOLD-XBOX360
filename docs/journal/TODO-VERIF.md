@@ -342,3 +342,12 @@
 - Prior real profile artifact contains 17 windows, zero >50 ms freezes; local regex matched all 17.
 - Fast Track 48072175614 was PENDING at record time.
 - Pass condition: host test and exact profile verifier pass on corrected HEAD. Emulator diagnostic only; not console FPS acceptance.
+
+
+## v0058 — VERIFIED — Sourcehold upstream static porting assessment
+- Audited upstream master HEAD `779cc325103148eb85f1ae16790c196d50d5059e` (2024-07-08), GitHub-reported MIT license, recursive tree and core parser/game/render/input/build sources.
+- Useful references: TGX RLE, GM1 seven-type/tile atlas, PKWARE map preview, MLB strings and GUI resource indices.
+- Confirmed incomplete state: preview-only map parser, CRC stub, randomized map terrain, debug-only World, Building stubs, empty ECS manager, skipped ANI chunks and incomplete GUI/campaign.
+- Confirmed platform mismatch: SDL2/OpenAL/FFmpeg/EnTT host/mobile design; no Xenon/XDK/xSDK/XEX path.
+- Report: `docs/research/sourcehold_porting_assessment.md`.
+- Research only; no code imported and no Stronghold gate closed. Follow-up: bounded TGX/GM1 differential tests against locked Xbox-target assets.
