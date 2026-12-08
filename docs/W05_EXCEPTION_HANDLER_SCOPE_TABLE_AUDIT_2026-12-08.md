@@ -116,7 +116,7 @@ The new audit script:
 - rejects any executable whose SHA-256 differs from the locked input;
 - parses the PE32 section table itself and reads the \`.rdata\` template by RVA with raw-section bounds checks;
 - invokes GNU \`objdump -d -Mintel\`;
-- verifies **97 exact instruction addresses** covering both RaiseException paths, both handler/scope-helper families, the callback trampoline and all three RtlUnwind sites;
+- verifies **100 exact instruction addresses** covering both RaiseException paths, both handler/scope-helper families, the callback trampoline and all three RtlUnwind sites;
 - emits a JSON evidence report without writing or modifying the executable.
 
 The synthetic regression suite verifies the report contract, rejects a changed exception template, rejects a changed handler/unwind instruction, and tests bounded PE RVA mapping.
