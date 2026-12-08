@@ -279,9 +279,11 @@ static void build_overlay(
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #else
         "ТЕСТ: ПРОСМОТР КАРТЫ МИССИИ 1 — СИМУЛЯЦИИ НЕТ\n"
-        "LS CAMERA  RS FOCUS  A CONFIRM  B CANCEL\n"
-        "X TEMPLATE  Y BUILD/SQUAD  D-PAD CATEGORY\n"
-        "LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK  BACK: EXIT",
+        "V6 INPUT: LS CAMERA  RS FOCUS\n"
+        "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
+        "D-PAD CATEGORY  LB/RB GROUP/BOOST\n"
+        "LT ZOOM/PATROL  RT ATTACK\n"
+        "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
