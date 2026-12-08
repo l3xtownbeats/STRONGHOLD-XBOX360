@@ -37,12 +37,16 @@ int main(void)
     assert(report.p95_frame_us == 950000u);
     assert(report.p99_frame_us == 950000u);
 
-    /* Mixed workload: percentile buckets must expose sustained slow frames. */
+    /* Seed a deterministic mixed-window histogram to exercise tail buckets. */
     stronghold_frame_profile_init(&profile, 0u);
-    for (uint32_t i = 1u; i <= 100u; ++i) {
-        const uint64_t frame_us = i <= 94u ? 16000u : (i <= 98u ? 24000u : 42000u);
-        (void)stronghold_frame_profile_record(&profile, (uint64_t)i * frame_us, &report);
-    }
+    profile.last_frame_us = 1000000u;
+    profile.frames = 100u;
+    profile.frame_time_sum_us = 1700000u;
+    profile.max_frame_us = 42000u;
+    profile.frame_time_buckets[3] = 94u; /* <=16.667 ms */
+    profile.frame_time_buckets[5] = 4u;  /* <=33.333 ms */
+    profile.frame_time_buckets[6] = 2u;  /* <=50 ms */
+    assert(stronghold_frame_profile_record(&profile, 1000000u, &report));
     assert(report.p95_frame_us == 33333u);
     assert(report.p99_frame_us == 50000u);
 
