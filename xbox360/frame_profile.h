@@ -11,6 +11,7 @@ typedef struct {
     uint32_t frames;
     uint32_t freezes_gt_50ms;
     uint32_t max_frame_us;
+    uint32_t frame_time_buckets[8];
 } StrongholdFrameProfile;
 
 typedef struct {
@@ -20,6 +21,8 @@ typedef struct {
     uint32_t average_frame_us;
     uint32_t max_frame_us;
     uint32_t freezes_gt_50ms;
+    uint32_t p95_frame_us;
+    uint32_t p99_frame_us;
 } StrongholdFrameReport;
 
 uint64_t stronghold_frame_ticks_to_us(uint64_t ticks);
