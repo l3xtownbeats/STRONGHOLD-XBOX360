@@ -622,6 +622,19 @@ int main(void)
         assert(stronghold_guest_write32(&memory,sp,0x00405397u));
         stronghold_win32_hle_get_last_error(&cpu);
         assert(cpu.gpr[STRONGHOLD_X86_EAX]==127u);
+        assert(context.proc_address_diagnostics.calls == 5u);
+        assert(context.proc_address_diagnostics.trace_count == 5u);
+        assert(strcmp(
+            context.proc_address_diagnostics.trace[0].symbol,
+            "FixtureExport") == 0);
+        assert(context.proc_address_diagnostics.trace[0].result ==
+               module_base + 0x500u);
+        assert(context.proc_address_diagnostics.trace[0].failure_stage == 0u);
+        assert(context.proc_address_diagnostics.trace[1].by_ordinal == 1u);
+        assert(context.proc_address_diagnostics.trace[1].ordinal == 5u);
+        assert(context.proc_address_diagnostics.trace[2].failure_stage == 6u);
+        assert(context.proc_address_diagnostics.trace[3].failure_stage == 5u);
+        assert(context.proc_address_diagnostics.trace[4].failure_stage == 6u);
         context.module_registry=NULL;
     }
 
