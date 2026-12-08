@@ -51,3 +51,34 @@ A milestone is complete only when its evidence is recorded:
 ## Important limitation
 
 The Hollow Knight test port appears to be a separate, privately distributed project. Its public descriptions do not expose enough implementation detail to copy its code or verify its exact architecture. We will transfer the repeatable engineering practices and test discipline, not undocumented internals.
+
+
+## R2X follow-up: Cuphead and evidence boundaries
+
+A November 2026 community thread identifies xRelay (R2X), the Hollow Knight port author, as also working on a Cuphead Xbox 360 port. The discussion mentions a near-full-speed build and a 60 FPS target, but does not publish source code, a technical design, measured frame-time data, a complete compatibility matrix, or a reproducible build recipe. Treat this as a reported in-progress effort, not a verified release or a source of implementation details.
+
+Do not conflate that private R2X effort with the separate public `cuphead360` repository by another developer. That repository documents a distinct Unity/C# rewrite and ahead-of-time native build pipeline; it is useful as a general ecosystem example, but it is not evidence of R2X's implementation.
+
+Additional public reference:
+- R2X Cuphead discussion: https://www.reddit.com/r/360hacks/comments/1xnz9go/cuphead_on_xbox_360/
+
+## Expanded transfer plan (Stronghold HD)
+
+Apply the strongest transferable practices, without importing an unrelated game's engine:
+
+- **Automation first:** one deterministic command chain for source audit, extraction, asset conversion, staging, build, and packaging; every stage emits machine-readable results and hashes.
+- **No false progress states:** distinguish discovered, parsed, converted, runtime-loaded, rendered, interactively exercised, and hardware-verified assets/features.
+- **Incremental compatibility:** pin the exact source version and archive hashes; reject unknown source revisions instead of silently attempting a build.
+- **Small vertical slices:** prioritize a complete playable loop over broad but disconnected subsystems. For Stronghold: boot -> menu -> mission/map load -> terrain and objects -> select -> command -> simulation -> save/load.
+- **Measure worst cases:** large GM1/TGX scenes, many sprites, alpha-heavy overlays, unit groups, pathfinding peaks, combat/effects, long sessions, and repeated map transitions.
+- **Preserve runtime observability:** write structured logs beside the XEX; include stage, asset path, decoder result, timings, memory high-water marks, and last gameplay state. Keep logs useful without requiring a debugger.
+- **Test content breadth:** enumerate every mission and asset family; use representative golden fixtures plus full-corpus audits. A clean demo scene is not a coverage claim.
+- **Keep hardware gates mandatory:** host tests prove deterministic logic and parser behavior; Xenia helps diagnose startup/runtime compatibility; only physical RGH/JTAG testing proves the actual target.
+- **Keep scope honest:** do not transplant Unity or a 2D renderer into Stronghold. Preserve Stronghold's own simulation, isometric camera, MAP/GM1/TGX formats, and original game rules.
+
+## Immediate Stronghold execution priority
+
+1. Restore Fast Track host-test green by compiling `test_asset_probe.c` with its own test filesystem adapter only. The test file already defines the `stronghold_platform_*` symbols; linking the separate `platform_file_host.c` adapter into the same executable creates duplicate definitions.
+2. Re-run the exact CI workflow and inspect every job, not just the smoke job.
+3. After host tests pass, require XEX2 build and exact-XEX Xenia run to finish; do not treat an XEX artifact or Xenia title-start as playable gameplay.
+4. Continue the real-map vertical slice and add evidence for pointer hit-testing, selection, orders, simulation, and save/load.
