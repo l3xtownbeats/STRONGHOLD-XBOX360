@@ -2683,6 +2683,21 @@ static bool runtime_full_closure_poll_guest_frame(
             runtime_full_closure_guest_image.texture.size_bytes);
     }
 
+    /* The guest callback blocks on frame_consumed_event until the render
+     * thread has copied the guest surface and completed the texture upload.
+     * A missing success acknowledgement deadlocks the guest at its first
+     * DirectDraw present, even though the frame was rendered successfully. */
+    const NTSTATUS ack_status =
+        NtSetEvent(bridge->frame_consumed_event, NULL);
+    if (!NT_SUCCESS(ack_status)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_DDRAW_FRAME=ACK_SIGNAL_FAILED status=0x%08X",
+            (unsigned)ack_status);
+        __atomic_store_n(
+            &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        return false;
+    }
+
     if (frame_received != NULL)
         *frame_received = true;
     return true;
