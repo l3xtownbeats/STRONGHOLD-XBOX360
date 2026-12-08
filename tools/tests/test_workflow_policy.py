@@ -753,6 +753,11 @@ xenia_profile_target = cmake_source.split("add_executable(StrongholdXeniaProfile
 assert "STRONGHOLD_DIAGNOSTIC_INPUT=1" in xenia_profile_target
 assert "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED" in main_source
 assert "V6 INPUT: LS CAMERA  RS FOCUS" in main_source
+
+assert "bool draw_focus_marker" in main_source
+assert "if (draw_focus_marker)" in main_source
+assert "focus_cursor_x - 4, focus_cursor_y - 4" in main_source
+assert "v6_gamepad.cursor_x_fp >> 16" in main_source
 assert "#include \"map_world.h\"" in main_source
 assert "stronghold_map_world_load(" in main_source
 assert "stronghold_map_world_get_tile_by_index(" in main_source
