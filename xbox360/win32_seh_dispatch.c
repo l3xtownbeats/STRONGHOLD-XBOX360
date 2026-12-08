@@ -337,26 +337,22 @@ stronghold_win32_seh_invoke_guest_handler(
 }
 
 /*
- * Convert the FS:[0] registration-record address to the compiler's
- * EstablisherFrame value for the locked PE handlers whose prolog layout has
- * been byte-verified. Unknown layouts retain the standard record address
- * until their exact prologue/handler pair is audited.
+ * For the locked MSVC EH3 handler at 0x0053F3E0, _SEH_prolog4 installs
+ * FS:[0] = EBP-0x10. The handler reads its EH3 scope pointer and try level
+ * at EstablisherFrame+8 and +12, respectively, so EstablisherFrame is the
+ * registration-record address itself, not the compiler EBP (record+0x10).
+ * Until another handler's prologue proves a different layout, preserve the
+ * registration address for every handler. Reject null records fail-closed.
  */
 bool stronghold_win32_seh_resolve_establisher_frame(
     uint32_t handler_guest_va,
     uint32_t registration_guest_va,
     uint32_t *establisher_frame_guest_va)
 {
-    uint32_t frame_adjustment = 0u;
-    if (establisher_frame_guest_va == NULL)
+    (void)handler_guest_va;
+    if (establisher_frame_guest_va == NULL || registration_guest_va == 0u)
         return false;
-
-    if (handler_guest_va == UINT32_C(0x0053F3E0))
-        frame_adjustment = UINT32_C(0x10);
-
-    if (registration_guest_va > UINT32_MAX - frame_adjustment)
-        return false;
-    *establisher_frame_guest_va = registration_guest_va + frame_adjustment;
+    *establisher_frame_guest_va = registration_guest_va;
     return true;
 }
 
