@@ -1,4 +1,5 @@
 #include "win32_hle_runtime.h"
+#include "win32_seh.h"
 
 #include "win32_hle_registry.h"
 
@@ -599,6 +600,10 @@ bool stronghold_win32_hle_runtime_attach_cpu(
             cpu, runtime->context.memory, &runtime->dispatch))
         return false;
     cpu->fs_base = runtime->tib_guest_va;
+    cpu->seh_scratch_base = STRONGHOLD_WIN32_SEH_SCRATCH_BASE;
+    cpu->seh_scratch_size = STRONGHOLD_WIN32_SEH_SCRATCH_SIZE;
+    cpu->seh_scratch_top = STRONGHOLD_WIN32_SEH_SCRATCH_BASE +
+        STRONGHOLD_WIN32_SEH_SCRATCH_SIZE;
     cpu->host_context = &runtime->context;
     runtime->context.dispatch = &runtime->dispatch;
     runtime->timer_dispatcher.source_cpu = cpu;
