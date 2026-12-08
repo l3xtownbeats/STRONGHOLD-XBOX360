@@ -240,18 +240,9 @@ void stronghold_x86_note_seh_registration_store(
     StrongholdX86CpuState *cpu, uint32_t address, uint32_t value)
 {
     if (cpu == NULL || cpu->memory == NULL || cpu->fs_base == 0u ||
+        cpu->fs_base > UINT32_MAX - 8u ||
         cpu->seh_registration_store_trace_count >=
             STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY)
-        return;
-
-    uint32_t stack_base = 0u;
-    uint32_t stack_limit = 0u;
-    if (!stronghold_guest_read32(
-            cpu->memory, cpu->fs_base + 4u, &stack_base) ||
-        !stronghold_guest_read32(
-            cpu->memory, cpu->fs_base + 8u, &stack_limit) ||
-        stack_limit == 0u || stack_base <= stack_limit ||
-        address < stack_limit || (uint64_t)address + 4u > stack_base)
         return;
 
     bool relevant = cpu->eip >= UINT32_C(0x0053F384) &&
@@ -262,6 +253,16 @@ void stronghold_x86_note_seh_registration_store(
         relevant = cpu->fs_exception_list_trace[i].value == address;
     }
     if (!relevant)
+        return;
+
+    uint32_t stack_base = 0u;
+    uint32_t stack_limit = 0u;
+    if (!stronghold_guest_read32(
+            cpu->memory, cpu->fs_base + 4u, &stack_base) ||
+        !stronghold_guest_read32(
+            cpu->memory, cpu->fs_base + 8u, &stack_limit) ||
+        stack_limit == 0u || stack_base <= stack_limit ||
+        address < stack_limit || (uint64_t)address + 4u > stack_base)
         return;
 
     StrongholdX86SehRegistrationStoreTrace *const trace =
