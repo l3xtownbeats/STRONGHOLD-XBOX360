@@ -840,15 +840,15 @@ jobs:
           done
           test -s "$PE_DISASM"
           python3 - <<'PY'
-from pathlib import Path
-p = Path("build/closure-xenia-logs/original-pe32-seh-disassembly.txt")
-text = p.read_text(encoding="utf-8", errors="replace")
-required = ("  53f3e0:", "  53f384:", "  53e910:")
-missing = [needle for needle in required if needle not in text]
-if missing:
-    raise SystemExit("PE32_DISASSEMBLY_REQUIRED_SYMBOLS_MISSING " + repr(missing))
-print("PE32_DISASSEMBLY_REQUIRED_SYMBOLS=PASS", " ".join(required))
-PY
+          from pathlib import Path
+          p = Path("build/closure-xenia-logs/original-pe32-seh-disassembly.txt")
+          text = p.read_text(encoding="utf-8", errors="replace")
+          required = ("  53f3e0:", "  53f384:", "  53e910:")
+          missing = [needle for needle in required if needle not in text]
+          if missing:
+              raise SystemExit("PE32_DISASSEMBLY_REQUIRED_SYMBOLS_MISSING " + repr(missing))
+          print("PE32_DISASSEMBLY_REQUIRED_SYMBOLS=PASS", " ".join(required))
+          PY
           sha256sum "${exe_files[0]}" | tee build/closure-xenia-logs/original-pe32.sha256
           echo "ORIGINAL_PE32_SEH_DISASSEMBLY=PASS"
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
