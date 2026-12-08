@@ -185,6 +185,39 @@ bool stronghold_x86_fs_write16(
     return true;
 }
 
+void stronghold_x86_note_fs_exception_list_write(
+    StrongholdX86CpuState *cpu, uint32_t value)
+{
+    if (cpu == NULL)
+        return;
+
+    cpu->fs_exception_list_previous_write_eip =
+        cpu->fs_exception_list_last_write_eip;
+    cpu->fs_exception_list_previous_write_value =
+        cpu->fs_exception_list_last_write_value;
+    cpu->fs_exception_list_previous_write_esp =
+        cpu->fs_exception_list_last_write_esp;
+    cpu->fs_exception_list_previous_write_ebp =
+        cpu->fs_exception_list_last_write_ebp;
+    cpu->fs_exception_list_last_write_eip = cpu->eip;
+    cpu->fs_exception_list_last_write_value = value;
+    cpu->fs_exception_list_last_write_esp = cpu->esp;
+    cpu->fs_exception_list_last_write_ebp =
+        cpu->gpr[STRONGHOLD_X86_EBP];
+
+    if (cpu->fs_exception_list_trace_count <
+        STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY) {
+        StrongholdX86FsExceptionWriteTrace *const trace =
+            &cpu->fs_exception_list_trace[
+                cpu->fs_exception_list_trace_count++];
+        trace->eip = cpu->eip;
+        trace->value = value;
+        trace->esp = cpu->esp;
+        trace->ebp = cpu->gpr[STRONGHOLD_X86_EBP];
+    }
+    ++cpu->fs_exception_list_write_count;
+}
+
 bool stronghold_x86_fs_write32(
     StrongholdX86CpuState *cpu, uint32_t offset, uint32_t value)
 {
@@ -195,22 +228,8 @@ bool stronghold_x86_fs_write32(
         cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
         return false;
     }
-    if (offset == 0u) {
-        cpu->fs_exception_list_previous_write_eip =
-            cpu->fs_exception_list_last_write_eip;
-        cpu->fs_exception_list_previous_write_value =
-            cpu->fs_exception_list_last_write_value;
-        cpu->fs_exception_list_previous_write_esp =
-            cpu->fs_exception_list_last_write_esp;
-        cpu->fs_exception_list_previous_write_ebp =
-            cpu->fs_exception_list_last_write_ebp;
-        cpu->fs_exception_list_last_write_eip = cpu->eip;
-        cpu->fs_exception_list_last_write_value = value;
-        cpu->fs_exception_list_last_write_esp = cpu->esp;
-        cpu->fs_exception_list_last_write_ebp =
-            cpu->gpr[STRONGHOLD_X86_EBP];
-        ++cpu->fs_exception_list_write_count;
-    }
+    if (offset == 0u)
+        stronghold_x86_note_fs_exception_list_write(cpu, value);
     return true;
 }
 
