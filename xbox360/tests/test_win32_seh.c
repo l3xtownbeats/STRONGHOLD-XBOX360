@@ -942,7 +942,7 @@ static void test_guest_handler_dispatch_and_search(void)
      * Its registration is an immediate PUSH at 0x0053F384, not a CALL edge. */
     disposition = UINT32_MAX;
     assert(stronghold_win32_seh_invoke_guest_handler(
-        &cpu, LOCKED_LOCAL_HANDLER, RECORD_VA, FRAME_ONE, CONTEXT_VA,
+        &cpu, LOCKED_LOCAL_HANDLER, RECORD_VA, FRAME_TWO, CONTEXT_VA,
         DISPATCHER_VA, &disposition) == STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
     assert(stronghold_win32_seh_get_last_handler_diagnostic(&diagnostic));
     assert(diagnostic.handler_guest_va == LOCKED_LOCAL_HANDLER);
