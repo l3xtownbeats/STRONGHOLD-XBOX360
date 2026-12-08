@@ -1,4 +1,5 @@
 #include "recomp_dispatch.h"
+#include "guest_memory.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -30,6 +31,46 @@ static void generated_entry_recursive(StrongholdX86CpuState *cpu)
     recursive_active_trace_seen = cpu->dispatch_active_trace[
         (STRONGHOLD_X86_MAX_DISPATCH_DEPTH - 1u) %
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+}
+
+static void generated_entry_trace_noop(StrongholdX86CpuState *cpu)
+{
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0xA5A5A5A5u;
+}
+
+static void test_dispatch_stack_argument_trace(void)
+{
+    uint8_t arena[128] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdRecompDispatch dispatch;
+    StrongholdRecompEntry storage[1];
+    StrongholdX86CpuState cpu;
+    const uint32_t stack = 0x00400040u;
+    const uint32_t target = 0x0053F2E0u;
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_guest_write32(&memory, stack, 0x00403000u));
+    assert(stronghold_guest_write32(&memory, stack + 4u, 0u));
+    assert(stronghold_guest_write32(&memory, stack + 8u, 0x12345678u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.esp = stack;
+    assert(stronghold_recomp_bind(
+        &dispatch, target, generated_entry_trace_noop) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_invoke(&dispatch, target, &cpu) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+
+    const uint32_t slot =
+        (cpu.dispatch_trace_total - 1u) %
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+    assert(cpu.dispatch_trace[slot] == target);
+    assert(cpu.dispatch_trace_stack_read_mask_before[slot] == 7u);
+    assert(cpu.dispatch_trace_stack_words_before[slot][0] == 0x00403000u);
+    assert(cpu.dispatch_trace_stack_words_before[slot][1] == 0u);
+    assert(cpu.dispatch_trace_stack_words_before[slot][2] == 0x12345678u);
 }
 
 static void test_dispatch_depth_trace(void)
@@ -204,6 +245,7 @@ int main(void)
 
     test_sorted_lookup_and_mutation();
     test_dispatch_depth_trace();
-    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress and depth trace");
+    test_dispatch_stack_argument_trace();
+    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress, depth and stack-argument traces");
     return 0;
 }
