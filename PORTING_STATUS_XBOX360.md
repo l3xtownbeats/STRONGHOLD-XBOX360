@@ -435,3 +435,32 @@ The authoritative ledger reported **1/11 gates closed**, `release_authorized=fal
 The production title currently loads the Mission 1 MAP preview and attempts the bounded MAP-world loader, but the Xenia guest log for this run reports `game:/data/maps/mission1.map` unavailable and `assets: data=missing core-folders=0/6`. The same log reports `stronghold.mlb` and `sh.tex` missing, Russian runtime records `0`, and `RTS_SIMULATION=NOT_ATTACHED`. The V6 controller router updates camera/focus preview state, but it does not dispatch into a live Stronghold building/unit host. The native RTS transaction and gameplay bridge modules remain groundwork until authenticated game data and real engine callbacks are connected.
 
 **Decision:** retain the current XEX2 as a preliminary diagnostic/staging build only. Do not label it a complete playable port, do not claim real game FPS, and do not publish v1.0 until the fail-closed milestone runner accepts commit-bound evidence and the physical-console gates pass.
+
+
+## REV. — exact Stronghold HD PE32 source intake and first verified lift (2026-12-08)
+
+Source Intake workflow run `48052278703` completed successfully at commit `819b5b21d0557d8ec55dc9672e96765606488689`.
+
+### Immutable input identity
+
+- HD archive from `main/ARHIVE`: 23 RAR5 volumes, 561,339,346 stored bytes; archive tested and extracted successfully.
+- Video archive from `main/ARHIVE`: 21 RAR5 volumes, 509,536,128 stored bytes; archive tested and extracted successfully; 174 extracted files, 520,665,295 unpacked bytes.
+- Exact `Stronghold.exe`: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- Exact `sh.tex`: 201,000 bytes, SHA-256 `d1afe8003e7d9ff9436cb3105eda11c075bc0d3876250816a523c43b2e2ca34e`.
+- Source identity artifact records the upstream Library archive as 132,672,590 bytes, SHA-256 `6b645c260113a6bdee8f36f51fbf5a4d94b0a63203865b6ff6c89fc4669d0b82`.
+- No original source payloads were uploaded to the workflow artifact or added to the public repository.
+
+### PE32 inventory and function recovery
+
+- Pinned `pcrecomp` revision: `904ac3129d0c9d05efbeec19a1dce6abbe7f5d26`.
+- PE32 inventory: 185 imports; exact executable identity check PASS.
+- Recovery catalog: 7,434 function records; 8 thunks; 1,984 leaf records; 2,059,552 recovered instruction bytes; 1,330,779 covered bytes of 1,380,352 code bytes (96.41% byte coverage). Full CFG recovery is explicitly false.
+- Verified conservative leaf filter produced 162 functions. Generated C batch syntax compilation PASS; host smoke execution PASS.
+- Smoke assertions cover register return, partial-register preservation, bounded guest-memory read, EFLAGS behavior, and RET stack cleanup (including RET 4 and RET 8).
+- First exact-source lift at VA `0x0045A3D0`, 3 bytes: `mov eax, ecx; ret`. This is a leaf-function proof and ABI smoke test, not a game subsystem port.
+
+### Engineering boundary
+
+This closes the exact executable intake and demonstrates a repeatable, narrowly verified x86-to-C lifting path. It does **not** establish complete control-flow recovery, broad Win32 HLE coverage, game-loop integration, rendering, RTS simulation, campaign execution, save/load, or playable console operation. The lifted batch was compiled and host-smoke-tested; it has not yet been integrated into the Xbox 360 title runtime. No proprietary executable or video payload is committed.
+
+Artifact: Source Intake run `48052278703`, artifact `16163424889` (identity, PE32 inventory, function catalog and smoke metadata only).
