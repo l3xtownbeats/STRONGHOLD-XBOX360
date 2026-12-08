@@ -21,10 +21,10 @@ class SehAuditTests(unittest.TestCase):
         )
         self.assertEqual(len(report["raise_exception"]), 2)
         self.assertEqual(len(report["handlers"]), 2)
-        self.assertEqual([x["scope_table"]["entry_stride_bytes"] for x in report["handlers"]], [12, 12])
-        self.assertEqual([x["scope_table"]["base_bias_bytes"] for x in report["handlers"]], [16, 0])
+        self.assertEqual([x["scope_entry_stride"] for x in report["handlers"]], [12, 12])
+        self.assertEqual([x["scope_entry_bias"] for x in report["handlers"]], [16, 0])
         self.assertEqual(len(report["rtl_unwind"]), 3)
-        self.assertEqual(report["scope_template_va"], "0x0055C314")
+        self.assertEqual(report["template_va"], "0x0055C314")
 
     def test_template_bytes_are_locked(self):
         template = bytearray(struct.pack("<8I", *SCOPE_DWORDS))
