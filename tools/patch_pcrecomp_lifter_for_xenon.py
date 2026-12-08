@@ -278,6 +278,9 @@ def build():
     if control_anchor not in text:
         raise SystemExit("pcrecomp source drift: control-flow anchor missing")
     control_insert = (
+        '        # CPUID exposes only the guest x86 feature subset implemented here.\n'
+        '        if m == "cpuid":\n'
+        '            return ["{ uint32_t _leaf = c->eax; if (_leaf == 0u) { c->eax = 1u; c->ebx = 0x756E6547u; c->edx = 0x49656E69u; c->ecx = 0x6C65746Eu; } else if (_leaf == 1u) { c->eax = 0x000006F2u; c->ebx = 0u; c->ecx = 0u; c->edx = 0x06008001u; } else { c->eax = 0u; c->ebx = 0u; c->ecx = 0u; c->edx = 0u; } }"]\n'
         '        # x86 interrupt-enable flag instructions.\n'
         '        if m == "sti":\n'
         '            return ["c->eflags |= STRONGHOLD_X86_IF;"]\n'
