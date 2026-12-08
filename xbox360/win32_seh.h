@@ -352,6 +352,16 @@ typedef struct {
     uint32_t disposition;
     uint32_t returned_to_sentinel;
     uint32_t stack_balanced;
+    /* Captured before CPU rollback when a translated guest handler faults. */
+    uint32_t fault_eip;
+    uint32_t fault_esp;
+    uint32_t fault_eax;
+    uint32_t fault_ebx;
+    uint32_t fault_ecx;
+    uint32_t fault_edx;
+    uint32_t fault_esi;
+    uint32_t fault_edi;
+    uint32_t fault_ebp;
 } StrongholdWin32SehHandlerDiagnostic;
 
 typedef enum {
