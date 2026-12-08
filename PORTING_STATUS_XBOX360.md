@@ -1,3 +1,21 @@
+# Current status — 2026-12-09 (original HD MAP corpus audit added)
+
+## Original HD MAP corpus — full archive extraction and section validation PASS
+
+- Workflow run **33** (`48146156379`), source commit `0bc77575f9dd747d1c04b33119e6bbe189a15a1f`: **SUCCESS**.
+- The owner-pinned 23-volume `Stronghold HD.part*.rar` source set passed archive identity verification, RAR integrity test and extraction on the ephemeral CI runner.
+- The audit discovered **104 original MAP files**: 29 mission-named maps, 27 user-created maps and 48 other named maps.
+- All **104/104** files passed the production MAP container parser and decoded-section validation for section IDs **1001, 1002, 1003, 1036 and 1037**, including per-section CRC checks and the currently encoded schema/size invariants.
+- Total source MAP file size: **66,302,169 bytes** (63.23 MiB). This is a corpus measurement, not a package-size target.
+- Metadata-only report artifact: `StrongholdHD-original-map-corpus-metadata`, artifact ID `16208703109`, SHA-256 `0a3ccfcc9250a5cfdfd0441ff1c309b59af253c6b2d15137c8a0d9ad03491c62`. The report lists paths, byte sizes and PASS status; no extracted game assets were uploaded.
+- Acceptance boundary: this proves the 104 MAP containers and the five currently audited section schemas decode and pass CRC in this corpus. It does **not** prove the original game's full semantic interpretation, campaign progression, object/AI behavior, or in-game rendering on Xenon.
+
+## Current release boundary
+
+The full native Xbox 360 port is still in development. Existing standard XEX is a diagnostic asset-probe/SHBE-MAP renderer, and the experimental PCRecomp closure remains a compile/link milestone—not a playable game. Continue with the next high-value asset corpus (GM1/TGX and video/audio inventory), then close the remaining runtime/SEH/indirect-call, Xenos, audio, input, campaign and physical-console gates. Keep all original source assets in the final GameData layout; do not inflate the XEX with embedded bulk assets.
+
+---
+
 # Current status — 2026-12-06 (supersedes earlier REV sections)
 
 ## Verified standard Xbox 360 build
