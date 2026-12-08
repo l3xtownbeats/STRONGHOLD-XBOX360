@@ -4,6 +4,7 @@
 #include "tgx_decode.h"
 #include "platform_file.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
