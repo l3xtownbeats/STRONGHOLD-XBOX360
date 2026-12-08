@@ -63,7 +63,7 @@ Handler observations:
 - it passes record fields \`+0x0C\`, \`+0x10\`, and \`+0x14\` to that helper;
 - after cleanup it writes the helper's state through the pointer at \`[ESP+0x10]\` and returns EAX = 3.
 
-The helper reads a scope-info pointer, then uses:
+The helper receives scope-info from the record field at +0x14, target-state from +0x10, and a cleanup field from +0x0C. The handler restores EBP from +0x18. Its [ESP+0x10] write targets the fourth standard handler parameter (the dispatcher-context slot), not an undocumented fifth argument. The helper uses this scope-info pointer as follows:
 
 | Scope-info offset | Observed use |
 |---:|---|
@@ -88,14 +88,14 @@ Handler observations:
 - reads the first handler argument from \`[ESP+4]\`;
 - tests the DWORD at that pointer plus \`0x04\` against mask \`0x06\`;
 - the non-cleanup branch leaves EAX = 1;
-- the cleanup branch reads an additional stack value at \`[ESP+0x14]\`, checks a cookie stored at \`[context-4]\`, reads the saved frame at \`[context+0x10]\`, then passes fields \`[context+0x24]\` and \`[context+0x28]\` to helper \`0x00549CAD\`;
+- the cleanup branch reads a stack value at [ESP+0x14], checks the cookie at context-0x04, restores EBP from context+0x10, and passes context+0x24 (scope-info pointer) and context+0x28 (target state) to helper 0x00549CAD;
 - after cleanup it writes state through \`[ESP+0x10]\` and returns EAX = 3.
 
-The helper uses a scope-info pointer with the same observed \`+0x08\` table pointer and \`+0x0C\` current-state fields. Its table address is \`base + state*12\` — unlike Handler A, it does **not** add the \`0x10\` byte prefix. Entry offsets \`+0x00\`, \`+0x04\`, and \`+0x08\` perform the same next-state, zero-tested guard, and callback roles.
+The handler's [ESP+0x14] read is the fifth stack word including the return address, beyond the standard four-parameter x86 SEH handler frame. Its producer and exact semantic meaning are unresolved; it is not asserted to be a fifth formal API argument. The helper uses the supplied scope-info pointer with the same observed +0x08 table-pointer and +0x0C current-state fields. Its table address is \`base + state*12\` — unlike Handler A, it does **not** add the \`0x10\` byte prefix. Entry offsets \`+0x00\`, \`+0x04\`, and \`+0x08\` perform the same next-state, zero-tested guard, and callback roles.
 
 Both helpers set up their own stack registration record while performing local cleanup. The callbacks are staged through \`0x00549D5D\` and invoked indirectly by \`0x00549D7C\`. The trampoline stores callback/context/frame values in the record it is preparing.
 
-**Important unresolved detail:** Handler B reads \`[ESP+0x14]\`, while Handler A uses \`[ESP+0x08]\` and \`[ESP+0x10]\`. Those are concrete stack offsets in the observed code, not yet a complete formal dispatcher ABI. No fifth formal parameter or generic MSVC handler structure is asserted here.
+**Important unresolved detail:** Handler A uses [ESP+0x08] as its establisher/record pointer and [ESP+0x10] as the fourth dispatcher-context parameter. Handler B reads [ESP+0x14], beyond the standard four-parameter frame. The producer and meaning of that additional stack slot are unresolved. No fifth formal API argument or generic MSVC handler structure is asserted.
 
 ## 4. Three concrete RtlUnwind call sites
 
