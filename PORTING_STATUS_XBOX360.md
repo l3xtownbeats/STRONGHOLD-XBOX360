@@ -384,3 +384,25 @@ Fast Track run `47133168753` completed SUCCESS on commit `b5a37db430620c442d2ada
 - Full-screen SH1_Back / splash / frontend background images use Xenos bilinear filtering in hardware. GM1 tiles, terrain, atlas pages, font and UI resources retain point sampling.
 - Offline artwork conversion uses the 1280x720 RGBA8 SHBE budget: Lanczos downscale only, aspect ratio preserved, letterbox rather than crop, no runtime image decode. A 1920x1080 RGBA8 frame is 8,294,400 bytes before headers and exceeds the 8 MiB single-read budget; therefore it is not shipped as an uncompressed RGBA8 SHBE.
 - Output timing detection is instrumentation, not proof of a 1080p physical-console test. G5/G5b remain open until Xenia and FreeBoot evidence is attached.
+
+
+## REV. current — 2026-12-08 Cuphead360 reference + latest Mission 1 build evidence
+
+Source commit: `fe9f1f2eccbba874408d8ce7eb751a574021fcd9`.
+
+### Latest CI evidence
+
+- Fast Track run **5194** (`47953239899`): smoke harness PASS; owner-authorized 73-RAR source archive lock PASS; GATE-A host tests PASS; GCC static analysis PASS; R101 PASS; pinned XSDK build PASS; XEX2 retail inspection PASS.
+- Latest standard XEX2: `StrongholdHD.xex`, **884,736 bytes**, SHA-256 `1f7699e18a66634fd202bc54af5ec685654632b6e9c306ae149e00c56f3334f5`; Title ID `0x53545250`, two import libraries, three sections. R101 reports 257 source files, one XEX, 84 imports, zero NAND/flash references.
+- Xenia Canary inline smoke: the process remained alive for 14 seconds and was then deliberately terminated by the CI timeout. This is a **14-second process-survival smoke only**; it is not evidence that the original PE guest reached gameplay, rendered a valid frame, or passed functional tests. Xenia scanner reports 32 unsupported/skipped instructions; behavior through affected functions remains unreliable.
+- The same workflow compiled an explicitly experimental startup-slice target: **929,792 bytes**, SHA-256 `b692fb8de5ac087481c78a0f1ddf98da34589017a286f6cec6935a1a331fd2cd`. The output was deleted after validation and is not the production XEX.
+- Mission 1 workflow run **286** (`47953239972`): XSDK XEX2 build PASS; Aurora folder/ZIP staging PASS; XEX size/hash match the latest standard build above. Staged Aurora ZIP SHA-256: `08069784edf69ff0f53d6aa49c87acc0bae120e93df41acaf7e1fcc2daf70352`. The package contains a development XEX and placeholder for user-supplied original data; it is not a full campaign/gameplay release. Upload was skipped under the public-repository binary-payload guard, so no downloadable CI artifact is available from this run.
+
+### Cuphead360 reference audit
+
+- Added `CUPHEAD360_REFERENCE_AUDIT_RU.md` (commit above). It records the verified Unity/C# → NativeAOT/WASM → w2c2/C → xSDK/XEX2 architecture, offline resource conversion, hardware telemetry, trace-driven read-ahead, PPC hot/cold layout, and release limitations.
+- Adopted its engineering practices only: explicit guest/platform ABI boundaries, host oracle plus console telemetry, measured read-ahead, measured PPC layout, and scene-by-scene acceptance. Unity/C#-specific Mono.Cecil and WASM conversion are not applicable to Stronghold's native x86 PE32.
+
+### Current acceptance boundary
+
+The new evidence improves build and smoke coverage but **does not establish a playable PC-to-Xbox 360 Stronghold port**. Original PE32 execution, indirect-call closure, complete Win32/DirectDraw semantics, valid gameplay rendering, audio, input, saves, campaign systems, physical RGH/JTAG testing, and soak remain open. No official release asset is published. Do not describe the 14-second Xenia survival check or Mission 1 package staging as 100% compatibility.
