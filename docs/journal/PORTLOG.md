@@ -375,3 +375,16 @@
 - **Not implemented:** no RaiseException frame search, guest exception/context construction, handler ABI invocation or RtlUnwind state restoration. Both imports remain unresolved and unbound.
 - **Next:** W06 — decode the two handler dispatcher-context/registration layouts, implement guest exception dispatch and unwind in separately testable phases, then bind imports only after nested-frame/continuation tests pass.
 - **W01 status:** previous exact XEX/Xenia acceptance belongs to the b2866 predecessor; the newest Fast Track for current branch tip is pending, so no latest-head XEX or Xenia result is claimed here.
+
+
+## [S0014] 2026-12-08 — W06: exact SEH handler root and full-closure runtime fault
+- **Timestamp:** 2026-12-08T18:35:11+05:00.
+- **Input:** extracted original Stronghold HD `Stronghold.exe`, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- **Recovered prior CFG artifact:** run 47607603461 / artifact 15970540485 / ZIP SHA-256 `9194afb7aabcf8f528e0b697c016370d549bb998de12e9d666ccc59e2e7e90dd`; 7,434 catalog rows, 2,059,552 instructions, reported code coverage 96.41%. The artifact is catalog-only. Its single reviewed leaf `0x0054AAC5` passed 2,007 differential cases.
+- **Full closure evidence from main:** run 47964472808, HEAD `22e1defe85602ea9148616a45a363424dd8e7045`; 1,771 functions lifted with zero TODO/exception, 25,615,250 generated C bytes, host compile PASS, Xenon PPC compile PASS, isolated XEX link PASS. Xenia then faulted at guest VA `0x0053F3E0` after 557 dispatches.
+- **Root cause:** exact PE code at `0x0053F384` pushes handler VA `0x0053F3E0`, pushes `FS:[0]`, and later installs the frame at `0x0053F3C2`. The handler is a real catalog start (171 bytes, 27 CFG blocks) but was absent from the 1,771-function closure.
+- **Local regression test:** `tools/tests/test_stronghold_hd_seh_handler_root.py` checks the locked PE hash and exact handler-registration/prologue bytes; local run PASS.
+- **Corrective branch:** `work/stronghold-seh-root-20261208`; commits `53053ba5bb1ed8607b364f4c5a227d09a33ddae5` (test) and `23196bc75d21b6c4e92f49d294e609984416c32f` (seed verified handler root). Workflow run 48071698025 was IN_PROGRESS at journal time. No CI/Xenia result yet.
+- **Integration branch Fast Track:** run 48070424817 at HEAD `adb4d3a7f987126e6ec78b73489b31fbc62bdcab`: host smoke and GATE-A/XEX2 PASS; exact-XEX guest-log check PASS (811,008 bytes, SHA-256 `1137e7ee039d4cbcb7fd9399114940271ee24e1ea9b6b05fa4e9f330d3fb37df`); separate offscreen profile failed because it recorded zero `PERF_FRAME_WINDOW` samples (3 required).
+- **Branch separation:** the full-closure SEH-root fix is on a main-derived work branch and has not been merged into `integration/gamepad-native-v6`. The integration XEX diagnostic does not establish original PE guest execution.
+- **Status:** W06 remains OPEN. Next: poll run 48071698025; confirm `0x0053F3E0` is zero-TODO lifted and inspect the next exact Xenia trace. Keep SEH, original startup, gameplay, physical console and release gates OPEN.
