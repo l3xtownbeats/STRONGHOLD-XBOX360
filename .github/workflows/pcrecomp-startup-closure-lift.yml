@@ -821,8 +821,15 @@ jobs:
           echo "XENIA_BINARY_DOWNLOAD=PASS"
           printf '%s  %s\n' "$XENIA_SHA" emulator/xenia_canary_linux.AppImage | sha256sum --check
           chmod 0755 emulator/xenia_canary_linux.AppImage
-          ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
-          test -n "$ICD"
+          ICD="$(find /usr/share/vulkan/icd.d /etc/vulkan/icd.d -type f -iname '*lvp*.json' -print -quit 2>/dev/null || true)"
+          if test -z "$ICD"; then
+            echo "XENIA_VULKAN_ICD=INSTALL"
+            timeout --signal=TERM --kill-after=30s 8m sudo apt-get -o Acquire::Retries=3 -o Dpkg::Use-Pty=0 update -qq
+            timeout --signal=TERM --kill-after=30s 8m sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y -qq mesa-vulkan-drivers libvulkan1
+            ICD="$(find /usr/share/vulkan/icd.d /etc/vulkan/icd.d -type f -iname '*lvp*.json' -print -quit 2>/dev/null || true)"
+          fi
+          test -n "$ICD" || { echo "XENIA_VULKAN_ICD_MISSING"; find /usr -type f -iname '*lvp*.json' -print 2>/dev/null | head -40; exit 1; }
+          echo "XENIA_VULKAN_ICD=$ICD"
           export VK_ICD_FILENAMES="$ICD"
           export HOME="$RUNNER_TEMP/xenia-full-closure-home"
           export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-full-closure-config"
