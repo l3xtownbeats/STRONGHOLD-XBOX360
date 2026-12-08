@@ -4,7 +4,7 @@ import argparse, json, hashlib, struct
 from pathlib import Path
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 
-TARGETS=(0x004035D0,0x00536990)
+TARGETS=(0x004035D0,0x00536990,0x0053F3E0)
 
 def parse_pe(pe: bytes):
     """Parse PE32 headers and return bounded section metadata.
