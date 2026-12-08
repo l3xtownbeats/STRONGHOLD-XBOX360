@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Guard early CRT TLS diagnostics against title-log truncation."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "xbox360/main.c"
+
+
+def main() -> None:
+    text = SOURCE.read_text(encoding="utf-8")
+    early = text.index("FULL_CLOSURE_TLS_EARLY")
+    verbose = text.index("FULL_CLOSURE_SEH_FS_WRITES")
+    assert early < verbose, "TLS evidence must be emitted before verbose SEH traces"
+    for marker in (
+        "alloc_return=0x%08X",
+        "FULL_CLOSURE_TLS_GUEST_GLOBAL ptd_index=",
+        "api_cache_index=0x%08X",
+        "FULL_CLOSURE_TLS_SLOT index=%u used=1 thread_found=%u value=0x%08X",
+    ):
+        assert marker in text, f"early TLS evidence missing: {marker}"
+    print("PASS: compact CRT TLS/API-cache evidence precedes verbose guest traces")
+
+
+if __name__ == "__main__":
+    main()
