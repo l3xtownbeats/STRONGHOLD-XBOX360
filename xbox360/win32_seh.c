@@ -202,7 +202,7 @@ stronghold_win32_seh_prepare_exception_frame(
     if (scratch_base == 0u || scratch_size == 0u ||
         scratch_end > (uint64_t)UINT32_MAX + 1u ||
         scratch_top < scratch_base || (uint64_t)scratch_top > scratch_end ||
-        scratch_base < stack_base && scratch_end > stack_limit ||
+        (scratch_base < stack_base && scratch_end > stack_limit) ||
         !stronghold_guest_memory_contains(
             cpu->memory, scratch_base, scratch_size))
         return STRONGHOLD_WIN32_SEH_FRAME_SCRATCH_UNAVAILABLE;
