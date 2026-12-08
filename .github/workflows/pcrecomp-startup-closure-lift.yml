@@ -839,7 +839,7 @@ jobs:
             fi
           done
           test -s "$PE_DISASM"
-          grep -Fq '0053f3e0' "$PE_DISASM"
+          grep -Eiq '^[[:space:]]*53f3e0:' "$PE_DISASM"
           sha256sum "${exe_files[0]}" | tee build/closure-xenia-logs/original-pe32.sha256
           echo "ORIGINAL_PE32_SEH_DISASSEMBLY=PASS"
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
