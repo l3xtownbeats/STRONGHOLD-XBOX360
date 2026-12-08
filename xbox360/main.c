@@ -489,6 +489,15 @@ static void log_full_closure_guest_fault_context(
         return;
     const StrongholdX86CpuState *const cpu = &bootstrap->cpu;
     const StrongholdGuestMemory *const memory = &bootstrap->memory;
+    xsdk_log_write(
+        "FULL_CLOSURE_CPU_CONTEXT host=0x%08X expected_host=0x%08X "
+        "host_match=%u memory=0x%08X dispatch=0x%08X thread=%u depth=%u",
+        (unsigned)(uintptr_t)cpu->host_context,
+        (unsigned)(uintptr_t)&bootstrap->runtime.context,
+        (unsigned)(cpu->host_context == &bootstrap->runtime.context),
+        (unsigned)(uintptr_t)cpu->memory,
+        (unsigned)(uintptr_t)cpu->dispatch,
+        (unsigned)cpu->thread_id, (unsigned)cpu->dispatch_depth);
     const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum { FAULT_STACK_WORDS = 16u };
     uint32_t stack[FAULT_STACK_WORDS] = {0u};
@@ -719,6 +728,34 @@ static void log_full_closure_guest_fault_context(
                 (unsigned)cpu->dispatch_trace_eip_after[slot],
                 (unsigned)cpu->dispatch_trace_eax_after[slot],
                 (unsigned)cpu->dispatch_trace_exception_after[slot]);
+            if (cpu->dispatch_trace[slot] == UINT32_C(0x018082A0)) {
+                const uint32_t call_esp =
+                    cpu->dispatch_trace_esp_before[slot];
+                uint32_t return_va = 0u, module_va = 0u, symbol_va = 0u;
+                char symbol[64] = {0};
+                (void)stronghold_guest_read32(
+                    memory, call_esp, &return_va);
+                (void)stronghold_guest_read32(
+                    memory, call_esp + 4u, &module_va);
+                (void)stronghold_guest_read32(
+                    memory, call_esp + 8u, &symbol_va);
+                for (size_t ch = 0u; ch < sizeof(symbol) - 1u; ++ch) {
+                    uint8_t value = 0u;
+                    if (symbol_va > UINT32_MAX - (uint32_t)ch ||
+                        !stronghold_guest_read8(
+                            memory, symbol_va + (uint32_t)ch, &value))
+                        break;
+                    symbol[ch] = (char)value;
+                    if (value == 0u)
+                        break;
+                }
+                xsdk_log_write(
+                    "FULL_CLOSURE_GETPROC_CALL ordinal=%u esp=0x%08X "
+                    "return=0x%08X module=0x%08X symbol_va=0x%08X symbol=%s",
+                    (unsigned)(total - count + i), (unsigned)call_esp,
+                    (unsigned)return_va, (unsigned)module_va,
+                    (unsigned)symbol_va, symbol);
+            }
         }
     }
     if (cpu->dispatch_fault_depth != 0u) {
