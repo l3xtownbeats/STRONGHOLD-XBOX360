@@ -65,6 +65,7 @@ int main(void)
     /* Fine zoom consumes camera RS-Y while leaving pointer LS-Y available. */
     sample = (StrongholdGamepadSample){0};
     sample.left_y = -20000; sample.right_y = -20000;
+    state.cursor_y_fp = 360 * 65536;
     const int32_t cursor_before = state.cursor_y_fp;
     const int32_t camera_before = state.camera_y_fp;
     stronghold_gamepad_update_layout(&state, &sample, 1280u, 720u,
