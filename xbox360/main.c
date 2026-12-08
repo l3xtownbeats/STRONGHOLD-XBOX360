@@ -482,12 +482,22 @@ static void log_full_closure_heap_state(
         (unsigned)largest_free);
 }
 
-static void log_full_closure_guest_fault_context(
-    const StrongholdPe32Bootstrap *bootstrap)
+static void log_full_closure_guest_context(
+    const StrongholdPe32Bootstrap *bootstrap,
+    const char *reason)
 {
     if (bootstrap == NULL)
         return;
     const StrongholdX86CpuState *const cpu = &bootstrap->cpu;
+    xsdk_log_write(
+        "FULL_CLOSURE_GUEST_CONTEXT reason=%s eip=0x%08X esp=0x%08X "
+        "exception=0x%08X process_exit_requested=%u process_exit_code=0x%08X",
+        reason != NULL ? reason : "UNKNOWN",
+        (unsigned)cpu->eip,
+        (unsigned)cpu->gpr[STRONGHOLD_X86_ESP],
+        (unsigned)cpu->exception_code,
+        (unsigned)bootstrap->runtime.context.process_exit_requested,
+        (unsigned)bootstrap->runtime.context.process_exit_code);
     const StrongholdGuestMemory *const memory = &bootstrap->memory;
     xsdk_log_write(
         "FULL_CLOSURE_CPU_CONTEXT host=0x%08X expected_host=0x%08X "
@@ -1093,6 +1103,8 @@ static uint32_t runtime_full_closure_guest_worker(void *user)
         if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED) {
             __atomic_store_n(
                 &runtime_full_closure_process_exited, 1u, __ATOMIC_RELEASE);
+            /* Capture guest TLS, imports and SEH state before the worker exits. */
+            log_full_closure_guest_context(bootstrap, "PROCESS_EXIT");
             xsdk_log_write(
                 "FULL_CLOSURE_GUEST=PROCESS_EXITED dispatches=%u code=0x%08X",
                 (unsigned)dispatches,
@@ -1102,7 +1114,7 @@ static uint32_t runtime_full_closure_guest_worker(void *user)
         if (status != STRONGHOLD_PE32_BOOTSTRAP_OK) {
             __atomic_store_n(
                 &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
-            log_full_closure_guest_fault_context(bootstrap);
+            log_full_closure_guest_context(bootstrap, "FAULT");
             xsdk_log_write(
                 "FULL_CLOSURE_GUEST=FAULT status=%u dispatches=%u eip=0x%08X "
                 "esp=0x%08X exc=0x%08X",
