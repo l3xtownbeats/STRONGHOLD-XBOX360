@@ -869,6 +869,7 @@ jobs:
 
       # Heap/TLS telemetry in main.c records the CRT private-heap failure at PE startup.
       - name: Xenia Canary — boot the full original PE32 guest through generated closure
+        id: xenia_full_closure
         shell: bash
         timeout-minutes: 15
         run: |
@@ -1007,7 +1008,7 @@ jobs:
           echo "FULL_CLOSURE_XENIA_GUEST_BOOT_AND_DISPATCH_40S=PASS"
 
       - name: Verify CRT FlsAlloc fallback thunk reaches TLS
-        if: ${{ always() }}
+        if: ${{ always() && steps.xenia_full_closure.outcome != 'skipped' }}
         shell: bash
         run: |
           set -euo pipefail
