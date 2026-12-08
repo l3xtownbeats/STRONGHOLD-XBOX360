@@ -24,6 +24,8 @@ enum {
     HANDLER_TWO = 0x0054E2D0u,
     FILTER_HANDLER = 0x00400810u,
     PROCESS_HEAP_BASE = 0x00500000u,
+    SEH_SCRATCH_BASE = 0x005D0000u,
+    SEH_SCRATCH_BYTES = 0x00010000u,
     PROCESS_HEAP_BYTES = 0x00010000u,
     PROCESS_HEAP_HANDLE = 0xE1000001u,
     RAISE_RETURN = 0x00537037u,
@@ -110,9 +112,10 @@ static void test_unhandled_exception_filter(StrongholdX86CpuState *cpu)
     assert(stronghold_guest_memory_contains(cpu->memory, pointers_va, 8u));
     assert(stronghold_guest_read32(cpu->memory, pointers_va, &record_va));
     assert(stronghold_guest_read32(cpu->memory, pointers_va + 4u, &context_va));
-    assert(record_va >= STACK_LIMIT);
-    assert((uint64_t)record_va + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <= ORIGINAL_ESP);
-    assert(context_va >= STACK_LIMIT);
+    assert(record_va >= SEH_SCRATCH_BASE);
+    assert((uint64_t)record_va + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES <=
+        (uint64_t)SEH_SCRATCH_BASE + SEH_SCRATCH_BYTES);
+    assert(context_va >= SEH_SCRATCH_BASE);
     assert((uint64_t)context_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES <= record_va);
     assert(stronghold_guest_read32(cpu->memory, record_va, &exception_code));
     assert(stronghold_guest_read32(cpu->memory, record_va + 4u, &exception_flags));
@@ -164,6 +167,9 @@ static bool runtime_init(TestRuntime *test)
     test->cpu.host_context = &test->context;
     test->cpu.fs_base = TIB_VA;
     test->cpu.esp = ORIGINAL_ESP;
+    test->cpu.seh_scratch_base = SEH_SCRATCH_BASE;
+    test->cpu.seh_scratch_size = SEH_SCRATCH_BYTES;
+    test->cpu.seh_scratch_top = SEH_SCRATCH_BASE + SEH_SCRATCH_BYTES;
     test->cpu.eip = UNWIND_THUNK;
     test->cpu.gpr[STRONGHOLD_X86_EAX] = 0xAAAAAAAAu;
     test->context.dispatch = &test->dispatch;
