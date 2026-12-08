@@ -35,8 +35,8 @@ assert "FULL_CLOSURE_SEH_FRAME" in source
 assert "FULL_CLOSURE_SEH_RESULT" in source
 assert "FULL_CLOSURE_DISPATCH_STEP" in source
 assert "FULL_CLOSURE_GUEST_CONTEXT reason=%s" in source
-worker_start = source.index("static uint32_t runtime_full_closure_guest_worker(void *user)\\n{")
-worker_end = source.index("\\nstatic bool pump_experimental_full_closure_pe_boot", worker_start)
+worker_start = source.index("static uint32_t runtime_full_closure_guest_worker(void *user)\n{")
+worker_end = source.index("\nstatic bool pump_experimental_full_closure_pe_boot", worker_start)
 worker = source[worker_start:worker_end]
 exit_branch = worker.index("if (status == STRONGHOLD_PE32_BOOTSTRAP_PROCESS_EXITED)")
 exit_log = worker.index('log_full_closure_guest_context(bootstrap, "PROCESS_EXIT");', exit_branch)
