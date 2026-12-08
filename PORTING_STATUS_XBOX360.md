@@ -406,3 +406,16 @@ Source commit: `fe9f1f2eccbba874408d8ce7eb751a574021fcd9`.
 ### Current acceptance boundary
 
 The new evidence improves build and smoke coverage but **does not establish a playable PC-to-Xbox 360 Stronghold port**. Original PE32 execution, indirect-call closure, complete Win32/DirectDraw semantics, valid gameplay rendering, audio, input, saves, campaign systems, physical RGH/JTAG testing, and soak remain open. No official release asset is published. Do not describe the 14-second Xenia survival check or Mission 1 package staging as 100% compatibility.
+
+
+## REV. current — 2026-12-08 PC-to-Xenon prior-art review
+
+A scoped review of the owner-supplied PC-to-Xbox 360 ports and related open tooling has been added:
+
+- `docs/XBOX360_PC_TO_XENON_PORTING_PRIOR_ART_RESEARCH_2026-12-08.md`
+- Covers Isaac360, Crab360, Spire360, Balatro360, Clover360, Skate3Recomp-Plus, the xSDK/Vulkan4Xenon stack, historical libSDLx360, and the GTA III/Vice City, Fallout 2 and HoMM3 HotA community examples.
+- Decision: retain the source-hash-pinned PCRecomp + bounded x86 guest runtime + XSDK/XEX2 architecture. The Unity/WASM and Lua replacement-engine pipelines do not match this native PE32 target. GTA/FO2 are useful source-port/reconstruction references; the exact HotA Xbox build's underlying engine remains publicly unverified.
+- Stronghold-specific priorities: (1) indirect CALL/jump closure and exact SEH/HLE semantics; (2) differential proof of PE entry → CRT → WinMain → first game-loop iteration; (3) a real Xenos-presented game frame; (4) independent input/audio/save/load/campaign slices; (5) real RGH/JTAG soak evidence.
+- G2 remains OPEN until genuine paired edits from the original Stronghold 1 editor and the complete hashed evidence bundle are supplied. Further repository searching cannot substitute for those controlled editor experiments.
+
+This review is research and planning evidence only. It does not change `gates.status`, close any gate, create a playable XEX, or claim physical-console acceptance.
