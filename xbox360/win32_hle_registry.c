@@ -236,6 +236,11 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "EncodePointer", stronghold_win32_hle_encode_pointer },
     { "KERNEL32.dll", "DecodePointer", stronghold_win32_hle_decode_pointer },
     { "KERNEL32.dll", "InitializeCriticalSectionAndSpinCount", stronghold_win32_hle_initialize_critical_section_and_spin_count },
+    /* Append-only: preserve all existing guest import-stub addresses. */
+    { "KERNEL32.dll", "FlsAlloc", stronghold_win32_hle_fls_alloc },
+    { "KERNEL32.dll", "FlsFree", stronghold_win32_hle_fls_free },
+    { "KERNEL32.dll", "FlsGetValue", stronghold_win32_hle_fls_get_value },
+    { "KERNEL32.dll", "FlsSetValue", stronghold_win32_hle_fls_set_value },
 };
 
 static const StrongholdWin32HleExport clock_exports[] = {
