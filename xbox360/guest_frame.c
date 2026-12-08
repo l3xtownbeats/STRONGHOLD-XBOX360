@@ -32,12 +32,12 @@ StrongholdGuestFrameResult stronghold_guest_frame_rgb565_to_rgba8(
         (pitch_bytes & 1u) != 0u)
         return STRONGHOLD_GUEST_FRAME_INVALID;
 
-    if ((size_t)width > SIZE_MAX / 4u ||
-        (size_t)width * 4u > SIZE_MAX / (size_t)height)
-        return STRONGHOLD_GUEST_FRAME_SIZE_OVERFLOW;
-
     const size_t row_bytes = (size_t)width * 4u;
+    if (row_bytes / (size_t)width != 4u)
+        return STRONGHOLD_GUEST_FRAME_SIZE_OVERFLOW;
     const size_t output_bytes = row_bytes * (size_t)height;
+    if (output_bytes / (size_t)height != row_bytes)
+        return STRONGHOLD_GUEST_FRAME_SIZE_OVERFLOW;
     if (output_bytes > destination_capacity)
         return STRONGHOLD_GUEST_FRAME_DESTINATION_TOO_SMALL;
 
