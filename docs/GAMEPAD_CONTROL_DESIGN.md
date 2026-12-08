@@ -60,15 +60,16 @@ The useful transferable idea is the point-and-click interaction model: an analog
 
 ## Implementation notes against current input code
 
-Current `xbox360/gamepad_state.c` maps left stick to camera and right stick to pointer, the reverse of the proposed Halo Wars-style default. Current `pad_commands.c` already contains context states, buffered button edges, B cancel handling, LT fine-zoom/axis consumption, category shortcuts, and build-template transitions. Do not blindly replace these mechanisms.
+Current `xbox360/main.c` calls `stronghold_gamepad_update_layout(..., STRONGHOLD_PAD_LAYOUT_HALO_WARS, ...)`: the active runtime mapping is LS = pointer and RS = camera. `STRONGHOLD_PAD_LAYOUT_CLASSIC` remains an alternate API layout. `pad_commands.c` contains context states, buffered button edges, B cancel handling, LT fine-zoom/axis consumption, category shortcuts, and build-template transitions. The active call currently passes `selected_units = 0`, and the repository does not yet attach the command output to a native RTS unit/building host; therefore selection, placement and orders remain integration work, not completed gameplay.
 
 Next implementation should:
-- Add an explicit input-layout setting (default: Halo Wars-style; optional: current right-stick pointer layout) rather than silently swapping axes.
-- Keep the mapping centralized in the input layer; gameplay systems consume semantic actions, not raw pad buttons.
-- Use a hybrid linear/cubic pointer response curve and a dedicated R3 precision hold (25% speed); this avoids forcing zoom onto the pointer stick and improves fine placement.
-- L3 is a dedicated gameplay camera-recenter click. RB hold is the fast-pan modifier; R3 hold must never alter camera motion.
-- Add unit tests for both layouts, cursor/camera independence, radial-menu edge semantics, hold/tap disambiguation, selection paint, and cancellation in every context.
-- Wire semantic actions to real selection, construction, movement, attack, and menu runtime handlers. A passing input-unit test alone is not proof of playable gameplay.
+- Preserve the explicit layout API; keep Halo Wars-style LS-pointer/RS-camera as the active default, with the alternate layout available for testing.
+- Keep mapping centralized in the input layer; gameplay systems must consume semantic actions, not raw pad buttons.
+- Retain the hybrid linear/cubic response and R3 precision hold (25% pointer speed); verify behavior at multiple frame rates before tuning constants.
+- L3 is a gameplay camera-recenter click. RB hold is the fast-pan modifier; R3 must never alter camera motion.
+- LT currently owns fine zoom / zoom-axis consumption. Do not also assign LT paint-selection until a conflict-free gesture is designed and tested; use a dedicated drag-select state with explicit begin/update/commit/cancel semantics.
+- Add unit tests for both layouts, cursor/camera independence, radial-menu edge semantics, hold/tap disambiguation, drag-selection state transitions, and cancellation in every context.
+- Wire semantic actions to real selection, construction, movement, attack, and menu runtime handlers. The current zero selected-unit count and absence of an attached RTS command host are explicit blockers. Input-unit PASS is not proof of playable gameplay.
 
 ## Acceptance tests
 
