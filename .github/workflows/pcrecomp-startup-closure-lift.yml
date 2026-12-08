@@ -2,7 +2,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207]
+    branches: [main, work/win32-codepage-cpinfo-20261207, work/stronghold-seh-root-20261208]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -14,6 +14,7 @@ on:
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_full_closure_boot_policy.py"
       - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_stronghold_hd_seh_handler_root.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
@@ -83,6 +84,7 @@ jobs:
             tools/recon/audit_parallel_dispatch_roots.py
             tools/tests/test_audit_parallel_dispatch_roots.py
             tools/tests/test_live_hle_import_coverage.py
+            tools/tests/test_stronghold_hd_seh_handler_root.py
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
@@ -112,6 +114,9 @@ jobs:
           cp "${exe_files[0]}" "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
           test "$(stat -c %s "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")" = "2787616"
           test "$(sha256sum "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+
+      - name: Verify the exact compiler-generated FS:[0] handler registration root
+        run: python3 tools/tests/test_stronghold_hd_seh_handler_root.py --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
 
       - name: Audit every exact Stronghold PE32 named and ordinal import
         shell: bash
@@ -275,7 +280,9 @@ jobs:
               int(r["address"]): r for r in rows if r.get("entry_kind") == "alias"
           }
           startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
-          seh_handler_seeds = (0x00540FA4, 0x00549C68)
+          # 0x0053F3E0 is installed by the verified FS:[0] registration at 0x0053F384.
+          # It was the first unregistered guest target in the Xenia trace after 557 dispatches.
+          seh_handler_seeds = (0x00540FA4, 0x00549C68, 0x0053F3E0)
           eh3_seed_manifest = json.loads(Path(
               "tools/recon/stronghold_hd_eh3_seed_functions.json"
           ).read_text(encoding="utf-8"))
@@ -308,6 +315,8 @@ jobs:
           parallel_dispatch_targets = tuple(
               int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
           )
+          if 0x0053F3E0 not in by_va:
+              raise SystemExit("SEH_HANDLER_ROOT_FAIL: 0x0053F3E0 absent from exact PE32 catalog")
           seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
                    static_indirect_targets + parallel_dispatch_targets)
           seeds = tuple(dict.fromkeys(seeds))
