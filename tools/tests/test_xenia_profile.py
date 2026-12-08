@@ -10,6 +10,11 @@ from pathlib import Path
 SCRIPT = Path("tools/release/verify_xenia_profile.py").resolve()
 WINDOW = (
     "PERF_FRAME_WINDOW frames=60 elapsed_us=1000000 fps_milli=60000 "
+    "avg_frame_us=16666 p95_frame_us=16666 p99_frame_us=16667 "
+    "max_frame_us=16667 freezes_gt_50ms=0\n"
+)
+LEGACY_WINDOW = (
+    "PERF_FRAME_WINDOW frames=60 elapsed_us=1000000 fps_milli=60000 "
     "avg_frame_us=16666 max_frame_us=16667 freezes_gt_50ms=0\n"
 )
 MEMORY = (
@@ -61,6 +66,12 @@ with tempfile.TemporaryDirectory(prefix="stronghold-xenia-profile-") as director
     assert '"memory_sample_count": 2' in report
     assert '"maximum_physical_growth_bytes": 0' in report
     assert '"peak_xenos_texture_bytes": 4194304' in report
+
+    # Preserve compatibility with historical logs emitted before p95/p99
+    # histogram fields were added to PERF_FRAME_WINDOW.
+    legacy = run(root, (LEGACY_WINDOW * 3) + MEMORY)
+    assert legacy.returncode == 0, legacy.stdout + legacy.stderr
+    assert "XENIA_DIAGNOSTIC_PASS scope=diagnostic_only" in legacy.stdout
 
     # A bounded Xenia software-GPU fence timeout after valid telemetry windows
     # is diagnostic-only, not a gameplay PASS and not a fatal title crash.
