@@ -12,6 +12,17 @@ python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
 python3 tools/tests/test_full_closure_boot_policy.py
 python3 tools/tests/test_live_hle_import_coverage_ordinals.py
 
+# Generated PCRecomp FS: accesses must use the bounded CPU helpers, not
+# bypass them through generic guest-memory reads/writes. This also verifies
+# FS:[0] write provenance used by the full-closure SEH diagnostics.
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  -Itools/experimental/pcrecomp_abi \
+  xbox360/guest_memory.c xbox360/recomp_cpu.c \
+  xbox360/recomp_dispatch.c xbox360/x87.c \
+  tools/experimental/pcrecomp_abi/tests/test_pcrecomp_abi.c \
+  -o /tmp/test_pcrecomp_abi_offline
+/tmp/test_pcrecomp_abi_offline
+
 # Sorted guest-VA dispatch is the runtime index used by the full translated
 # closure. Exercise out-of-order code/import insertions, binary-search lookup,
 # duplicate/full/not-found handling and removal in the mandatory host suite.
