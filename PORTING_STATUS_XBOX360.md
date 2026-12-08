@@ -411,3 +411,27 @@ The runtime now contains a byte-verified exact-image lazy-import patcher. It che
 ### Release consequence
 
 The Fast Track Xenia job completed successfully as a startup/diagnostic gate, but it does not close gameplay gates. The release-lock job reports only 1 of 11 ledger positions closed and `release_authorized=false`. The current XEX2 ZIP remains a CI staging package, not v1.0 and not a complete playable game. Original game assets are not bundled. Physical FreeBoot/RGH/JTAG console launch, Aurora operation, controller-driven gameplay, localization runtime, campaign systems, saves, and soak testing remain unverified.
+
+
+## 2026-12-08 — fresh Fast Track / Xenia / release-lock audit
+
+Commit evaluated: `6d7cd38e0a717c2125a4690f869904dbd8ad4a99`.
+Fast Track run: [48033618282](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48033618282) — completed successfully.
+
+### Verified in this run
+
+- Host regression suite, static analysis, source-level R101 console-safety scan, pinned XSDK/SDL-xenon build, XEX2 inspection, public-source archive exclusion and packaging checks all passed.
+- `StrongholdHD.xex`: XEX2, 811,008 bytes, SHA-256 `cb8d68ea14dbb8525908b191aa9a51058dd02485cb2939e752eb592e6885653e`; XEX2 inspection reports Title ID `0x53545250`, 2 libraries and 3 sections.
+- Xenia exact-XEX canary accepted the exact Gate-A hash and observed guest `TITLE_START` plus crash-handler registration. The emulator process ended with status 124 under the workflow timeout; this is startup evidence only, not a clean-exit or gameplay pass.
+- The separate Xenia performance profile is diagnostic-only: 17 offscreen windows using a generated 64×64 checkerboard. It ended with a GPU fence timeout. Its synthetic frame-rate numbers are not game FPS and do not establish 720p/60 gameplay.
+- Release staging reconstructed and hash-checked the legal XEX2-only package. The staging ZIP is 352,357 bytes, SHA-256 `554fb5f31989d629d265eb4fb2d8c53418e22663266c11042c848231d7aa6c8c`. This remains a CI staging artifact, not a public v1.0 release.
+
+### Release lock remains closed
+
+The authoritative ledger reported **1/11 gates closed**, `release_authorized=false`; final milestone execution and v1.0 publication were skipped. The ledger still has G2–G10 pending and M-GOD pending. Its explicit blockers include private/source-locked GM1 and real MAP evidence, paired terrain-editor evidence, full systems acceptance, physical Freeboot/RGH/JTAG first-boot and Aurora/XeXMenu/controller/dashboard-return tests, 1080p evidence, eight-hour soak, and hashed console logs/screenshots. No real GOD sample is source-locked, so no GOD package may be fabricated.
+
+### Runtime integration boundary
+
+The production title currently loads the Mission 1 MAP preview and attempts the bounded MAP-world loader, but the Xenia guest log for this run reports `game:/data/maps/mission1.map` unavailable and `assets: data=missing core-folders=0/6`. The same log reports `stronghold.mlb` and `sh.tex` missing, Russian runtime records `0`, and `RTS_SIMULATION=NOT_ATTACHED`. The V6 controller router updates camera/focus preview state, but it does not dispatch into a live Stronghold building/unit host. The native RTS transaction and gameplay bridge modules remain groundwork until authenticated game data and real engine callbacks are connected.
+
+**Decision:** retain the current XEX2 as a preliminary diagnostic/staging build only. Do not label it a complete playable port, do not claim real game FPS, and do not publish v1.0 until the fail-closed milestone runner accepts commit-bound evidence and the physical-console gates pass.
