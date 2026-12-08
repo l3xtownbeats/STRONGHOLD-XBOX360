@@ -490,13 +490,49 @@ static void log_full_closure_guest_fault_context(
     const StrongholdX86CpuState *const cpu = &bootstrap->cpu;
     const StrongholdGuestMemory *const memory = &bootstrap->memory;
     const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
-    uint32_t stack[6] = {0u};
-    bool stack_readable[6] = {false};
-    for (size_t i = 0u; i < 6u; ++i) {
+    enum { FAULT_STACK_WORDS = 16u };
+    uint32_t stack[FAULT_STACK_WORDS] = {0u};
+    bool stack_readable[FAULT_STACK_WORDS] = {false};
+    for (size_t i = 0u; i < FAULT_STACK_WORDS; ++i) {
         const uint64_t address = (uint64_t)esp + (uint64_t)i * 4u;
         stack_readable[i] = address <= UINT32_MAX - 3u &&
             stronghold_guest_read32(
                 memory, (uint32_t)address, &stack[i]);
+    }
+    if (cpu->eip == UINT32_C(0x0053F3E0)) {
+        const uint32_t frame_arg = cpu->gpr[STRONGHOLD_X86_EBX];
+        uint32_t stack_frame_arg = 0u;
+        uint32_t encoded_frame_pointer = 0u;
+        uint32_t security_cookie = 0u;
+        uint32_t decoded_frame_pointer = 0u;
+        uint32_t decoded_state = 0u;
+        const bool stack_arg_readable =
+            (uint64_t)esp + 0x20u <= UINT32_MAX - 3u &&
+            stronghold_guest_read32(
+                memory, esp + 0x20u, &stack_frame_arg);
+        const bool encoded_readable =
+            frame_arg <= UINT32_MAX - 8u &&
+            stronghold_guest_read32(
+                memory, frame_arg + 8u, &encoded_frame_pointer);
+        const bool cookie_readable = stronghold_guest_read32(
+            memory, UINT32_C(0x0063E8C0), &security_cookie);
+        const bool decoded_readable =
+            encoded_readable && cookie_readable &&
+            (decoded_frame_pointer =
+                encoded_frame_pointer ^ security_cookie,
+             stronghold_guest_read32(
+                 memory, decoded_frame_pointer, &decoded_state));
+        xsdk_log_write(
+            "FULL_CLOSURE_EH3_ENTRY esp=0x%08X ebx_frame=0x%08X "
+            "stack_arg2=0x%08X/%u esi=0x%08X encoded=0x%08X/%u "
+            "cookie=0x%08X/%u decoded=0x%08X state=0x%08X/%u",
+            (unsigned)esp, (unsigned)frame_arg,
+            (unsigned)stack_frame_arg, (unsigned)stack_arg_readable,
+            (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
+            (unsigned)encoded_frame_pointer, (unsigned)encoded_readable,
+            (unsigned)security_cookie, (unsigned)cookie_readable,
+            (unsigned)decoded_frame_pointer, (unsigned)decoded_state,
+            (unsigned)decoded_readable);
     }
 
     /* FS:[0], FS:[4] and FS:[8] are the x86 SEH chain head, stack base and
@@ -866,13 +902,26 @@ static void log_full_closure_guest_fault_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
     xsdk_log_write(
         "FULL_CLOSURE_FAULT_STACK w0=0x%08X/%u w1=0x%08X/%u "
-        "w2=0x%08X/%u w3=0x%08X/%u w4=0x%08X/%u w5=0x%08X/%u",
+        "w2=0x%08X/%u w3=0x%08X/%u w4=0x%08X/%u w5=0x%08X/%u "
+        "w6=0x%08X/%u w7=0x%08X/%u w8=0x%08X/%u w9=0x%08X/%u "
+        "w10=0x%08X/%u w11=0x%08X/%u w12=0x%08X/%u w13=0x%08X/%u "
+        "w14=0x%08X/%u w15=0x%08X/%u",
         (unsigned)stack[0], (unsigned)stack_readable[0],
         (unsigned)stack[1], (unsigned)stack_readable[1],
         (unsigned)stack[2], (unsigned)stack_readable[2],
         (unsigned)stack[3], (unsigned)stack_readable[3],
         (unsigned)stack[4], (unsigned)stack_readable[4],
-        (unsigned)stack[5], (unsigned)stack_readable[5]);
+        (unsigned)stack[5], (unsigned)stack_readable[5],
+        (unsigned)stack[6], (unsigned)stack_readable[6],
+        (unsigned)stack[7], (unsigned)stack_readable[7],
+        (unsigned)stack[8], (unsigned)stack_readable[8],
+        (unsigned)stack[9], (unsigned)stack_readable[9],
+        (unsigned)stack[10], (unsigned)stack_readable[10],
+        (unsigned)stack[11], (unsigned)stack_readable[11],
+        (unsigned)stack[12], (unsigned)stack_readable[12],
+        (unsigned)stack[13], (unsigned)stack_readable[13],
+        (unsigned)stack[14], (unsigned)stack_readable[14],
+        (unsigned)stack[15], (unsigned)stack_readable[15]);
 
     /* Use the actual establisher frame captured by the SEH dispatcher. The
      * caller's EBX is not the handler frame and must never be used to decode
