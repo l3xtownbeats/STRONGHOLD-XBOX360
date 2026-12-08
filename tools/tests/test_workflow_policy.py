@@ -15,6 +15,20 @@ xref_test = Path("tools/tests/test_stronghold_hd_import_xref.py").read_text(enco
 assert "LOCKED_STRONGHOLD_SHA256" in xref_script
 assert "parse_iat_references" in xref_script and "parse_direct_callers" in xref_script
 assert "RaiseException" in xref_test and "RtlUnwind" in xref_test
+
+seh_script = Path("tools/tests/stronghold_hd_seh_semantics.py").read_text(encoding="utf-8")
+seh_test = Path("tools/tests/test_stronghold_hd_seh_semantics.py").read_text(encoding="utf-8")
+assert "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" in seh_script
+for seh_va in ("0x00537031", "0x0054CB5A", "0x00540F6B", "0x00549CF5",
+               "0x005371F5", "0x00541046", "0x00549C5B"):
+    assert seh_va in seh_script
+assert "scope_entry_stride" in seh_script and "scope_entry_bias" in seh_script
+assert "test_exact_exception_handler_and_unwind_evidence" in seh_test
+assert "test_changed_handler_or_unwind_instruction_fails" in seh_test
+for workflow_text in (workflow, asset_workflow):
+    assert '"tools/tests/stronghold_hd_seh_semantics.py"' in workflow_text
+    assert '"tools/tests/test_stronghold_hd_seh_semantics.py"' in workflow_text
+    assert "python3 tools/tests/test_stronghold_hd_seh_semantics.py" in workflow_text
 assert '"tools/tests/stronghold_hd_import_xref.py"' in workflow
 assert '"tools/tests/test_stronghold_hd_import_xref.py"' in workflow
 assert '"tools/tests/stronghold_hd_import_xref.py"' in asset_workflow
