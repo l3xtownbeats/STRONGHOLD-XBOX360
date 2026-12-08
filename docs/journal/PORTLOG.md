@@ -133,3 +133,10 @@
 - **Independent native gate:** Fast Track run `48132938630` completed successfully: host tests, `-fanalyzer`, R101, native XEX2 build and primary-XEX Xenia smoke all passed. This validates the native runtime scaffold, not original-game playability.
 - **Original PE32 closure:** run `48132632003` has passed exact PE/import verification, EH3 metadata and policy, CFG catalog, indirect-call resolution, the zero-TODO closure lift, host-object compile, Xenon PPC compile and pinned XSDK library/toolchain setup. Full-closure XEX link is in progress; the new Xenia run has not started yet.
 - **Next gate:** verify that the dedicated scratch arena leaves the live SEH chain intact under Xenia and that the original guest progresses beyond the prior access violation. No release claim yet.
+
+## [S0026] 2026-12-08 — SCRATCH FIX PRESERVED CURRENT HANDLER; PREDECESSOR IS A HEAP VA
+
+- **Xenia result after scratch-arena fix (run `48132632003`):** the active registration record is now intact: `FS:[0]=0x030FFB48`, `Handler=0x0053F3E0`, and the handler is confirmed registered in the live closure dispatch table. This is a concrete improvement over S0024.
+- **Remaining blocker:** the record's `Next` field is `0x02001060`, outside the NT_TIB stack range. The chain walker correctly refuses to follow it under its current stack-only policy, so the handler is still not invoked. `0x02001060` is also the first 532-byte process-heap allocation observed during startup; whether it contains a legitimate heap-based registration record or is a stale/corrupted FS predecessor is not yet established.
+- **New diagnostic committed:** `815a6ed6` expands the fault-time chain snapshot to inspect mapped non-stack predecessors and report their Next/Handler fields and dispatch registration status. No policy relaxation has been made until the record contents are verified.
+- **Next gate:** inspect the predecessor at `0x02001060`; then either support a proven valid guest registration record or trace/fix the instruction that installed the invalid FS:[0] value.
