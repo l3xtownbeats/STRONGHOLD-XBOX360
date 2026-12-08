@@ -21,6 +21,7 @@ assert "            tools/recon" in build_checkout, "GATE-A sparse checkout must
 assert "            tools/patch_pcrecomp_lifter_for_xenon.py" in build_checkout
 assert "            third_party/pcrecomp" in build_checkout
 assert '"paths.yaml"' in workflow and '"tools/patch_pcrecomp_lifter_for_xenon.py"' in workflow
+assert '".github/workflows/pcrecomp-startup-closure-lift.yml"' in workflow
 assert '"tools/tests/test_eh3_store_instruction_eip.py"' in workflow and '"third_party/pcrecomp/**"' in workflow
 assert '"tools/recon/stronghold_hd_crt_seed_functions.json"' in workflow
 assert '"tools/tests/test_stronghold_hd_crt_seed_manifest.py"' in workflow
