@@ -931,6 +931,30 @@ static void test_guest_seh_fault_handler(StrongholdX86CpuState *cpu)
     cpu->exception_code = STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;
 }
 
+static void test_establisher_frame_resolution(void)
+{
+    uint32_t establisher = 0u;
+
+    /* The only non-zero adjustment is tied to the byte-verified EH3 frame. */
+    assert(stronghold_win32_seh_resolve_establisher_frame(
+        UINT32_C(0x0053F3E0), UINT32_C(0x00100000), &establisher));
+    assert(establisher == UINT32_C(0x00100010));
+
+    /* Other handler layouts remain unchanged until independently verified. */
+    assert(stronghold_win32_seh_resolve_establisher_frame(
+        UINT32_C(0x00540FA4), UINT32_C(0x00100000), &establisher));
+    assert(establisher == UINT32_C(0x00100000));
+
+    /* Exact upper boundary is valid; arithmetic wrap must fail closed. */
+    assert(stronghold_win32_seh_resolve_establisher_frame(
+        UINT32_C(0x0053F3E0), UINT32_MAX - UINT32_C(0x10), &establisher));
+    assert(establisher == UINT32_MAX);
+    assert(!stronghold_win32_seh_resolve_establisher_frame(
+        UINT32_C(0x0053F3E0), UINT32_MAX - UINT32_C(0x0F), &establisher));
+    assert(!stronghold_win32_seh_resolve_establisher_frame(
+        UINT32_C(0x0053F3E0), UINT32_C(0x00100000), NULL));
+}
+
 static void test_guest_handler_dispatch_and_search(void)
 {
     enum {
@@ -1379,6 +1403,7 @@ int main(void)
         STRONGHOLD_WIN32_SEH_WALK_ACCESS_VIOLATION);
     assert(cpu.exception_code == STRONGHOLD_X86_STATUS_ACCESS_VIOLATION);
 
+    test_establisher_frame_resolution();
     test_guest_handler_dispatch_and_search();
 
     puts("win32_seh: PASS");
