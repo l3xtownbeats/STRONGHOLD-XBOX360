@@ -143,10 +143,11 @@ stronghold_win32_seh_prepare_exception_frame(
 {
     uint32_t stack_base = 0u;
     uint32_t stack_limit = 0u;
-    uint32_t record_va = 0u;
-    uint32_t context_va = 0u;
-    uint32_t dispatcher_context_va = 0u;
+    uint32_t lowest_registration_frame = 0u;
     const uint32_t original_esp = cpu != NULL ? cpu->esp : 0u;
+    StrongholdWin32SehRegistrationRecord registrations[
+        STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES];
+    size_t registration_count = 0u;
 
     if (frame == NULL)
         return STRONGHOLD_WIN32_SEH_FRAME_INVALID;
@@ -165,29 +166,68 @@ stronghold_win32_seh_prepare_exception_frame(
         original_esp < stack_limit || original_esp > stack_base)
         return STRONGHOLD_WIN32_SEH_FRAME_STACK_BOUNDS;
 
-    if (original_esp < STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES)
-        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
-    const uint64_t record_candidate =
-        (uint64_t)original_esp - STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
-    record_va = align_down_16_u64(record_candidate);
-    const uint64_t scratch_bytes =
-        (uint64_t)STRONGHOLD_WIN32_X86_CONTEXT_BYTES +
-        STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES;
-    if ((uint64_t)record_va < scratch_bytes)
-        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
-    const uint64_t context_candidate = (uint64_t)record_va - scratch_bytes;
-    context_va = align_down_16_u64(context_candidate);
+    /* Determine the lowest live registration record before moving ESP. The
+     * handler's temporary call frame must be below every active FS:[0] frame. */
+    const StrongholdWin32SehWalkResult walk_result =
+        stronghold_win32_seh_walk_registration_chain(
+            cpu, registrations,
+            STRONGHOLD_WIN32_SEH_MAX_REGISTRATION_FRAMES,
+            &registration_count);
+    if (walk_result != STRONGHOLD_WIN32_SEH_WALK_OK)
+        return STRONGHOLD_WIN32_SEH_FRAME_REGISTRATION_CHAIN_INVALID;
 
-    const uint64_t record_end =
-        (uint64_t)record_va + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+    lowest_registration_frame = original_esp;
+    for (size_t index = 0u; index < registration_count; ++index) {
+        if (registrations[index].guest_va < lowest_registration_frame)
+            lowest_registration_frame = registrations[index].guest_va;
+    }
+
+    if (lowest_registration_frame <
+        stack_limit + STRONGHOLD_WIN32_SEH_HANDLER_STACK_RESERVE_BYTES)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
+    const uint32_t handler_esp = align_down_16_u64(
+        (uint64_t)lowest_registration_frame -
+        STRONGHOLD_WIN32_SEH_HANDLER_STACK_RESERVE_BYTES);
+    if (handler_esp < stack_limit || handler_esp >= lowest_registration_frame ||
+        (uint64_t)handler_esp + 24u > lowest_registration_frame)
+        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
+
+    /* EXCEPTION_RECORD/CONTEXT live in a reserved non-stack guest arena. A
+     * stack allocation here would overwrite the very FS:[0] records that the
+     * dispatcher must inspect. The cursor is a per-CPU LIFO allocator. */
+    const uint32_t scratch_base = cpu->seh_scratch_base;
+    const uint32_t scratch_size = cpu->seh_scratch_size;
+    const uint32_t scratch_top = cpu->seh_scratch_top;
+    const uint64_t scratch_end = (uint64_t)scratch_base + scratch_size;
+    if (scratch_base == 0u || scratch_size == 0u ||
+        scratch_end > (uint64_t)UINT32_MAX + 1u ||
+        scratch_top < scratch_base || (uint64_t)scratch_top > scratch_end ||
+        scratch_base < stack_base && scratch_end > stack_limit ||
+        !stronghold_guest_memory_contains(
+            cpu->memory, scratch_base, scratch_size))
+        return STRONGHOLD_WIN32_SEH_FRAME_SCRATCH_UNAVAILABLE;
+
+    const uint64_t total_bytes =
+        (uint64_t)STRONGHOLD_WIN32_X86_CONTEXT_BYTES +
+        STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES +
+        STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+    if ((uint64_t)scratch_top < (uint64_t)scratch_base + total_bytes)
+        return STRONGHOLD_WIN32_SEH_FRAME_SCRATCH_UNAVAILABLE;
+
+    const uint32_t context_va = align_down_16_u64(
+        (uint64_t)scratch_top - total_bytes);
     const uint64_t context_end =
         (uint64_t)context_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
+    const uint32_t dispatcher_context_va = (uint32_t)context_end;
     const uint64_t dispatcher_context_end =
         context_end + STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES;
-    dispatcher_context_va = (uint32_t)context_end;
-    if ((uint64_t)context_va < stack_limit ||
-        record_end > stack_base || record_end > original_esp ||
-        dispatcher_context_end > record_va ||
+    const uint32_t record_va = align_down_16_u64(dispatcher_context_end);
+    const uint64_t record_end =
+        (uint64_t)record_va + STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES;
+
+    if (context_va < scratch_base ||
+        (context_va & 0x0Fu) != 0u || (record_va & 0x0Fu) != 0u ||
+        dispatcher_context_end > record_va || record_end > scratch_top ||
         !stronghold_guest_memory_contains(
             cpu->memory, context_va, STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
         !stronghold_guest_memory_contains(
@@ -195,7 +235,7 @@ stronghold_win32_seh_prepare_exception_frame(
             STRONGHOLD_WIN32_SEH_DISPATCHER_CONTEXT_BYTES) ||
         !stronghold_guest_memory_contains(
             cpu->memory, record_va, STRONGHOLD_WIN32_EXCEPTION_RECORD_BYTES))
-        return STRONGHOLD_WIN32_SEH_FRAME_STACK_OVERFLOW;
+        return STRONGHOLD_WIN32_SEH_FRAME_SCRATCH_UNAVAILABLE;
 
     const StrongholdWin32SehMaterializeResult materialize =
         stronghold_win32_seh_materialize_exception_state(
@@ -213,14 +253,17 @@ stronghold_win32_seh_prepare_exception_frame(
         return STRONGHOLD_WIN32_SEH_FRAME_MATERIALIZE_FAILED;
 
     frame->original_esp = original_esp;
-    frame->handler_esp = context_va;
+    frame->handler_esp = handler_esp;
     frame->exception_record_guest_va = record_va;
     frame->context_guest_va = context_va;
     frame->dispatcher_context_guest_va = dispatcher_context_va;
     frame->stack_base = stack_base;
     frame->stack_limit = stack_limit;
+    frame->scratch_previous_top = scratch_top;
+    frame->scratch_top_after = context_va;
     frame->active = 1u;
-    cpu->esp = context_va;
+    cpu->seh_scratch_top = context_va;
+    cpu->esp = handler_esp;
     return STRONGHOLD_WIN32_SEH_FRAME_OK;
 }
 
@@ -233,12 +276,14 @@ stronghold_win32_seh_release_exception_frame(
     uint32_t stack_limit = 0u;
     if (cpu == NULL || cpu->memory == NULL || frame == NULL ||
         frame->active != 1u || frame->original_esp == 0u ||
-        frame->handler_esp == 0u)
+        frame->handler_esp == 0u || frame->scratch_top_after == 0u)
         return STRONGHOLD_WIN32_SEH_FRAME_INVALID;
 
     if (cpu->esp != frame->handler_esp)
         return STRONGHOLD_WIN32_SEH_FRAME_STACK_NOT_RESTORED;
 
+    const uint64_t scratch_end =
+        (uint64_t)cpu->seh_scratch_base + cpu->seh_scratch_size;
     const uint64_t context_end =
         (uint64_t)frame->context_guest_va +
         STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
@@ -260,12 +305,17 @@ stronghold_win32_seh_release_exception_frame(
         frame->original_esp > stack_base ||
         frame->handler_esp < stack_limit ||
         frame->handler_esp >= stack_base ||
-        frame->handler_esp != frame->context_guest_va ||
+        frame->handler_esp >= frame->original_esp ||
         (frame->context_guest_va & 0x0Fu) != 0u ||
         (frame->exception_record_guest_va & 0x0Fu) != 0u ||
+        frame->scratch_top_after != frame->context_guest_va ||
+        cpu->seh_scratch_top != frame->scratch_top_after ||
+        frame->scratch_previous_top < frame->scratch_top_after ||
+        (uint64_t)frame->scratch_previous_top > scratch_end ||
+        frame->context_guest_va < cpu->seh_scratch_base ||
+        record_end > frame->scratch_previous_top ||
         context_end != frame->dispatcher_context_guest_va ||
         dispatcher_context_end > frame->exception_record_guest_va ||
-        record_end > frame->original_esp ||
         !stronghold_guest_memory_contains(
             cpu->memory, frame->context_guest_va,
             STRONGHOLD_WIN32_X86_CONTEXT_BYTES) ||
@@ -278,6 +328,7 @@ stronghold_win32_seh_release_exception_frame(
         return STRONGHOLD_WIN32_SEH_FRAME_STACK_CHANGED;
 
     cpu->esp = frame->original_esp;
+    cpu->seh_scratch_top = frame->scratch_previous_top;
     frame->active = 0u;
     return STRONGHOLD_WIN32_SEH_FRAME_OK;
 }
