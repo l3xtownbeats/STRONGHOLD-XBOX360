@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/fast-track.yml"
+      - "paths.yaml"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/tests/test_eh3_store_instruction_eip.py"
+      - "third_party/pcrecomp/**"
       - "tools/research/map_corpus_probe.c"
       - "tools/research/map_section_stats.c"
       - "tools/research/map_section_stats.h"
@@ -216,6 +220,8 @@ jobs:
             tools/research
             tools/recon
             tools/experimental
+            tools/patch_pcrecomp_lifter_for_xenon.py
+            third_party/pcrecomp
           sparse-checkout-cone-mode: true
 
       - name: Fast regression checks before optional image-tool provisioning
@@ -231,6 +237,7 @@ jobs:
             xbox360/tests/test_guest_frame.c -o /tmp/test_guest_frame_fast
           /tmp/test_guest_frame_fast
           python3 tools/tests/test_xenia_profile.py
+          python3 tools/tests/test_eh3_store_instruction_eip.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py

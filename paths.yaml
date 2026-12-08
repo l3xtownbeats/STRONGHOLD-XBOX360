@@ -50,7 +50,9 @@
         "tools/release",
         "tools/research",
         "tools/recon",
-        "tools/experimental"
+        "tools/experimental",
+        "tools/patch_pcrecomp_lifter_for_xenon.py",
+        "third_party/pcrecomp"
       ]
     },
     {
