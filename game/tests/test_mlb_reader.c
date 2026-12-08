@@ -100,14 +100,12 @@ static void test_empty_database_is_rejected(void)
 
 
 /*
- * Synthetic boundary fixture matching the latest audited localized Stronghold HD MLB:
- * 384 physical records, 209 populated Cyrillic records, 175 empty records,
- * 37,298 UTF-16 code units, and 16 preserved zero-padding bytes.
- *
- * This reproduces the real file's structural profile and byte length without
- * embedding proprietary game text or claiming byte-for-byte source validation.
+ * Synthetic regression fixture with 384 physical records, 209 populated
+ * Cyrillic records, 175 empty records, 37,298 UTF-16 code units, and 16
+ * preserved zero-padding bytes. This fixture exercises Russian UTF-16LE
+ * detection and does not claim to reproduce the original archive's MLB.
  */
-static void test_hd_localized_runtime_shape(void)
+static void test_synthetic_cyrillic_runtime_shape(void)
 {
     enum {
         DECLARED_RECORD_LIMIT = 1000,
@@ -118,7 +116,7 @@ static void test_hd_localized_runtime_shape(void)
         SHORT_TEXT_UNITS = 180,
         LONG_TEXT_UNITS = 178,
         TOTAL_TEXT_UNITS = 37298,
-        HD_PADDING_BYTES = 16
+        PADDING_BYTES = 16
     };
     uint8_t bytes[
         2u +
@@ -159,7 +157,7 @@ static void test_hd_localized_runtime_shape(void)
     assert(populated == POPULATED_RECORDS);
     assert(empty == EMPTY_RECORDS);
     assert(text_units_total == TOTAL_TEXT_UNITS);
-    assert(offset == sizeof(bytes) - HD_PADDING_BYTES);
+    assert(offset == sizeof(bytes) - PADDING_BYTES);
     assert(sizeof(bytes) == 81526u);
 
     StrongholdMlbFile file = {0};
@@ -208,7 +206,7 @@ int main(void)
     test_invalid_utf16_and_nonzero_padding_are_rejected();
     test_declared_limit_is_enforced();
     test_empty_database_is_rejected();
-    test_hd_localized_runtime_shape();
+    test_synthetic_cyrillic_runtime_shape();
     puts("PASS: bounded MLB reader, physical record count, UTF-16LE and zero padding");
     return 0;
 }
