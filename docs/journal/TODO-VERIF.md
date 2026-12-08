@@ -311,3 +311,19 @@
 - CI asset-stage run 47966433016 SUCCESS on code/policy HEAD f87b83f7d6c6ef1a3d7819f0263b29584e11d89a; the log runs test_stronghold_hd_seh_semantics.py.
 - Scope is static reverse-engineering evidence only. No handler dispatch, exception/context construction or unwind is implemented. RaiseException/RtlUnwind remain unresolved.
 - **Next v0054 / W06:** recover the complete dispatcher frame and registration-layout ABI; create guest handler invocation/search and a separate unwind restoration layer with nested-frame and continuation-IP tests before binding either import.
+
+
+## v0054 — OPEN — seed the verified compiler-generated SEH handler into the original PE closure
+- **Exact source:** Stronghold.exe, 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+- **Failure evidence:** main-branch full-closure run 47964472808 lifted 1,771 functions with zero TODO/exception, compiled the closure for Xenon PPC and linked an isolated XEX; Xenia stopped at guest VA `0x0053F3E0` after 557 dispatches.
+- **Root evidence:** PE VA `0x0053F384` pushes `0x0053F3E0` then `FS:[0]`; VA `0x0053F3C2` installs the new FS head. The handler is a catalog start (171 bytes, 27 blocks) but was not in the 1,771 lifted closure.
+- **Fix under verification:** branch `work/stronghold-seh-root-20261208`, HEAD `23196bc75d21b6c4e92f49d294e609984416c32f`; exact PE-byte test added and `0x0053F3E0` added to `seh_handler_seeds`. Local byte test PASS.
+- **Current run:** 48071698025 was IN_PROGRESS at 2026-12-08T18:35:11+05:00.
+- **Pass condition:** CI verifies the exact registration bytes, the closure includes `0x0053F3E0` in the zero-TODO safe set, Xenon PPC compile/link pass, and Xenia advances past this handler. If a new guest VA faults, classify it from exact PE/SEH registration evidence and repeat; do not mark SEH complete after one root.
+- **Boundary:** handler-root inclusion is not a complete SEH implementation. Exception search, dispatcher ABI, context construction, unwind and continuation semantics remain independently open.
+
+## v0055 — OPEN — restore measurable offscreen Xenia frame telemetry on integration branch
+- **HEAD:** `adb4d3a7f987126e6ec78b73489b31fbc62bdcab` on `integration/gamepad-native-v6`.
+- **Run:** Fast Track 48070424817. Host smoke and GATE-A/XEX2 build passed; exact-XEX guest-log identity verifier passed for the 811,008-byte XEX (SHA-256 `1137e7ee039d4cbcb7fd9399114940271ee24e1ea9b6b05fa4e9f330d3fb37df`).
+- **Failure:** the separate offscreen profile job found zero `PERF_FRAME_WINDOW` records; the profile requires at least three. This is a telemetry/profile failure, not a GATE-A compile failure.
+- **Pass condition:** run the exact built XEX through the offscreen Xenia profile and produce at least three valid frame-window samples with required FPS/freeze thresholds. Keep the profile result distinct from original Stronghold PE guest execution and physical-console gameplay.
