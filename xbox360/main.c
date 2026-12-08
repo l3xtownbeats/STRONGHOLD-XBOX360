@@ -549,6 +549,30 @@ static void log_full_closure_guest_fault_context(
             (unsigned)write->esp, (unsigned)write->ebp);
     }
 
+    for (uint32_t i = 0u;
+         i < cpu->fs_exception_list_read_trace_count &&
+         i < STRONGHOLD_X86_FS_READ_TRACE_CAPACITY; ++i) {
+        const StrongholdX86FsExceptionReadTrace *const read =
+            &cpu->fs_exception_list_read_trace[i];
+        xsdk_log_write(
+            "FULL_CLOSURE_SEH_FS_READ index=%u eip=0x%08X value=0x%08X "
+            "esp=0x%08X ebp=0x%08X",
+            (unsigned)i, (unsigned)read->eip, (unsigned)read->value,
+            (unsigned)read->esp, (unsigned)read->ebp);
+    }
+    for (uint32_t i = 0u;
+         i < cpu->seh_registration_store_trace_count &&
+         i < STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY; ++i) {
+        const StrongholdX86SehRegistrationStoreTrace *const store =
+            &cpu->seh_registration_store_trace[i];
+        xsdk_log_write(
+            "FULL_CLOSURE_SEH_RECORD_STORE index=%u eip=0x%08X "
+            "address=0x%08X value=0x%08X esp=0x%08X ebp=0x%08X",
+            (unsigned)i, (unsigned)store->eip, (unsigned)store->address,
+            (unsigned)store->value, (unsigned)store->esp,
+            (unsigned)store->ebp);
+    }
+
     /* Snapshot the actual FS:[0] records, not just the head pointer. This
      * distinguishes a malformed chain from a registered-handler dispatch fault. */
     if (fs_exception_head_readable && fs_stack_base_readable &&
