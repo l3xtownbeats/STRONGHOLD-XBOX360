@@ -799,10 +799,14 @@ static void log_full_closure_guest_fault_context(
         &hle->tls_diagnostics;
     xsdk_log_write(
         "FULL_CLOSURE_TLS_API alloc_calls=%u alloc_result=0x%08X "
+        "alloc_eip=0x%08X alloc_esp=0x%08X alloc_return=0x%08X "
         "get_calls=%u get_index=%u get_valid=%u get_value=0x%08X get_error=%u "
         "set_calls=%u set_index=%u set_value=0x%08X set_result=%u",
         (unsigned)tls_diag->alloc_calls,
         (unsigned)tls_diag->alloc_last_result,
+        (unsigned)tls_diag->alloc_entry_eip,
+        (unsigned)tls_diag->alloc_entry_esp,
+        (unsigned)tls_diag->alloc_return_address,
         (unsigned)tls_diag->get_calls,
         (unsigned)tls_diag->get_last_index,
         (unsigned)tls_diag->get_last_valid,
@@ -817,14 +821,18 @@ static void log_full_closure_guest_fault_context(
     xsdk_log_write(
         "FULL_CLOSURE_GETPROC calls=%u module=0x%08X by_ordinal=%u "
         "ordinal=%u symbol=%s result=0x%08X entry_esp=0x%08X "
-        "return=0x%08X raw_module=0x%08X raw_symbol=0x%08X failure_stage=%u",
+        "return=0x%08X raw_module=0x%08X raw_symbol=0x%08X failure_stage=%u "
+        "fls_alloc_calls=%u fls_alloc_found=%u fls_alloc_result=0x%08X",
         (unsigned)proc_diag->calls, (unsigned)proc_diag->module_handle,
         (unsigned)proc_diag->by_ordinal, (unsigned)proc_diag->ordinal,
         proc_diag->symbol, (unsigned)proc_diag->result,
         (unsigned)proc_diag->entry_esp, (unsigned)proc_diag->return_address,
         (unsigned)proc_diag->raw_module_argument,
         (unsigned)proc_diag->raw_symbol_argument,
-        (unsigned)proc_diag->failure_stage);
+        (unsigned)proc_diag->failure_stage,
+        (unsigned)proc_diag->fls_alloc_lookup_calls,
+        (unsigned)proc_diag->fls_alloc_lookup_found,
+        (unsigned)proc_diag->fls_alloc_lookup_result);
     const StrongholdWin32HleCriticalSectionDiagnostics *const cs_diag =
         &hle->critical_section_diagnostics;
     xsdk_log_write(
