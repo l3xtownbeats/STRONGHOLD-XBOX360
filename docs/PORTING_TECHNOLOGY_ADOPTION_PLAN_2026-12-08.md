@@ -6,7 +6,7 @@ Baseline inspected: 8d45a9393d7cdca6cc12a3fad2c56c0c677dce71
 
 ## Decision
 
-Use the strongest transferable practices and tools from modern Xbox 360 ports, but do not replace the current runtime wholesale. The project already has a native Xenon/XEX path, PE32/HLE work, MAP/GM1/TGX investigation and an active gamepad input layer. Preserve that path as the production baseline while running a measured compatibility spike for xSDK and its ecosystem.
+Use the strongest transferable practices and tools from modern Xbox 360 ports, but do not replace the current runtime wholesale. The project already builds its native Xenon/XEX title with the pinned xSDK toolchain, alongside PE32/HLE work, MAP/GM1/TGX investigation and an active gamepad input layer. xSDK is therefore the current production toolchain, not a future migration target. Preserve it as the baseline while evaluating optional ecosystem components (Vulkan4Xenon, xost, SDL-xenon, FAudio) in isolated probes.
 
 No external project's private code, assets, undocumented internals, or unverified performance claims are assumed.
 
@@ -77,8 +77,8 @@ Do not mark controller support complete until semantic actions mutate the actual
 
 | Technology / practice | Decision | Required proof before adoption |
 |---|---|---|
-| Existing XDK/XEX build | Keep production baseline | Continue Gate-A and runtime regression |
-| xSDK toolchain/runtime | Parallel evaluation only | Build minimal sample, compare imports/startup/files/threading, launch on RGH/JTAG |
+| Pinned xSDK/XEX build | Keep production baseline | Continue Gate-A and runtime regression |
+| xSDK ecosystem extensions | Isolated evaluation only | Compare optional graphics/audio/input components against the current xSDK runtime and launch on RGH/JTAG |
 | Vulkan4Xenon | Renderer research spike | Xenos feature matrix, MAP/GM1 scene, image parity, GPU/frame-time and memory capture on hardware |
 | xost shader pipeline | Evaluate with Vulkan4Xenon | Deterministic shader bake, output hashes, visual golden tests |
 | SDL-xenon | Optional input/platform adapter | Compare controller latency, button mapping, timers and thread behavior with current XDK |
@@ -117,13 +117,13 @@ Keep platform APIs behind narrow interfaces:
 
 This enables xSDK or SDL experiments without rewriting game logic.
 
-### P3 — xSDK/Vulkan4Xenon compatibility spike
-1. Build the public xSDK sample/toolchain in an isolated CI job or separate worktree.
-2. Build a minimal Stronghold platform probe, not the game.
-3. Record unsupported APIs, import differences, linker/startup differences and memory behavior.
-4. Build a small Xenos test scene using the Vulkan4Xenon/xost path.
-5. Compare terrain/sprite output and frame pacing against the current renderer on physical hardware.
-6. Adopt only if it materially reduces risk or improves capability without breaking the existing runtime.
+### P3 — xSDK ecosystem compatibility spike
+1. Keep the currently pinned xSDK revision and XEX build as the production baseline.
+2. Build isolated probes for Vulkan4Xenon/xost, SDL-xenon and FAudio-xenon; do not rebuild the game around them yet.
+3. Record unsupported APIs, shader formats, linker/runtime assumptions and memory behavior.
+4. Build a small Xenos terrain/sprite test scene with the candidate graphics path.
+5. Compare image parity, frame pacing and memory against the current Xenos renderer on physical hardware.
+6. Adopt an extension only if it materially reduces risk or improves capability without breaking the current runtime.
 
 ### P4 — Gameplay and controller integration
 - persistent screen-space cursor with bounds and target-snap hysteresis;
@@ -159,3 +159,15 @@ Track per named scene:
 ## Immediate next engineering task
 
 Implement the vertical slice bridge: real asset runtime path -> MAP/GM1 production loader -> world object registry -> cursor hit-test -> selected object -> one simulation command. In parallel, create an isolated xSDK compatibility probe. Do not migrate the production branch to xSDK/Vulkan4Xenon until that probe yields reproducible evidence.
+
+
+## Performance philosophy — Stronghold is not a GTA V workload
+
+Stronghold HD is an older 2D/isometric RTS, not an open-world 3D game. It should not be treated as if it needs GTA V-class rendering or simulation budgets. Xbox 360 already shipped GTA V; that is useful context for platform capability, but not a direct benchmark because the engines, workloads and content are different.
+
+- Preserve original visual fidelity and gameplay content by default; do not impose arbitrary unit, object, texture or resolution caps.
+- 1280x720 at 60 FPS is the primary target, subject to physical-console measurements.
+- 1920x1080 is an optional measured target, not a reason to compromise 720p stability.
+- Optimize only demonstrated bottlenecks: large unit counts, pathfinding bursts, map transitions, texture residency, draw submission, alpha overdraw, and long-session memory growth.
+- Batch and cache where profiling proves a benefit; do not add complexity or reduce content speculatively.
+- Record frame-time percentiles and worst-case scenes on real hardware. Average FPS alone is insufficient.
