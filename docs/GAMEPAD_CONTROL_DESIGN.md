@@ -82,3 +82,16 @@ Next implementation should:
 - Halo Wars design interview on the circle menu and D-pad map navigation: https://www.gamesradar.com/halo-wars-interview/
 - Command & Conquer 3: Kane's Wrath radial interface: https://www.gamespot.com/articles/command-and-conquer-3-kanes-wrath-updated-hands-on-xbox-360-interface-and-controls/1100-6191472/
 - The Neverhood JTAG/RUS port listing: https://xboxfan.ru/viewtopic.php?id=4489#p9597
+
+
+## Implementation update — production default
+
+The production input loop now selects `STRONGHOLD_PAD_LAYOUT_HALO_WARS`:
+- left stick drives the screen-space pointer;
+- right stick pans the camera;
+- LT fine zoom consumes right-stick Y only, so pointer vertical movement remains available;
+- the legacy left-stick-camera/right-stick-pointer layout remains available through `STRONGHOLD_PAD_LAYOUT_CLASSIC` for fallback and regression testing.
+
+The mapping is implemented centrally in `gamepad_state.c`; gameplay command routing remains semantic and does not change raw button meanings. The host test covers both layouts, cursor/camera independence, and the zoom-axis ownership rule.
+
+This is input-layer integration only. It does not claim that all game actions are already connected to a live Stronghold simulation. In particular, selection/order/build dispatch and on-screen radial rendering still require end-to-end runtime acceptance.
