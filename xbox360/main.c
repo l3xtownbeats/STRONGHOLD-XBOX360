@@ -805,6 +805,22 @@ static void log_full_closure_guest_context(
                 (unsigned)cpu->dispatch_trace_eip_after[slot],
                 (unsigned)cpu->dispatch_trace_eax_after[slot],
                 (unsigned)cpu->dispatch_trace_exception_after[slot]);
+            if (cpu->dispatch_trace[slot] == UINT32_C(0x0053F2E0)) {
+                const uint32_t stack_mask =
+                    cpu->dispatch_trace_stack_read_mask_before[slot];
+                xsdk_log_write(
+                    "FULL_CLOSURE_NULL_GUARD_CALL ordinal=%u "
+                    "esp=0x%08X return=0x%08X/%u arg0=0x%08X/%u "
+                    "arg1=0x%08X/%u",
+                    (unsigned)(total - count + i),
+                    (unsigned)cpu->dispatch_trace_esp_before[slot],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][0],
+                    (unsigned)((stack_mask & 1u) != 0u),
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][1],
+                    (unsigned)((stack_mask & 2u) != 0u),
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][2],
+                    (unsigned)((stack_mask & 4u) != 0u));
+            }
             if (cpu->dispatch_trace[slot] == UINT32_C(0x018082A0)) {
                 const uint32_t call_esp =
                     cpu->dispatch_trace_esp_before[slot];
