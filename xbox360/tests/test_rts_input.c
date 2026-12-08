@@ -76,7 +76,9 @@ static void test_right_stick_camera_remains_available_in_idle_mode(void)
 
     stronghold_rts_input_update(
         &state, &sample, 16u, 4 * 65536, 8 * 65536, &output);
-    assert(output.camera_dy_fp > 0);
+    /* Positive raw Y pans toward decreasing world/screen Y, matching
+     * gamepad_state.c's camera_y -= right_stick_y contract. */
+    assert(output.camera_dy_fp < 0);
     assert(output.focus_active == false);
     assert(output.focus_dx_fp == 0);
     assert(output.focus_dy_fp == 0);
