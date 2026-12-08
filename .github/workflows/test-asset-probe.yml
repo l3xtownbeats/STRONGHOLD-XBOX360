@@ -1,6 +1,15 @@
 name: Test Stronghold asset parsers
 
 on:
+  push:
+    branches: [integration/gamepad-native-v6]
+    paths:
+      - ".github/workflows/test-asset-probe.yml"
+      - "xbox360/asset_probe.c"
+      - "xbox360/tests/test_asset_probe.c"
+      - "xbox360/asset_probe.h"
+      - "xbox360/platform_file.c"
+      - "xbox360/platform_file.h"
   workflow_dispatch:
 
 permissions:
