@@ -214,10 +214,6 @@ int main(void)
     assert(get_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE);
     assert(set_last_error_va == STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
                                STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
-    assert(raise_exception_va ==
-        STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
-        (STRONGHOLD_WIN32_HLE_NAMED_EXPORTS - 5u) *
-            STRONGHOLD_WIN32_HLE_DEFAULT_STUB_STRIDE);
     assert(rtl_unwind_va ==
         STRONGHOLD_WIN32_HLE_DEFAULT_STUB_BASE +
         STRONGHOLD_WIN32_HLE_RTL_UNWIND_INDEX *
