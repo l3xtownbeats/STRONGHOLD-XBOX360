@@ -1,3 +1,25 @@
+# Current status — 2026-12-09: original HD asset corpus measured
+
+## Verified complete original source corpus
+
+- Original 23-volume HD archive: identity check, RAR integrity and extraction **PASS**; 2,913 files / 815,099,160 extracted bytes (about 777.3 MiB).
+- Corpus inventory: 180 GM1, 527 TGX, 104 MAP, 1,933 WAV, 41 RAW, 95 BIK plus the remaining original game files. This is consistent with the approximately 800 MB source-game size target.
+- All 104 MAP files passed the current production MAP parser and audited section CRC/schema checks.
+- All 1,933 WAV files passed RIFF/WAVE header validation. Formats include PCM 16-bit and IMA ADPCM 4-bit; full playback/event mapping is not yet validated.
+- All 95 BIK files passed ffprobe stream inspection. A separate 21-volume video archive yielded 174 WebM files (VP8, Vorbis/Opus audio); those are not yet Xbox-runtime compatible.
+- 41 archive RAW music files are referenced by the exact PE, but four other PE-referenced RAW names are absent from the archive. RAW encoding remains unproven.
+- Detailed evidence: `docs/HD_ORIGINAL_ASSET_CORPUS_AUDIT_2026-12-09.md`.
+
+## Current GM1/TGX decode audit
+
+New workflow `hd-gm1-tgx-corpus-audit.yml` (run `48147228161`, commit `a67772cf5f32fa4f1cf9250b668d7ef2ceb7a80e`) is compiling the production decoders and attempting per-entry decoding of all 180 GM1 and 527 TGX assets. The run is not yet complete; do not treat it as a pass until its report is available.
+
+## Release boundary
+
+The 815 MB figure is the extracted PC source corpus, not an already-built Xbox release. The native XEX and full Aurora GameData package are still development targets. No playable first-release package is claimed at this stage.
+
+---
+
 # Current status — 2026-12-09 (original HD MAP corpus audit added)
 
 ## Original HD MAP corpus — full archive extraction and section validation PASS
