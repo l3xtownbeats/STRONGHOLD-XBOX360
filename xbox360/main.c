@@ -1156,6 +1156,7 @@ static void log_full_closure_guest_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
+    /* Re-run Xenia with the exact caller-frame probe for the invalid CRT output pointer. */
     if (cpu->eip == UINT32_C(0x00542C4B)) {
         uint32_t caller_ebp = 0u;
         uint32_t caller_args[6] = {0u, 0u, 0u, 0u, 0u, 0u};
