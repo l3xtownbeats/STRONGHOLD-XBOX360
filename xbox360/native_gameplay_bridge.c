@@ -7,7 +7,7 @@
     STRONGHOLD_ACTION_APPLY_SETTINGS | STRONGHOLD_ACTION_MENU_UP | \
     STRONGHOLD_ACTION_MENU_DOWN | STRONGHOLD_ACTION_MENU_LEFT | \
     STRONGHOLD_ACTION_MENU_RIGHT | STRONGHOLD_ACTION_MENU_BACK | \
-    STRONGHOLD_ACTION_MENU_HOME)
+    STRONGHOLD_ACTION_MENU_HOME | STRONGHOLD_ACTION_OPEN_MAP)
 
 #define BUILD_ACTIONS (STRONGHOLD_ACTION_CATEGORY | STRONGHOLD_ACTION_TEMPLATE | \
     STRONGHOLD_ACTION_NEXT_BUILDING)
@@ -95,6 +95,13 @@ StrongholdNativeGameplayBridgeStatus stronghold_native_gameplay_dispatch(
             host->squad_actions != NULL && host->squad_actions(host->context, squad,
                 commands->selected_group, commands->squad_type_slot,
                 commands->patrol_mode, commands->attack_mode), result);
+
+    const uint32_t center = commands->actions & STRONGHOLD_ACTION_CENTER_CAMERA;
+    routed_actions |= center;
+    if (center != 0u)
+        record_callback(center, host->center_camera != NULL,
+            host->center_camera != NULL && host->center_camera(host->context,
+                pad->cursor_x_fp, pad->cursor_y_fp), result);
 
     const uint32_t context = commands->actions & STRONGHOLD_ACTION_TOGGLE_MODE;
     routed_actions |= context;
