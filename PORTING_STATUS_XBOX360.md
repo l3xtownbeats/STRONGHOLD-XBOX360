@@ -1,3 +1,39 @@
+# CURRENT MAINLINE RECONCILIATION — 2026-12-09 (REV.14)
+
+This section is the current observed status for `main`. Earlier REV entries remain historical and must not override this latest evidence snapshot.
+
+## Current source and CI
+
+- Current HEAD: `e11532ef80cb9ac019e62c24742681bf5fcd01b7`.
+- Latest successful Fast Track: #5808 on `6b01b236937f6f3fcc929d408570de7407fb5799` — [SUCCESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346004263). Owner-authorized source archive lock, host smoke, host tests, static analysis, R101 and pinned-XSDK XEX2 build passed. Real-asset GATE-B/G3, Xenia Canary, release prep, release lock, upload and publishers were skipped.
+- Mission 1 build #836 on the same baseline: [SUCCESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346005019).
+- Current HEAD Fast Track #5809: [IN PROGRESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346425118).
+- Current HEAD Mission 1 #837: [IN PROGRESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346425555).
+- Full Closure #603: [IN PROGRESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346004746).
+
+No current-head success is claimed for #5809, #837 or #603 until the respective runs complete.
+
+## REV.14 — latest original-PE32 CRT initializer finding
+
+- The source PE C++ initializer table is independently locked at VA `0x0055231C`, first callable slot `0x00552320`, exclusive end `0x00552728`; 259 DWORD slots include one null sentinel and 258 unique callable roots.
+- Exact table bytes SHA-256: `f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c`.
+- Full Closure run #598: [runtime trace](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48344488822). The first initializer target `0x00550E66` returned normally; next target `0x00550E88` stopped guest dispatch with exception `0xE0000003`.
+- Commit `2ad5bd276a1b10521504cabeaab9d0ea3e3a4e9c` removes `0x00550E66` from the delay-load root set and keeps it in the separately verified CRT initializer table. Commit `6b01b236937f6f3fcc929d408570de7407fb5799` fixes the corresponding runtime-dispatch test boundary.
+- This is not a completed initializer table, WinMain, game loop or gameplay frame. No physical console runtime is claimed.
+
+## Release state
+
+- No v1.0 or complete playable release is available.
+- The newest published asset found remains the 6 December diagnostic pre-release [pre-4464](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2).
+- ZIP: [StrongholdHD-DIAG-pre-N.zip](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/download/pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2/StrongholdHD-DIAG-pre-N.zip), 344,104 bytes, SHA-256 `e5c1b2cbb2d27935515f9d96e2fc484f9d16a66f81443db3d9901f7d692adcac`.
+- No artifact/release was produced by Fast Track #5808 / Mission 1 #836; the public-binary guard skipped upload and both publishers. The public release is not a build of HEAD `e11532e`.
+
+## Release lock
+
+`gates.status` remains authoritative. G1/G3/G4/G5 are partial; G2, G5b, G6–G10, G11 and G12 remain pending. The release lock remains false. Do not mark the game playable from host tests or isolated XEX2 link evidence.
+
+---
+
 # CURRENT MAINLINE RECONCILIATION — 2026-12-09 (REV. UPDATE)
 
 This section is the current observed status for the repository's `main` branch. Earlier REV entries below remain historical; do not use an older run or hash as the latest build.

@@ -1,17 +1,18 @@
 # STRONGHOLD HD → XBOX 360 FREEBOOT
-## Public engineering snapshot — 2026-12-09
+## Public engineering snapshot — 9 December 2026
 
 **Repository:** [l3xtownbeats/STRONGHOLD-XBOX360](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360)  
 **Branch:** `main`  
-**Latest source revision audited:** `35e71b9b267250f32c30c8132422c7e642dae696`
+**Current source HEAD:** [`e11532ef80cb9ac019e62c24742681bf5fcd01b7`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/e11532ef80cb9ac019e62c24742681bf5fcd01b7)  
+**Latest successful build/test baseline:** [`6b01b236937f6f3fcc929d408570de7407fb5799`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/6b01b236937f6f3fcc929d408570de7407fb5799)
 
-> Engineering status only. The repository has not achieved a complete playable PC-to-Xbox 360 Stronghold port.
+> The port has not achieved a complete playable release. Build, host-test and isolated guest-closure evidence must not be described as original-game runtime or physical-console acceptance.
 
-## 1. Latest CI results
+## 1. Latest CI status
 
-### Fast Track #5788 — SUCCESS
+### Fast Track #5808 — SUCCESS
 
-[Open workflow run](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48340480403)
+[Workflow run](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346004263)
 
 - Owner-authorized 73-archive source identity lock: PASS.
 - SMOKE FIRST host fixtures and Aurora packager contract: PASS.
@@ -19,44 +20,64 @@
 - GCC static analysis `-fanalyzer`: PASS.
 - R101 source-level NAND/flash safety gate: PASS.
 - Pinned XSDK compiler/toolchain checks and native Xenon XEX2 build: PASS.
-- Xenia Canary in-job smoke step: SUCCESS; smoke evidence is not original-game gameplay acceptance.
-- Experimental four-function startup slice: compile-only; explicitly not a release build.
 - Real-asset GATE-B and G3 private pixel comparison: SKIPPED.
-- XEX/log upload, PREP-RELEASE, Xenia full job, release lock and both publishers: SKIPPED.
+- Xenia Canary, PREP-RELEASE, release lock, binary upload and publishers: SKIPPED.
 
-### Mission 1 build #816 — SUCCESS
+### Mission 1 build #836 — SUCCESS
 
-[Open workflow run](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48340479886)
+[Workflow run](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346005019)
 
-- R101/runtime-contract checks: PASS.
-- Pinned Xenon compiler and required XSDK library build: PASS.
-- Native Stronghold XEX2 build: PASS.
-- Aurora folder package assembly: PASS.
-- XEX2/symbol upload: SKIPPED.
+The native Xenon build job completed successfully on the same source baseline. This is a build result, not a physical Xbox launch or full campaign execution.
 
-Neither run produced a downloadable Actions artifact. Do not use a green workflow page as a download link.
+### Current HEAD checks
 
-## 2. Latest mainline change
+- [Fast Track #5809](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346425118): IN PROGRESS on `e11532e`.
+- [Mission 1 #837](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346425555): IN PROGRESS on `e11532e`.
+- [Full Closure #603](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346004746): IN PROGRESS on `6b01b23`.
 
-Commit `35e71b9` added host regression coverage for map-overview routing and camera-recenter callback dispatch. The test verifies delivered/unsupported action accounting and partial status when the host callback is absent.
+Do not promote any in-progress run to PASS before GitHub reports a completed successful result.
 
-This protects the native gameplay bridge contract; it does not prove that the original PC guest has connected these callbacks.
+## 2. Latest CRT initializer / indirect-call evidence
 
-## 3. Source-corpus evidence
+The original Stronghold PE32 contains a runtime-driven C++ initializer table:
 
-The 2026-12-09 HD corpus audit records:
+- Table start: `0x0055231C`.
+- First callable slot: `0x00552320`.
+- Exclusive end: `0x00552728`.
+- 259 DWORD slots total; first slot is a null sentinel.
+- 258 unique callable function roots.
+- SHA-256 of exact table bytes: `f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c`.
+
+Full Closure run #598 reached the C++ initializer loop. Target `0x00550E66` returned normally; the next target `0x00550E88` stopped the guest dispatcher with exception `0xE0000003`.
+
+[Full Closure run #598 — runtime trace](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48344488822)
+
+Mainline fixes:
+- [`2ad5bd2`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/2ad5bd276a1b10521504cabeaab9d0ea3e3a4e9c) separates the 258 C++ initializer roots from the two delay-load dispatch roots.
+- [`6b01b23`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/6b01b236937f6f3fcc929d408570de7407fb5799) fixes the test's runtime-dispatch section boundary.
+- [`e11532e`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/e11532ef80cb9ac019e62c24742681bf5fcd01b7) records the current REV.14 execution evidence in the status journal.
+
+This does not prove the full initializer table is closed. WinMain, stable game loop, original gameplay frame, and the next runtime target remain open.
+
+## 3. Latest host gameplay bridge evidence
+
+The earlier map-overview and camera-recenter host callback tests remain in mainline history. Newer closure changes classify original CRT callback roots separately from delay-load dispatch roots. Passing host tests validate those contracts only; they do not prove original guest gameplay callbacks are connected.
+
+## 4. Original HD source corpus
+
+The 9 December source audit reports:
 - 2,913 files / 815,099,160 extracted bytes from the original 23-volume HD archive;
-- 104/104 MAP files passed current production parser and decoded-section CRC/schema checks;
+- 104/104 MAP files passed the production parser and decoded-section CRC/schema checks;
 - 180/180 GM1 and 527/527 TGX files passed full decode;
 - 53,986 GM1 table entries validated;
 - 2,874 `sh.tex` records decoded across 249 sections; 2,759 contain Cyrillic;
 - 1,933 WAV headers validated; 95 BIK streams inspected; 41 RAW music files matched to the PE.
 
-Runtime use remains unverified for the original campaign, complete Russian screens, full DirectDraw/Xenos presentation, audio/video, input integration and save/load.
+These are corpus/decoder results. They do not prove full Russian screen coverage, audio/video playback, campaign execution or physical-console stability.
 
-Detailed source evidence: [HD original asset corpus audit](HD_ORIGINAL_ASSET_CORPUS_AUDIT_2026-12-09.md).
+Detailed report: [HD original asset corpus audit](HD_ORIGINAL_ASSET_CORPUS_AUDIT_2026-12-09.md).
 
-## 4. Architecture and target
+## 5. Target and architecture
 
 - Stronghold HD / Stronghold (2001), full original game target.
 - Xbox 360 Freeboot / RGH / JTAG; Aurora folder deployment.
@@ -64,31 +85,31 @@ Detailed source evidence: [HD original asset corpus audit](HD_ORIGINAL_ASSET_COR
 - PCRecomp plus a bounded x86 guest runtime and evidence-backed Win32/CRT HLE.
 - 1280×720 internal display target; hardware-scaled output is not a native 1080p rendering claim.
 - Contextual Xbox RTS controller layer; complete original-game callback integration remains open.
-- No arbitrary cuts to campaigns, maps, UI, graphics, audio or video in the final game corpus.
+- Preserve the original content corpus; public packages exclude the original proprietary data.
 
-## 5. Release availability
+## 6. Release availability
 
-The newest published release found on 9 December is the diagnostic tag `pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2`, published 6 December.
+The newest published release found on 9 December remains the diagnostic tag `pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2`, published 6 December.
 
 - [Download StrongholdHD-DIAG-pre-N.zip](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/download/pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2/StrongholdHD-DIAG-pre-N.zip)
 - ZIP size: 344,104 bytes.
 - SHA-256: `e5c1b2cbb2d27935515f9d96e2fc484f9d16a66f81443db3d9901f7d692adcac`.
 
-This is an older diagnostic pre-release, not the current `main` build and not a complete playable game. It contains project XEX2 files and documentation only; original game data is excluded. No new binary was published from Fast Track #5788 or Mission 1 #816.
+This is an older diagnostic pre-release, not the current `main` build and not a complete playable game. It contains project XEX2 files and documentation only; original game data is excluded. No new binary was published from Fast Track #5808 or Mission 1 #836.
 
-## 6. Remaining acceptance work
+## 7. Remaining acceptance work
 
-1. Original PE32 entry → CRT → WinMain → stable game loop.
-2. Complete indirect CALL/JMP, IAT, vtable, callback, jump-table and SEH closure.
-3. Real original-game frame through DirectDraw/Xenos.
-4. Functional menus, campaign, building, economy, units, pathfinding, combat and AI.
-5. Audio, video, controller, saves and full Russian UI.
-6. Xenia functional validation, physical Freeboot/RGH/JTAG launch and long-session stability.
-7. Complete Aurora release with the user's original game data and verified manifests/hashes.
+1. Close the complete indirect CALL/JMP, IAT, vtable, callback, CRT initializer table and SEH control flow.
+2. Prove original PE32 entry → CRT → WinMain → stable game loop.
+3. Produce a real original-game frame through DirectDraw/Xenos.
+4. Validate menus, campaign, construction, economy, units, pathfinding, combat and AI.
+5. Integrate and validate audio, video, controller, saves and full Russian UI.
+6. Complete Xenia functional validation, physical Freeboot/RGH/JTAG first boot, visual checks and long-session soak.
+7. Publish only after the release gates pass. Keep original game data out of public release archives.
 
-The machine gate ledger remains `gates.status`. This document records observed CI facts and does not change gate states or promote the release lock.
+The machine gate ledger remains `gates.status`. It is authoritative and remains fail-closed; this document does not promote any gate.
 
-## 7. Project links
+## 8. Project links
 
 - [Main branch](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main)
 - [Actions](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions)

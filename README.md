@@ -38,26 +38,41 @@ A full-scope porting effort to bring **Stronghold HD / Stronghold (2001)** to th
 
 ## LIVE ENGINEERING SNAPSHOT — 9 DECEMBER 2026
 
-**Latest source commit audited:** [`35e71b9b267250f32c30c8132422c7e642dae696`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/35e71b9b267250f32c30c8132422c7e642dae696).
+**Current source HEAD:** [`e11532e`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/e11532ef80cb9ac019e62c24742681bf5fcd01b7).  
+**Latest successful build/test baseline:** [`6b01b23`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/6b01b236937f6f3fcc929d408570de7407fb5799).
 
 | Workflow | Result | Verified scope |
 |---|---|---|
-| Fast Track #5788 | <img alt="success" src="https://img.shields.io/badge/SUCCESS-2ea44f?style=flat-square"> | Host tests, static analysis, R101 NAND/flash safety gate, pinned XSDK build and XEX2 inspection passed. Xenia step was a smoke check, not gameplay acceptance. |
-| Mission 1 build #816 | <img alt="success" src="https://img.shields.io/badge/SUCCESS-2ea44f?style=flat-square"> | Xenon XEX2 build and Aurora-folder package assembly passed. XEX/symbol upload was skipped. |
+| Fast Track #5808 | <img alt="success" src="https://img.shields.io/badge/SUCCESS-2ea44f?style=flat-square"> | Owner-authorized source-archive identity lock, host smoke/packager tests, host regression suite, GCC static analysis, R101 NAND/flash gate, pinned-XSDK and native XEX2 build passed. |
+| Mission 1 #836 | <img alt="success" src="https://img.shields.io/badge/SUCCESS-2ea44f?style=flat-square"> | Native Xenon build job completed successfully on the same baseline. |
+| Fast Track #5809 | <img alt="running" src="https://img.shields.io/badge/IN%20PROGRESS-orange?style=flat-square"> | Running against current HEAD `e11532e`; do not call it passed yet. |
+| Mission 1 #837 | <img alt="running" src="https://img.shields.io/badge/IN%20PROGRESS-orange?style=flat-square"> | Running against current HEAD `e11532e`; do not call it passed yet. |
+| Full Closure #603 | <img alt="running" src="https://img.shields.io/badge/IN%20PROGRESS-orange?style=flat-square"> | Experimental direct-call closure lift; not gameplay certification. |
 
-- [Fast Track #5788 — full CI record](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48340480403)
-- [Mission 1 #816 — full CI record](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48340479886)
+- [Fast Track #5808 — SUCCESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346004263)
+- [Mission 1 #836 — SUCCESS](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346005019)
+- [Fast Track #5809 — current HEAD](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346425118)
+- [Mission 1 #837 — current HEAD](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346425555)
+- [Full Closure #603](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48346004746)
 
-**Important:** real-asset GATE-B and G3 jobs were skipped. The XEX/symbol upload and final-release publishers were also skipped. No downloadable CI artifact was produced by these two runs. A green Fast Track is a useful build/test result, not a playable-game or physical-console pass.
+**Release boundary:** the successful Fast Track #5808 skipped real-asset GATE-B/G3, Xenia Canary, release preparation, release lock, and both publishers. XEX upload is disabled in this public repository. No new Actions artifact or release was generated. A green build is not a playable-game or physical-console pass.
 
-### Latest merged controller-bridge coverage
+### Latest original-PE32 / CRT closure finding
 
-Commit `35e71b9` adds host regression tests for:
-- map-overview action routing through the supplied menu host;
-- camera-recenter callback dispatch with the expected cursor coordinates;
-- delivered/unsupported action accounting, including partial status when a required callback is absent.
+The current CRT initializer model is now separated correctly from the two delay-load dispatch roots:
 
-These tests protect the bridge contract. They do not prove that the original game guest has connected every callback.
+- The original PE contains a 259-slot C++ initializer table at `0x0055231C`, with one null sentinel and **258 unique callable roots**, ending at exclusive address `0x00552728`.
+- Its byte range is locked to SHA-256 `f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c`.
+- The first table target `0x00550E66` executed successfully in Xenia Full Closure run #598. The next target `0x00550E88` then stopped guest dispatch with exception `0xE0000003`.
+- [Full Closure run #598 — runtime trace](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48344488822)
+- Commit [`2ad5bd2`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/2ad5bd276a1b10521504cabeaab9d0ea3e3a4e9c) removes `0x00550E66` from the delay-load root list; the 258 C++ initializer targets remain in their own evidence-backed table. Commit [`6b01b23`](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/commit/6b01b236937f6f3fcc929d408570de7407fb5799) repairs the corresponding regression test.
+- The guest has **not** yet demonstrated completion of the full initializer table, WinMain, or the original game loop.
+
+This remains an execution-closure milestone, not a finished game. The standard renderer XEX remains diagnostic; the latest unresolved runtime target is `0x00550E88`.
+
+### Latest bridge and host-test coverage
+
+The earlier map-overview and camera-recenter callback tests remain in the mainline history. Newer work focuses on the CRT C++ initializer table and correct classification of indirect runtime roots. Host-test success protects these contracts; it does not prove that the original campaign or simulation is running on console.
 
 ## ORIGINAL HD SOURCE CORPUS — AUDIT RESULTS
 
