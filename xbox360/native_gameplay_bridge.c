@@ -14,7 +14,7 @@
 
 #define SQUAD_ACTIONS (STRONGHOLD_ACTION_GROUP_NEXT | STRONGHOLD_ACTION_GROUP_PREV | \
     STRONGHOLD_ACTION_PATROL_HOLD | STRONGHOLD_ACTION_ATTACK | \
-    STRONGHOLD_ACTION_SQUAD_TYPE)
+    STRONGHOLD_ACTION_STOP | STRONGHOLD_ACTION_SQUAD_TYPE)
 
 static void record_callback(uint32_t actions, bool callback_present,
     bool callback_succeeded, StrongholdNativeGameplayDispatch *result)
