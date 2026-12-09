@@ -119,6 +119,19 @@ bool stronghold_gamepad_win32_release(StrongholdWin32HleContext *guest)
 {
     if (guest == NULL)
         return false;
+    /* release_host_input predates the V8 pause/group keyboard contract.
+     * Explicitly neutralise every key added by that mapping as well, so a
+     * disconnect/Guide transition cannot leave P, Ctrl or a group number held. */
+    set_key(guest, VK_ESCAPE, false);
+    set_key(guest, VK_P, false);
+    set_key(guest, VK_CONTROL, false);
+    set_key(guest, VK_LEFT, false);
+    set_key(guest, VK_UP, false);
+    set_key(guest, VK_RIGHT, false);
+    set_key(guest, VK_DOWN, false);
+    for (uint8_t key = VK_1; key <= VK_9; ++key)
+        set_key(guest, key, false);
+
     stronghold_user32_hle_release_host_input(guest);
     return true;
 }
