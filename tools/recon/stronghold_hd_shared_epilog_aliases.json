@@ -4,7 +4,7 @@
     "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
     "executable_bytes": 2787616
   },
-  "policy": "Verified interior aliases for the original PE32 startup/runtime code. The two CRT aliases are shared-frame SEH epilogs reached by original cleanup paths. The eight memmove aliases are exact copy-tail/epilog blocks inside the original 0x00536990 helper, reached by its forward and backward indirect jump tables. These entries are marked alias so they do not truncate host function bounds; no game code or assets are rewritten.",
+  "policy": "Verified interior aliases for the original PE32 startup/runtime code. The two CRT aliases are shared-frame SEH epilogs reached by original cleanup paths. The eight memmove aliases are exact copy-tail/epilog blocks inside the original 0x00536990 helper, reached by its forward and backward indirect jump tables. These entries are marked alias so they do not truncate host function bounds; no game code or assets are rewritten. The allocator helper at 0x00548306 has a verified shared-frame epilog alias at 0x0054841C, reached by four conditional branches in that function; its exact instruction bytes are locked below.",
   "seeds": [
     {
       "va": "0x00542891",
@@ -25,6 +25,16 @@
       "instruction_count": 4,
       "bytes": "c745fcfeffffff8b45e0e819a6ffffc3",
       "evidence": "CRT cleanup funclet 0x00544CEC reaches this shared-frame SEH epilog; exact bytes verified against the source PE32."
+    },
+    {
+      "va": "0x0054841C",
+      "kind": "PE32_ALLOCATOR_SHARED_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00548306",
+      "size_bytes": 8,
+      "instruction_count": 3,
+      "bytes": "8bc3e8a66fffffc3",
+      "evidence": "The original 0x00548306 allocator helper has four conditional branches to this shared-frame epilog (0x005483B9, 0x005483CE, 0x0054840D, 0x00548414); exact bytes verified against the pinned source PE32."
     },
     {
       "va": "0x00536B14",
