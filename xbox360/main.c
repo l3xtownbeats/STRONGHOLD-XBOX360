@@ -3192,10 +3192,9 @@ static void runtime_log_line(const char *level, const char *operation, uint32_t 
 
 static bool runtime_fault_log_open(void)
 {
-    /* Xenia and some Freeboot setups do not mount device:\\storage.
-     * The title cache is available in both the emulator smoke profile and
-     * normal XDK title startup, so prefer it and retain device storage as a
-     * secondary persistent sink when that alias is present. */
+    /* The Xenia full-closure profile mounts cache: but not device:\\storage.
+     * Prefer the cache sink and retain device storage as a secondary option
+     * on consoles where that optional alias is mounted. */
     static const char *const paths[] = {
         "cache:\\StrongholdXbox360.log",
         "device:\\storage\\StrongholdXbox360.log"
