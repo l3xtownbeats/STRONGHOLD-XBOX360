@@ -229,17 +229,6 @@ runtime_dispatch_root_specs = {
         ],
         "bytes": "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300",
     },
-    0x00550E66: {
-        "instructions": [
-            (0x00550E66, "b9e0146401", "mov"),
-            (0x00550E6B, "e8ea1dfeff", "call"),
-            (0x00550E70, "687a175500", "push"),
-            (0x00550E75, "e82835feff", "call"),
-            (0x00550E7A, "59", "pop"),
-            (0x00550E7B, "c3", "ret"),
-        ],
-        "bytes": "b9e0146401e8ea1dfeff687a175500e82835feff59c3",
-    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -636,14 +625,6 @@ report = {
                 "dispatch_fault_target": "0x0054E201",
                 "exception_code": "0xE0000003",
                 "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDE8]"
-            },
-            {
-                "workflow_run_id": 48341233303,
-                "source_commit": "0f8badacce1071e01e9b1b5eba83f15cf6577772",
-                "caller_guest_va": "0xF0000070",
-                "dispatch_fault_target": "0x00550E66",
-                "exception_code": "0xE0000003",
-                "classification": "runtime-observed indirect target: CFG function start, 22 bytes/6 instructions; invoked through the translated dispatch trampoline and verified against the locked PE32 bytes"
             }
         ]
     },

@@ -119,6 +119,13 @@ assert "shared_block_vas +" in closure_lift
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
+root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
+root_spec_end = closure_lift.index("\\nif tuple(runtime_dispatch_root_specs)", root_spec_start)
+runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
+assert "0x0054E201:" in runtime_root_specs
+assert "0x0054E226:" in runtime_root_specs
+assert "0x00550E66:" not in runtime_root_specs
+
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
