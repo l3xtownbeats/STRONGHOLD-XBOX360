@@ -335,8 +335,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/tests/test_stronghold_hd_shared_block_aliases.py \\
-            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \\
+          python3 tools/tests/test_stronghold_hd_shared_block_aliases.py \
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
             --catalog build/closure/catalog/functions.json
 
       - name: Resolve statically provable indirect CALL targets
