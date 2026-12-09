@@ -6942,23 +6942,57 @@ void stronghold_win32_hle_leave_critical_section(
     StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
+    StrongholdWin32HleCriticalSectionDiagnostics *const diag =
+        context != NULL ? &context->critical_section_diagnostics : NULL;
     uint32_t args[1];
     if (cpu == NULL)
         return;
+    if (diag != NULL) {
+        ++diag->leave_calls;
+        diag->leave_last_guest_address = 0u;
+        diag->leave_last_thread_id = cpu->thread_id == 0u ? 1u : cpu->thread_id;
+        diag->leave_last_owner_thread_id = 0u;
+        diag->leave_last_recursion_count = 0u;
+        diag->leave_last_slot_found = 0u;
+        diag->leave_last_failure_reason = 0u;
+    }
     if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        if (diag != NULL) {
+            ++diag->leave_failures;
+            diag->leave_last_failure_reason = 4u; /* invalid context/args */
+        }
         raise_guest_access_violation(cpu);
         return;
     }
-    if (!finish_stdcall(cpu, context, 4u))
+    if (diag != NULL)
+        diag->leave_last_guest_address = args[0];
+    if (!finish_stdcall(cpu, context, 4u)) {
+        if (diag != NULL) {
+            ++diag->leave_failures;
+            diag->leave_last_failure_reason = 5u; /* stdcall frame invalid */
+        }
         return;
+    }
     const uint32_t thread_id =
         cpu->thread_id == 0u ? 1u : cpu->thread_id;
 
     lock_guest_cs_table();
     StrongholdWin32HleCriticalSection *const slot =
         find_critical_section(context, args[0], false);
+    if (diag != NULL) {
+        diag->leave_last_slot_found = slot != NULL ? 1u : 0u;
+        diag->leave_last_owner_thread_id =
+            slot != NULL ? slot->owner_thread_id : 0u;
+        diag->leave_last_recursion_count =
+            slot != NULL ? slot->recursion_count : 0u;
+    }
     if (slot == NULL || slot->owner_thread_id != thread_id ||
         slot->recursion_count == 0u) {
+        if (diag != NULL) {
+            ++diag->leave_failures;
+            diag->leave_last_failure_reason = slot == NULL ? 1u :
+                (slot->owner_thread_id != thread_id ? 2u : 3u);
+        }
         unlock_guest_cs_table();
         raise_guest_access_violation(cpu);
         return;
@@ -6969,8 +7003,13 @@ void stronghold_win32_hle_leave_critical_section(
     const bool written = write_critical_section_state(
         context, args[0], slot->owner_thread_id, slot->recursion_count);
     unlock_guest_cs_table();
-    if (!written)
+    if (!written) {
+        if (diag != NULL) {
+            ++diag->leave_failures;
+            diag->leave_last_failure_reason = 6u; /* guest structure write */
+        }
         raise_guest_access_violation(cpu);
+    }
 }
 
 
