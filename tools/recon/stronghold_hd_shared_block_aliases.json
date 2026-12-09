@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "input": {
+    "executable_name": "Stronghold.exe",
+    "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "executable_bytes": 2787616,
+    "source": "Stronghold HD 1.11 PE32"
+  },
+  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources.",
+  "seeds": [
+    {
+      "va": "0x0054841C",
+      "kind": "PE32_CRT_SEH_BRANCH_BLOCK_ALIAS",
+      "host_va": "0x00548306",
+      "size_bytes": 2,
+      "instruction_count": 1,
+      "bytes": "8bc3",
+      "branch_sites": [
+        "0x0054840D",
+        "0x00548414"
+      ],
+      "fallthrough_va": "0x0054841E",
+      "evidence": "Direct conditional branches at 0x0054840D (jne +0x0D) and 0x00548414 (je +0x06) both target this exact instruction boundary. The block contains mov eax, ebx and falls through to 0x0054841E.",
+      "branch_evidence": [
+        {
+          "host_va": "0x00548306",
+          "site_va": "0x0054840D",
+          "bytes": "750d",
+          "mnemonic": "jne",
+          "op_str": "0x54841c",
+          "target_va": "0x0054841C"
+        },
+        {
+          "host_va": "0x00548306",
+          "site_va": "0x00548414",
+          "bytes": "7406",
+          "mnemonic": "je",
+          "op_str": "0x54841c",
+          "target_va": "0x0054841C"
+        }
+      ]
+    },
+    {
+      "va": "0x0054841E",
+      "kind": "PE32_CRT_SEH_EPILOG_CONTINUATION_ALIAS",
+      "host_va": "0x00548306",
+      "size_bytes": 6,
+      "instruction_count": 2,
+      "bytes": "e8a66fffffc3",
+      "call_target_va": "0x0053F3C9",
+      "terminator": "ret",
+      "evidence": "The fallthrough continuation from 0x0054841C calls the verified CRT cleanup helper at 0x0053F3C9 and returns.",
+      "branch_evidence": [
+        {
+          "host_va": "0x00548306",
+          "site_va": "0x0054841E",
+          "bytes": "e8a66fffff",
+          "mnemonic": "call",
+          "op_str": "0x53f3c9",
+          "target_va": "0x0053F3C9"
+        }
+      ]
+    },
+    {
+      "va": "0x00540B38",
+      "kind": "PE32_CRT_SEH_RETURN_CONTINUATION_ALIAS",
+      "host_va": "0x005408EA",
+      "size_bytes": 6,
+      "instruction_count": 2,
+      "bytes": "e88ce8ffffc3",
+      "call_target_va": "0x0053F3C9",
+      "terminator": "ret",
+      "evidence": "The pinned PE32 CFG catalog recovers 0x00540B38 as an alias instruction boundary with a six-byte cleanup continuation: CALL 0x0053F3C9 followed by RET. Xenia's exact unresolved-dispatch trace lands at this VA after the CRT startup path.",
+      "branch_evidence": [
+        {
+          "host_va": "0x005408EA",
+          "site_va": "0x00540B38",
+          "bytes": "e88ce8ffff",
+          "mnemonic": "call",
+          "op_str": "0x53f3c9",
+          "target_va": "0x0053F3C9"
+        },
+        {
+          "host_va": "0x005408EA",
+          "site_va": "0x00540B3D",
+          "bytes": "c3",
+          "mnemonic": "ret",
+          "op_str": "",
+          "target_va": ""
+        }
+      ]
+    },
+    {
+      "va": "0x0053E9BC",
+      "kind": "PE32_CRT_CALLBACK_REENTRY_ALIAS",
+      "host_va": "0x0053EB4E",
+      "size_bytes": 7,
+      "instruction_count": 2,
+      "bytes": "8bc3e8d3fcffff",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053EB4E",
+          "site_va": "0x0053EB54",
+          "bytes": "0f8562feffff",
+          "mnemonic": "jne",
+          "op_str": "0x53e9bc",
+          "target_va": "0x0053E9BC"
+        }
+      ],
+      "evidence": "CFG branch 0x0053EB54 (JNE) re-enters the shared CRT callback region at this exact 7-byte alias."
+    },
+    {
+      "va": "0x0053EB00",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053EB44",
+      "size_bytes": 108,
+      "instruction_count": 40,
+      "bytes": "8bf3e8e4fbffffe9b7feffff804c031d04403bc176f64646807eff000f8534ffffff8d431eb9fe000000800808404975f98b4304e82efbffff89430c895308eb0389730833c08d7b10abababebb23935f41964010f8562feffff83c8ff8b4dfc5f5e33cd5be82b55ffffc9c3",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053EB44",
+          "site_va": "0x0053EB4C",
+          "bytes": "ebb2",
+          "mnemonic": "jmp",
+          "op_str": "0x53eb00",
+          "target_va": "0x0053EB00"
+        }
+      ],
+      "evidence": "CFG JUMP at 0x0053EB4C enters this 108-byte shared cleanup block. The full span is reconstructed from all overlapping CFG instruction rows and byte-checked against the PE."
+    },
+    {
+      "va": "0x0053EB12",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053E9CA",
+      "size_bytes": 90,
+      "instruction_count": 35,
+      "bytes": "3bc176f64646807eff000f8534ffffff8d431eb9fe000000800808404975f98b4304e82efbffff89430c895308eb0389730833c08d7b10abababebb23935f41964010f8562feffff83c8ff8b4dfc5f5e33cd5be82b55ffffc9c3",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053EA67",
+          "bytes": "e9a6000000",
+          "mnemonic": "jmp",
+          "op_str": "0x53eb12",
+          "target_va": "0x0053EB12"
+        }
+      ],
+      "evidence": "CFG JUMP at 0x0053EA67 targets this 90-byte shared callback block."
+    },
+    {
+      "va": "0x0053EB22",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053E9CA",
+      "size_bytes": 34,
+      "instruction_count": 12,
+      "bytes": "8d431eb9fe000000800808404975f98b4304e82efbffff89430c895308eb03897308",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053EA4D",
+          "bytes": "0f84cf000000",
+          "mnemonic": "je",
+          "op_str": "0x53eb22",
+          "target_va": "0x0053EB22"
+        },
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053EA5A",
+          "bytes": "0f84c2000000",
+          "mnemonic": "je",
+          "op_str": "0x53eb22",
+          "target_va": "0x0053EB22"
+        }
+      ],
+      "evidence": "Two conditional branches in the 0x0053E9CA callback body target this 34-byte shared block."
+    },
+    {
+      "va": "0x0053EB41",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053E9CA",
+      "size_bytes": 3,
+      "instruction_count": 1,
+      "bytes": "897308",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053EA43",
+          "bytes": "0f86f8000000",
+          "mnemonic": "jbe",
+          "op_str": "0x53eb41",
+          "target_va": "0x0053EB41"
+        }
+      ],
+      "fallthrough_va": "0x0053EB44",
+      "evidence": "This is the exact Xenia unresolved-dispatch target after the 0x0053E9CA alias was registered. The branch at 0x0053EA43 targets the single MOV instruction; its fallthrough is 0x0053EB44."
+    },
+    {
+      "va": "0x0053EB44",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053EB22",
+      "size_bytes": 40,
+      "instruction_count": 17,
+      "bytes": "33c08d7b10abababebb23935f41964010f8562feffff83c8ff8b4dfc5f5e33cd5be82b55ffffc9c3",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053EB22",
+          "site_va": "0x0053EB3F",
+          "bytes": "eb03",
+          "mnemonic": "jmp",
+          "op_str": "0x53eb44",
+          "target_va": "0x0053EB44"
+        }
+      ],
+      "evidence": "The 0x0053EB22 cleanup path jumps here; the block clears the record and continues through the common cleanup/return tail."
+    },
+    {
+      "va": "0x0053EB4E",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053E9CA",
+      "size_bytes": 15,
+      "instruction_count": 3,
+      "bytes": "3935f41964010f8562feffff83c8ff",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053EA1F",
+          "bytes": "0f8429010000",
+          "mnemonic": "je",
+          "op_str": "0x53eb4e",
+          "target_va": "0x0053EB4E"
+        }
+      ],
+      "evidence": "Conditional callback branch at 0x0053EA1F targets this 15-byte result/cleanup block."
+    },
+    {
+      "va": "0x0053EB5A",
+      "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0053E9CA",
+      "size_bytes": 3,
+      "instruction_count": 1,
+      "bytes": "83c8ff",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053E9EE",
+          "bytes": "0f8466010000",
+          "mnemonic": "je",
+          "op_str": "0x53eb5a",
+          "target_va": "0x0053EB5A"
+        },
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053E9FA",
+          "bytes": "0f845a010000",
+          "mnemonic": "je",
+          "op_str": "0x53eb5a",
+          "target_va": "0x0053EB5A"
+        },
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053EA0C",
+          "bytes": "0f8448010000",
+          "mnemonic": "je",
+          "op_str": "0x53eb5a",
+          "target_va": "0x0053EB5A"
+        }
+      ],
+      "fallthrough_va": "0x0053EB5D",
+      "evidence": "Three CRT callback branches converge on the 3-byte failure-result alias, which falls through to the shared epilog at 0x0053EB5D."
+    },
+    {
+      "va": "0x0053EB5D",
+      "kind": "PE32_CRT_CALLBACK_SHARED_EPILOG_ALIAS",
+      "host_va": "0x0053E9CA",
+      "size_bytes": 15,
+      "instruction_count": 8,
+      "bytes": "8b4dfc5f5e33cd5be82b55ffffc9c3",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E9CA",
+          "site_va": "0x0053E9C5",
+          "bytes": "e993010000",
+          "mnemonic": "jmp",
+          "op_str": "0x53eb5d",
+          "target_va": "0x0053EB5D"
+        }
+      ],
+      "evidence": "The callback wrapper's unconditional jump at 0x0053E9C5 reaches this 15-byte common epilog."
+    }
+  ]
+}
