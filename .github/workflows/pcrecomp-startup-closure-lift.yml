@@ -13,9 +13,11 @@ on:
       - "tools/recon/stronghold_hd_eh3_seed_functions.json"
       - "tools/recon/stronghold_hd_crt_seed_functions.json"
       - "tools/recon/stronghold_hd_shared_epilog_aliases.json"
+      - "tools/recon/stronghold_hd_shared_block_aliases.json"
       - "tools/recon/build_stronghold_full_closure.py"
       - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
       - "tools/tests/test_stronghold_hd_shared_epilog_aliases.py"
+      - "tools/tests/test_stronghold_hd_shared_block_aliases.py"
       - "tools/tests/test_full_closure_workflow_expression_limit.py"
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
@@ -92,10 +94,12 @@ jobs:
             tools/recon/stronghold_hd_eh3_seed_functions.json
             tools/recon/stronghold_hd_crt_seed_functions.json
             tools/recon/stronghold_hd_shared_epilog_aliases.json
+            tools/recon/stronghold_hd_shared_block_aliases.json
             tools/recon/build_stronghold_full_closure.py
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/tests/test_stronghold_hd_crt_seed_manifest.py
             tools/tests/test_stronghold_hd_shared_epilog_aliases.py
+            tools/tests/test_stronghold_hd_shared_block_aliases.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/research/resolve_static_indirect_calls.py
             tools/recon/audit_parallel_dispatch_roots.py
@@ -243,6 +247,7 @@ jobs:
           manifest = json.loads(Path("tools/recon/stronghold_hd_eh3_seed_functions.json").read_text(encoding="utf-8"))
           crt_manifest = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8"))
           shared_manifest = json.loads(Path("tools/recon/stronghold_hd_shared_epilog_aliases.json").read_text(encoding="utf-8"))
+          shared_block_manifest = json.loads(Path("tools/recon/stronghold_hd_shared_block_aliases.json").read_text(encoding="utf-8"))
           expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           if manifest.get("input", {}).get("executable_sha256") != expected_sha:
               raise SystemExit("EH3_SEED_FAIL: source PE hash mismatch")
@@ -250,11 +255,17 @@ jobs:
               raise SystemExit("CRT_SEED_FAIL: source PE hash mismatch")
           if shared_manifest.get("input", {}).get("executable_sha256") != expected_sha:
               raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: source PE hash mismatch")
+          if shared_block_manifest.get("input", {}).get("executable_sha256") != expected_sha:
+              raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: source PE hash mismatch")
           alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
           crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
           shared_aliases = [row["va"] for row in shared_manifest.get("seeds", [])]
+          shared_block_aliases = [row["va"] for row in shared_block_manifest.get("seeds", [])]
+          expected_shared_block_aliases = ["0x0054841C", "0x0054841E"]
+          if shared_block_aliases != expected_shared_block_aliases:
+              raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected exact two block alias roots")
           expected_shared_aliases = [
               "0x00542891", "0x00544DA1",
               "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
@@ -277,17 +288,18 @@ jobs:
           function_starts = starts + crt_starts
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
-          alias_seeds = aliases + shared_aliases
+          alias_seeds = aliases + shared_aliases + shared_block_aliases
           Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
           Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
           print(f"SHARED_EPILOG_ALIAS_SEED_PASS alias={len(shared_aliases)}")
+          print(f"SHARED_BLOCK_ALIAS_SEED_PASS alias={len(shared_block_aliases)}")
           crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_manifest.get("seeds", []))
           crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
           missing_aliases=0
-          for va in 0x00542897 0x00542891 0x00544DA1 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
+          for va in 0x00542897 0x00542891 0x00544DA1 0x0054841C 0x0054841E 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
             if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
               missing_aliases=1
             fi
@@ -318,6 +330,14 @@ jobs:
                   raise SystemExit(f"FINAL_LIFTER_PATTERN_FAIL:{name}:{needle}")
           PY
           sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
+
+      - name: Verify PE32 shared branch-block aliases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/tests/test_stronghold_hd_shared_block_aliases.py \\
+            --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \\
+            --catalog build/closure/catalog/functions.json
 
       - name: Resolve statically provable indirect CALL targets
         shell: bash
@@ -399,6 +419,16 @@ jobs:
                   not set(expected_crt_vas).issubset(safe_vas)):
               raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback and all .CRT$XIA roots must be zero-TODO linked")
           print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 zero_todo=8")
+          block_aliases = d.get("shared_block_alias_manifest", {})
+          block_alias_vas = block_aliases.get("seed_vas", [])
+          block_alias_kinds = block_aliases.get("entry_kinds", {})
+          expected_block_alias_vas = ["0x0054841C", "0x0054841E"]
+          if (block_aliases.get("seed_count") != 2 or
+                  block_alias_vas != expected_block_alias_vas or
+                  block_alias_kinds != {va: "alias" for va in expected_block_alias_vas} or
+                  not set(expected_block_alias_vas).issubset(safe_vas)):
+              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: both PE32 branch/continuation aliases must be zero-TODO lifted")
+          print("SHARED_BLOCK_CLOSURE_GATE_PASS branch_block=0x0054841C continuation=0x0054841E zero_todo=2")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
