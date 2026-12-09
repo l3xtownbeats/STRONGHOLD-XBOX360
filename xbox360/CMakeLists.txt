@@ -39,6 +39,7 @@ set(STRONGHOLD_SOURCES
   x87.c
   guest_heap.c
   asset_probe.c
+  gm1_registry.c
   shbe_decode.c
   tgx_decode.c
   gm1_decode.c

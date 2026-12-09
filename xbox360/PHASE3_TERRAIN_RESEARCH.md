@@ -53,8 +53,9 @@ The same overview describes the following candidate layers:
 | 1005 | 8-bit height and stair data | Elevation candidate |
 | 1006 | 8-bit movement-direction flags | Navigation, not ground art |
 | 1008 | 16-bit random values used for texture variation | Likely variation input, not a tile ID |
-| 1036 | 16-bit terrain-roughness patches; exact meaning remains uncertain | Candidate to inspect only if present in original Stronghold maps |
-| 1037 | 8-bit earth/sand/grass texture flags in Crusader documentation | Do not assume it exists or has the same meaning in original Stronghold |
+| 1036 | Present in all 63 original Stronghold maps; 16-bit, 80,400 values/map, range 0..62,416 | Numeric layer confirmed; semantic meaning still unverified |
+| 1037 | Present in all 63 original Stronghold maps; 8-bit, 80,400 values/map, 21 distinct values | Numeric layer confirmed; do not assume Crusader texture-flag semantics without original-title evidence |
+| 1045 | Present in all 63 original Stronghold maps; 8-bit, 80,400 values/map, 160 distinct values | Additional byte-wide layer; semantic meaning unverified |
 
 References:
 
@@ -62,7 +63,7 @@ References:
 - [Section 1036 observations](https://github.com/sourcehold/sourcehold-wiki/blob/master/Section-1036.md)
 - [Section 1037 texture flags](https://github.com/sourcehold/sourcehold-wiki/blob/master/Section-1037.md)
 
-The newly expanded MAP inspector prints every section as `id:unpacked_size/stored_size/compression`. That inventory must be examined before adding 1036/1037 to any Stronghold 1 typed-section table. No MAP parser validation is changed.
+The REV.82 MAP inventory now confirms sections 1036, 1037 and 1045 are present in all 63 original Stronghold 1 maps. Their exact widths, ranges, unique-value counts and CRC results are recorded in `docs/data/STRONGHOLD1_MAP_SECTION_INVENTORY_REV82.json`. This confirms structural presence only; their cross-title semantics remain unproven. No MAP parser validation is changed.
 
 ## 4. GM1 TYPE_TILE structure: missing part-image path
 
@@ -98,7 +99,7 @@ Only after both paths are independently validated should a host rasterizer gener
 
 ## 6. Next diagnostic step
 
-Run the expanded `inspect_stronghold_maps` over all 63 original MAPs with `tile_land8.gm1`. Review the complete section inventory and the min/max/unique/frequency summaries for the other known 16-bit layers (1002, 1004 and 1008). Determine whether sections 1036/1037 or other terrain candidates are actually present in these Stronghold 1 maps.
+Continue by reverse-engineering the 1014 and 1091 variable-length structures, then correlate the independently measured 1002-1008, 1033, 1036, 1037 and 1045 value distributions against the original executable and trusted in-game captures. Structural presence and histograms are now available; semantic meaning and renderer composition are still open.
 
 Do not change the closed MAP parser, do not implement a guessed 1001 bit mask, and do not call the synthetic GM1 grid a real terrain renderer.
 
@@ -123,3 +124,10 @@ CI clones and tests the pinned MIT `Gm1KonverterCrossPlatform` Core solution at 
 
 ### B12 — C3 height invariants
 The 63-map inspector now emits full per-map histograms for section 1037 and candidate section 1045, while existing section 1005 u8 statistics remain available. No discontinuity threshold is hard-coded. A threshold proposal must be derived from corpus histograms, state its population and quantile rule, and be validated against independent maps before it can become a renderer invariant.
+
+
+## REV.82 — Original Stronghold MAP section inventory
+
+On 2026-12-04 the pinned original installation was re-extracted and all 63 MAP files were scanned with the current project parser/decompressor. Sections 1001-1008, 1014, 1033, 1036, 1037 and 1045 are present in every map. Section 1027 is present in two maps; sections 1084-1095 appear in varying subsets. Twenty-five selected section IDs were decoded with valid CRCs. See [the full REV.82 section inventory](../docs/STRONGHOLD1_MAP_SECTION_INVENTORY_REV82.md) and [machine-readable data](../docs/data/STRONGHOLD1_MAP_SECTION_INVENTORY_REV82.json).
+
+The 1014 payload is 312,000 uncompressed bytes in every map. Although that equals 4,000 × 78, no 78-byte record structure is claimed until field boundaries and cross-map behavior are validated. Section 1091 is a large variable-size compressed structure (288,932, 289,532 or 293,136 uncompressed bytes); section 1027 is a 289,332-byte uncompressed optional section in two maps. These are the next record-level research targets.

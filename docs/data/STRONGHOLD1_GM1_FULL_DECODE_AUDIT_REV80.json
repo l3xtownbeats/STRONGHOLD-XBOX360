@@ -1,0 +1,1651 @@
+{
+  "schema": "stronghold1-gm1-full-corpus-audit-v1",
+  "source_commit": "71d3638a3cb9a9bb6657364efa9e4a65cb194aa9",
+  "executable_sha256": "28e538e3d0a116ac3637d1bb20abbc80d4577a66f7ce6812e4408c9dd5718459",
+  "source_manifest": "docs/data/STRONGHOLD1_SOURCE_AUDIT_REV77.json",
+  "gm_directory": "gm",
+  "file_count": 180,
+  "total_bytes": 68447972,
+  "total_entries": 53986,
+  "total_decoded_entries": 53986,
+  "type_file_counts": {
+    "1": 18,
+    "2": 104,
+    "3": 20,
+    "4": 3,
+    "5": 4,
+    "6": 31
+  },
+  "type_3_tile_files": 20,
+  "type_3_entries": 13264,
+  "type_3_collections": 5665,
+  "type_5_files": 4,
+  "type_5_entries": 697,
+  "all_entry_headers_valid": true,
+  "all_non_tile_images_decoded": true,
+  "all_type_3_diamond_tiles_decoded": true,
+  "all_type_3_tile_collections_decoded": true,
+  "files": [
+    {
+      "name": "anim_armourer.gm1",
+      "bytes": 17156,
+      "entries": 16,
+      "type": 2,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "9b1f6af0b5eda1c233b51e4b207085a6ab63d6972b2b45bb51941d0cb834cc08"
+    },
+    {
+      "name": "anim_baker.gm1",
+      "bytes": 43200,
+      "entries": 68,
+      "type": 2,
+      "decoded_entries": 68,
+      "tile_collections": 0,
+      "sha256": "1292fdb82a6c391c7d046bba7e1880d1c9cabaa2fc8fbc0e9eb2f6a9548ac156"
+    },
+    {
+      "name": "anim_blacksmith.gm1",
+      "bytes": 208240,
+      "entries": 199,
+      "type": 2,
+      "decoded_entries": 199,
+      "tile_collections": 0,
+      "sha256": "f8fad7e6449075caa20e38e49246755955f5221125085406bc62c0d99fd46fcd"
+    },
+    {
+      "name": "anim_boiled_oil.gm1",
+      "bytes": 232340,
+      "entries": 138,
+      "type": 2,
+      "decoded_entries": 138,
+      "tile_collections": 0,
+      "sha256": "afde7d5d2a96895496c10dd10eed967c9ba51e165ac01887ecf784bc6eaadc84"
+    },
+    {
+      "name": "anim_brewer.gm1",
+      "bytes": 60276,
+      "entries": 64,
+      "type": 2,
+      "decoded_entries": 64,
+      "tile_collections": 0,
+      "sha256": "3330de5400b5b63eed4723b8931895d3014ad31b781a2c1f98af895e011f1c45"
+    },
+    {
+      "name": "anim_buildings2.gm1",
+      "bytes": 89048,
+      "entries": 33,
+      "type": 1,
+      "decoded_entries": 33,
+      "tile_collections": 0,
+      "sha256": "6e2bc63912534a453c4e8a954edd816afd032b082fdc4e8bb2888d5feaed34e7"
+    },
+    {
+      "name": "anim_campaign_map_flags.gm1",
+      "bytes": 47420,
+      "entries": 16,
+      "type": 6,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "76f052d69cf7a3a92b6d3d86b18de39b677182894e756de4c6aa1c484f4736d5"
+    },
+    {
+      "name": "anim_castle.gm1",
+      "bytes": 733680,
+      "entries": 121,
+      "type": 1,
+      "decoded_entries": 121,
+      "tile_collections": 0,
+      "sha256": "98ec0be94fc3180dd74fc0411357eb6d995a792d8ac7ff849e6862db31692063"
+    },
+    {
+      "name": "anim_chopping_block.gm1",
+      "bytes": 63724,
+      "entries": 21,
+      "type": 2,
+      "decoded_entries": 21,
+      "tile_collections": 0,
+      "sha256": "d04f09b2467048f4779058a9fb5dafde6c02d7c66f46e284e6d7936edf52cab5"
+    },
+    {
+      "name": "anim_dancing_bear.gm1",
+      "bytes": 375320,
+      "entries": 55,
+      "type": 6,
+      "decoded_entries": 55,
+      "tile_collections": 0,
+      "sha256": "6612c41283b6bf356edf7666feb62903301fdf61b52000c4668a00f25a4ef1db"
+    },
+    {
+      "name": "anim_dog_cage.gm1",
+      "bytes": 97160,
+      "entries": 21,
+      "type": 6,
+      "decoded_entries": 21,
+      "tile_collections": 0,
+      "sha256": "3e9fb4a3f869758e461f9d2535d397ec9b0b0de5a54c013b4208e30cba1a2857"
+    },
+    {
+      "name": "anim_drawbridge.gm1",
+      "bytes": 213580,
+      "entries": 32,
+      "type": 6,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "633307bd4b6c6f57100546227d4ffeb101657ff978b87861b515e5e222efbddc"
+    },
+    {
+      "name": "anim_ducking_stool.gm1",
+      "bytes": 77160,
+      "entries": 10,
+      "type": 6,
+      "decoded_entries": 10,
+      "tile_collections": 0,
+      "sha256": "3291849a169163cf1e2268e8359803713ed870815633365ae5b500502c6ca09c"
+    },
+    {
+      "name": "anim_dungeon.gm1",
+      "bytes": 70580,
+      "entries": 13,
+      "type": 2,
+      "decoded_entries": 13,
+      "tile_collections": 0,
+      "sha256": "24acb81e0a8eb88865b56b4f038757f1825deb29ae6a1f08627a8d25293d9b38"
+    },
+    {
+      "name": "anim_farmer.gm1",
+      "bytes": 74020,
+      "entries": 79,
+      "type": 2,
+      "decoded_entries": 79,
+      "tile_collections": 0,
+      "sha256": "5dc483f7e4d095d935e0ae08f16ed92b442dbbc0fdc5dd41c91b6c4879101786"
+    },
+    {
+      "name": "anim_flag_small.gm1",
+      "bytes": 15648,
+      "entries": 32,
+      "type": 2,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "c98e32f309aacda35d4924c2cb446b8429eaf998396a90df828e6c10a033476f"
+    },
+    {
+      "name": "anim_flags.gm1",
+      "bytes": 98940,
+      "entries": 128,
+      "type": 2,
+      "decoded_entries": 128,
+      "tile_collections": 0,
+      "sha256": "6833070be0d6d602dbf5172462e13e19ff7c4919a28ea941cf750ec5fcc853e2"
+    },
+    {
+      "name": "anim_fletcher.gm1",
+      "bytes": 66372,
+      "entries": 72,
+      "type": 2,
+      "decoded_entries": 72,
+      "tile_collections": 0,
+      "sha256": "18860d0e01f27a2b02e96df4257ebaf3cc3426344524b7ac472e92bc313634ac"
+    },
+    {
+      "name": "anim_gallows.gm1",
+      "bytes": 30164,
+      "entries": 20,
+      "type": 6,
+      "decoded_entries": 20,
+      "tile_collections": 0,
+      "sha256": "c4f7d6d42c39815ccc48765b0c4eb7425707d91bc41c17c674003602bf356ec1"
+    },
+    {
+      "name": "anim_gibbet.gm1",
+      "bytes": 66504,
+      "entries": 17,
+      "type": 6,
+      "decoded_entries": 17,
+      "tile_collections": 0,
+      "sha256": "c65a229db98e6de7006dea8b387bc3100883b0902e9e739c6e5c0d7c2ab49b7c"
+    },
+    {
+      "name": "anim_goods.gm1",
+      "bytes": 565720,
+      "entries": 192,
+      "type": 1,
+      "decoded_entries": 192,
+      "tile_collections": 0,
+      "sha256": "6d8b8943df7b6a8bdf6d242b92877db6344394240e44bbdac31715ae5b43c88f"
+    },
+    {
+      "name": "anim_heads.gm1",
+      "bytes": 10940,
+      "entries": 7,
+      "type": 6,
+      "decoded_entries": 7,
+      "tile_collections": 0,
+      "sha256": "8d24d456d5f06f5ba4fc76a7797a47df0c58f06cef083bf9180299633a8576fa"
+    },
+    {
+      "name": "anim_healer.gm1",
+      "bytes": 73348,
+      "entries": 42,
+      "type": 2,
+      "decoded_entries": 42,
+      "tile_collections": 0,
+      "sha256": "6b149b2651927204790078bd6c3f2cb34d73f67389a7c22cb1cca6da671afdef"
+    },
+    {
+      "name": "anim_hunter.gm1",
+      "bytes": 46004,
+      "entries": 25,
+      "type": 2,
+      "decoded_entries": 25,
+      "tile_collections": 0,
+      "sha256": "07d99ee9471ca7e9aeb524f37c6047684497c906d6c7427a416e45fab74ca02b"
+    },
+    {
+      "name": "anim_inn.gm1",
+      "bytes": 190636,
+      "entries": 87,
+      "type": 2,
+      "decoded_entries": 87,
+      "tile_collections": 0,
+      "sha256": "115589f9458e69d5922d212379207e2f65bd2a2bd49d0f065dd867816a5a9478"
+    },
+    {
+      "name": "anim_iron_miner.gm1",
+      "bytes": 162308,
+      "entries": 170,
+      "type": 2,
+      "decoded_entries": 170,
+      "tile_collections": 0,
+      "sha256": "639f4d48807955e8f48f83193d47fe4774908fbcdc412b1eaf8c5ca240e3e0c5"
+    },
+    {
+      "name": "anim_killing_pits.gm1",
+      "bytes": 33460,
+      "entries": 32,
+      "type": 6,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "76134ce340a326d39c6521c3baa8129ea302bdd91a997be5b4d3ec5d2485ef2f"
+    },
+    {
+      "name": "anim_market.gm1",
+      "bytes": 25188,
+      "entries": 18,
+      "type": 2,
+      "decoded_entries": 18,
+      "tile_collections": 0,
+      "sha256": "4cc3e50403a30c7895560e2b1b7ab0b60edda0b072894a92d624a4859225365b"
+    },
+    {
+      "name": "anim_maypole.gm1",
+      "bytes": 122340,
+      "entries": 52,
+      "type": 2,
+      "decoded_entries": 52,
+      "tile_collections": 0,
+      "sha256": "f40d351c64f0e8731d4aea3e731a776af88fe3a98ea8bafd8bdb36a612f7ec35"
+    },
+    {
+      "name": "anim_pitch_dugout.gm1",
+      "bytes": 181640,
+      "entries": 48,
+      "type": 2,
+      "decoded_entries": 48,
+      "tile_collections": 0,
+      "sha256": "5f470864a2c02e8174c022616a79c7d189daa2eea0e821fda2e1b1eed22d0493"
+    },
+    {
+      "name": "anim_poleturner.gm1",
+      "bytes": 382324,
+      "entries": 127,
+      "type": 2,
+      "decoded_entries": 127,
+      "tile_collections": 0,
+      "sha256": "cf4956a07dff27c7286a3d9da7604efc45bc50d5a39ff1b48f12f7db1e3a119b"
+    },
+    {
+      "name": "anim_quarry.gm1",
+      "bytes": 380624,
+      "entries": 323,
+      "type": 2,
+      "decoded_entries": 323,
+      "tile_collections": 0,
+      "sha256": "91d1f40a67c84bca2faac7bf50aa5d6674c2243a721406ee44b0f0073d951b44"
+    },
+    {
+      "name": "anim_rack.gm1",
+      "bytes": 119308,
+      "entries": 21,
+      "type": 6,
+      "decoded_entries": 21,
+      "tile_collections": 0,
+      "sha256": "7787ec2a1e24a62f36d104c7833e9c1b7e564d85372a8e1cb18002225c1f10e6"
+    },
+    {
+      "name": "anim_shields.gm1",
+      "bytes": 29888,
+      "entries": 16,
+      "type": 2,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "09c7b574b9dd392dc4bb03df231380ac37bbc016490d4adbba8d4852edd56815"
+    },
+    {
+      "name": "anim_stables.gm1",
+      "bytes": 37832,
+      "entries": 42,
+      "type": 2,
+      "decoded_entries": 42,
+      "tile_collections": 0,
+      "sha256": "36d97e8ba59dba97b6747065757c32d1cfca3c4cb6fffc0ddf90c2b59062ac5d"
+    },
+    {
+      "name": "anim_stake.gm1",
+      "bytes": 46600,
+      "entries": 20,
+      "type": 2,
+      "decoded_entries": 20,
+      "tile_collections": 0,
+      "sha256": "b623e9b624affaab74ed237576e15feef5fd6df63daf4365e0b35337ed69e867"
+    },
+    {
+      "name": "anim_stocks.gm1",
+      "bytes": 15228,
+      "entries": 7,
+      "type": 6,
+      "decoded_entries": 7,
+      "tile_collections": 0,
+      "sha256": "20be464afc6861b9312e454f9a8c1be417832134382c93dfdc5e98ac053b5d0a"
+    },
+    {
+      "name": "anim_tanner.gm1",
+      "bytes": 78908,
+      "entries": 76,
+      "type": 2,
+      "decoded_entries": 76,
+      "tile_collections": 0,
+      "sha256": "6f420d9bbe73b1115bee9ae6a070ebcd2d2935fb9d80672681573a725e8ccefc"
+    },
+    {
+      "name": "anim_tunnelors_guild.gm1",
+      "bytes": 16032,
+      "entries": 6,
+      "type": 1,
+      "decoded_entries": 6,
+      "tile_collections": 0,
+      "sha256": "1801ed915cecf088731e9cd6e90f73144fcec7f200065c5e653f4183a2901189"
+    },
+    {
+      "name": "anim_tunnels.gm1",
+      "bytes": 117560,
+      "entries": 32,
+      "type": 2,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "47ecf2b0031e482c0f42ac6d9402d4fd38926cc6d9045db5591d4b17aa6e90e2"
+    },
+    {
+      "name": "anim_whitecaps.gm1",
+      "bytes": 25348,
+      "entries": 32,
+      "type": 6,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "712e90059e495a0877d55c238b100b99990dfc7555d932fa11de6a8e74492524"
+    },
+    {
+      "name": "anim_windmill.gm1",
+      "bytes": 239004,
+      "entries": 75,
+      "type": 2,
+      "decoded_entries": 75,
+      "tile_collections": 0,
+      "sha256": "adbc843b1dbd325d24e5cfd50ed01f8d08f066b32dbc0c0bd76697bfdd3dabac"
+    },
+    {
+      "name": "anim_woodcutter.gm1",
+      "bytes": 29132,
+      "entries": 25,
+      "type": 2,
+      "decoded_entries": 25,
+      "tile_collections": 0,
+      "sha256": "c33a8ee120616fd24370f3a5724b1716fab98888ecb6b3af0b76cf069742bb73"
+    },
+    {
+      "name": "army_units.gm1",
+      "bytes": 33180,
+      "entries": 16,
+      "type": 6,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "2376f582ebe5e40c0785cb368205896f5c49c15abad65afb688ffc76b2f8a9b0"
+    },
+    {
+      "name": "blast3.gm1",
+      "bytes": 567232,
+      "entries": 152,
+      "type": 6,
+      "decoded_entries": 152,
+      "tile_collections": 0,
+      "sha256": "1a89a3ce81e453582c8d36f704eb090c95970a3ddadd864c6aecacb8a06de72a"
+    },
+    {
+      "name": "body_animal_burning_big.gm1",
+      "bytes": 58536,
+      "entries": 21,
+      "type": 2,
+      "decoded_entries": 21,
+      "tile_collections": 0,
+      "sha256": "129bca37e30415a1a856c03b08534d75a5ee2f05be19a03a44142e5b27bb15df"
+    },
+    {
+      "name": "body_animal_burning_small.gm1",
+      "bytes": 25288,
+      "entries": 17,
+      "type": 2,
+      "decoded_entries": 17,
+      "tile_collections": 0,
+      "sha256": "5a47cb7d9539592fc5ca2f5630ac684bfcce26b1f0e1682cde99e23491575fe9"
+    },
+    {
+      "name": "body_archer.gm1",
+      "bytes": 873036,
+      "entries": 1176,
+      "type": 2,
+      "decoded_entries": 1176,
+      "tile_collections": 0,
+      "sha256": "4c397fcab684ea6fdd37a9d43ebff5d9a6312ac8356378ea26734b723c396990"
+    },
+    {
+      "name": "body_armourer.gm1",
+      "bytes": 323428,
+      "entries": 448,
+      "type": 2,
+      "decoded_entries": 448,
+      "tile_collections": 0,
+      "sha256": "89ee9ec82771388fd761b24374c987150d6b6f6d5f7575e3a9524bbe93cbc5c7"
+    },
+    {
+      "name": "body_baker.gm1",
+      "bytes": 315500,
+      "entries": 453,
+      "type": 2,
+      "decoded_entries": 453,
+      "tile_collections": 0,
+      "sha256": "6290c7c9e99d8679fd36530af3290a4ee8d821eac407a35d97d4d7b079e2732e"
+    },
+    {
+      "name": "body_ballista.gm1",
+      "bytes": 698164,
+      "entries": 344,
+      "type": 2,
+      "decoded_entries": 344,
+      "tile_collections": 0,
+      "sha256": "8052910a6db16c154f3d8206060a15874be9fe9c31238ee1bd06a2548eb6a38e"
+    },
+    {
+      "name": "body_battering_ram.gm1",
+      "bytes": 352824,
+      "entries": 209,
+      "type": 2,
+      "decoded_entries": 209,
+      "tile_collections": 0,
+      "sha256": "6dcd852deebe3d35f1cd13508579bfb9353269841f5c474025ee640b735a965d"
+    },
+    {
+      "name": "body_bear.gm1",
+      "bytes": 389408,
+      "entries": 336,
+      "type": 2,
+      "decoded_entries": 336,
+      "tile_collections": 0,
+      "sha256": "7645f222b679a59ae3a31d2eb526f0e1bb23921d41f697dc7a0b1e34e0e15f91"
+    },
+    {
+      "name": "body_blacksmith.gm1",
+      "bytes": 494484,
+      "entries": 712,
+      "type": 2,
+      "decoded_entries": 712,
+      "tile_collections": 0,
+      "sha256": "432677c9fc105e7b3bd6275c16eca6698aa340ee4ad86921dd2abd154db2ff08"
+    },
+    {
+      "name": "body_boy.gm1",
+      "bytes": 260408,
+      "entries": 656,
+      "type": 2,
+      "decoded_entries": 656,
+      "tile_collections": 0,
+      "sha256": "977ef9472268fa4fddcf968730830a212f46dc19424f00455e4f2a5744961a50"
+    },
+    {
+      "name": "body_brazier.gm1",
+      "bytes": 15412,
+      "entries": 8,
+      "type": 6,
+      "decoded_entries": 8,
+      "tile_collections": 0,
+      "sha256": "c65df8014f6ed00ad3e475634fc9e52f346e43f5d1fcf482a180ab855ee80cb5"
+    },
+    {
+      "name": "body_brewer.gm1",
+      "bytes": 357780,
+      "entries": 448,
+      "type": 2,
+      "decoded_entries": 448,
+      "tile_collections": 0,
+      "sha256": "de1f2434393235b42d6da18810b9cdf7c0dc1d672e6a96f5632227eca06d1877"
+    },
+    {
+      "name": "body_catapult.gm1",
+      "bytes": 1762316,
+      "entries": 712,
+      "type": 2,
+      "decoded_entries": 712,
+      "tile_collections": 0,
+      "sha256": "e30c45df056bf89dfb8841231e527ede06b7d42fed9b460f512c19c957981a8a"
+    },
+    {
+      "name": "body_chicken.gm1",
+      "bytes": 98804,
+      "entries": 334,
+      "type": 2,
+      "decoded_entries": 334,
+      "tile_collections": 0,
+      "sha256": "8d281797c4ad849a2d40c02b59278559c3602cf87abe00e66b397f87696bac44"
+    },
+    {
+      "name": "body_chicken_brown.gm1",
+      "bytes": 98804,
+      "entries": 334,
+      "type": 2,
+      "decoded_entries": 334,
+      "tile_collections": 0,
+      "sha256": "a22e42fa56457d6c97a11204f655d88a195298272bdf4c65a7839a1605df32ef"
+    },
+    {
+      "name": "body_cow.gm1",
+      "bytes": 583920,
+      "entries": 396,
+      "type": 2,
+      "decoded_entries": 396,
+      "tile_collections": 0,
+      "sha256": "2183bad5f492eb9215bffcd9b07cb26c2a827819f06e36fd6574f63ee6827bfa"
+    },
+    {
+      "name": "body_crossbowman.gm1",
+      "bytes": 565932,
+      "entries": 680,
+      "type": 2,
+      "decoded_entries": 680,
+      "tile_collections": 0,
+      "sha256": "0db8fcbf3c2ad718e3ced227ce8c22d9aef671c6df4c62a77530fc3de993494f"
+    },
+    {
+      "name": "body_crow.gm1",
+      "bytes": 50812,
+      "entries": 208,
+      "type": 2,
+      "decoded_entries": 208,
+      "tile_collections": 0,
+      "sha256": "1e40c6f6d2783bfe0775025cd7cca4b3381729a0b7d6bfaf967d0a9e12dfe930"
+    },
+    {
+      "name": "body_deer.gm1",
+      "bytes": 864544,
+      "entries": 1321,
+      "type": 2,
+      "decoded_entries": 1321,
+      "tile_collections": 0,
+      "sha256": "fd50c440eeca5dda9a62db816e8cd346b6f697d92bfe04e4702cc8a051e1b459"
+    },
+    {
+      "name": "body_disease.gm1",
+      "bytes": 108700,
+      "entries": 32,
+      "type": 6,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "d61da8c1861f28d717f7d2df01c1a7cf019f511d30b2f86cf3091d32889cdeb7"
+    },
+    {
+      "name": "body_dog.gm1",
+      "bytes": 223272,
+      "entries": 481,
+      "type": 2,
+      "decoded_entries": 481,
+      "tile_collections": 0,
+      "sha256": "0c50c094db505e9757fa546c492a77f4ae3a5255fe3d57561c8c648895e36b51"
+    },
+    {
+      "name": "body_drunkard.gm1",
+      "bytes": 188328,
+      "entries": 272,
+      "type": 2,
+      "decoded_entries": 272,
+      "tile_collections": 0,
+      "sha256": "5111dd22cf263ffc4cf43b0e652b43e3cb719a04bfc9c5013e3c83d8ae627407"
+    },
+    {
+      "name": "body_farmer.gm1",
+      "bytes": 1049484,
+      "entries": 1440,
+      "type": 2,
+      "decoded_entries": 1440,
+      "tile_collections": 0,
+      "sha256": "afc71016f80727d19cd21abb0982a2ba83c8961f022cb941de5da12bcb28bff6"
+    },
+    {
+      "name": "body_fighting_monk.gm1",
+      "bytes": 372360,
+      "entries": 488,
+      "type": 2,
+      "decoded_entries": 488,
+      "tile_collections": 0,
+      "sha256": "b8a1cb00bc7dd5c247edb9a018b2aadf450932e56295716fddc8416b1167be0d"
+    },
+    {
+      "name": "body_fire.gm1",
+      "bytes": 111232,
+      "entries": 64,
+      "type": 6,
+      "decoded_entries": 64,
+      "tile_collections": 0,
+      "sha256": "8b4f986ef4fe149df75365425767e27159c74bfdfa5398cde37c0bc71e8281af"
+    },
+    {
+      "name": "body_fire2.gm1",
+      "bytes": 107700,
+      "entries": 49,
+      "type": 6,
+      "decoded_entries": 49,
+      "tile_collections": 0,
+      "sha256": "db2f3ceec409aa195f3f16c03eb07dabc611d9dc5d263127a3e2251cf9ab8693"
+    },
+    {
+      "name": "body_fire_eater.gm1",
+      "bytes": 179328,
+      "entries": 217,
+      "type": 2,
+      "decoded_entries": 217,
+      "tile_collections": 0,
+      "sha256": "3015729cf2a9acd3aa3e4eea6270f0f3f3e15a9fa1f6585a2bee84591ab7fbed"
+    },
+    {
+      "name": "body_fireman.gm1",
+      "bytes": 352648,
+      "entries": 476,
+      "type": 2,
+      "decoded_entries": 476,
+      "tile_collections": 0,
+      "sha256": "fd1345afbc801a09b33290230dcebbd55a046b0acec04f9f098f12457a3f513a"
+    },
+    {
+      "name": "body_fletcher.gm1",
+      "bytes": 418040,
+      "entries": 576,
+      "type": 2,
+      "decoded_entries": 576,
+      "tile_collections": 0,
+      "sha256": "7c9f6f91a5cd11de1b2eaa269a7987b5a3d7c6f849f359c481467b383c930a0f"
+    },
+    {
+      "name": "body_gate.gm1",
+      "bytes": 26132,
+      "entries": 12,
+      "type": 6,
+      "decoded_entries": 12,
+      "tile_collections": 0,
+      "sha256": "05eb755770ee5b99ea0a35202590f034185b84994e4bd339a570d91d2bf5a826"
+    },
+    {
+      "name": "body_ghost.gm1",
+      "bytes": 117836,
+      "entries": 128,
+      "type": 2,
+      "decoded_entries": 128,
+      "tile_collections": 0,
+      "sha256": "05da052a924d542647f94bd8814f49b94d04c6b6297737ae8819e8070e880058"
+    },
+    {
+      "name": "body_girl.gm1",
+      "bytes": 307824,
+      "entries": 656,
+      "type": 2,
+      "decoded_entries": 656,
+      "tile_collections": 0,
+      "sha256": "81c0e5ba24ffb2013fd0f10f27732c6b38970eaa958aac2c93a5711fce8ed302"
+    },
+    {
+      "name": "body_healer.gm1",
+      "bytes": 261552,
+      "entries": 304,
+      "type": 2,
+      "decoded_entries": 304,
+      "tile_collections": 0,
+      "sha256": "9e1eb8b98e704a59367c37fcbde4d248e734ee9c4554387db0b518aa2cdd56fb"
+    },
+    {
+      "name": "body_horse_trader.gm1",
+      "bytes": 221780,
+      "entries": 128,
+      "type": 2,
+      "decoded_entries": 128,
+      "tile_collections": 0,
+      "sha256": "5bab1da0488857491bd5ff32240d9068a87e51c78dcca74c29f67a79c3c686a1"
+    },
+    {
+      "name": "body_hunter.gm1",
+      "bytes": 851972,
+      "entries": 1096,
+      "type": 2,
+      "decoded_entries": 1096,
+      "tile_collections": 0,
+      "sha256": "0d1be232b38181c43eb300b7adb17059641d4f4c07681a05201046f73ddab6e0"
+    },
+    {
+      "name": "body_innkeeper.gm1",
+      "bytes": 276860,
+      "entries": 360,
+      "type": 2,
+      "decoded_entries": 360,
+      "tile_collections": 0,
+      "sha256": "e03395bae80d8082414132ff5111bd5293f44212eef2d03da896c27a56dfcea4"
+    },
+    {
+      "name": "body_iron_miner.gm1",
+      "bytes": 208168,
+      "entries": 304,
+      "type": 2,
+      "decoded_entries": 304,
+      "tile_collections": 0,
+      "sha256": "c972617b02953c6c68f1c571896a37d67eddfd07a465f6a756fbc2c6309beeea"
+    },
+    {
+      "name": "body_jester.gm1",
+      "bytes": 417200,
+      "entries": 560,
+      "type": 2,
+      "decoded_entries": 560,
+      "tile_collections": 0,
+      "sha256": "e5727e7193e0d847b5ea2d921e6717b3241d206ee98a5d2d5cafdd4eac840d59"
+    },
+    {
+      "name": "body_juggler.gm1",
+      "bytes": 182368,
+      "entries": 244,
+      "type": 2,
+      "decoded_entries": 244,
+      "tile_collections": 0,
+      "sha256": "b4a066b4bd9736f40d129cb9a6366b35901d866c03605d34e6406a80064567d7"
+    },
+    {
+      "name": "body_knight.gm1",
+      "bytes": 622628,
+      "entries": 376,
+      "type": 2,
+      "decoded_entries": 376,
+      "tile_collections": 0,
+      "sha256": "2ed55358a952875a895ba1023eab5e0059876c2365e8d00d77e6c2b0c62d7fa4"
+    },
+    {
+      "name": "body_knight_top.gm1",
+      "bytes": 610584,
+      "entries": 696,
+      "type": 2,
+      "decoded_entries": 696,
+      "tile_collections": 0,
+      "sha256": "17661aca180390ba762956ae9da74fc641c2985278b2ab818fe8b4b7e1544c33"
+    },
+    {
+      "name": "body_ladder_bearer.gm1",
+      "bytes": 473192,
+      "entries": 320,
+      "type": 2,
+      "decoded_entries": 320,
+      "tile_collections": 0,
+      "sha256": "182a182104f33329ccbee4fb261e9cfd203ee1ddbe282bd201de7ab4392fa257"
+    },
+    {
+      "name": "body_lady.gm1",
+      "bytes": 601296,
+      "entries": 472,
+      "type": 2,
+      "decoded_entries": 472,
+      "tile_collections": 0,
+      "sha256": "d950b54855d4bbffab8102807942a75e77ad0b782882a4d9a195a37de1b2b6d7"
+    },
+    {
+      "name": "body_lord.gm1",
+      "bytes": 968088,
+      "entries": 764,
+      "type": 2,
+      "decoded_entries": 764,
+      "tile_collections": 0,
+      "sha256": "f822816ceb1e80c21f0c180d7f4cd92ff934a0536eaf054c3e55a1e0743559cc"
+    },
+    {
+      "name": "body_maceman.gm1",
+      "bytes": 732488,
+      "entries": 952,
+      "type": 2,
+      "decoded_entries": 952,
+      "tile_collections": 0,
+      "sha256": "4f3f2783f99a76e62331c7b2fe78315eb28dccdec78d0966b8f0c2cc632ce370"
+    },
+    {
+      "name": "body_man_burning.gm1",
+      "bytes": 457668,
+      "entries": 312,
+      "type": 2,
+      "decoded_entries": 312,
+      "tile_collections": 0,
+      "sha256": "9707a53e6f9861f8d41fb69342f1ca38107d6867e02f1bb8c69a1cdda501c3de"
+    },
+    {
+      "name": "body_mangonel.gm1",
+      "bytes": 1018448,
+      "entries": 488,
+      "type": 2,
+      "decoded_entries": 488,
+      "tile_collections": 0,
+      "sha256": "c5f935f7721de039c933523a20a384add0e736f22513b263e10d570ee6545801"
+    },
+    {
+      "name": "body_miller.gm1",
+      "bytes": 237316,
+      "entries": 444,
+      "type": 2,
+      "decoded_entries": 444,
+      "tile_collections": 0,
+      "sha256": "fa1d9476c6f67e7902e0dd580606044268b8ce49abdfa941aa4145f1758e9f42"
+    },
+    {
+      "name": "body_missile.gm1",
+      "bytes": 34632,
+      "entries": 184,
+      "type": 2,
+      "decoded_entries": 184,
+      "tile_collections": 0,
+      "sha256": "8f9aeaa2428ee2b2a32ce01b2c2046757fbc666e0dde9b4e125af45280221196"
+    },
+    {
+      "name": "body_missile_2.gm1",
+      "bytes": 40348,
+      "entries": 144,
+      "type": 2,
+      "decoded_entries": 144,
+      "tile_collections": 0,
+      "sha256": "b833bbdb2b2c1be7b35e45c2a94b3fa0f41b35f2f35e2dc5839d7c6d891c70eb"
+    },
+    {
+      "name": "body_missile_cow.gm1",
+      "bytes": 36616,
+      "entries": 24,
+      "type": 2,
+      "decoded_entries": 24,
+      "tile_collections": 0,
+      "sha256": "a71e48ab9e1b6b687cea4e4a8925db090029935293d19c5e5b6fb6026e5b8d8f"
+    },
+    {
+      "name": "body_missile_fire.gm1",
+      "bytes": 29480,
+      "entries": 136,
+      "type": 2,
+      "decoded_entries": 136,
+      "tile_collections": 0,
+      "sha256": "49a15e6c46a1043fa8a1dc9aed349597bc2645205cf8dbed6ad04dae46998a75"
+    },
+    {
+      "name": "body_mother.gm1",
+      "bytes": 204984,
+      "entries": 288,
+      "type": 2,
+      "decoded_entries": 288,
+      "tile_collections": 0,
+      "sha256": "b3cce66bc30a5aac313a4d0b97d5332aa5f5be4fdf8fab5081c327e5f6ffa2eb"
+    },
+    {
+      "name": "body_ox.gm1",
+      "bytes": 809384,
+      "entries": 344,
+      "type": 2,
+      "decoded_entries": 344,
+      "tile_collections": 0,
+      "sha256": "9be01b3dbc1520f45f93167f810e3c0f1752d533abd69a2c98a1d066ffa49940"
+    },
+    {
+      "name": "body_peasant.gm1",
+      "bytes": 291324,
+      "entries": 464,
+      "type": 2,
+      "decoded_entries": 464,
+      "tile_collections": 0,
+      "sha256": "055c6eee8709e09d105e53f70533e62ee9a13ab00d2894fe40a01d70a7d765bf"
+    },
+    {
+      "name": "body_pikeman.gm1",
+      "bytes": 532556,
+      "entries": 602,
+      "type": 2,
+      "decoded_entries": 602,
+      "tile_collections": 0,
+      "sha256": "bc7020ad34817a66a0039cb1b26aab41f2a820f3d9d2df446a4b05156f7573e4"
+    },
+    {
+      "name": "body_pitch_worker.gm1",
+      "bytes": 184896,
+      "entries": 296,
+      "type": 2,
+      "decoded_entries": 296,
+      "tile_collections": 0,
+      "sha256": "9e43da5d697db2211d7749eb3ccf48deb8ea968784632f4244b0a77b66f90cd7"
+    },
+    {
+      "name": "body_poleturner.gm1",
+      "bytes": 529620,
+      "entries": 728,
+      "type": 2,
+      "decoded_entries": 728,
+      "tile_collections": 0,
+      "sha256": "fa7ac0f25b334bbba2b4dc866edec62ee1fb3c76ef1e46d85ed35a97345902b3"
+    },
+    {
+      "name": "body_priest.gm1",
+      "bytes": 277828,
+      "entries": 320,
+      "type": 2,
+      "decoded_entries": 320,
+      "tile_collections": 0,
+      "sha256": "c840060558dffd6d28bedd2c5a3bdc321c9962c72534226fb6ad300f0b9de0ea"
+    },
+    {
+      "name": "body_rabbit.gm1",
+      "bytes": 155348,
+      "entries": 432,
+      "type": 2,
+      "decoded_entries": 432,
+      "tile_collections": 0,
+      "sha256": "05ee96fd432fb14a0c72cdf83b0fb5cd7d7a8ec334ed3b16a22ab883e50a06a0"
+    },
+    {
+      "name": "body_seagull.gm1",
+      "bytes": 36756,
+      "entries": 144,
+      "type": 2,
+      "decoded_entries": 144,
+      "tile_collections": 0,
+      "sha256": "7f499b98114c9d1f89650b44ff9bee96f5b03f92e3c897870a4a96443eb446cf"
+    },
+    {
+      "name": "body_shield.gm1",
+      "bytes": 363344,
+      "entries": 137,
+      "type": 2,
+      "decoded_entries": 137,
+      "tile_collections": 0,
+      "sha256": "d9cfc971dc1cff35f7cfc38c96f6c33bd0b916367d7c954d237f22df7c7b6cc8"
+    },
+    {
+      "name": "body_siege_engineer.gm1",
+      "bytes": 598148,
+      "entries": 828,
+      "type": 2,
+      "decoded_entries": 828,
+      "tile_collections": 0,
+      "sha256": "23307731a798c9693b4137bf471874c0aab41c6d87a322bcc5d9c0d65fc20fc4"
+    },
+    {
+      "name": "body_siege_tower.gm1",
+      "bytes": 269928,
+      "entries": 89,
+      "type": 2,
+      "decoded_entries": 89,
+      "tile_collections": 0,
+      "sha256": "f56cc3aebf2dfad7c54460e264436954e2ce3ae5df34d369a38f275b0e5fbeb8"
+    },
+    {
+      "name": "body_spearman.gm1",
+      "bytes": 753644,
+      "entries": 1112,
+      "type": 2,
+      "decoded_entries": 1112,
+      "tile_collections": 0,
+      "sha256": "5a4e64e786b317c8a5cb80d449b09b9f37d1e2c46a35ab5df8aac124cda688e6"
+    },
+    {
+      "name": "body_splash.gm1",
+      "bytes": 10036,
+      "entries": 24,
+      "type": 2,
+      "decoded_entries": 24,
+      "tile_collections": 0,
+      "sha256": "066e863c98d5bcc4be7706dfca4879be6220828cdbc27b1068df45c8c9d2505f"
+    },
+    {
+      "name": "body_steam.gm1",
+      "bytes": 34036,
+      "entries": 16,
+      "type": 6,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "a473c39d1ffc771e583216c11bb4ce4c2b26111b2ea9492463011b8fce437f7b"
+    },
+    {
+      "name": "body_stonemason.gm1",
+      "bytes": 298416,
+      "entries": 440,
+      "type": 2,
+      "decoded_entries": 440,
+      "tile_collections": 0,
+      "sha256": "9a8e0b060e390c6676be8e528e8c83f75d4ecccc0221f605ad84ade25dabf34d"
+    },
+    {
+      "name": "body_swordsman.gm1",
+      "bytes": 574036,
+      "entries": 584,
+      "type": 2,
+      "decoded_entries": 584,
+      "tile_collections": 0,
+      "sha256": "3bb4d889b05f60deda03bdd121654e4b08882d3ba2b82e54f7c19634e9c30829"
+    },
+    {
+      "name": "body_tanner.gm1",
+      "bytes": 370036,
+      "entries": 536,
+      "type": 2,
+      "decoded_entries": 536,
+      "tile_collections": 0,
+      "sha256": "b9715ec70cf280956327792ee9bfa5ea83e54373dec5b483d453044afe187197"
+    },
+    {
+      "name": "body_tent.gm1",
+      "bytes": 21668,
+      "entries": 3,
+      "type": 2,
+      "decoded_entries": 3,
+      "tile_collections": 0,
+      "sha256": "6f85b078ccb2a502bf88581b3ec35ce69f8abf696ebb68008eccb68eb2612392"
+    },
+    {
+      "name": "body_trader.gm1",
+      "bytes": 204448,
+      "entries": 256,
+      "type": 2,
+      "decoded_entries": 256,
+      "tile_collections": 0,
+      "sha256": "2122da693165d3c092516a32e44b5b3e069278abe72e3db0b80457233c4e8019"
+    },
+    {
+      "name": "body_trebutchet.gm1",
+      "bytes": 1402364,
+      "entries": 576,
+      "type": 2,
+      "decoded_entries": 576,
+      "tile_collections": 0,
+      "sha256": "c46973a0c657c5c8ae9ee7a3be47c4dc1e0c6251fb53dddab018f8bf6052bf0a"
+    },
+    {
+      "name": "body_tunnelor.gm1",
+      "bytes": 422188,
+      "entries": 584,
+      "type": 2,
+      "decoded_entries": 584,
+      "tile_collections": 0,
+      "sha256": "9a3c5561fc24a98f8348cda9f3a09f3a3f5f8897b43df1a16c7d30d9b56724db"
+    },
+    {
+      "name": "body_wolf.gm1",
+      "bytes": 497072,
+      "entries": 832,
+      "type": 2,
+      "decoded_entries": 832,
+      "tile_collections": 0,
+      "sha256": "55b37e285273557c798ef253521b3921fd83c6a17a3acab5f00d6b58b1ab9dc7"
+    },
+    {
+      "name": "body_woodcutter.gm1",
+      "bytes": 758812,
+      "entries": 1032,
+      "type": 2,
+      "decoded_entries": 1032,
+      "tile_collections": 0,
+      "sha256": "0831c332846e5b80f5105f5cf17be096378dcf5d9ab75d45b93fb097a6ec0c40"
+    },
+    {
+      "name": "cracks.gm1",
+      "bytes": 12968,
+      "entries": 16,
+      "type": 1,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "f069c41f467c6bda28d227c65eeb445bc830fb30684eb626945bc8a38c466da5"
+    },
+    {
+      "name": "cursors.gm1",
+      "bytes": 176524,
+      "entries": 105,
+      "type": 6,
+      "decoded_entries": 105,
+      "tile_collections": 0,
+      "sha256": "ec12fcb0579fac58ad8587c346319711842cd68745ad7df1f15c63f9f5662ade"
+    },
+    {
+      "name": "enemy_faces.gm1",
+      "bytes": 37700,
+      "entries": 4,
+      "type": 1,
+      "decoded_entries": 4,
+      "tile_collections": 0,
+      "sha256": "486558b73e8debfd514e03d23aa308265fc776a1dc2bdbac285ae52793f0c555"
+    },
+    {
+      "name": "face800-blank.gm1",
+      "bytes": 1121696,
+      "entries": 5,
+      "type": 1,
+      "decoded_entries": 5,
+      "tile_collections": 0,
+      "sha256": "44cd92880d392f600087b7d290f82e4dc29363ea704189c51f3b65474f3c629d"
+    },
+    {
+      "name": "float_pop_circ.gm1",
+      "bytes": 404256,
+      "entries": 218,
+      "type": 6,
+      "decoded_entries": 218,
+      "tile_collections": 0,
+      "sha256": "12eef8cf2a6e9714cc8eb440f690b8b9c68f3ff1f7dfc37d601f34a05c91263b"
+    },
+    {
+      "name": "floats.gm1",
+      "bytes": 130660,
+      "entries": 238,
+      "type": 1,
+      "decoded_entries": 238,
+      "tile_collections": 0,
+      "sha256": "631bc9522059a2d701411c083845e9a519387ad737857e39d724ae3bd29638cf"
+    },
+    {
+      "name": "floats_new.gm1",
+      "bytes": 608116,
+      "entries": 312,
+      "type": 6,
+      "decoded_entries": 312,
+      "tile_collections": 0,
+      "sha256": "9746d979293ec893bddf422f68f3f981bdfe12a3c3fb89e57ca9f7216e4e559c"
+    },
+    {
+      "name": "font_slanted.gm1",
+      "bytes": 14252,
+      "entries": 44,
+      "type": 4,
+      "decoded_entries": 44,
+      "tile_collections": 0,
+      "sha256": "6f48fe551166204427cefe78912e0abf3647b9098fa95d9fbeddd17e81893512"
+    },
+    {
+      "name": "font_stronghold.gm1",
+      "bytes": 76968,
+      "entries": 477,
+      "type": 4,
+      "decoded_entries": 477,
+      "tile_collections": 0,
+      "sha256": "c46e782283a9c210b4a8ef0a9d2bdca6702e003af732cad33d3748e14596e5eb"
+    },
+    {
+      "name": "font_stronghold_aa.gm1",
+      "bytes": 258012,
+      "entries": 805,
+      "type": 4,
+      "decoded_entries": 805,
+      "tile_collections": 0,
+      "sha256": "9b8c61d72a3fc78ed00b731e1c6ffccdce4390e34dba991df964ea0aee77ec14"
+    },
+    {
+      "name": "icons_front_end.gm1",
+      "bytes": 1599644,
+      "entries": 74,
+      "type": 6,
+      "decoded_entries": 74,
+      "tile_collections": 0,
+      "sha256": "f6950a69ce2acea56b3c1479133201eb0846074d4d56453ed625e658e91010d1"
+    },
+    {
+      "name": "icons_front_end_builder.gm1",
+      "bytes": 1450164,
+      "entries": 72,
+      "type": 6,
+      "decoded_entries": 72,
+      "tile_collections": 0,
+      "sha256": "097dfd3fa3e6c4594938186537841a3c1c3a62bb7f70f8183d63686c9dbcf906"
+    },
+    {
+      "name": "icons_front_end_combat.gm1",
+      "bytes": 1416932,
+      "entries": 72,
+      "type": 6,
+      "decoded_entries": 72,
+      "tile_collections": 0,
+      "sha256": "39587ab1dd014678a0d7c1878688ad8a4602c23c3c1dc5988b252f569ce80e11"
+    },
+    {
+      "name": "icons_front_end_economics.gm1",
+      "bytes": 1015908,
+      "entries": 55,
+      "type": 6,
+      "decoded_entries": 55,
+      "tile_collections": 0,
+      "sha256": "ca542b7713940bc85746e2fce2b1bf81e573f30e93f5d64351024a658a214c05"
+    },
+    {
+      "name": "icons_placeholders.gm1",
+      "bytes": 870628,
+      "entries": 216,
+      "type": 1,
+      "decoded_entries": 216,
+      "tile_collections": 0,
+      "sha256": "bfa3325d83ee4899af3c1dedcff887f607efc3c5dc0acb6d7c626495c302f053"
+    },
+    {
+      "name": "interface_army.gm1",
+      "bytes": 50536,
+      "entries": 17,
+      "type": 1,
+      "decoded_entries": 17,
+      "tile_collections": 0,
+      "sha256": "d1d9bb91c844dbb6434ab42d6d7a3d23e033c5fb909158aa8194cbb88163b414"
+    },
+    {
+      "name": "interface_buttons.gm1",
+      "bytes": 833808,
+      "entries": 88,
+      "type": 1,
+      "decoded_entries": 88,
+      "tile_collections": 0,
+      "sha256": "64b9747b5c1cab35868b4f65b9ad07db772da8c9352c7fbc3435ece56936ced6"
+    },
+    {
+      "name": "interface_icons2.gm1",
+      "bytes": 1259340,
+      "entries": 447,
+      "type": 1,
+      "decoded_entries": 447,
+      "tile_collections": 0,
+      "sha256": "f353e0fc3bae1688b3cbdf1c3c49dfc117b436db59e1f3ad9e2dd720802777f0"
+    },
+    {
+      "name": "interface_icons3.gm1",
+      "bytes": 115556,
+      "entries": 185,
+      "type": 1,
+      "decoded_entries": 185,
+      "tile_collections": 0,
+      "sha256": "eb5ca06c01df4d41e701679dbeed0db9dac8a4209569ff6390f564906a4f3f1a"
+    },
+    {
+      "name": "interface_ruins.gm1",
+      "bytes": 44428,
+      "entries": 13,
+      "type": 1,
+      "decoded_entries": 13,
+      "tile_collections": 0,
+      "sha256": "c5fd8e4edf6a14165a8350bdff2a77927bb082a0d80103ec4a9379bde855713b"
+    },
+    {
+      "name": "interface_slider_bar.gm1",
+      "bytes": 33804,
+      "entries": 8,
+      "type": 1,
+      "decoded_entries": 8,
+      "tile_collections": 0,
+      "sha256": "36e8757ebbe3ae63fe92ae1d462b15042315534034584a0c7575b5113fe5b26a"
+    },
+    {
+      "name": "killing_pits.gm1",
+      "bytes": 14040,
+      "entries": 16,
+      "type": 3,
+      "decoded_entries": 16,
+      "tile_collections": 16,
+      "sha256": "5887cd1d4d22248538f3506059d75847fa13e85a3473e4ef7c70fe99ed4f5aad"
+    },
+    {
+      "name": "mapedit_buttons.gm1",
+      "bytes": 1641720,
+      "entries": 228,
+      "type": 1,
+      "decoded_entries": 228,
+      "tile_collections": 0,
+      "sha256": "d73e33f598dab3a9990e928c28d954c7689d0c572d69650dd3c0799f61c14e7a"
+    },
+    {
+      "name": "mini_cursors.gm1",
+      "bytes": 16248,
+      "entries": 25,
+      "type": 6,
+      "decoded_entries": 25,
+      "tile_collections": 0,
+      "sha256": "f754777b7c3c0adb7b032e760109bb2889734e0792c9f50096fa9abde398f819"
+    },
+    {
+      "name": "oil_dropped.gm1",
+      "bytes": 47064,
+      "entries": 32,
+      "type": 1,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "6720300427f78a8fc30e98708d6d65e02527f9cac28141a11cc29661a928a306"
+    },
+    {
+      "name": "pitch_ditches.gm1",
+      "bytes": 10848,
+      "entries": 8,
+      "type": 3,
+      "decoded_entries": 8,
+      "tile_collections": 8,
+      "sha256": "26a0c2b6542e727722b3b756b5d9ffd0b8c8a6bd8e33ac91fd881247147d2b82"
+    },
+    {
+      "name": "puff of smoke.gm1",
+      "bytes": 44000,
+      "entries": 16,
+      "type": 6,
+      "decoded_entries": 16,
+      "tile_collections": 0,
+      "sha256": "9a6365d623c7e5b98565311cd15155476b9e3febb7da5eb8e851282ef99bd0e3"
+    },
+    {
+      "name": "rock_chips.gm1",
+      "bytes": 7112,
+      "entries": 32,
+      "type": 1,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "dd0dd9a1f996adb98655feceb24942a4b104f78a6a6b8e65b59cd231e9bad268"
+    },
+    {
+      "name": "scribe.gm1",
+      "bytes": 577764,
+      "entries": 44,
+      "type": 6,
+      "decoded_entries": 44,
+      "tile_collections": 0,
+      "sha256": "8ac3dc315c88972a09b72a2436f6b9ffcca9acae2964fa13164978dd96f6b61e"
+    },
+    {
+      "name": "smoke-30x30.gm1",
+      "bytes": 14792,
+      "entries": 32,
+      "type": 6,
+      "decoded_entries": 32,
+      "tile_collections": 0,
+      "sha256": "88f3e01452372e07b0ad5e464466bd87d8cd4bc8de7e98b9c2047c80e91ab1b6"
+    },
+    {
+      "name": "tile_buildings1.gm1",
+      "bytes": 354892,
+      "entries": 442,
+      "type": 3,
+      "decoded_entries": 442,
+      "tile_collections": 51,
+      "sha256": "c33ab557a355364e9ae2e894273ef585100890116a20cfb294655ebf5bd51be0"
+    },
+    {
+      "name": "tile_buildings2.gm1",
+      "bytes": 1350916,
+      "entries": 1175,
+      "type": 3,
+      "decoded_entries": 1175,
+      "tile_collections": 85,
+      "sha256": "999fe5c65f0e12e57f5c6c349dcfdb7bb3c4929401d5e04ae9ab3d3d6752ca11"
+    },
+    {
+      "name": "tile_burnt.gm1",
+      "bytes": 40536,
+      "entries": 64,
+      "type": 3,
+      "decoded_entries": 64,
+      "tile_collections": 64,
+      "sha256": "79dcbe442956b088c3050c8a48f2f291b7d7fdd81fb9ef20fe60b2747a7151b0"
+    },
+    {
+      "name": "tile_castle.gm1",
+      "bytes": 2317448,
+      "entries": 1569,
+      "type": 3,
+      "decoded_entries": 1569,
+      "tile_collections": 97,
+      "sha256": "294e234b2507c2122d5332c7e1b929decc16119c7fc4a21cbc6b4c4a828833ec"
+    },
+    {
+      "name": "tile_chevrons.gm1",
+      "bytes": 509016,
+      "entries": 512,
+      "type": 5,
+      "decoded_entries": 512,
+      "tile_collections": 0,
+      "sha256": "3922f7240d20eabf79153563d92275a191595841d2ab204a6cb3926c5dab113a"
+    },
+    {
+      "name": "tile_churches.gm1",
+      "bytes": 359344,
+      "entries": 286,
+      "type": 3,
+      "decoded_entries": 286,
+      "tile_collections": 3,
+      "sha256": "f2bb0df7cfe7a9f60ccd03f3dca0a3cef296cda2d083a8420790b11b07cf8da4"
+    },
+    {
+      "name": "tile_cliffs.gm1",
+      "bytes": 468144,
+      "entries": 49,
+      "type": 5,
+      "decoded_entries": 49,
+      "tile_collections": 0,
+      "sha256": "0da3756a637e6c032648d241e0712204529d8014559116745aab94fbe0f7d63a"
+    },
+    {
+      "name": "tile_data.gm1",
+      "bytes": 182452,
+      "entries": 321,
+      "type": 3,
+      "decoded_entries": 321,
+      "tile_collections": 321,
+      "sha256": "6fa4612e23c312f284fff8f5561c8f4748ffa8355cd3b0ec01bc08544eaa11cd"
+    },
+    {
+      "name": "tile_farmland.gm1",
+      "bytes": 74552,
+      "entries": 62,
+      "type": 3,
+      "decoded_entries": 62,
+      "tile_collections": 62,
+      "sha256": "347bf4206ef14cd14df3d3eb3a5722bf0c0f49a80c8c011db2376359c76c6203"
+    },
+    {
+      "name": "tile_flatties.gm1",
+      "bytes": 32256,
+      "entries": 46,
+      "type": 3,
+      "decoded_entries": 46,
+      "tile_collections": 46,
+      "sha256": "b94171b47e3d4661a9d6f3323542608f25e3f271e4c9af675c0ecdcb56188c94"
+    },
+    {
+      "name": "tile_goods.gm1",
+      "bytes": 1053252,
+      "entries": 1032,
+      "type": 3,
+      "decoded_entries": 1032,
+      "tile_collections": 258,
+      "sha256": "098e1a60834da0d6aa8e838009f67d94fde73bc38a587cea67bb2e7d8f0bc4b7"
+    },
+    {
+      "name": "tile_land3.gm1",
+      "bytes": 334244,
+      "entries": 315,
+      "type": 3,
+      "decoded_entries": 315,
+      "tile_collections": 315,
+      "sha256": "a35f3385045ff20af9e2cd9ecc9a0477e085bb45c4c8109051bbeb5e186a969d"
+    },
+    {
+      "name": "tile_land8.gm1",
+      "bytes": 366384,
+      "entries": 512,
+      "type": 3,
+      "decoded_entries": 512,
+      "tile_collections": 512,
+      "sha256": "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7"
+    },
+    {
+      "name": "tile_land_and_stones.gm1",
+      "bytes": 366448,
+      "entries": 512,
+      "type": 3,
+      "decoded_entries": 512,
+      "tile_collections": 512,
+      "sha256": "ba981be80184492b5ba36799d05d91cff5db80bfe1d39ae04b1ad2e89032cb97"
+    },
+    {
+      "name": "tile_land_macros.gm1",
+      "bytes": 988536,
+      "entries": 1648,
+      "type": 3,
+      "decoded_entries": 1648,
+      "tile_collections": 608,
+      "sha256": "057ec5ca31702d78b11002b23f220f0911fd2ab56e98c85a1def4082363baea5"
+    },
+    {
+      "name": "tile_rocks8.gm1",
+      "bytes": 652420,
+      "entries": 544,
+      "type": 3,
+      "decoded_entries": 544,
+      "tile_collections": 128,
+      "sha256": "a6bce669368543c26c93a79f3c036c9808ea9cf436490aaa6ff7c29497b6cc09"
+    },
+    {
+      "name": "tile_rocks_chevrons.gm1",
+      "bytes": 75864,
+      "entries": 64,
+      "type": 5,
+      "decoded_entries": 64,
+      "tile_collections": 0,
+      "sha256": "a2d542c9af8562d570af9ee1a37642c7c7761c1211a0d655ac63513bc9486d5b"
+    },
+    {
+      "name": "tile_ruins.gm1",
+      "bytes": 98860,
+      "entries": 100,
+      "type": 3,
+      "decoded_entries": 100,
+      "tile_collections": 37,
+      "sha256": "db56f7f316609721a6ceaf8c1acda461453417f5b652b840cdd045a3d3d48e1a"
+    },
+    {
+      "name": "tile_sea8.gm1",
+      "bytes": 662276,
+      "entries": 1060,
+      "type": 3,
+      "decoded_entries": 1060,
+      "tile_collections": 880,
+      "sha256": "383689979c4b3cdb036d6370a0c900257a83047e47df8ea71022fb53f3cc6dad"
+    },
+    {
+      "name": "tile_sea_new_01.gm1",
+      "bytes": 927360,
+      "entries": 1536,
+      "type": 3,
+      "decoded_entries": 1536,
+      "tile_collections": 1536,
+      "sha256": "7340133f500f6b376738f361f8c6558f9fad9fbc5a55f9900b2805d0b9507957"
+    },
+    {
+      "name": "tile_walls.gm1",
+      "bytes": 726036,
+      "entries": 72,
+      "type": 5,
+      "decoded_entries": 72,
+      "tile_collections": 0,
+      "sha256": "ab53956fae9f18bc9b58cd4dbcca9b80735234a5c33232d16967318aff2918cc"
+    },
+    {
+      "name": "tile_workshops.gm1",
+      "bytes": 3064800,
+      "entries": 2016,
+      "type": 3,
+      "decoded_entries": 2016,
+      "tile_collections": 126,
+      "sha256": "0a97c55ab3eb2acf8059186c1642fd725d0a8ef6e30dbca4cd5408dc2e474cbc"
+    },
+    {
+      "name": "tree_apple.gm1",
+      "bytes": 552360,
+      "entries": 101,
+      "type": 2,
+      "decoded_entries": 101,
+      "tile_collections": 0,
+      "sha256": "35f2baf39318c9b21018710080d6159bf5ff57ea9c22996d5f89eb537fd130c7"
+    },
+    {
+      "name": "tree_birch.gm1",
+      "bytes": 276464,
+      "entries": 73,
+      "type": 2,
+      "decoded_entries": 73,
+      "tile_collections": 0,
+      "sha256": "c049efc5a1a87491ca85bf80c9cfca950d0f998c14686a85ce22e8565dd92a8e"
+    },
+    {
+      "name": "Tree_Chestnut.gm1",
+      "bytes": 890384,
+      "entries": 148,
+      "type": 2,
+      "decoded_entries": 148,
+      "tile_collections": 0,
+      "sha256": "3fea9fb6b41c32b04eaa3732e9849927e00b8b0e64c51a84efea595d65347f07"
+    },
+    {
+      "name": "tree_oak.gm1",
+      "bytes": 1227920,
+      "entries": 148,
+      "type": 2,
+      "decoded_entries": 148,
+      "tile_collections": 0,
+      "sha256": "721466958f6b09d25ab0d25a97a27783db35900e526e0d400d9b62fcbfb28ee4"
+    },
+    {
+      "name": "tree_pine.gm1",
+      "bytes": 670672,
+      "entries": 148,
+      "type": 2,
+      "decoded_entries": 148,
+      "tile_collections": 0,
+      "sha256": "3b8eff730ac02e30222a7872e74d13e914ba8ee6e726303254a61fe3a4383d0b"
+    },
+    {
+      "name": "tree_shrub1.gm1",
+      "bytes": 48344,
+      "entries": 25,
+      "type": 2,
+      "decoded_entries": 25,
+      "tile_collections": 0,
+      "sha256": "cbe4a7bdd70df51039558f1b5915f51d56b791084928e32ddbd824d47973d0fa"
+    },
+    {
+      "name": "tree_shrub2.gm1",
+      "bytes": 24148,
+      "entries": 25,
+      "type": 2,
+      "decoded_entries": 25,
+      "tile_collections": 0,
+      "sha256": "f7a7c180efb3f416c2fa80c58a08a0d1c769a52d9b8dbff85706cb00aa5271a5"
+    }
+  ],
+  "result": "PASS"
+}
