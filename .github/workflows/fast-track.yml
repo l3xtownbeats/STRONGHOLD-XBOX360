@@ -798,6 +798,25 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  dispatch-current-full-closure:
+    name: "DIAG — dispatch Full Closure for verified PE32 aliases"
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: [build, source-policy]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.source-policy.result == 'success' && contains(github.event.head_commit.message, '[run-full-closure]') }}
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch Full Closure on the exact main tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run 442648657 --repo "$GITHUB_REPOSITORY" --ref main
+          echo "FULL_CLOSURE_DISPATCH_REQUESTED sha=$GITHUB_SHA"
+
   xenia-profile:
     name: "XENIA Canary — primary XEX smoke (non-blocking)"
     continue-on-error: true
