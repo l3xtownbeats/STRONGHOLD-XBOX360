@@ -110,6 +110,35 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     const uint32_t trace_slot =
         cpu->dispatch_trace_total %
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+
+    if (guest_va == UINT32_C(0x00536003) ||
+        guest_va == UINT32_C(0x00543195) ||
+        guest_va == UINT32_C(0x00542A3C)) {
+        if (cpu->dispatch_probe_count <
+            STRONGHOLD_X86_DISPATCH_PROBE_CAPACITY) {
+            StrongholdX86DispatchProbe *const probe =
+                &cpu->dispatch_probes[cpu->dispatch_probe_count++];
+            probe->guest_va = guest_va;
+            probe->esp = cpu->esp;
+            probe->ebp = cpu->ebp;
+            memcpy(probe->gpr, cpu->gpr, sizeof(probe->gpr));
+            probe->stack_read_mask = 0u;
+            for (size_t word = 0u;
+                 word < STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS; ++word) {
+                const uint64_t address = (uint64_t)cpu->ebp + 8u +
+                    (uint64_t)word * sizeof(uint32_t);
+                uint32_t value = 0u;
+                if (address <= UINT32_MAX - 3u && cpu->memory != NULL &&
+                    stronghold_guest_read32(
+                        cpu->memory, (uint32_t)address, &value)) {
+                    probe->stack_words[word] = value;
+                    probe->stack_read_mask |= UINT32_C(1) << word;
+                } else {
+                    probe->stack_words[word] = 0u;
+                }
+            }
+        }
+    }
     cpu->dispatch_trace[trace_slot] = guest_va;
     cpu->dispatch_trace_esp_before[trace_slot] = cpu->esp;
     cpu->dispatch_trace_ebp_before[trace_slot] = cpu->ebp;
