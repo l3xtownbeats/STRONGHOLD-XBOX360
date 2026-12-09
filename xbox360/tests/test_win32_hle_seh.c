@@ -14,7 +14,7 @@
 
 enum {
     GUEST_BASE = 0x00400000u,
-    GUEST_BYTES = 0x00200000u,
+    GUEST_BYTES = 0x00300000u,
     TIB_VA = 0x005F0000u,
     STACK_LIMIT = 0x005E0000u,
     STACK_BASE = 0x005F0000u,
@@ -22,6 +22,9 @@ enum {
     FRAME_ONE = 0x005E8000u,
     HANDLER_ONE = 0x0054E904u,
     HANDLER_TWO = 0x0054E2D0u,
+    HANDLER_EH3 = 0x0053F3E0u,
+    EH3_COOKIE_GLOBAL = 0x0063E8C0u,
+    EH3_SCOPE_POINTER = 0x005E9000u,
     FILTER_HANDLER = 0x00400810u,
     PROCESS_HEAP_BASE = 0x00500000u,
     SEH_SCRATCH_BASE = 0x005D0000u,
@@ -45,7 +48,7 @@ typedef struct {
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
-    StrongholdRecompEntry dispatch_storage[3];
+    StrongholdRecompEntry dispatch_storage[4];
     StrongholdRecompDispatch dispatch;
     StrongholdGuestHeap process_heap;
     StrongholdGuestHeapBlock heap_blocks[16];
@@ -147,12 +150,15 @@ static bool runtime_init(TestRuntime *test)
         !stronghold_win32_hle_attach_process_heap(
             &test->context, &test->process_heap, PROCESS_HEAP_HANDLE) ||
         !stronghold_recomp_dispatch_init(
-            &test->dispatch, test->dispatch_storage, 3u) ||
+            &test->dispatch, test->dispatch_storage, 4u) ||
         stronghold_recomp_bind(
             &test->dispatch, HANDLER_ONE, test_frame_handler) !=
             STRONGHOLD_RECOMP_DISPATCH_OK ||
         stronghold_recomp_bind(
             &test->dispatch, HANDLER_TWO, test_frame_handler) !=
+            STRONGHOLD_RECOMP_DISPATCH_OK ||
+        stronghold_recomp_bind(
+            &test->dispatch, HANDLER_EH3, test_frame_handler) !=
             STRONGHOLD_RECOMP_DISPATCH_OK ||
         stronghold_recomp_bind(
             &test->dispatch, FILTER_HANDLER,
@@ -220,6 +226,72 @@ static void write_raise_call(TestRuntime *test, uint32_t flags)
     test->cpu.esp = ORIGINAL_ESP;
     test->cpu.eip = UNWIND_THUNK;
     test->cpu.exception_code = 0u;
+}
+
+static void test_eh3_cookie_scope_pointer_diagnostic(void)
+{
+    TestRuntime test;
+    uint32_t disposition = UINT32_MAX;
+    uint32_t diagnostic_value = 0u;
+    const uint32_t context_va = RECORD_VA + 0x100u;
+    const uint32_t dispatcher_context_va =
+        context_va + STRONGHOLD_WIN32_X86_CONTEXT_BYTES;
+    const uint32_t cookie = UINT32_C(0xA5C35A7E);
+    const uint32_t scope_value = UINT32_C(0x13579BDF);
+
+    assert(runtime_init(&test));
+    expected_exception_code = RAISE_CODE;
+    expected_exception_flags = EXCEPTION_UNWINDING;
+    requested_disposition =
+        STRONGHOLD_WIN32_SEH_DISPOSITION_CONTINUE_SEARCH;
+    write_context_eax = false;
+    assert(stronghold_guest_write32(
+        &test.memory, RECORD_VA, expected_exception_code));
+    assert(stronghold_guest_write32(
+        &test.memory, RECORD_VA + 4u, expected_exception_flags));
+    assert(stronghold_guest_write32(
+        &test.memory, EH3_COOKIE_GLOBAL, cookie));
+    assert(stronghold_guest_write32(
+        &test.memory, FRAME_ONE + 8u, EH3_SCOPE_POINTER ^ cookie));
+    assert(stronghold_guest_write32(
+        &test.memory, EH3_SCOPE_POINTER, scope_value));
+
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_EH3, RECORD_VA, FRAME_ONE, context_va,
+        dispatcher_context_va, &disposition) ==
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    StrongholdWin32SehHandlerDiagnostic diagnostic = { 0 };
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(&diagnostic));
+    assert(diagnostic.handler_guest_va == HANDLER_EH3);
+    assert(diagnostic.frame_cookie_guest_va ==
+        (EH3_SCOPE_POINTER ^ cookie));
+    assert(diagnostic.eh3_cookie_global_readable == 1u);
+    assert(diagnostic.eh3_cookie_global_value == cookie);
+    assert(diagnostic.eh3_decoded_scope_pointer == EH3_SCOPE_POINTER);
+    assert(diagnostic.eh3_scope_pointer_mapped == 1u);
+    assert(diagnostic.eh3_scope_pointer_readable == 1u);
+    assert(diagnostic.eh3_scope_pointer_value == scope_value);
+
+    /* A decoded but unmapped pointer is reported, never dereferenced. */
+    const uint32_t unmapped_pointer = UINT32_C(0x7FFFFFF0);
+    assert(stronghold_guest_write32(
+        &test.memory, FRAME_ONE + 8u, unmapped_pointer ^ cookie));
+    disposition = UINT32_MAX;
+    assert(stronghold_win32_seh_invoke_guest_handler(
+        &test.cpu, HANDLER_EH3, RECORD_VA, FRAME_ONE, context_va,
+        dispatcher_context_va, &disposition) ==
+        STRONGHOLD_WIN32_SEH_HANDLER_CALL_OK);
+    memset(&diagnostic, 0, sizeof(diagnostic));
+    assert(stronghold_win32_seh_get_last_handler_diagnostic(&diagnostic));
+    assert(diagnostic.eh3_decoded_scope_pointer == unmapped_pointer);
+    assert(diagnostic.eh3_scope_pointer_mapped == 0u);
+    assert(diagnostic.eh3_scope_pointer_readable == 0u);
+    assert(diagnostic.eh3_scope_pointer_value == 0u);
+    assert(stronghold_guest_read32(
+        &test.memory, EH3_SCOPE_POINTER, &diagnostic_value));
+    assert(diagnostic_value == scope_value);
+
+    runtime_destroy(&test);
 }
 
 static void test_seh_handler_establisher_frame_bounds(void)
@@ -617,6 +689,7 @@ static void test_rtl_unwind_exit(void)
 
 int main(void)
 {
+    test_eh3_cookie_scope_pointer_diagnostic();
     test_seh_handler_establisher_frame_bounds();
     test_raise_exception_continue_execution();
     test_raise_exception_unhandled_filter();
