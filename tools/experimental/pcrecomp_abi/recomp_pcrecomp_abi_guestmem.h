@@ -26,8 +26,6 @@
 #include "guest_memory.h"
 #include "recomp_dispatch.h"
 #include "x87.h"
-#define STRONGHOLD_X86_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
-#define STRONGHOLD_X86_STATUS_UNSUPPORTED UINT32_C(0xE0000001)
 static inline void stronghold_pcrecomp_fault(CPU *c){if(c)c->exception_code=STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;}
 static inline uint32_t stronghold_pcrecomp_va_add(CPU*c,uint32_t b,uint32_t o){uint64_t a=(uint64_t)b+o;if(a>UINT32_MAX){stronghold_pcrecomp_fault(c);return 0u;}return(uint32_t)a;}
 static inline uint8_t rd8(CPU*c,uint32_t a){uint8_t v=0u;if(!c||!c->memory||!stronghold_guest_read8(c->memory,a,&v))stronghold_pcrecomp_fault(c);return v;}
