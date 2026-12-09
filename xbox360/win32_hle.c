@@ -7005,8 +7005,22 @@ void stronghold_win32_hle_leave_critical_section(
         raise_guest_access_violation(cpu);
         return;
     }
-    if (diag != NULL)
+    if (diag != NULL) {
         diag->leave_last_guest_address = args[0];
+        diag->leave_last_memory_read_mask = 0u;
+        for (uint32_t word = 0u; word < 6u; ++word) {
+            uint32_t value = 0u;
+            const uint64_t address =
+                (uint64_t)args[0] + (uint64_t)word * sizeof(uint32_t);
+            diag->leave_last_memory_words[word] = 0u;
+            if (address <= UINT32_MAX - 3u &&
+                stronghold_guest_read32(
+                    context->memory, (uint32_t)address, &value)) {
+                diag->leave_last_memory_words[word] = value;
+                diag->leave_last_memory_read_mask |= UINT32_C(1) << word;
+            }
+        }
+    }
     if (!finish_stdcall(cpu, context, 4u)) {
         if (diag != NULL) {
             ++diag->leave_failures;

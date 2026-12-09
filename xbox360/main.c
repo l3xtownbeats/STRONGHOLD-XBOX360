@@ -1203,6 +1203,16 @@ static void log_full_closure_guest_context(
         (unsigned)cs_diag->leave_last_recursion_count,
         (unsigned)cs_diag->leave_last_failure_reason);
     xsdk_log_write(
+        "FULL_CLOSURE_CS_LEAVE_MEMORY mask=0x%02X "
+        "w0=0x%08X w1=0x%08X w2=0x%08X w3=0x%08X w4=0x%08X w5=0x%08X",
+        (unsigned)cs_diag->leave_last_memory_read_mask,
+        (unsigned)cs_diag->leave_last_memory_words[0],
+        (unsigned)cs_diag->leave_last_memory_words[1],
+        (unsigned)cs_diag->leave_last_memory_words[2],
+        (unsigned)cs_diag->leave_last_memory_words[3],
+        (unsigned)cs_diag->leave_last_memory_words[4],
+        (unsigned)cs_diag->leave_last_memory_words[5]);
+    xsdk_log_write(
         "FULL_CLOSURE_CS_DELETE calls=%u failures=%u address=0x%08X "
         "slot_found=%u owner=%u recursion=%u failure_reason=%u",
         (unsigned)cs_diag->delete_calls,

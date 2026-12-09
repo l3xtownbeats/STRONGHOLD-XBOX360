@@ -305,6 +305,8 @@ typedef struct {
     uint32_t delete_last_owner_thread_id;
     uint32_t delete_last_recursion_count;
     uint32_t delete_last_failure_reason;
+    uint32_t leave_last_memory_read_mask;
+    uint32_t leave_last_memory_words[6];
 } StrongholdWin32HleCriticalSectionDiagnostics;
 
 typedef struct StrongholdWin32HleContext {
