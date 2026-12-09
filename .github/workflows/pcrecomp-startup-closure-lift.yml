@@ -18,6 +18,8 @@ on:
       - "tools/tests/test_full_closure_tls_diagnostics.py"
       - "tools/tests/test_workflow_policy.py"
       - "tools/tests/test_xenon_cpuid_sse.py"
+      - "tools/tests/test_pcrecomp_negative_jump_table.py"
+      - "tools/tests/test_stronghold_memmove_jump_table_disassembly.py"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/requirements-pcrecomp.txt"
       - "third_party/pcrecomp/**"
@@ -99,6 +101,8 @@ jobs:
             tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py
             tools/tests/test_eh3_store_instruction_eip.py
             tools/tests/test_xenon_cpuid_sse.py
+            tools/tests/test_pcrecomp_negative_jump_table.py
+            tools/tests/test_stronghold_memmove_jump_table_disassembly.py
             tools/patch_pcrecomp_lifter_for_xenon.py
             tools/requirements-pcrecomp.txt
             third_party/pcrecomp
@@ -199,6 +203,7 @@ jobs:
           python tools/patch_pcrecomp_lifter_for_xenon.py
           python tools/tests/test_eh3_store_instruction_eip.py
           python tools/tests/test_xenon_cpuid_sse.py
+          python tools/tests/test_pcrecomp_negative_jump_table.py
           python tools/tests/test_stronghold_hd_crt_seed_manifest.py
           test -s third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           rm -rf build/closure/catalog
@@ -1059,6 +1064,7 @@ jobs:
           PY
           sha256sum "${exe_files[0]}" | tee build/closure-xenia-logs/original-pe32.sha256
           echo "ORIGINAL_PE32_SEH_DISASSEMBLY=PASS"
+          python3 tools/tests/test_stronghold_memmove_jump_table_disassembly.py "$PE_DISASM"
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
           XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 180 "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
