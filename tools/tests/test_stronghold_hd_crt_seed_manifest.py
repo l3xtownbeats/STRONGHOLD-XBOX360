@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate exact CRT indirect roots: FLS fallback and .CRT$XIA initializer entries."""
+"""Validate exact CRT roots: FLS fallback, .CRT$XIA initializers, and cleanup funclet."""
 from __future__ import annotations
 
 import json
@@ -13,6 +13,8 @@ EXPECTED_SIZE = 2_787_616
 FLS_VA = "0x0053EE75"
 FLS_BYTES = "ff15f0205500c20400"
 INIT_TABLE_VA = "0x0055272C"
+CLEANUP_VAS = ["0x00542897"]
+CLEANUP_BYTES = "6a0be82bceffff59c3"
 INIT_VAS = [
     "0x00534337",
     "0x0053BFCA",
@@ -38,8 +40,8 @@ def main() -> None:
     assert data.get("input", {}).get("executable_bytes") == EXPECTED_SIZE
 
     seeds = data.get("seeds", [])
-    assert len(seeds) == 1 + len(INIT_VAS), (
-        f"expected FLS fallback plus six CRT init roots, got {len(seeds)}"
+    assert len(seeds) == 1 + len(INIT_VAS) + len(CLEANUP_VAS), (
+        f"expected FLS fallback, six CRT init roots, and one cleanup funclet, got {len(seeds)}"
     )
     by_kind = {row.get("kind"): row for row in seeds if row.get("kind") == "CRT_FLSALLOC_TLS_FALLBACK_THUNK"}
     assert len(by_kind) == 1
@@ -73,12 +75,29 @@ def main() -> None:
     assert all(row.get("va") not in INIT_VAS for row in eh3.get("seeds", [])), (
         "CRT initializer roots must remain separate from the EH3-only manifest"
     )
+    cleanup_rows = [row for row in seeds if row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET"]
+    assert [row.get("va") for row in cleanup_rows] == CLEANUP_VAS
+    cleanup = cleanup_rows[0]
+    assert cleanup.get("entry_kind") == "start"
+    assert cleanup.get("size_bytes") == 9
+    assert cleanup.get("instruction_count") == 4
+    assert cleanup.get("bytes") == CLEANUP_BYTES
+    assert [
+        (i.get("va"), i.get("bytes"), i.get("mnemonic"), i.get("operand"))
+        for i in cleanup.get("instructions", [])
+    ] == [
+        ("0x00542897", "6a0b", "push", "0xb"),
+        ("0x00542899", "e82bceffff", "call", "0x53f6c9"),
+        ("0x0054289e", "59", "pop", "ecx"),
+        ("0x0054289f", "c3", "ret", ""),
+    ]
+    assert "0x00542897" not in [row.get("va") for row in eh3.get("seeds", [])]
     assert "0x01641A30" in data.get("policy", "")
     assert "0x0053F282" in data.get("policy", "")
     assert "0x005520F0" in data.get("policy", "")
     assert "0x0055272C" in data.get("policy", "")
     assert "0x00538134" in data.get("policy", "")
-    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 table=0x0055272C")
+    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 table=0x0055272C")
 
 
 if __name__ == "__main__":
