@@ -119,7 +119,7 @@ The design goal is native-feeling Stronghold on Xbox 360, not a complicated RTS 
 | B | Cancel / close topmost panel |
 | LT / RT | Smooth zoom out / zoom in |
 | LB / RB | Previous / next control group |
-| D-pad | Recall groups 1–4; hold a direction to assign the current selection |
+| D-pad | Tap recalls groups 1–4; hold for 18 input frames to assign the current selection |
 | R3 | Center camera on cursor/current selection |
 | Back / View | Objectives and map overview |
 | Start | Pause |
@@ -127,7 +127,7 @@ The design goal is native-feeling Stronghold on Xbox 360, not a complicated RTS 
 
 The official Stronghold HD manual makes the edge-scroll and held-right-button camera menu especially important: the pointer scrolls the map at the screen boundary, the minimap jumps to a chosen location, and holding the right mouse button opens rotate / zoom / flatten / hide-panel camera tools. It also confirms that selected units move or attack by left-clicking the destination/enemy; right-click clears the active build cursor and finishes advanced patrol routes. V8 deliberately maps these PC behaviors to LS edge-scroll, A/X mouse buttons, and the X-hold camera menu. The right stick is a convenient direct-pan alternative for crossing large maps quickly.
 
-Comfort requirements: independent cursor/camera sensitivity; 8% LS and 12% RS radial deadzones; smooth acceleration; normalized diagonals; a soft 1/16 edge-scroll band; optional stick swap and Y inversion; gentle target snapping only at low cursor speed; no hidden BUILD/SQUAD toggle; no double-tap reset; visible invalid-placement feedback; complete operation without keyboard/mouse.
+Comfort requirements: independent cursor/camera sensitivity; 8% LS and 12% RS radial deadzones; smooth acceleration; normalized diagonals; a soft 1/16 edge-scroll band; optional stick swap and Y inversion; optional target snapping (off by default) only at low cursor speed; no hidden BUILD/SQUAD toggle; no double-tap reset; visible invalid-placement feedback; complete operation without keyboard/mouse.
 
 Acceptance gates:
 1. Validate pointer movement, edge-scroll ramp and camera limits on all four edges.
