@@ -41,17 +41,17 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
-    StrongholdWin32ImportBinding import_storage[7];
+    StrongholdWin32ImportBinding import_storage[11];
     StrongholdWin32ImportTable imports;
-    StrongholdRecompEntry dispatch_storage[7];
+    StrongholdRecompEntry dispatch_storage[11];
     StrongholdRecompDispatch dispatch;
     uint32_t args[2], tls_index = UINT32_MAX;
 
     assert(stronghold_guest_memory_init(&memory, arena, 0x00400000u,
                                         sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
-    assert(stronghold_win32_import_table_init(&imports, import_storage, 7u));
-    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 7u));
+    assert(stronghold_win32_import_table_init(&imports, import_storage, 11u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 11u));
     bind_api(&imports, &dispatch, "TlsAlloc", 0x00400040u,
              stronghold_win32_hle_tls_alloc);
     bind_api(&imports, &dispatch, "TlsFree", 0x00400044u,
@@ -66,6 +66,10 @@ int main(void)
              stronghold_win32_hle_get_current_process_id);
     bind_api(&imports, &dispatch, "GetLastError", 0x00400058u,
              stronghold_win32_hle_get_last_error);
+    bind_api(&imports, &dispatch, "FlsAlloc", 0x0040005Cu, stronghold_win32_hle_fls_alloc);
+    bind_api(&imports, &dispatch, "FlsFree", 0x00400060u, stronghold_win32_hle_fls_free);
+    bind_api(&imports, &dispatch, "FlsGetValue", 0x00400064u, stronghold_win32_hle_fls_get_value);
+    bind_api(&imports, &dispatch, "FlsSetValue", 0x00400068u, stronghold_win32_hle_fls_set_value);
 
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
@@ -122,6 +126,44 @@ int main(void)
     invoke(&cpu, &memory, &dispatch, 0x00400044u, args, 1u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
+    /* Equal numeric indices must still address independent TLS/FLS values. */
+    invoke(&cpu, &memory, &dispatch, 0x00400040u, NULL, 0u);
+    const uint32_t independent_tls_index = cpu.gpr[STRONGHOLD_X86_EAX];
+    invoke(&cpu, &memory, &dispatch, 0x0040005Cu, NULL, 0u);
+    const uint32_t fls_index = cpu.gpr[STRONGHOLD_X86_EAX];
+    assert(independent_tls_index == 0u && fls_index == 0u);
+    args[0] = fls_index; args[1] = 0xCAFEBABEu;
+    invoke(&cpu, &memory, &dispatch, 0x00400068u, args, 2u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xCAFEBABEu);
+    args[1] = 0x0BADF00Du;
+    invoke(&cpu, &memory, &dispatch, 0x0040004Cu, args, 2u);
+    invoke(&cpu, &memory, &dispatch, 0x00400048u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x0BADF00Du);
+    invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xCAFEBABEu);
+
+    /* Releasing either namespace must not release the equal index in the other. */
+    args[0] = independent_tls_index;
+    invoke(&cpu, &memory, &dispatch, 0x00400044u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    args[0] = fls_index;
+    invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xCAFEBABEu);
+
+    invoke(&cpu, &memory, &dispatch, 0x00400040u, NULL, 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == independent_tls_index);
+    args[0] = independent_tls_index; args[1] = 0x11223344u;
+    invoke(&cpu, &memory, &dispatch, 0x0040004Cu, args, 2u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    args[0] = fls_index;
+    invoke(&cpu, &memory, &dispatch, 0x00400060u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    invoke(&cpu, &memory, &dispatch, 0x00400048u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x11223344u);
+    invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     puts("win32_hle_tls: PASS");
     return 0;
 }
