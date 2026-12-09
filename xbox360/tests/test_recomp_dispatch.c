@@ -38,6 +38,43 @@ static void generated_entry_trace_noop(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 0xA5A5A5A5u;
 }
 
+static void generated_entry_crt_cleanup_funclet(StrongholdX86CpuState *cpu)
+{
+    /* The original local cleanup funclet uses these as scratch registers. */
+    cpu->ebx = 1u;
+    cpu->esi = UINT32_C(0x48450001);
+    cpu->edi = 0u;
+    cpu->eax = UINT32_MAX;
+}
+
+static void test_crt_cleanup_funclet_preserves_live_registers(void)
+{
+    StrongholdRecompDispatch dispatch;
+    StrongholdRecompEntry storage[1];
+    StrongholdX86CpuState cpu;
+
+    assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
+    stronghold_x86_cpu_reset(&cpu);
+    assert(stronghold_recomp_bind(
+        &dispatch, UINT32_C(0x00542706),
+        generated_entry_crt_cleanup_funclet) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+
+    cpu.dispatch = &dispatch;
+    cpu.ebx = UINT32_C(0x00000000);
+    cpu.esi = UINT32_C(0x030FFBE8);
+    cpu.edi = UINT32_C(0x00000100);
+
+    assert(stronghold_recomp_dispatch_call(
+        &cpu, UINT32_C(0x00542706)));
+    assert(cpu.eax == UINT32_MAX);
+    assert(cpu.ebx == UINT32_C(0x00000000));
+    assert(cpu.esi == UINT32_C(0x030FFBE8));
+    assert(cpu.edi == UINT32_C(0x00000100));
+    assert(cpu.exception_code == 0u);
+}
+
+
 static void test_dispatch_stack_argument_trace(void)
 {
     uint8_t arena[128] = { 0 };
@@ -251,6 +288,7 @@ int main(void)
     test_sorted_lookup_and_mutation();
     test_dispatch_depth_trace();
     test_dispatch_stack_argument_trace();
-    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress, depth and stack-argument traces");
+    test_crt_cleanup_funclet_preserves_live_registers();
+    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress, depth, stack trace and CRT funclet ABI");
     return 0;
 }
