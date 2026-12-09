@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "input": {
+    "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "executable_bytes": 2787616
+  },
+  "policy": "Verified interior aliases for the original PE32 startup/runtime code. The two CRT aliases are shared-frame SEH epilogs reached by original cleanup paths. The eight memmove aliases are exact copy-tail/epilog blocks inside the original 0x00536990 helper, reached by its forward and backward indirect jump tables. These entries are marked alias so they do not truncate host function bounds; no game code or assets are rewritten.",
+  "seeds": [
+    {
+      "va": "0x00542891",
+      "kind": "PE32_CRT_SEH_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00542706",
+      "size_bytes": 6,
+      "instruction_count": 2,
+      "bytes": "e833cbffffc3",
+      "evidence": "CRT cleanup funclet 0x00542706 reaches this shared-frame SEH epilog; exact bytes verified against the source PE32."
+    },
+    {
+      "va": "0x00544DA1",
+      "kind": "PE32_CRT_SEH_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00544CEC",
+      "size_bytes": 16,
+      "instruction_count": 4,
+      "bytes": "c745fcfeffffff8b45e0e819a6ffffc3",
+      "evidence": "CRT cleanup funclet 0x00544CEC reaches this shared-frame SEH epilog; exact bytes verified against the source PE32."
+    },
+    {
+      "va": "0x00536B14",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 7,
+      "instruction_count": 5,
+      "bytes": "8b45085e5fc9c3",
+      "dispatch_table_va": "0x00536B04",
+      "evidence": "Forward-copy jump-table tail: zero-byte remainder."
+    },
+    {
+      "va": "0x00536B1C",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 11,
+      "instruction_count": 7,
+      "bytes": "8a0688078b45085e5fc9c3",
+      "dispatch_table_va": "0x00536B04",
+      "evidence": "Forward-copy jump-table tail: one-byte remainder."
+    },
+    {
+      "va": "0x00536B28",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 17,
+      "instruction_count": 9,
+      "bytes": "8a0688078a46018847018b45085e5fc9c3",
+      "dispatch_table_va": "0x00536B04",
+      "evidence": "Forward-copy jump-table tail: two-byte remainder."
+    },
+    {
+      "va": "0x00536B3C",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 23,
+      "instruction_count": 11,
+      "bytes": "8a0688078a46018847018a46028847028b45085e5fc9c3",
+      "dispatch_table_va": "0x00536B04",
+      "evidence": "Forward-copy jump-table tail: three-byte remainder."
+    },
+    {
+      "va": "0x00536CB0",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 7,
+      "instruction_count": 5,
+      "bytes": "8b45085e5fc9c3",
+      "dispatch_table_va": "0x00536CA0",
+      "evidence": "Backward-copy jump-table tail: zero-byte remainder."
+    },
+    {
+      "va": "0x00536CB8",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 13,
+      "instruction_count": 7,
+      "bytes": "8a46038847038b45085e5fc9c3",
+      "dispatch_table_va": "0x00536CA0",
+      "evidence": "Backward-copy jump-table tail: one-byte remainder."
+    },
+    {
+      "va": "0x00536CC8",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 19,
+      "instruction_count": 9,
+      "bytes": "8a46038847038a46028847028b45085e5fc9c3",
+      "dispatch_table_va": "0x00536CA0",
+      "evidence": "Backward-copy jump-table tail: two-byte remainder."
+    },
+    {
+      "va": "0x00536CDC",
+      "kind": "PE32_MEMMOVE_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "host_va": "0x00536990",
+      "size_bytes": 25,
+      "instruction_count": 11,
+      "bytes": "8a46038847038a46028847028a46018847018b45085e5fc9c3",
+      "dispatch_table_va": "0x00536CA0",
+      "evidence": "Backward-copy jump-table tail: three-byte remainder."
+    }
+  ]
+}
