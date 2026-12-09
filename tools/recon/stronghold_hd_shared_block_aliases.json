@@ -157,14 +157,6 @@
         },
         {
           "host_va": "0x0053EB6C",
-          "site_va": "0x0053ECD6",
-          "bytes": "eb25",
-          "mnemonic": "jmp",
-          "op_str": "0x53ecfd",
-          "target_va": "0x0053ECFD"
-        },
-        {
-          "host_va": "0x0053EB6C",
           "site_va": "0x0053ECDB",
           "bytes": "7520",
           "mnemonic": "jne",
@@ -180,7 +172,7 @@
           "target_va": "0x0053ECFD"
         }
       ],
-      "evidence": "The exact nine-byte/three-instruction completion tail is independently recovered by the PE32 CFG as an alias entry [0x0053ECFD,0x0053ED06). The entry contains MOV EAX,[EBP-0x20], CALL 0x0053F3C9, RET. Four original control-flow edges in the parent callback at 0x0053EB6C converge on this exact boundary. Every entry byte and each branch instruction/target is checked against the pinned Stronghold HD 1.11 PE32.",
+      "evidence": "The exact nine-byte/three-instruction completion tail is independently recovered by the PE32 CFG as an alias entry [0x0053ECFD,0x0053ED06). The entry contains MOV EAX,[EBP-0x20], CALL 0x0053F3C9, RET. Four original control-flow edges represented in the parent callback CFG row at 0x0053EB6C converge on this exact boundary. Every entry byte and each recorded branch instruction/target is checked against the pinned Stronghold HD 1.11 PE32.",
       "runtime_evidence": {
         "workflow_run_id": 48329939618,
         "source_commit": "dba2678629d77862e5d0380693fcbf64764acd07",
