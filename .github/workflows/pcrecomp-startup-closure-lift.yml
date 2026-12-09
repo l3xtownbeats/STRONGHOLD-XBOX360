@@ -1,9 +1,8 @@
 name: Stronghold HD 1.11 — direct-call closure lift coverage
-# Shared PE32 epilog aliases are validated against the pinned source executable below.
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207, fix/memmove-shared-epilog-aliases]
+    branches: [main, work/win32-codepage-cpinfo-20261207]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -58,6 +57,63 @@ on:
       - "xbox360/tests/test_win32_hle_registry.c"
       - "xbox360/win32_seh_dispatch.c"
       - "xbox360/tests/test_win32_seh.c"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/pcrecomp-startup-closure-lift.yml"
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/stronghold_hd_recomp_prepare.py"
+      - "tools/recon/stronghold_hd_eh3_seed_functions.json"
+      - "tools/recon/stronghold_hd_crt_seed_functions.json"
+      - "tools/recon/stronghold_hd_shared_epilog_aliases.json"
+      - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
+      - "tools/tests/test_stronghold_hd_shared_epilog_aliases.py"
+      - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
+      - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
+      - "tools/tests/test_full_closure_boot_policy.py"
+      - "tools/tests/test_full_closure_tls_diagnostics.py"
+      - "tools/tests/test_workflow_policy.py"
+      - "tools/tests/test_xenon_cpuid_sse.py"
+      - "tools/patch_pcrecomp_lifter_for_xenon.py"
+      - "tools/requirements-pcrecomp.txt"
+      - "third_party/pcrecomp/**"
+      - "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json"
+      - "tools/audit_startup_direct_call_closure.py"
+      - "tools/research/resolve_static_indirect_calls.py"
+      - "tools/recon/audit_parallel_dispatch_roots.py"
+      - "tools/tests/test_audit_parallel_dispatch_roots.py"
+      - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
+      - "xbox360/guest_memory.h"
+      - "xbox360/recomp_cpu.h"
+      - "xbox360/recomp_dispatch.h"
+      - "xbox360/recomp_dispatch.c"
+      - "xbox360/tests/test_recomp_dispatch.c"
+      - "xbox360/x87.h"
+      - "xbox360/x87.c"
+      - "xbox360/CMakeLists.txt"
+      - "xbox360/stronghold_hd_full_closure_registry.c"
+      - "xbox360/stronghold_hd_full_closure_registry.h"
+      - "xbox360/pe32_bootstrap.c"
+      - "xbox360/pe32_bootstrap.h"
+      - "xbox360/main.c"
+      - "tools/tests/test_guest_ddraw_frame_handshake.py"
+      - "xbox360/win32_hle.c"
+      - "xbox360/win32_hle.h"
+      - "xbox360/win32_hle_registry.c"
+      - "xbox360/win32_hle_registry.h"
+      - "xbox360/tests/test_win32_hle.c"
+      - "xbox360/tests/test_user32_hle.c"
+      - "xbox360/tests/test_win32_hle_file.c"
+      - "xbox360/gamepad_win32_adapter.c"
+      - "xbox360/gamepad_win32_adapter.h"
+      - "xbox360/tests/test_gamepad_win32_adapter.c"
+      - "tools/tests/run_hle_host_tests.sh"
+      - "xbox360/tests/test_win32_hle_registry.c"
+      - "xbox360/win32_seh_dispatch.c"
+      - "xbox360/tests/test_win32_seh.c"
+
   workflow_dispatch:
 
 permissions:
