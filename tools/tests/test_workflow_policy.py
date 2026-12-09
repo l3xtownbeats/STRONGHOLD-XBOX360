@@ -158,7 +158,8 @@ jtag_workflow = Path(
 assert 'workflows: ["Stronghold HD 1.11 — direct-call closure lift coverage"]' in jtag_workflow
 assert "github.event.repository.private == true" in jtag_workflow
 assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.workflow_run.head_sha }}" in jtag_workflow
-assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.inputs.closure_run_id }}" in jtag_workflow
+assert 'expected="StrongholdHD-Direct-Call-Closure-Lift-$head_sha"' in jtag_workflow
+assert 'echo "artifact_name=$expected" >> "$GITHUB_OUTPUT"' in jtag_workflow
 assert "GameData/Stronghold.exe.bin" in jtag_workflow
 assert "find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete" in jtag_workflow
 assert "ARHIVE_LOCK.json" in jtag_workflow
