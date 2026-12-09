@@ -116,6 +116,7 @@ assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" 
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
 assert "shared_block_vas +" in closure_lift
+assert "0x00534413, 0x00548EA2, 0x005485F8," in closure_lift
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
