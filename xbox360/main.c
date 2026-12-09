@@ -1834,10 +1834,11 @@ static void build_overlay(
         "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #else
-        "PC-STYLE: LS MOUSE + EDGE SCROLL  RS CAMERA\n"
-        "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
-        "D-PAD CATEGORY  LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK\n"
-        "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED",
+        "V8: LS CURSOR + EDGE SCROLL  RS CAMERA\n"
+        "A LEFT CLICK  X RIGHT CLICK  Y STOP\n"
+        "D-PAD GROUPS  LB/RB PREV/NEXT  LT/RT ZOOM\n"
+        "R3 CENTER  B BACK  BACK MAP  START PAUSE\n"
+        "RTS SIMULATION CALLBACKS: PENDING",
 #endif
         assets->ready ? "READY" : "CHECK DATA",
         (unsigned)assets->core_dirs_found,
@@ -3768,7 +3769,7 @@ int main(void)
     StrongholdPadCommandOutput v6_output = {0};
     uint32_t v6_input_frame = 0u;
     stronghold_pad_commands_init(
-        &v6_commands, STRONGHOLD_PAD_CONTEXT_BUILD);
+        &v6_commands, STRONGHOLD_PAD_CONTEXT_IDLE);
     v6_gamepad.cursor_x_fp = (int32_t)(width / 2u) * 65536;
     v6_gamepad.cursor_y_fp = (int32_t)(height / 2u) * 65536;
 #endif
@@ -3858,6 +3859,8 @@ int main(void)
                 v6_sample.buttons |= STRONGHOLD_PAD_LB;
             if ((v6_raw_buttons & 0x0200u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_RB;
+            if ((v6_raw_buttons & 0x0080u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_R3;
             if ((v6_raw_buttons & 0x0001u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_DPAD_UP;
             if ((v6_raw_buttons & 0x0002u) != 0u)
@@ -3893,12 +3896,9 @@ int main(void)
                 ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
             v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
                 ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
-            /* LB gives the documented 1.3x camera boost. LT is reserved
-             * for zoom gestures and never changes pan speed. */
-            int32_t v6_camera_speed_fp = 4 * 65536;
-            if ((v6_raw_buttons & 0x0100u) != 0u &&
-                v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
-                v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
+            /* Shoulder buttons are reserved for saved groups in V8.
+             * Camera speed is independent of group selection. */
+            const int32_t v6_camera_speed_fp = 4 * 65536;
             stronghold_gamepad_update_masked(
                 &v6_gamepad, &v6_sample, width, height,
                 8 * 65536, v6_camera_speed_fp,
@@ -3928,18 +3928,18 @@ int main(void)
                     &camera_state, v6_output.zoom_axis_q1000, 512);
             if ((v6_output.actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u)
                 stronghold_camera_zoom_step(&camera_state, 1000, 8192);
-            if ((v6_output.actions & STRONGHOLD_ACTION_RESET) != 0u &&
+            if (((v6_output.actions & STRONGHOLD_ACTION_CENTER_CAMERA) != 0u ||
+                 (v6_output.actions & STRONGHOLD_ACTION_RESET) != 0u) &&
                 active_image != NULL && active_image->loaded)
                 stronghold_camera_center(
                     &camera_state, v6_camera_max_x, v6_camera_max_y);
             if (v6_output.actions != 0u) {
                 xsdk_log_write(
-                    "V6_PAD frame=%u actions=0x%08X context=%u category=%u "
+                    "V8_PAD frame=%u actions=0x%08X context=%u group=%u "
                     "group=%u zoom=%u focus=%d,%d RTS_HOST=NOT_ATTACHED",
                     (unsigned)v6_input_frame,
                     (unsigned)v6_output.actions,
                     (unsigned)v6_output.context,
-                    (unsigned)v6_output.category,
                     (unsigned)v6_output.selected_group,
                     (unsigned)v6_output.zoom_level,
                     (int)(v6_gamepad.cursor_x_fp >> 16),
@@ -3947,7 +3947,7 @@ int main(void)
             }
 #endif
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
-            /* Diagnostic viewers may exit with Back; production reserves it for the V6 pause request. */
+            /* Diagnostic viewers may exit with Back; gameplay reserves it for V8 map/objectives. */
             if ((input.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0)
                 running = false;
 #endif
