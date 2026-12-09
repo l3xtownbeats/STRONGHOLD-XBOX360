@@ -78,7 +78,7 @@ static void test_missing_original_host_callbacks_are_explicit(void)
     StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
     StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
     out.context = STRONGHOLD_PAD_CONTEXT_SQUAD;
-    out.actions = STRONGHOLD_ACTION_ATTACK | STRONGHOLD_ACTION_CONFIRM;
+    out.actions = STRONGHOLD_ACTION_ATTACK | STRONGHOLD_ACTION_STOP |\n        STRONGHOLD_ACTION_CONFIRM;
     StrongholdNativeGameplayHost h; memset(&h, 0, sizeof(h));
     StrongholdNativeGameplayDispatch d;
     assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
@@ -115,6 +115,16 @@ static void test_confirm_is_routed_by_active_context(void)
     assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
         STRONGHOLD_NATIVE_BRIDGE_OK);
     assert(f.squad_calls == 1u && f.last_squad == STRONGHOLD_ACTION_CONFIRM);
+
+    /* Y/Stop is a squad intent, not an unknown bit to drop at the bridge. */
+    out.actions = STRONGHOLD_ACTION_STOP;
+    out.selected_group = 2u;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.squad_calls == 2u && f.last_squad == STRONGHOLD_ACTION_STOP);
+    assert(d.delivered_actions == STRONGHOLD_ACTION_STOP);
+    assert(d.unsupported_actions == 0u);
+
     assert(f.menu_calls == 0u && f.build_calls == 0u);
 
     out.context = STRONGHOLD_PAD_CONTEXT_MENU;
