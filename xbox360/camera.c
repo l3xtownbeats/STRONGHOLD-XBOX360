@@ -66,6 +66,39 @@ void stronghold_camera_center(StrongholdCamera *camera, int32_t max_x, int32_t m
     camera->remainder_y = 0;
 }
 
+
+void stronghold_camera_center_on_screen_point(
+    StrongholdCamera *camera, int32_t screen_x, int32_t screen_y,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t max_x, int32_t max_y)
+{
+    if (camera == 0 || viewport_width == 0u || viewport_height == 0u)
+        return;
+    if (max_x < 0) max_x = 0;
+    if (max_y < 0) max_y = 0;
+    if (camera->zoom_q16 <= 0)
+        camera->zoom_q16 = STRONGHOLD_CAMERA_ZOOM_ONE_Q16;
+
+    /* Shift the source viewport so the world point beneath the on-screen
+     * cursor lands at the viewport center. */
+    const int64_t offset_x =
+        ((int64_t)screen_x - (int64_t)(viewport_width / 2u)) * 65536 /
+        camera->zoom_q16;
+    const int64_t offset_y =
+        ((int64_t)screen_y - (int64_t)(viewport_height / 2u)) * 65536 /
+        camera->zoom_q16;
+    int64_t next_x = (int64_t)camera->x + offset_x;
+    int64_t next_y = (int64_t)camera->y + offset_y;
+    if (next_x < 0) next_x = 0;
+    if (next_y < 0) next_y = 0;
+    if (next_x > max_x) next_x = max_x;
+    if (next_y > max_y) next_y = max_y;
+    camera->x = (int32_t)next_x;
+    camera->y = (int32_t)next_y;
+    camera->remainder_x = 0;
+    camera->remainder_y = 0;
+}
+
 void stronghold_camera_zoom_step(
     StrongholdCamera *camera, int32_t axis, int32_t speed_q16_per_frame)
 {
