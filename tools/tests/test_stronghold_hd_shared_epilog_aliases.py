@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Validate verified interior aliases for PE32 CRT and memmove epilogs."""
+
+# CI also validates the closure workflow schema through actionlint in the host gate.
 from __future__ import annotations
 
 import json
